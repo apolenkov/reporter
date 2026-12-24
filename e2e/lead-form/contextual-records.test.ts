@@ -39,7 +39,7 @@ for (const kind of ["risk", "decision"] as const) {
         name: `${context.unit} ${context.parent}`,
       };
       const start = kind === "risk" ? "+ Risk" : "+ Decision";
-      await command(["click", await scopedRef(unit, "button", start)]);
+      await command(["click", await scopedRef(unit, { role: "button", name: start })]);
       const form = { role: "form", name };
       await waitScope(form);
       await command([
@@ -54,14 +54,14 @@ for (const kind of ["risk", "decision"] as const) {
       ]);
       const text = `E2E inline unfinished ${kind} ${context.width}`;
       await fill(kind === "risk" ? "Risk" : "Decision", text);
-      await findRole("button", `Save ${kind}`, "click");
+      await findRole("button", `Save ${kind}`, { action: "click" });
       await waitClosed(form);
       await waitText("Saved draft — needs details");
       await assertFocused(start);
       assert.equal(await getAttr("article:has(:focus)", "aria-label"), unit.name);
       await reload();
       await continueToWriteStep();
-      await scopedRef(unit, "button", `Edit ${kind}: ${text}`);
+      await scopedRef(unit, { role: "button", name: `Edit ${kind}: ${text}` });
       const page = await snapshot();
       const article = scopeSnapshot(page, unit.role, unit.name);
       const matches = scopeSnapshots(article, "listitem").filter(
@@ -84,7 +84,7 @@ for (const kind of ["risk", "decision"] as const) {
         "--fn",
         "document.activeElement?.matches('[role=dialog] textarea[id$=impact]')",
       ]);
-      await findRole("button", "Cancel", "click");
+      await findRole("button", "Cancel", { action: "click" });
       await openReviewStep();
       await waitScope({ role: "region", name: "Section preview before submission" });
       const previewSubmit = oneRef(await snapshot(), "button", /^Finish \d+ issues? first$/u);

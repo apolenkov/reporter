@@ -89,24 +89,24 @@ export async function addRecoveryRisk(text: string): Promise<void> {
     role: "article",
     name: `Activity ${LEAD_FORM_FIXTURE.activityName}`,
   };
-  await command(["click", await scopedRef(unit, "button", "+ Risk")]);
+  await command(["click", await scopedRef(unit, { role: "button", name: "+ Risk" })]);
   const form = {
     role: "form",
     name: `Add risk to ${LEAD_FORM_FIXTURE.activityName}`,
   };
   await waitScope(form);
-  await command(["fill", await scopedRef(form, "textbox", "Risk"), text]);
+  await command(["fill", await scopedRef(form, { role: "textbox", name: "Risk" }), text]);
   await command([
     "fill",
-    await scopedRef(form, "textbox", "Impact"),
+    await scopedRef(form, { role: "textbox", name: "Impact" }),
     "E2E editing recovery impact",
   ]);
   await command([
     "fill",
-    await scopedRef(form, "textbox", "Mitigation"),
+    await scopedRef(form, { role: "textbox", name: "Mitigation" }),
     "E2E editing recovery mitigation",
   ]);
-  await command(["click", await scopedRef(form, "button", "Save risk")]);
+  await command(["click", await scopedRef(form, { role: "button", name: "Save risk" })]);
 }
 
 export async function focusDeck(): Promise<void> {
@@ -120,7 +120,10 @@ async function waitFullscreen(active: boolean): Promise<void> {
 // The bar of the show is inside the deck; the toolbar button stays behind it.
 async function fullscreenExitRef(): Promise<string> {
   await waitFullscreen(true);
-  const exit = await scopedRef({ role: "group", name: DECK_NAME }, "button", EXIT_FULLSCREEN);
+  const exit = await scopedRef(
+    { role: "group", name: DECK_NAME },
+    { role: "button", name: EXIT_FULLSCREEN },
+  );
   assert.ok(await isVisible(exit));
   return exit;
 }
@@ -134,12 +137,12 @@ async function assertShowClosed(page: number): Promise<void> {
 export async function assertFullscreenPreservesPage(page: number): Promise<void> {
   const { total } = await counter();
   const position = `Slide ${String(page)} of ${String(total)}`;
-  await findRole("button", ENTER_FULLSCREEN, "click");
+  await findRole("button", ENTER_FULLSCREEN, { action: "click" });
   const exit = await fullscreenExitRef();
   await waitText(position);
   await command(["click", exit]);
   await assertShowClosed(page);
-  await findRole("button", ENTER_FULLSCREEN, "click");
+  await findRole("button", ENTER_FULLSCREEN, { action: "click" });
   await waitFullscreen(true);
   await command(["press", "Escape"]);
   await assertShowClosed(page);
@@ -160,6 +163,6 @@ export async function checkExplicitEdit(name: string, key: "Enter" | "Space"): P
   await command(["press", key]);
   await waitText(`Edit item — ${LEAD_FORM_FIXTURE.productName}`);
   await assertScope("dialog", `Edit item — ${LEAD_FORM_FIXTURE.productName}`);
-  await findRole("button", "Cancel", "click");
+  await findRole("button", "Cancel", { action: "click" });
   await assertNoEditors();
 }

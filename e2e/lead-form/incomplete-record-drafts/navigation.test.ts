@@ -119,7 +119,7 @@ void test("Report and Slides preserve the selected period and record visibility"
   await continueToWriteStep();
   await waitText("Status overview");
   await assertVisibility("Mine only");
-  await findRole("button", "Previous period", "click");
+  await findRole("button", "Previous period", { action: "click" });
   await command(["wait", "--url", `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}`]);
   await waitText("Published");
   const history = await snapshot();
@@ -139,7 +139,7 @@ void test("repeated archive toggles never raise a React update-depth error", asy
   // one unreproduced "Maximum update depth exceeded" at
   // use-lead-form-chrome.ts setShowArchivePeriods; no code loop was found.
   await openReadOnlyReport();
-  await findRole("button", "Previous period", "click");
+  await findRole("button", "Previous period", { action: "click" });
   await command([
     "wait",
     "--url",
@@ -176,7 +176,7 @@ void test("repeated archive toggles never raise a React update-depth error", asy
 void test("period navigation and archive filters open read-only history", async () => {
   await openReadOnlyReport("slides");
   await assertAttribute("button", "Next period", { attribute: "aria-disabled", value: "true" });
-  await findRole("button", "Previous period", "click");
+  await findRole("button", "Previous period", { action: "click" });
   await waitText("Viewing past period. This section is read-only.");
   const historyUrl = new URL(await getUrl()).pathname;
   assert.equal(historyUrl, `/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}`);
@@ -197,7 +197,7 @@ void test("period navigation and archive filters open read-only history", async 
   assert.equal(archived.length, 4);
   const oldest = archived.at(-1);
   assert.ok(oldest);
-  await findRole("option", oldest.name, "click");
+  await findRole("option", oldest.name, { action: "click" });
   await command([
     "wait",
     "--url",
@@ -349,7 +349,7 @@ void test("Everyone saves only the Lead records and preserves foreign content", 
     name: `Add item for ${LEAD_FORM_FIXTURE.activityName}, current week`,
   };
   await waitScope(form);
-  await command(["click", await scopedRef(form, "button", "Save")]);
+  await command(["click", await scopedRef(form, { role: "button", name: "Save" })]);
   await waitText(marker);
   await saveDraft();
   await assertOwnSavePayload(marker);
@@ -378,7 +378,7 @@ void test("Status overview initial read failure recovers through Try again", asy
   } finally {
     await command(["network", "unroute", route]);
   }
-  await findRole("button", "Try again", "click");
+  await findRole("button", "Try again", { action: "click" });
   await continueToWriteStep();
   await waitText(LEAD_FORM_FIXTURE.currentText);
   await assertScope("region", "Status overview");
@@ -392,7 +392,7 @@ void test("required Slides read failure recovers through Retry", async () => {
   await command(["network", "route", route, "--abort"]);
   try {
     // The server reads the report for a document, so only an in-app transition reads it here.
-    await findRole("button", "Previous period", "click");
+    await findRole("button", "Previous period", { action: "click" });
     await command([
       "wait",
       "--url",
@@ -403,7 +403,7 @@ void test("required Slides read failure recovers through Retry", async () => {
   } finally {
     await command(["network", "unroute", route]);
   }
-  await findRole("button", "Retry", "click");
+  await findRole("button", "Retry", { action: "click" });
   await waitScope({ role: "group", name: DECK_NAME });
   await waitText("Viewing past period. This section is read-only.");
   await assertNoReportWrites();
@@ -434,7 +434,7 @@ void test("Overview refresh failure keeps the form editable and recovers through
   await command(["network", "requests", "--clear"]);
   try {
     await setOffline(true);
-    await findRole("button", "Retry", "click");
+    await findRole("button", "Retry", { action: "click" });
     await waitButton("Retry", { busy: true });
     await waitButton("+ Risk");
   } finally {

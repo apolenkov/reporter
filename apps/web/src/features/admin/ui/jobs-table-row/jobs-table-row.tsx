@@ -14,7 +14,7 @@ import { JobDetails } from "../jobs/job-details";
 // organization formatter would show as the epoch rather than "no timestamp".
 export function formatFailedJobTime(ms: number, locale: AppLocale, timeZone: string): string {
   if (!Number.isFinite(ms) || ms <= 0) return "—";
-  return formatOrganizationMomentWithYear(new Date(ms), timeZone, locale);
+  return formatOrganizationMomentWithYear(new Date(ms), timeZone, { locale });
 }
 
 interface JobsTableRowProps {

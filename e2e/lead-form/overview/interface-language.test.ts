@@ -12,13 +12,13 @@ registerE2eHooks();
 void test("a new visitor works in Russian and keeps English after switching and reloading", async () => {
   await openAsNewVisitor("/?stay=1");
   await waitScope({ role: "link", name: "Лид" });
-  await findRole("link", "Лид", "click");
+  await findRole("link", "Лид", { action: "click" });
   await waitScope({ role: "heading", name: /^Неделя .+$/u });
 
   // The lead's page keeps the language in the menu behind the lead's name.
   await command(["click", '[data-testid="nav-identity"]']);
   await waitScope({ role: "button", name: "English" });
-  await findRole("button", "English", "click");
+  await findRole("button", "English", { action: "click" });
   await waitScope({ role: "heading", name: "Menu" });
   await command(["press", "Escape"]);
   await waitScope(WEEK_HEADING);

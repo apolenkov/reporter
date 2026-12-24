@@ -129,7 +129,7 @@ export function formatRecentMoment(
   if (toZonedDayString(moment, timeZone) === toZonedDayString(now, timeZone)) {
     return formatOrganizationClock(moment, timeZone, locale);
   }
-  return formatOrganizationMomentWithYear(moment, timeZone, locale, now);
+  return formatOrganizationMomentWithYear(moment, timeZone, { locale, now });
 }
 
 // `YYYY-MM-DD` prefix of an ISO-8601 timestamp.

@@ -27,7 +27,10 @@ import {
 } from "./form-controls.js";
 
 async function weeklyFill(name: string, text: string): Promise<void> {
-  const target = await scopedRef(WEEKLY_FORM, "textbox", new RegExp(`^${name}(?:$| )`));
+  const target = await scopedRef(WEEKLY_FORM, {
+    role: "textbox",
+    name: new RegExp(`^${name}(?:$| )`),
+  });
   if (text === "") {
     await clearTextbox(target);
     return;
@@ -40,7 +43,7 @@ async function weeklyValue(name: string): Promise<unknown> {
     await command([
       "get",
       "value",
-      await scopedRef(WEEKLY_FORM, "textbox", new RegExp(`^${name}(?:$| )`)),
+      await scopedRef(WEEKLY_FORM, { role: "textbox", name: new RegExp(`^${name}(?:$| )`) }),
     ])
   ).value;
 }
@@ -151,12 +154,20 @@ async function assertTitleOverLimitBlocksSave(): Promise<void> {
   await weeklyFill(WEEKLY_TITLE_LABEL, "T".repeat(MAX_ACTIVITY_NAME_LENGTH + 1));
   await waitText("Weekly title must be 200 characters or fewer.");
   assert.equal(
-    await getAttr(await scopedRef(WEEKLY_FORM, "textbox", /^Weekly title/), "aria-invalid"),
+    await getAttr(
+      await scopedRef(WEEKLY_FORM, { role: "textbox", name: /^Weekly title/ }),
+      "aria-invalid",
+    ),
     "true",
   );
   assert.equal(
-    (await command(["is", "enabled", await scopedRef(WEEKLY_FORM, "button", "Save weekly fields")]))
-      .enabled,
+    (
+      await command([
+        "is",
+        "enabled",
+        await scopedRef(WEEKLY_FORM, { role: "button", name: "Save weekly fields" }),
+      ])
+    ).enabled,
     false,
   );
 }
@@ -165,7 +176,10 @@ async function assertDescriptionOverLimitFlagged(): Promise<void> {
   await weeklyFill("Description", "D".repeat(SAFE_TEXT_MAX_LENGTH + 1));
   await waitText("Description must be 500 characters or fewer.");
   assert.equal(
-    await getAttr(await scopedRef(WEEKLY_FORM, "textbox", /^Description/), "aria-invalid"),
+    await getAttr(
+      await scopedRef(WEEKLY_FORM, { role: "textbox", name: /^Description/ }),
+      "aria-invalid",
+    ),
     "true",
   );
 }

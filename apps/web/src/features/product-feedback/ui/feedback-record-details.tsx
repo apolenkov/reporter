@@ -32,7 +32,7 @@ function ThreadMessage({
     <p className="rounded-lg border border-[var(--color-border)] p-3 text-sm">
       <span className="font-medium">{threadActor(item, message, t)}</span>
       <span className="ml-2 text-xs text-[var(--color-muted-foreground)]">
-        {formatOrganizationMomentWithYear(new Date(message.timestamp), timeZone, locale)}
+        {formatOrganizationMomentWithYear(new Date(message.timestamp), timeZone, { locale })}
       </span>
       <br />
       {message.content}

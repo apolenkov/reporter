@@ -98,9 +98,9 @@ export async function respondToReopen(
     await waitText(reason, session);
     await waitHeadControls(session);
     await openReopenResponse(reason, decision, session);
-    await findRole("button", "Cancel", "click", { session });
+    await findRole("button", "Cancel", { action: "click", session });
     await openReopenResponse(reason, decision, session);
-    await findRole("button", decision, "click", { session });
+    await findRole("button", decision, { action: "click", session });
     await command(
       ["wait", "--fn", `!document.body.innerText.includes(${JSON.stringify(reason)})`],
       session,
@@ -117,7 +117,7 @@ export async function respondToReopen(
 }
 
 export async function sendReopen(reason: string): Promise<void> {
-  await findRole("button", REQUEST_REOPEN_LABEL, "click");
+  await findRole("button", REQUEST_REOPEN_LABEL, { action: "click" });
   const dialog = { role: "dialog", name: REQUEST_REOPEN_LABEL };
   await fillIn(dialog, "Reason (optional)", reason);
   await clickIn(dialog, "Send request");

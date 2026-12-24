@@ -111,7 +111,7 @@ function ReopenRequestMeta({
       <div className="text-xs text-[var(--color-muted-foreground)]">
         {formatPeriod(r.report, locale)}
         {t("review.reopen.requestedSuffix")}
-        {formatOrganizationMomentWithYear(new Date(r.createdAt), timeZone, locale)}
+        {formatOrganizationMomentWithYear(new Date(r.createdAt), timeZone, { locale })}
       </div>
     </div>
   );
@@ -149,7 +149,7 @@ function ReopenDecisionNote({
       {r.reviewedBy && r.reviewedAt && (
         <div className="mt-2 text-xs text-[var(--color-muted-foreground)]">
           {r.reviewedBy.name} ·{" "}
-          {formatOrganizationMomentWithYear(new Date(r.reviewedAt), timeZone, locale)}
+          {formatOrganizationMomentWithYear(new Date(r.reviewedAt), timeZone, { locale })}
         </div>
       )}
     </div>

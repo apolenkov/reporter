@@ -54,7 +54,11 @@ async function returnSection(): Promise<void> {
   const session = headSession();
   const dialog = await openRequestChanges(session);
   await command(
-    ["fill", await scopedRef(dialog, "textbox", "Reason for the reporter", session), REASON],
+    [
+      "fill",
+      await scopedRef(dialog, { role: "textbox", name: "Reason for the reporter" }, session),
+      REASON,
+    ],
     session,
   );
   await clickIn(dialog, "Request changes", session);
@@ -83,9 +87,13 @@ async function publish(): Promise<void> {
   await loginAsHead(session);
   await open(`/head/report/${LEAD_FORM_FIXTURE.reportId}`, session);
   await waitText("Publish", session);
-  await findRole("button", "Publish", "click", { session });
+  await findRole("button", "Publish", { action: "click", session });
   await waitScope(PUBLISH_DIALOG, session);
-  const confirm = await scopedRef(PUBLISH_DIALOG, "button", /^Publish(?: anyway)?$/u, session);
+  const confirm = await scopedRef(
+    PUBLISH_DIALOG,
+    { role: "button", name: /^Publish(?: anyway)?$/u },
+    session,
+  );
   await command(["click", confirm], session);
   await waitText("Period published and closed for edits", session);
   await close(session);

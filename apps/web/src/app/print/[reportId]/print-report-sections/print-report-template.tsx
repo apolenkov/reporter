@@ -105,7 +105,7 @@ function PrintGeneratedFooter({
 }) {
   return (
     <PrintReportFooter
-      generatedAt={formatOrganizationMomentWithYear(new Date(), timeZone, locale)}
+      generatedAt={formatOrganizationMomentWithYear(new Date(), timeZone, { locale })}
       locale={locale}
     />
   );

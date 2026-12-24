@@ -70,7 +70,7 @@ export async function saveConcurrentLeadUpdate(
   await command(["network", "requests"], session);
   await openItemEditor(LEAD_FORM_FIXTURE.currentText, session);
   await command(
-    ["fill", await scopedRef(form, "textbox", "Description *", session), text],
+    ["fill", await scopedRef(form, { role: "textbox", name: "Description *" }, session), text],
     session,
   );
   await clickIn(form, "Save", session);

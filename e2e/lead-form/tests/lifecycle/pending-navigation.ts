@@ -48,7 +48,10 @@ async function checkPendingInputHoldsActions(): Promise<void> {
   // on the empty entry closes the form.
   await clearEntry();
   await waitNotification("Entry cleared.");
-  const undo = await scopedRef({ role: "region", name: "Notifications alt+T" }, "button", "Undo");
+  const undo = await scopedRef(
+    { role: "region", name: "Notifications alt+T" },
+    { role: "button", name: "Undo" },
+  );
   await command(["click", undo]);
   assert.equal(await inputValue(ADD_FORM, ENTRY_TEXT), text);
   assert.equal(await reportActionsDisabled(), true);
@@ -65,7 +68,7 @@ async function viewSlidesWithPendingInput(text: string, path: string): Promise<v
   };
   await command(["network", "requests"]);
   await command(["network", "requests", "--clear"]);
-  await findRole("link", "Slides", "click");
+  await findRole("link", "Slides", { action: "click" });
   await command(["wait", "--url", "**/reporter/report**mode=slides**"]);
   const slidesUrl = new URL(await getUrl());
   assert.equal(slidesUrl.pathname, path);
@@ -78,7 +81,7 @@ async function viewSlidesWithPendingInput(text: string, path: string): Promise<v
 }
 
 async function returnToReportView(path: string): Promise<void> {
-  await command(["click", await scopedRef(VIEW_MODE, "link", "Report")]);
+  await command(["click", await scopedRef(VIEW_MODE, { role: "link", name: "Report" })]);
   await command(["wait", "--url", `**${path}`]);
   assert.equal(new URL(await getUrl()).pathname, path);
   assert.equal(new URL(await getUrl()).search, "");

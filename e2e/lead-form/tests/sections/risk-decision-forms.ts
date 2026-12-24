@@ -21,9 +21,12 @@ import {
 } from "./form-controls.js";
 
 export async function selectRiskSeverity(name: "At risk" | "Blocked"): Promise<void> {
-  await command(["scrollintoview", await scopedRef(RISK_DIALOG, "button", name)]);
+  await command(["scrollintoview", await scopedRef(RISK_DIALOG, { role: "button", name })]);
   await scopedClick(RISK_DIALOG, name);
-  assert.equal(await getAttr(await scopedRef(RISK_DIALOG, "button", name), "aria-pressed"), "true");
+  assert.equal(
+    await getAttr(await scopedRef(RISK_DIALOG, { role: "button", name }), "aria-pressed"),
+    "true",
+  );
 }
 
 const DEADLINE_SEGMENT_COUNT = 3;
@@ -47,7 +50,7 @@ export async function openRecordForm(parent: ParentCase, kind: RecordKind): Prom
 }
 
 export async function fillIn(form: Scope, label: string, text: string): Promise<void> {
-  await command(["fill", await scopedRef(form, "textbox", label), text]);
+  await command(["fill", await scopedRef(form, { role: "textbox", name: label }), text]);
 }
 
 async function chooseOwnedStages(parent: ParentCase, form: Scope): Promise<void> {
@@ -56,7 +59,7 @@ async function chooseOwnedStages(parent: ParentCase, form: Scope): Promise<void>
     return;
   }
   for (const name of ["Development", "Testing"])
-    await command(["check", await scopedRef(form, "checkbox", name)]);
+    await command(["check", await scopedRef(form, { role: "checkbox", name })]);
 }
 
 export async function createRisk(parent: ParentCase, text: string): Promise<void> {
@@ -96,7 +99,7 @@ async function deadlineSegmentNames(scope: Scope): Promise<ReadonlyMap<string, s
     assert.ok(typeof name === "string" && name.trim(), "Date segment needs an accessible name");
     assert.ok(!names.has(name), "Date segment names must be unique");
     names.add(name);
-    const target = await scopedRef(scope, "spinbutton", name);
+    const target = await scopedRef(scope, { role: "spinbutton", name });
     assert.equal(await getAttr(target, "aria-valuemin"), "1");
     const maximum = await getAttr(target, "aria-valuemax");
     assert.ok(maximum);
@@ -119,11 +122,11 @@ export async function setDeadline(
   for (const segment of DEADLINE_SEGMENTS) {
     const name = names.get(segment.maximum);
     assert.ok(name);
-    await command(["click", await scopedRef(scope, "spinbutton", name)]);
+    await command(["click", await scopedRef(scope, { role: "spinbutton", name })]);
     await command(["press", "Backspace"]);
     for (const digit of deadline === "" ? "" : segment.digits) await command(["press", digit]);
   }
-  const impact = await scopedRef(scope, "textbox", impactLabel);
+  const impact = await scopedRef(scope, { role: "textbox", name: impactLabel });
   await command(["scrollintoview", impact]);
   await command(["click", impact]);
   assert.equal(await deadlineValue(), deadline);

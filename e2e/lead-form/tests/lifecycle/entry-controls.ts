@@ -91,14 +91,14 @@ export async function clickIn(
   name: string | RegExp,
   session?: string,
 ): Promise<void> {
-  const ref = await scopedRef(scope, "button", name, session);
+  const ref = await scopedRef(scope, { role: "button", name }, session);
   // Bring the scoped button into view before its pointer click.
   await command(["scrollintoview", ref], session);
   await command(["click", ref], session);
 }
 
 export async function fillIn(scope: Scope, name: string | RegExp, value: string): Promise<void> {
-  await command(["fill", await scopedRef(scope, "textbox", name), value]);
+  await command(["fill", await scopedRef(scope, { role: "textbox", name }), value]);
 }
 
 export async function inputValue(
@@ -107,7 +107,7 @@ export async function inputValue(
   session?: string,
 ): Promise<string> {
   const data = await command(
-    ["get", "value", await scopedRef(scope, "textbox", name, session)],
+    ["get", "value", await scopedRef(scope, { role: "textbox", name }, session)],
     session,
   );
   assert(typeof data.value === "string", "Invalid textbox value result");
@@ -191,7 +191,7 @@ export async function openItemEditor(
   const target = assertDetailsTarget(context.result, titleName);
   await clickDetailsAction(target.focus, session);
   await waitScope({ role: "dialog", name: "Item" }, session);
-  await findRole("button", "More details", "click", { session });
+  await findRole("button", "More details", { action: "click", session });
   const parent = target.parent.replace(/^(?:Activity|Product) /u, "");
   await waitScope({ role: "form", name: `${week} update for ${parent}` }, session);
 }
@@ -225,7 +225,7 @@ export async function startActivityUpdate(text: string): Promise<void> {
 
 /** Escape in the entry line clears its text (the first press) or closes the form (an empty entry). */
 export async function clearEntry(): Promise<void> {
-  await command(["focus", await scopedRef(ADD_FORM, "textbox", ENTRY_TEXT)]);
+  await command(["focus", await scopedRef(ADD_FORM, { role: "textbox", name: ENTRY_TEXT })]);
   await command(["press", "Escape"]);
   assert.equal(await inputValue(ADD_FORM, ENTRY_TEXT), "");
 }

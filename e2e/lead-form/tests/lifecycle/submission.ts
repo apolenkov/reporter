@@ -75,7 +75,7 @@ async function confirmCarriedItem(): Promise<void> {
     `Product ${LEAD_FORM_FIXTURE.carriedProductName}`,
   );
   await command(["click", oneRef(row, "button", unset)]);
-  await findRole("menuitem", "In progress", "click");
+  await findRole("menuitem", "In progress", { action: "click" });
   await waitSnapshot(
     (data) => refsByRole(data, "button", status).length === 1,
     "Expected the status choice to confirm the carried item",

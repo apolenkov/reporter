@@ -194,7 +194,7 @@ void test("Resolve plan records Done immediately with retained audit", async () 
   await waitClosed({ role: "form", name: "Resolve plan" });
   await reloadOverview();
   await assertStatus({ column: "This week", text }, "Done");
-  await findRole("DisclosureTriangle", "History · 1", "click");
+  await findRole("DisclosureTriangle", "History · 1", { action: "click" });
   assert.ok(
     (await weekBlock("This week", text)).includes(`Completed by ${LEAD_FORM_FIXTURE.leadName}`),
   );
@@ -339,7 +339,7 @@ void test("open work Done records the changed result and readable prior text", a
     { column: "This week", text: "E2E finished recovered historical work" },
     "Done",
   );
-  await findRole("DisclosureTriangle", "History · 1", "click");
+  await findRole("DisclosureTriangle", "History · 1", { action: "click" });
   const current = await weekBlock("This week", "E2E finished recovered historical work");
   assert.ok(current.includes(`Previous: ${OPEN_WORK_FIXTURE.continue}`));
   assert.ok(current.includes(`Completed by ${LEAD_FORM_FIXTURE.leadName}`));

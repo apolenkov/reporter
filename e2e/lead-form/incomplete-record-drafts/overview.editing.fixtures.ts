@@ -216,7 +216,7 @@ async function expandDisclosure(scope: string, pattern: RegExp): Promise<boolean
   if (state === null) return false;
   assert.ok(isDisclosureState(state), "Unexpected disclosure state");
   if (!state.open) {
-    await findRole("DisclosureTriangle", state.name, "click");
+    await findRole("DisclosureTriangle", state.name, { action: "click" });
     await command([
       "wait",
       "--fn",

@@ -73,8 +73,7 @@ export function formatOrganizationMoment(
 export function formatOrganizationMomentWithYear(
   moment: Date,
   timeZone: string,
-  locale: AppLocale,
-  now: Date = new Date(),
+  { locale, now = new Date() }: { readonly locale: AppLocale; readonly now?: Date },
 ): string {
   const includeYear = organizationYear(moment, timeZone) !== organizationYear(now, timeZone);
   return formatOrganizationMomentText(moment, timeZone, { locale, includeYear });

@@ -159,7 +159,7 @@ void test("rare actions of the week page live in the more menu", async () => {
   ] as const) {
     assert.equal(refsByRole(await snapshot(), role, name).length, 1, `${role}: ${String(name)}`);
   }
-  await findRole("link", "Slides", "click");
+  await findRole("link", "Slides", { action: "click" });
   await waitScope(WEEK_HEADING);
   assert.equal(await evaluate("Boolean(document.querySelector('.lead-week-header'))"), true);
 });
@@ -189,7 +189,7 @@ void test("typed text stays on the page while offline", async () => {
   try {
     await setOffline(true);
     await openEntry(LEAD_FORM_FIXTURE.activityName);
-    await findRole("textbox", label, "fill", { text });
+    await findRole("textbox", label, { action: "fill", text });
     await waitScope(WEEK_HEADING);
     assert.ok((await snapshot()).snapshot.includes(text));
   } finally {

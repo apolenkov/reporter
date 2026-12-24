@@ -165,7 +165,7 @@ export async function assertScope(role: string, name: string): Promise<void> {
 // The week page keeps the record visibility, the week list and the archive switch
 // in "⋯"; Slides shows them in the open, where opening the menu does nothing.
 async function viewModeRef(name: "Report" | "Slides"): Promise<string> {
-  if (name === "Report") return scopedRef(VIEW_MODE_SCOPE, "link", name);
+  if (name === "Report") return scopedRef(VIEW_MODE_SCOPE, { role: "link", name });
   // The week page has a plain Slides link: beside the title, or in "⋯" on a phone.
   await openWeekMore();
   return roleRef("link", name);
@@ -177,12 +177,12 @@ export async function clickViewMode(name: "Report" | "Slides"): Promise<void> {
 
 export async function toggleArchive(): Promise<void> {
   await openWeekMore();
-  await findRole("switch", ARCHIVE_NAME, "click");
+  await findRole("switch", ARCHIVE_NAME, { action: "click" });
 }
 
 export async function chooseVisibility(name: "Everyone" | "Mine only"): Promise<void> {
   await openWeekMore();
-  await findRole("button", name, "click");
+  await findRole("button", name, { action: "click" });
   await closeWeekMore();
 }
 

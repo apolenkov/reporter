@@ -173,7 +173,7 @@ for (const width of [1280, 1728, 375]) {
       ]);
       await assertInlineEditorPlacement();
       const longText = `${LEAD_FORM_FIXTURE.currentText} ${"long description ".repeat(12)}`;
-      await findRole("textbox", "Edit item text", "fill", { text: longText });
+      await findRole("textbox", "Edit item text", { action: "fill", text: longText });
       const fit = await command([
         "eval",
         `(() => {
@@ -202,9 +202,7 @@ for (const width of [1280, 1728, 375]) {
         "Boolean(document.querySelector('[data-overview-inline-editor]'))",
       ]);
       const updatedText = `${LEAD_FORM_FIXTURE.currentText} inline edit`;
-      await findRole("textbox", "Edit item text", "fill", {
-        text: updatedText,
-      });
+      await findRole("textbox", "Edit item text", { action: "fill", text: updatedText });
       await command(["press", "Enter"]);
       await waitText(updatedText);
       await saveDraft();

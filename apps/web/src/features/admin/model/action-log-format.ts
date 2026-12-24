@@ -8,7 +8,7 @@ import { createTranslatorFor } from "../../../i18n/translate";
 export function formatTimestamp(value: string, locale: AppLocale, timeZone: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
-  return formatOrganizationMomentWithYear(date, timeZone, locale);
+  return formatOrganizationMomentWithYear(date, timeZone, { locale });
 }
 
 const SHORT_ID_TAIL = 8;

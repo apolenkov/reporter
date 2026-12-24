@@ -55,7 +55,7 @@ function ReopenRequestDetails({
         {" · "}
         <span>
           {t("reopen.requestedAt", {
-            time: formatOrganizationMomentWithYear(new Date(r.createdAt), timeZone, locale),
+            time: formatOrganizationMomentWithYear(new Date(r.createdAt), timeZone, { locale }),
           })}
         </span>
       </p>

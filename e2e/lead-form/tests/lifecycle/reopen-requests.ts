@@ -70,18 +70,31 @@ async function openReopenDialog(): Promise<void> {
   await continueToWriteStep();
   await prepareSubmission();
   await submitReport();
-  await findRole("button", REQUEST_REOPEN_LABEL, "click");
+  await findRole("button", REQUEST_REOPEN_LABEL, { action: "click" });
+}
+
+/** Reads the reason field's aria-invalid in the open reopen dialog. */
+async function assertReasonValidity(invalid: "true" | "false"): Promise<void> {
+  assert.equal(
+    await getAttr(
+      await scopedRef(REOPEN_DIALOG, { role: "textbox", name: REASON_FIELD_LABEL }),
+      "aria-invalid",
+    ),
+    invalid,
+  );
 }
 
 async function assertReasonLengthLimit(): Promise<void> {
   await fillIn(REOPEN_DIALOG, REASON_FIELD_LABEL, "x".repeat(MAX_REOPEN_REASON_LENGTH + 1));
+  await assertReasonValidity("true");
   assert.equal(
-    await getAttr(await scopedRef(REOPEN_DIALOG, "textbox", REASON_FIELD_LABEL), "aria-invalid"),
-    "true",
-  );
-  assert.equal(
-    (await command(["is", "enabled", await scopedRef(REOPEN_DIALOG, "button", SEND_REQUEST_LABEL)]))
-      .enabled,
+    (
+      await command([
+        "is",
+        "enabled",
+        await scopedRef(REOPEN_DIALOG, { role: "button", name: SEND_REQUEST_LABEL }),
+      ])
+    ).enabled,
     false,
   );
   assert.match(
@@ -89,10 +102,7 @@ async function assertReasonLengthLimit(): Promise<void> {
     /501 \/ 500 characters.*1 over the limit/,
   );
   await fillIn(REOPEN_DIALOG, REASON_FIELD_LABEL, "r".repeat(MAX_REOPEN_REASON_LENGTH));
-  assert.equal(
-    await getAttr(await scopedRef(REOPEN_DIALOG, "textbox", REASON_FIELD_LABEL), "aria-invalid"),
-    "false",
-  );
+  await assertReasonValidity("false");
 }
 
 async function assertDirtyCancelAsksFirst(): Promise<void> {
@@ -105,7 +115,7 @@ async function assertDirtyCancelAsksFirst(): Promise<void> {
   await clickIn(REOPEN_DIALOG, "Cancel");
   await clickIn({ role: "alertdialog", name: "Discard changes?" }, "Discard");
   await waitClosed(REOPEN_DIALOG);
-  await findRole("button", REQUEST_REOPEN_LABEL, "click");
+  await findRole("button", REQUEST_REOPEN_LABEL, { action: "click" });
   assert.equal(await inputValue(REOPEN_DIALOG, REASON_FIELD_LABEL), "");
 }
 
@@ -125,7 +135,7 @@ async function assertFailedSendKeepsReason(reason: string): Promise<void> {
         await command([
           "is",
           "enabled",
-          await scopedRef(REOPEN_DIALOG, "button", SEND_REQUEST_LABEL),
+          await scopedRef(REOPEN_DIALOG, { role: "button", name: SEND_REQUEST_LABEL }),
         ])
       ).enabled,
       true,
@@ -170,7 +180,10 @@ async function assertRequestSurvivesReload(): Promise<void> {
 async function reopenWithEmptyReason(): Promise<void> {
   await openReopenDialog();
   assert.equal(await inputValue(REOPEN_DIALOG, REASON_FIELD_LABEL), "");
-  await command(["focus", await scopedRef(REOPEN_DIALOG, "textbox", REASON_FIELD_LABEL)]);
+  await command([
+    "focus",
+    await scopedRef(REOPEN_DIALOG, { role: "textbox", name: REASON_FIELD_LABEL }),
+  ]);
   await command(["press", process.platform === "darwin" ? "Meta+Enter" : "Control+Enter"]);
   await waitText(REOPEN_SENT_MESSAGE);
   await waitClosed(REOPEN_DIALOG);

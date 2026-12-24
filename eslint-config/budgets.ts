@@ -3,9 +3,6 @@
 // its list when it is refactored; new files get the standard.
 import type { Linter } from "eslint";
 
-/** Helpers in test folders, where the repository did not check the length before. */
-const LONG_TEST_HELPER_FILES = ["e2e/lead-form/tests/lifecycle/submission-review.ts"];
-
 /** Functions with more than 3 parameters. */
 const MANY_PARAMETER_FILES = [
   "apps/api/src/infrastructure/bullmq/email-reminder/email-reminder.processor.ts",
@@ -24,9 +21,6 @@ const MANY_PARAMETER_FILES = [
   "apps/api/src/modules/search/application/report-assistant-2/report-assistant.service.ts",
   "apps/api/src/modules/search/application/report-assistant-2/semantic-preparation.coordinator.ts",
   "apps/api/src/modules/search/infrastructure/semantic-embedding/semantic-index.processor.ts",
-  "e2e/lead-form/browser.ts",
-  "e2e/lead-form/helpers.ts",
-  "packages/shared/src/organization/organization-time.ts",
 ];
 
 /** Tools load these configs and entry points by the default export. */
@@ -45,7 +39,6 @@ export const DEFAULT_EXPORT_FILES = [
 ];
 
 export const budgetConfig: Linter.Config[] = [
-  { files: LONG_TEST_HELPER_FILES, rules: { "max-lines-per-function": "off" } },
   // weeklyreport/max-params stays on here: no limit for a NestJS injection constructor, 4 for the rest.
   { files: MANY_PARAMETER_FILES, rules: { "max-params": "off" } },
 ];
