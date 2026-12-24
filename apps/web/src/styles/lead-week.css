@@ -14,6 +14,11 @@ main.lead-overview-route {
   margin-inline: calc((1.25rem - var(--touch-target-min)) / 2);
 }
 
+/* A plan waiting for its answer has no status icon: its text starts at the edge. */
+[data-overview-variant="week-page"] .overview-record[data-overview-answers="true"] {
+  margin-inline-start: 0;
+}
+
 /* Nothing to press on the right: the priority ends at the column edge. */
 [data-overview-variant="week-page"]
   .overview-record:not(:has(.overview-record-detail-action, [data-review-discussion])) {

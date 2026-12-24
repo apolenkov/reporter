@@ -59,6 +59,14 @@ describe("lead-week.css", () => {
     expect(sticky.map((rule) => atRuleParams(rule))).toEqual(["(width >= 48rem)"]);
   });
 
+  it("keeps a plan waiting for its answer inside the column", () => {
+    const [answers] = rules().filter((rule) =>
+      rule.selector.endsWith('.overview-record[data-overview-answers="true"]'),
+    );
+
+    expect(answers?.toString()).toContain("margin-inline-start: 0");
+  });
+
   it("starts a note under a record where the text of the record starts", () => {
     const [note] = rules().filter((rule) => rule.selector.endsWith(".overview-record > p"));
 

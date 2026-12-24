@@ -16,3 +16,19 @@
     margin-bottom: 6rem;
   }
 }
+
+/* On a wide screen the notice stands beside an open dialog: in a low window the
+   buttons of the dialog reach the place where it shows. 24rem is half of the
+   widest dialog. On the left, because side panels open on the right. */
+@media screen and (width >= 80rem) {
+  :root:has([role="dialog"], [role="alertdialog"]) [data-sonner-toaster][data-x-position="center"] {
+    right: auto;
+    left: 1rem;
+    width: min(22.25rem, 50vw - 26rem);
+    transform: none;
+  }
+
+  :root:has([role="dialog"], [role="alertdialog"]) [data-sonner-toaster] [data-sonner-toast] {
+    width: 100%;
+  }
+}
