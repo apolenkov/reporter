@@ -4,7 +4,7 @@
   "eslint": {
     "@typescript-eslint/ban-ts-comment:apps/web/**": "The repository is stricter: ts-check comments are banned too.",
     "@typescript-eslint/ban-ts-comment:packages/ui/**": "The repository is stricter: ts-check comments are banned too.",
-    "@typescript-eslint/no-confusing-void-expression:apps/web/**": "1043 arrow shorthands that return void, allowed by the repository option; braces come with the screen redesign.",
+    "@typescript-eslint/no-confusing-void-expression:apps/web/**": "Arrow shorthands that return void, allowed by the repository option; braces come with the screen redesign.",
     "@typescript-eslint/no-floating-promises:apps/web/**": "The repository is stricter: no call is exempt, node:test included.",
     "@typescript-eslint/no-floating-promises:packages/ui/**": "The repository is stricter: no call is exempt, node:test included.",
     "@typescript-eslint/no-magic-numbers:apps/api/src/infrastructure/bullmq/email-reminder.processor.fixtures.ts": "2 literal sample values in test support; stay as data until the fixtures are rebuilt.",
@@ -26,7 +26,7 @@
     "@typescript-eslint/no-magic-numbers:scripts/gates/operations/tester-kit-dogfood/tester-kit-stand.fixtures.ts": "1 literal sample value in test support; stay as data until the fixtures are rebuilt.",
     "@typescript-eslint/no-magic-numbers:scripts/gates/operations/tester-kit-dogfood/tester-kit-start.fixtures.ts": "1 literal sample value in test support; stay as data until the fixtures are rebuilt.",
     "@typescript-eslint/no-magic-numbers:scripts/ui-crawl/browser.fixture.ts": "1 literal sample value in test support; stay as data until the fixtures are rebuilt.",
-    "@typescript-eslint/prefer-nullish-coalescing:apps/web/**": "2 places on strings, allowed by the repository option ignorePrimitives.string; decided with the screen redesign.",
+    "@typescript-eslint/prefer-nullish-coalescing:apps/web/**": "Places on strings, allowed by the repository option ignorePrimitives.string; decided with the screen redesign.",
     "max-lines-per-function:e2e/lead-form/tests/lifecycle/submission-review.ts": "3 functions above 30 lines; test folders had no length limit before, and it stays off until this file is refactored.",
     "max-params:apps/api/src/infrastructure/bullmq/email-reminder/email-reminder.processor.ts": "1 NestJS injection constructor, which the repository rule does not limit; stays while NestJS injects by position.",
     "max-params:apps/api/src/infrastructure/bullmq/pdf-export/pdf-export.processor.ts": "1 NestJS injection constructor, which the repository rule does not limit; stays while NestJS injects by position.",

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 
 function hasVisibleAncestors(element: HTMLElement): boolean {
   const style = getComputedStyle(element);
@@ -118,10 +118,7 @@ export function useOverviewFocusReturn(
   const originKey = useRef<string | null>(null);
   const fallbackKey = useRef<string | null>(null);
   const previouslyOpen = useRef(false);
-  useEffect(() => {
-    const closing = previouslyOpen.current && !open;
-    previouslyOpen.current = open;
-    if (!closing) return;
+  const returnToOpener = useEffectEvent(() => {
     if (takeKeepOutside?.()) return;
     const key = originKey.current;
     const fallback = fallbackKey.current;
@@ -129,7 +126,12 @@ export function useOverviewFocusReturn(
     originKey.current = null;
     fallbackKey.current = null;
     returnFocus({ key, fallback, created });
-  }, [open, takeCreated, takeKeepOutside]);
+  });
+  useEffect(() => {
+    const closing = previouslyOpen.current && !open;
+    previouslyOpen.current = open;
+    if (closing) returnToOpener();
+  }, [open]);
   return (explicitOriginKey?: string) => {
     const opener = readOpenerKeys(explicitOriginKey);
     originKey.current = opener.key;

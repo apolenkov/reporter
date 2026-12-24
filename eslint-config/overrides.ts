@@ -168,32 +168,6 @@ export const overrideConfig: Linter.Config[] = [
     ],
     rules: { "max-lines": "off" },
   },
-  // Test factories mirror multi-argument application callbacks.
-  {
-    files: [
-      "apps/api/src/bootstrap/auth-workspace-hydration.contract.test.ts",
-      "apps/api/src/infrastructure/bullmq/email-reminder.processor.fixtures.ts",
-      "apps/api/src/infrastructure/bullmq/pdf-export/pdf-export.processor.performs-no-scoped-write.test.ts",
-      "apps/api/src/infrastructure/bullmq/pdf-export/pdf-export.processor.propagates-renderer-failure-without.test.ts",
-      "apps/api/src/infrastructure/bullmq/pdf-export/pdf-export.processor.records-current-attempt-s.test.ts",
-      "apps/api/src/infrastructure/bullmq/pdf-export/pdf-export.processor.test.ts",
-      "apps/api/src/infrastructure/trpc/reports-compiled-history-viewer/reports-latest-for-viewer.integration.test.ts",
-      "apps/api/src/modules/period/infrastructure/period-creator.scheduler.test.ts",
-      "apps/api/src/modules/period/tests/lifecycle-write-analyzer.ts",
-      "apps/api/src/modules/reminders/policy-applicator.test.ts",
-      "apps/api/src/modules/search/application/report-assistant/report-assistant.service.fixtures.ts",
-      "apps/api/src/modules/search/infrastructure/openai-compatible/report-search.prisma-repository.integration.test.ts",
-      "apps/api/src/test-utils/agentation-contract-server.ts",
-      "apps/web/src/features/report-pages/ui/lead/shell/retained-record-copy-form/use-lead-form-data.fixture.ts",
-      "apps/web/src/features/report-pages/ui/weekly/archive-restore-actions.test.tsx",
-      "apps/web/src/features/report-pages/ui/weekly/weekly-report-page-view/weekly-report-page.author.scenarios-3.test.tsx",
-      "e2e/lead-form/overview/overview.fixtures.ts",
-      "e2e/lead-form/tests/lifecycle/item-limits.ts",
-      "scripts/gates/operations/tester-kit-start/tester-kit-walk.test.ts",
-      "scripts/ui-crawl/pairwise/report-statistics.test.ts",
-    ],
-    rules: { "weeklyreport/max-params": "off" },
-  },
   // Transaction proxy tests intercept callbacks inside nested mocks.
   {
     files: [

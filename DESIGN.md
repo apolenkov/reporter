@@ -57,8 +57,8 @@ removes the larger ones, so a class outside the scale produces no CSS.
 | `text-xl`      | 20px | Slide titles, sign-in, assistant and AI settings headings                  |
 | `text-2xl`     | 24px | Page titles and dashboard totals                                           |
 
-- On a phone the title of the lead week is `text-lg` and the title of the head
-  dashboard is `text-xl`; from `md` both are `text-2xl`.
+- On a phone the title of the lead week is `text-lg`, and the titles of the
+  head dashboard and of one report are `text-xl`; from `md` all are `text-2xl`.
 - Never use an arbitrary size such as `text-[13px]`; lint rejects it. 12px is the floor, and body copy or a control
   label never uses it. Only the locale switcher, the development role switcher
   and SDLC stage chips keep 12px labels.
@@ -305,9 +305,12 @@ Sheet with a 44px trigger. Desktop links are pill-shaped with an active
 `--color-toggle-active`. A 3px `--color-brand-accent` line anchors the header,
 and all icon-only controls carry accessible names.
 
-The lead week and the head dashboard use the quiet header: one row with a 1px
-`--color-border` line below, text links instead of pills, and language, theme
-and Sign out inside the menu that the user's name opens.
+Pages that show one week or one dashboard use the quiet header: the lead week,
+the head dashboard, one report of the head or the administrator, and one report
+of the viewer. It is one row with a 1px `--color-border` line below, text links
+instead of pills, and language, theme and Sign out inside the menu that the
+user's name opens; below `xl` the Menu button opens the same menu. A report in
+the slides mode keeps the usual header.
 
 ## 6. Motion & Interaction
 
