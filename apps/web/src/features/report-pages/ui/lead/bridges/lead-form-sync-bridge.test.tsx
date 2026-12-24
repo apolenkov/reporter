@@ -7,7 +7,7 @@ import type { RiskEntry } from "../../../../report-sections";
 import { mapLeadProducts } from "../../../../report-sections/model/item-status/lead-form-periods-products";
 import { mapLeadRisks } from "../../../../report-sections/model/item-status/lead-form-risks";
 import { makeDraftMergeSection } from "../../../../report-sections/model/lead-form/draft/lead-form-draft-merge-test-fixtures";
-import { InMemoryLeadFormWriteAdapter } from "../../../../report-sections/model/lead-form/lead-form-write-port/lead-form-write-port.in-memory";
+import { createInMemoryLeadFormWriteAdapter } from "../../../../report-sections/model/lead-form/lead-form-write-port/lead-form-write-port.in-memory";
 import { useLeadFormDraft } from "../../../../report-sections/model/lead-form/use-lead-form-draft-core/use-lead-form-draft";
 import { useLeadFormQuickAdd } from "../../../../report-sections/model/lead-form/use-lead-form-draft-core/use-lead-form-quick-add";
 import { buildDraftActions } from "../chrome/lead-form-dialogs/lead-form-draft-actions";
@@ -58,7 +58,7 @@ it("preserves both public pipeline edits in one React batch through the latest r
       ],
     })),
   });
-  const writePort = new InMemoryLeadFormWriteAdapter({
+  const writePort = createInMemoryLeadFormWriteAdapter({
     saveDraft: () => Promise.resolve(section),
     submit: () => Promise.resolve(section),
   });

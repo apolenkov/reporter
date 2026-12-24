@@ -19,7 +19,7 @@ import { WeeklyReportPage } from "../weekly-report-page/weekly-report-page";
 const AUTHOR_ID_B = "11111111-1111-4111-8111-bbbbbbbbbbbb";
 
 // The router of the test: a push re-renders the page with the new address.
-const router = vi.hoisted(() => ({ open: (_href: string): void => undefined }));
+const router = vi.hoisted((): { open: (href: string) => void } => ({ open: () => undefined }));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: (href: string) => router.open(href), replace: vi.fn() }),

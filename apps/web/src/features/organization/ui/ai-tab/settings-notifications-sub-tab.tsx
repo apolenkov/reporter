@@ -45,19 +45,30 @@ function NotificationFromEmailField({
   );
 }
 
-function NotificationSaveRow({
-  onSave,
-  isSaving,
-  disabled,
-  showSaved,
-  showNoChanges,
-}: {
+function SavedMark() {
+  const t = useTranslations("adminOrg");
+  return (
+    <span
+      className="flex items-center gap-1 text-sm font-medium text-[var(--color-primary)]"
+      role="status"
+      aria-live="polite"
+    >
+      <CheckIcon />
+      {t("notifications.saved")}
+    </span>
+  );
+}
+
+interface SaveRowProps {
   readonly onSave: () => void;
   readonly isSaving: boolean;
   readonly disabled: boolean;
   readonly showSaved: boolean;
   readonly showNoChanges: boolean;
-}) {
+}
+
+function NotificationSaveRow(props: SaveRowProps) {
+  const { onSave, isSaving, disabled, showSaved, showNoChanges } = props;
   const t = useTranslations("adminOrg");
   const tCommon = useTranslations("common");
   const noChangesId = useId();
@@ -78,18 +89,40 @@ function NotificationSaveRow({
           {tCommon("actions.noChangesHint")}
         </span>
       )}
-      {showSaved && (
-        <span
-          className="flex items-center gap-1 text-sm font-medium text-[var(--color-primary)]"
-          role="status"
-          aria-live="polite"
-        >
-          <CheckIcon />
-          {t("notifications.saved")}
-        </span>
-      )}
+      {showSaved && <SavedMark />}
     </div>
   );
+}
+
+function useNotificationsForm(
+  serverSettings: AppSettings,
+  onDirtyChange: ((dirty: boolean) => void) | undefined,
+) {
+  const t = useTranslations("adminOrg");
+  const { draft, setDraft, markClean, isDirty } = useServerSeededDraft<AppSettings>(serverSettings);
+  const [showSaved, setShowSaved] = useState(false);
+  const updateSettingsMut = useUpdateSettingsMut(t("notifications.toastLabel"), () => {
+    markClean();
+    setShowSaved(true);
+  });
+  const email = normalizedEmail(draft.notificationFromEmail);
+  const payload = { notificationFromEmail: email };
+  const isValidEmail = appSettingsUpdateSchema.safeParse(payload).success;
+  const hasChanges = isDirty && email !== normalizedEmail(serverSettings.notificationFromEmail);
+  const isSaving = updateSettingsMut.isPending;
+  useReportDirty(hasChanges, onDirtyChange);
+  return {
+    value: draft.notificationFromEmail ?? "",
+    isValidEmail,
+    hasChanges,
+    isSaving,
+    showSaved,
+    change: (notificationFromEmail: string | null) => {
+      setShowSaved(false);
+      setDraft({ ...draft, notificationFromEmail });
+    },
+    save: () => updateSettingsMut.mutate(payload),
+  };
 }
 
 export function NotificationsSubTab({
@@ -100,40 +133,18 @@ export function NotificationsSubTab({
   readonly onDirtyChange?: (dirty: boolean) => void;
 }): JSX.Element {
   const t = useTranslations("adminOrg");
-  const { draft, setDraft, markClean, isDirty } = useServerSeededDraft<AppSettings>(serverSettings);
-  const [showSaved, setShowSaved] = useState(false);
-
-  const updateSettingsMut = useUpdateSettingsMut(t("notifications.toastLabel"), () => {
-    markClean();
-    setShowSaved(true);
-  });
-
-  const email = normalizedEmail(draft.notificationFromEmail);
-  const payload = { notificationFromEmail: email };
-  const isValidEmail = appSettingsUpdateSchema.safeParse(payload).success;
-  const hasChanges = isDirty && email !== normalizedEmail(serverSettings.notificationFromEmail);
-
-  function handleSave() {
-    updateSettingsMut.mutate(payload);
-  }
-  const isSaving = updateSettingsMut.isPending;
-  useReportDirty(hasChanges, onDirtyChange);
-
+  const form = useNotificationsForm(serverSettings, onDirtyChange);
+  const { isSaving, isValidEmail, hasChanges, showSaved } = form;
   return (
     <fieldset disabled={isSaving} className="min-w-0 max-w-lg space-y-5">
       <p className="text-sm text-[var(--color-muted-foreground)]">{t("notifications.intro")}</p>
-
       <NotificationFromEmailField
-        value={draft.notificationFromEmail ?? ""}
+        value={form.value}
         isValid={isValidEmail}
-        onChange={(notificationFromEmail) => {
-          setShowSaved(false);
-          setDraft({ ...draft, notificationFromEmail });
-        }}
+        onChange={form.change}
       />
-
       <NotificationSaveRow
-        onSave={handleSave}
+        onSave={form.save}
         isSaving={isSaving}
         disabled={isSaving || !isValidEmail || !hasChanges}
         showSaved={showSaved}

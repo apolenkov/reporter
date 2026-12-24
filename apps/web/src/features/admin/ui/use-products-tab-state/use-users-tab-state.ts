@@ -150,12 +150,10 @@ function useUserEditDialog(groups: AdminGroupView[]): UserDialog {
 type UserMutations = ReturnType<typeof useUserMutations>;
 
 function userInput({ form, editingUser }: UserDialog) {
-  return toAdminUserInput(
-    form,
-    editingUser?.id,
-    editingUser?.isActive ?? true,
-    editingUser?.updatedAt,
-  );
+  return toAdminUserInput(form, editingUser?.id, {
+    isActive: editingUser?.isActive ?? true,
+    expectedUpdatedAt: editingUser?.updatedAt,
+  });
 }
 
 type UserInput = ReturnType<typeof toAdminUserInput>;

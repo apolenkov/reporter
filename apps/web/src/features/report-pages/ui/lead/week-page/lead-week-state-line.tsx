@@ -79,6 +79,18 @@ function SaveState({
   );
 }
 
+function draftLineState(
+  viewModel: LeadFormLoadedViewModel,
+  isSubmitted: boolean,
+  pendingInput: boolean,
+) {
+  const isDraft = deriveLeadReportLifecycle(viewModel, isSubmitted).kind === "draft";
+  const { reopened, isReadOnly, hasPendingReopen, reportDeadline } = viewModel;
+  // In a plain draft the save status already says where the report stands.
+  const plainDraft = isDraft && !reopened && !isReadOnly && !hasPendingReopen;
+  return { plainDraft, deadline: isDraft && !pendingInput ? reportDeadline : null };
+}
+
 export function LeadWeekStateLine({
   viewModel,
   isSubmitted,
@@ -88,11 +100,7 @@ export function LeadWeekStateLine({
   retry,
 }: LeadWeekStateLineProps): JSX.Element {
   const t = useTranslations("leadHeader");
-  const isDraft = deriveLeadReportLifecycle(viewModel, isSubmitted).kind === "draft";
-  const { reopened, isReadOnly, hasPendingReopen, reportDeadline } = viewModel;
-  // In a plain draft the save status already says where the report stands.
-  const plainDraft = isDraft && !reopened && !isReadOnly && !hasPendingReopen;
-  const deadline = isDraft && !pendingInput ? reportDeadline : null;
+  const { plainDraft, deadline } = draftLineState(viewModel, isSubmitted, pendingInput);
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[var(--color-muted-foreground)]">
       <div className={plainDraft && saveStatus ? "sr-only" : "min-w-0"}>

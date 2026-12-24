@@ -52,12 +52,17 @@ export interface AdminUserWrite {
   expectedUpdatedAt?: string;
 }
 
+/** What the stored row carries over into its next write. */
+interface AdminUserRowState {
+  readonly isActive?: boolean;
+  readonly expectedUpdatedAt?: string | null | undefined;
+}
+
 // existingId omitted → client mints UUID; name recomputed from full-name parts.
 export function toAdminUserInput(
   form: AdminUserFormInput,
   existingId?: string,
-  isActive = true,
-  expectedUpdatedAt?: string | null,
+  { isActive = true, expectedUpdatedAt }: AdminUserRowState = {},
 ): AdminUserWrite {
   const lastName = form.lastName.trim();
   const firstName = form.firstName.trim();

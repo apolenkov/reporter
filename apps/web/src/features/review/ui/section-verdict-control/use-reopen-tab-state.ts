@@ -111,14 +111,39 @@ function useRespondReopenMutation(onResponded: (id: string) => void) {
   );
 }
 
-export function useReopenTabState(): ReopenTabState {
+type ReopenUrlState = Pick<ReopenTabState, "filter" | "setFilter" | "search" | "setSearch">;
+
+function useReopenUrlFilters(): ReopenUrlState {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const url = useUrlFilters(REOPEN_URL_FIELDS);
   const filter = reopenFilterFrom(url.values.filter);
   const search = url.values.search;
-  const draft = useKeyedNotes<string>();
+  // A list cached for the next filter would show before its fresh answer.
+  const dropCachedList = (status: ReopenFilterStatus, term: string) => {
+    queryClient.removeQueries(
+      trpc.admin.listReopenRequests.infiniteQueryFilter(listInput(status, term), { exact: true }),
+    );
+  };
+  return {
+    filter,
+    setFilter: (next: ReopenFilterStatus) => {
+      if (next === filter) return;
+      dropCachedList(next, search);
+      url.setFilter("filter", next);
+    },
+    search,
+    setSearch: (next: string) => {
+      const capped = next.slice(0, MAX_REOPEN_SEARCH_LENGTH);
+      if (capped === search) return;
+      if (capped.trim() !== search.trim()) dropCachedList(filter, capped);
+      url.setFilter("search", capped);
+    },
+  };
+}
 
+function useReopenList(filter: ReopenFilterStatus, search: string) {
+  const trpc = useTRPC();
   const listQuery = useInfiniteQuery(
     trpc.admin.listReopenRequests.infiniteQueryOptions(listInput(filter, search), {
       getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
@@ -130,38 +155,26 @@ export function useReopenTabState(): ReopenTabState {
     procedure: "admin.listReopenRequests",
     context: { status: filter, search: search.trim() || null },
   });
-
-  const respondMut = useRespondReopenMutation((id) => {
-    draft.clear(id);
-  });
-
   const requests = useMemo(
     () => listQuery.data?.pages.flatMap((page) => page.items) ?? [],
     [listQuery.data?.pages],
   );
+  return { listQuery, requests };
+}
+
+export function useReopenTabState(): ReopenTabState {
+  const { filter, setFilter, search, setSearch } = useReopenUrlFilters();
+  const draft = useKeyedNotes<string>();
+  const { listQuery, requests } = useReopenList(filter, search);
+  const respondMut = useRespondReopenMutation((id) => {
+    draft.clear(id);
+  });
 
   return {
     filter,
-    setFilter: (next: ReopenFilterStatus) => {
-      if (next === filter) return;
-      queryClient.removeQueries(
-        trpc.admin.listReopenRequests.infiniteQueryFilter(listInput(next, search), { exact: true }),
-      );
-      url.setFilter("filter", next);
-    },
+    setFilter,
     search,
-    setSearch: (next: string) => {
-      const capped = next.slice(0, MAX_REOPEN_SEARCH_LENGTH);
-      if (capped === search) return;
-      if (capped.trim() !== search.trim()) {
-        queryClient.removeQueries(
-          trpc.admin.listReopenRequests.infiniteQueryFilter(listInput(filter, capped), {
-            exact: true,
-          }),
-        );
-      }
-      url.setFilter("search", capped);
-    },
+    setSearch,
     requests,
     listQuery,
     respondingId: draft.activeId,

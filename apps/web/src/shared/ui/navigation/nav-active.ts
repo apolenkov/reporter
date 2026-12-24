@@ -38,12 +38,13 @@ function fixedRouteActive(pathname: string, href: string): boolean | undefined {
   return undefined;
 }
 
-export function isActiveLink(
-  pathname: string,
-  href: string,
-  role: Role | null,
-  openedFromStatus = false,
-): boolean {
+interface ActiveLinkReader {
+  readonly role: Role | null;
+  readonly openedFromStatus?: boolean;
+}
+
+export function isActiveLink(pathname: string, href: string, reader: ActiveLinkReader): boolean {
+  const { role, openedFromStatus = false } = reader;
   const fixed = fixedRouteActive(pathname, href);
   if (fixed !== undefined) return fixed;
   const viewerMatch = isViewer(role)

@@ -52,6 +52,53 @@ function SkeletonBar({ className = "w-full" }: { readonly className?: string }):
   return <span aria-hidden="true" className={`block h-3.5 rounded-md bg-muted/50 ${className}`} />;
 }
 
+function SkeletonColumns() {
+  return (
+    <colgroup>
+      <col className="w-[var(--analytics-first-col)]" />
+      {SKELETON_COLUMN_KINDS.map((_, index) => (
+        <col key={`skeleton-column-${String(index)}`} />
+      ))}
+    </colgroup>
+  );
+}
+
+function SkeletonHead() {
+  return (
+    <thead>
+      <tr className="border-b border-[var(--color-border)]">
+        <th scope="col" className={`${STICKY} z-20`}>
+          <SkeletonBar className="w-2/3" />
+        </th>
+        {SKELETON_COLUMN_KINDS.map((_, index) => (
+          <th key={`skeleton-head-${String(index)}`} scope="col" className="px-1 py-2 sm:px-3">
+            <SkeletonBar className="w-4/5" />
+          </th>
+        ))}
+      </tr>
+    </thead>
+  );
+}
+
+function SkeletonRows() {
+  return (
+    <tbody>
+      {SKELETON_ROW_KEYS.map((key) => (
+        <tr key={key} className="border-b border-[var(--color-border)] last:border-b-0">
+          <th scope="row" className={`${STICKY} z-10`}>
+            <SkeletonBar className="w-3/4" />
+          </th>
+          {SKELETON_COLUMN_KINDS.map((_, index) => (
+            <td key={`${key}-cell-${String(index)}`} className="px-1 py-2 sm:px-3">
+              <SkeletonBar className="w-1/2" />
+            </td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
+  );
+}
+
 export function AnalyticsTableSkeleton({ label }: { readonly label: string }): JSX.Element {
   return (
     <div
@@ -64,41 +111,52 @@ export function AnalyticsTableSkeleton({ label }: { readonly label: string }): J
         className={TABLE_CLASS}
         style={{ minWidth: columnMinWidth(SKELETON_COLUMN_KINDS) }}
       >
-        <colgroup>
-          <col className="w-[var(--analytics-first-col)]" />
-          {SKELETON_COLUMN_KINDS.map((_, index) => (
-            <col key={`skeleton-column-${String(index)}`} />
-          ))}
-        </colgroup>
-        <thead>
-          <tr className="border-b border-[var(--color-border)]">
-            <th scope="col" className={`${STICKY} z-20`}>
-              <SkeletonBar className="w-2/3" />
-            </th>
-            {SKELETON_COLUMN_KINDS.map((_, index) => (
-              <th key={`skeleton-head-${String(index)}`} scope="col" className="px-1 py-2 sm:px-3">
-                <SkeletonBar className="w-4/5" />
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {SKELETON_ROW_KEYS.map((key) => (
-            <tr key={key} className="border-b border-[var(--color-border)] last:border-b-0">
-              <th scope="row" className={`${STICKY} z-10`}>
-                <SkeletonBar className="w-3/4" />
-              </th>
-              {SKELETON_COLUMN_KINDS.map((_, index) => (
-                <td key={`${key}-cell-${String(index)}`} className="px-1 py-2 sm:px-3">
-                  <SkeletonBar className="w-1/2" />
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
+        <SkeletonColumns />
+        <SkeletonHead />
+        <SkeletonRows />
       </table>
     </div>
   );
+}
+
+function TableColumns({ columns }: { readonly columns: readonly AnalyticsColumnKind[] }) {
+  return (
+    <colgroup>
+      <col className="w-[var(--analytics-first-col)]" />
+      {columns.map((column, index) => (
+        <col
+          key={`column-${String(index)}`}
+          className={column === "gap" ? "w-[var(--analytics-gap-col)]" : undefined}
+        />
+      ))}
+    </colgroup>
+  );
+}
+
+function ScrollHint({
+  headingId,
+  columnCount,
+}: {
+  readonly headingId: string;
+  readonly columnCount: number;
+}) {
+  const t = useTranslations("headDashboard");
+  return (
+    <p
+      id={`${headingId}-scroll-hint`}
+      className={`mt-2 flex items-center gap-1 text-xs text-muted-foreground ${scrollHintVisibility(columnCount)}`}
+    >
+      <span aria-hidden="true">↔</span> {t("trends.scrollHint")}
+    </p>
+  );
+}
+
+interface AnalyticsTableProps {
+  readonly headingId: string;
+  readonly caption: string;
+  readonly columns: readonly AnalyticsColumnKind[];
+  readonly children: ReactNode;
+  readonly showScrollHint: boolean;
 }
 
 export function AnalyticsTable({
@@ -107,14 +165,7 @@ export function AnalyticsTable({
   columns,
   children,
   showScrollHint,
-}: {
-  readonly headingId: string;
-  readonly caption: string;
-  readonly columns: readonly AnalyticsColumnKind[];
-  readonly children: ReactNode;
-  readonly showScrollHint: boolean;
-}): JSX.Element {
-  const t = useTranslations("headDashboard");
+}: AnalyticsTableProps): JSX.Element {
   return (
     <>
       <div
@@ -126,26 +177,11 @@ export function AnalyticsTable({
       >
         <table className={TABLE_CLASS} style={{ minWidth: columnMinWidth(columns) }}>
           <caption className="sr-only">{caption}</caption>
-          <colgroup>
-            <col className="w-[var(--analytics-first-col)]" />
-            {columns.map((column, index) => (
-              <col
-                key={`column-${String(index)}`}
-                className={column === "gap" ? "w-[var(--analytics-gap-col)]" : undefined}
-              />
-            ))}
-          </colgroup>
+          <TableColumns columns={columns} />
           {children}
         </table>
       </div>
-      {showScrollHint ? (
-        <p
-          id={`${headingId}-scroll-hint`}
-          className={`mt-2 flex items-center gap-1 text-xs text-muted-foreground ${scrollHintVisibility(columns.length)}`}
-        >
-          <span aria-hidden="true">↔</span> {t("trends.scrollHint")}
-        </p>
-      ) : null}
+      {showScrollHint ? <ScrollHint headingId={headingId} columnCount={columns.length} /> : null}
     </>
   );
 }

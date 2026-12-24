@@ -155,7 +155,10 @@ function useLeadHistoryFigures(
   const { allEntries, leadStreak } = useMemo(() => {
     const history = isLead ? (pages?.flatMap((page) => page.items) ?? []) : [];
     return {
-      allEntries: mapHistoryEntries(history, now, locale, pages?.[0]?.organizationTimeZone),
+      allEntries: mapHistoryEntries(history, now, {
+        locale,
+        timeZone: pages?.[0]?.organizationTimeZone,
+      }),
       leadStreak: countCompletedWeekStreak(
         history.map(({ periodStart, periodEnd, sectionStatus, reopened }) => ({
           periodStart,
@@ -179,12 +182,10 @@ function useCompiledFigures(
 ): HistoryFigures {
   const entries = useMemo(
     () =>
-      mapCompiledHistoryEntries(
-        compiledData?.entries ?? [],
-        now,
+      mapCompiledHistoryEntries(compiledData?.entries ?? [], now, {
         locale,
-        compiledData?.organizationTimeZone,
-      ),
+        timeZone: compiledData?.organizationTimeZone,
+      }),
     [compiledData?.entries, compiledData?.organizationTimeZone, locale, now],
   );
   return {

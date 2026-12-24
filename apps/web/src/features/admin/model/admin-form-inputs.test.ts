@@ -67,7 +67,7 @@ describe("toAdminUserInput", () => {
   });
 
   it("preserves an inactive user's lifecycle flag while editing", () => {
-    const result = toAdminUserInput(baseForm, "the-existing-id", false);
+    const result = toAdminUserInput(baseForm, "the-existing-id", { isActive: false });
     expect(result.isActive).toBe(false);
   });
 

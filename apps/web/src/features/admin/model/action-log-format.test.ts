@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "v
 import {
   formatTimestamp,
   matchingProcedureCodes,
-  PROCEDURE_LABEL_KEYS,
+  type PROCEDURE_LABEL_KEYS,
   procedureLabel,
   reasonLabel,
   shortId,

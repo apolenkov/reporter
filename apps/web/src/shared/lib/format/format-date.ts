@@ -108,6 +108,12 @@ export function toZonedDayString(moment: Date, timeZone: string): string {
   return `${read("year")}-${read("month")}-${read("day")}`;
 }
 
+/** The organization's time zone decides which day is "today". */
+interface RecentMomentClock {
+  readonly timeZone: string;
+  readonly now?: Date;
+}
+
 /**
  * Clock time with the zone label for today ("14:05 MSK"), with the organization
  * date for an earlier day; "today" is the calendar day in the organization's
@@ -116,8 +122,7 @@ export function toZonedDayString(moment: Date, timeZone: string): string {
 export function formatRecentMoment(
   epochMs: number,
   locale: AppLocale,
-  timeZone: string,
-  now = new Date(),
+  { timeZone, now = new Date() }: RecentMomentClock,
 ): string {
   const moment = new Date(epochMs);
   if (Number.isNaN(moment.getTime())) return formatDateTime(moment, locale, timeZone);

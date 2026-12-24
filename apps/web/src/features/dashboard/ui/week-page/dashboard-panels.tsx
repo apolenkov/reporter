@@ -63,6 +63,41 @@ function DashboardKpiPanel(props: DashboardPanelsProps) {
   );
 }
 
+interface QueueBodyProps {
+  readonly panel: DashboardPanelsProps;
+  readonly queue: MappedReviewDashboard;
+  readonly reportId: string;
+  readonly menu: ReactNode;
+}
+
+function QueueBody({ panel, queue, reportId, menu }: QueueBodyProps) {
+  return (
+    <div className="space-y-3">
+      <LeadSummaryTable
+        leads={queue.leads}
+        expectedLeads={panel.weekly?.kpi.total}
+        reportId={reportId}
+        onMutated={panel.onRefreshDashboard}
+        awaitingOnly={panel.queueFilter === "pending"}
+        clearFilterHref={panel.queueHref}
+        showGroupScope={panel.groupScopeVisible ?? true}
+        queueLoaded={panel.queueLoaded ?? true}
+        now={panel.now}
+        menu={menu}
+        notice={
+          <AlertBar
+            pendingLeads={queue.pendingLeads}
+            reportId={reportId}
+            ruleId={panel.reminderRuleId}
+          />
+        }
+      />
+      <DashboardReviewIssue ready={panel.reviewReady} source={panel.reviewSource} />
+      <DashboardActivityIssue source={panel.activitySource} />
+    </div>
+  );
+}
+
 function DashboardQueuePanel({
   menu,
   ...props
@@ -77,29 +112,7 @@ function DashboardQueuePanel({
       title={t("panels.summary")}
     >
       {props.queue && reportId ? (
-        <div className="space-y-3">
-          <LeadSummaryTable
-            leads={props.queue.leads}
-            expectedLeads={props.weekly?.kpi.total}
-            reportId={reportId}
-            onMutated={props.onRefreshDashboard}
-            awaitingOnly={props.queueFilter === "pending"}
-            clearFilterHref={props.queueHref}
-            showGroupScope={props.groupScopeVisible ?? true}
-            queueLoaded={props.queueLoaded ?? true}
-            now={props.now}
-            menu={menu}
-            notice={
-              <AlertBar
-                pendingLeads={props.queue.pendingLeads}
-                reportId={reportId}
-                ruleId={props.reminderRuleId}
-              />
-            }
-          />
-          <DashboardReviewIssue ready={props.reviewReady} source={props.reviewSource} />
-          <DashboardActivityIssue source={props.activitySource} />
-        </div>
+        <QueueBody panel={props} queue={props.queue} reportId={reportId} menu={menu} />
       ) : null}
     </DashboardSourceSlot>
   );

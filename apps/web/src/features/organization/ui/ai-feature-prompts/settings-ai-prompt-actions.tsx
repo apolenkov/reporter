@@ -104,19 +104,12 @@ function PromptConfirmation({
   );
 }
 
-function SaveDraftAction({
-  canDraft,
-  draftPending,
-  busy,
-  dirty,
-  onDraft,
-}: Readonly<{
-  canDraft: boolean;
-  draftPending: boolean;
-  busy: boolean;
-  dirty: boolean;
-  onDraft: () => void;
-}>) {
+type SaveDraftActionProps = Pick<
+  PromptActionsProps,
+  "canDraft" | "draftPending" | "busy" | "dirty" | "onDraft"
+>;
+
+function SaveDraftAction({ canDraft, draftPending, busy, dirty, onDraft }: SaveDraftActionProps) {
   const t = useTranslations("adminOrg");
   const tCommon = useTranslations("common");
   const noChangesId = useId();
@@ -141,30 +134,118 @@ function SaveDraftAction({
   );
 }
 
-export function PromptActions({
+function ServingButton({
+  allowed,
   busy,
-  canDraft,
-  canActivate,
-  canRestore,
-  canDiscard,
-  draftPending,
-  activatePending,
-  restorePending,
-  discardPending,
-  dirty,
-  failures,
-  onDraft,
-  onConfirmed,
-  onConfirmationOpen,
-}: PromptActionsProps): JSX.Element {
+  pending,
+  label,
+  onClick,
+}: Readonly<{
+  allowed: boolean;
+  busy: boolean;
+  pending: boolean;
+  label: string;
+  onClick: () => void;
+}>) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      disabled={!allowed || (busy && !pending)}
+      busy={pending}
+      onClick={onClick}
+    >
+      {label}
+    </Button>
+  );
+}
+
+function DiscardAction({
+  actions,
+  open,
+}: Readonly<{ actions: PromptActionsProps; open: (next: Confirmation) => void }>) {
+  if (!actions.canDiscard) return null;
+  return (
+    <DiscardButton
+      busy={actions.busy}
+      pending={actions.discardPending}
+      onClick={() => {
+        open("discard");
+      }}
+    />
+  );
+}
+
+function ServingActions({
+  actions,
+  open,
+}: Readonly<{ actions: PromptActionsProps; open: (next: Confirmation) => void }>) {
   const t = useTranslations("adminOrg");
+  const { busy, activatePending, restorePending } = actions;
+  return (
+    <>
+      <ServingButton
+        allowed={actions.canActivate}
+        busy={busy}
+        pending={activatePending}
+        label={activatePending ? t("prompts.activating") : t("prompts.activate")}
+        onClick={() => {
+          open("activate");
+        }}
+      />
+      <ServingButton
+        allowed={actions.canRestore}
+        busy={busy}
+        pending={restorePending}
+        label={restorePending ? t("prompts.restoring") : t("prompts.restore")}
+        onClick={() => {
+          open("restore");
+        }}
+      />
+      <DiscardAction actions={actions} open={open} />
+    </>
+  );
+}
+
+function OpenConfirmation({
+  confirmation,
+  actions,
+  close,
+}: Readonly<{ confirmation: Confirmation; actions: PromptActionsProps; close: () => void }>) {
+  const pending = {
+    activate: actions.activatePending,
+    restore: actions.restorePending,
+    discard: actions.discardPending,
+  };
+  return (
+    <PromptConfirmation
+      confirmation={confirmation}
+      isPending={pending[confirmation]}
+      failure={actions.failures[confirmation]}
+      onClose={close}
+      onConfirm={() => {
+        actions.onConfirmed(confirmation, close);
+      }}
+    />
+  );
+}
+
+function usePromptConfirmation(onOpen: PromptActionsProps["onConfirmationOpen"]) {
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
-  const close = () => setConfirmation(null);
+  const close = () => {
+    setConfirmation(null);
+  };
   const open = (next: Confirmation) => {
-    onConfirmationOpen(next);
+    onOpen(next);
     setConfirmation(next);
   };
-  const pending = { activate: activatePending, restore: restorePending, discard: discardPending };
+  return { confirmation, open, close };
+}
+
+export function PromptActions(props: PromptActionsProps): JSX.Element {
+  const { busy, canDraft, draftPending, dirty, onDraft, onConfirmationOpen } = props;
+  const t = useTranslations("adminOrg");
+  const { confirmation, open, close } = usePromptConfirmation(onConfirmationOpen);
   return (
     <div className="flex flex-wrap items-center gap-3">
       <SaveDraftAction
@@ -174,40 +255,14 @@ export function PromptActions({
         dirty={dirty}
         onDraft={onDraft}
       />
-      <Button
-        type="button"
-        variant="outline"
-        disabled={!canActivate || (busy && !activatePending)}
-        busy={activatePending}
-        onClick={() => open("activate")}
-      >
-        {activatePending ? t("prompts.activating") : t("prompts.activate")}
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        disabled={!canRestore || (busy && !restorePending)}
-        busy={restorePending}
-        onClick={() => open("restore")}
-      >
-        {restorePending ? t("prompts.restoring") : t("prompts.restore")}
-      </Button>
-      {canDiscard && (
-        <DiscardButton busy={busy} pending={discardPending} onClick={() => open("discard")} />
-      )}
+      <ServingActions actions={props} open={open} />
       {dirty && (
         <span className="text-compact text-[var(--color-muted-foreground)]">
           {t("prompts.unsavedHint")}
         </span>
       )}
       {confirmation !== null && (
-        <PromptConfirmation
-          confirmation={confirmation}
-          isPending={pending[confirmation]}
-          failure={failures[confirmation]}
-          onClose={close}
-          onConfirm={() => onConfirmed(confirmation, close)}
-        />
+        <OpenConfirmation confirmation={confirmation} actions={props} close={close} />
       )}
     </div>
   );

@@ -106,23 +106,66 @@ function IssueList({
   );
 }
 
-export function BlockedAtRiskTable({
-  items,
+function useExpansion({
   expanded,
   onExpandedChange,
-}: BlockedAtRiskTableProps): JSX.Element | null {
-  const t = useTranslations("headDashboard");
-  const tc = useTranslations("common");
+}: Pick<BlockedAtRiskTableProps, "expanded" | "onExpandedChange">) {
   const [localExpanded, setLocalExpanded] = useState(false);
-  const contentId = useId();
   const isExpanded = expanded ?? localExpanded;
-  const ordered = orderBySeverity(items);
-  const includesDrafts = items[0]?.includesDrafts;
-
   function toggleExpanded(): void {
     if (expanded === undefined) setLocalExpanded(!isExpanded);
     onExpandedChange?.(!isExpanded);
   }
+  return { isExpanded, toggleExpanded, contentId: useId() };
+}
+
+function DraftsNote({ includesDrafts }: { readonly includesDrafts: boolean | undefined }) {
+  const t = useTranslations("headDashboard");
+  const tc = useTranslations("common");
+  if (includesDrafts === undefined) return null;
+  return (
+    <span className="text-compact text-[var(--color-muted-foreground)] max-sm:order-1 max-sm:basis-full">
+      {includesDrafts ? t("hot.drafts") : tc("figures.submittedOnly")}
+    </span>
+  );
+}
+
+interface HotHeaderProps {
+  readonly includesDrafts: boolean | undefined;
+  readonly total: number;
+  readonly expanded: boolean;
+  readonly contentId: string;
+  readonly onToggle: () => void;
+}
+
+function HotHeader({ includesDrafts, total, expanded, contentId, onToggle }: HotHeaderProps) {
+  const t = useTranslations("headDashboard");
+  return (
+    <div className={HOT_HEADER_CLASS}>
+      <h2 id="blocked-at-risk-heading" className={HOT_TITLE_CLASS}>
+        {t("hot.title")}
+      </h2>
+      <DraftsNote includesDrafts={includesDrafts} />
+      {total > PREVIEW_LIMIT ? (
+        <Button
+          type="button"
+          variant="bare"
+          aria-expanded={expanded}
+          aria-controls={contentId}
+          onClick={onToggle}
+          className="ml-auto inline-flex min-h-[var(--touch-target-min)] items-center text-sm font-semibold text-[var(--color-brand-accent)]"
+        >
+          {expanded ? t("escalations.collapse") : t("hot.showAll", { count: total })}
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+export function BlockedAtRiskTable(table: BlockedAtRiskTableProps): JSX.Element | null {
+  const { items } = table;
+  const { isExpanded, toggleExpanded, contentId } = useExpansion(table);
+  const ordered = orderBySeverity(items);
 
   if (items.length === 0) return null;
 
@@ -133,28 +176,13 @@ export function BlockedAtRiskTable({
       aria-labelledby="blocked-at-risk-heading"
       className="scroll-mt-4 rounded-[var(--radius-sm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
     >
-      <div className={HOT_HEADER_CLASS}>
-        <h2 id="blocked-at-risk-heading" className={HOT_TITLE_CLASS}>
-          {t("hot.title")}
-        </h2>
-        {includesDrafts === undefined ? null : (
-          <span className="text-compact text-[var(--color-muted-foreground)] max-sm:order-1 max-sm:basis-full">
-            {includesDrafts ? t("hot.drafts") : tc("figures.submittedOnly")}
-          </span>
-        )}
-        {ordered.length > PREVIEW_LIMIT ? (
-          <Button
-            type="button"
-            variant="bare"
-            aria-expanded={isExpanded}
-            aria-controls={contentId}
-            onClick={toggleExpanded}
-            className="ml-auto inline-flex min-h-[var(--touch-target-min)] items-center text-sm font-semibold text-[var(--color-brand-accent)]"
-          >
-            {isExpanded ? t("escalations.collapse") : t("hot.showAll", { count: ordered.length })}
-          </Button>
-        ) : null}
-      </div>
+      <HotHeader
+        includesDrafts={items[0]?.includesDrafts}
+        total={ordered.length}
+        expanded={isExpanded}
+        contentId={contentId}
+        onToggle={toggleExpanded}
+      />
       <IssueList
         contentId={contentId}
         items={isExpanded ? ordered : ordered.slice(0, PREVIEW_LIMIT)}

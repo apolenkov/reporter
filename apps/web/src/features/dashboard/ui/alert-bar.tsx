@@ -33,29 +33,15 @@ function formatDispatchExtras(
   return extras.length > 0 ? t("alert.extrasWrap", { items: extras.join(", ") }) : "";
 }
 
-function toastDispatchOutcome(
-  { queued, alreadyRequested, failed, skipped, reason }: ReminderDispatchResult,
+function toastNothingQueued(
+  { alreadyRequested, skipped }: ReminderDispatchResult,
   t: AppTranslator<"headDashboard">,
 ): void {
-  if (reason === "no-active-rule") {
-    toast.info(t("alert.noActiveRule"));
-    return;
-  }
-  if (failed > 0) {
-    toast.error(
-      t("alert.dispatchFailed", {
-        queued,
-        failed,
-        extras: formatDispatchExtras(alreadyRequested, skipped, t),
-      }),
-    );
-    return;
-  }
-  if (queued === 0 && alreadyRequested === 0 && skipped === 0) {
+  if (alreadyRequested === 0 && skipped === 0) {
     toast.info(t("alert.noPending"));
     return;
   }
-  if (queued === 0 && alreadyRequested > 0) {
+  if (alreadyRequested > 0) {
     toast.info(
       t("alert.dispatchAlready", {
         count: alreadyRequested,
@@ -64,8 +50,25 @@ function toastDispatchOutcome(
     );
     return;
   }
+  toast.info(t("alert.dispatchSkipped", { count: skipped }));
+}
+
+function toastDispatchOutcome(
+  result: ReminderDispatchResult,
+  t: AppTranslator<"headDashboard">,
+): void {
+  const { queued, alreadyRequested, failed, skipped, reason } = result;
+  if (reason === "no-active-rule") {
+    toast.info(t("alert.noActiveRule"));
+    return;
+  }
+  if (failed > 0) {
+    const extras = formatDispatchExtras(alreadyRequested, skipped, t);
+    toast.error(t("alert.dispatchFailed", { queued, failed, extras }));
+    return;
+  }
   if (queued === 0) {
-    toast.info(t("alert.dispatchSkipped", { count: skipped }));
+    toastNothingQueued(result, t);
     return;
   }
   toast.success(
@@ -97,15 +100,50 @@ function ConfigureRemindersLink() {
   );
 }
 
-export function AlertBar({ pendingLeads, reportId, ruleId }: AlertBarProps): JSX.Element | null {
+function useDispatchPending() {
   const t = useTranslations("headDashboard");
   const trpc = useTRPC();
-  const dispatchMut = useMutation(
+  return useMutation(
     trpc.reminders.dispatchPending.mutationOptions({
       onSuccess: (result) => toastDispatchOutcome(result, t),
       onError: toastMutationError(t("alert.sendFailed")),
     }),
   );
+}
+
+function SendReminderButton({
+  ruleId,
+  busy,
+  onSend,
+}: {
+  readonly ruleId: string | null;
+  readonly busy: boolean;
+  readonly onSend: (ruleId: string) => void;
+}) {
+  const t = useTranslations("headDashboard");
+  return (
+    <TooltipProvider>
+      <ReasonTooltip reason={ruleId ? undefined : t("alert.ruleRequired")}>
+        <Button
+          type="button"
+          variant="bare"
+          className="ml-auto inline-flex min-h-[var(--touch-target-min)] items-center gap-2 font-semibold text-[var(--color-brand-accent)]"
+          onClick={() => {
+            if (ruleId) onSend(ruleId);
+          }}
+          busy={busy}
+          aria-disabled={ruleId === null}
+        >
+          {busy ? t("alert.requesting") : t("alert.sendReminder")}
+        </Button>
+      </ReasonTooltip>
+    </TooltipProvider>
+  );
+}
+
+export function AlertBar({ pendingLeads, reportId, ruleId }: AlertBarProps): JSX.Element | null {
+  const t = useTranslations("headDashboard");
+  const dispatchMut = useDispatchPending();
 
   if (pendingLeads.length === 0) return null;
 
@@ -115,22 +153,11 @@ export function AlertBar({ pendingLeads, reportId, ruleId }: AlertBarProps): JSX
         <strong>{pendingLeads.length}</strong>{" "}
         {t("alert.notStarted", { count: pendingLeads.length })}
       </span>
-      <TooltipProvider>
-        <ReasonTooltip reason={ruleId ? undefined : t("alert.ruleRequired")}>
-          <Button
-            type="button"
-            variant="bare"
-            className="ml-auto inline-flex min-h-[var(--touch-target-min)] items-center gap-2 font-semibold text-[var(--color-brand-accent)]"
-            onClick={() => {
-              if (ruleId) dispatchMut.mutate({ reportId, ruleId });
-            }}
-            busy={dispatchMut.isPending}
-            aria-disabled={ruleId === null}
-          >
-            {dispatchMut.isPending ? t("alert.requesting") : t("alert.sendReminder")}
-          </Button>
-        </ReasonTooltip>
-      </TooltipProvider>
+      <SendReminderButton
+        ruleId={ruleId}
+        busy={dispatchMut.isPending}
+        onSend={(activeRuleId) => dispatchMut.mutate({ reportId, ruleId: activeRuleId })}
+      />
       {!ruleId && <ConfigureRemindersLink />}
     </div>
   );

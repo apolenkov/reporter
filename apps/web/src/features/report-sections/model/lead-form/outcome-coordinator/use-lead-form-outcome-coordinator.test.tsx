@@ -12,7 +12,7 @@ import {
   type LeadFormOutcomeResult,
   LeadFormWriteError,
 } from "../lead-form-write-port/lead-form-write-port";
-import { InMemoryLeadFormWriteAdapter } from "../lead-form-write-port/lead-form-write-port.in-memory";
+import { createInMemoryLeadFormWriteAdapter } from "../lead-form-write-port/lead-form-write-port.in-memory";
 import { useLeadFormOutcomeCoordinator } from "./use-lead-form-outcome-coordinator";
 
 const SECTION_ID = "11111111-1111-4111-8111-111111111111";
@@ -78,7 +78,7 @@ function outcome(section: ReportSectionReadModel): LeadFormOutcomeResult {
 
 function buildArgs(overrides: Partial<OutcomeCoordinatorArgs> = {}): OutcomeCoordinatorArgs {
   const section = makeSection();
-  const writePort = new InMemoryLeadFormWriteAdapter({
+  const writePort = createInMemoryLeadFormWriteAdapter({
     saveDraft: () => Promise.resolve(section),
     submit: () => Promise.resolve(section),
     resolvePlan: () => Promise.resolve(outcome({ ...section, version: 2 })),
@@ -163,7 +163,7 @@ describe("useLeadFormOutcomeCoordinator", () => {
   it("remaps a new command by stable identity and freezes its prepared request for retry", async () => {
     const first = makeSection();
     const failure = new LeadFormWriteError("error", "lost acknowledgement");
-    const writePort = new InMemoryLeadFormWriteAdapter({
+    const writePort = createInMemoryLeadFormWriteAdapter({
       saveDraft: () => Promise.resolve(first),
       submit: () => Promise.resolve(first),
       resolvePlan: () => Promise.reject(failure),
@@ -203,7 +203,7 @@ describe("useLeadFormOutcomeCoordinator", () => {
   it("locks synchronously so a duplicate click cannot start a second command", async () => {
     const section = makeSection();
     let finish!: (value: LeadFormOutcomeResult) => void;
-    const writePort = new InMemoryLeadFormWriteAdapter({
+    const writePort = createInMemoryLeadFormWriteAdapter({
       saveDraft: () => Promise.resolve(section),
       submit: () => Promise.resolve(section),
       resolvePlan: () =>
@@ -233,7 +233,7 @@ describe("useLeadFormOutcomeCoordinator", () => {
 
   it("keeps a prior source id immutable and remaps restore and promotion by stable identity", async () => {
     const section = makeSection({ items: [makeItem({ id: REMINTED_ID })] });
-    const writePort = new InMemoryLeadFormWriteAdapter({
+    const writePort = createInMemoryLeadFormWriteAdapter({
       saveDraft: () => Promise.resolve(section),
       submit: () => Promise.resolve(section),
       resolvePlan: () => Promise.resolve(outcome(section)),
@@ -307,7 +307,7 @@ describe("useLeadFormOutcomeCoordinator", () => {
       new Promise<LeadFormOutcomeResult>((resolve) => {
         finish = resolve;
       });
-    const writePort = new InMemoryLeadFormWriteAdapter({
+    const writePort = createInMemoryLeadFormWriteAdapter({
       saveDraft: () => Promise.resolve(sectionA),
       submit: () => Promise.resolve(sectionA),
       resolvePlan: waitForReply,
@@ -360,7 +360,7 @@ describe("useLeadFormOutcomeCoordinator", () => {
         reportId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
       });
       let finish!: (value: LeadFormOutcomeResult) => void;
-      const writePort = new InMemoryLeadFormWriteAdapter({
+      const writePort = createInMemoryLeadFormWriteAdapter({
         saveDraft: () => Promise.resolve(sectionA),
         submit: () => Promise.resolve(sectionA),
         resolvePlan: () =>
