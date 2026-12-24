@@ -118,7 +118,7 @@ export function HeadSlidesClient(props: HeadDeckProps): JSX.Element {
     );
   }
   const hostOwnsFullscreen = props.isFullscreen !== undefined && props.onToggle !== undefined;
-  return <SlideSkeleton mode="head" toolbar={hostOwnsFullscreen ? "none" : "fullscreen"} />;
+  return <SlideSkeleton toolbar={hostOwnsFullscreen ? "none" : "fullscreen"} />;
 }
 
 export function LeadSlidesClient(props: LeadDeckProps): JSX.Element {
@@ -134,5 +134,5 @@ export function LeadSlidesClient(props: LeadDeckProps): JSX.Element {
       />
     );
   }
-  return <SlideSkeleton mode="lead" toolbar={props.density === undefined ? "density" : "none"} />;
+  return <SlideSkeleton toolbar={props.onToggle === undefined ? "fullscreen" : "none"} />;
 }

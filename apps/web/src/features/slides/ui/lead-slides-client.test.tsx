@@ -55,16 +55,16 @@ vi.mock("../../../shared/hooks/query/use-query-error-handler", () => ({
   useQueryErrorHandler: () => undefined,
 }));
 
-vi.mock("./slide-layout/status-slide-deck", () => ({
-  StatusSlideDeck: ({
-    onRowActivate,
-    toolbar,
+vi.mock("./lead/lead-slides-deck-view", () => ({
+  LeadSlidesDeckView: ({
+    deck: { onRowActivate, dialogs },
   }: {
-    onRowActivate?: (ref: { kind: "item"; stableId: string }) => void;
-    toolbar?: ReactNode;
+    deck: {
+      onRowActivate?: (ref: { kind: "item"; stableId: string }) => void;
+      dialogs: ReactNode;
+    };
   }) => (
-    <div data-testid="status-slide-deck" data-editable={String(onRowActivate !== undefined)}>
-      {toolbar}
+    <div data-testid="slides-deck" data-editable={String(onRowActivate !== undefined)}>
       <button
         type="button"
         data-testid="activate-row"
@@ -72,6 +72,7 @@ vi.mock("./slide-layout/status-slide-deck", () => ({
       >
         activate row
       </button>
+      {dialogs}
     </div>
   ),
 }));
@@ -221,8 +222,6 @@ function renderHarness({
   section = makeSection(),
   readOnly = false,
   search = "",
-  density,
-  onDensityChange,
   recordOmissions,
   byPeriodQueryFn,
   pageHeading = false,
@@ -233,19 +232,10 @@ function renderHarness({
   readonly section?: ReportSectionReadModel;
   readonly readOnly?: boolean;
   readonly search?: string;
-  readonly density?: "document" | "presentation";
-  readonly onDensityChange?: (next: "document" | "presentation") => void;
   readonly byPeriodQueryFn?: (input: unknown) => unknown;
   readonly pageHeading?: boolean;
 } = {}) {
   mock.searchParams = new URLSearchParams(search);
-  const densityProps =
-    density === undefined
-      ? {}
-      : {
-          density,
-          onDensityChange: onDensityChange ?? (() => undefined),
-        };
   const { proxy, captured } = createMockTRPC([
     {
       path: ["reports", "getActive"],
@@ -292,7 +282,6 @@ function renderHarness({
         initialReportId={REPORT_ID}
         foreignContent={undefined}
         foreignContentPending={false}
-        {...densityProps}
       />
     </Wrapper>,
   );
@@ -310,35 +299,11 @@ afterEach(() => {
 });
 
 describe("LeadSlidesClient inline slide editing", () => {
-  it("keeps a reversible density control in the standalone deck", async () => {
-    renderHarness();
-    await screen.findByTestId("status-slide-deck");
-    const document = screen.getByRole("button", { name: "Document" });
-    const presentation = screen.getByRole("button", {
-      name: "Presentation",
-    });
-
-    expect(document).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(presentation);
-    expect(presentation).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(document);
-    expect(document).toHaveAttribute("aria-pressed", "true");
-  });
-
-  it("accepts shell-owned density without rendering a second deck toolbar", async () => {
-    const onDensityChange = vi.fn();
-    renderHarness({ density: "presentation", onDensityChange });
-    await screen.findByTestId("status-slide-deck");
-
-    expect(screen.queryByRole("group", { name: "Slide density" })).not.toBeInTheDocument();
-    expect(screen.getByTestId("status-slide-deck")).toBeInTheDocument();
-  });
-
   it("opens an own item row and saves through reports.saveDraft", async () => {
     const { captured } = renderHarness();
-    await screen.findByTestId("status-slide-deck");
+    await screen.findByTestId("slides-deck");
 
-    expect(screen.getByTestId("status-slide-deck")).toHaveAttribute("data-editable", "true");
+    expect(screen.getByTestId("slides-deck")).toHaveAttribute("data-editable", "true");
     fireEvent.click(screen.getByTestId("activate-row"));
     expect(screen.getByTestId("item-dialog")).toHaveTextContent("Existing item");
 
@@ -367,7 +332,7 @@ describe("LeadSlidesClient inline slide editing", () => {
 
   it("deletes an open item through confirmation and the draft save payload", async () => {
     const { captured } = renderHarness();
-    await screen.findByTestId("status-slide-deck");
+    await screen.findByTestId("slides-deck");
 
     fireEvent.click(screen.getByTestId("activate-row"));
     fireEvent.click(screen.getByTestId("delete-item"));
@@ -390,9 +355,9 @@ describe("LeadSlidesClient inline slide editing", () => {
 
   it("does not bind row activation for a foreign author deck", async () => {
     renderHarness({ search: `authorId=${OTHER_AUTHOR_ID}` });
-    await screen.findByTestId("status-slide-deck");
+    await screen.findByTestId("slides-deck");
 
-    expect(screen.getByTestId("status-slide-deck")).toHaveAttribute("data-editable", "false");
+    expect(screen.getByTestId("slides-deck")).toHaveAttribute("data-editable", "false");
     fireEvent.click(screen.getByTestId("activate-row"));
     expect(screen.queryByTestId("item-dialog")).not.toBeInTheDocument();
   });
@@ -402,7 +367,7 @@ describe("LeadSlidesClient inline slide editing", () => {
       search: `authorId=${OTHER_AUTHOR_ID}`,
       recordOmissions: { risks: 1, decisions: 0, unknown: false },
     });
-    await screen.findByTestId("status-slide-deck");
+    await screen.findByTestId("slides-deck");
 
     expect(screen.getByRole("note", { name: "Records not shown" })).toHaveTextContent(
       "The report is incomplete. Still being written: 1 unfinished risk.",
@@ -411,23 +376,23 @@ describe("LeadSlidesClient inline slide editing", () => {
 
   it("shows no omission notice on the lead's own deck", async () => {
     renderHarness();
-    await screen.findByTestId("status-slide-deck");
+    await screen.findByTestId("slides-deck");
 
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
   });
 
   it("does not bind row activation when byPeriod marks the section read-only", async () => {
     renderHarness({ readOnly: true });
-    await screen.findByTestId("status-slide-deck");
+    await screen.findByTestId("slides-deck");
 
-    expect(screen.getByTestId("status-slide-deck")).toHaveAttribute("data-editable", "false");
+    expect(screen.getByTestId("slides-deck")).toHaveAttribute("data-editable", "false");
   });
 
   it("does not bind row activation for a submitted section", async () => {
     renderHarness({ section: makeSection({ status: "submitted" }) });
-    await screen.findByTestId("status-slide-deck");
+    await screen.findByTestId("slides-deck");
 
-    expect(screen.getByTestId("status-slide-deck")).toHaveAttribute("data-editable", "false");
+    expect(screen.getByTestId("slides-deck")).toHaveAttribute("data-editable", "false");
   });
 
   it("shows a slides load failure with retry and open report under one page h1", async () => {
@@ -464,13 +429,13 @@ describe("LeadSlidesClient inline slide editing", () => {
         };
       },
     });
-    await screen.findByTestId("status-slide-deck");
+    await screen.findByTestId("slides-deck");
     fail = true;
     await act(async () => {
       await queryClient.invalidateQueries().catch(() => undefined);
     });
 
-    expect(screen.getByTestId("status-slide-deck")).toBeInTheDocument();
+    expect(screen.getByTestId("slides-deck")).toBeInTheDocument();
     expect(
       screen.queryByRole("heading", { name: "Slides could not load", level: 2 }),
     ).not.toBeInTheDocument();

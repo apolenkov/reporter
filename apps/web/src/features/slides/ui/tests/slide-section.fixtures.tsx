@@ -6,11 +6,7 @@ import {
 } from "../../../../test-utils/report-section-fixtures";
 import type { CrossAuthorContentRow } from "../../../report-sections";
 
-export type Item = ReportSectionReadModel["items"][number];
-
-export type Risk = ReportSectionReadModel["risks"][number];
-
-export const STABLE_ID = "stable-item-1";
+type Item = ReportSectionReadModel["items"][number];
 
 const itemIds = (() => {
   const counter = { value: 0 };
@@ -27,17 +23,6 @@ export const item = (over: Partial<Item> = {}): Item => ({
   tag: "",
   workflowStatus: "in_progress",
   carriedOver: false,
-  projectId: "p1",
-  stageNames: [],
-  ...over,
-});
-
-export const risk = (over: Partial<Risk> = {}): Risk => ({
-  id: itemIds(),
-  risk: "own risk",
-  impact: "",
-  mitigation: "",
-  severity: "at-risk",
   projectId: "p1",
   stageNames: [],
   ...over,

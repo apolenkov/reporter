@@ -15,25 +15,6 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/reporter/report",
 }));
 
-// The real deck renders slide rows; this stand-in only exposes the row
-// activation the inline editor listens to.
-vi.mock("../../../../../slides/ui/slide-layout/status-slide-deck", () => ({
-  StatusSlideDeck: ({
-    onRowActivate,
-  }: {
-    onRowActivate?: (ref: { kind: "risk"; stableId: string }) => void;
-  }) => (
-    <div data-testid="slides-deck">
-      <button
-        type="button"
-        onClick={() => onRowActivate?.({ kind: "risk", stableId: "risk-stable-1" })}
-      >
-        edit risk row
-      </button>
-    </div>
-  ),
-}));
-
 const TYPED = "Typed but unsaved risk";
 const PRODUCT_ID = "30000000-0000-4000-8000-000000000001";
 
@@ -88,7 +69,7 @@ function renderSlides() {
 }
 
 async function openRiskEditor(): Promise<void> {
-  fireEvent.click(await screen.findByRole("button", { name: "edit risk row" }));
+  fireEvent.click(await screen.findByRole("button", { name: /^Edit At risk: Existing risk/ }));
   const field = await screen.findByDisplayValue("Existing risk");
   fireEvent.change(field, { target: { value: TYPED } });
 }

@@ -135,7 +135,7 @@ function slideDeckFallback(
   toolbar: Parameters<typeof SlideSkeleton>[0]["toolbar"],
   t: AppTranslator<"siteSlides">,
 ): ReactElement | null {
-  if (state.isWeeklyLoading) return <SlideSkeleton mode="head" toolbar={toolbar} />;
+  if (state.isWeeklyLoading) return <SlideSkeleton toolbar={toolbar} />;
 
   if (state.isWeeklyError) {
     return (
@@ -167,7 +167,7 @@ function slideDeckFallback(
 
   if (!state.needsActivityFallback) return null;
 
-  if (state.isActivityLoading) return <SlideSkeleton mode="head" toolbar={toolbar} />;
+  if (state.isActivityLoading) return <SlideSkeleton toolbar={toolbar} />;
 
   if (state.isActivityError) {
     return (

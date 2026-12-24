@@ -82,7 +82,7 @@ function PeriodSlotSkeleton() {
   );
 }
 
-function ControlsSlotSkeleton({ isSlidesMode }: { readonly isSlidesMode: boolean }) {
+function ControlsSlotSkeleton() {
   return (
     <div className={LEAD_TOOLBAR_CONTROLS_SLOT_CLASS}>
       <Skeleton className="h-[var(--toolbar-control-h)] w-[var(--toolbar-control-h)] rounded-[var(--radius-pill)]" />
@@ -90,14 +90,6 @@ function ControlsSlotSkeleton({ isSlidesMode }: { readonly isSlidesMode: boolean
         <Skeleton className="h-[var(--toolbar-control-h)] w-16 rounded-[var(--radius-pill)] lg:w-48" />
         <Skeleton className="h-[var(--toolbar-control-h)] w-16 rounded-[var(--radius-pill)] lg:w-40" />
       </div>
-      {isSlidesMode ? (
-        <div
-          data-testid="lead-skeleton-density-control"
-          className="inline-flex rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] p-0.5"
-        >
-          <Skeleton className="h-[var(--toolbar-control-h)] w-44 rounded-[var(--radius-pill)]" />
-        </div>
-      ) : null}
       <Skeleton className="h-[var(--toolbar-control-h)] w-[var(--toolbar-control-h)] rounded-[var(--radius-pill)]" />
     </div>
   );
@@ -106,7 +98,7 @@ function ControlsSlotSkeleton({ isSlidesMode }: { readonly isSlidesMode: boolean
 // Same frame, row and cluster classes as the loaded ReportToolbar, so the
 // period and controls clusters wrap at the same widths as the loaded page.
 // Placeholder widths follow the loaded controls (desktop labels from lg up).
-function ContextToolbarSkeleton({ isSlidesMode = false } = {}) {
+function ContextToolbarSkeleton() {
   return (
     <div
       data-testid="lead-skeleton-context-toolbar"
@@ -116,7 +108,7 @@ function ContextToolbarSkeleton({ isSlidesMode = false } = {}) {
     >
       <div className={LEAD_TOOLBAR_ROW_CLASS}>
         <PeriodSlotSkeleton />
-        <ControlsSlotSkeleton isSlidesMode={isSlidesMode} />
+        <ControlsSlotSkeleton />
       </div>
     </div>
   );
@@ -257,12 +249,8 @@ export function LeadFormSkeleton({
       data-layout-stability="position-width"
     >
       <HeaderSkeleton isSlidesMode={isSlidesMode} />
-      <ContextToolbarSkeleton isSlidesMode={isSlidesMode} />
-      {isSlidesMode ? (
-        <SlideSkeleton mode="lead" announce={false} toolbar="none" />
-      ) : (
-        <EditBodySkeleton />
-      )}
+      <ContextToolbarSkeleton />
+      {isSlidesMode ? <SlideSkeleton announce={false} toolbar="none" /> : <EditBodySkeleton />}
     </div>
   );
 }

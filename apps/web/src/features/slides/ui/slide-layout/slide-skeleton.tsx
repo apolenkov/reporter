@@ -6,21 +6,9 @@ import type { JSX } from "react";
 import { useTranslations } from "../../../../i18n/provider";
 import { SLIDE_ARTICLE_LAYOUT_KEY } from "./slide-layout";
 
-function DensitySkeleton() {
+function StripSkeleton() {
   return (
-    <div
-      data-testid="slide-skeleton-density"
-      className="inline-flex rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] p-1"
-    >
-      <Skeleton className="h-[var(--toolbar-control-h)] w-24 rounded-[var(--radius-pill)]" />
-      <Skeleton className="h-[var(--toolbar-control-h)] w-28 rounded-[var(--radius-pill)]" />
-    </div>
-  );
-}
-
-function HeadCarouselSkeleton() {
-  return (
-    <div data-testid="slide-skeleton-head-carousel" className="flex gap-2 overflow-x-auto pb-1">
+    <div data-testid="slide-skeleton-strip" className="flex gap-2 overflow-x-auto pb-1">
       {Array.from({ length: 4 }, (_, index) => (
         <div
           key={index}
@@ -31,19 +19,6 @@ function HeadCarouselSkeleton() {
           <Skeleton className="h-4 w-20" />
         </div>
       ))}
-    </div>
-  );
-}
-
-function LeadCarouselSkeleton() {
-  return (
-    <div
-      data-testid="slide-skeleton-lead-carousel"
-      className="flex items-center justify-center gap-3"
-    >
-      <Skeleton className="size-11 rounded-[var(--radius-pill)]" />
-      <Skeleton className="h-4 w-14" />
-      <Skeleton className="size-11 rounded-[var(--radius-pill)]" />
     </div>
   );
 }
@@ -85,13 +60,11 @@ function ArticleSkeleton() {
 }
 
 export function SlideSkeleton({
-  mode = "head",
   announce = true,
   toolbar,
 }: {
-  readonly mode?: "lead" | "head";
   readonly announce?: boolean;
-  readonly toolbar: "density" | "fullscreen" | "none";
+  readonly toolbar: "fullscreen" | "none";
 }): JSX.Element {
   const t = useTranslations("siteSlides");
   return (
@@ -104,14 +77,13 @@ export function SlideSkeleton({
       data-layout-key="status-slide-deck"
       data-layout-stability="position-width"
     >
-      {toolbar === "density" ? <DensitySkeleton /> : null}
       {toolbar === "fullscreen" ? (
         <Skeleton
           data-testid="slide-skeleton-fullscreen"
           className="h-[var(--toolbar-control-h)] w-48 rounded-[var(--radius-pill)]"
         />
       ) : null}
-      {mode === "head" ? <HeadCarouselSkeleton /> : <LeadCarouselSkeleton />}
+      <StripSkeleton />
       <ArticleSkeleton />
     </div>
   );

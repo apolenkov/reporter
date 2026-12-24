@@ -17,7 +17,7 @@ describe("SlideFullscreenButton (presentational)", () => {
     expect(enter).toHaveAttribute("aria-pressed", "false");
 
     rerender(<SlideFullscreenButton isFullscreen={true} onToggle={noop} />);
-    expect(screen.getByRole("button", { name: "Exit fullscreen" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Exit slide show (Esc)" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -30,15 +30,5 @@ describe("SlideFullscreenButton (presentational)", () => {
 
     await user.click(screen.getByRole("button", { name: "Show full screen" }));
     expect(onToggle).toHaveBeenCalledTimes(1);
-  });
-
-  it("floating variant self-gates: renders nothing unless fullscreen", () => {
-    const { rerender, container } = render(
-      <SlideFullscreenButton isFullscreen={false} onToggle={noop} variant="floating" />,
-    );
-    expect(container).toBeEmptyDOMElement();
-
-    rerender(<SlideFullscreenButton isFullscreen={true} onToggle={noop} variant="floating" />);
-    expect(screen.getByRole("button", { name: "Exit fullscreen" })).toBeInTheDocument();
   });
 });

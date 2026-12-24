@@ -15,6 +15,8 @@ import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import type { MeetingRecord } from "../../model/product-scope/meeting-slide-products";
+import { RecordEditButton } from "./record-edit";
+import { useStateWord } from "./use-state-word";
 
 const MUTED = "text-[var(--color-muted-foreground)]";
 
@@ -34,22 +36,6 @@ const STATE_MARKS: Readonly<Record<MeetingRecord["tone"], StateMark>> = {
   paused: { Icon: CirclePause, className: "text-[var(--color-status-in-progress-fg)]" },
   postponed: { Icon: CircleSlash, className: MUTED },
 };
-
-function useStateWord(tone: MeetingRecord["tone"]): string {
-  const t = useTranslations("common");
-  const tSlides = useTranslations("siteSlides");
-  const words: Readonly<Record<MeetingRecord["tone"], string>> = {
-    neutral: t("progress.inProgress"),
-    planned: t("progress.planned"),
-    note: tSlides("rows.toneDecision"),
-    completed: t("progress.done"),
-    "at-risk": t("statuses.atRisk"),
-    blocked: t("statuses.blocked"),
-    paused: t("progress.paused"),
-    postponed: t("progress.postponed"),
-  };
-  return words[tone];
-}
 
 // The author's name never breaks, as the line estimate assumes.
 function RecordText({ record }: { readonly record: MeetingRecord }) {
@@ -75,11 +61,12 @@ export function MeetingCurrentRow({ record }: { readonly record: MeetingRecord }
   return (
     <li
       data-record-id={record.id}
-      className="flex min-h-[4em] flex-[1_0_auto] items-center gap-[0.556em] border-[var(--color-border-warm)] py-[0.278em] [&+li]:border-t"
+      className="group relative flex min-h-[4em] flex-[1_0_auto] items-center gap-[0.556em] border-[var(--color-border-warm)] py-[0.278em] [&+li]:border-t"
     >
       <Icon className={`size-[1.111em] shrink-0 ${className}`} aria-hidden="true" />
       <span className="sr-only">{word}</span>
       <RecordText record={record} />
+      <RecordEditButton record={record} />
     </li>
   );
 }
@@ -107,10 +94,11 @@ function PlainMarker({ tone }: { readonly tone: MeetingRecord["tone"] }) {
 export function MeetingPlainRow({ record }: { readonly record: MeetingRecord }): JSX.Element {
   const word = useStateWord(record.tone);
   return (
-    <li data-record-id={record.id} className="relative pl-[0.833em]">
+    <li data-record-id={record.id} className="group relative pl-[0.833em]">
       <PlainMarker tone={record.tone} />
       {record.tone === "note" ? null : <span className="sr-only">{word} </span>}
       <RecordText record={record} />
+      <RecordEditButton record={record} />
     </li>
   );
 }

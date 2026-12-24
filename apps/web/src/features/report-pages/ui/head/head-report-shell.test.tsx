@@ -162,7 +162,7 @@ describe("HeadReportShell layout — 2", () => {
   });
 });
 describe("HeadReportShell layout — 3", () => {
-  it("hosts fullscreen beside scope controls and omits slide density", () => {
+  it("hosts fullscreen beside scope controls", () => {
     render(<HeadReportShell reportId={TEST_REPORT_ID} mode="slides" />);
 
     const contextControls = screen.getByRole("group", {
@@ -174,7 +174,6 @@ describe("HeadReportShell layout — 3", () => {
       }),
     ).toBeInTheDocument();
     expect(within(contextControls).getByRole("radiogroup")).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Slide density" })).not.toBeInTheDocument();
   });
 });
 describe("HeadReportShell layout — 4", () => {

@@ -22,7 +22,7 @@ import {
 import { ExportPdfButton } from "../../../pdf-export";
 import { deriveHeadPeriods } from "../../../period";
 import type { ReportPeriod } from "../../../report-sections";
-import { DeckToolbarControls, HeadSlidesClient, useSlidesPreload } from "../../../slides";
+import { HeadSlidesClient, SlideFullscreenButton, useSlidesPreload } from "../../../slides";
 import type { ReportPublication } from "../report-summary/report-publication";
 import { useReportPublication } from "../report-summary/use-report-publication";
 import { useReportDocumentTitle } from "../weekly/use-weekly-report-page-effects";
@@ -220,10 +220,10 @@ export function HeadReportShell({ reportId, mode, authorId }: HeadReportShellPro
       historyLoading={isLoading}
       fullscreenControl={
         mode === "slides" ? (
-          <DeckToolbarControls
+          <SlideFullscreenButton
             isFullscreen={fullscreen.isFullscreen}
             onToggle={fullscreen.toggle}
-            toggleRef={fullscreenToggleRef}
+            buttonRef={fullscreenToggleRef}
           />
         ) : undefined
       }

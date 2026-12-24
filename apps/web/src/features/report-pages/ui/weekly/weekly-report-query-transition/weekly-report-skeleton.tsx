@@ -218,11 +218,7 @@ export function WeeklyReportSkeleton({
       <HeaderSkeleton audience={audience} mode={mode} />
       <ContextToolbarSkeleton />
       {mode === "slides" ? (
-        <SlideSkeleton
-          mode="head"
-          announce={false}
-          toolbar={audience === "head" ? "none" : "fullscreen"}
-        />
+        <SlideSkeleton announce={false} toolbar={audience === "head" ? "none" : "fullscreen"} />
       ) : (
         <>
           <FormBodySkeleton />

@@ -11,30 +11,26 @@ import {
 } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
-import { useFullscreen } from "../../../shared/hooks/browser/use-fullscreen";
 import { PageState } from "../../../shared/ui/feedback/page-state/page-state";
 import { RecordOmissionNotice } from "../../../shared/ui/feedback/record-omission-notice";
 import { StaleDataNotice } from "../../../shared/ui/feedback/stale-data/stale-data-notice";
 import { LEAD_REPORT_ROUTE } from "../../../shared/ui/navigation/nav-links/nav-links";
 import type { CrossAuthorContentRow } from "../../report-sections";
-import {
-  type SlideDensity,
-  slidesForDensity,
-} from "../model/section-slide-model/slide-density-pagination";
+import { layoutMeetingSlides } from "../model/product-scope/meeting-slide-layout";
+import { meetingProducts } from "../model/product-scope/meeting-slide-products";
 import { LeadSlidesDeckView } from "./lead/lead-slides-deck-view";
 import { SlideEmptyState } from "./slide-article-grid/slide-empty-state";
 import { SlideSkeleton } from "./slide-layout/slide-skeleton";
 import { useLeadSlidesData } from "./use-lead-slides-data/use-lead-slides-data";
 import { useSlideInlineEditor } from "./use-lead-slides-data/use-slide-inline-editor";
 
-interface LeadSlidesClientBaseProps {
+interface LeadSlidesClientProps {
   readonly initialReportId?: string | null;
   readonly foreignContent: readonly CrossAuthorContentRow[] | undefined;
   readonly foreignContentPending: boolean;
   // Caller (lead-form header) can host the fullscreen button on the deck root.
   readonly deckRef?: RefObject<HTMLDivElement | null>;
-  // Lead-form-hosted path owns fullscreen and density state; standalone owns
-  // both controls locally.
+  // Lead-form-hosted path owns the fullscreen state; standalone the deck does.
   readonly isFullscreen?: boolean;
   readonly onToggle?: () => void;
   // Lead-form threads one useRecordVisibility instance for Mine vs Everyone; default Mine-only.
@@ -46,16 +42,6 @@ interface LeadSlidesClientBaseProps {
   // The host form already shows one stale-data notice for all its reads.
   readonly hideStaleNotice?: boolean | undefined;
 }
-
-type LeadSlidesClientProps =
-  | (LeadSlidesClientBaseProps & {
-      readonly density?: undefined;
-      readonly onDensityChange?: undefined;
-    })
-  | (LeadSlidesClientBaseProps & {
-      readonly density: SlideDensity;
-      readonly onDensityChange: (density: SlideDensity) => void;
-    });
 
 // What renders instead of the deck; `null` means the deck itself is ready.
 function deckPlaceholder(
@@ -71,7 +57,7 @@ function deckPlaceholder(
   t: AppTranslator<"siteSlides">,
 ): ReactElement | null {
   if (state.isLoading) {
-    return <SlideSkeleton mode="lead" toolbar={state.toolbar} />;
+    return <SlideSkeleton toolbar={state.toolbar} />;
   }
   if (state.isError) {
     return (
@@ -106,43 +92,6 @@ function deckPlaceholder(
   return null;
 }
 
-function deckSkeletonToolbar(
-  showDensityControl: boolean,
-  inReportMode: boolean,
-): Parameters<typeof SlideSkeleton>[0]["toolbar"] {
-  if (showDensityControl) return "density";
-  if (inReportMode) return "none";
-  return "fullscreen";
-}
-
-// Clamp both stale upper bounds and defensive negative selections at render.
-function clampSelectedIndex(raw: number, slideCount: number): number {
-  return raw >= 0 && raw < slideCount ? raw : 0;
-}
-
-// Standalone decks own the fullscreen hook; a host that threads its own state wins.
-// Refs stay owned by the caller so no ref travels inside the returned object.
-function useDeckFullscreen({
-  internalDeckRef,
-  toggleRef,
-  externalIsFullscreen,
-  externalOnToggle,
-}: {
-  readonly internalDeckRef: RefObject<HTMLDivElement | null>;
-  readonly toggleRef: RefObject<HTMLButtonElement | null>;
-  readonly externalIsFullscreen: boolean | undefined;
-  readonly externalOnToggle: (() => void) | undefined;
-}) {
-  // Hosted path disables the local hook so only one fullscreenchange listener is active.
-  const hosted = externalOnToggle !== undefined;
-  const localFs = useFullscreen(internalDeckRef, toggleRef, !hosted);
-
-  return {
-    isFullscreen: externalIsFullscreen ?? localFs.isFullscreen,
-    onToggle: externalOnToggle ?? localFs.toggle,
-  };
-}
-
 // Slides, inline-edit dialogs and the placeholder that replaces the deck.
 function useLeadSlidesDeck({
   initialReportId,
@@ -150,8 +99,6 @@ function useLeadSlidesDeck({
   foreignContentPending,
   visibilityMode,
   visibilityHydrated,
-  density,
-  showDensityControl,
   deckRef,
 }: {
   readonly initialReportId: string | null;
@@ -159,8 +106,6 @@ function useLeadSlidesDeck({
   readonly foreignContentPending: boolean;
   readonly visibilityMode: "mine" | "everyone";
   readonly visibilityHydrated: boolean;
-  readonly density: SlideDensity;
-  readonly showDensityControl: boolean;
   readonly deckRef: RefObject<HTMLElement | null>;
 }) {
   const t = useTranslations("siteSlides");
@@ -179,9 +124,13 @@ function useLeadSlidesDeck({
     refetchSection: leadSlides.refetchSection,
     restoreFocusFallbackRef: deckRef,
   });
+  // The lead's own deck keeps report order and names no lead on a slide.
   const slides = useMemo(
-    () => slidesForDensity(leadSlides.slides, density, locale),
-    [leadSlides.slides, density, locale],
+    () =>
+      layoutMeetingSlides(
+        leadSlides.slides.flatMap((slide) => meetingProducts(slide, "product", locale)),
+      ),
+    [leadSlides.slides, locale],
   );
 
   return {
@@ -194,7 +143,6 @@ function useLeadSlidesDeck({
     recordOmissions: leadSlides.recordOmissions,
     dialogs: inlineEditor.dialogs,
     onRowActivate: inlineEditor.onRowActivate,
-    showFullscreenControls: !leadSlides.inReportMode,
     placeholder: deckPlaceholder(
       {
         isLoading: leadSlides.isLoading,
@@ -203,7 +151,7 @@ function useLeadSlidesDeck({
         isRetrying: leadSlides.isRetrying,
         onRetry: leadSlides.retry,
         reportId: leadSlides.targetReportId,
-        toolbar: deckSkeletonToolbar(showDensityControl, leadSlides.inReportMode),
+        toolbar: leadSlides.inReportMode ? ("none" as const) : ("fullscreen" as const),
       },
       t,
     ),
@@ -219,32 +167,18 @@ export function LeadSlidesClient({
   onToggle: externalOnToggle,
   visibilityMode = "mine",
   visibilityHydrated = false,
-  density,
-  onDensityChange,
   onEditorOpenChange,
   hideStaleNotice = false,
 }: LeadSlidesClientProps): JSX.Element {
-  const [rawSelectedIndex, setSelectedIndex] = useState(0);
-  const [internalDensity, setInternalDensity] = useState<SlideDensity>("document");
-  const activeDensity = density ?? internalDensity;
-  const showDensityControl = density === undefined;
-  const handleDensityChange = onDensityChange ?? setInternalDensity;
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const internalDeckRef = useRef<HTMLDivElement>(null);
   const toggleButtonRef = useRef<HTMLButtonElement>(null);
-  const fullscreen = useDeckFullscreen({
-    internalDeckRef,
-    toggleRef: toggleButtonRef,
-    externalIsFullscreen,
-    externalOnToggle,
-  });
   const deck = useLeadSlidesDeck({
     initialReportId,
     foreignContent,
     foreignContentPending,
     visibilityMode,
     visibilityHydrated,
-    density: activeDensity,
-    showDensityControl,
     deckRef: externalDeckRef ?? internalDeckRef,
   });
 
@@ -284,13 +218,10 @@ export function LeadSlidesClient({
       <LeadSlidesDeckView
         deckRef={externalDeckRef ?? internalDeckRef}
         toggleRef={toggleButtonRef}
-        fullscreen={fullscreen}
+        fullscreen={{ isFullscreen: externalIsFullscreen, onToggle: externalOnToggle }}
         deck={deck}
-        density={activeDensity}
-        showDensityControl={showDensityControl}
-        onDensityChange={handleDensityChange}
-        selectedIndex={clampSelectedIndex(rawSelectedIndex, deck.slides.length)}
-        onSelect={setSelectedIndex}
+        selectedKey={selectedKey}
+        onSelect={setSelectedKey}
       />
     </>
   );

@@ -9,6 +9,7 @@ import type {
   MeetingDirection,
   MeetingRecord,
 } from "../../model/product-scope/meeting-slide-products";
+import { RecordEditButton } from "./record-edit";
 
 const CARD_TONE = {
   blocked: {
@@ -28,7 +29,7 @@ export function MeetingRiskCard({ record }: { readonly record: MeetingRecord }):
   return (
     <li
       data-record-id={record.id}
-      className={`flex flex-[1_0_auto] flex-col justify-center rounded-[0.556em] border-l-[0.278em] p-[0.444em_0.667em] ${tone.card}`}
+      className={`group relative flex flex-[1_0_auto] flex-col justify-center rounded-[0.556em] border-l-[0.278em] p-[0.444em_0.667em] ${tone.card}`}
     >
       <div className={`mb-[0.111em] flex items-center gap-[0.389em] ${tone.head}`}>
         <StatusGlyph status={blocked ? "blocked" : "at-risk"} className="size-[1.111em]" />
@@ -41,6 +42,7 @@ export function MeetingRiskCard({ record }: { readonly record: MeetingRecord }):
       {record.impactLine === null ? null : (
         <p className="break-words text-[var(--color-muted-foreground)]">{record.impactLine}</p>
       )}
+      <RecordEditButton record={record} />
     </li>
   );
 }
