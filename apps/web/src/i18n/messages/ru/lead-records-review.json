@@ -38,7 +38,7 @@
       "respond": "Ответить",
       "tabTitle": "Запросы на возврат",
       "tabDescription": "Лиды запрашивают разрешение отредактировать отправленный раздел.",
-      "searchPlaceholder": "Лид, email или неделя…",
+      "searchPlaceholder": "Поиск запросов…",
       "countLoading": "Загрузка…",
       "countLoaded": "Загружено: {count}",
       "countRequests": "{count, plural, one {# запрос} few {# запроса} many {# запросов} other {# запросов}}",

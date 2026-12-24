@@ -4,18 +4,40 @@ import Link from "next/link";
 import { type JSX, useId } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
-import { ADMIN_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
+import {
+  completedSteps,
+  openSetupStep,
+  SETUP_STEPS,
+  type SetupStep,
+  setupStepHref,
+} from "../../../../shared/model/setup-steps";
 
-const SETUP_STEPS = ["groups", "users", "products", "periods"] as const;
-type SetupStep = (typeof SETUP_STEPS)[number];
+const ROW = "flex min-h-(--touch-target-min) items-center gap-2 text-sm text-foreground";
 
-function completedSteps(snapshot: AdminSnapshot): Readonly<Record<SetupStep, boolean>> {
-  return {
-    groups: snapshot.groups.some((group) => !group.archived),
-    users: snapshot.users.some((user) => user.role === "lead" && user.isActive),
-    products: snapshot.projects.some((product) => !product.archived),
-    periods: snapshot.periods.length > 0,
-  };
+// A done step is stated, not offered again.
+function StepRow({ step, done, current }: StepRowProps): JSX.Element {
+  const t = useTranslations("adminCore");
+  if (done) {
+    return (
+      <span className={ROW}>
+        <CircleCheck aria-hidden="true" className="size-5 shrink-0 text-primary" />
+        <span>{t(`setup.steps.${step}`)}</span>
+        <span className="sr-only">{`, ${t("setup.done")}`}</span>
+      </span>
+    );
+  }
+  return (
+    <Link href={setupStepHref(step)} className={`${ROW} underline-offset-4 hover:underline`}>
+      <CircleDashed aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+      <span className={current ? "font-semibold" : undefined}>{t(`setup.steps.${step}`)}</span>
+    </Link>
+  );
+}
+
+interface StepRowProps {
+  readonly step: SetupStep;
+  readonly done: boolean;
+  readonly current: boolean;
 }
 
 /** The order of the first launch; it leaves the page once a group, a Reporter, a product and a period exist. */
@@ -23,7 +45,7 @@ export function SetupSteps({ snapshot }: { readonly snapshot: AdminSnapshot }): 
   const t = useTranslations("adminCore");
   const titleId = useId();
   const done = completedSteps(snapshot);
-  const current = SETUP_STEPS.find((step) => !done[step]);
+  const current = openSetupStep(snapshot);
   if (current === undefined) return null;
   return (
     <section
@@ -36,23 +58,7 @@ export function SetupSteps({ snapshot }: { readonly snapshot: AdminSnapshot }): 
       <ol className="space-y-1">
         {SETUP_STEPS.map((step) => (
           <li key={step} aria-current={step === current ? "step" : undefined}>
-            <Link
-              href={`${ADMIN_ROUTE}?tab=${step}`}
-              className="flex min-h-(--touch-target-min) items-center gap-2 text-sm text-foreground underline-offset-4 hover:underline"
-            >
-              {done[step] ? (
-                <CircleCheck aria-hidden="true" className="size-5 shrink-0 text-primary" />
-              ) : (
-                <CircleDashed
-                  aria-hidden="true"
-                  className="size-5 shrink-0 text-muted-foreground"
-                />
-              )}
-              <span className={step === current ? "font-semibold" : undefined}>
-                {t(`setup.steps.${step}`)}
-              </span>
-              {done[step] ? <span className="sr-only">{`, ${t("setup.done")}`}</span> : null}
-            </Link>
+            <StepRow step={step} done={done[step]} current={step === current} />
           </li>
         ))}
       </ol>

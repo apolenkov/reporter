@@ -90,8 +90,8 @@ function renderTab(users: AdminUserView[] = [USER], groups: AdminGroupView[] = [
 }
 
 function openDialog() {
-  const addBtn = screen.getByRole("button", { name: /add user/i });
-  fireEvent.click(addBtn);
+  const header = within(screen.getByTestId("users-tab-header"));
+  fireEvent.click(header.getByRole("button", { name: /add user/i }));
 }
 
 describe("UsersTab — group change confirmation", () => {

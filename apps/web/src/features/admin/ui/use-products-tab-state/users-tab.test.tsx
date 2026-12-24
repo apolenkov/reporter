@@ -1,5 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
@@ -111,8 +119,8 @@ function renderState(users: AdminUserView[] = [USER], groups: AdminGroupView[] =
 }
 
 function openDialog() {
-  const addBtn = screen.getByRole("button", { name: /add user/i });
-  fireEvent.click(addBtn);
+  const header = within(screen.getByTestId("users-tab-header"));
+  fireEvent.click(header.getByRole("button", { name: /add user/i }));
 }
 
 describe("UsersTab — dialog keyboard and click behavior", () => {

@@ -189,6 +189,7 @@ export function PeriodsTab({ timeZone }: PeriodsTabProps): JSX.Element {
           void activeQuery.refetch().catch(() => undefined);
         }}
         {...rowActions}
+        onAdd={allActiveRows.length === 0 ? dialogs.openCreate : undefined}
       />
 
       <PeriodsArchiveSection
