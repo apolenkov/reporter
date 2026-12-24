@@ -80,10 +80,12 @@ followed by the numbers of blocked and at-risk rows, leaving out a zero.
 
 ### Requirement: The observer MUST read the same report without the head's actions
 
-The observer's report MUST use the same list, directions and header, with no publish, review or section
-filter controls.
+The observer's report MUST use the same list, directions and header, with no publish or review controls. On
+a live week the section filter stays, set to `Submitted only`, so draft content shows only after the observer
+chooses all sections.
 
 #### Scenario: An observer opens a week
 
-- **WHEN** an observer opens a report
-- **THEN** no publish, review or filter control is offered
+- **WHEN** an observer opens a live week
+- **THEN** no publish or review control is offered
+- **AND** draft content stays hidden until all sections are chosen
