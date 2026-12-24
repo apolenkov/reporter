@@ -31,6 +31,7 @@ vi.mock("../../slides", () => ({
   HeadSlidesClient: (props: { enableActivity?: boolean }) => (
     <div data-testid="slides-client-stub" data-enable-activity={String(props.enableActivity)} />
   ),
+  SlideFullscreenButton: () => <button type="button">Show full screen</button>,
   useSlidesPreload: () => undefined,
 }));
 
@@ -41,6 +42,7 @@ vi.mock("../../report-pages", async () => {
     import("../../report-pages/ui/report-summary/use-report-publication"),
   ]);
   return {
+    SlidesPage: (await import("../../report-pages/ui/head/slides-page")).SlidesPage,
     useReportPublication,
     buildReportPageControls: (
       await import("../../report-pages/ui/report-page/report-page-controls")
@@ -81,13 +83,15 @@ vi.mock("next/link", () => ({
     children,
     className,
     title,
+    "aria-current": current,
   }: {
     href: string;
     children: React.ReactNode;
     className?: string;
     title?: string;
+    "aria-current"?: "page";
   }) => (
-    <a href={href} className={className} title={title}>
+    <a href={href} className={className} title={title} aria-current={current}>
       {children}
     </a>
   ),
@@ -114,7 +118,7 @@ vi.mock("@tanstack/react-query", async () => {
           data: {
             status: "active",
             reportId: "test-report-001",
-            periodStart: "2026-06-08T00:00:00.000Z",
+            periodStart: new Date("2026-06-08T00:00:00.000Z"),
             periodEnd: "2026-06-14T00:00:00.000Z",
             periodStatus: "published",
           },
@@ -317,21 +321,16 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
     expect(screen.queryByTestId("head-publish-lock-action-stub")).not.toBeInTheDocument();
   });
 
-  // A read-only surface must not label its non-slides view as an edit action.
-  it("labels the non-slides view-mode segment 'Report', not 'Edit'", () => {
+  it("shows the history failure in the slides header", () => {
+    vi.mocked(useQuery).mockImplementation((options) =>
+      options.queryKey[0] === "reports.compiledHistory"
+        ? makeQueryState({ data: undefined, error: new Error("boom") })
+        : makeQueryState({ data: undefined }),
+    );
     render(<ViewerReportShell reportId={REPORT_ID} mode="slides" />);
-    expect(screen.getByRole("link", { name: "Report" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /edit/i })).not.toBeInTheDocument();
-  });
-
-  // Same control, same presentation: the published surface must not degrade the
-  // view-mode toggle to icon-only where the live report shows labels (≥lg).
-  it("keeps desktop labels on the view-mode toggle like the live report", () => {
-    render(<ViewerReportShell reportId={REPORT_ID} mode="slides" />);
-    const reportLabel = within(screen.getByRole("link", { name: "Report" })).getByText("Report");
-    expect(reportLabel).toHaveClass("lg:not-sr-only");
-    const slidesLabel = within(screen.getByRole("link", { name: "Slides" })).getByText("Slides");
-    expect(slidesLabel).toHaveClass("lg:not-sr-only");
+    expect(screen.getByTestId("viewer-history-error")).toHaveTextContent(
+      "Period history unavailable",
+    );
   });
 
   it("view-mode toggle links target /reports/, never /head/report", () => {
@@ -423,10 +422,11 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
     expect(deck).toBeInTheDocument();
     expect(deck).toHaveAttribute("data-enable-activity", "false");
     expect(deck.closest("[data-layout-key]")).toHaveAttribute("data-layout-key", "report-page");
-    expect(
-      screen.getByRole("heading", { name: "Summary report" }).closest("header"),
-    ).toHaveAttribute("data-layout-key", "weekly-report-header");
-    expect(screen.getByRole("group", { name: "Context controls" })).toHaveAttribute(
+    expect(screen.getByRole("heading", { name: /June 8–14/ }).closest("header")).toHaveAttribute(
+      "data-layout-key",
+      "weekly-report-header",
+    );
+    expect(screen.getByTestId("slides-view-tabs")).toHaveAttribute(
       "data-layout-key",
       "report-context-toolbar",
     );
@@ -441,11 +441,7 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
 
     render(<ViewerReportShell reportId={REPORT_ID} mode="slides" />);
 
-    expect(screen.getByRole("heading", { name: "Summary report" }).closest("header")).toHaveClass(
-      "min-h-32",
-      "sm:min-h-0",
-    );
-    expect(screen.getByTestId("viewer-authority-skeleton")).toBeInTheDocument();
+    expect(screen.getByTestId("report-page-status-skeleton")).toBeInTheDocument();
     expect(screen.getByTestId("viewer-document-action-skeleton")).toBeInTheDocument();
     expect(screen.getByTestId("viewer-period-navigation-skeleton")).toBeInTheDocument();
   });
@@ -459,8 +455,8 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
     render(<ViewerReportShell reportId={REPORT_ID} mode="slides" />);
 
     // Authority is derived from the report and must render without the session.
-    expect(screen.getByText("Published")).toBeInTheDocument();
-    expect(screen.queryByTestId("viewer-authority-skeleton")).not.toBeInTheDocument();
+    expect(screen.getByTestId("report-page-status")).toHaveTextContent("Published");
+    expect(screen.queryByTestId("report-page-status-skeleton")).not.toBeInTheDocument();
     expect(screen.getByTestId("viewer-document-action-skeleton")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Export PDF" })).not.toBeInTheDocument();
   });

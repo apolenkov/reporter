@@ -25,13 +25,15 @@ vi.mock("next/link", () => ({
     children,
     className,
     title,
+    "aria-current": current,
   }: {
     href: string;
     children: React.ReactNode;
     className?: string;
     title?: string;
+    "aria-current"?: "page";
   }) => (
-    <a href={href} className={className} title={title}>
+    <a href={href} className={className} title={title} aria-current={current}>
       {children}
     </a>
   ),
@@ -104,19 +106,18 @@ import {
   TEST_REPORT_ID,
 } from "./head-report-shell.test-support";
 describe("HeadReportShell — view-mode toggle reflects mode + URL view state — 6", () => {
-  const ACTIVE_VAR = "bg-[var(--color-toggle-active)]";
   afterEach(() => {
     // Reset the per-test URL override so later suites see an empty query.
     mockSearchParams.mockReturnValue(new URLSearchParams());
     mockReplace.mockReset();
   });
-  it("highlights the Slides segment as active when mode is slides", () => {
+  it("marks the Slides tab as current when mode is slides", () => {
     mockPathname.mockReturnValue("/head/report");
     render(<HeadReportShell reportId={TEST_REPORT_ID} mode="slides" />);
 
     const slides = screen.getByRole("link", { name: /slides/i });
     const edit = screen.getByRole("link", { name: /^report$/i });
-    expect(slides.className).toContain(ACTIVE_VAR);
-    expect(edit.className).not.toContain(ACTIVE_VAR);
+    expect(slides).toHaveAttribute("aria-current", "page");
+    expect(edit).not.toHaveAttribute("aria-current");
   });
 });

@@ -16,6 +16,9 @@ export interface ReportPageControls {
   readonly scope: "product" | "lead";
   readonly setScope: (value: "product" | "lead") => void;
   readonly slidesHref: string;
+  readonly reportHref: string;
+  /** Set on the slides, where the header offers no way to the slides. */
+  readonly view?: "slides";
 }
 
 type SurfaceFacts = Pick<
@@ -49,5 +52,6 @@ export function buildReportPageControls({
     scope: urlState.scope === "lead" ? "lead" : "product",
     setScope: urlState.setScope,
     slidesHref: `${path(reportId)}${urlState.buildQuery({ mode: "slides" })}`,
+    reportHref: `${path(reportId)}${urlState.buildQuery({ mode: null })}`,
   };
 }

@@ -2,7 +2,7 @@
 
 ### Requirement: Document actions render on the page header line; the toolbar holds the context-control bar
 
-Report document actions MUST occupy the header action group and context controls one bordered toolbar row, except on the lead week page, which has no context toolbar: the week arrows sit beside the heading and the other context controls live in `More report actions`. Lead completion actions MUST render only in the header action group; there is no bottom rail or other second completion surface.
+Report document actions MUST occupy the header action group and context controls one bordered toolbar row, except on the lead week page and on the report and slides pages of the head and the viewer, which have no context toolbar: the week arrows sit beside the heading and the other context controls live in the menu beside it and in the tabs line below. Lead completion actions MUST render only in the header action group; there is no bottom rail or other second completion surface.
 
 #### Scenario: the lead surface splits across the header and the toolbar
 
@@ -27,7 +27,7 @@ Report document actions MUST occupy the header action group and context controls
 
 - **WHEN** a head opens review for an open period
 - **THEN** PDF export and Publish occupy the header action group
-- **AND** period navigation, archived filter, Product/Leads scope, and Report/Slides mode occupy the single context row
+- **AND** period arrows sit beside the week, the week list and archived filter are in the menu, and Product/Leads scope and Report/Slides are in the tabs line
 
 #### Scenario: a published head period offers move-to-archive as a document action
 
@@ -57,6 +57,37 @@ the trailing controls in their existing order.
 - **AND** every target remains reachable in the same logical Tab order
 
 ## ADDED Requirements
+
+### Requirement: Slides of the head and the viewer share the report page header
+
+The slides page of the head and of the viewer MUST show the header of the report
+page (week, week arrows, menu, document actions, state line) and under it one line
+without frame or background: Product/Leads tabs, Report and Slides link tabs with
+the current one marked as the current page, and "Show full screen". The header and
+its menu MUST NOT offer a second link to the slides. A viewer MUST NOT get publish
+controls. The line MUST wrap on a narrow screen without sideways scrolling.
+
+#### Scenario: a head opens the slides
+
+- **WHEN** a head opens the slides of an open period
+- **THEN** the week is the heading and Publish is in the header
+- **AND** the tabs line marks Slides as the current page and holds "Show full screen"
+
+#### Scenario: a viewer opens the slides of a published week
+
+- **WHEN** a viewer opens the slides of a published period
+- **THEN** the header offers PDF export and no publish control
+- **AND** the state line says when the report was published
+
+#### Scenario: the period history does not load
+
+- **WHEN** the period history fails to load on the slides page
+- **THEN** the header says that the period history is unavailable
+
+#### Scenario: the show is left
+
+- **WHEN** the reader leaves the full screen with Esc
+- **THEN** focus returns to "Show full screen"
 
 ### Requirement: Lead slide context controls share one toolbar row
 

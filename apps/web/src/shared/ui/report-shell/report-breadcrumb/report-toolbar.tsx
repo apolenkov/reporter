@@ -168,29 +168,3 @@ export function DocumentActionGroup({ children }: { children: ReactNode }): JSX.
     </div>
   );
 }
-
-interface ReportToolbarCenterLabelProps {
-  readonly label: string;
-  readonly detail: string;
-}
-
-// Shared header label (department + page descriptor) for head review and
-// standalone weekly report — wording/styling live in one place.
-export function ReportToolbarCenterLabel({
-  label,
-  detail,
-}: ReportToolbarCenterLabelProps): JSX.Element {
-  return (
-    <div className="flex min-w-0 max-w-full flex-col gap-y-0.5 md:flex-row md:items-baseline md:gap-x-2">
-      <span className="min-w-0 text-sm text-[var(--color-muted-foreground)] [overflow-wrap:anywhere] hyphens-auto">
-        {label}
-      </span>
-      <span aria-hidden="true" className="hidden text-[var(--color-muted-foreground)] md:inline">
-        &middot;
-      </span>
-      <span className="text-sm text-[var(--color-muted-foreground)] md:whitespace-nowrap">
-        {detail}
-      </span>
-    </div>
-  );
-}

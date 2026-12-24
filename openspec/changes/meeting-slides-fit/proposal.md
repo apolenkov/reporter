@@ -19,6 +19,9 @@ risks come third. The reader has to open rows to see the impact of a risk.
 - Below 1024px of slide width the columns stack and nothing scrolls sideways.
 - The lead edits a record on the slide by double-click or by an Edit button.
 - Browser printing of the slides page prints a paper version of the whole deck.
+- The slides of the head and the viewer sit under the same header as the report
+  page: the week with its arrows, the menu, the document actions and the state
+  line. One line under it holds Product/Leads, Report/Slides and "Show full screen".
 - **Removed**: the Document/Presentation setting, the priority strip, legends,
   stage marks, author badges, row expansion and the "Filled X of Y" count.
 

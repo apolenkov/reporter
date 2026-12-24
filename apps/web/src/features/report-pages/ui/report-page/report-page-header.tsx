@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import { type JSX, type ReactNode } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -14,7 +15,8 @@ interface ReportPageHeaderProps {
   readonly periodStart: Date | undefined;
   readonly periodLabel: string;
   readonly controls: ReportPageControls | undefined;
-  readonly status: ReportPageStatusProps;
+  /** Absent until the report is known. */
+  readonly status: ReportPageStatusProps | "loading" | undefined;
   readonly hint: string | undefined;
   /** Publish, export and archive: what the reader may do with the report. */
   readonly actions: ReactNode;
@@ -43,6 +45,21 @@ function WeekArrows({ controls }: { readonly controls: ReportPageControls }) {
       currentPeriodId={controls.currentPeriodId}
       urlBuilder={controls.urlBuilder}
     />
+  );
+}
+
+function HeaderStatus({ status }: Pick<ReportPageHeaderProps, "status">) {
+  if (status === undefined) return null;
+  return (
+    <div className="contents max-md:[&>*]:order-2">
+      {status === "loading" ? (
+        <div data-testid="report-page-status-skeleton" className="basis-full" aria-hidden="true">
+          <Skeleton className="h-4 w-72 max-w-full" />
+        </div>
+      ) : (
+        <ReportPageStatus {...status} />
+      )}
+    </div>
   );
 }
 
@@ -77,7 +94,9 @@ export function ReportPageHeader(props: ReportPageHeaderProps): JSX.Element {
       <div className="ml-auto flex flex-wrap items-center gap-2 max-md:contents">
         {controls ? (
           <>
-            <SlidesLink href={controls.slidesHref} className="max-md:hidden" />
+            {controls.view === "slides" ? null : (
+              <SlidesLink href={controls.slidesHref} className="max-md:hidden" />
+            )}
             <span className="max-md:ml-auto">
               <ReportPageMenu controls={controls} />
             </span>
@@ -87,9 +106,7 @@ export function ReportPageHeader(props: ReportPageHeaderProps): JSX.Element {
           <DocumentActionGroup>{props.actions}</DocumentActionGroup>
         </div>
       </div>
-      <div className="contents max-md:[&>*]:order-2">
-        <ReportPageStatus {...props.status} />
-      </div>
+      <HeaderStatus status={props.status} />
       {props.hint === undefined ? null : (
         <p className="basis-full text-compact text-[var(--color-muted-foreground)] max-md:order-2">
           {props.hint}

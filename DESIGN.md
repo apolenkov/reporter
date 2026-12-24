@@ -165,7 +165,7 @@ The state contracts below describe what the current code already provides.
 - `report-shell`: `AccordionSection`, `ArchiveToggle`, `LockBadge`, `MetaRow`,
   `Rail`, `RecordSummary`, `ReasonTooltip`, `HintTooltip`; `report-breadcrumb`:
   `ReportBreadcrumb`, `ReportToolbar`, `StickyWeekTabsProvider`,
-  `DocumentActionGroup`, `ReportToolbarCenterLabel`, `SaveNowButton`, `ScopeToggle`,
+  `DocumentActionGroup`, `SaveNowButton`,
   `RotatingChevron`; `segmented-toggle`: `SegmentedToggle`, `ViewModeToggle`,
   `ToolbarIconButton`, `useReportShellUrlState`, `segmentClassName`.
 - `tabs`: `TabHeader`, `TabSearch`, `TabFilter`, `TabPrimaryButton`,
@@ -260,7 +260,7 @@ The state contracts below describe what the current code already provides.
 - **`AccordionSection`**: card-surface accordion with title icon, optional
   badge/subtitle/actions, two synchronized toggles, `aria-expanded`,
   `aria-controls`, inert collapsed body, and a 300ms grid-row transition.
-- **`SegmentedToggle` / `ViewModeToggle` / `ScopeToggle`**: pill track, neutral
+- **`SegmentedToggle` / `ViewModeToggle`**: pill track, neutral
   selected fill (`--color-toggle-active`), inactive muted text, and labelled
   group/radiogroup semantics. View links preserve open-in-new-tab.
 - **`ToolbarIconButton` / `ArchiveToggle` / `LockBadge`**: compact round

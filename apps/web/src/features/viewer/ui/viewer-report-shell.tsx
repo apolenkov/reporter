@@ -6,35 +6,29 @@ import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import type { ReactNode } from "react";
 import { type JSX, useMemo } from "react";
 
-import type { AppLocale } from "../../../i18n/config";
 import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { isLead } from "../../../shared/lib/auth/role-predicates";
 import { useSession } from "../../../shared/lib/auth/session-provider";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { useMissingSlidesReport } from "../../../shared/ui/feedback/page-state/use-missing-slides-report";
 import { REPORTS_ROUTE } from "../../../shared/ui/navigation/nav-links/nav-links";
-import {
-  DocumentActionGroup,
-  ReportToolbar,
-} from "../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
 import { useReportShellUrlState } from "../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
 import { ExportPdfButton } from "../../pdf-export";
 import {
   buildReportPageControls,
   type ReportPageControls,
   type ReportPublication,
+  SlidesPage,
   useReportPublication,
   WeeklyReportPage,
 } from "../../report-pages";
-import { HeadSlidesClient, useSlidesPreload } from "../../slides";
+import { useSlidesPreload } from "../../slides";
 import { deriveViewerPeriods } from "./derive-viewer-periods";
 import {
   useStatusEntryRecovery,
   useViewerLoadErrors,
   VIEWER_STRIP_PARAMS,
 } from "./use-status-entry-recovery";
-import { deriveViewerAuthority, ViewerAuthorityLabel } from "./viewer-authority-label";
-import { ViewerShellControls } from "./viewer-shell-controls";
 
 interface ViewerReportShellProps {
   readonly reportId: string;
@@ -53,135 +47,67 @@ function ViewerRecoveryNotice() {
   );
 }
 
-interface ViewerChrome {
-  readonly headerContextLabel: ReactNode;
-  readonly exportPdf: ReactNode;
-  readonly contextControls: ReactNode;
-  // Report display data only; the authority row is resolved from it.
-  readonly isLoading: boolean;
-  // The export action additionally waits for the session role.
-  readonly documentActionsLoading: boolean;
-}
-
-function ViewerAuthoritySkeleton() {
-  return (
-    <div
-      data-testid="viewer-authority-skeleton"
-      className="flex min-w-0 flex-wrap items-center gap-2"
-      aria-hidden="true"
-    >
-      <Skeleton className="h-4 w-52" />
-      <Skeleton className="h-6 w-20 rounded-[var(--radius-pill)]" />
-    </div>
-  );
-}
-
-function ViewerSlidesView({
-  reportId,
-  reportScope,
-  chrome,
-}: {
-  readonly reportId: string;
-  readonly reportScope: "lead" | "product";
-  readonly chrome: ViewerChrome;
-}) {
-  const t = useTranslations("headReports");
-  return (
-    <>
-      <header
-        data-layout-key="weekly-report-header"
-        data-layout-stability="position-size"
-        className="flex min-h-32 flex-wrap items-center justify-between gap-4 sm:min-h-0"
-      >
-        <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <h1 className="font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-primary)]">
-            {t("shell.statusReport")}
-          </h1>
-          {chrome.isLoading ? <ViewerAuthoritySkeleton /> : chrome.headerContextLabel}
-        </div>
-        <DocumentActionGroup>
-          {chrome.documentActionsLoading ? (
-            <Skeleton
-              data-testid="viewer-document-action-skeleton"
-              className="h-[var(--toolbar-control-h)] w-[var(--toolbar-control-h)] rounded-[var(--radius-pill)]"
-            />
-          ) : (
-            chrome.exportPdf
-          )}
-        </DocumentActionGroup>
-      </header>
-      <ReportToolbar contextControls={chrome.contextControls} layoutKey="report-context-toolbar" />
-      <HeadSlidesClient reportId={reportId} scope={reportScope} enableActivity={false} />
-    </>
-  );
-}
-
-function ViewerReportBody({
-  reportId,
-  mode,
-  authorId,
-  reportScope,
-  chrome,
-  controls,
-  publication,
-}: {
-  readonly controls: ReportPageControls;
+interface ViewerReportBodyProps {
   readonly reportId: string;
   readonly mode: "form" | "slides";
   readonly authorId: string | undefined;
-  readonly reportScope: "lead" | "product";
-  readonly chrome: ViewerChrome;
+  readonly controls: ReportPageControls;
   readonly publication: ReportPublication | undefined;
-}) {
+  readonly report: WeeklyReportGetResponse | undefined;
+  readonly isLoading: boolean;
+  // The export action additionally waits for the session role.
+  readonly documentActionsLoading: boolean;
+  readonly exportPdf: ReactNode;
+}
+
+function slidesActions({ documentActionsLoading, exportPdf }: ViewerReportBodyProps) {
+  return documentActionsLoading ? (
+    <Skeleton
+      data-testid="viewer-document-action-skeleton"
+      className="h-[var(--toolbar-control-h)] w-[var(--toolbar-control-h)] rounded-[var(--radius-pill)]"
+    />
+  ) : (
+    exportPdf
+  );
+}
+
+function ViewerReportBody(props: ViewerReportBodyProps) {
+  if (props.mode === "slides") {
+    return (
+      <SlidesPage
+        reportId={props.reportId}
+        report={props.report}
+        loading={props.isLoading}
+        controls={props.controls}
+        publication={props.publication}
+        actions={slidesActions(props)}
+        enableActivity={false}
+      />
+    );
+  }
   return (
-    <div
-      className="space-y-4"
-      data-layout-key={mode === "slides" ? "report-page" : undefined}
-      data-layout-stability={mode === "slides" ? "position-width" : undefined}
-    >
-      {mode === "slides" ? (
-        <ViewerSlidesView reportId={reportId} reportScope={reportScope} chrome={chrome} />
-      ) : (
-        <div className="min-w-0">
-          <WeeklyReportPage
-            reportId={reportId}
-            authorId={authorId}
-            scope={reportScope}
-            exportAction={chrome.exportPdf ?? null}
-            controls={controls}
-            publication={publication}
-            loadingAudience="viewer"
-          />
-        </div>
-      )}
+    <div className="min-w-0">
+      <WeeklyReportPage
+        reportId={props.reportId}
+        authorId={props.authorId}
+        scope={props.controls.scope}
+        exportAction={props.exportPdf ?? null}
+        controls={props.controls}
+        publication={props.publication}
+        loadingAudience="viewer"
+      />
     </div>
   );
 }
 
-// A no-period response carries neither an authority state nor an exportable
-// reportId, so both chrome slots stay empty for it.
-function deriveViewerDisplay(
+// A no-period response carries no exportable reportId, so the slot stays empty.
+function renderViewerExport(
   displayed: WeeklyReportGetResponse | undefined,
   canExportPdf: boolean,
-  mode: ViewerReportShellProps["mode"],
-  locale: AppLocale,
-): {
-  readonly headerContextLabel: ReactNode;
-  readonly exportPdf: ReactNode;
-} {
-  if (!displayed || displayed.status === "no-period") {
-    return { headerContextLabel: undefined, exportPdf: undefined };
-  }
-  const authority = deriveViewerAuthority(displayed.periodStatus, locale);
-  return {
-    // The page header states the lifecycle itself; slides keep their own label.
-    headerContextLabel:
-      mode === "form" ? undefined : <ViewerAuthorityLabel authority={authority} />,
-    exportPdf:
-      canExportPdf && displayed.periodStatus === "published" ? (
-        <ExportPdfButton reportId={displayed.reportId} periodStatus={displayed.periodStatus} />
-      ) : undefined,
-  };
+): ReactNode {
+  if (!canExportPdf || !displayed || displayed.status === "no-period") return undefined;
+  if (displayed.periodStatus !== "published") return undefined;
+  return <ExportPdfButton reportId={displayed.reportId} periodStatus={displayed.periodStatus} />;
 }
 
 // The export control is gated by the session role, so the slides action slot
@@ -234,32 +160,6 @@ export function ViewerReportShell({
   if (shouldRecover) return <ViewerRecoveryNotice />;
   if (missingReport) return missingReport;
 
-  const chrome: ViewerChrome = {
-    ...deriveViewerDisplay(
-      displayedQ.data,
-      session.user !== null && !isLead(session.user.role),
-      mode,
-      locale,
-    ),
-    isLoading: displayedQ.isLoading,
-    documentActionsLoading: isDocumentActionsPending(
-      displayedQ.data,
-      displayedQ.isLoading,
-      session.isLoading,
-    ),
-    contextControls: (
-      <ViewerShellControls
-        reportId={reportId}
-        mode={mode}
-        periods={periods}
-        urlState={urlState}
-        historyError={historyQ.isError}
-        historyTruncated={historyQ.data?.truncated === true}
-        historyLoading={historyQ.isLoading}
-      />
-    ),
-  };
-
   const controls = buildReportPageControls({
     audience: "viewer",
     basePath: REPORTS_ROUTE,
@@ -278,9 +178,18 @@ export function ViewerReportShell({
       reportId={reportId}
       mode={mode}
       authorId={authorId}
-      reportScope={urlState.scope === "lead" ? "lead" : "product"}
-      chrome={chrome}
       publication={publication}
+      report={displayedQ.data}
+      isLoading={displayedQ.isLoading}
+      documentActionsLoading={isDocumentActionsPending(
+        displayedQ.data,
+        displayedQ.isLoading,
+        session.isLoading,
+      )}
+      exportPdf={renderViewerExport(
+        displayedQ.data,
+        session.user !== null && !isLead(session.user.role),
+      )}
     />
   );
 }

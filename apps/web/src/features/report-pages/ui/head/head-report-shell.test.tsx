@@ -27,13 +27,15 @@ vi.mock("next/link", () => ({
     children,
     className,
     title,
+    "aria-current": current,
   }: {
     href: string;
     children: React.ReactNode;
     className?: string;
     title?: string;
+    "aria-current"?: "page";
   }) => (
-    <a href={href} className={className} title={title}>
+    <a href={href} className={className} title={title} aria-current={current}>
       {children}
     </a>
   ),
@@ -111,7 +113,7 @@ describe("HeadReportShell layout — 1", () => {
     expect(
       screen.getByRole("heading", { name: "Summary report" }).closest("header"),
     ).toHaveAttribute("data-layout-key", "weekly-report-header");
-    expect(screen.getByRole("group", { name: "Context controls" })).toHaveAttribute(
+    expect(screen.getByTestId("slides-view-tabs")).toHaveAttribute(
       "data-layout-key",
       "report-context-toolbar",
     );
@@ -133,15 +135,43 @@ describe("HeadReportShell layout — 3", () => {
   it("hosts fullscreen beside scope controls", () => {
     render(<HeadReportShell reportId={TEST_REPORT_ID} mode="slides" />);
 
-    const contextControls = screen.getByRole("group", {
-      name: "Context controls",
-    });
-    expect(
-      within(contextControls).getByRole("button", {
-        name: "Show full screen",
-      }),
-    ).toBeInTheDocument();
-    expect(within(contextControls).getByRole("radiogroup")).toBeInTheDocument();
+    const line = screen.getByTestId("slides-view-tabs");
+    expect(within(line).getByRole("button", { name: "Show full screen" })).toBeInTheDocument();
+    const scope = within(line).getByRole("group", { name: "Record scope" });
+    expect(within(scope).getByRole("button", { name: "Product" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(within(scope).getByRole("button", { name: "Leads" })).toBeInTheDocument();
+  });
+});
+describe("HeadReportShell slides view tabs", () => {
+  it("links back to the report and marks the slides current, without a header slides link", () => {
+    render(<HeadReportShell reportId={TEST_REPORT_ID} mode="slides" />);
+
+    const view = screen.getByRole("navigation", { name: "Report view" });
+    expect(within(view).getByRole("link", { name: "Report" })).toHaveAttribute(
+      "href",
+      `/head/report/${TEST_REPORT_ID}`,
+    );
+    expect(within(view).getByRole("link", { name: "Slides" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getAllByRole("link", { name: "Slides" })).toHaveLength(1);
+  });
+});
+describe("HeadReportShell slides history failure", () => {
+  it("says in the header that the period history is unavailable", () => {
+    vi.mocked(useQuery).mockImplementation((opts: Parameters<typeof useQuery>[0]) =>
+      opts.queryKey[0] === "weeklyReport.get"
+        ? makeQueryState({ data: { status: "no-period" } })
+        : makeQueryState({ data: undefined, error: new Error("boom") }),
+    );
+    render(<HeadReportShell reportId={TEST_REPORT_ID} mode="slides" />);
+    expect(screen.getByTestId("head-history-error")).toHaveTextContent(
+      "Period history unavailable",
+    );
   });
 });
 describe("HeadReportShell layout — 4", () => {
@@ -152,12 +182,7 @@ describe("HeadReportShell layout — 4", () => {
 
     render(<HeadReportShell reportId={TEST_REPORT_ID} mode="slides" />);
 
-    expect(screen.getByRole("heading", { name: "Summary report" }).closest("header")).toHaveClass(
-      "flex",
-      "flex-col",
-      "items-stretch",
-      "gap-4",
-    );
+    expect(screen.getByTestId("report-page-status-skeleton")).toBeInTheDocument();
 
     expect(screen.getByTestId("head-period-navigation-skeleton")).toBeInTheDocument();
     expect(
@@ -200,7 +225,7 @@ describe("HeadReportShell — context control cluster — 5", () => {
   });
 });
 describe("HeadReportShell slides header parity", () => {
-  it("keeps the week breadcrumb, lifecycle badge, page title and tab title in slides mode", () => {
+  it("keeps the week title, lifecycle line and tab title in slides mode", () => {
     document.title = "";
     const impl = (opts: Parameters<typeof useQuery>[0]) => {
       const key = opts.queryKey[0];
@@ -230,11 +255,10 @@ describe("HeadReportShell slides header parity", () => {
 
     render(<HeadReportShell reportId={TEST_REPORT_ID} mode="slides" />);
 
-    expect(screen.getByText(/Week 24/)).toBeInTheDocument();
-    const badge = screen.getByTestId("head-slides-lifecycle-badge");
-    expect(badge).toHaveTextContent("Live · 5 of 10 reporters submitted");
-    expect(screen.getByRole("heading", { name: "Summary report" })).toBeInTheDocument();
-    expect(screen.getByText("Portfolio report")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: /June 8–14/ })).toBeInTheDocument();
+    const status = screen.getByTestId("report-page-status");
+    expect(status).toHaveTextContent("Summary report · in progress, data will still change");
+    expect(status).toHaveTextContent("Submitted 5 of 10 leads");
     // The lead's own report of the week has a tab too, so this one says which it is.
     expect(document.title).toMatch(/^Week 24, .+ · Summary report · Organization$/u);
   });

@@ -18,21 +18,15 @@
     "emptyBody": "It will appear here once the Head publishes the first week."
   },
   "viewer": {
-    "workingBanner": "Working report — includes drafts",
-    "stateDraft": "Draft",
-    "stateReopened": "Reopened",
-    "statePublished": "Published",
     "historyUnavailable": "Period history unavailable",
     "showingLatest": "Showing the latest {count} periods.",
     "recordScopeAria": "Record scope"
   },
   "shell": {
     "statusReport": "Summary report",
-    "portfolioReport": "Portfolio report",
     "loadingStatusReportAria": "Loading summary report",
     "lifecycleArchived": "Archived",
     "lifecyclePublished": "Published",
-    "lifecycleLive": "Live",
     "publishRequirementHint": "Publish requires at least one submitted section.",
     "archive": "Archive",
     "archiving": "Archiving…",
@@ -112,6 +106,10 @@
     "filterAll": "All sections",
     "filterAria": "Section filter",
     "slides": "Slides",
+    "product": "Product",
+    "leads": "Leads",
+    "report": "Report",
+    "viewAria": "Report view",
     "more": "Periods and more actions",
     "archivePeriods": "Show archived periods",
     "byProduct": "By product",

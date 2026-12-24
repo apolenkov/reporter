@@ -176,6 +176,18 @@ Mitigation, stages, direction names of records, healthy directions, linked produ
 the on-track ratio and the "Filled X of Y" count. The report keeps them; paper keeps
 the first four.
 
+### 9. Header of the slides page
+
+The head and the viewer get the header of the report page (`ReportPageHeader`), so
+switching between Report and Slides moves nothing above the content. The header and
+its menu drop the link to the slides: the tabs line below carries it. That line has
+no frame or background: Product/Leads on the left as tabs, Report/Slides as link
+tabs (the current one has `aria-current="page"`) and the show button on the right.
+On a phone it wraps and every target stays 44px high. The page takes the plain
+canvas of the report page. `SlidesPage` renders all of it for both roles and owns
+the full-screen state. The breadcrumb, the lifecycle pill, the framed context
+toolbar and the scope switch are removed. The lead's slides are not changed here.
+
 ## Files
 
 | Files under `features/slides`                                                         | Fate                                                                 |

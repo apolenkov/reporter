@@ -87,7 +87,9 @@ export function ReportPageMenu({
             {t("viewer.showingLatest", { count: COMPILED_HISTORY_LIMIT })}
           </span>
         ) : null}
-        <SlidesLink href={controls.slidesHref} className="justify-start md:hidden" />
+        {controls.view === "slides" ? null : (
+          <SlidesLink href={controls.slidesHref} className="justify-start md:hidden" />
+        )}
       </PopoverContent>
     </Popover>
   );
