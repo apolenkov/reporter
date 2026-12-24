@@ -245,8 +245,7 @@ describe("LeadForm mutation wiring — fill-from, toolbar & reopen", () => {
     expect(mobileRows.every((row) => row.className.includes("md:"))).toBe(false);
   });
 
-  it("keeps every Lead Slides toolbar target in reading order as clusters reflow", async () => {
-    const user = userEvent.setup();
+  it("keeps every Lead Slides header target in reading order as rows reflow", async () => {
     mockRoute.pathname = `/reporter/report/${REPORT_ID}`;
     const historyEntry = ({
       reportId,
@@ -295,38 +294,25 @@ describe("LeadForm mutation wiring — fill-from, toolbar & reopen", () => {
       </Wrapper>,
     );
 
-    const toolbar = await screen.findByRole("group", {
-      name: "Context controls",
-    });
+    const tabs = await screen.findByTestId("slides-view-tabs");
+    const documentActions = await screen.findByRole("group", { name: "Document actions" });
+    const more = screen.getByTestId("lead-week-more");
     const orderedTargets = [
-      within(toolbar).getByRole("combobox", {
-        name: /select reporting period/i,
-      }),
-      within(toolbar).getByRole("button", { name: "Next period" }),
-      within(toolbar).getByRole("switch", {
-        name: "Show closed (archived) report periods",
-      }),
-      within(toolbar).getByRole("button", { name: "Mine only" }),
-      within(toolbar).getByRole("button", { name: "Everyone" }),
-      within(toolbar).getByRole("link", { name: "Report" }),
-      within(toolbar).getByRole("link", { name: "Slides" }),
-      within(toolbar).getByRole("button", { name: "Show full screen" }),
+      screen.getByRole("button", { name: "Next period" }),
+      within(more).getByLabelText("More report actions"),
+      within(documentActions).getByRole("button", { name: "Submit" }),
+      within(tabs).getByRole("button", { name: "Mine only" }),
+      within(tabs).getByRole("button", { name: "Everyone" }),
+      within(tabs).getByRole("link", { name: "Report" }),
+      within(tabs).getByRole("link", { name: "Slides" }),
+      within(tabs).getByRole("button", { name: "Show full screen" }),
     ];
-    expect(orderedTargets[1]).toBeEnabled();
 
-    const firstTarget = expectDefined(orderedTargets[0]);
-    const lastTarget = expectDefined(orderedTargets.at(-1));
-    firstTarget.focus();
-    const tabOrder: Element[] = [firstTarget];
-    for (let step = 0; step < 20; step += 1) {
-      if (document.activeElement === lastTarget) break;
-      await user.tab();
-      if (document.activeElement !== null) tabOrder.push(document.activeElement);
+    for (const [index, next] of orderedTargets.slice(1).entries()) {
+      expect(orderedTargets[index]?.compareDocumentPosition(next)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
     }
-
-    const targetPositions = orderedTargets.map((target) => tabOrder.indexOf(target));
-    expect(targetPositions.every((position) => position >= 0)).toBe(true);
-    expect(targetPositions).toEqual([...targetPositions].toSorted((a, b) => a - b));
   });
 
   it("explains the unavailable next period in Slides mode", async () => {

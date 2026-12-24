@@ -8,7 +8,6 @@ import {
   REPORT_TOOLBAR_FRAME_STICKY_CLASS,
   REPORT_TOOLBAR_ROW_CLASS,
 } from "../../../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar-layout";
-import { SlideSkeleton } from "../../../../../slides";
 import { LeadCompletionLayout } from "../../chrome/lead-completion-layout";
 import {
   LEAD_HEADER_ACTIONS_BELOW_TITLE_CLASS,
@@ -21,6 +20,7 @@ import {
   LEAD_TOOLBAR_PERIOD_SLOT_CLASS,
   LEAD_TOOLBAR_ROW_CLASS,
 } from "../../chrome/lead-form-toolbar-layout/lead-form-toolbar-layout";
+import { SlidesLoadingSkeleton } from "./lead-slides-skeleton";
 
 const EDIT_SECTION_PLACEHOLDERS = [
   { id: "product-status", rows: 3 },
@@ -33,7 +33,7 @@ const EDIT_SECTION_PLACEHOLDERS = [
 
 // Mirrors ReportTitleBlock: breadcrumb row (min-h-6), h1 (text-2xl), and the
 // subtitle after gap-1 plus mt-1. Sizes track the loaded text rows.
-function HeaderSkeleton({ isSlidesMode }: { readonly isSlidesMode: boolean }) {
+function HeaderSkeleton() {
   return (
     <header
       data-testid="lead-skeleton-header"
@@ -47,7 +47,7 @@ function HeaderSkeleton({ isSlidesMode }: { readonly isSlidesMode: boolean }) {
           <Skeleton className="h-8 w-[6.5rem]" />
           <Skeleton className="mt-1 h-5 w-[14.5rem]" />
         </div>
-        {!isSlidesMode ? <Skeleton className="h-6 w-24 rounded-[var(--radius-pill)]" /> : null}
+        <Skeleton className="h-6 w-24 rounded-[var(--radius-pill)]" />
       </div>
       <div
         data-testid="lead-skeleton-document-actions"
@@ -236,8 +236,8 @@ export function LeadFormSkeleton({
   readonly mode?: "overview" | "edit" | "slides";
 }): JSX.Element {
   const t = useTranslations("leadHeader");
-  const isSlidesMode = mode === "slides";
   if (mode === "overview") return <OverviewLoadingSkeleton label={t("page.loadingOverview")} />;
+  if (mode === "slides") return <SlidesLoadingSkeleton label={t("page.loadingReportForm")} />;
   return (
     <div
       role="status"
@@ -248,9 +248,9 @@ export function LeadFormSkeleton({
       data-layout-key="report-page"
       data-layout-stability="position-width"
     >
-      <HeaderSkeleton isSlidesMode={isSlidesMode} />
+      <HeaderSkeleton />
       <ContextToolbarSkeleton />
-      {isSlidesMode ? <SlideSkeleton announce={false} toolbar="none" /> : <EditBodySkeleton />}
+      <EditBodySkeleton />
     </div>
   );
 }

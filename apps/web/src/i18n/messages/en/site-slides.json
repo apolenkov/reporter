@@ -25,6 +25,7 @@
     "kindBlocker": "Blocker",
     "kindRisk": "Risk",
     "empty": "No records for this period",
+    "noRecordsTitle": "No records this week",
     "pending": "Records appear once the reporter submits the section",
     "slideNumber": "Slide {current} of {total}",
     "exit": "Exit slide show (Esc)",

@@ -46,6 +46,8 @@ export interface MeetingProduct {
   readonly title: string;
   readonly owner: string | null;
   readonly status: TrafficLightStatus | null;
+  /** A slide without product cards (activity fallback) keeps its own empty slide. */
+  readonly fallback?: boolean | undefined;
   readonly counters: {
     readonly current: number;
     readonly risks: number;
@@ -177,6 +179,7 @@ function toProduct(card: GridProductCard, context: ProductContext): MeetingProdu
     key,
     title: card.name,
     owner: context.owner,
+    fallback: false,
     status: aggregateTrafficLight([
       card.status,
       ...lines.directions.map((direction) => direction.status),
@@ -196,6 +199,7 @@ function bareProduct(slide: SectionSlideModel, owner: string | null): MeetingPro
     key: slide.id,
     title: slide.ownerName,
     owner,
+    fallback: true,
     status: TONE_STATUS[slide.tone],
     counters: { current: slide.currentCount, risks: slide.riskCount, blockers: 0 },
     risks: [],

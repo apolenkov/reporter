@@ -7,7 +7,8 @@ import { useTranslations } from "../../../../../i18n/provider";
 
 export interface LeadWeekActionsProps {
   readonly saveStatusShort: string | undefined; // aria-hidden, phones only
-  readonly slidesHref: string;
+  /** Absent where the slides link belongs to the tabs line instead. */
+  readonly slidesHref?: string | undefined;
   readonly more: ReactNode;
   readonly primary: ReactNode;
 }
@@ -26,6 +27,19 @@ function PhoneSaveStatus({ text }: { readonly text: string }) {
   );
 }
 
+function SlidesActionLink({ href }: { readonly href: string }): JSX.Element {
+  const t = useTranslations("leadHeader");
+  return (
+    <Link
+      href={href}
+      scroll={false}
+      className="hidden min-h-[var(--touch-target-min)] items-center rounded-[var(--radius)] px-3 text-sm font-medium text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] md:inline-flex"
+    >
+      {t("toolbar.slides")}
+    </Link>
+  );
+}
+
 // One group in the DOM: beside the title on a wide screen, pinned to the bottom
 // of a phone by the page styles. The positioned root also anchors the menu.
 export function LeadWeekActions({
@@ -34,7 +48,6 @@ export function LeadWeekActions({
   more,
   primary,
 }: LeadWeekActionsProps): JSX.Element {
-  const t = useTranslations("leadHeader");
   const tc = useTranslations("common");
   return (
     <div
@@ -45,13 +58,7 @@ export function LeadWeekActions({
       aria-label={tc("toolbar.documentActions")}
     >
       {saveStatusShort ? <PhoneSaveStatus text={saveStatusShort} /> : null}
-      <Link
-        href={slidesHref}
-        scroll={false}
-        className="hidden min-h-[var(--touch-target-min)] items-center rounded-[var(--radius)] px-3 text-sm font-medium text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] md:inline-flex"
-      >
-        {t("toolbar.slides")}
-      </Link>
+      {slidesHref === undefined ? null : <SlidesActionLink href={slidesHref} />}
       <div className="shrink-0">{more}</div>
       <div className="flex min-w-0 justify-end">{primary}</div>
     </div>

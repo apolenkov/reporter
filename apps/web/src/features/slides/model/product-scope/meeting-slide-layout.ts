@@ -16,6 +16,8 @@ export interface MeetingSlide {
   readonly part: number;
   readonly partTotal: number;
   readonly columns: readonly MeetingColumn[];
+  /** On the closing summary: the products without records, in deck order. */
+  readonly noRecords?: readonly MeetingProduct[] | undefined;
 }
 
 const USUAL_GAP = 28;
@@ -110,7 +112,7 @@ function productSlides(product: MeetingProduct): readonly MeetingSlide[] {
     decisions: product.decisions,
   };
   const pages = productPages({ queue, shown: new Set() }, meetingSlideRoom(product));
-  // A product without records still has its slide.
+  // A fallback slide without product cards keeps its own empty slide.
   const columnsByPart = pages.length === 0 ? [[]] : pages;
   return columnsByPart.map((columns, index) => ({
     key: `${product.key}:${String(index + 1)}`,
@@ -121,7 +123,59 @@ function productSlides(product: MeetingProduct): readonly MeetingSlide[] {
   }));
 }
 
+const NO_RECORDS_SLIDE_KEY = "empty-products";
+
+function hasRecords(product: MeetingProduct): boolean {
+  return (
+    product.risks.length +
+      product.lines.length +
+      product.current.length +
+      product.next.length +
+      product.decisions.length >
+    0
+  );
+}
+
+function isProductWithoutRecords(product: MeetingProduct): boolean {
+  return product.fallback !== true && !hasRecords(product);
+}
+
+function noRecordsSlide(products: readonly MeetingProduct[]): MeetingSlide {
+  return {
+    key: NO_RECORDS_SLIDE_KEY,
+    product: {
+      key: NO_RECORDS_SLIDE_KEY,
+      title: "",
+      owner: null,
+      status: null,
+      counters: { current: 0, risks: 0, blockers: 0 },
+      risks: [],
+      current: [],
+      next: [],
+      decisions: [],
+      directions: [],
+      lines: [],
+    },
+    part: 1,
+    partTotal: 1,
+    columns: [],
+    noRecords: products,
+  };
+}
+
+/** The heading a strip card, the announcement and the slide use. */
+export function slideHeading(slide: MeetingSlide, noRecordsTitle: string): string {
+  return slide.noRecords === undefined ? slide.product.title : noRecordsTitle;
+}
+
 /** Splits products into slides from their text alone, the same on every screen. */
 export function layoutMeetingSlides(products: readonly MeetingProduct[]): readonly MeetingSlide[] {
-  return products.flatMap(productSlides);
+  const slides: MeetingSlide[] = [];
+  const noRecords: MeetingProduct[] = [];
+  for (const product of products) {
+    if (isProductWithoutRecords(product)) noRecords.push(product);
+    else slides.push(...productSlides(product));
+  }
+  if (noRecords.length > 0) slides.push(noRecordsSlide(noRecords));
+  return slides;
 }

@@ -7,7 +7,7 @@ import { type JSX, type Ref, useEffect, useRef } from "react";
 import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { statusLabel } from "../../../shared/lib/status/status-presentation";
 import { StatusGlyph } from "../../../shared/ui/feedback/slide-status-badge";
-import type { MeetingSlide } from "../model/product-scope/meeting-slide-layout";
+import { type MeetingSlide, slideHeading } from "../model/product-scope/meeting-slide-layout";
 
 interface SlideStripProps {
   readonly slides: readonly MeetingSlide[];
@@ -45,13 +45,14 @@ function CardContent({
   readonly number: { readonly part: number; readonly total: number };
 }) {
   const t = useTranslations("siteSlides");
-  const { title, owner, status } = slide.product;
+  const summary = slide.noRecords !== undefined;
+  const { owner, status } = slide.product;
   return (
     <>
       <span className="line-clamp-2 min-h-[2lh] text-sm font-[650] break-words hyphens-auto text-[var(--color-foreground)]">
-        {title}
+        {slideHeading(slide, t("meeting.noRecordsTitle"))}
       </span>
-      {owner === null ? null : (
+      {owner === null || summary ? null : (
         <span
           data-testid="slide-card-owner"
           className="truncate text-xs text-[var(--color-muted-foreground)]"
@@ -59,7 +60,7 @@ function CardContent({
           {owner}
         </span>
       )}
-      <CardStatus status={status} />
+      <CardStatus status={summary ? null : status} />
       <span className="text-sm text-[var(--color-muted-foreground)]">
         {t("meeting.part", number)}
       </span>

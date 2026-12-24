@@ -20,6 +20,20 @@ import { MeetingSlideDeck } from "../slide-layout/meeting-slide-deck";
 // Both sets of the picture use one product id: give the first its own key.
 const PORTAL_PRODUCT = { ...portalProduct(), key: "deck:portal" };
 const SLIDES = layoutMeetingSlides([PORTAL_PRODUCT, ...productsOf(PLATFORM)]);
+const EMPTY_PRODUCT = {
+  ...PORTAL_PRODUCT,
+  key: "deck:empty",
+  title: "Учёт ресурсов",
+  status: null,
+  counters: { current: 0, risks: 0, blockers: 0 },
+  risks: [],
+  current: [],
+  next: [],
+  decisions: [],
+  directions: [],
+  lines: [],
+};
+const SLIDES_WITH_EMPTY = layoutMeetingSlides([PORTAL_PRODUCT, EMPTY_PRODUCT]);
 
 function Deck({
   slides = SLIDES,
@@ -154,6 +168,23 @@ describe("MeetingSlideDeck", () => {
 
     fireEvent.keyDown(next, { key: "ArrowLeft" });
     expect(screen.getByText("Slide 2 of 3")).toBeInTheDocument();
+  });
+
+  it("counts the empty-products closing slide in the strip, the show bar and the keys", () => {
+    render(<Deck slides={SLIDES_WITH_EMPTY} />);
+
+    expect(screen.getAllByTestId(/^slide-card-\d+$/u)).toHaveLength(2);
+    expect(screen.getByTestId("slide-card-1")).toHaveTextContent("No records this week");
+    expect(screen.getByTestId("slide-card-1")).toHaveTextContent("2 of 2");
+
+    fireEvent.keyDown(screen.getByTestId("slides-deck"), { key: "End" });
+    expect(screen.getByTestId("slide-announcer")).toHaveTextContent(
+      "Slide 2 of 2. No records this week",
+    );
+    setShow(screen.getByTestId("slides-deck"));
+    expect(screen.getByText("Slide 2 of 2")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Previous slide" }));
+    expect(screen.getByText("Slide 1 of 2")).toBeInTheDocument();
   });
 
   it("leaves the show button to a host that owns it", () => {

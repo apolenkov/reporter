@@ -32,8 +32,6 @@ interface LeadFormHeaderActionsProps {
   readonly viewModel: LeadFormLoadedViewModel;
   readonly writeActions: LeadFormHeaderWriteActions;
   readonly completionActions: LeadCompletionActionContract;
-  readonly isSlidesMode: boolean;
-  readonly isForeignSlidesDeck: boolean;
   readonly isSubmitted: boolean;
   readonly periodLabel?: string | undefined;
 }
@@ -121,7 +119,7 @@ export function SubmittedSectionAction({
   );
 }
 
-type HeaderToolbarProps = Omit<LeadFormHeaderActionsProps, "isSlidesMode">;
+type HeaderToolbarProps = LeadFormHeaderActionsProps;
 
 function DraftFillFromButton({
   viewModel,
@@ -141,10 +139,10 @@ function DraftFillFromButton({
 
 // Mutating actions hide on read-only; green stays the sole forward primary.
 function HeaderActionToolbar(props: HeaderToolbarProps) {
-  const { viewModel, writeActions, completionActions, isForeignSlidesDeck } = props;
+  const { viewModel, writeActions, completionActions } = props;
   const t = useTranslations("leadHeader");
-  const canEditDraft = !viewModel.isReadOnly && !isForeignSlidesDeck;
-  const canMutateSubmittedSection = props.isSubmitted && !isForeignSlidesDeck;
+  const canEditDraft = !viewModel.isReadOnly;
+  const canMutateSubmittedSection = props.isSubmitted;
   return (
     <DocumentActionGroup>
       {canEditDraft && <DraftFillFromButton viewModel={viewModel} writeActions={writeActions} />}
@@ -163,7 +161,7 @@ function HeaderActionToolbar(props: HeaderToolbarProps) {
   );
 }
 
-function HeaderTitleRow({ isSlidesMode, ...header }: LeadFormHeaderActionsProps) {
+function HeaderTitleRow(header: LeadFormHeaderActionsProps) {
   return (
     <div className={LEAD_HEADER_TITLE_CLASS}>
       <LeadReportTitleBlock
@@ -172,15 +170,13 @@ function HeaderTitleRow({ isSlidesMode, ...header }: LeadFormHeaderActionsProps)
         viewModel={header.viewModel}
         isSubmitted={header.isSubmitted}
       />
-      {!isSlidesMode && <OfflineSaveNotice saving={header.completionActions.autosave.isInFlight} />}
-      {!isSlidesMode && (
-        <HeaderStatusBadge
-          isSubmitted={header.isSubmitted}
-          isReadOnly={header.viewModel.isReadOnly}
-          autosave={header.completionActions.autosave}
-          pendingInput={header.pendingInput}
-        />
-      )}
+      <OfflineSaveNotice saving={header.completionActions.autosave.isInFlight} />
+      <HeaderStatusBadge
+        isSubmitted={header.isSubmitted}
+        isReadOnly={header.viewModel.isReadOnly}
+        autosave={header.completionActions.autosave}
+        pendingInput={header.pendingInput}
+      />
     </div>
   );
 }

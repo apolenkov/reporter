@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
-import { type JSX, type RefObject, useRef, useState } from "react";
+import { type JSX, type RefObject, type SyntheticEvent, useRef, useState } from "react";
 
 import {
   type FullscreenHandle,
@@ -11,7 +11,7 @@ import { SdlcTooltipProvider } from "../../../../../../shared/ui/feedback/sdlc-t
 import type { LeadFormLoadedViewModel, LeadSubmitReadiness } from "../../../../../report-sections";
 import { leadPeriodLabel } from "../../../../../report-sections";
 import type { AutosaveSnapshot } from "../../../../../report-sections/client";
-import { LeadSlidesClient } from "../../../../../slides";
+import { LeadSlidesClient, SlideFullscreenButton } from "../../../../../slides";
 import { LeadFormDialogsLazy } from "../../chrome/lazy/lead-form-dialogs-lazy";
 import type {
   LeadFormDialogsQuickAdd,
@@ -30,6 +30,7 @@ import { LeadFormToolbarControls } from "../../chrome/lead-form-dialogs/lead-for
 import { LeadSubmitReadinessSummary } from "../../chrome/lead-form-toolbar-layout/lead-submit-readiness-summary";
 import type { QuickAddKind } from "../../chrome/overview-completion-focus/quick-add-button";
 import { useSaveFailureNotice } from "../../chrome/overview-completion-focus/use-save-failure-notice";
+import { LeadSlidesPageTop } from "../../week-page/lead-slides-page-top";
 import {
   type CompletionPresentation,
   useCompletionPresentation,
@@ -80,7 +81,7 @@ interface LoadedPartProps {
 }
 
 function LoadedHeader({ props, completion }: Omit<LoadedPartProps, "presentation">) {
-  const { data, viewModel, writeActions } = props;
+  const { viewModel, writeActions } = props;
   const periodLabel = leadPeriodLabel(viewModel, props.draftSection.reportId);
   return (
     <LeadFormHeaderActions
@@ -88,8 +89,6 @@ function LoadedHeader({ props, completion }: Omit<LoadedPartProps, "presentation
       writeActions={writeActions}
       periodLabel={periodLabel}
       completionActions={completion.completionActions}
-      isSlidesMode={props.isSlidesMode}
-      isForeignSlidesDeck={data.isForeignSlidesDeck}
       isSubmitted={props.isSubmitted}
     />
   );
@@ -109,32 +108,10 @@ function LoadedToolbar({
       onShowArchivePeriodsChange={props.onShowArchivePeriodsChange}
       toolbarVisibility={data.toolbarVisibility}
       onVisibilityChange={data.onRecordVisibilityChange}
-      isForeignSlidesDeck={data.isForeignSlidesDeck}
-      isSlidesMode={props.isSlidesMode}
       targetReportId={data.targetReportId}
-      slidesFullscreen={presentation.slidesFullscreen}
-      fullscreenToggleRef={presentation.fullscreenToggleRef}
       groupExpanded={presentation.groupExpanded}
       setGroupExpanded={presentation.setGroupExpanded}
     />
-  );
-}
-
-function LoadedChrome({
-  props,
-  presentation,
-  completion,
-  submittedAt,
-}: LoadedPartProps & { readonly submittedAt: Date | null }) {
-  return (
-    <>
-      <LoadedHeader props={props} completion={completion} />
-      <LoadedToolbar props={props} presentation={presentation} submittedAt={submittedAt} />
-      <LeadFormPastPeriodBanner
-        pinnedReportId={props.pinnedReportId}
-        activeReportId={props.data.activeReportId}
-      />
-    </>
   );
 }
 
@@ -191,38 +168,90 @@ function LoadedSections({ props, presentation, completion, serverSection }: Load
   );
 }
 
-function LoadedReportContent(content: LoadedContentProps) {
-  if (content.props.isSlidesMode) {
-    return <LoadedSlides props={content.props} presentation={content.presentation} />;
-  }
-  return <LoadedSections {...content} />;
+function LoadedPastPeriodBanner({ props }: { readonly props: LeadFormLoadedProps }): JSX.Element {
+  return (
+    <LeadFormPastPeriodBanner
+      pinnedReportId={props.pinnedReportId}
+      activeReportId={props.data.activeReportId}
+    />
+  );
 }
 
-function LoadedForm({ props, presentation, completion, serverSection }: LoadedContentProps) {
+function LoadedEditContent({
+  props,
+  presentation,
+  completion,
+  serverSection,
+}: LoadedContentProps): JSX.Element {
   return (
-    <form
-      className="space-y-5"
-      // C4872: Enter in a field must not submit natively and reload the page
-      // with the unsaved draft; submission goes through the completion actions.
-      onSubmit={(event) => {
-        event.preventDefault();
-      }}
-      data-testid="lead-report-form"
-      data-layout-key="report-page"
-      data-layout-stability="position-width"
-    >
-      <LoadedChrome
+    <>
+      <LoadedHeader props={props} completion={completion} />
+      <LoadedToolbar
         props={props}
         presentation={presentation}
-        completion={completion}
         submittedAt={serverSection.submittedAt ?? null}
       />
-      <LoadedReportContent
+      <LoadedPastPeriodBanner props={props} />
+      <LoadedSections
         props={props}
         presentation={presentation}
         completion={completion}
         serverSection={serverSection}
       />
+    </>
+  );
+}
+
+function LoadedSlidesContent({ props, presentation, completion }: LoadedPartProps): JSX.Element {
+  return (
+    <>
+      <LeadSlidesPageTop
+        view={props}
+        completion={completion}
+        fullscreen={
+          <SlideFullscreenButton
+            isFullscreen={presentation.slidesFullscreen.isFullscreen}
+            onToggle={presentation.slidesFullscreen.toggle}
+            buttonRef={presentation.fullscreenToggleRef}
+          />
+        }
+      />
+      <LoadedPastPeriodBanner props={props} />
+      <LoadedSlides props={props} presentation={presentation} />
+    </>
+  );
+}
+
+// C4872: Enter in a field must not submit natively and reload the page
+// with the unsaved draft; submission goes through the completion actions.
+function keepDraft(event: SyntheticEvent<HTMLFormElement>): void {
+  event.preventDefault();
+}
+
+function LoadedForm({
+  props,
+  presentation,
+  completion,
+  serverSection,
+}: LoadedContentProps): JSX.Element {
+  return (
+    <form
+      className="space-y-5"
+      onSubmit={keepDraft}
+      data-testid="lead-report-form"
+      data-layout-key="report-page"
+      data-layout-stability="position-width"
+    >
+      {props.isSlidesMode ? (
+        <LoadedSlidesContent props={props} presentation={presentation} completion={completion} />
+      ) : (
+        <LoadedEditContent
+          props={props}
+          presentation={presentation}
+          completion={completion}
+          serverSection={serverSection}
+        />
+      )}
     </form>
   );
 }

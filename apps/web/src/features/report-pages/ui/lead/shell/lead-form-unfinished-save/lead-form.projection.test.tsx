@@ -367,7 +367,7 @@ describe("LeadForm mode-adaptive trailing control", () => {
     expect(screen.queryByText("Toggle All")).toBeNull();
   });
 
-  it("slides mode: hosts one show button with desktop view labels", async () => {
+  it("slides mode: hosts one show button beside the view tabs", async () => {
     mockRoute.pathname = `/reporter/report/${REPORT_ID}`;
     const { Wrapper } = buildHarness({
       myHistory: [
@@ -389,15 +389,25 @@ describe("LeadForm mode-adaptive trailing control", () => {
       </Wrapper>,
     );
 
-    const contextControls = await screen.findByRole("group", {
-      name: "Context controls",
-    });
+    const tabs = await screen.findByTestId("slides-view-tabs");
     expect(await screen.findByText("Existing item")).toBeInTheDocument();
-    expect(within(contextControls).getByText("Report")).toHaveClass("sr-only", "lg:not-sr-only");
-    expect(within(contextControls).getByText("Slides")).toHaveClass("sr-only", "lg:not-sr-only");
-    expect(
-      within(contextControls).getByRole("button", { name: "Show full screen" }),
-    ).toHaveAttribute("aria-pressed", "false");
+    expect(within(tabs).getByRole("link", { name: "Report" })).toHaveAttribute(
+      "href",
+      `/reporter/report/${REPORT_ID}`,
+    );
+    expect(within(tabs).getByRole("link", { name: "Slides" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(within(tabs).getByRole("button", { name: "Mine only" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(within(tabs).getByRole("button", { name: "Everyone" })).toBeInTheDocument();
+    expect(within(tabs).getByRole("button", { name: "Show full screen" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
     expect(screen.getAllByRole("button", { name: "Show full screen" })).toHaveLength(1);
     expect(screen.getByText("Existing item")).toBeInTheDocument();
   });
