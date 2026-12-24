@@ -132,7 +132,9 @@ describe("ReportContent — product sections order and no-updates fold", () => {
     );
 
     fireEvent.click(
-      screen.getByRole("button", { name: "No records: 3 — Draft Only, Quiet One, Quiet Two" }),
+      screen.getByRole("button", {
+        name: "No records: 3, submitted only — Draft Only, Quiet One, Quiet Two",
+      }),
     );
 
     expect(screen.getByText("Quiet One")).toBeVisible();
@@ -237,6 +239,24 @@ describe("ReportContent — no-content empty state (C5019)", () => {
     );
 
     expect(screen.getByText(new RegExp(`^${scope}`, "u"))).toBeInTheDocument();
+    expect(
+      screen.getByText(status === "draft" ? "drafts included" : "submitted only"),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["draft", "drafts included"],
+    ["submitted", "submitted only"],
+  ] as const)("names the sections behind the reporters overview for %s", (status, scope) => {
+    render(
+      <ReportContent
+        {...baseProps}
+        scope="lead"
+        activitySections={[makeReportSectionFixture({ status })]}
+      />,
+    );
+
+    expect(screen.getByText(scope)).toBeInTheDocument();
   });
 
   it("names products without records under the Submitted filter", () => {
@@ -252,8 +272,9 @@ describe("ReportContent — no-content empty state (C5019)", () => {
     );
 
     expect(
-      screen.getByRole("button", { name: "No records: 1 — Product Alpha" }),
+      screen.getByRole("button", { name: "No records: 1, drafts included — Product Alpha" }),
     ).toBeInTheDocument();
+    expect(screen.getByText("drafts included")).toBeInTheDocument();
   });
 
   it("shows no empty state when sections have content", () => {

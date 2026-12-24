@@ -66,7 +66,7 @@ describe("BlockedAtRiskTable — aria-hidden on decorative SVG icons", () => {
 
 describe("BlockedAtRiskTable — preview and grouping by product", () => {
   it.each([
-    [true, "with drafts"],
+    [true, "drafts included"],
     [false, "submitted only"],
   ])("says which sections the listed issues come from, drafts=%s", (includesDrafts, scope) => {
     render(<BlockedAtRiskTable items={oneItem.map((item) => ({ ...item, includesDrafts }))} />);

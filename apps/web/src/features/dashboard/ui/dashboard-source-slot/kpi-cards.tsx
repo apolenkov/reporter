@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { JSX, ReactNode } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
+import { figureScopeText } from "../../../../shared/lib/format/figure-scope";
 import type { BlockedAtRiskItem, KpiData } from "../../model/dashboard";
 import { KPI_CARD_CLASS, KPI_GRID_CLASS, KpiTile, KpiTileBody } from "../week-page/kpi-tile";
 
@@ -109,6 +110,7 @@ interface IssueTileProps {
 
 function IssueTile({ severity, data, items, href, expanded, onActivate }: IssueTileProps) {
   const t = useTranslations("headDashboard");
+  const tc = useTranslations("common");
   const { count, word } = issueWording(data, severity, t);
   const products = issueProducts(data, items, severity);
   const { tone, Icon } = ISSUE_LOOK[severity];
@@ -116,11 +118,13 @@ function IssueTile({ severity, data, items, href, expanded, onActivate }: IssueT
     const drafts = data.includesDrafts ? "included" : "excluded";
     return <KpiTile value={count} word={word} note={t("kpi.nothing", { drafts })} tone="calm" />;
   }
+  const productsNote = t("kpi.inProducts", { count: products });
+  const note = `${productsNote}, ${figureScopeText(data.includesDrafts, tc)}`;
   return (
     <KpiTile
       value={count}
       word={word}
-      note={t("kpi.inProducts", { count: products })}
+      note={note}
       tone={tone}
       icon={<Icon aria-hidden="true" className="size-7 shrink-0" />}
       href={href}

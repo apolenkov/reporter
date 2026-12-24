@@ -161,7 +161,7 @@
     "bulkWarning": "Destructive actions affect every submitted reporter.",
     "revokeAllButton": "Revoke all ({count})",
     "revokeAllDialogTitle": "Revoke all submissions?",
-    "revokeAllDialogDescription": "Revoke every submitted section ({count})? Reporters will be able to edit them again.",
+    "revokeAllDialogDescription": "{count, plural, one {Revoke # submitted section? The reporter will be able to edit it again.} other {Revoke # submitted sections? Reporters will be able to edit them again.}}",
     "revokeAllConfirm": "Revoke {count, plural, one {# submission} other {# submissions}}",
     "revokeAllSuccess": "{count, plural, one {# submission} other {# submissions}} revoked.",
     "revokeAllFailed": "Failed to revoke all submissions"
@@ -244,7 +244,6 @@
   },
   "hot": {
     "title": "Urgent",
-    "drafts": "with drafts",
     "showAll": "All {count, plural, one {# issue} other {# issues}}"
   },
   "footer": {

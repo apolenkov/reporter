@@ -79,7 +79,9 @@ describe("KpiCards — figures", () => {
     render(<KpiCards data={{ ...baseData, blockedCount: 3, atRiskCount: 0 }} items={items} />);
 
     expect(screen.getByRole("link", { name: /blockers/ })).toHaveTextContent("3 blockers");
-    expect(screen.getByRole("link", { name: /blockers/ })).toHaveTextContent("in 2 products");
+    expect(screen.getByRole("link", { name: /blockers/ })).toHaveTextContent(
+      "in 2 products, drafts included",
+    );
   });
 
   it("shows only the whole-organization count when group scope is hidden", () => {
@@ -121,21 +123,21 @@ describe("KpiCards — figures", () => {
       locale: "ru" as const,
       blockedCount: 1,
       word: "блокер",
-      note: "в одном продукте",
+      note: "в одном продукте, только отправленное",
       zero: "нет в отправленных",
     },
     {
       locale: "ru" as const,
       blockedCount: 8,
       word: "блокеров",
-      note: "в одном продукте",
+      note: "в одном продукте, только отправленное",
       zero: "нет в отправленных",
     },
     {
       locale: "en" as const,
       blockedCount: 1,
       word: "blocker",
-      note: "in one product",
+      note: "in one product, submitted only",
       zero: "none in submitted sections",
     },
   ])("words $blockedCount of $word and the draft selection", (scenario) => {

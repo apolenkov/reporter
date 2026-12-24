@@ -5,6 +5,7 @@ import { OctagonX } from "lucide-react";
 import { type JSX, useId, useState } from "react";
 
 import { useAppLocale, useTranslations } from "../../../i18n/provider";
+import { figureScopeKey } from "../../../shared/lib/format/figure-scope";
 import { unbackedMarkText } from "../../../shared/lib/format/unbacked-mark";
 import { statusLabel } from "../../../shared/lib/status/status-presentation";
 import type { BlockedAtRiskItem } from "../model/dashboard";
@@ -120,12 +121,11 @@ function useExpansion({
 }
 
 function DraftsNote({ includesDrafts }: { readonly includesDrafts: boolean | undefined }) {
-  const t = useTranslations("headDashboard");
   const tc = useTranslations("common");
   if (includesDrafts === undefined) return null;
   return (
     <span className="text-compact text-[var(--color-muted-foreground)] max-sm:order-1 max-sm:basis-full">
-      {includesDrafts ? t("hot.drafts") : tc("figures.submittedOnly")}
+      {tc(figureScopeKey(includesDrafts))}
     </span>
   );
 }

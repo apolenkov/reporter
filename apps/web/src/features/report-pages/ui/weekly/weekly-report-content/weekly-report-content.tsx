@@ -3,6 +3,7 @@ import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../../i18n/provider";
 import { useFocusAfterRowRemoved } from "../../../../../shared/hooks/browser/use-focus-after-row-removed";
+import { figureScopeText } from "../../../../../shared/lib/format/figure-scope";
 import type { WeeklyPortfolioProduct, WeeklyProductReport } from "../../../../report-sections";
 import type { ReviewMode, ReviewModel, SubmissionFilter } from "../../../../review";
 import { RecordCommentDraftProvider } from "../../../../review";
@@ -56,6 +57,11 @@ function shownSections(props: ReportContentProps): readonly ReportSectionReadMod
     : props.activitySections;
 }
 
+// Read from every section the reader receives, whatever the filter shows.
+function sectionsIncludeDrafts(props: ReportContentProps): boolean {
+  return !props.activitySections.every(isSubmittedSection);
+}
+
 function ReviewVerdicts(props: ReportContentProps) {
   const navigateSection = (sectionId: string) => {
     const section = props.activitySections.find((row) => row.reportSectionId === sectionId);
@@ -83,7 +89,7 @@ function ProductScope(props: ReportContentProps) {
       <ReviewVerdicts {...props} />
       <ProductListCard
         model={model}
-        includesDrafts={!props.activitySections.every(isSubmittedSection)}
+        includesDrafts={sectionsIncludeDrafts(props)}
         filter={
           props.reviewEnabled
             ? { value: props.submissionFilter, onChange: props.onFilterChange }
@@ -105,6 +111,7 @@ function ProductScope(props: ReportContentProps) {
 // same rows as the card headings.
 function LeadCounts(props: ReportContentProps) {
   const t = useTranslations("headReports");
+  const tc = useTranslations("common");
   const locale = useAppLocale();
   const cards = orderLeadCards(props.accordion.leadGroups, shownSections(props), locale);
   const list = statusCountsText(
@@ -116,6 +123,9 @@ function LeadCounts(props: ReportContentProps) {
     <div className="flex flex-wrap items-center gap-x-3">
       <p className="text-lg font-semibold">{t("page.leadsTitle", { count: cards.length })}</p>
       <span className="text-compact text-[var(--color-muted-foreground)]">{list}</span>
+      <span className="text-compact text-[var(--color-muted-foreground)] first-letter:uppercase">
+        {figureScopeText(sectionsIncludeDrafts(props), tc)}
+      </span>
       {props.reviewEnabled ? (
         <SubmissionFilterMenu value={props.submissionFilter} onChange={props.onFilterChange} />
       ) : null}
@@ -138,6 +148,7 @@ function LeadScope(props: ReportContentProps) {
         review={props.reviewMode === "review" ? props.reviewModel.context : undefined}
         reviewModel={props.reviewModel}
         activitySections={shownSections(props)}
+        includesDrafts={sectionsIncludeDrafts(props)}
       />
     </>
   );

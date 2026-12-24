@@ -280,7 +280,7 @@ describe("PrintReportTemplate selection behind the summary", () => {
     } as never;
     render(<PrintReportTemplate data={data} locale={locale} />);
 
-    expect(screen.getByText(selection)).toBeInTheDocument();
+    expect(screen.getAllByText(selection)).toHaveLength(2);
   });
 });
 

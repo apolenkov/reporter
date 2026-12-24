@@ -57,6 +57,7 @@ interface ReportLeadBodyProps {
   readonly reviewModel?: ReviewModel;
   readonly activitySections?: readonly ReportSectionReadModel[];
   readonly defaultOpenContentSections?: boolean | undefined;
+  readonly includesDrafts?: boolean | undefined;
 }
 
 // The card heading names its lead, so the rows name only the others.
@@ -86,6 +87,7 @@ function LeadContent({
         scrollTargetProductId={focused ? props.scrollTargetProductId : undefined}
         openContent={props.defaultOpenContentSections ?? false}
         review={review}
+        includesDrafts={props.includesDrafts ?? false}
       />
       <DirectionsCard
         sections={activitySections.filter((section) => section.authorId === group.id)}

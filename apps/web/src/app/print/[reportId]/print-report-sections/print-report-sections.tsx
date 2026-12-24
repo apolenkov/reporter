@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import type { MapWeeklyReportResult } from "../../../../features/report-sections";
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
+import { figureScopeText } from "../../../../shared/lib/format/figure-scope";
 import type { PrintActivityReport } from "../print-activity-projection";
 import { PrintActivitySection } from "../print-activity-section";
 import { PrintPortfolioTable } from "../print-portfolio-table";
@@ -131,9 +132,11 @@ export function PrintActivityReports({
 
 export function PrintPortfolioOverview({
   view,
+  includesDrafts,
   locale = "en",
-}: PrintViewSectionProps): JSX.Element {
+}: PrintViewSectionProps & { readonly includesDrafts: boolean }): JSX.Element {
   const t = createTranslatorFor(locale, "sitePrint");
+  const tc = createTranslatorFor(locale, "common");
   return (
     <section style={{ marginBottom: "20px" }}>
       <h2
@@ -147,6 +150,12 @@ export function PrintPortfolioOverview({
       >
         {t("portfolioOverview")}
       </h2>
+      <p
+        className="first-letter:uppercase"
+        style={{ margin: "0 0 8px", fontSize: "11px", color: TEXT_SECONDARY }}
+      >
+        {figureScopeText(includesDrafts, tc)}
+      </p>
       <PrintPortfolioTable products={view.portfolio} locale={locale} />
     </section>
   );
