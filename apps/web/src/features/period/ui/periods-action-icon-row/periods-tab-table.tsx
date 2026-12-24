@@ -43,9 +43,14 @@ function PeriodTableHeaderRow() {
   return (
     <TableRow className="last:border-b">
       {headings.map((heading) => (
-        <TableHead key={heading}>{heading}</TableHead>
+        <TableHead key={heading} className="sm:max-lg:px-2">
+          {heading}
+        </TableHead>
       ))}
-      <TableHead className="text-right" stickyEnd>
+      <TableHead
+        className="text-right sm:max-lg:px-2 sm:max-md:static sm:max-md:shadow-none"
+        stickyEnd
+      >
         {t("table.colActions")}
       </TableHead>
     </TableRow>
@@ -84,7 +89,7 @@ export function PeriodTable(props: PeriodTableProps): JSX.Element {
 function PeriodStateCell({ row }: { readonly row: PeriodListItem }) {
   const t = useTranslations("adminPeriod");
   return (
-    <TableCell className="align-middle min-w-0 px-3 py-1 sm:px-4 sm:py-3">
+    <TableCell className="align-middle min-w-0 px-3 py-1 sm:px-4 sm:py-3 sm:max-lg:px-2">
       <span className="mb-1 block text-xs font-semibold text-[var(--color-muted-foreground)] sm:hidden">
         {t("table.colState")}
       </span>
@@ -121,7 +126,7 @@ function CellCaption({ children }: { readonly children: string }) {
 function PeriodNameCell({ row }: { readonly row: PeriodListItem }) {
   const locale = useAppLocale();
   return (
-    <TableCell className="align-middle col-span-full min-w-0 px-3 py-1 font-medium text-[var(--color-foreground)] sm:min-w-48 sm:px-4 sm:py-3">
+    <TableCell className="align-middle col-span-full min-w-0 px-3 py-1 font-medium text-[var(--color-foreground)] sm:px-4 sm:py-3 sm:max-lg:px-2 lg:min-w-48">
       <span className="block break-words hyphens-auto">
         {formatStoredWeekLabel(row.periodStart, row.weekLabel, locale)}
       </span>
@@ -142,7 +147,7 @@ function PeriodDeadlineCell({
   const t = useTranslations("adminPeriod");
   const locale = useAppLocale();
   return (
-    <TableCell className="align-middle col-span-full min-w-0 px-3 py-1 text-[var(--color-muted-foreground)] sm:px-4 sm:py-3 sm:whitespace-nowrap">
+    <TableCell className="align-middle col-span-full min-w-0 px-3 py-1 text-[var(--color-muted-foreground)] sm:px-4 sm:py-3 sm:max-lg:px-2 lg:whitespace-nowrap">
       <span className="mb-1 block text-xs font-semibold sm:hidden">{t("table.colDeadline")}</span>
       {row.deadline === null
         ? t("table.noDeadline")
@@ -161,14 +166,14 @@ function PeriodRow({ row, testIdPrefix, timeZone, now, ...actions }: PeriodRowPr
     >
       <PeriodNameCell row={row} />
       <PeriodStateCell row={row} />
-      <TableCell className="align-middle min-w-0 px-3 py-1 sm:px-4 sm:py-3">
+      <TableCell className="align-middle min-w-0 px-3 py-1 sm:px-4 sm:py-3 sm:max-lg:px-2">
         <CellCaption>{t("table.colProgress")}</CellCaption>
         <ProgressBadge row={row} now={now ?? new Date()} />
       </TableCell>
       <PeriodDeadlineCell row={row} timeZone={timeZone} />
       <TableCell
         stickyEnd
-        className="align-middle col-span-full min-w-0 px-3 pb-1 pt-3 text-left sm:px-4 sm:py-3 sm:text-right"
+        className="align-middle col-span-full min-w-0 px-3 pb-1 pt-3 text-left sm:px-4 sm:py-3 sm:text-right sm:max-lg:px-2 sm:max-md:static sm:max-md:shadow-none"
       >
         <ActionIconRow row={row} {...actions} />
       </TableCell>

@@ -11,7 +11,7 @@ const TABLE_CLASS = [
   "w-full table-fixed border-collapse text-sm",
   // Dates in the headings are text: a tabular "1" reads as "1 4".
   "[&_td]:tabular-nums",
-  "[--analytics-first-col:min(4.5rem,45cqw)] sm:[--analytics-first-col:16rem]",
+  "[--analytics-first-col:min(7.5rem,48cqw)] sm:[--analytics-first-col:min(12rem,48cqw)] lg:[--analytics-first-col:16rem]",
   // One data column always fits beside the names, also with large text on a phone.
   "[--analytics-data-col:min(7.25rem,calc(100cqw-var(--analytics-first-col)))] sm:[--analytics-data-col:7.5rem] lg:[--analytics-data-col:9.5rem]",
   "[--analytics-gap-col:1.25rem] sm:[--analytics-gap-col:4.5rem]",
@@ -223,7 +223,8 @@ export function StickyColumnHeader({ children }: { readonly children: ReactNode 
 }
 
 // A hyphenated word stays on one line while it fits; the inline-block only
-// wraps inside itself when the cell is narrower than the whole word.
+// wraps inside itself, after the hyphen, when the cell is narrower than the
+// whole word. Other long words hyphenate by syllables.
 function keepHyphenatedWordsTogether(name: string): ReactNode[] {
   return [...name.matchAll(/\S+|\s+/g)].map(({ 0: token, index }) =>
     token.includes("-") ? (

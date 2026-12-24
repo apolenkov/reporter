@@ -50,7 +50,8 @@ describe("UsersTable desktop row density", () => {
     for (const cell of within(row).getAllByRole("cell")) {
       expect(cell).toHaveClass("sm:align-middle");
     }
-    expect(edit.parentElement).toHaveClass("sm:flex-nowrap", "gap-2");
+    expect(edit.parentElement).toHaveClass("lg:flex-nowrap", "gap-2");
+    expect(edit.parentElement).not.toHaveClass("sm:flex-nowrap");
     expect(within(row).queryByRole("button", { name: /Deactivate/ })).not.toBeInTheDocument();
   });
 });
@@ -137,6 +138,11 @@ describe("UsersTable responsive rows", () => {
       "sm:group-hover/row:bg-[var(--color-surface-hover)]",
     );
     expect(actionCell.className).toContain("sm:group-has-[[data-state=open]]/row:bg-[");
+    // Below lg the columns tighten and the actions wrap, clear of the pin.
+    expect(actionCell).toHaveClass("sm:max-lg:px-1.5");
+    expect(actionCell).toHaveClass("sm:max-md:static", "sm:max-md:shadow-none");
+    expect(actionHeader).toHaveClass("sm:max-md:static", "sm:max-md:shadow-none");
+    expect(screen.getByText(USER.email)).toContainHTML("<wbr>");
     // The row group is named, so that a `group-hover` inside a cell answers to
     // its own wrapper and not to the whole row.
     expect(actionCell.closest("tr")).toHaveClass("group/row");
@@ -145,6 +151,21 @@ describe("UsersTable responsive rows", () => {
     // the pinned column is an inset shadow from the theme, on cells and heading.
     expect(actionCell).not.toHaveClass("sm:border-l");
     expect(THEME_CSS).toMatch(/--shadow-pinned-column:\s*inset 1px 0 0 var\(--color-border\);/u);
+  });
+
+  it.each(["no-address", "ends-with@"])("shows %s as it is, without a break point", (email) => {
+    render(
+      <UsersTable
+        users={[{ ...USER, email }]}
+        activatePending={false}
+        deactivatePending={false}
+        onEdit={vi.fn()}
+        onActivate={vi.fn()}
+        onDeactivate={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(email)).not.toContainHTML("<wbr>");
   });
 
   it("shows a dash for an empty position from sm up without a phone card row", () => {

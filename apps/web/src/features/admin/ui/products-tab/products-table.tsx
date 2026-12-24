@@ -33,122 +33,127 @@ interface ProductsTableProps {
   readonly onAdd: () => void;
 }
 
-export function ProductsTable({
-  activeProducts,
-  isFiltering,
-  archivedProducts,
-  getUserById,
-  stageCountByProject,
-  countsError,
-  countsLoading,
-  owningGroupByProductId,
-  ownershipLoading,
-  ownershipError,
-  leads,
-  expandedId,
-  onToggleExpand,
-  onEdit,
-  onArchive,
-  onRestore,
-  isArchiving,
-  isSaving,
-  restoringId,
-  onAdd,
-}: ProductsTableProps): JSX.Element {
+interface ProductsTablePropsWrapper {
+  readonly table: ProductsTableProps;
+}
+
+function ActiveProductList({ table }: ProductsTablePropsWrapper) {
+  return table.activeProducts.map((product) => (
+    <ActiveProductRow
+      key={product.id}
+      product={product}
+      owner={table.getUserById(product.leadOwnerId)}
+      groups={{
+        group: table.owningGroupByProductId.get(product.id),
+        isLoading: table.ownershipLoading,
+        isError: table.ownershipError,
+      }}
+      assignedCount={table.stageCountByProject.get(product.id) ?? 0}
+      countsError={table.countsError}
+      countsLoading={table.countsLoading}
+      isExpanded={table.expandedId === product.id}
+      leads={table.leads}
+      onToggleExpand={table.onToggleExpand}
+      onEdit={table.onEdit}
+      onArchive={table.onArchive}
+      isArchiving={table.isArchiving}
+    />
+  ));
+}
+
+function ProductsEmptyState({ table }: ProductsTablePropsWrapper) {
+  const t = useTranslations("adminCore");
+  if (table.activeProducts.length > 0) return null;
+  if (table.isFiltering) return <EmptyState title={t("products.emptySearch")} />;
+  return (
+    <SetupEmptyState
+      title={t("products.empty")}
+      needs={["groups", "users"]}
+      addLabel={t("products.add")}
+      onAdd={table.onAdd}
+    />
+  );
+}
+
+export function ProductsTable(props: ProductsTableProps): JSX.Element {
   const t = useTranslations("adminCore");
   return (
     <>
       <div className="space-y-3" data-testid="products-table">
-        {countsError && (
+        {props.countsError && (
           <p className="text-compact text-[var(--color-destructive)]" role="alert">
             {t("products.countsError")}
           </p>
         )}
-        {activeProducts.map((product) => (
-          <ActiveProductRow
-            key={product.id}
-            product={product}
-            owner={getUserById(product.leadOwnerId)}
-            groups={{
-              group: owningGroupByProductId.get(product.id),
-              isLoading: ownershipLoading,
-              isError: ownershipError,
-            }}
-            assignedCount={stageCountByProject.get(product.id) ?? 0}
-            countsError={countsError}
-            countsLoading={countsLoading}
-            isExpanded={expandedId === product.id}
-            leads={leads}
-            onToggleExpand={onToggleExpand}
-            onEdit={onEdit}
-            onArchive={onArchive}
-            isArchiving={isArchiving}
-          />
-        ))}
-        {activeProducts.length === 0 &&
-          (isFiltering ? (
-            <EmptyState title={t("products.emptySearch")} />
-          ) : (
-            <SetupEmptyState
-              title={t("products.empty")}
-              needs={["groups", "users"]}
-              addLabel={t("products.add")}
-              onAdd={onAdd}
-            />
-          ))}
+        <ActiveProductList table={props} />
+        <ProductsEmptyState table={props} />
       </div>
 
       <ArchivedProductList
-        archivedProducts={archivedProducts}
-        onRestore={onRestore}
-        isSaving={isSaving}
-        restoringId={restoringId}
+        archivedProducts={props.archivedProducts}
+        onRestore={props.onRestore}
+        isSaving={props.isSaving}
+        restoringId={props.restoringId}
       />
     </>
   );
 }
 
-function ArchivedProductList({
-  archivedProducts,
-  onRestore,
-  isSaving,
-  restoringId,
-}: {
+interface ArchivedProductListProps {
   readonly archivedProducts: readonly AdminProductView[];
   readonly onRestore: (product: AdminProductView) => void;
   readonly isSaving: boolean;
   readonly restoringId: string | undefined;
-}) {
+}
+
+function ArchivedProductList(props: ArchivedProductListProps) {
   const t = useTranslations("adminCore");
-  const common = useTranslations("common");
-  if (archivedProducts.length === 0) return null;
+  if (props.archivedProducts.length === 0) return null;
   return (
     <div className="space-y-2">
       <h3 className="text-sm font-semibold text-[var(--color-muted-foreground)]">
-        {t("products.archivedHeading", { count: archivedProducts.length })}
+        {t("products.archivedHeading", { count: props.archivedProducts.length })}
       </h3>
-      {archivedProducts.map((product) => (
-        <div
+      {props.archivedProducts.map((product) => (
+        <ArchivedProductRow
           key={product.id}
-          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-background)] px-4 py-3"
-        >
-          <span className="min-w-0 break-words text-sm text-[var(--color-muted-foreground)]">
-            {product.name}
-          </span>
-          <RowActions
-            name={product.name}
-            primaryAction={{
-              label: common("actions.restoreFromArchive"),
-              ariaLabel: t("products.restoreAria", { name: product.name }),
-              variant: "outline",
-              onClick: () => onRestore(product),
-              disabled: isSaving && product.id !== restoringId,
-              busy: product.id === restoringId,
-              testId: `restore-product-${product.id}`,
-            }}
-          />
-        </div>
+          product={product}
+          onRestore={props.onRestore}
+          isSaving={props.isSaving}
+          restoringId={props.restoringId}
+        />
       ))}
+    </div>
+  );
+}
+
+interface ArchivedProductRowProps {
+  readonly product: AdminProductView;
+  readonly onRestore: (product: AdminProductView) => void;
+  readonly isSaving: boolean;
+  readonly restoringId: string | undefined;
+}
+
+function ArchivedProductRow(props: ArchivedProductRowProps) {
+  const t = useTranslations("adminCore");
+  const common = useTranslations("common");
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-dashed border-[var(--color-border)] bg-[var(--color-background)] px-4 py-3">
+      <span className="min-w-0 break-words text-sm text-[var(--color-muted-foreground)]">
+        {props.product.name}
+      </span>
+      <RowActions
+        name={props.product.name}
+        primaryAction={{
+          label: common("actions.restoreFromArchive"),
+          ariaLabel: t("products.restoreAria", { name: props.product.name }),
+          variant: "outline",
+          onClick: () => props.onRestore(props.product),
+          disabled: props.isSaving && props.product.id !== props.restoringId,
+          busy: props.product.id === props.restoringId,
+          testId: `restore-product-${props.product.id}`,
+        }}
+      />
     </div>
   );
 }

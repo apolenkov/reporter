@@ -85,6 +85,7 @@ export function UserRowActions(props: UserRowActionsProps): JSX.Element {
         },
       }}
       items={items}
+      wrapBelowLg
     />
   );
 }

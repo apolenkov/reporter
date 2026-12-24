@@ -49,6 +49,8 @@ interface RowActionsProps {
   readonly items?: readonly RowActionItem[] | undefined;
   readonly primaryAction?: RowPrimaryAction | undefined;
   readonly menuTestId?: string | undefined;
+  /** Lets the buttons wrap between `sm` and `lg`, where a wide table is tight. */
+  readonly wrapBelowLg?: boolean | undefined;
 }
 
 const MENU_ITEM_CLASS =
@@ -198,6 +200,11 @@ function RowOverflowMenu({
   );
 }
 
+function clusterClassName(wrapBelowLg: boolean): string {
+  const singleLine = wrapBelowLg ? "lg:flex-nowrap" : "sm:flex-nowrap";
+  return `flex flex-wrap items-center justify-start gap-2 sm:justify-end ${singleLine}`;
+}
+
 // One action cluster for every admin list row: optional primary state action,
 // the shared Edit button and a labeled overflow menu.
 export function RowActions({
@@ -206,12 +213,13 @@ export function RowActions({
   items = [],
   primaryAction,
   menuTestId,
+  wrapBelowLg = false,
 }: RowActionsProps): JSX.Element | null {
   const hasMenu = items.length > 0;
   if (edit === undefined && !hasMenu && primaryAction === undefined) return null;
 
   return (
-    <div className="flex flex-wrap items-center justify-start gap-2 sm:flex-nowrap sm:justify-end">
+    <div className={clusterClassName(wrapBelowLg)}>
       {primaryAction ? <RowPrimaryButton action={primaryAction} /> : null}
       {edit ? <RowEditButton edit={edit} /> : null}
       {hasMenu ? <RowOverflowMenu name={name} items={items} testId={menuTestId} /> : null}

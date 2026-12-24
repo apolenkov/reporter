@@ -396,7 +396,7 @@ describe("UsersTab — delete modal focus management", () => {
     actions.forEach((action) => {
       expect(action.className).toMatch(/max-md:(min-h|size)-\(--touch-target-min\)/);
     });
-    expect(actions[0]?.parentElement).toHaveClass("flex-wrap", "sm:flex-nowrap");
+    expect(actions[0]?.parentElement).toHaveClass("flex-wrap", "lg:flex-nowrap");
   });
 
   it("uses the existing delete mutation after confirmation", async () => {

@@ -94,15 +94,13 @@ function RemindersContent(props: AdminPanelContentProps) {
   );
 }
 
-function SnapshotContent(props: AdminPanelContentProps) {
-  const t = useTranslations(ADMIN_CORE_NAMESPACE);
-  if (props.snapshotError) {
-    return (
-      <AdminQueryIssue description={t("shell.loadAdminError")} onRetry={props.retrySnapshot} />
-    );
-  }
-  if (!props.data) return <AdminTabSkeleton variant={TABLE_SKELETON} />;
+interface SnapshotTabProps {
+  readonly activeTab: AdminTab;
+  readonly productFilter: string | null | undefined;
+  readonly data: MappedAdminSnapshot;
+}
 
+function SnapshotTab(props: SnapshotTabProps) {
   if (props.activeTab === "users") {
     return <UsersTab users={props.data.users} groups={props.data.groups} />;
   }
@@ -128,6 +126,24 @@ function SnapshotContent(props: AdminPanelContentProps) {
     <ProductsTab
       products={props.data.products}
       users={props.data.users}
+      productFilter={props.productFilter}
+    />
+  );
+}
+
+function SnapshotContent(props: AdminPanelContentProps) {
+  const t = useTranslations(ADMIN_CORE_NAMESPACE);
+  if (props.snapshotError) {
+    return (
+      <AdminQueryIssue description={t("shell.loadAdminError")} onRetry={props.retrySnapshot} />
+    );
+  }
+  if (!props.data) return <AdminTabSkeleton variant={TABLE_SKELETON} />;
+
+  return (
+    <SnapshotTab
+      activeTab={props.activeTab}
+      data={props.data}
       productFilter={props.productFilter}
     />
   );

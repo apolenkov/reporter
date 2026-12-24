@@ -153,6 +153,7 @@ function PeriodRowActions({ row, ...handlers }: ActionIconRowProps): JSX.Element
         { archive: common("actions.archive"), delete: common("actions.delete") },
         handlers,
       )}
+      wrapBelowLg
     />
   );
 }

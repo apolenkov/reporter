@@ -145,12 +145,12 @@ function TimelineRow({
 }) {
   return (
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 text-xs">
-      <span className="text-[var(--color-muted-foreground)]">{label}</span>
+      <span className="min-w-0 flex-1 basis-20 text-[var(--color-muted-foreground)]">{label}</span>
       <span
         className={
           muted
-            ? "min-w-0 text-right text-[var(--color-muted-foreground)]"
-            : "min-w-0 text-right font-medium text-[var(--color-foreground)]"
+            ? "ml-auto min-w-0 text-right text-[var(--color-muted-foreground)]"
+            : "ml-auto min-w-0 text-right font-medium text-[var(--color-foreground)]"
         }
       >
         {value}

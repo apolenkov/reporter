@@ -48,6 +48,9 @@ describe("LeadHistoryList", () => {
     expect(screen.getByText("Last edit")).toBeInTheDocument();
     const lastEdit = screen.getByText("2 hours ago");
     expect(lastEdit).toBeVisible();
+    // A date that wraps under its label stays at the right edge.
+    expect(lastEdit).toHaveClass("ml-auto", "text-right");
+    expect(screen.getByText("Last edit")).toHaveClass("flex-1", "basis-20");
     expect(screen.getByText("May 17, 2026, 3:00 PM")).toBeVisible();
     expect(fireEvent.click(lastEdit)).toBe(true);
     expect(screen.queryByText("Products")).not.toBeInTheDocument();

@@ -76,6 +76,24 @@ interface ReviewSurfaceParams {
   readonly locale: AppLocale;
 }
 
+// Reviewer surface only for access-holders on a live (non-published) period.
+function deriveReviewFacet(
+  reportData: WeeklyReportReadModel,
+  view: MappedWeeklyReport,
+  params: ReviewSurfaceParams,
+) {
+  const currentRole = view.period.archived ? null : params.currentRole;
+  const reviewModel = buildReviewModel(reportData, {
+    currentRole,
+    periodStatus: view.period.periodStatus,
+    currentUserId: params.currentUserId,
+    onMutated: params.onReviewMutated,
+  });
+  const reviewEnabled = isReviewEnabled(currentRole, view.period.periodStatus);
+  const submittedOnly = reviewEnabled && params.submissionFilter === "submitted";
+  return { reviewModel, reviewEnabled, submittedOnly };
+}
+
 // Reviewer surface + accordion. The submission filter is effective only when
 // review is enabled; the accordion may narrow to submitted-only while
 // header/portfolio/period nav stay on full truth.
@@ -85,31 +103,20 @@ function deriveReviewSurface(
   params: ReviewSurfaceParams,
 ) {
   const { scope } = params;
-  const currentRole = view.period.archived ? null : params.currentRole;
-  // Reviewer surface only for access-holders on a live (non-published) period.
-  const reviewModel = buildReviewModel(reportData, {
-    currentRole,
-    periodStatus: view.period.periodStatus,
-    currentUserId: params.currentUserId,
-    onMutated: params.onReviewMutated,
-  });
+  const review = deriveReviewFacet(reportData, view, params);
   // By-lead groups only in "lead" scope; overview rows always from FULL groups
   // so the band shows every section while the filter narrows the accordion.
   const fullLeadGroups: LeadGroup[] =
     scope === "lead" ? mapWeeklyReportLeadGroups(reportData, params.locale) : [];
-  const reviewEnabled = isReviewEnabled(currentRole, view.period.periodStatus);
-  const submittedOnly = reviewEnabled && params.submissionFilter === "submitted";
 
   return {
-    reviewModel,
-    reviewEnabled,
-    submittedOnly,
+    ...review,
     // Read|Review offered only when the caller can act on ≥1 section (server-stamped).
-    canReviewAny: reviewModel.sections.some(isSubmittedReviewableSection),
+    canReviewAny: review.reviewModel.sections.some(isSubmittedReviewableSection),
     accordion: buildAccordionModel({
       reportData,
       scope,
-      submittedOnly,
+      submittedOnly: review.submittedOnly,
       fullProducts: view.products,
       fullLeadGroups,
       focusedAuthorId: params.focusedAuthorId,
@@ -179,31 +186,61 @@ function deriveRoleFacet(
   };
 }
 
-// Pure view-model from a loaded active report (scope, review gating, filter, focus).
-export function buildWeeklyReportPageView(
-  reportData: WeeklyReportReadModel,
-  params: {
-    readonly scope: "product" | "lead";
-    readonly currentRole: CurrentRole;
-    readonly currentUserId: string | null;
-    readonly focusedAuthorId: string | null;
-    readonly submissionFilter: "submitted" | "all";
-    readonly onReviewMutated: () => void;
-    readonly locale?: AppLocale | undefined;
-  },
-): WeeklyReportPageView {
-  const locale = params.locale ?? "en";
-  const view = mapWeeklyReport(reportData, locale);
-  const reviewSurface = deriveReviewSurface(reportData, view, { ...params, locale });
-  const progress = deriveProgressFacet(view);
-  // Empty-state uses full content; submission alone is the publish precondition.
-  const hasAnyContent = reviewSurface.accordion.hasAnyContent;
+interface PageViewParams {
+  readonly scope: "product" | "lead";
+  readonly currentRole: CurrentRole;
+  readonly currentUserId: string | null;
+  readonly focusedAuthorId: string | null;
+  readonly submissionFilter: "submitted" | "all";
+  readonly onReviewMutated: () => void;
+  readonly locale?: AppLocale | undefined;
+}
+
+// The locale is resolved once, every step below sees the full parameter set.
+interface ResolvedPageViewParams extends PageViewParams {
+  readonly locale: AppLocale;
+}
+
+type ReviewSurface = Pick<WeeklyReportPageView, "accordion" | "reviewEnabled" | "submittedOnly">;
+
+interface PageViewFacetParams {
+  readonly reportData: WeeklyReportReadModel;
+  readonly view: MappedWeeklyReport;
+  readonly params: ResolvedPageViewParams;
+  readonly reviewSurface: ReviewSurface;
+}
+
+// What the visible slice and the filter add to the page: focus target,
+// portfolio notes, and the omissions line.
+function deriveContentFacet(facet: PageViewFacetParams) {
+  const { reportData, view, params, reviewSurface } = facet;
   const visibleProducts =
     params.scope === "product"
       ? reviewSurface.accordion.products
       : (reviewSurface.accordion.leadGroups.find((group) => group.id === params.focusedAuthorId)
           ?.products ?? []);
-  const focusedProductId = resolveFocusedProductId(visibleProducts, params.focusedAuthorId);
+  return {
+    focusedProductId: resolveFocusedProductId(visibleProducts, params.focusedAuthorId),
+    portfolio: reviewSurface.reviewEnabled
+      ? withDraftNotes(view.portfolio, reportData, params.locale)
+      : view.portfolio,
+    shownRecordOmissions: reviewSurface.submittedOnly
+      ? NOTHING_OMITTED
+      : reportData.recordOmissions,
+  };
+}
+
+// Pure view-model from a loaded active report (scope, review gating, filter, focus).
+export function buildWeeklyReportPageView(
+  reportData: WeeklyReportReadModel,
+  params: PageViewParams,
+): WeeklyReportPageView {
+  const locale = params.locale ?? "en";
+  const resolved: ResolvedPageViewParams = { ...params, locale };
+  const view = mapWeeklyReport(reportData, locale);
+  const reviewSurface = deriveReviewSurface(reportData, view, resolved);
+  const progress = deriveProgressFacet(view);
+  const content = deriveContentFacet({ reportData, view, params: resolved, reviewSurface });
 
   return {
     ...deriveRoleFacet(params.currentRole, view.period.periodStatus, progress.submitted > 0),
@@ -211,18 +248,15 @@ export function buildWeeklyReportPageView(
     ...progress,
     ...reviewSurface,
     allProducts: view.products,
-    portfolio: reviewSurface.reviewEnabled
-      ? withDraftNotes(view.portfolio, reportData, locale)
-      : view.portfolio,
+    portfolio: content.portfolio,
     activitySections: reportData.leadSections,
     publicationOmissions: reportData.publicationOmissions,
     publicationReadiness: reportData.publicationReadiness,
-    shownRecordOmissions: reviewSurface.submittedOnly
-      ? NOTHING_OMITTED
-      : reportData.recordOmissions,
-    focusedProductId,
+    shownRecordOmissions: content.shownRecordOmissions,
+    focusedProductId: content.focusedProductId,
     // Same content filter as focusedProductId (reportHasContent).
-    scrollTargetProductId: focusedProductId,
-    hasAnyContent,
+    scrollTargetProductId: content.focusedProductId,
+    // Empty-state uses full content; submission alone is the publish precondition.
+    hasAnyContent: reviewSurface.accordion.hasAnyContent,
   };
 }

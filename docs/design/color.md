@@ -28,7 +28,6 @@ stay recognizable without glowing.
 | Hover surface    | `--color-surface-hover`                          | `#f8f6f2`                | `#222725`                 | Hover fills and toolbar frame                          |
 | Empty surface    | `--color-surface-empty`                          | `#fafaf7`                | `#1a1d1c`                 | Empty states and neutral shell interiors               |
 | Inset surface    | `--color-surface-inset`                          | `rgb(0 0 0 / 2%)`        | `rgb(230 240 233 / 3.5%)` | Subtle recessed surfaces                               |
-| Empty tint       | `--color-surface-empty-tint`                     | `rgb(0 0 0 / 3.5%)`      | `rgb(230 240 233 / 4.5%)` | Light empty-state wash                                 |
 | Skeleton tint    | `--color-surface-skeleton`                       | `rgb(0 0 0 / 4%)`        | `rgb(230 240 233 / 5%)`   | Loading surface tint                                   |
 | Empty card       | `--color-surface-empty-card`                     | `rgb(0 0 0 / 4.5%)`      | `rgb(230 240 233 / 5.5%)` | Empty card interior                                    |
 | Empty badge      | `--color-surface-empty-badge`                    | `rgb(255 255 255 / 35%)` | `rgb(230 240 233 / 10%)`  | Quiet badge surface                                    |

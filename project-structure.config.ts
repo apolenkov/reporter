@@ -266,11 +266,11 @@ const folderTree: FolderTree = {
                 "page-chrome": {},
               },
               "entity-dialog": {},
-              groups: {},
+              groups: { "groups-tab-hooks": {} },
               jobs: {},
               "jobs-tab": {},
               "jobs-table-row": {},
-              "products-tab": {},
+              "products-tab": { "products-tab-parts": {} },
               reminders: {
                 "reminders-tab": {},
               },

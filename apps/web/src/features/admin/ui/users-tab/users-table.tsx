@@ -35,7 +35,9 @@ const COLUMN_SPECS = [
   { key: "colActions", alignRight: true },
 ] as const;
 
-const USER_CELL_CLASS = "min-w-0 px-3 py-1 sm:px-4 sm:py-2 sm:align-middle";
+// Between `sm` and `lg` the columns tighten so that none hides under the pinned one;
+// below `md` they cannot all fit, so the actions column is not pinned there.
+const USER_CELL_CLASS = "min-w-0 px-3 py-1 sm:px-4 sm:py-2 sm:align-middle sm:max-lg:px-1.5";
 
 function UsersTableHead() {
   const t = useTranslations("adminCore");
@@ -45,7 +47,11 @@ function UsersTableHead() {
         {COLUMN_SPECS.map(({ key, alignRight }) => (
           <TableHead
             key={key}
-            className={alignRight ? "text-right" : undefined}
+            className={
+              alignRight
+                ? "text-right sm:max-lg:px-1.5 sm:max-md:static sm:max-md:shadow-none"
+                : "sm:max-lg:px-1.5"
+            }
             stickyEnd={key === "colActions"}
           >
             {t(`users.${key}`)}
@@ -82,19 +88,34 @@ type UserRowProps = Omit<UsersTableProps, "users"> & {
 function UserMetadataCell({
   label,
   fullWidth = false,
+  className = "",
   children,
 }: {
   readonly label: string;
   readonly fullWidth?: boolean;
+  readonly className?: string;
   readonly children: ReactNode;
 }) {
   return (
     <TableCell
-      className={`${USER_CELL_CLASS} break-words text-[var(--color-muted-foreground)]${fullWidth ? " col-span-full" : ""}`}
+      className={`${USER_CELL_CLASS} break-words text-[var(--color-muted-foreground)]${fullWidth ? " col-span-full" : ""} ${className}`}
     >
       <span className="mb-1 block text-xs font-semibold sm:hidden">{label}</span>
       {children}
     </TableCell>
+  );
+}
+
+// A narrow table breaks an address after "@", not in the middle of a word.
+function EmailText({ email }: { readonly email: string }) {
+  const at = email.indexOf("@") + 1;
+  const breaks = at > 0 && at < email.length;
+  return (
+    <>
+      {email.slice(0, at)}
+      {breaks ? <wbr /> : null}
+      {email.slice(at)}
+    </>
   );
 }
 
@@ -141,8 +162,8 @@ function UserRow(props: UserRowProps) {
   return (
     <TableRow className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(7rem,40%)),1fr))] gap-x-3 py-3 hover:bg-[var(--color-surface-hover)] has-[button[aria-expanded=true]]:bg-[color-mix(in_srgb,var(--color-muted)_45%,transparent)] sm:table-row sm:py-0">
       <UserNameCell user={user} />
-      <UserMetadataCell label={t("users.colEmail")} fullWidth>
-        {user.email}
+      <UserMetadataCell label={t("users.colEmail")} fullWidth className="sm:max-lg:text-compact">
+        <EmailText email={user.email} />
       </UserMetadataCell>
       <UserMetadataCell label={t("users.colRole")}>
         <RoleBadge role={user.role} />
@@ -151,7 +172,7 @@ function UserRow(props: UserRowProps) {
       <PositionCell position={user.position?.trim() ?? ""} />
       <TableCell
         stickyEnd
-        className={`${USER_CELL_CLASS} col-span-full pt-3 text-right sm:align-middle`}
+        className={`${USER_CELL_CLASS} col-span-full pt-3 text-right sm:align-middle sm:max-md:static sm:max-md:shadow-none`}
       >
         <UserRowActions {...props} />
       </TableCell>

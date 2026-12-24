@@ -1,7 +1,6 @@
 "use client";
 
-import type { ProjectActivity } from "@weeklyreport/shared";
-import { type JSX, type RefObject, useMemo } from "react";
+import { type JSX, useMemo } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
 import { ConfirmDeleteDialog } from "../../../shared/ui/dialogs/confirm-delete-dialog";
@@ -13,7 +12,6 @@ import {
   TabPrimaryButton,
   TabSearch,
 } from "../../../shared/ui/tabs/tab-header";
-import type { ActivityFormData } from "../model/activity-form";
 import type {
   AdminGroupView,
   AdminProductView,
@@ -56,6 +54,8 @@ function useActivityPickerData(
   };
 }
 
+type ActivitiesTabState = ReturnType<typeof useActivitiesTabState>;
+
 export function ActivitiesTab({ groups, users, products }: ActivitiesTabProps): JSX.Element {
   const t = useTranslations("adminCore");
   const state = useActivitiesTabState();
@@ -72,125 +72,130 @@ export function ActivitiesTab({ groups, users, products }: ActivitiesTabProps): 
 
   return (
     <>
-      <div className="space-y-4">
-        {state.stale ? <StaleDataNotice {...state.stale} onRetry={state.retry} /> : null}
-        <ActivitiesTabHeader
-          activeCount={state.activeActivities.length}
-          archivedCount={state.archivedActivities.length}
-          localSearch={state.localSearch}
-          onLocalSearchChange={state.setLocalSearch}
-          onAdd={state.openAdd}
-        />
-
-        {state.isLoading ? (
-          <AdminTabSkeleton variant="table" />
-        ) : (
-          <ActivitiesTable
-            activeActivities={state.activeActivities}
-            isFiltering={state.isFiltering}
-            onAdd={state.openAdd}
-            archivedActivities={state.archivedActivities}
-            groupNameById={groupNameById}
-            users={users}
-            expandedId={state.expandedId}
-            onToggleExpand={state.toggleExpand}
-            onEdit={state.openEdit}
-            onArchive={state.openArchive}
-            onRestore={state.handleRestore}
-            isArchiving={state.isArchiving}
-            restoringId={state.restoringId}
-          />
-        )}
-      </div>
-
-      <ActivitiesTabDialogs {...state} groups={groupOptions} products={activeProducts} />
+      <ActivitiesTabContent state={state} users={users} groupNameById={groupNameById} />
+      <ActivitiesTabDialogs state={state} groups={groupOptions} products={activeProducts} />
     </>
   );
 }
 
-interface ActivitiesTabDialogsProps {
-  readonly showDialog: boolean;
-  readonly editingActivity: ProjectActivity | null;
-  readonly form: ActivityFormData;
-  readonly setForm: (form: ActivityFormData) => void;
-  readonly groups: readonly AdminGroupView[];
-  readonly products: readonly AdminProductView[];
-  readonly reloadKey: number;
-  readonly recordChanged: boolean;
-  readonly showLatest: () => Promise<void>;
-  readonly canSave: boolean;
-  readonly isSaving: boolean;
-  readonly saveFailure: string | undefined;
-  readonly handleSave: () => void;
-  readonly closeDialog: () => void;
-  readonly pendingArchive: ProjectActivity | null;
-  readonly archiveTriggerRef: RefObject<HTMLElement | null>;
-  readonly closeArchive: () => void;
-  readonly confirmArchive: () => void;
-  readonly isArchiving: boolean;
-  readonly archiveFailure: string | undefined;
+interface ActivitiesTabContentProps {
+  readonly state: ActivitiesTabState;
+  readonly users: readonly AdminUserView[];
+  readonly groupNameById: ReadonlyMap<string, string>;
 }
 
-function ActivitiesTabDialogs({
-  showDialog,
-  editingActivity,
-  form,
-  setForm,
-  groups,
-  products,
-  reloadKey,
-  recordChanged,
-  showLatest,
-  canSave,
-  isSaving,
-  saveFailure,
-  handleSave,
-  closeDialog,
-  pendingArchive,
-  archiveTriggerRef,
-  closeArchive,
-  confirmArchive,
-  isArchiving,
-  archiveFailure,
-}: ActivitiesTabDialogsProps) {
-  const t = useTranslations("adminCore");
+function ActivitiesTabContent({ state, users, groupNameById }: ActivitiesTabContentProps) {
+  return (
+    <div className="space-y-4">
+      {state.stale ? <StaleDataNotice {...state.stale} onRetry={state.retry} /> : null}
+      <ActivitiesTabHeader
+        activeCount={state.activeActivities.length}
+        archivedCount={state.archivedActivities.length}
+        localSearch={state.localSearch}
+        onLocalSearchChange={state.setLocalSearch}
+        onAdd={state.openAdd}
+      />
+      {state.isLoading ? (
+        <AdminTabSkeleton variant="table" />
+      ) : (
+        <ActivitiesTabList state={state} users={users} groupNameById={groupNameById} />
+      )}
+    </div>
+  );
+}
+
+interface ActivitiesTabListProps {
+  readonly state: ActivitiesTabState;
+  readonly users: readonly AdminUserView[];
+  readonly groupNameById: ReadonlyMap<string, string>;
+}
+
+function ActivitiesTabList({ state, users, groupNameById }: ActivitiesTabListProps) {
+  return (
+    <ActivitiesTable
+      activeActivities={state.activeActivities}
+      isFiltering={state.isFiltering}
+      onAdd={state.openAdd}
+      archivedActivities={state.archivedActivities}
+      groupNameById={groupNameById}
+      users={users}
+      expandedId={state.expandedId}
+      onToggleExpand={state.toggleExpand}
+      onEdit={state.openEdit}
+      onArchive={state.openArchive}
+      onRestore={state.handleRestore}
+      isArchiving={state.isArchiving}
+      restoringId={state.restoringId}
+    />
+  );
+}
+
+interface ActivitiesTabDialogsProps {
+  readonly state: ActivitiesTabState;
+  readonly groups: readonly AdminGroupView[];
+  readonly products: readonly AdminProductView[];
+}
+
+function ActivitiesTabDialogs({ state, groups, products }: ActivitiesTabDialogsProps) {
   return (
     <>
-      {showDialog && (
-        <ActivityEditDialog
-          key={reloadKey}
-          editingActivity={editingActivity}
-          form={form}
-          onFormChange={setForm}
-          groups={groups}
-          products={products}
-          canSave={canSave}
-          isSaving={isSaving}
-          failure={saveFailure}
-          recordChanged={recordChanged}
-          onShowLatest={showLatest}
-          onSave={handleSave}
-          onClose={closeDialog}
-        />
-      )}
-
-      <ConfirmDeleteDialog
-        open={pendingArchive !== null}
-        title={t("activities.archiveTitle")}
-        preview={pendingArchive?.name ?? ""}
-        subtitle={t("activities.archiveSubtitle")}
-        consequence={t("activities.archiveConsequence")}
-        confirmLabel={t("activities.archive")}
-        pendingLabel={t("activities.archiving")}
-        isPending={isArchiving}
-        failure={archiveFailure}
-        tone="primary"
-        reversible
-        triggerRef={archiveTriggerRef}
-        onConfirm={confirmArchive}
-        onCancel={closeArchive}
-      />
+      <ActivitiesEditDialog state={state} groups={groups} products={products} />
+      <ActivityArchiveDialog state={state} />
     </>
+  );
+}
+
+interface ActivitiesEditDialogProps {
+  readonly state: ActivitiesTabState;
+  readonly groups: readonly AdminGroupView[];
+  readonly products: readonly AdminProductView[];
+}
+
+function ActivitiesEditDialog({ state, groups, products }: ActivitiesEditDialogProps) {
+  return (
+    state.showDialog && (
+      <ActivityEditDialog
+        key={state.reloadKey}
+        editingActivity={state.editingActivity}
+        form={state.form}
+        onFormChange={state.setForm}
+        groups={groups}
+        products={products}
+        canSave={state.canSave}
+        isSaving={state.isSaving}
+        failure={state.saveFailure}
+        recordChanged={state.recordChanged}
+        onShowLatest={state.showLatest}
+        onSave={state.handleSave}
+        onClose={state.closeDialog}
+      />
+    )
+  );
+}
+
+interface ActivityArchiveDialogProps {
+  readonly state: ActivitiesTabState;
+}
+
+function ActivityArchiveDialog({ state }: ActivityArchiveDialogProps) {
+  const t = useTranslations("adminCore");
+  return (
+    <ConfirmDeleteDialog
+      open={state.pendingArchive !== null}
+      title={t("activities.archiveTitle")}
+      preview={state.pendingArchive?.name ?? ""}
+      subtitle={t("activities.archiveSubtitle")}
+      consequence={t("activities.archiveConsequence")}
+      confirmLabel={t("activities.archive")}
+      pendingLabel={t("activities.archiving")}
+      isPending={state.isArchiving}
+      failure={state.archiveFailure}
+      tone="primary"
+      reversible
+      triggerRef={state.archiveTriggerRef}
+      onConfirm={state.confirmArchive}
+      onCancel={state.closeArchive}
+    />
   );
 }
 
@@ -200,6 +205,41 @@ interface ActivitiesTabHeaderProps {
   readonly localSearch: string;
   readonly onLocalSearchChange: (next: string) => void;
   readonly onAdd: () => void;
+}
+
+interface ActivitiesTabCountProps {
+  readonly activeCount: number;
+  readonly archivedCount: number;
+}
+
+function ActivitiesTabCount({ activeCount, archivedCount }: ActivitiesTabCountProps) {
+  const t = useTranslations("adminCore");
+  return (
+    <TabCountParts
+      parts={[
+        t("activities.countActive", { activeCount }),
+        t("activities.countArchived", { archivedCount }),
+      ]}
+    />
+  );
+}
+
+interface ActivitiesTabSearchProps {
+  readonly value: string;
+  readonly onChange: (next: string) => void;
+}
+
+function ActivitiesTabSearch({ value, onChange }: ActivitiesTabSearchProps) {
+  const t = useTranslations("adminCore");
+  return (
+    <TabSearch
+      value={value}
+      onChange={onChange}
+      placeholder={t("activities.filterPlaceholder")}
+      testId="activities-local-search"
+      ariaLabel={t("activities.filterAria")}
+    />
+  );
 }
 
 function ActivitiesTabHeader({
@@ -214,23 +254,8 @@ function ActivitiesTabHeader({
     <TabHeader
       title={t("activities.title")}
       description={t("activities.description")}
-      count={
-        <TabCountParts
-          parts={[
-            t("activities.countActive", { activeCount }),
-            t("activities.countArchived", { archivedCount }),
-          ]}
-        />
-      }
-      search={
-        <TabSearch
-          value={localSearch}
-          onChange={onLocalSearchChange}
-          placeholder={t("activities.filterPlaceholder")}
-          testId="activities-local-search"
-          ariaLabel={t("activities.filterAria")}
-        />
-      }
+      count={<ActivitiesTabCount activeCount={activeCount} archivedCount={archivedCount} />}
+      search={<ActivitiesTabSearch value={localSearch} onChange={onLocalSearchChange} />}
       actions={
         <TabPrimaryButton
           label={t("activities.add")}

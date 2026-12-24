@@ -133,21 +133,28 @@ function renderHistory(
   return { ...render(<ReportsPage />, { wrapper: Wrapper }), requests, client };
 }
 
+interface WeekArgs {
+  readonly index: number;
+  readonly monday: string;
+  readonly sunday: string;
+  readonly archived?: boolean;
+}
+
 describe("ReportsPage history streak", () => {
-  const week = (index: number, monday: string, sunday: string, archived = false) => ({
-    ...historyEntry(index),
-    periodStart: new Date(`${monday}T00:00:00.000Z`),
-    periodEnd: new Date(`${sunday}T23:59:59.999Z`),
-    archived,
+  const week = (args: WeekArgs) => ({
+    ...historyEntry(args.index),
+    periodStart: new Date(`${args.monday}T00:00:00.000Z`),
+    periodEnd: new Date(`${args.sunday}T23:59:59.999Z`),
+    archived: args.archived ?? false,
   });
 
   it("counts a lead's archived weeks, ends at a missing week and ignores the archive switch", async () => {
     const items = [
-      week(1, "2026-05-18", "2026-05-24"),
-      week(2, "2026-05-11", "2026-05-17"),
-      week(3, "2026-05-04", "2026-05-10", true),
+      week({ index: 1, monday: "2026-05-18", sunday: "2026-05-24" }),
+      week({ index: 2, monday: "2026-05-11", sunday: "2026-05-17" }),
+      week({ index: 3, monday: "2026-05-04", sunday: "2026-05-10", archived: true }),
       // The week of April 27 has no report.
-      week(4, "2026-04-20", "2026-04-26", true),
+      week({ index: 4, monday: "2026-04-20", sunday: "2026-04-26", archived: true }),
     ];
     renderHistory("lead", () => Promise.resolve(response({ items, nextCursor: null })));
 
@@ -161,10 +168,10 @@ describe("ReportsPage history streak", () => {
 
   it("ends a lead's streak at a reopened week, even when it is submitted again", async () => {
     const items = [
-      week(1, "2026-05-18", "2026-05-24"),
-      week(2, "2026-05-11", "2026-05-17"),
-      { ...week(3, "2026-05-04", "2026-05-10"), reopened: true },
-      week(4, "2026-04-27", "2026-05-03"),
+      week({ index: 1, monday: "2026-05-18", sunday: "2026-05-24" }),
+      week({ index: 2, monday: "2026-05-11", sunday: "2026-05-17" }),
+      { ...week({ index: 3, monday: "2026-05-04", sunday: "2026-05-10" }), reopened: true },
+      week({ index: 4, monday: "2026-04-27", sunday: "2026-05-03" }),
     ];
     renderHistory("lead", () => Promise.resolve(response({ items, nextCursor: null })));
 
