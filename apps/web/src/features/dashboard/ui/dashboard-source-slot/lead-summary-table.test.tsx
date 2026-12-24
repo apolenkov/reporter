@@ -77,10 +77,10 @@ function leadRow(name: string): HTMLElement {
 
 describe("LeadSummaryTable action queue", () => {
   it.each([
-    ["submitted", "none", "Not reviewed"],
+    ["submitted", "awaiting", "Awaiting review"],
     ["draft", "changes-requested", "Changes requested"],
   ] as const)(
-    "shows the review pill for a %s section in review state %s",
+    "notes the review state of a %s section in review state %s",
     (status, reviewState, reviewLabel) => {
       render(
         <LeadSummaryTable
@@ -89,11 +89,7 @@ describe("LeadSummaryTable action queue", () => {
           onMutated={vi.fn()}
         />,
       );
-      // R29: the pill carries the same outline as the status badge beside it.
-      expect(within(leadRow("Alice Lead")).getByText(reviewLabel)).toHaveClass(
-        "border",
-        "text-[var(--color-foreground)]",
-      );
+      expect(within(leadRow("Alice Lead")).getByText(reviewLabel)).toBeVisible();
     },
   );
 
@@ -107,24 +103,13 @@ describe("LeadSummaryTable action queue", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Review queue" })).toBeVisible();
-    expect(
-      screen.getByText("One action queue ordered by review need, freshness, and completion."),
-    ).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Still in progress: 1" })).toBeVisible();
     const row = leadRow("Alice Lead");
-    const summary = row.firstElementChild;
-    expect(summary?.className).toContain("minmax(15rem,2fr)");
     expect(within(row).queryByText("Lead")).toBeNull();
-    expect(within(row).getByText("In progress")).toBeVisible();
     expect(within(row).queryByText("Not reviewed")).toBeNull();
     expect(within(row).getByText("5 records")).toBeVisible();
     expect(within(row).getByText("At risk")).toBeVisible();
-    const primaryAction = within(row).getByRole("button", { name: "Open" });
-    expect(primaryAction).toBeVisible();
-    expect(primaryAction.parentElement).toHaveClass(
-      "w-[var(--dashboard-summary-action-w)]",
-      "max-sm:w-full",
-      "[&>button]:w-full",
-    );
+    expect(within(row).getByRole("button", { name: "Open" })).toBeVisible();
     expect(within(row).queryByText("Products")).not.toBeInTheDocument();
   });
 
@@ -140,7 +125,7 @@ describe("LeadSummaryTable action queue", () => {
     expect(within(leadRow("Heidi Head")).getByText("Head")).toBeVisible();
   });
 
-  it("puts the primary action and Details side by side below lg", () => {
+  it("puts records and the action on one last line in a narrow card", () => {
     render(
       <LeadSummaryTable
         leads={[makeLead()]}
@@ -149,16 +134,14 @@ describe("LeadSummaryTable action queue", () => {
       />,
     );
 
-    const toggle = screen.getByRole("button", {
-      name: "Details for Alice Lead",
-    });
-    const actionLine = toggle.parentElement;
-    expect(actionLine).toHaveClass("flex", "flex-wrap", "max-lg:w-full", "lg:contents");
-    expect(actionLine).toContainElement(
-      within(leadRow("Alice Lead")).getByRole("button", { name: "Open" }),
+    const row = within(leadRow("Alice Lead"));
+    const status = row.getByText("At risk").closest("[data-signal]")?.parentElement?.parentElement;
+    expect(status).toHaveClass("@max-[60rem]:basis-full", "@[60rem]:contents");
+    expect(row.getByText("5 records")).toHaveClass("@max-[60rem]:order-5");
+    expect(row.getByRole("button", { name: "Open" }).parentElement).toHaveClass(
+      "@max-[60rem]:order-6",
+      "@max-[60rem]:ml-auto",
     );
-    expect(toggle).toHaveClass("w-fit", "border", "max-sm:w-full", "max-sm:justify-center");
-    expect(screen.getByRole("button", { name: "Open" }).parentElement).toHaveClass("max-sm:w-full");
   });
 
   it("exposes expanded detail through a linked disclosure and preserves toggle focus", () => {
@@ -169,36 +152,29 @@ describe("LeadSummaryTable action queue", () => {
         onMutated={vi.fn()}
       />,
     );
-    const toggle = screen.getByRole("button", {
-      name: "Details for Alice Lead",
-    });
-    expect(toggle).toHaveClass("h-[var(--dashboard-action-h)]", "w-fit");
-    expect(toggle.querySelector("svg")).toHaveClass("shrink-0");
+    const toggle = screen.getByRole("button", { name: "Details for Alice Lead" });
+    expect(toggle).toHaveClass("size-[var(--touch-target-min)]", "shrink-0");
     const detailId = toggle.getAttribute("aria-controls");
     if (!detailId) throw new Error("Disclosure is missing aria-controls");
 
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(toggle).toHaveTextContent(/^Details$/);
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(toggle).toHaveAccessibleName("Less details for Alice Lead");
-    expect(toggle).toHaveTextContent(/^Less$/);
-    expect(toggle).toHaveClass("h-[var(--dashboard-action-h)]", "w-fit");
     expect(document.getElementById(detailId)).toBeVisible();
     expect(screen.getByText("Products")).toBeVisible();
     expect(screen.getByText("Activities")).toBeVisible();
     expect(screen.getByText("Not reviewed · 0 verdicts")).toBeVisible();
+    expect(within(leadRow("Alice Lead")).getAllByText("At risk")).toHaveLength(1);
     toggle.focus();
-    expect(toggle).toHaveFocus();
 
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(toggle).toHaveAccessibleName("Details for Alice Lead");
-    expect(toggle).toHaveTextContent(/^Details$/);
     expect(toggle).toHaveFocus();
   });
 
-  it("uses stacked, clipped-safe rows and marks stale open work without dimming it", () => {
+  it("marks stale open work in words without dimming the row", () => {
     render(
       <LeadSummaryTable
         leads={[
@@ -216,8 +192,8 @@ describe("LeadSummaryTable action queue", () => {
     );
 
     const row = leadRow("Stella Stale");
-    expect(row).toHaveClass("min-w-0", "overflow-hidden");
-    expect(row).toHaveClass("border-[var(--color-warning)]");
+    expect(row).toHaveClass("min-w-0");
+    expect(row.className).not.toContain("opacity");
     expect(row).toHaveAttribute("data-priority", "stale");
     expect(within(row).getByText("No recent edit")).toBeVisible();
     expect(within(row).getByText("Needs attention")).toBeVisible();
@@ -270,12 +246,12 @@ describe("LeadSummaryTable action queue", () => {
     const heading = screen.getByRole("heading", { name: "Review queue" });
     const badge = heading.nextElementSibling;
     if (!(badge instanceof HTMLElement)) throw new TypeError("expected count badge");
-    expect(badge).toHaveTextContent("My group: 1 reporter · whole organization: 3 reporters");
+    expect(badge).toHaveTextContent("my group: 1 reporter; organization: 3");
     expect(badge).not.toHaveAttribute("title");
     const nowrapTexts = Array.from(badge.querySelectorAll(".whitespace-nowrap")).map(
       (element) => element.textContent,
     );
-    expect(nowrapTexts).toEqual(["1 reporter", "3 reporters"]);
+    expect(nowrapTexts).toEqual(["1 reporter", "3"]);
   });
 
   it("keeps the plain count when every expected lead is listed", () => {
@@ -290,8 +266,8 @@ describe("LeadSummaryTable action queue", () => {
 
     const badge = screen.getByRole("heading", { name: "Review queue" }).nextElementSibling;
     if (!(badge instanceof HTMLElement)) throw new TypeError("expected count badge");
-    expect(badge).toHaveTextContent("My group: 1 reporter");
-    expect(badge).not.toHaveTextContent(/whole organization/);
+    expect(badge).toHaveTextContent("my group: 1 reporter");
+    expect(badge).not.toHaveTextContent(/organization:/);
     expect(badge).not.toHaveAttribute("title");
   });
 
@@ -318,7 +294,7 @@ describe("LeadSummaryTable action queue", () => {
     expect(showAll).toHaveClass("min-h-(--touch-target-min)");
     const badge = screen.getByRole("heading", { name: "Review queue" }).nextElementSibling;
     if (!(badge instanceof HTMLElement)) throw new TypeError("expected count badge");
-    expect(badge).toHaveTextContent("My group: 2 reporters");
+    expect(badge).toHaveTextContent("my group: 2 reporters");
     fireEvent.click(showAll);
     expect(screen.getByRole("heading", { name: "Review queue" })).toHaveFocus();
   });
@@ -340,11 +316,10 @@ describe("LeadSummaryTable action queue", () => {
     );
 
     const row = leadRow("Alice Lead");
-    const note = within(row).getByText("Products with a status without a risk: 2");
+    const note = within(row).getByText("status without a risk: 2");
     expect(note).toBeVisible();
     expect(note).toHaveAttribute("data-attention", "marked-products");
     expect(note.closest('[data-slot="badge"]')).toBeNull();
-    expect(within(row).getByText("5 records").parentElement).toContainElement(note);
 
     rerender(
       <LeadSummaryTable
@@ -354,7 +329,7 @@ describe("LeadSummaryTable action queue", () => {
       />,
     );
     expect(
-      within(leadRow("Alice Lead")).queryByText("Products with a status without a risk: 2"),
+      within(leadRow("Alice Lead")).queryByText("status without a risk: 2"),
     ).not.toBeInTheDocument();
   });
 
@@ -389,8 +364,8 @@ describe("LeadSummaryTable action queue", () => {
 
     const badge = screen.getByRole("heading", { name: "Review queue" }).nextElementSibling;
     if (!(badge instanceof HTMLElement)) throw new TypeError("expected count badge");
-    expect(badge).toHaveTextContent("whole organization: 3 reporters");
-    expect(badge).not.toHaveTextContent("My group");
+    expect(badge).toHaveTextContent("organization: 3 reporters");
+    expect(badge).not.toHaveTextContent("my group");
   });
 
   it("renders an empty queue without a second roster", () => {

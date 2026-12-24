@@ -15,7 +15,6 @@ import { expectDefined } from "../../../../test-utils/expect-defined";
 import { mapReviewDashboardData, mapWeeklyDashboardData } from "../../model/dashboard";
 import { QUEUE_NOW, queueReport } from "../../model/dashboard-queue.fixtures";
 import { BlockedAtRiskTable } from "../blocked-at-risk-table";
-import { KpiCards } from "../dashboard-source-slot/kpi-cards";
 import { LeadSummaryTable } from "../dashboard-source-slot/lead-summary-table";
 
 vi.mock("../dashboard-source-slot/lead-queue-actions", () => ({
@@ -30,7 +29,7 @@ const NOTES = {
 
 // openspec: head-dashboard-clarity. A mark is no issue, so it needs its own place.
 describe("a mark without a risk on the dashboard", () => {
-  it("is counted at once and named with its note in the lead's details, not among the issues", () => {
+  it("is noted in the row and named with its note in the lead's details, not among the issues", () => {
     const own = statusRuleSection();
     const report = {
       ...queueReport([own]),
@@ -46,21 +45,14 @@ describe("a mark without a risk on the dashboard", () => {
 
     render(
       <>
-        <KpiCards data={weekly.kpi} />
         <section aria-label="Issues">
           <BlockedAtRiskTable items={weekly.blockedAtRisk} />
         </section>
         <LeadSummaryTable leads={leads} reportId={report.reportId} onMutated={vi.fn()} />
       </>,
     );
-    const kpi = screen.getByRole("region", {
-      name: /Products with a status without a risk: 2$/,
-    });
-    expect(
-      within(kpi).getByText(`Products with a status without a risk: ${marked.length}`),
-    ).toBeVisible();
     expect(document.querySelector('[data-attention="marked-products"]')).toHaveTextContent(
-      `Products with a status without a risk: ${marked.length}`,
+      `status without a risk: ${marked.length}`,
     );
 
     fireEvent.click(screen.getByRole("button", { name: /^Details for/ }));

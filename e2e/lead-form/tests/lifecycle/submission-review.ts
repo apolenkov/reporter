@@ -34,7 +34,7 @@ import {
   startActivityUpdate,
   SUBMIT_BUTTON,
 } from "./entry-controls.js";
-import { headLeadRow, respondToReopen, sendReopen } from "./reopen-actions.js";
+import { headLeadGroup, headLeadRow, respondToReopen, sendReopen } from "./reopen-actions.js";
 import {
   assertSubmitted,
   openPreviewStep,
@@ -141,13 +141,13 @@ export function registerSubmissionReviewCases(): void {
         [
           "wait",
           "--fn",
-          `Array.from(document.getElementsByTagName('li')).some(element => element.textContent.includes(${JSON.stringify(LEAD_FORM_FIXTURE.leadDisplayName)}) && element.textContent.includes('In progress') && element.textContent.includes('Changes requested'))`,
+          `Array.from(document.querySelectorAll('[data-testid="lead-queue-row"]')).some(element => element.textContent.includes(${JSON.stringify(LEAD_FORM_FIXTURE.leadDisplayName)}) && element.textContent.includes('Changes requested'))`,
         ],
         session,
       );
-      const updatedLead = headLeadRow(await snapshot(session));
-      assert.match(updatedLead.snapshot, /StaticText "In progress"/);
-      assert.match(updatedLead.snapshot, /StaticText "Changes requested"/);
+      const updated = await snapshot(session);
+      assert.match(headLeadGroup(updated), /heading "Still in progress: \d+"/);
+      assert.match(headLeadRow(updated).snapshot, /StaticText "Changes requested"/);
     } finally {
       await close(session);
     }

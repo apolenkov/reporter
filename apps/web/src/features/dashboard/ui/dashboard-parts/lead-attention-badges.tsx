@@ -1,67 +1,80 @@
 "use client";
 
-import { Badge } from "@weeklyreport/ui/components/ui/badge";
-import {
-  CircleCheck,
-  CircleHelp,
-  ClockAlert,
-  type LucideIcon,
-  OctagonX,
-  RotateCcw,
-  TriangleAlert,
-} from "lucide-react";
+import { ClockAlert, OctagonX, Undo2 } from "lucide-react";
 import { type JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import type { LeadInfo, LeadSignal } from "../../model/dashboard";
-import { SIGNAL_BADGE_CLASSES, signalLabel } from "../dashboard-source-slot/lead-row-format";
+import { leadStatusLabel, signalLabel } from "../dashboard-source-slot/lead-row-format";
 
-const SIGNAL_ICONS: Readonly<Record<LeadSignal, LucideIcon>> = {
-  blocked: OctagonX,
-  "at-risk": TriangleAlert,
-  "on-track": CircleCheck,
-  "no-signal": CircleHelp,
+const SIGNAL_DOT_CLASS: Readonly<Record<Exclude<LeadSignal, "blocked">, string>> = {
+  "at-risk": "bg-[var(--color-status-dot-at-risk)]",
+  "on-track": "bg-[var(--color-brand-accent)]",
+  "no-signal": "bg-[var(--color-muted-foreground)]",
 };
 
-const ATTENTION_BADGE_CLASS = "gap-1 whitespace-nowrap border px-2";
-const REOPEN_BADGE_CLASS =
-  "border-[var(--color-status-in-progress-fg)] bg-[var(--color-status-in-progress-bg)] text-[var(--color-status-in-progress-fg)]";
-const DEADLINE_BADGE_CLASS =
-  "border-[var(--color-chip-blocked-border)] bg-[var(--color-status-blocked-bg)] text-[var(--color-destructive-emphasis)]";
+const SIGNAL_LINE_CLASS = "inline-flex items-center gap-1.5 text-sm";
+const ALARM_CLASS = "font-semibold text-[var(--color-destructive-emphasis)]";
 
-export function LeadAttentionBadges({ lead }: { readonly lead: LeadInfo }): JSX.Element {
+/** The lead's worst product status: a dot and a word, a blocker with its own mark. */
+export function LeadSignalMark({ signal }: { readonly signal: LeadSignal }): JSX.Element {
+  const locale = useAppLocale();
+  return (
+    <span
+      data-signal={signal}
+      className={`${SIGNAL_LINE_CLASS} ${signal === "blocked" ? ALARM_CLASS : "text-[var(--color-foreground)]"}`}
+    >
+      {signal === "blocked" ? (
+        <OctagonX aria-hidden="true" className="size-4 shrink-0" />
+      ) : (
+        <span
+          aria-hidden="true"
+          className={`mx-1 size-2 shrink-0 rounded-full ${SIGNAL_DOT_CLASS[signal]}`}
+        />
+      )}
+      {signalLabel(signal, locale)}
+    </span>
+  );
+}
+
+// Sent and approved are said by the group heading; only the rest is repeated here.
+function stateNote(lead: LeadInfo): string | null {
+  if (lead.reviewState === "changes-requested") return lead.reviewLabel;
+  if (lead.status === "submitted" && lead.reviewState === "awaiting") return lead.reviewLabel;
+  return null;
+}
+
+export function LeadAttentionNotes({ lead }: { readonly lead: LeadInfo }): JSX.Element {
   const locale = useAppLocale();
   const t = useTranslations("headDashboard");
-  const Icon = SIGNAL_ICONS[lead.signal];
+  const note = stateNote(lead);
   return (
     <>
-      <Badge
-        tone="plain"
-        data-signal={lead.signal}
-        className={`${ATTENTION_BADGE_CLASS} ${SIGNAL_BADGE_CLASSES[lead.signal]}`}
-      >
-        <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-        {signalLabel(lead.signal, locale)}
-      </Badge>
+      {lead.status === "pending" ? <span>{leadStatusLabel(lead.status, locale)}</span> : null}
+      {note ? <span>{note}</span> : null}
       {lead.requestsReopen ? (
-        <Badge
-          tone="plain"
+        <span
           data-attention="reopen-request"
-          className={`${ATTENTION_BADGE_CLASS} ${REOPEN_BADGE_CLASS}`}
+          className="inline-flex items-center gap-1.5 font-semibold text-[var(--color-status-in-progress-fg)]"
         >
-          <RotateCcw aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+          <Undo2 aria-hidden="true" className="size-4 shrink-0" />
           {t("queue.attentionReopenRequest")}
-        </Badge>
+        </span>
       ) : null}
       {lead.deadlinePassed ? (
-        <Badge
-          tone="plain"
+        <span
           data-attention="deadline-passed"
-          className={`${ATTENTION_BADGE_CLASS} ${DEADLINE_BADGE_CLASS}`}
+          className={`inline-flex items-center gap-1.5 ${ALARM_CLASS}`}
         >
-          <ClockAlert aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+          <ClockAlert aria-hidden="true" className="size-4 shrink-0" />
           {t("queue.attentionDeadlinePassed")}
-        </Badge>
+        </span>
+      ) : null}
+      {lead.isStale ? <span className={ALARM_CLASS}>{t("queue.needsAttention")}</span> : null}
+      {lead.markedProducts.length > 0 ? (
+        <span data-attention="marked-products" className="text-[var(--color-muted-foreground)]">
+          {t("queue.row.marked", { count: lead.markedProducts.length })}
+        </span>
       ) : null}
     </>
   );

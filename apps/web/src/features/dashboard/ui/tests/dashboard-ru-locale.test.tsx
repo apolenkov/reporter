@@ -60,20 +60,12 @@ describe("Dashboard Russian locale", () => {
       </QueryClientProvider>,
     );
 
-    expect(screen.getByText("Отчёты лидов")).toBeInTheDocument();
     const reports = screen.getByRole("region", { name: /^Отчёты лидов:/ });
-    expect(reports).toHaveTextContent("Моя группа 0 из 2");
-    expect(reports).toHaveTextContent("вся организация 1 из 3");
-    expect(reports).toHaveTextContent("2 ожидают в моей группе");
-    expect(screen.getByText("Срок сдачи")).toBeInTheDocument();
-    expect(screen.getByText("1 дн. 3 ч")).toBeInTheDocument();
-    expect(screen.getByText("Риски и блокеры")).toBeInTheDocument();
-    expect(screen.getByText("Заблокировано и под риском")).toBeInTheDocument();
-    expect(screen.getByText("Очередь проверки")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Общая очередь действий: сначала проверка, затем актуальность и заполнение.",
-      ),
-    ).toBeInTheDocument();
+    expect(reports).toHaveTextContent("0 из 2");
+    expect(reports).toHaveTextContent("отправили в моей группе; по организации 1 из 3");
+    expect(screen.getAllByText("нет, с учётом черновиков")).toHaveLength(2);
+    expect(screen.getByRole("heading", { name: "Очередь проверки" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Ещё в работе: 2" })).toBeInTheDocument();
+    expect(screen.getByText("моя группа:")).toBeInTheDocument();
   });
 });

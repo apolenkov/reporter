@@ -1,0 +1,8 @@
+/* The head dashboard: a plain canvas, no paper grid and no colour spots.
+   Outside the layers because it must win over the shell rules in app.css. */
+body:has(.head-dashboard-route),
+.operational-paper-shell:has(.head-dashboard-route),
+main.head-dashboard-route {
+  background-color: var(--color-surface-muted);
+  background-image: none;
+}

@@ -19,7 +19,7 @@ export function LeadCountBadge({
   const showOrg = showGroupScope ? orgTotal !== undefined && orgTotal !== groupTotal : true;
   const orgCount = orgTotal ?? groupTotal;
   return (
-    <span className="inline-block min-w-0 max-w-full rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-2.5 py-0.5 text-compact font-semibold text-[var(--color-muted-foreground)]">
+    <span className="inline-block min-w-0 max-w-full text-compact text-[var(--color-muted-foreground)]">
       {showGroupScope ? (
         <span>
           <span>{t("queue.groupCountLabel")}</span>{" "}
@@ -30,10 +30,10 @@ export function LeadCountBadge({
       ) : null}
       {showOrg ? (
         <span>
-          {showGroupScope ? " ·\u00A0" : null}
+          {showGroupScope ? "; " : null}
           <span>{t("queue.orgCountLabel")}</span>{" "}
           <span className="whitespace-nowrap">
-            {t("queue.countReporters", { count: orgCount })}
+            {showGroupScope ? orgCount : t("queue.countReporters", { count: orgCount })}
           </span>
         </span>
       ) : null}
@@ -58,7 +58,7 @@ export function QueueFilterNotice({
       <span>{t("queue.filterPending", { listed, total })}</span>
       {clearHref ? (
         <Button asChild variant="outline" size="touch">
-          <Link href={clearHref} onClick={onShowAll}>
+          <Link href={clearHref} scroll={false} onClick={onShowAll}>
             {t("queue.showAll")}
           </Link>
         </Button>

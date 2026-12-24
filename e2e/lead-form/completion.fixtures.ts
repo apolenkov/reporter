@@ -322,6 +322,12 @@ export async function askQuestion(question = QUESTION): Promise<void> {
 /** The week page keeps Sign out in the menu that opens from the person's name. */
 export async function signOutToLogin(): Promise<void> {
   if (refsByRole(await snapshot(), "button", "Sign out").length === 0) {
+    // The server page shows the name before its menu can open.
+    await command([
+      "wait",
+      "--fn",
+      "document.querySelector('[data-testid=nav-identity]:enabled') !== null",
+    ]);
     await command(["click", await refFor("button", /— Menu$/u)]);
     await waitButton("Sign out");
   }

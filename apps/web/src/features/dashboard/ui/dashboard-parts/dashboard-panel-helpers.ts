@@ -7,7 +7,8 @@ import type { SessionState } from "../../../../shared/lib/auth/session-provider"
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import type { KpiData } from "../../model/dashboard";
 import { mapReviewDashboardData, mapWeeklyDashboardData } from "../../model/dashboard";
-import type { DashboardContentProps, DashboardPanelsProps } from "../dashboard-content";
+import type { DashboardContentProps } from "../dashboard-content";
+import type { DashboardPanelsProps } from "../week-page/dashboard-panels";
 
 function applyGroupProgress(kpi: KpiData, progress: ReportProgress | null | undefined): KpiData {
   if (!progress) return { ...kpi, groupScopeVisible: false };

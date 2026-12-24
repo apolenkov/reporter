@@ -1,0 +1,83 @@
+// @vitest-environment jsdom
+
+import "@testing-library/jest-dom/vitest";
+
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import { mapReviewDashboardData, mapWeeklyDashboardData } from "../../model/dashboard";
+import {
+  QUEUE_NOW,
+  queueLeadId,
+  queueReport,
+  queueSection,
+  queueVerdict,
+} from "../../model/dashboard-queue.fixtures";
+import { DashboardPageHeader } from "../week-page/dashboard-page-header";
+import { DashboardFootnote } from "../week-page/dashboard-panels";
+import { queueGroups } from "../week-page/queue-groups";
+
+function footnote(decisionCount: number, markedProductCount: number) {
+  const weekly = mapWeeklyDashboardData({ weeklyReport: queueReport([]), now: QUEUE_NOW });
+  return (
+    <DashboardFootnote
+      weekly={{ ...weekly, kpi: { ...weekly.kpi, decisionCount, markedProductCount } }}
+    />
+  );
+}
+
+describe("the line under the queue", () => {
+  it("states the decisions and the statuses without a risk", () => {
+    render(footnote(3, 2));
+
+    expect(screen.getByText("Decisions this week: 3.")).toBeVisible();
+    expect(screen.getByText("Product statuses with no risk recorded: 2.")).toBeVisible();
+  });
+
+  it("leaves the statuses out when there are none", () => {
+    render(footnote(0, 0));
+
+    expect(screen.getByText("Decisions this week: 0.")).toBeVisible();
+    expect(screen.queryByText(/no risk recorded/)).toBeNull();
+  });
+});
+
+describe("the reviewed group", () => {
+  it("holds approved reports between the unchecked and the unfinished ones", () => {
+    const approved = { canReview: true, reviews: [queueVerdict("approved")] };
+    const weeklyReport = queueReport([
+      queueSection(queueLeadId(1), "Anna", "draft"),
+      queueSection(queueLeadId(2), "Boris", "submitted", approved),
+      queueSection(queueLeadId(3), "Clara", "submitted", { canReview: true }),
+    ]);
+    const { leads } = mapReviewDashboardData({ weeklyReport, now: QUEUE_NOW });
+
+    expect(
+      queueGroups(leads).map((group) => [group.key, group.leads.map(({ name }) => name)]),
+    ).toEqual([
+      ["unchecked", ["Clara"]],
+      ["checked", ["Boris"]],
+      ["working", ["Anna"]],
+    ]);
+  });
+});
+
+describe("the deadline line without a running deadline", () => {
+  it.each([
+    ["published", new Date("2026-07-17T15:00:00.000Z"), "Submissions are closed"],
+    ["open", null, "No deadline"],
+  ] as const)("says it for a %s week", (periodStatus, deadline, text) => {
+    render(
+      <DashboardPageHeader
+        organizationName="Organization"
+        weeklyReport={{ ...queueReport([], periodStatus), deadline }}
+        deadline={{ left: "", moment: "" }}
+        leads={[]}
+        now={QUEUE_NOW}
+      />,
+    );
+
+    expect(screen.getByText(text)).toBeVisible();
+    expect(screen.queryByTestId("dashboard-deadline")).toBeNull();
+  });
+});
