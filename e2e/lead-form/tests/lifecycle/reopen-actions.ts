@@ -102,7 +102,7 @@ export async function respondToReopen(
     await openReopenResponse(reason, decision, session);
     await findRole("button", decision, "click", { session });
     await command(
-      ["wait", "--fn", `!document.body.textContent.includes(${JSON.stringify(reason)})`],
+      ["wait", "--fn", `!document.body.innerText.includes(${JSON.stringify(reason)})`],
       session,
     );
     assert.equal(
