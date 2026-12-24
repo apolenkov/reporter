@@ -1,5 +1,6 @@
 import type { WeeklyReportReadModel } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import { Clock, ClockAlert } from "lucide-react";
 import type { JSX } from "react";
 
@@ -93,6 +94,17 @@ function ReviewNext({
   );
 }
 
+function LoadingWeekLine({ organizationName }: { readonly organizationName: string }): JSX.Element {
+  const t = useTranslations("headDashboard");
+  return (
+    <div className="flex basis-full flex-wrap items-center gap-x-3.5 text-compact text-[var(--color-muted-foreground)]">
+      <span>{organizationName}</span>
+      <Skeleton aria-hidden="true" className="h-5 w-40 max-w-full" />
+      <span className="sr-only">{t("header.loadingPeriod")}</span>
+    </div>
+  );
+}
+
 export function DashboardPageHeader({
   organizationName,
   weeklyReport,
@@ -100,7 +112,6 @@ export function DashboardPageHeader({
   leads,
   now,
 }: DashboardPageHeaderProps): JSX.Element {
-  const t = useTranslations("headDashboard");
   const title = useWeekTitle(weeklyReport, now);
   return (
     <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -108,18 +119,16 @@ export function DashboardPageHeader({
         {title}
       </h1>
       <ReviewNext weeklyReport={weeklyReport} leads={leads} />
-      <p className="flex basis-full flex-wrap items-center gap-x-3.5 text-compact text-[var(--color-muted-foreground)]">
-        {weeklyReport === undefined ? (
-          <span>{t("header.loadingPeriod")}</span>
-        ) : (
-          <>
-            <span>{organizationName}</span>
-            {deadline ? (
-              <DeadlineLine weeklyReport={weeklyReport} deadline={deadline} now={now} />
-            ) : null}
-          </>
-        )}
-      </p>
+      {weeklyReport === undefined ? (
+        <LoadingWeekLine organizationName={organizationName} />
+      ) : (
+        <p className="flex basis-full flex-wrap items-center gap-x-3.5 text-compact text-[var(--color-muted-foreground)]">
+          <span>{organizationName}</span>
+          {deadline ? (
+            <DeadlineLine weeklyReport={weeklyReport} deadline={deadline} now={now} />
+          ) : null}
+        </p>
+      )}
     </header>
   );
 }

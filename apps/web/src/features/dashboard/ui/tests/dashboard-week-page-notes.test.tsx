@@ -91,3 +91,21 @@ describe("the deadline line without a running deadline", () => {
     expect(screen.queryByTestId("dashboard-deadline")).toBeNull();
   });
 });
+
+describe("the deadline line while the week loads", () => {
+  it("keeps the organisation and a same-line period placeholder", () => {
+    const { container } = render(
+      <DashboardPageHeader
+        organizationName="Organization"
+        weeklyReport={undefined}
+        deadline={undefined}
+        leads={undefined}
+        now={QUEUE_NOW}
+      />,
+    );
+
+    expect(screen.getByText("Organization")).toBeVisible();
+    expect(screen.getByText("Loading current period…")).toHaveClass("sr-only");
+    expect(container.querySelector('[data-slot="skeleton"]')).toHaveClass("h-5", "w-40");
+  });
+});

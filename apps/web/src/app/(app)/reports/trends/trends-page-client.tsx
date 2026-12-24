@@ -112,6 +112,12 @@ function failedToLoad(query: TrendsQueryState): boolean {
   return query.isError && query.data === undefined;
 }
 
+// The cards carry a summary line before the table and a scroll hint under it
+// when the window spans several periods; the placeholders reserve both.
+const HISTORY_SKELETON = { summary: true, hintClassName: "" } as const;
+const SUBMISSIONS_SKELETON = { summary: false, hintClassName: "" } as const;
+const COMPARISON_SKELETON = { summary: true, hintClassName: "xl:hidden" } as const;
+
 function TrendsStaleNotice({ history, velocity, comparison }: TrendsQueries): JSX.Element | null {
   const queries: readonly TrendsQueryState[] = [history, velocity, comparison];
   const stale = queries.filter((query) => query.isError && query.data !== undefined);
@@ -140,6 +146,7 @@ function TrafficLightTrendsSection({
       isError={failedToLoad(history)}
       isLoading={history.isLoading}
       isRetrying={history.isFetching}
+      skeleton={HISTORY_SKELETON}
       onRetry={() => {
         void history.refetch().catch(() => undefined);
       }}
@@ -167,6 +174,7 @@ function LeadSubmissionsTrendsSection({
       isError={failedToLoad(velocity)}
       isLoading={velocity.isLoading}
       isRetrying={velocity.isFetching}
+      skeleton={SUBMISSIONS_SKELETON}
       onRetry={() => {
         void velocity.refetch().catch(() => undefined);
       }}
@@ -208,6 +216,7 @@ function PeriodComparisonTrendsSection({
       isError={failedToLoad(history) || failedToLoad(comparison)}
       isLoading={history.isLoading || comparison.isLoading}
       isRetrying={history.isFetching || comparison.isFetching}
+      skeleton={COMPARISON_SKELETON}
       onRetry={() => {
         retryComparisonSources({ history, comparison });
       }}

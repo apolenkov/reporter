@@ -99,13 +99,40 @@ function SkeletonRows() {
   );
 }
 
-export function AnalyticsTableSkeleton({ label }: { readonly label: string }): JSX.Element {
+function SummarySkeleton(): JSX.Element {
+  return (
+    <div className="mb-3" aria-hidden="true">
+      <span className="block h-5 w-3/4 max-w-full rounded-md bg-muted/50" />
+      <span className="block h-5 w-1/2 max-w-full rounded-md bg-muted/50 sm:hidden" />
+    </div>
+  );
+}
+
+function ScrollHintSkeleton({ className }: { readonly className: string }): JSX.Element {
+  return (
+    <span
+      aria-hidden="true"
+      className={`mt-2 block h-4 w-40 max-w-full rounded-md bg-muted/50 ${className}`}
+    />
+  );
+}
+
+export function AnalyticsTableSkeleton({
+  label,
+  summary = false,
+  hintClassName,
+}: {
+  readonly label: string;
+  readonly summary?: boolean | undefined;
+  readonly hintClassName?: string | undefined;
+}): JSX.Element {
   return (
     <div
       aria-label={label}
       className="w-full min-w-0 max-w-full animate-pulse overflow-hidden rounded-md bg-[var(--color-background)] @container motion-reduce:animate-none"
       role="status"
     >
+      {summary ? <SummarySkeleton /> : null}
       <table
         aria-hidden="true"
         className={TABLE_CLASS}
@@ -115,6 +142,7 @@ export function AnalyticsTableSkeleton({ label }: { readonly label: string }): J
         <SkeletonHead />
         <SkeletonRows />
       </table>
+      {hintClassName === undefined ? null : <ScrollHintSkeleton className={hintClassName} />}
     </div>
   );
 }

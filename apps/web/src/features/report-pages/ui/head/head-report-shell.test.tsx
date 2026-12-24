@@ -182,9 +182,15 @@ describe("HeadReportShell layout — 4", () => {
 
     render(<HeadReportShell reportId={TEST_REPORT_ID} mode="slides" />);
 
-    expect(screen.getByTestId("report-page-status-skeleton")).toBeInTheDocument();
-
-    expect(screen.getByTestId("head-period-navigation-skeleton")).toBeInTheDocument();
+    const statusSkeleton = screen.getByTestId("report-page-status-skeleton");
+    expect(statusSkeleton.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(2);
+    const arrows = screen.getByTestId("head-period-navigation-skeleton");
+    expect(arrows).toHaveClass("flex", "shrink-0", "items-center");
+    const arrowSkeletons = Array.from(arrows.querySelectorAll('[data-slot="skeleton"]'));
+    expect(arrowSkeletons).toHaveLength(2);
+    for (const arrow of arrowSkeletons) {
+      expect(arrow).toHaveClass("size-[var(--touch-target-min)]");
+    }
     expect(
       screen
         .getByRole("group", { name: "Document actions" })

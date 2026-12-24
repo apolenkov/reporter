@@ -4,112 +4,96 @@ import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../../i18n/provider";
-import { PeriodNavigationSkeleton } from "../../../../period";
+import { REPORT_ROW_GRID } from "../../product/accordion-header";
+import { REPORT_CARD_CLASS } from "../../report-page/product-list-card";
+import {
+  ReportPageHeaderSkeleton,
+  type ReportSkeletonAudience,
+  ReportTabsSkeleton,
+} from "./report-page-shell-skeleton";
 import { SlidesReportSkeleton } from "./slides-report-skeleton";
 
-// The initial request has no data-derived layout shape. Reserve the complete
-// full-report overview and do not speculate about dynamic sections below.
-const PORTFOLIO_CARD_COUNT = 15;
+// The loaded product list shows every product of the report; fifteen rows are
+// the bounded overview and no data-dependent directions or sections are drawn.
+const PRODUCT_ROW_COUNT = 15;
+const PRODUCT_ROW_KEYS = Array.from(
+  { length: PRODUCT_ROW_COUNT },
+  (_, index) => `product-skeleton-${String(index)}`,
+);
 
-function HeaderTitleSkeleton() {
-  const t = useTranslations("headReports");
+function ProductRowSkeleton(): JSX.Element {
+  return (
+    <div className="border-t border-[var(--color-border-subtle)]">
+      <div
+        className={`${REPORT_ROW_GRID} py-2.5 max-md:min-h-[var(--touch-target-min)]`}
+        aria-hidden="true"
+      >
+        <span className="col-start-1 flex min-w-0 md:row-start-1">
+          <Skeleton className="h-4 w-20" />
+        </span>
+        <span className="col-start-1 flex min-w-0 flex-col gap-0.5 md:col-start-2 md:row-start-1">
+          <Skeleton className="h-5 w-40 max-w-full" />
+          <Skeleton className="h-4 w-56 max-w-full" />
+        </span>
+        <span className="col-start-1 flex min-w-0 md:col-start-3 md:row-start-1 md:justify-end">
+          <Skeleton className="h-4 w-24" />
+        </span>
+        <span className="col-start-2 row-span-3 row-start-1 flex size-[var(--touch-target-min)] items-center justify-center self-center md:col-start-4 md:row-span-1">
+          <Skeleton className="size-5" />
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function ProductListSkeleton({
+  audience,
+}: {
+  readonly audience: ReportSkeletonAudience;
+}): JSX.Element {
+  return (
+    <section
+      data-testid="weekly-skeleton-overview"
+      data-layout-key="report-overview-band"
+      data-layout-stability="position-width"
+      className={REPORT_CARD_CLASS}
+      aria-hidden="true"
+    >
+      <div className="flex flex-wrap items-center gap-x-3 py-1">
+        <Skeleton className="h-7 w-40 max-w-full" />
+        <Skeleton className="h-4 w-48 max-w-full" />
+        {audience === "head" ? (
+          <Skeleton className="ml-auto h-[var(--touch-target-min)] w-28 rounded-[var(--radius-pill)]" />
+        ) : null}
+      </div>
+      <div data-testid="weekly-skeleton-overview-grid">
+        {PRODUCT_ROW_KEYS.map((key) => (
+          <ProductRowSkeleton key={key} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function FormBodySkeleton({
+  audience,
+}: {
+  readonly audience: ReportSkeletonAudience;
+}): JSX.Element {
   return (
     <>
-      <h1 className="sr-only">{t("shell.statusReport")}</h1>
-      <Skeleton aria-hidden="true" className="h-8 w-40" />
+      <ProductListSkeleton audience={audience} />
+      <div
+        data-testid="weekly-skeleton-body-continuation"
+        data-layout-key="report-body-continuation"
+        data-layout-stability="position-width"
+        className="min-h-px space-y-4"
+      />
     </>
   );
 }
 
-function ViewerContextSkeleton() {
-  return (
-    <div
-      data-testid="weekly-skeleton-header-context"
-      className="flex h-6 min-w-0 items-center gap-2"
-    >
-      <Skeleton className="h-4 w-44" />
-      <Skeleton className="h-6 w-20 rounded-[var(--radius-pill)]" />
-    </div>
-  );
-}
-
-function HeaderContextSkeleton({ audience }: { readonly audience: "head" | "viewer" }) {
-  if (audience === "viewer") return <ViewerContextSkeleton />;
-
-  return (
-    <div
-      data-testid="weekly-skeleton-header-context"
-      className="flex h-10 min-w-0 items-start gap-2 sm:h-5 sm:items-center"
-    >
-      <Skeleton className="h-4 w-24" />
-      <Skeleton className="mt-1 h-2 w-2 sm:mt-0" />
-      <div className="space-y-1 sm:space-y-0">
-        <Skeleton className="h-4 w-28" />
-        <Skeleton className="h-4 w-20 sm:hidden" />
-      </div>
-    </div>
-  );
-}
-
-function HeaderActionsSkeleton({ widths }: { readonly widths: readonly string[] }) {
-  return (
-    <div
-      data-testid="weekly-skeleton-document-actions"
-      className="flex min-w-0 flex-wrap items-center justify-end gap-1.5"
-    >
-      {widths.map((width) => (
-        <Skeleton
-          key={width}
-          className={`h-[var(--toolbar-control-h)] ${width} rounded-[var(--radius-pill)]`}
-        />
-      ))}
-    </div>
-  );
-}
-
-function HeaderSkeleton({ audience }: { readonly audience: "head" | "viewer" }) {
-  const actionWidths = audience === "viewer" ? ["w-11"] : ["w-11", "w-28", "w-36"];
-  return (
-    <header
-      data-testid="weekly-skeleton-header"
-      data-layout-key="weekly-report-header"
-      data-layout-stability="position-size"
-      className="flex flex-wrap items-center justify-between gap-4 max-[40.0625rem]:min-h-32"
-    >
-      <div className="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-3 sm:basis-auto">
-        <HeaderTitleSkeleton />
-        <Skeleton
-          data-testid="weekly-skeleton-status"
-          className="h-6 w-32 rounded-[var(--radius-pill)]"
-        />
-        <HeaderContextSkeleton audience={audience} />
-      </div>
-      <HeaderActionsSkeleton widths={actionWidths} />
-    </header>
-  );
-}
-
-function ContextToolbarSkeleton() {
-  return (
-    <div
-      data-testid="weekly-skeleton-context-toolbar"
-      data-layout-key="report-context-toolbar"
-      data-layout-stability="position-size"
-      className="flex min-w-0 flex-wrap items-center justify-start gap-1.5 rounded-[var(--radius)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-hover)]/70 px-2 py-1.5"
-    >
-      <PeriodNavigationSkeleton testId="weekly-period-navigation-skeleton" />
-      <Skeleton className="h-[var(--toolbar-control-h)] w-10 rounded-[var(--radius-pill)]" />
-      <div className="grow max-md:hidden" aria-hidden="true" />
-      <div className="contents">
-        <Skeleton className="h-[var(--toolbar-control-h)] w-28 rounded-[var(--radius-pill)]" />
-        <Skeleton className="h-[var(--toolbar-control-h)] w-36 rounded-[var(--radius-pill)]" />
-        <Skeleton className="h-[var(--toolbar-control-h)] w-24 rounded-[var(--radius-pill)]" />
-      </div>
-    </div>
-  );
-}
-
-function ViewerAcknowledgeSkeleton() {
+function ViewerAcknowledgeSkeleton(): JSX.Element {
   return (
     <div
       data-testid="weekly-skeleton-acknowledge"
@@ -122,65 +106,12 @@ function ViewerAcknowledgeSkeleton() {
   );
 }
 
-function PortfolioCardSkeleton() {
-  return (
-    <div className="flex min-h-[var(--touch-target-min)] w-full items-center gap-2 rounded-[var(--radius)] bg-[var(--color-surface-skeleton)] px-3 py-2">
-      <Skeleton className="h-4 w-4 rounded-full" />
-      <Skeleton className="h-4 w-32 max-w-full" />
-    </div>
-  );
-}
-
-function PortfolioSkeleton() {
-  return (
-    <section
-      data-testid="weekly-skeleton-overview"
-      data-layout-key="report-overview-band"
-      data-layout-stability="position-width"
-      className="card-surface mt-4"
-    >
-      <div className="flex w-full items-center justify-between p-4">
-        <div className="w-full">
-          <div className="flex items-center gap-3">
-            <Skeleton className="h-5 w-5 rounded-sm" />
-            <Skeleton className="h-5 w-44" />
-            <Skeleton className="h-6 w-20 rounded-full" />
-          </div>
-          <Skeleton className="mt-1 h-4 w-72 max-w-full" />
-        </div>
-      </div>
-      <div
-        data-testid="weekly-skeleton-overview-grid"
-        className="grid gap-1.5 px-4 pb-4 sm:grid-cols-2 lg:grid-cols-3"
-      >
-        {Array.from({ length: PORTFOLIO_CARD_COUNT }, (_, index) => (
-          <PortfolioCardSkeleton key={index} />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function FormBodySkeleton() {
-  return (
-    <>
-      <PortfolioSkeleton />
-      <div
-        data-testid="weekly-skeleton-body-continuation"
-        data-layout-key="report-body-continuation"
-        data-layout-stability="position-width"
-        className="min-h-px space-y-4"
-      />
-    </>
-  );
-}
-
 export function WeeklyReportSkeleton({
   mode = "form",
   audience = "head",
 }: {
   readonly mode?: "form" | "slides";
-  readonly audience?: "head" | "viewer";
+  readonly audience?: ReportSkeletonAudience;
 }): JSX.Element {
   const t = useTranslations("headReports");
   if (mode === "slides") return <SlidesReportSkeleton audience={audience} />;
@@ -194,9 +125,9 @@ export function WeeklyReportSkeleton({
       data-layout-key="report-page"
       data-layout-stability="position-width"
     >
-      <HeaderSkeleton audience={audience} />
-      <ContextToolbarSkeleton />
-      <FormBodySkeleton />
+      <ReportPageHeaderSkeleton audience={audience} view="form" />
+      <ReportTabsSkeleton audience={audience} />
+      <FormBodySkeleton audience={audience} />
       {audience === "viewer" ? <ViewerAcknowledgeSkeleton /> : null}
     </div>
   );
