@@ -1,5 +1,6 @@
 import test from "node:test";
 
+import { CIRCLE_TEXTS } from "../../../setup/fixture-data.js";
 import { reload } from "../../browser.js";
 import { registerE2eHooks } from "../../fixtures.js";
 import { type Input, KEYBOARD, POINTER, signInAsLead } from "./ru-input.js";
@@ -19,8 +20,8 @@ const JOURNEYS: readonly (readonly [string, Input])[] = [
 ];
 
 async function leadWeek(input: Input): Promise<void> {
-  const record = "E2E ввод: обновили справочник";
-  const addition = " и проверили выгрузку";
+  const record = CIRCLE_TEXTS.inputRecord;
+  const addition = CIRCLE_TEXTS.inputAddition;
   await signInAsLead(input);
   await writeWeek(input, record);
 

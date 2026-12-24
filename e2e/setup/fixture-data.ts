@@ -74,3 +74,13 @@ export const ARCHIVED_FILL_FIXTURE = {
   stageName: "Planning",
   productName: "Маркетинговый портал",
 } as const;
+
+/** Text that the Russian circle journeys type themselves, so no dictionary holds it. */
+export const CIRCLE_TEXTS = {
+  inputRecord: "E2E ввод: обновили справочник",
+  inputAddition: " и проверили выгрузку",
+  record: "E2E круг: запустили новый поиск",
+  addition: " и замерили отклик",
+  reason: "E2E круг: уточните результат недели",
+  secondRecord: "E2E вторая позиция недели",
+} as const;

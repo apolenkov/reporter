@@ -1,3 +1,4 @@
+import { CIRCLE_TEXTS } from "../../../setup/fixture-data.js";
 import { command, refsByRole, waitText } from "../../browser.js";
 import {
   LEAD_FORM_FIXTURE,
@@ -24,7 +25,7 @@ import {
 /** The seeded product that receives the journey's own record. */
 export const RECORD_PRODUCT = "Каталог товаров";
 // Must not contain the journey's record, or a search for the record would find this one.
-const SECOND_RECORD = "E2E вторая позиция недели";
+const SECOND_RECORD = CIRCLE_TEXTS.secondRecord;
 // Autosave is debounced: give an edit this long to show as pending.
 const DIRTY_WAIT_MS = 3000;
 const STATUS_TEXTS = `Array.from(document.querySelectorAll('[role="status"]')).map(element => element.textContent?.trim() ?? '')`;

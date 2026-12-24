@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { CIRCLE_TEXTS } from "../../../setup/fixture-data.js";
 import { close, headSession, reload } from "../../browser.js";
 import { registerE2eHooks } from "../../fixtures.js";
 import { roleText, waitScope } from "../../helpers.js";
@@ -17,9 +18,9 @@ import { continueToWrite, extendRecord, submitSection, writeWeek } from "./ru-le
 
 registerE2eHooks();
 
-const RECORD = "E2E круг: запустили новый поиск";
-const ADDITION = " и замерили отклик";
-const REASON = "E2E круг: уточните результат недели";
+const RECORD = CIRCLE_TEXTS.record;
+const ADDITION = CIRCLE_TEXTS.addition;
+const REASON = CIRCLE_TEXTS.reason;
 
 async function leadFixesAndResubmits(): Promise<void> {
   await reload();
