@@ -227,7 +227,9 @@ function RecordLine({ actions, line }: LineProps) {
         onPointerUp={(event) => {
           if (event.target === event.currentTarget && line.editable) line.trigger.current?.click();
         }}
-        onKeyDown={(event) => moveShortcut({ ...actions, line }, event, t)}
+        onKeyDown={(event) => {
+          moveShortcut({ ...actions, line }, event, t);
+        }}
       >
         <RecordLineBody actions={actions} line={line} />
       </div>

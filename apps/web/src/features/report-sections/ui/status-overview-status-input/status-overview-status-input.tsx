@@ -26,6 +26,12 @@ function cancelOnEscape(event: KeyboardEvent, flow: StatusInputFlow): void {
   flow.cancel();
 }
 
+function escapeCanceller(flow: StatusInputFlow): (event: KeyboardEvent) => void {
+  return (event) => {
+    cancelOnEscape(event, flow);
+  };
+}
+
 interface CompletionActionsProps {
   readonly flow: StatusInputFlow;
   readonly firstRef: RefObject<HTMLButtonElement | null>;
@@ -34,7 +40,7 @@ interface CompletionActionsProps {
 function CompletionActions({ flow, firstRef }: CompletionActionsProps) {
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
-  const cancelKey = (event: KeyboardEvent) => cancelOnEscape(event, flow);
+  const cancelKey = escapeCanceller(flow);
   return (
     <div className="flex flex-wrap gap-1">
       <Button
