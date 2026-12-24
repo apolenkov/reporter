@@ -212,6 +212,11 @@ void test("Head Read history, Slides, draft opt-in and period changes follow URL
   );
   await waitButton(`Approve ${fixture.authorName}`, { session });
   await findRole("button", "Submitted only", "click", { session });
+  await waitSnapshot(
+    (data) => refsByRole(data, "menuitem", "All sections").length === 1,
+    "Section filter menu opens",
+    session,
+  );
   await findRole("menuitem", "All sections", "click", { session });
 
   const draftDetails = {
