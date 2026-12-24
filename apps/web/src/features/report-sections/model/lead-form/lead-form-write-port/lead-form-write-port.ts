@@ -47,13 +47,14 @@ export interface LeadFormWritePending {
 export type LeadFormWriteErrorKind = "conflict" | "error" | "ambiguous" | "restriction";
 
 export class LeadFormWriteError extends Error {
+  override name = "LeadFormWriteError";
+
   constructor(
     readonly kind: LeadFormWriteErrorKind,
     message: string,
     options?: ErrorOptions,
   ) {
     super(message, options);
-    this.name = "LeadFormWriteError";
   }
 }
 

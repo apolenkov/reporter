@@ -92,10 +92,11 @@ describe("focusJumpTarget", () => {
       field(`add:${CARD}:next`),
       '<button data-overview-week-tab="next" aria-selected="false">Next</button>',
     );
-    const selected = vi.fn();
-    document.querySelector("[data-overview-week-tab]")?.addEventListener("focus", selected);
+    const tab = document.querySelector<HTMLElement>("[data-overview-week-tab]");
+    if (tab === null) throw new Error("The card has no week tab");
+    const selected = vi.spyOn(tab, "focus");
     await jump("next");
-    expect(selected).toHaveBeenCalledOnce();
+    expect(selected).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
     expect(focusedMark()).toBe(`add:${CARD}:next`);
   });
 

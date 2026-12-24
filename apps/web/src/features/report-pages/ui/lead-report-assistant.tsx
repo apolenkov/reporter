@@ -12,7 +12,7 @@ import {
 } from "@weeklyreport/ui/components/ui/sheet/sheet";
 import { TooltipProvider } from "@weeklyreport/ui/components/ui/sheet/tooltip";
 import { MessageCircle, RefreshCw, Sparkles } from "lucide-react";
-import { type JSX, useRef, useState } from "react";
+import { type JSX, type RefObject, useRef, useState } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../i18n/provider";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
@@ -21,7 +21,10 @@ import { ReasonTooltip } from "../../../shared/ui/report-shell/reason-tooltip";
 import { ToolbarIconButton } from "../../../shared/ui/report-shell/segmented-toggle/toolbar-icon-button";
 import { LeadReportAssistantBody } from "./lead-report-assistant-body";
 import { LeadReportAssistantForm } from "./lead-report-assistant-form";
-import { useLeadReportAssistantController } from "./use-lead-report-assistant-controller/use-lead-report-assistant-controller";
+import {
+  type LeadReportAssistantController,
+  useLeadReportAssistantController,
+} from "./use-lead-report-assistant-controller/use-lead-report-assistant-controller";
 
 // Hover highlight is for actionable state only; aria-disabled stays neutral.
 const ASSISTANT_TRIGGER_CLASS =
@@ -33,42 +36,31 @@ interface AssistantAvailabilityPresentation {
   readonly title: string;
 }
 
+interface AvailabilityFacts {
+  readonly isAvailable: boolean;
+  readonly isChecking: boolean;
+  readonly failed: boolean;
+  readonly t: AppTranslator<"leadShell">;
+}
+
 function getAvailabilityPresentation({
   isAvailable,
   isChecking,
   failed,
   t,
-}: {
-  readonly isAvailable: boolean;
-  readonly isChecking: boolean;
-  readonly failed: boolean;
-  readonly t: AppTranslator<"leadShell">;
-}): AssistantAvailabilityPresentation {
+}: AvailabilityFacts): AssistantAvailabilityPresentation {
   if (isChecking) {
-    return {
-      ariaLabel: t("assistant.checking"),
-      disabled: true,
-      title: t("assistant.checking"),
-    };
+    const checking = t("assistant.checking");
+    return { ariaLabel: checking, disabled: true, title: checking };
   }
-  if (failed) {
-    return {
-      ariaLabel: t("assistant.unavailable"),
-      disabled: true,
-      title: t("assistant.unavailableFailed"),
-    };
-  }
-  if (isAvailable) {
-    return {
-      ariaLabel: t("assistant.open"),
-      disabled: false,
-      title: t("assistant.open"),
-    };
+  if (isAvailable && !failed) {
+    const open = t("assistant.open");
+    return { ariaLabel: open, disabled: false, title: open };
   }
   return {
     ariaLabel: t("assistant.unavailable"),
     disabled: true,
-    title: t("assistant.notConfigured"),
+    title: failed ? t("assistant.unavailableFailed") : t("assistant.notConfigured"),
   };
 }
 
@@ -88,32 +80,31 @@ function AssistantSheetHeader() {
   );
 }
 
-// A plain function, not a component: ReasonTooltip clones props onto this
-// element, so it must be the SheetTrigger itself.
-function renderAssistantTrigger({
-  presentation,
-  isChecking,
-  asMenuLine,
-}: {
+interface AssistantTriggerFacts {
   readonly presentation: AssistantAvailabilityPresentation;
   readonly isChecking: boolean;
-  readonly asMenuLine: boolean;
-}) {
-  if (asMenuLine)
-    return (
-      <SheetTrigger asChild>
-        <Button
-          type="button"
-          variant="bare"
-          busy={isChecking}
-          aria-disabled={presentation.disabled || undefined}
-          data-testid="lead-report-assistant-trigger"
-          className={MENU_LINE_CLASS}
-        >
-          {presentation.ariaLabel}
-        </Button>
-      </SheetTrigger>
-    );
+}
+
+// Plain functions, not components: ReasonTooltip clones props onto the element
+// they return, so it must be the SheetTrigger itself.
+function renderMenuLineTrigger({ presentation, isChecking }: AssistantTriggerFacts) {
+  return (
+    <SheetTrigger asChild>
+      <Button
+        type="button"
+        variant="bare"
+        busy={isChecking}
+        aria-disabled={presentation.disabled || undefined}
+        data-testid="lead-report-assistant-trigger"
+        className={MENU_LINE_CLASS}
+      >
+        {presentation.ariaLabel}
+      </Button>
+    </SheetTrigger>
+  );
+}
+
+function renderToolbarTrigger({ presentation, isChecking }: AssistantTriggerFacts) {
   return (
     <SheetTrigger asChild>
       <ToolbarIconButton
@@ -154,83 +145,100 @@ function AvailabilityRetryButton({
   );
 }
 
+function useAssistantAvailability() {
+  const t = useTranslations("leadShell");
+  const trpc = useTRPC();
+  const availability = useQuery(trpc.ai.availability.queryOptions());
+  const presentation = getAvailabilityPresentation({
+    isAvailable: availability.data?.availability === "available",
+    isChecking: availability.isPending,
+    failed: availability.isError,
+    t,
+  });
+  return { availability, presentation };
+}
+
+interface AssistantSheetProps {
+  readonly controller: LeadReportAssistantController;
+  readonly questionRef: RefObject<HTMLTextAreaElement | null>;
+}
+
+function AssistantSheetContent({ controller, questionRef }: AssistantSheetProps) {
+  return (
+    <SheetContent
+      side="right"
+      showCloseButton
+      className="w-[min(100vw,34rem)] max-w-none gap-0 border-[var(--color-border)] bg-[var(--color-background)] p-0"
+    >
+      <AssistantSheetHeader />
+
+      <LeadReportAssistantBody
+        outcome={controller.outcome}
+        isBusy={controller.isBusy}
+        isError={controller.isError}
+        showResult={controller.showResult}
+        onClarification={controller.handleClarification}
+        onEditQuestion={() => questionRef.current?.focus()}
+        onRetry={controller.handleRetry}
+      />
+      <LeadReportAssistantForm
+        question={controller.question}
+        questionRef={questionRef}
+        isBusy={controller.isBusy}
+        onQuestionChange={controller.setQuestion}
+        onSubmit={controller.handleSubmit}
+      />
+    </SheetContent>
+  );
+}
+
+interface AssistantSheetOwnProps {
+  readonly presentation: AssistantAvailabilityPresentation;
+  readonly isChecking: boolean;
+  readonly asMenuLine: boolean;
+}
+
+function AssistantSheet({ presentation, isChecking, asMenuLine }: AssistantSheetOwnProps) {
+  const [open, setOpen] = useState(false);
+  const questionRef = useRef<HTMLTextAreaElement>(null);
+  const controller = useLeadReportAssistantController();
+  const renderTrigger = asMenuLine ? renderMenuLineTrigger : renderToolbarTrigger;
+
+  // aria-disabled keeps the trigger focusable so its reason stays reachable;
+  // the sheet therefore must not open while unavailable.
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen && presentation.disabled) return;
+    setOpen(nextOpen);
+  };
+
+  return (
+    <Sheet open={open} onOpenChange={handleOpenChange}>
+      <TooltipProvider>
+        <ReasonTooltip reason={presentation.disabled ? presentation.title : undefined}>
+          {renderTrigger({ presentation, isChecking })}
+        </ReasonTooltip>
+      </TooltipProvider>
+      <AssistantSheetContent controller={controller} questionRef={questionRef} />
+    </Sheet>
+  );
+}
+
 export function LeadReportAssistant({
   asMenuLine = false,
 }: {
   /** A line of text for a menu instead of the toolbar icon. */
   readonly asMenuLine?: boolean | undefined;
 }): JSX.Element {
-  const t = useTranslations("leadShell");
-  const trpc = useTRPC();
-  const [open, setOpen] = useState(false);
-  const questionRef = useRef<HTMLTextAreaElement>(null);
-  const availability = useQuery(trpc.ai.availability.queryOptions());
-  const availabilityPresentation = getAvailabilityPresentation({
-    isAvailable: availability.data?.availability === "available",
-    isChecking: availability.isPending,
-    failed: availability.isError,
-    t,
-  });
-  const {
-    question,
-    outcome,
-    isBusy,
-    isError,
-    showResult,
-    setQuestion,
-    handleSubmit,
-    handleClarification,
-    handleRetry,
-  } = useLeadReportAssistantController();
-
-  // aria-disabled keeps the trigger focusable so its reason stays reachable;
-  // the sheet therefore must not open while unavailable.
-  const handleOpenChange = (nextOpen: boolean) => {
-    if (nextOpen && availabilityPresentation.disabled) return;
-    setOpen(nextOpen);
-  };
-
+  const { availability, presentation } = useAssistantAvailability();
   return (
     <div
       className={asMenuLine ? "flex min-w-0 items-center gap-1" : "inline-flex items-center gap-1"}
     >
-      <Sheet open={open} onOpenChange={handleOpenChange}>
-        <TooltipProvider>
-          <ReasonTooltip
-            reason={availabilityPresentation.disabled ? availabilityPresentation.title : undefined}
-          >
-            {renderAssistantTrigger({
-              presentation: availabilityPresentation,
-              isChecking: availability.isPending,
-              asMenuLine,
-            })}
-          </ReasonTooltip>
-        </TooltipProvider>
-        <SheetContent
-          side="right"
-          showCloseButton
-          className="w-[min(100vw,34rem)] max-w-none gap-0 border-[var(--color-border)] bg-[var(--color-background)] p-0"
-        >
-          <AssistantSheetHeader />
-
-          <LeadReportAssistantBody
-            outcome={outcome}
-            isBusy={isBusy}
-            isError={isError}
-            showResult={showResult}
-            onClarification={handleClarification}
-            onEditQuestion={() => questionRef.current?.focus()}
-            onRetry={handleRetry}
-          />
-          <LeadReportAssistantForm
-            question={question}
-            questionRef={questionRef}
-            isBusy={isBusy}
-            onQuestionChange={setQuestion}
-            onSubmit={handleSubmit}
-          />
-        </SheetContent>
-      </Sheet>
+      <AssistantSheet
+        presentation={presentation}
+        isChecking={availability.isPending}
+        asMenuLine={asMenuLine}
+      />
       {availability.isError && (
         <AvailabilityRetryButton
           isFetching={availability.isFetching}

@@ -180,7 +180,7 @@
     "laneChecksFailed": "{lane}: the connection did not pass its required checks.",
     "laneGeneration": "Generation",
     "laneEmbeddings": "Embeddings",
-    "incompleteResult": "The provider capability test did not produce a complete result.",
+    "incompleteResult": "The provider capability test did not produce a complete result. Run it again.",
     "draftSaved": "Draft saved. Test it before activation.",
     "draftSavedToast": "AI provider draft saved",
     "testQueuedToast": "AI provider test queued",

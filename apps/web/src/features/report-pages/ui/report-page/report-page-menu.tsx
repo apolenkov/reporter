@@ -41,28 +41,52 @@ function keepForPeriodList(event: {
   }
 }
 
-/** The week list, the archived periods and, on a phone, the slides. */
-export function ReportPageMenu({
-  controls,
-}: {
+interface MenuPartProps {
   readonly controls: ReportPageControls;
-}): JSX.Element {
+}
+
+function MenuTrigger() {
   const t = useTranslations("headReports");
   const hydrated = useHydratedClient();
   return (
+    <PopoverTrigger asChild>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-touch"
+        disabled={!hydrated}
+        aria-label={t("page.more")}
+        data-print-hide="true"
+      >
+        <Ellipsis aria-hidden="true" className="size-5" />
+      </Button>
+    </PopoverTrigger>
+  );
+}
+
+function MenuArchive({ controls }: MenuPartProps) {
+  const t = useTranslations("headReports");
+  return (
+    <>
+      <span className="flex items-center gap-2 text-compact">
+        <ArchiveToggle checked={controls.includeArchive} onChange={controls.setIncludeArchive} />
+        {t("page.archivePeriods")}
+      </span>
+      {controls.historyTruncated ? (
+        <span role="status" className="text-xs text-[var(--color-muted-foreground)]">
+          {t("viewer.showingLatest", { count: COMPILED_HISTORY_LIMIT })}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
+/** The week list, the archived periods and, on a phone, the slides. */
+export function ReportPageMenu({ controls }: MenuPartProps): JSX.Element {
+  const t = useTranslations("headReports");
+  return (
     <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-touch"
-          disabled={!hydrated}
-          aria-label={t("page.more")}
-          data-print-hide="true"
-        >
-          <Ellipsis aria-hidden="true" className="size-5" />
-        </Button>
-      </PopoverTrigger>
+      <MenuTrigger />
       <PopoverContent
         align="end"
         aria-label={t("page.more")}
@@ -78,15 +102,7 @@ export function ReportPageMenu({
             urlBuilder={controls.urlBuilder}
           />
         )}
-        <span className="flex items-center gap-2 text-compact">
-          <ArchiveToggle checked={controls.includeArchive} onChange={controls.setIncludeArchive} />
-          {t("page.archivePeriods")}
-        </span>
-        {controls.historyTruncated ? (
-          <span role="status" className="text-xs text-[var(--color-muted-foreground)]">
-            {t("viewer.showingLatest", { count: COMPILED_HISTORY_LIMIT })}
-          </span>
-        ) : null}
+        <MenuArchive controls={controls} />
         {controls.view === "slides" ? null : (
           <SlidesLink href={controls.slidesHref} className="justify-start md:hidden" />
         )}

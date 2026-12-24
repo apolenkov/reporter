@@ -15,12 +15,12 @@ import {
 } from "../weekly-report-content/weekly-report-page-test-harness";
 import { makeWeeklyReportData, PRODUCT_ID_A } from "./weekly-report-page-harness";
 
-function section(
-  id: string,
-  authorName: string,
-  status: "draft" | "submitted",
-  duty: "red" | "green",
-) {
+interface SectionState {
+  readonly status: "draft" | "submitted";
+  readonly duty: "red" | "green";
+}
+
+function section(id: string, authorName: string, { status, duty }: SectionState) {
   return {
     reportSectionId: `22222222-2222-4222-8222-${id}`,
     reportId: "11111111-1111-4111-8111-111111111111",
@@ -49,8 +49,8 @@ describe("WeeklyReportPage by lead: the total and the card headings", () => {
       makeWeeklyReportData("open", {
         portfolioOverview: [],
         leadSections: [
-          section("aaaaaaaaaaa1", "Alice", "submitted", "green"),
-          section("aaaaaaaaaaa2", "Boris", "draft", "red"),
+          section("aaaaaaaaaaa1", "Alice", { status: "submitted", duty: "green" }),
+          section("aaaaaaaaaaa2", "Boris", { status: "draft", duty: "red" }),
         ],
       }),
       { scope: "lead" },
@@ -59,13 +59,13 @@ describe("WeeklyReportPage by lead: the total and the card headings", () => {
 
     // The total stands right after the number of leads.
     const total = () => screen.getByText(/^Leads: /).nextElementSibling;
-    expect(screen.getByText("Leads: 1")).toBeInTheDocument();
+    expect(screen.getByText("Reporters: 1")).toBeInTheDocument();
     expect(total()).toHaveTextContent(/^1 on track$/);
     expect(screen.getByRole("heading", { level: 2 }).parentElement).toHaveTextContent(/^Alice$/);
 
     await showAllSections();
 
-    expect(await screen.findByText("Leads: 2")).toBeInTheDocument();
+    expect(await screen.findByText("Reporters: 2")).toBeInTheDocument();
     expect(total()).toHaveTextContent(/^1 with a blocker, 1 on track$/);
     const [first] = screen.getAllByRole("heading", { level: 2 });
     expect(first).toHaveTextContent("Boris");

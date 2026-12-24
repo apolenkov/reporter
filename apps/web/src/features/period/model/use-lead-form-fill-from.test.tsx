@@ -3,12 +3,12 @@ import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
 
 import { LeadFormWriteError } from "../../report-sections/model/lead-form/lead-form-write-port/lead-form-write-port";
-import { InMemoryLeadFormWriteAdapter } from "../../report-sections/model/lead-form/lead-form-write-port/lead-form-write-port.in-memory";
+import { createInMemoryLeadFormWriteAdapter } from "../../report-sections/model/lead-form/lead-form-write-port/lead-form-write-port.in-memory";
 import { useLeadFormFillFrom } from "./use-lead-form-fill-from/use-lead-form-fill-from";
 
 describe("useLeadFormFillFrom", () => {
   it("confirms with the latest version after autosave advances it", async () => {
-    const writePort = new InMemoryLeadFormWriteAdapter({
+    const writePort = createInMemoryLeadFormWriteAdapter({
       saveDraft: () => Promise.reject(new Error("Unexpected save")),
       submit: () => Promise.reject(new Error("Unexpected submit")),
     });
@@ -41,7 +41,7 @@ describe("useLeadFormFillFrom", () => {
   });
 
   it("keeps an unsaved overwrite pending until the shared dialog confirms it", async () => {
-    const writePort = new InMemoryLeadFormWriteAdapter({
+    const writePort = createInMemoryLeadFormWriteAdapter({
       saveDraft: () => Promise.reject(new Error("Unexpected save")),
       submit: () => Promise.reject(new Error("Unexpected submit")),
     });
@@ -79,7 +79,7 @@ describe("useLeadFormFillFrom", () => {
   it("adopts the returned section so the follow-up refetch is not an external conflict", async () => {
     const adopted: unknown[] = [];
     const section = { reportSectionId: "target" } as never;
-    const writePort = new InMemoryLeadFormWriteAdapter({
+    const writePort = createInMemoryLeadFormWriteAdapter({
       saveDraft: () => Promise.reject(new Error("Unexpected save")),
       submit: () => Promise.reject(new Error("Unexpected submit")),
       fillFrom: () => Promise.resolve({ success: true, copiedItems: 2, section }),
@@ -103,7 +103,7 @@ describe("useLeadFormFillFrom", () => {
   });
 
   it("returns the failed write so the source confirmation can stay open", async () => {
-    const writePort = new InMemoryLeadFormWriteAdapter({
+    const writePort = createInMemoryLeadFormWriteAdapter({
       saveDraft: () => Promise.reject(new Error("Unexpected save")),
       submit: () => Promise.reject(new Error("Unexpected submit")),
       fillFrom: () => Promise.reject(new Error("Fill from failed. Try again.")),
@@ -129,7 +129,7 @@ describe("useLeadFormFillFrom", () => {
 
   it("names the failed action, never the server's own words", async () => {
     const showError = vi.spyOn(toast, "error");
-    const writePort = new InMemoryLeadFormWriteAdapter({
+    const writePort = createInMemoryLeadFormWriteAdapter({
       saveDraft: () => Promise.reject(new Error("Unexpected save")),
       submit: () => Promise.reject(new Error("Unexpected submit")),
       fillFrom: () =>
@@ -159,7 +159,7 @@ describe("useLeadFormFillFrom", () => {
 
   it("routes a write conflict to the conflict callback", async () => {
     const onConflict = vi.fn();
-    const writePort = new InMemoryLeadFormWriteAdapter({
+    const writePort = createInMemoryLeadFormWriteAdapter({
       saveDraft: () => Promise.reject(new Error("Unexpected save")),
       submit: () => Promise.reject(new Error("Unexpected submit")),
       fillFrom: () => Promise.reject(new LeadFormWriteError("conflict", "Section changed")),
@@ -187,7 +187,7 @@ describe("useLeadFormFillFrom", () => {
   });
 
   it("cancels a pending overwrite without writing", async () => {
-    const writePort = new InMemoryLeadFormWriteAdapter({
+    const writePort = createInMemoryLeadFormWriteAdapter({
       saveDraft: () => Promise.reject(new Error("Unexpected save")),
       submit: () => Promise.reject(new Error("Unexpected submit")),
     });
@@ -215,7 +215,7 @@ describe("useLeadFormFillFrom", () => {
   });
 
   it("does not write when the action section is unavailable", async () => {
-    const writePort = new InMemoryLeadFormWriteAdapter({
+    const writePort = createInMemoryLeadFormWriteAdapter({
       saveDraft: () => Promise.reject(new Error("Unexpected save")),
       submit: () => Promise.reject(new Error("Unexpected submit")),
     });

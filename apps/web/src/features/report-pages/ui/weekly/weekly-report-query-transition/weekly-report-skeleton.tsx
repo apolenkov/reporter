@@ -21,18 +21,20 @@ function HeaderTitleSkeleton() {
   );
 }
 
+function ViewerContextSkeleton() {
+  return (
+    <div
+      data-testid="weekly-skeleton-header-context"
+      className="flex h-6 min-w-0 items-center gap-2"
+    >
+      <Skeleton className="h-4 w-44" />
+      <Skeleton className="h-6 w-20 rounded-[var(--radius-pill)]" />
+    </div>
+  );
+}
+
 function HeaderContextSkeleton({ audience }: { readonly audience: "head" | "viewer" }) {
-  if (audience === "viewer") {
-    return (
-      <div
-        data-testid="weekly-skeleton-header-context"
-        className="flex h-6 min-w-0 items-center gap-2"
-      >
-        <Skeleton className="h-4 w-44" />
-        <Skeleton className="h-6 w-20 rounded-[var(--radius-pill)]" />
-      </div>
-    );
-  }
+  if (audience === "viewer") return <ViewerContextSkeleton />;
 
   return (
     <div
@@ -45,6 +47,22 @@ function HeaderContextSkeleton({ audience }: { readonly audience: "head" | "view
         <Skeleton className="h-4 w-28" />
         <Skeleton className="h-4 w-20 sm:hidden" />
       </div>
+    </div>
+  );
+}
+
+function HeaderActionsSkeleton({ widths }: { readonly widths: readonly string[] }) {
+  return (
+    <div
+      data-testid="weekly-skeleton-document-actions"
+      className="flex min-w-0 flex-wrap items-center justify-end gap-1.5"
+    >
+      {widths.map((width) => (
+        <Skeleton
+          key={width}
+          className={`h-[var(--toolbar-control-h)] ${width} rounded-[var(--radius-pill)]`}
+        />
+      ))}
     </div>
   );
 }
@@ -66,17 +84,7 @@ function HeaderSkeleton({ audience }: { readonly audience: "head" | "viewer" }) 
         />
         <HeaderContextSkeleton audience={audience} />
       </div>
-      <div
-        data-testid="weekly-skeleton-document-actions"
-        className="flex min-w-0 flex-wrap items-center justify-end gap-1.5"
-      >
-        {actionWidths.map((width) => (
-          <Skeleton
-            key={width}
-            className={`h-[var(--toolbar-control-h)] ${width} rounded-[var(--radius-pill)]`}
-          />
-        ))}
-      </div>
+      <HeaderActionsSkeleton widths={actionWidths} />
     </header>
   );
 }

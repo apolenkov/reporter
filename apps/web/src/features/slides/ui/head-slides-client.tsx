@@ -23,7 +23,7 @@ import { SlideSkeleton } from "./slide-layout/slide-skeleton";
 interface HeadSlidesClientBaseProps {
   // When set, load the requested report period instead of the active period.
   readonly reportId?: string;
-  // "product" aggregates every lead's content per product (head ScopeToggle).
+  // "product" aggregates every lead's content per product.
   readonly scope?: "lead" | "product";
   // Viewer shell passes false so the empty-report fallback never hits a head-only procedure.
   readonly enableActivity?: boolean;

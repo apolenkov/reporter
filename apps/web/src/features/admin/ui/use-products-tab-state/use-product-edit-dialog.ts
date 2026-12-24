@@ -21,24 +21,12 @@ interface ProductEditDialogState {
   readonly openEdit: (product: AdminProductView) => void;
 }
 
-export function useProductEditDialog(): ProductEditDialogState {
-  const [showDialog, setShowDialog] = useState(false);
-  const [editingProduct, setEditingProduct] = useState<AdminProductView | null>(null);
-  const [form, setForm] = useState<ProductFormData>(EMPTY_PRODUCT_FORM);
-  const [reloadKey, setReloadKey] = useState(0);
-
+function productOpeners(
+  setEditingProduct: Dispatch<SetStateAction<AdminProductView | null>>,
+  setForm: Dispatch<SetStateAction<ProductFormData>>,
+  setShowDialog: Dispatch<SetStateAction<boolean>>,
+) {
   return {
-    showDialog,
-    editingProduct,
-    form,
-    setForm,
-    reloadKey,
-    closeDialog: () => setShowDialog(false),
-    applyFreshProduct: (product: AdminProductView) => {
-      setEditingProduct(product);
-      setForm(formFromProduct(product));
-      setReloadKey((key) => key + 1);
-    },
     openAdd: () => {
       setEditingProduct(null);
       // No silent owner preselection: the admin chooses the lead explicitly,
@@ -51,6 +39,27 @@ export function useProductEditDialog(): ProductEditDialogState {
       setForm(formFromProduct(product));
       setShowDialog(true);
     },
+  };
+}
+
+export function useProductEditDialog(): ProductEditDialogState {
+  const [showDialog, setShowDialog] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<AdminProductView | null>(null);
+  const [form, setForm] = useState<ProductFormData>(EMPTY_PRODUCT_FORM);
+  const [reloadKey, setReloadKey] = useState(0);
+  return {
+    showDialog,
+    editingProduct,
+    form,
+    setForm,
+    reloadKey,
+    closeDialog: () => setShowDialog(false),
+    applyFreshProduct: (product: AdminProductView) => {
+      setEditingProduct(product);
+      setForm(formFromProduct(product));
+      setReloadKey((key) => key + 1);
+    },
+    ...productOpeners(setEditingProduct, setForm, setShowDialog),
   };
 }
 

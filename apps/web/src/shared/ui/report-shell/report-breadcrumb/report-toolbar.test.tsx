@@ -91,13 +91,10 @@ describe("DocumentActionGroup", () => {
     let notify: () => void = () => undefined;
     vi.stubGlobal(
       "ResizeObserver",
-      class {
-        constructor(cb: () => void) {
-          notify = cb;
-        }
-        observe = () => undefined;
-        disconnect = () => undefined;
-      },
+      vi.fn(function (cb: () => void) {
+        notify = cb;
+        return { observe: () => undefined, disconnect: () => undefined };
+      }),
     );
     const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(50);
     const root = document.documentElement;
@@ -117,29 +114,29 @@ describe("DocumentActionGroup", () => {
     const observedTargets: Element[] = [];
     vi.stubGlobal(
       "ResizeObserver",
-      class {
-        constructor(cb: () => void) {
-          notify = cb;
-        }
-        observe = (target: Element) => {
-          observedTargets.push(target);
+      vi.fn(function (cb: () => void) {
+        notify = cb;
+        return {
+          observe: (target: Element) => {
+            observedTargets.push(target);
+          },
+          unobserve: () => undefined,
+          disconnect: () => undefined,
         };
-        unobserve = () => undefined;
-        disconnect = () => undefined;
-      },
+      }),
     );
     const mutationObserver = vi.fn();
     vi.stubGlobal(
       "MutationObserver",
-      class {
-        constructor() {
-          mutationObserver();
-        }
-        observe = () => {
-          mutationObserver();
+      vi.fn(function () {
+        mutationObserver();
+        return {
+          observe: () => {
+            mutationObserver();
+          },
+          disconnect: () => undefined,
         };
-        disconnect = () => undefined;
-      },
+      }),
     );
     let matchMediaMatches = false;
     const mediaListeners: ((e: { matches: boolean }) => void)[] = [];
@@ -154,11 +151,12 @@ describe("DocumentActionGroup", () => {
       removeListener: vi.fn(),
     }));
 
-    const height = vi
-      .spyOn(HTMLElement.prototype, "offsetHeight", "get")
-      .mockImplementation(function (this: HTMLElement) {
-        return this.dataset.testid === "week-tabs" ? 56 : 108;
-      });
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get");
+    height.mockImplementation(() => {
+      const measured: unknown = height.mock.contexts.at(-1);
+      const isWeekTabs = measured instanceof HTMLElement && measured.dataset.testid === "week-tabs";
+      return isWeekTabs ? 56 : 108;
+    });
     const root = document.documentElement;
 
     // Mobile: the toolbar is not sticky, but the week tabs stick at the top.

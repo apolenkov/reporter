@@ -82,6 +82,29 @@ function columnGap(columns: readonly MeetingColumn[]): number {
   return (SCENE.contentWidth - taken) / (columns.length - 1);
 }
 
+// One lead's record ids are unique, two leads' may repeat.
+function columnKey({ blocks }: MeetingColumn): string {
+  return blocks
+    .map(({ records: [record], directions: [line] }) =>
+      record === undefined ? line?.id : `${record.author}:${record.id}`,
+    )
+    .join();
+}
+
+function Column({ column: { width, stretched, blocks } }: { readonly column: MeetingColumn }) {
+  return (
+    <div
+      data-testid="slide-column"
+      className="flex min-w-0 flex-col gap-[0.667em] @5xl:w-[var(--column-width)] @5xl:shrink-0"
+      style={{ "--column-width": units(width) } as CSSProperties}
+    >
+      {blocks.map((block) => (
+        <Block key={block.kind} block={block} stretched={stretched} paired={blocks.length > 1} />
+      ))}
+    </div>
+  );
+}
+
 /** Draws the columns as the layout gave them. */
 export function MeetingSlideColumns({
   columns,
@@ -104,22 +127,8 @@ export function MeetingSlideColumns({
       className="flex flex-1 flex-col gap-[0.889em] pt-[0.667em] @5xl:flex-row @5xl:gap-[var(--column-gap)]"
       style={{ "--column-gap": units(columnGap(columns)) } as CSSProperties}
     >
-      {columns.map(({ width, stretched, blocks }) => (
-        <div
-          key={blocks.map((block) => block.records[0]?.id ?? block.directions[0]?.id).join()}
-          data-testid="slide-column"
-          className="flex min-w-0 flex-col gap-[0.667em] @5xl:w-[var(--column-width)] @5xl:shrink-0"
-          style={{ "--column-width": units(width) } as CSSProperties}
-        >
-          {blocks.map((block) => (
-            <Block
-              key={block.kind}
-              block={block}
-              stretched={stretched}
-              paired={blocks.length > 1}
-            />
-          ))}
-        </div>
+      {columns.map((column) => (
+        <Column key={columnKey(column)} column={column} />
       ))}
     </div>
   );

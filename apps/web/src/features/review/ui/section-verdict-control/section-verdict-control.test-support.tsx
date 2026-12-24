@@ -38,13 +38,13 @@ function renderControl(options: {
   const onMutated = options.onMutated ?? vi.fn<() => void>();
   const { proxy, captured } = createMockTRPC([{ path: ["review", "verdict"], mutation: true }]);
 
-  function Wrapper({ children }: { readonly children: ReactNode }) {
+  const wrapper = ({ children }: { readonly children: ReactNode }) => {
     return (
       <QueryClientProvider client={makeQueryClient()}>
         <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
       </QueryClientProvider>
     );
-  }
+  };
 
   render(
     <SectionVerdictControl
@@ -55,7 +55,7 @@ function renderControl(options: {
       subjectName={options.subjectName}
       onMutated={onMutated}
     />,
-    { wrapper: Wrapper },
+    { wrapper },
   );
 
   return { captured, onMutated };

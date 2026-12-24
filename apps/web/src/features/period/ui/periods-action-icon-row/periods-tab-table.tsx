@@ -52,13 +52,8 @@ function PeriodTableHeaderRow() {
   );
 }
 
-export function PeriodTable({
-  rows,
-  testIdPrefix,
-  timeZone,
-  now,
-  ...actions
-}: PeriodTableProps): JSX.Element {
+export function PeriodTable(props: PeriodTableProps): JSX.Element {
+  const { rows, testIdPrefix, timeZone, now, ...actions } = props;
   const t = useTranslations("adminPeriod");
   return (
     <Table
@@ -111,44 +106,66 @@ function PeriodStateCell({ row }: { readonly row: PeriodListItem }) {
   );
 }
 
-function PeriodRow({
+interface PeriodRowProps extends Omit<PeriodTableProps, "rows"> {
+  readonly row: PeriodListItem;
+}
+
+function CellCaption({ children }: { readonly children: string }) {
+  return (
+    <span className="mb-1 block text-xs font-semibold text-[var(--color-muted-foreground)] sm:hidden">
+      {children}
+    </span>
+  );
+}
+
+function PeriodNameCell({ row }: { readonly row: PeriodListItem }) {
+  const locale = useAppLocale();
+  return (
+    <TableCell className="align-middle col-span-full min-w-0 px-3 py-1 font-medium text-[var(--color-foreground)] sm:min-w-48 sm:px-4 sm:py-3">
+      <span className="block break-words hyphens-auto">
+        {formatStoredWeekLabel(row.periodStart, row.weekLabel, locale)}
+      </span>
+      <span className="mt-1 block text-xs text-[var(--color-muted-foreground)]">
+        {formatPeriodRangeWithYear(row.periodStart, row.periodEnd, locale)}
+      </span>
+    </TableCell>
+  );
+}
+
+function PeriodDeadlineCell({
   row,
-  testIdPrefix,
   timeZone,
-  now,
-  ...actions
 }: {
   readonly row: PeriodListItem;
-} & Omit<PeriodTableProps, "rows">) {
+  readonly timeZone: string;
+}) {
   const t = useTranslations("adminPeriod");
   const locale = useAppLocale();
+  return (
+    <TableCell className="align-middle col-span-full min-w-0 px-3 py-1 text-[var(--color-muted-foreground)] sm:px-4 sm:py-3 sm:whitespace-nowrap">
+      <span className="mb-1 block text-xs font-semibold sm:hidden">{t("table.colDeadline")}</span>
+      {row.deadline === null
+        ? t("table.noDeadline")
+        : formatOrganizationMoment(row.deadline, timeZone, locale)}
+    </TableCell>
+  );
+}
+
+function PeriodRow({ row, testIdPrefix, timeZone, now, ...actions }: PeriodRowProps) {
+  const t = useTranslations("adminPeriod");
   return (
     <TableRow
       data-testid={`periods-${testIdPrefix}-row-${row.id}`}
       data-period-state={row.periodState}
       className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7.5rem),1fr))] gap-x-3 py-3 hover:bg-[var(--color-surface-hover)] sm:table-row sm:py-0"
     >
-      <TableCell className="align-middle col-span-full min-w-0 px-3 py-1 font-medium text-[var(--color-foreground)] sm:min-w-48 sm:px-4 sm:py-3">
-        <span className="block break-words hyphens-auto">
-          {formatStoredWeekLabel(row.periodStart, row.weekLabel, locale)}
-        </span>
-        <span className="mt-1 block text-xs text-[var(--color-muted-foreground)]">
-          {formatPeriodRangeWithYear(row.periodStart, row.periodEnd, locale)}
-        </span>
-      </TableCell>
+      <PeriodNameCell row={row} />
       <PeriodStateCell row={row} />
       <TableCell className="align-middle min-w-0 px-3 py-1 sm:px-4 sm:py-3">
-        <span className="mb-1 block text-xs font-semibold text-[var(--color-muted-foreground)] sm:hidden">
-          {t("table.colProgress")}
-        </span>
+        <CellCaption>{t("table.colProgress")}</CellCaption>
         <ProgressBadge row={row} now={now ?? new Date()} />
       </TableCell>
-      <TableCell className="align-middle col-span-full min-w-0 px-3 py-1 text-[var(--color-muted-foreground)] sm:px-4 sm:py-3 sm:whitespace-nowrap">
-        <span className="mb-1 block text-xs font-semibold sm:hidden">{t("table.colDeadline")}</span>
-        {row.deadline === null
-          ? t("table.noDeadline")
-          : formatOrganizationMoment(row.deadline, timeZone, locale)}
-      </TableCell>
+      <PeriodDeadlineCell row={row} timeZone={timeZone} />
       <TableCell
         stickyEnd
         className="align-middle col-span-full min-w-0 px-3 pb-1 pt-3 text-left sm:px-4 sm:py-3 sm:text-right"
@@ -237,6 +254,28 @@ function progressTone(row: PeriodListItem, now: Date): keyof typeof PROGRESS_TON
   return "neutral";
 }
 
+function NoProgress({ rowId }: { readonly rowId: string }) {
+  return (
+    <span
+      className="text-xs text-[var(--color-muted-foreground)]"
+      data-testid={`periods-row-${rowId}-progress`}
+    >
+      —
+    </span>
+  );
+}
+
+function progressTooltip(row: PeriodListItem, t: AppTranslator<"adminPeriod">): string {
+  const pending = row.totalCount - row.submittedCount;
+  return pending > 0
+    ? t("table.progressPending", {
+        submitted: row.submittedCount,
+        total: row.totalCount,
+        pending,
+      })
+    : t("table.progressAll", { total: row.totalCount });
+}
+
 // submitted/total with a deadline-aware tone: neutral before the last day,
 // amber during the last day, red only after the deadline, never for scheduled.
 function ProgressBadge({ row, now }: { readonly row: PeriodListItem; readonly now: Date }) {
@@ -244,33 +283,15 @@ function ProgressBadge({ row, now }: { readonly row: PeriodListItem; readonly no
   // Edge case: total === 0 happens for newly minted periods before the
   // auto-creator provisioned the per-lead sections. Show `—` so the row
   // doesn't claim "0/0 complete" — that would imply 100% and mislead.
-  if (row.totalCount === 0) {
-    return (
-      <span
-        className="text-xs text-[var(--color-muted-foreground)]"
-        data-testid={`periods-row-${row.id}-progress`}
-      >
-        —
-      </span>
-    );
-  }
+  if (row.totalCount === 0) return <NoProgress rowId={row.id} />;
   const tone = progressTone(row, now);
   const c = PROGRESS_TONE_STYLES[tone];
-  const pending = row.totalCount - row.submittedCount;
-  const tooltipText =
-    pending > 0
-      ? t("table.progressPending", {
-          submitted: row.submittedCount,
-          total: row.totalCount,
-          pending,
-        })
-      : t("table.progressAll", { total: row.totalCount });
   const label =
     row.periodState === "scheduled"
       ? t("table.progressNotStarted")
       : `${row.submittedCount}/${row.totalCount}`;
   return (
-    <HintTooltip content={tooltipText}>
+    <HintTooltip content={progressTooltip(row, t)}>
       <Badge
         tone="plain"
         className="px-2"

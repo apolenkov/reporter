@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TRPCProxyContext } from "../../../../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../../../../test-utils/mock-trpc";
 import { leadFormGenerationOf } from "../../../../../report-sections/model/lead-form/lead-form-generation";
-import { InMemoryLeadFormWriteAdapter } from "../../../../../report-sections/model/lead-form/lead-form-write-port/lead-form-write-port.in-memory";
+import { createInMemoryLeadFormWriteAdapter } from "../../../../../report-sections/model/lead-form/lead-form-write-port/lead-form-write-port.in-memory";
 import { useLeadFormDraft } from "../../../../../report-sections/model/lead-form/use-lead-form-draft-core/use-lead-form-draft";
 import { makeLeadFormSectionFixture } from "../lead-form-loaded-inputs/lead-form-test-fixtures";
 import { useLeadFormReports } from "./use-lead-form-queries";
@@ -60,7 +60,7 @@ function makeWrapper(byPeriodQuery: () => unknown) {
 
 function renderConflictReload(byPeriodQuery: () => unknown) {
   const Wrapper = makeWrapper(byPeriodQuery);
-  const writePort = new InMemoryLeadFormWriteAdapter({
+  const writePort = createInMemoryLeadFormWriteAdapter({
     saveDraft: () => Promise.resolve(makeByPeriodResult().section),
     submit: () => Promise.resolve(makeByPeriodResult().section),
   });

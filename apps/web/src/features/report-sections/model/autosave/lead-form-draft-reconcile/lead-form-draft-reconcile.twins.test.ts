@@ -55,6 +55,19 @@ describe("records with the same words", () => {
     expect(keyOf(result)).toBe(keyOf(saved));
   });
 
+  it.each(["risks", "decisions"] as const)("keeps twin %s on their own rows", (kind) => {
+    const row = (id: string, stableId?: string) =>
+      kind === "risks"
+        ? { id, stableId, risk: "Same words", impact: "", mitigation: "", severity: "at-risk" }
+        : { id, stableId, text: "Same words", owner: "", impact: "" };
+    const section = (...rows: ReturnType<typeof row>[]) =>
+      makeReportSectionFixture({ [kind]: rows });
+    const saved = section(row("row-4", "line-2"), row("row-3", "line-1"));
+    const result = afterSave(section(row("row-1", "line-1"), row("client-2")), saved);
+    expect(result[kind].map((record) => record.stableId)).toEqual(["line-1", "line-2"]);
+    expect(keyOf(result)).toBe(keyOf(saved));
+  });
+
   it.each([
     ["changed the saved record", [newer, record("row-3", "line-1", "Changed elsewhere")]],
     ["added one more", [newer, older, record("row-6", "line-4")]],

@@ -13,6 +13,33 @@ interface LeadHistorySkeletonProps {
 
 const DEFAULT_SKELETON_CARD_COUNT = 6;
 
+function SkeletonCard() {
+  return (
+    <div className="card-surface p-5">
+      <div className="mb-3 flex items-center justify-between">
+        <Skeleton className="h-5 w-20" />
+        <Skeleton className="h-6 w-24 rounded-[var(--radius-pill)]" />
+      </div>
+
+      <Skeleton className="h-4 w-32" />
+
+      <div className="mt-3 flex items-center gap-2">
+        <Skeleton className="h-3.5 w-3.5 rounded-full" />
+        <Skeleton className="h-3.5 w-3.5 rounded-full" />
+        <Skeleton className="h-3.5 w-3.5 rounded-full" />
+      </div>
+
+      <Skeleton className="mt-3 h-5 w-full rounded-full" />
+
+      <div className="mt-4 space-y-2 border-t border-[var(--color-border-subtle)] pt-3">
+        <Skeleton className="h-3 w-32" />
+        <Skeleton className="h-3 w-36" />
+        <Skeleton className="h-3 w-28" />
+      </div>
+    </div>
+  );
+}
+
 export function LeadHistorySkeleton({
   count = DEFAULT_SKELETON_CARD_COUNT,
 }: LeadHistorySkeletonProps): JSX.Element {
@@ -26,28 +53,7 @@ export function LeadHistorySkeleton({
     >
       <div className="grid grid-cols-1 content-start gap-4 sm:grid-cols-2">
         {Array.from({ length: count }, (_, i) => (
-          <div key={i} className="card-surface p-5">
-            <div className="mb-3 flex items-center justify-between">
-              <Skeleton className="h-5 w-20" />
-              <Skeleton className="h-6 w-24 rounded-[var(--radius-pill)]" />
-            </div>
-
-            <Skeleton className="h-4 w-32" />
-
-            <div className="mt-3 flex items-center gap-2">
-              <Skeleton className="h-3.5 w-3.5 rounded-full" />
-              <Skeleton className="h-3.5 w-3.5 rounded-full" />
-              <Skeleton className="h-3.5 w-3.5 rounded-full" />
-            </div>
-
-            <Skeleton className="mt-3 h-5 w-full rounded-full" />
-
-            <div className="mt-4 space-y-2 border-t border-[var(--color-border-subtle)] pt-3">
-              <Skeleton className="h-3 w-32" />
-              <Skeleton className="h-3 w-36" />
-              <Skeleton className="h-3 w-28" />
-            </div>
-          </div>
+          <SkeletonCard key={i} />
         ))}
       </div>
       <Skeleton data-testid="history-skeleton-summary" className="h-80 w-full rounded-lg" />

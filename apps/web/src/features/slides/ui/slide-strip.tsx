@@ -23,6 +23,20 @@ function wordTone(status: ReturnType<typeof trafficLightToCanonical>): string {
 }
 
 // The card reads the same source as the slide header, so both show one word.
+function CardStatus({ status }: Pick<MeetingSlide["product"], "status">) {
+  const locale = useAppLocale();
+  const canonical = trafficLightToCanonical(status);
+  return (
+    <span
+      data-testid="slide-card-status"
+      className={`flex items-center gap-1.5 text-[0.9375rem] ${wordTone(canonical)}`}
+    >
+      <StatusGlyph status={canonical} />
+      {statusLabel(canonical, "worstPill", locale)}
+    </span>
+  );
+}
+
 function CardContent({
   slide,
   number,
@@ -31,9 +45,7 @@ function CardContent({
   readonly number: { readonly part: number; readonly total: number };
 }) {
   const t = useTranslations("siteSlides");
-  const locale = useAppLocale();
   const { title, owner, status } = slide.product;
-  const canonical = trafficLightToCanonical(status);
   return (
     <>
       <span className="line-clamp-2 min-h-[2lh] text-[0.9375rem] font-[650] break-words hyphens-auto text-[var(--color-foreground)]">
@@ -47,13 +59,7 @@ function CardContent({
           {owner}
         </span>
       )}
-      <span
-        data-testid="slide-card-status"
-        className={`flex items-center gap-1.5 text-[0.9375rem] ${wordTone(canonical)}`}
-      >
-        <StatusGlyph status={canonical} />
-        {statusLabel(canonical, "worstPill", locale)}
-      </span>
+      <CardStatus status={status} />
       <span className="text-sm text-[var(--color-muted-foreground)]">
         {t("meeting.part", number)}
       </span>

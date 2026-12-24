@@ -147,7 +147,7 @@ describe("WeeklyReportPage — Export-PDF relocation + publish hint", () => {
     expect(
       screen.getByText(/publish requires at least one submitted section/i, { selector: "p" }),
     ).toBeInTheDocument();
-    expect(screen.getByTestId("report-page-status")).toHaveTextContent("Submitted 0 of 6 leads");
+    expect(screen.getByTestId("report-page-status")).toHaveTextContent("Submitted 0 of 6 reporters");
     // 2) NOT inside the publish button's action container.
     const publishButton = screen.getByRole("button", {
       name: /nothing to publish/i,

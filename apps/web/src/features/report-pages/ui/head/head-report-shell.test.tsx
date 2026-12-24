@@ -142,7 +142,7 @@ describe("HeadReportShell layout — 3", () => {
       "aria-pressed",
       "true",
     );
-    expect(within(scope).getByRole("button", { name: "Leads" })).toBeInTheDocument();
+    expect(within(scope).getByRole("button", { name: "Reporters" })).toBeInTheDocument();
   });
 });
 describe("HeadReportShell slides view tabs", () => {
@@ -258,7 +258,7 @@ describe("HeadReportShell slides header parity", () => {
     expect(screen.getByRole("heading", { level: 1, name: /June 8–14/ })).toBeInTheDocument();
     const status = screen.getByTestId("report-page-status");
     expect(status).toHaveTextContent("Summary report · in progress, data will still change");
-    expect(status).toHaveTextContent("Submitted 5 of 10 leads");
+    expect(status).toHaveTextContent("Submitted 5 of 10 reporters");
     // The lead's own report of the week has a tab too, so this one says which it is.
     expect(document.title).toMatch(/^Week 24, .+ · Summary report · Organization$/u);
   });

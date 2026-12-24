@@ -30,6 +30,8 @@ interface LeadSlidesClientProps {
   readonly foreignContentPending: boolean;
   // Caller (lead-form header) can host the fullscreen button on the deck root.
   readonly deckRef?: RefObject<HTMLDivElement | null>;
+  // The caller's button takes the focus back when the show closes.
+  readonly fullscreenToggleRef?: RefObject<HTMLButtonElement | null>;
   // Lead-form-hosted path owns the fullscreen state; standalone the deck does.
   readonly isFullscreen?: boolean;
   readonly onToggle?: () => void;
@@ -163,6 +165,7 @@ export function LeadSlidesClient({
   foreignContent,
   foreignContentPending,
   deckRef: externalDeckRef,
+  fullscreenToggleRef,
   isFullscreen: externalIsFullscreen,
   onToggle: externalOnToggle,
   visibilityMode = "mine",
@@ -217,7 +220,7 @@ export function LeadSlidesClient({
       )}
       <LeadSlidesDeckView
         deckRef={externalDeckRef ?? internalDeckRef}
-        toggleRef={toggleButtonRef}
+        toggleRef={fullscreenToggleRef ?? toggleButtonRef}
         fullscreen={{ isFullscreen: externalIsFullscreen, onToggle: externalOnToggle }}
         deck={deck}
         selectedKey={selectedKey}

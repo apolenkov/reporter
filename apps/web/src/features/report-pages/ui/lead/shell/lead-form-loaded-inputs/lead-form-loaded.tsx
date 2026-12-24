@@ -153,6 +153,7 @@ function LoadedSlides({ props, presentation }: Omit<LoadedPartProps, "completion
       foreignContent={data.foreignContent}
       foreignContentPending={data.foreignContentPending}
       deckRef={presentation.deckRef}
+      fullscreenToggleRef={presentation.fullscreenToggleRef}
       isFullscreen={presentation.slidesFullscreen.isFullscreen}
       onToggle={presentation.slidesFullscreen.toggle}
       visibilityMode={data.toolbarVisibility}

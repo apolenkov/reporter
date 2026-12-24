@@ -6,6 +6,27 @@ import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 
+function CancelButton({
+  onCancel,
+  isPending,
+}: {
+  readonly onCancel: () => void;
+  readonly isPending: boolean;
+}) {
+  const tCommon = useTranslations("common");
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      onClick={onCancel}
+      disabled={isPending}
+      data-testid="periods-create-cancel"
+    >
+      {tCommon("actions.cancel")}
+    </Button>
+  );
+}
+
 export function PeriodDialogActions({
   onCancel,
   onSubmit,
@@ -19,18 +40,9 @@ export function PeriodDialogActions({
   readonly canSubmit: boolean;
   readonly submitLabel: string;
 }): JSX.Element {
-  const tCommon = useTranslations("common");
   return (
     <DialogFooter>
-      <Button
-        type="button"
-        variant="outline"
-        onClick={onCancel}
-        disabled={isPending}
-        data-testid="periods-create-cancel"
-      >
-        {tCommon("actions.cancel")}
-      </Button>
+      <CancelButton onCancel={onCancel} isPending={isPending} />
       <Button
         type="button"
         onClick={onSubmit}

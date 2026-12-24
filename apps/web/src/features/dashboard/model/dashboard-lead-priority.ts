@@ -13,12 +13,19 @@ const QUEUE_PRIORITY_ORDER: readonly LeadPriority[] = [
   "complete",
 ];
 
-export function queuePriority(
-  reviewState: ReviewPresentation["reviewState"],
-  canReview: boolean,
-  isStale: boolean,
-  status: LeadStatus,
-): LeadPriority {
+interface QueuePriorityInput {
+  readonly reviewState: ReviewPresentation["reviewState"];
+  readonly canReview: boolean;
+  readonly isStale: boolean;
+  readonly status: LeadStatus;
+}
+
+export function queuePriority({
+  reviewState,
+  canReview,
+  isStale,
+  status,
+}: QueuePriorityInput): LeadPriority {
   if (reviewState === "changes-requested" || canReview) return "action-needed";
   if (isStale) return "stale";
   return status === "submitted" ? "complete" : "active";

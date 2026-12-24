@@ -36,22 +36,42 @@ interface ReopenRequestRowProps {
   readonly pendingDecision: "approved" | "rejected" | undefined;
 }
 
-function ReopenRequestHeader({
+function ReopenRequestDetails({
   request: r,
   timeZone,
-  isResponding,
-  isPending,
-  onStartRespond,
-  triggerRef,
 }: {
+  readonly request: DashboardReopenRequest;
+  readonly timeZone: string;
+}) {
+  const locale = useAppLocale();
+  const t = useTranslations("headDashboard");
+  return (
+    <div className="min-w-0 basis-full">
+      {r.reason ? <p className="whitespace-pre-wrap break-words text-sm">{r.reason}</p> : null}
+      <p className="text-compact text-[var(--color-muted-foreground)]">
+        <span>{formatStoredWeekLabel(r.report.periodStart, r.report.weekLabel, locale)}</span>
+        {" · "}
+        <span>
+          {t("reopen.requestedAt", {
+            time: formatOrganizationMomentWithYear(new Date(r.createdAt), timeZone, locale),
+          })}
+        </span>
+      </p>
+    </div>
+  );
+}
+
+interface ReopenRequestHeaderProps {
   readonly request: DashboardReopenRequest;
   readonly timeZone: string;
   readonly isResponding: boolean;
   readonly isPending: boolean;
   readonly onStartRespond: () => void;
   readonly triggerRef: RefObject<HTMLButtonElement | null>;
-}) {
-  const locale = useAppLocale();
+}
+
+function ReopenRequestHeader(header: ReopenRequestHeaderProps) {
+  const { request: r, timeZone, isResponding, isPending, triggerRef, onStartRespond } = header;
   const t = useTranslations("headDashboard");
   return (
     <div className={HOT_ROW_CLASS}>
@@ -62,18 +82,7 @@ function ReopenRequestHeader({
       <span className="min-w-0 break-words text-sm font-semibold">
         {shortNameFromName(r.requestedBy.name)}
       </span>
-      <div className="min-w-0 basis-full">
-        {r.reason ? <p className="whitespace-pre-wrap break-words text-sm">{r.reason}</p> : null}
-        <p className="text-compact text-[var(--color-muted-foreground)]">
-          <span>{formatStoredWeekLabel(r.report.periodStart, r.report.weekLabel, locale)}</span>
-          {" · "}
-          <span>
-            {t("reopen.requestedAt", {
-              time: formatOrganizationMomentWithYear(new Date(r.createdAt), timeZone, locale),
-            })}
-          </span>
-        </p>
-      </div>
+      <ReopenRequestDetails request={r} timeZone={timeZone} />
       {!isResponding && (
         <Button
           ref={triggerRef}
@@ -90,19 +99,7 @@ function ReopenRequestHeader({
   );
 }
 
-export function ReopenRequestRow({
-  request: r,
-  timeZone,
-  isResponding,
-  note,
-  onNoteChange,
-  onStartRespond,
-  onCancel,
-  onReject,
-  onApprove,
-  isPending,
-  pendingDecision,
-}: ReopenRequestRowProps): JSX.Element {
+function useRespondFocus(isResponding: boolean, onCancel: () => void) {
   const respondButtonRef = useRef<HTMLButtonElement>(null);
   const responseFieldRef = useRef<HTMLTextAreaElement>(null);
   const restoreFocusAfterCancelRef = useRef(false);
@@ -119,31 +116,38 @@ export function ReopenRequestRow({
     }
   }, [isResponding]);
 
+  const cancel = (): void => {
+    restoreFocusAfterCancelRef.current = true;
+    onCancel();
+  };
+  return { triggerRef: respondButtonRef, fieldRef: responseFieldRef, cancel };
+}
+
+export function ReopenRequestRow(row: ReopenRequestRowProps): JSX.Element {
+  const { request, isResponding, isPending } = row;
+  const { triggerRef, fieldRef, cancel } = useRespondFocus(isResponding, row.onCancel);
   return (
     <li className={isResponding ? "pb-3" : undefined}>
       <ReopenRequestHeader
-        request={r}
-        timeZone={timeZone}
+        request={request}
+        timeZone={row.timeZone}
         isResponding={isResponding}
         isPending={isPending}
-        onStartRespond={onStartRespond}
-        triggerRef={respondButtonRef}
+        onStartRespond={row.onStartRespond}
+        triggerRef={triggerRef}
       />
 
       {isResponding && (
         <ReopenRespondForm
-          requestId={r.id}
-          note={note}
-          textareaRef={responseFieldRef}
-          onNoteChange={onNoteChange}
-          onCancel={() => {
-            restoreFocusAfterCancelRef.current = true;
-            onCancel();
-          }}
-          onReject={onReject}
-          onApprove={onApprove}
+          requestId={request.id}
+          note={row.note}
+          textareaRef={fieldRef}
+          onNoteChange={row.onNoteChange}
+          onCancel={cancel}
+          onReject={row.onReject}
+          onApprove={row.onApprove}
           isPending={isPending}
-          pendingDecision={pendingDecision}
+          pendingDecision={row.pendingDecision}
         />
       )}
     </li>

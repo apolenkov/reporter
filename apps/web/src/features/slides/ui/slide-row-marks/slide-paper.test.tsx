@@ -37,6 +37,24 @@ describe("SlidePaper", () => {
     }
   });
 
+  it("names the plan, the stages and the direction a slide leaves out", () => {
+    const [product] = productsOf(PORTAL);
+    const [risk] = product?.risks ?? [];
+    if (product === undefined || risk === undefined) throw new Error("The fixture has no risk");
+    const full = {
+      ...risk,
+      mitigation: "Согласовать модель до пятницы",
+      stages: ["Development"],
+      directionName: "Исследование новых интеграций",
+    };
+    render(<SlidePaper products={[{ ...product, risks: [full] }]} />);
+
+    const row = screen.getByText(risk.text, { exact: false }).closest("li");
+    expect(row).toHaveTextContent(full.mitigation);
+    expect(row).toHaveTextContent("Stages: Development");
+    expect(row).toHaveTextContent(full.directionName);
+  });
+
   it("is on the page only while it prints, with every slide of the deck", () => {
     const products = productsOf(PLATFORM);
     render(

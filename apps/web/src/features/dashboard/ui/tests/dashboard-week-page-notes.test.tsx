@@ -47,8 +47,8 @@ describe("the reviewed group", () => {
     const approved = { canReview: true, reviews: [queueVerdict("approved")] };
     const weeklyReport = queueReport([
       queueSection(queueLeadId(1), "Anna", "draft"),
-      queueSection(queueLeadId(2), "Boris", "submitted", approved),
-      queueSection(queueLeadId(3), "Clara", "submitted", { canReview: true }),
+      queueSection(queueLeadId(2), "Boris", { status: "submitted", ...approved }),
+      queueSection(queueLeadId(3), "Clara", { status: "submitted", canReview: true }),
     ]);
     const { leads } = mapReviewDashboardData({ weeklyReport, now: QUEUE_NOW });
 

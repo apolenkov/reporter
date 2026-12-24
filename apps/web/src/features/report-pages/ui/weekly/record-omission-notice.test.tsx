@@ -89,7 +89,7 @@ describe("WeeklyReportPage — records not shown", () => {
         "The report is incomplete. Still being written: 2 unfinished risks and 1 unfinished decision.",
       );
       // The pending-section count keeps its own place in the header.
-      expect(screen.getByTestId("report-page-status")).toHaveTextContent("Submitted 4 of 6 leads");
+      expect(screen.getByTestId("report-page-status")).toHaveTextContent("Submitted 4 of 6 reporters");
     },
   );
 

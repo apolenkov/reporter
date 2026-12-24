@@ -78,7 +78,7 @@ export function mapWeeklyDashboardData({
 }: MapWeeklyDashboardArgs): MappedWeeklyDashboard {
   const blockedAtRisk = mapBlockedAtRisk(weeklyReport, locale);
   return {
-    kpi: buildKpiData(weeklyReport, now, blockedAtRisk, locale),
+    kpi: buildKpiData(weeklyReport, { now, blockedAtRisk, locale }),
     blockedAtRisk,
   };
 }

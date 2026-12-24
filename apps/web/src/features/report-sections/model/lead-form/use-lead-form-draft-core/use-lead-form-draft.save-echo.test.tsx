@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { expectDefined } from "../../../../../test-utils/expect-defined";
 import { makeReportSectionFixture } from "../../../../../test-utils/report-section-fixtures";
 import type { LeadFormWritePort } from "../lead-form-write-port/lead-form-write-port";
-import { InMemoryLeadFormWriteAdapter } from "../lead-form-write-port/lead-form-write-port.in-memory";
+import { createInMemoryLeadFormWriteAdapter } from "../lead-form-write-port/lead-form-write-port.in-memory";
 import { useLeadFormDraftCore } from "./use-lead-form-draft-core";
 
 const SECTION = "11111111-1111-4111-8111-111111111111";
@@ -44,7 +44,7 @@ function renderDraft(
   serverSection: ReportSectionReadModel,
   saveDraft: LeadFormWritePort["saveDraft"],
 ) {
-  const writePort = new InMemoryLeadFormWriteAdapter({
+  const writePort = createInMemoryLeadFormWriteAdapter({
     saveDraft,
     submit: () => Promise.reject(new Error("Unexpected submit")),
   });

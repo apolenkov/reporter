@@ -31,22 +31,46 @@ interface OpenableRowProps {
   readonly review: AccordionReviewContext | undefined;
 }
 
-// The panel stays mounted while its height animates through a 0fr→1fr grid row.
-function RowPanel({
+function RowPanelBody({
   report,
   review,
-  expanded,
-  panelId,
-  toggleId,
 }: {
+  readonly report: WeeklyProductReport;
+  readonly review: AccordionReviewContext | undefined;
+}) {
+  const t = useTranslations("headReports");
+  const leads = leadNames(report.leads);
+  return (
+    <>
+      {leads.length > 2 ? (
+        <p className="pt-2 text-compact text-[var(--color-muted-foreground)]">
+          {t("page.leadsAll", { names: leads.join(", ") })}
+        </p>
+      ) : null}
+      {report.unbackedMark ? (
+        <div className="pt-3">
+          <UnbackedMarkNote mark={report.unbackedMark} />
+        </div>
+      ) : null}
+      <AccordionSections
+        report={report}
+        review={review}
+        showNeedsAttention={shouldShowNeedsAttention(report)}
+      />
+    </>
+  );
+}
+
+interface RowPanelProps {
   readonly report: WeeklyProductReport;
   readonly review: AccordionReviewContext | undefined;
   readonly expanded: boolean;
   readonly panelId: string;
   readonly toggleId: string;
-}) {
-  const t = useTranslations("headReports");
-  const leads = leadNames(report.leads);
+}
+
+// The panel stays mounted while its height animates through a 0fr→1fr grid row.
+function RowPanel({ report, review, expanded, panelId, toggleId }: RowPanelProps) {
   return (
     <div
       id={panelId}
@@ -62,34 +86,18 @@ function RowPanel({
         inert={expanded ? undefined : true}
         aria-hidden={!expanded}
       >
-        {leads.length > 2 ? (
-          <p className="pt-2 text-compact text-[var(--color-muted-foreground)]">
-            {t("page.leadsAll", { names: leads.join(", ") })}
-          </p>
-        ) : null}
-        {report.unbackedMark ? (
-          <div className="pt-3">
-            <UnbackedMarkNote mark={report.unbackedMark} />
-          </div>
-        ) : null}
-        <AccordionSections
-          report={report}
-          review={review}
-          showNeedsAttention={shouldShowNeedsAttention(report)}
-        />
+        <RowPanelBody report={report} review={review} />
       </div>
     </div>
   );
 }
 
-function OpenableRow({
-  row,
+// Open state of one row; a new jump to the product overrides the reader's last toggle.
+function useRowDisclosure({
   defaultOpen,
   highlighted,
   scrollIntoView,
   navigationEpoch,
-  review,
-  ...props
 }: OpenableRowProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [toggle, setToggle] = useState<AccordionToggle | null>(null);
@@ -98,13 +106,54 @@ function OpenableRow({
     { navigationEpoch, highlighted },
     { hasContent: true, defaultOpen },
   );
-  const rootId = props.rootId ?? `report-product-${row.id}`;
-  const toggleId = `${rootId}-toggle`;
-  const panelId = `${rootId}-panel`;
   useScrollIntoViewOnHighlight(rootRef, highlighted, {
     enabled: scrollIntoView,
     navigationEpoch,
   });
+  const onToggle = () => setToggle({ navigationEpoch, value: !expanded });
+  return { rootRef, expanded, onToggle };
+}
+
+function RowHeading({
+  row,
+  cardLead,
+  expanded,
+  onToggle,
+  toggleId,
+  panelId,
+}: {
+  readonly row: ProductListRow;
+  readonly cardLead: string | undefined;
+  readonly expanded: boolean;
+  readonly onToggle: () => void;
+  readonly toggleId: string;
+  readonly panelId: string;
+}) {
+  return (
+    <h3 className="m-0 text-base font-normal">
+      <AccordionHeader
+        report={row.headline}
+        draftNote={row.draftNote}
+        noteOnly={row.noteOnly}
+        cardLead={cardLead}
+        expanded={expanded}
+        onToggle={onToggle}
+        toggleId={toggleId}
+        panelId={panelId}
+      />
+    </h3>
+  );
+}
+
+function rowPartIds(rootId: string) {
+  return { toggleId: `${rootId}-toggle`, panelId: `${rootId}-panel` };
+}
+
+function OpenableRow(props: OpenableRowProps) {
+  const { row, review, highlighted } = props;
+  const { rootRef, expanded, onToggle } = useRowDisclosure(props);
+  const rootId = props.rootId ?? `report-product-${row.id}`;
+  const { toggleId, panelId } = rowPartIds(rootId);
   return (
     <div
       ref={rootRef}
@@ -112,18 +161,14 @@ function OpenableRow({
       data-feedback-anchor={rootId}
       className={`${LINE_CLASS} ${highlighted ? "ring-2 ring-[var(--color-brand-accent)]" : ""}`}
     >
-      <h3 className="m-0 text-base font-normal">
-        <AccordionHeader
-          report={row.headline}
-          draftNote={row.draftNote}
-          noteOnly={row.noteOnly}
-          cardLead={props.cardLead}
-          expanded={expanded}
-          onToggle={() => setToggle({ navigationEpoch, value: !expanded })}
-          toggleId={toggleId}
-          panelId={panelId}
-        />
-      </h3>
+      <RowHeading
+        row={row}
+        cardLead={props.cardLead}
+        expanded={expanded}
+        onToggle={onToggle}
+        toggleId={toggleId}
+        panelId={panelId}
+      />
       <RowPanel
         report={row.report}
         review={review}

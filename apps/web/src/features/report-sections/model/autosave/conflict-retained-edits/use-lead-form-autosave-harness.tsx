@@ -8,7 +8,10 @@ import { TRPCProxyContext } from "../../../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../../../test-utils/mock-trpc";
 import { makeReportSectionFixture } from "../../../../../test-utils/report-section-fixtures";
 import type { LeadFormDraftSaveInput } from "../../lead-form/lead-form-write-port/lead-form-write-port";
-import { InMemoryLeadFormWriteAdapter } from "../../lead-form/lead-form-write-port/lead-form-write-port.in-memory";
+import {
+  createInMemoryLeadFormWriteAdapter,
+  type InMemoryLeadFormWriteAdapter,
+} from "../../lead-form/lead-form-write-port/lead-form-write-port.in-memory";
 
 export const AUTOSAVE_SECTION_ID = "11111111-1111-1111-1111-111111111111";
 const PROJECT_ID = "22222222-2222-2222-2222-222222222222";
@@ -57,7 +60,7 @@ function recordingWritePort(
   saved: () => void,
 ) {
   const calls: LeadFormDraftSaveInput[] = [];
-  const writePort = new InMemoryLeadFormWriteAdapter({
+  const writePort = createInMemoryLeadFormWriteAdapter({
     saveDraft: async (input) => {
       calls.push(input);
       const section = await mutationFn(input);

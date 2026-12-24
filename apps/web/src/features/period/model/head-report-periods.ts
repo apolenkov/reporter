@@ -17,11 +17,15 @@ function entryPeriodState(entry: CompiledHistoryEntry): NonNullable<ReportPeriod
   return "published";
 }
 
+interface PeriodContext {
+  readonly activeReportId: string | null;
+  readonly locale: AppLocale;
+}
+
 function historyEntryToPeriod(
   entry: CompiledHistoryEntry,
-  activeReportId: string | null,
   lifecycleCandidate: PrependCandidate | undefined,
-  locale: AppLocale,
+  { activeReportId, locale }: PeriodContext,
 ): ReportPeriod {
   // A live lifecycle candidate owns the current envelope for ITS report: a
   // reopened period may be re-dated while the compiled entry keeps the frozen
@@ -43,8 +47,7 @@ function historyEntryToPeriod(
 
 function candidateToPeriod(
   candidate: PrependCandidate,
-  activeReportId: string | null,
-  locale: AppLocale,
+  { activeReportId, locale }: PeriodContext,
 ): ReportPeriod {
   const { data } = candidate;
   return toNavigationPeriod({
@@ -58,35 +61,38 @@ function candidateToPeriod(
   });
 }
 
-// Prepend current + displayed weeks when history omits them. Prepended entry
-// ids must be reportIds so the navigator's `p.id === pathReportId` match works.
-export function deriveHeadPeriods(
-  historyEntries: readonly CompiledHistoryEntry[],
-  active: WeeklyReportGetResponse | undefined,
-  displayed: WeeklyReportGetResponse | undefined,
-  target: string | { readonly reportId: string; readonly locale?: AppLocale | undefined },
-): readonly ReportPeriod[] {
-  const reportId = typeof target === "string" ? target : target.reportId;
-  const locale = typeof target === "string" ? "en" : (target.locale ?? "en");
-  const activeReportId = active && active.status !== "no-period" ? active.reportId : null;
+type PeriodTarget = string | { readonly reportId: string; readonly locale?: AppLocale | undefined };
 
-  const activeCandidate: PrependCandidate | null =
-    active && active.status !== "no-period" ? { id: active.reportId, data: active } : null;
-  const displayedCandidate: PrependCandidate | null =
-    displayed && displayed.status !== "no-period" ? { id: reportId, data: displayed } : null;
-  const candidates = [activeCandidate, displayedCandidate].filter(
+function readTarget(target: PeriodTarget): {
+  readonly reportId: string;
+  readonly locale: AppLocale;
+} {
+  if (typeof target === "string") return { reportId: target, locale: "en" };
+  return { reportId: target.reportId, locale: target.locale ?? "en" };
+}
+
+function activePeriodData(response: WeeklyReportGetResponse | undefined): ActivePeriodData | null {
+  return response && response.status !== "no-period" ? response : null;
+}
+
+function prependCandidates(
+  active: ActivePeriodData | null,
+  displayed: ActivePeriodData | null,
+  displayedId: string,
+): readonly PrependCandidate[] {
+  const activeCandidate = active ? { id: active.reportId, data: active } : null;
+  const displayedCandidate = displayed ? { id: displayedId, data: displayed } : null;
+  return [activeCandidate, displayedCandidate].filter(
     (candidate): candidate is PrependCandidate => candidate !== null,
   );
-  const historyPeriods = historyEntries.map((entry) =>
-    historyEntryToPeriod(
-      entry,
-      activeReportId,
-      candidates.find((candidate) => candidate.id === entry.reportId),
-      locale,
-    ),
-  );
+}
 
-  const { list: prepended } = candidates.reduce<{
+function missingPeriods(
+  candidates: readonly PrependCandidate[],
+  historyPeriods: readonly ReportPeriod[],
+  context: PeriodContext,
+): readonly ReportPeriod[] {
+  const { list } = candidates.reduce<{
     readonly list: readonly ReportPeriod[];
     readonly seen: ReadonlySet<string>;
   }>(
@@ -94,11 +100,34 @@ export function deriveHeadPeriods(
       acc.seen.has(candidate.id)
         ? acc
         : {
-            list: [...acc.list, candidateToPeriod(candidate, activeReportId, locale)],
+            list: [...acc.list, candidateToPeriod(candidate, context)],
             seen: new Set([...acc.seen, candidate.id]),
           },
     { list: [], seen: new Set(historyPeriods.map((period) => period.id)) },
   );
+  return list;
+}
+
+// Prepend current + displayed weeks when history omits them. Prepended entry
+// ids must be reportIds so the navigator's `p.id === pathReportId` match works.
+export function deriveHeadPeriods(
+  historyEntries: readonly CompiledHistoryEntry[],
+  active: WeeklyReportGetResponse | undefined,
+  displayed: WeeklyReportGetResponse | undefined,
+  target: PeriodTarget,
+): readonly ReportPeriod[] {
+  const { reportId, locale } = readTarget(target);
+  const activeData = activePeriodData(active);
+  const context = { activeReportId: activeData?.reportId ?? null, locale };
+  const candidates = prependCandidates(activeData, activePeriodData(displayed), reportId);
+  const historyPeriods = historyEntries.map((entry) =>
+    historyEntryToPeriod(
+      entry,
+      candidates.find((candidate) => candidate.id === entry.reportId),
+      context,
+    ),
+  );
+  const prepended = missingPeriods(candidates, historyPeriods, context);
 
   // Newest-first; a stable sort keeps the active-then-displayed prepend order
   // for same-week ties.

@@ -88,17 +88,13 @@ function useStallRecovery(input: RecoveryEffectInput) {
   }, [fetchStatus, name, refetch, setStalled, settled, stalled, status]);
 }
 
-export function useDashboardQueryRecovery({
-  fetchStatus,
-  hasData,
-  isError,
-  name,
-  refetch,
-  status,
-}: DashboardQueryRecoveryInput): { readonly retry: () => void; readonly stalled: boolean } {
-  const [stalled, setStalled] = useState(false);
-  const settled = hasData || isError;
-  const retry = useCallback(() => {
+type RetryInput = Pick<
+  DashboardQueryRecoveryInput,
+  "fetchStatus" | "name" | "refetch" | "status"
+> & { readonly setStalled: Dispatch<SetStateAction<boolean>> };
+
+function useRetry({ fetchStatus, name, refetch, setStalled, status }: RetryInput) {
+  return useCallback(() => {
     setStalled(false);
     // Handle the refetch promise so a rejection is reported (logged) instead
     // of becoming a silent unhandled rejection.
@@ -110,15 +106,34 @@ export function useDashboardQueryRecovery({
       });
       console.error("[DashboardQueryRecovery] retry refetch failed", error);
     });
-  }, [fetchStatus, name, refetch, status]);
+  }, [fetchStatus, name, refetch, setStalled, status]);
+}
 
-  // Reset the stall flag when the query settles; adjusting state during render
-  // (keyed on the settled transition) avoids an effect-driven cascading render.
+// Reset the stall flag when the query settles; adjusting state during render
+// (keyed on the settled transition) avoids an effect-driven cascading render.
+function useResetStallOnSettle(
+  settled: boolean,
+  setStalled: Dispatch<SetStateAction<boolean>>,
+): void {
   const [prevSettled, setPrevSettled] = useState(settled);
   if (settled !== prevSettled) {
     setPrevSettled(settled);
     if (settled) setStalled(false);
   }
+}
+
+export function useDashboardQueryRecovery({
+  fetchStatus,
+  hasData,
+  isError,
+  name,
+  refetch,
+  status,
+}: DashboardQueryRecoveryInput): { readonly retry: () => void; readonly stalled: boolean } {
+  const [stalled, setStalled] = useState(false);
+  const settled = hasData || isError;
+  const retry = useRetry({ fetchStatus, name, refetch, setStalled, status });
+  useResetStallOnSettle(settled, setStalled);
   const recovery = {
     fetchStatus,
     hasData,

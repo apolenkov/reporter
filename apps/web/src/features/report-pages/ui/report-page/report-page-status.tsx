@@ -6,6 +6,7 @@ import { Undo2 } from "lucide-react";
 import Link from "next/link";
 import { type JSX, useContext } from "react";
 
+import type { AppLocale } from "../../../../i18n/config";
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { SessionContext } from "../../../../shared/lib/auth/session-provider";
 import { REOPEN_BLOCK_ID } from "../../../../shared/lib/navigation/dashboard-view-state";
@@ -21,22 +22,29 @@ export interface ReportPageStatusProps {
   readonly publication?: ReportPublication | undefined;
 }
 
-function useLifecycleText({ periodStatus, archived, publication }: ReportPageStatusProps): string {
+function publishedPart(
+  { publication, archived }: ReportPageStatusProps,
+  label: string,
+  locale: AppLocale,
+): string | undefined {
+  if (!publication) return archived ? undefined : label;
+  const { publishedAt, publishedByName, timeZone } = publication;
+  const date = formatOrganizationDate(publishedAt, timeZone, locale);
+  const who = publishedByName ? `, ${shortNameFromName(publishedByName)}` : "";
+  return `${label} ${date}${who}`;
+}
+
+function useLifecycleText(props: ReportPageStatusProps): string {
   const t = useTranslations("headReports");
   const locale = useAppLocale();
+  const { periodStatus, archived } = props;
   if (!archived && periodStatus !== "published") {
     return t(periodStatus === "reopened" ? "page.stateReopened" : "page.stateLive");
   }
-  const parts = archived ? [t("shell.lifecycleArchived")] : [];
-  if (publication) {
-    const { publishedAt, publishedByName, timeZone } = publication;
-    const date = formatOrganizationDate(publishedAt, timeZone, locale);
-    const who = publishedByName ? `, ${shortNameFromName(publishedByName)}` : "";
-    parts.push(`${t("shell.lifecyclePublished")} ${date}${who}`);
-  } else if (!archived) {
-    parts.push(t("shell.lifecyclePublished"));
-  }
-  return parts.join(" · ");
+  const archivedPart = archived ? t("shell.lifecycleArchived") : undefined;
+  return [archivedPart, publishedPart(props, t("shell.lifecyclePublished"), locale)]
+    .filter((part) => part !== undefined)
+    .join(" · ");
 }
 
 function ReadinessCounts({ readiness }: { readonly readiness: PublicationReadiness }) {
@@ -63,6 +71,25 @@ function ReadinessCounts({ readiness }: { readonly readiness: PublicationReadine
   );
 }
 
+function LeadProgress({
+  submitted,
+  total,
+  publicationReadiness,
+}: Pick<ReportPageStatusProps, "submitted" | "total" | "publicationReadiness">) {
+  const t = useTranslations("headReports");
+  return (
+    <p className="flex flex-col gap-x-3.5 md:flex-row md:flex-wrap">
+      <span>
+        <b className="font-semibold text-[var(--color-foreground)]">
+          {t("page.sentStart", { submitted, total })}
+        </b>{" "}
+        {t("page.sentEnd", { total })}
+      </span>
+      {publicationReadiness ? <ReadinessCounts readiness={publicationReadiness} /> : null}
+    </p>
+  );
+}
+
 /** Where the report stands: whose it is, its state, and how far the leads are. */
 export function ReportPageStatus(props: ReportPageStatusProps): JSX.Element {
   const t = useTranslations("headReports");
@@ -80,17 +107,11 @@ export function ReportPageStatus(props: ReportPageStatusProps): JSX.Element {
         {isLive ? null : ` · ${t("reportSummary.submittedRatio", { submitted, total })}`}
       </p>
       {isLive ? (
-        <p className="flex flex-col gap-x-3.5 md:flex-row md:flex-wrap">
-          <span>
-            <b className="font-semibold text-[var(--color-foreground)]">
-              {t("page.sentStart", { submitted, total })}
-            </b>{" "}
-            {t("page.sentEnd", { total })}
-          </span>
-          {props.publicationReadiness ? (
-            <ReadinessCounts readiness={props.publicationReadiness} />
-          ) : null}
-        </p>
+        <LeadProgress
+          submitted={submitted}
+          total={total}
+          publicationReadiness={props.publicationReadiness}
+        />
       ) : null}
     </div>
   );

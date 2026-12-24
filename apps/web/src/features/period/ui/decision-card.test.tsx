@@ -90,7 +90,8 @@ describe("DecisionCard deadline chip", () => {
   });
 
   it("omits record lineage for a new decision that has not been persisted", () => {
-    const { stableId: _stableId, ...newDecision } = BASE_DECISION;
+    const { stableId, ...newDecision } = BASE_DECISION;
+    expect(stableId).toBeDefined();
     render(
       <DecisionCard
         decision={newDecision}

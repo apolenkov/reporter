@@ -178,7 +178,7 @@ void test("Head Read history, Slides, draft opt-in and period changes follow URL
   );
   await assertReadOnly();
   await reload(session);
-  await waitText("Leads: ", session);
+  await waitText("Reporters: ", session);
   await assertReadOnly();
   await command(["back"], session);
   await waitButton(`Approve ${fixture.authorName}`, { session });

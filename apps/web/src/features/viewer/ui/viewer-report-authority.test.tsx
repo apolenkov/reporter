@@ -189,7 +189,7 @@ function expectAuthority(periodStatus: (typeof AUTHORITY_CASES)[number]["periodS
   expect(status).toBeVisible();
   expect(status).toHaveTextContent(STATUS_PHRASES[periodStatus]);
   if (periodStatus !== "published") {
-    expect(status).toHaveTextContent("Submitted 6 of 8 leads");
+    expect(status).toHaveTextContent("Submitted 6 of 8 reporters");
   }
   expect(screen.queryByText("Working report — includes drafts")).not.toBeInTheDocument();
   expect(screen.queryByText("Draft")).not.toBeInTheDocument();
@@ -254,7 +254,7 @@ describe("ViewerReportShell slides tabs", () => {
       "aria-pressed",
       "true",
     );
-    expect(within(line).getByRole("button", { name: "Leads" })).toBeInTheDocument();
+    expect(within(line).getByRole("button", { name: "Reporters" })).toBeInTheDocument();
     expect(within(line).getByRole("button", { name: "Show full screen" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: /June 8–14/ })).toBeInTheDocument();
   });

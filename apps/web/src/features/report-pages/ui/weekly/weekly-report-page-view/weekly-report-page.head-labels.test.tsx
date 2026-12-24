@@ -22,7 +22,7 @@ describe("Head report header status", () => {
     const line = await screen.findByTestId("report-page-status");
     expect(line).toHaveTextContent(`Summary report · ${text}`);
     expect(line).toHaveTextContent(
-      status === "open" ? "Submitted 4 of 6 leads" : "4 of 6 reporters submitted",
+      status === "open" ? "Submitted 4 of 6 reporters" : "4 of 6 reporters submitted",
     );
   });
 

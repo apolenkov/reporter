@@ -47,16 +47,18 @@ and set Onest explicitly through `--font-onest`.
 `theme.css` keeps the Tailwind sizes from `xs` to `2xl`, adds `compact` and
 removes the larger ones, so a class outside the scale produces no CSS.
 
-| Class          | Size | Use                                                                         |
-| -------------- | ---- | --------------------------------------------------------------------------- |
-| `text-xs`      | 12px | Badges, chips, counters, timestamps, uppercase labels and other captions    |
-| `text-compact` | 13px | Button and link labels in dense rows, field hints, errors, slide rows       |
-| `text-sm`      | 14px | Record text, notes, comments, table cells, form fields and default buttons  |
-| `text-base`    | 16px | Card and section headings, larger body text                                 |
-| `text-lg`      | 18px | Dialog, tab and table-section headings                                      |
-| `text-xl`      | 20px | Dashboard totals, slide titles, sign-in, assistant and AI settings headings |
-| `text-2xl`     | 24px | Page titles                                                                 |
+| Class          | Size | Use                                                                        |
+| -------------- | ---- | -------------------------------------------------------------------------- |
+| `text-xs`      | 12px | Badges, chips, counters, timestamps, uppercase labels and other captions   |
+| `text-compact` | 13px | Button and link labels in dense rows, field hints, errors, slide rows      |
+| `text-sm`      | 14px | Record text, notes, comments, table cells, form fields and default buttons |
+| `text-base`    | 16px | Card and section headings, larger body text                                |
+| `text-lg`      | 18px | Dialog, tab and table-section headings                                     |
+| `text-xl`      | 20px | Slide titles, sign-in, assistant and AI settings headings                  |
+| `text-2xl`     | 24px | Page titles and dashboard totals                                           |
 
+- On a phone the title of the lead week is `text-lg`, and the titles of the
+  head dashboard and of one report are `text-xl`; from `md` all are `text-2xl`.
 - Never use an arbitrary size such as `text-[13px]`; lint rejects it. 12px is the floor, and body copy or a control
   label never uses it. Only the locale switcher, the development role switcher
   and SDLC stage chips keep 12px labels.
@@ -100,11 +102,9 @@ declares; Stylelint applies the colour and custom-property rules to CSS.
 - The default toolbar control height is `--toolbar-control-h: 2rem` (32px).
   Under `width < 48rem` (768px), it becomes `--touch-target-min: 44px`.
   Primary mobile controls explicitly use the 44px minimum.
-- Dashboard queue actions use two stable component tokens:
-  `--dashboard-summary-action-w: 6.75rem` for each summary-row action track and
-  `--dashboard-detail-action-w: 14rem` for each expanded-row action cell.
-  Both tiers use `--dashboard-action-h: var(--touch-target-min)` so labels,
-  icons, pending copy, and disclosure state never change the outer geometry.
+- Actions in an expanded dashboard queue row use `--dashboard-detail-action-w: 14rem`
+  and `--dashboard-action-h: var(--touch-target-min)`, so labels, icons, pending
+  copy and disclosure state never change the outer geometry.
 - Standard Tailwind breakpoints are used in components: `sm` 640px, `md`
   768px, `lg` 1024px, and `xl` 1280px. The CSS media query for toolbar density
   is explicitly below 48rem.
@@ -304,6 +304,13 @@ Sheet with a 44px trigger. Desktop links are pill-shaped with an active
 `--color-success` fill and `--color-brand-accent` text; mobile active links use
 `--color-toggle-active`. A 3px `--color-brand-accent` line anchors the header,
 and all icon-only controls carry accessible names.
+
+Pages that show one week or one dashboard use the quiet header: the lead week,
+the head dashboard, one report of the head or the administrator, and one report
+of the viewer. It is one row with a 1px `--color-border` line below, text links
+instead of pills, and language, theme and Sign out inside the menu that the
+user's name opens; below `xl` the Menu button opens the same menu. A report in
+the slides mode keeps the usual header.
 
 ## 6. Motion & Interaction
 

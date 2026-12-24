@@ -258,7 +258,7 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
     render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
 
     const scopeTabs = screen.getByRole("group", { name: "Record scope" });
-    expect(within(scopeTabs).getByRole("button", { name: "By lead" })).toBeInTheDocument();
+    expect(within(scopeTabs).getByRole("button", { name: "By reporter" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /slides/i })).toBeInTheDocument();
     // The viewer navigates periods in place and must not expose an archive exit.
     expect(screen.queryByRole("link", { name: /back to archive/i })).not.toBeInTheDocument();

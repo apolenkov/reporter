@@ -57,11 +57,14 @@ describe("formatRecentMoment", () => {
       const sameOrganizationDay = new Date("2026-12-23T22:30:00.000Z");
       const previousOrganizationDay = new Date("2026-12-23T20:30:00.000Z");
 
-      expect(formatRecentMoment(sameOrganizationDay.getTime(), "en", "Europe/Moscow", now)).toBe(
-        "1:30 AM MSK",
-      );
       expect(
-        formatRecentMoment(previousOrganizationDay.getTime(), "en", "Europe/Moscow", now),
+        formatRecentMoment(sameOrganizationDay.getTime(), "en", { timeZone: "Europe/Moscow", now }),
+      ).toBe("1:30 AM MSK");
+      expect(
+        formatRecentMoment(previousOrganizationDay.getTime(), "en", {
+          timeZone: "Europe/Moscow",
+          now,
+        }),
       ).toMatch(/Wed, Dec 23, 11:30 PM MSK/);
     } finally {
       if (previous === undefined) delete process.env.TZ;
@@ -73,7 +76,7 @@ describe("formatRecentMoment", () => {
     const now = new Date("2026-12-23T09:00:00.000Z");
     const pastYear = new Date("2025-12-30T21:30:00.000Z");
 
-    expect(formatRecentMoment(pastYear.getTime(), "ru", "Europe/Moscow", now)).toBe(
+    expect(formatRecentMoment(pastYear.getTime(), "ru", { timeZone: "Europe/Moscow", now })).toBe(
       "ср, 31 дек. 2025 г., 00:30 МСК",
     );
   });

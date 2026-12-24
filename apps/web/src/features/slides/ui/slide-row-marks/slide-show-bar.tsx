@@ -2,7 +2,7 @@
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 
@@ -15,37 +15,47 @@ interface SlideShowBarProps {
 
 // At an edge the buttons stay focusable: a disabled one would drop the focus, and
 // with it the arrow keys of the show.
+function PagerButton({
+  label,
+  atEdge,
+  onPress,
+  children,
+}: {
+  readonly label: string;
+  readonly atEdge: boolean;
+  readonly onPress: () => void;
+  readonly children: ReactNode;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-touch"
+      onClick={onPress}
+      aria-disabled={atEdge}
+      aria-label={label}
+    >
+      {children}
+    </Button>
+  );
+}
+
 function Pager({ index, total, onGo }: Omit<SlideShowBarProps, "onExit">) {
   const t = useTranslations("siteSlides");
+  const step = (by: number) => () => {
+    onGo(index + by);
+  };
   return (
     <div role="group" aria-label={t("carousel.controlsAria")} className="flex items-center gap-3">
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-touch"
-        onClick={() => {
-          onGo(index - 1);
-        }}
-        aria-disabled={index <= 0}
-        aria-label={t("carousel.previousSlide")}
-      >
+      <PagerButton label={t("carousel.previousSlide")} atEdge={index <= 0} onPress={step(-1)}>
         <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-      </Button>
+      </PagerButton>
       <span className="text-center text-lg">
         {t("meeting.slideNumber", { current: index + 1, total })}
       </span>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-touch"
-        onClick={() => {
-          onGo(index + 1);
-        }}
-        aria-disabled={index >= total - 1}
-        aria-label={t("carousel.nextSlide")}
-      >
+      <PagerButton label={t("carousel.nextSlide")} atEdge={index >= total - 1} onPress={step(1)}>
         <ChevronRight className="h-5 w-5" aria-hidden="true" />
-      </Button>
+      </PagerButton>
     </div>
   );
 }

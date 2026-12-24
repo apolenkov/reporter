@@ -40,12 +40,66 @@ function useRevokeMutation(leadName: string, onMutated: () => void) {
   );
 }
 
+function RevokeTrigger({
+  pending,
+  leadName,
+  onClick,
+}: {
+  readonly pending: boolean;
+  readonly leadName: string;
+  readonly onClick: () => void;
+}) {
+  const t = useTranslations("headDashboard");
+  const revokeAria = t("actions.revokeAria", { name: leadName });
+  return (
+    <Button
+      type="button"
+      variant="destructive-outline"
+      size="touch"
+      className="rounded-[var(--radius)]"
+      busy={pending}
+      onClick={onClick}
+      aria-label={pending ? undefined : revokeAria}
+      title={revokeAria}
+      data-testid="revoke-lead-button"
+    >
+      {!pending && <RotateCcw strokeWidth={2} aria-hidden="true" className="size-4" />}
+      <span>{pending ? t("actions.revoking") : t("actions.revoke")}</span>
+    </Button>
+  );
+}
+
+interface RevokeDialogProps {
+  readonly open: boolean;
+  readonly leadName: string;
+  readonly mutation: ReturnType<typeof useRevokeMutation>;
+  readonly onClose: () => void;
+  readonly onConfirm: () => void;
+}
+
+function RevokeDialog({ open, leadName, mutation, onClose, onConfirm }: RevokeDialogProps) {
+  const t = useTranslations("headDashboard");
+  return (
+    <ConfirmationDialog
+      open={open}
+      onClose={onClose}
+      onConfirm={onConfirm}
+      title={t("actions.revokeDialogTitle")}
+      description={t("actions.revokeDialogDescription", { name: leadName })}
+      confirmLabel={t("actions.revoke")}
+      pendingLabel={t("actions.revoking")}
+      isPending={mutation.isPending}
+      failure={mutationFailure(mutation.error, t("actions.revokeFailed", { name: leadName }))}
+      variant="destructive"
+    />
+  );
+}
+
 export function RevokeLeadButton({
   reportSectionId,
   leadName,
   onMutated,
 }: RevokeLeadButtonProps): React.JSX.Element {
-  const t = useTranslations("headDashboard");
   const [open, setOpen] = useState(false);
   const mutation = useRevokeMutation(leadName, onMutated);
 
@@ -54,36 +108,19 @@ export function RevokeLeadButton({
     setOpen(true);
   };
 
-  const revokeAria = t("actions.revokeAria", { name: leadName });
-
   return (
     <>
-      <Button
-        type="button"
-        variant="destructive-outline"
-        size="touch"
-        className="rounded-[var(--radius)]"
-        busy={mutation.isPending}
+      <RevokeTrigger
+        pending={mutation.isPending}
+        leadName={leadName}
         onClick={requestConfirmation}
-        aria-label={mutation.isPending ? undefined : revokeAria}
-        title={revokeAria}
-        data-testid="revoke-lead-button"
-      >
-        {!mutation.isPending && <RotateCcw strokeWidth={2} aria-hidden="true" className="size-4" />}
-        <span>{mutation.isPending ? t("actions.revoking") : t("actions.revoke")}</span>
-      </Button>
-
-      <ConfirmationDialog
+      />
+      <RevokeDialog
         open={open}
+        leadName={leadName}
+        mutation={mutation}
         onClose={() => setOpen(false)}
         onConfirm={() => mutation.mutate({ reportSectionId }, { onSuccess: () => setOpen(false) })}
-        title={t("actions.revokeDialogTitle")}
-        description={t("actions.revokeDialogDescription", { name: leadName })}
-        confirmLabel={t("actions.revoke")}
-        pendingLabel={t("actions.revoking")}
-        isPending={mutation.isPending}
-        failure={mutationFailure(mutation.error, t("actions.revokeFailed", { name: leadName }))}
-        variant="destructive"
       />
     </>
   );

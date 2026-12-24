@@ -141,6 +141,13 @@ function UnitWeekSections({
   );
 }
 
+function unitLabel(
+  { kind, name }: StatusOverviewUnitRowProps["unit"],
+  t: AppTranslator<"leadOverview">,
+): string {
+  return t("ln.ua", { kind: kind === "product" ? t("sh.p") : t("sh.a"), name });
+}
+
 export function StatusOverviewUnitRow({
   editable,
   hidePreviousColumn,
@@ -183,10 +190,7 @@ export function StatusOverviewUnitRow({
     <article
       id={unit.key}
       tabIndex={-1}
-      aria-label={t("ln.ua", {
-        kind: unit.kind === "product" ? t("sh.p") : t("sh.a"),
-        name: unit.name,
-      })}
+      aria-label={unitLabel(unit, t)}
       data-print-empty={isEmptyOnPaper(unit, rows, hidePreviousColumn) ? "true" : undefined}
       className={quiet ? QUIET_CARD : CLASSIC_CARD}
     >
@@ -266,6 +270,13 @@ const CLASSIC_CARD =
 const QUIET_CARD =
   "group/unit mb-4 min-w-0 rounded-lg border border-[var(--color-border-subtle)] bg-card";
 
+function collapseClass(state: { quiet: boolean; readOnly: boolean; collapsed: boolean }): string {
+  if (!state.quiet) return COLLAPSE_CLASS;
+  const order = state.readOnly ? "" : " max-md:order-last";
+  const reveal = state.collapsed ? "" : ` ${REVEAL_ON_DEMAND}`;
+  return `${COLLAPSE_CLASS}${order}${reveal}`;
+}
+
 function CollapseUnit({
   collapsed,
   setCollapsed,
@@ -286,13 +297,7 @@ function CollapseUnit({
     <Button
       variant="bare"
       type="button"
-      className={[
-        COLLAPSE_CLASS,
-        quiet && !readOnly ? "max-md:order-last" : null,
-        quiet && !collapsed ? REVEAL_ON_DEMAND : null,
-      ]
-        .filter(Boolean)
-        .join(" ")}
+      className={collapseClass({ quiet, readOnly, collapsed })}
       aria-label={t(collapsed ? "ln.ex" : "ln.co", { name })}
       data-unit-collapse=""
       aria-expanded={!collapsed}

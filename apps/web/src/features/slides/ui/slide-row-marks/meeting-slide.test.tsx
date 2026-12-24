@@ -68,7 +68,7 @@ describe("MeetingSlideView", () => {
     const product = { ...empty.product, counters: { current: 2, risks: 0, blockers: 0 } };
     rerender(<MeetingSlideView slide={{ ...empty, product }} />);
     expect(
-      screen.getByText("Records appear once the lead submits the section"),
+      screen.getByText("Records appear once the reporter submits the section"),
     ).toBeInTheDocument();
     expect(screen.queryByText("No records for this period")).not.toBeInTheDocument();
   });

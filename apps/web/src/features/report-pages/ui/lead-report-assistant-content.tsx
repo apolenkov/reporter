@@ -27,20 +27,18 @@ type OutcomeAction = Readonly<{
     | "assistant.tryAgain";
 }>;
 
-const outcomeAction = (kind: AssistantOutcome["kind"]): OutcomeAction | null => {
-  if (kind === "invalid_plan") return { kind: "edit", key: "assistant.editQuestion" };
-  if (kind === "no_results") return { kind: "edit", key: "assistant.askAnother" };
-  if (kind === "result_set_too_large") return { kind: "edit", key: "assistant.narrowQuestion" };
-  if (kind === "ai_not_configured") return { kind: "edit", key: "assistant.editQuestion" };
-  if (kind === "semantic_index_pending") return { kind: "retry", key: "assistant.checkAgain" };
-  if (
-    kind === "provider_unavailable" ||
-    kind === "provider_response_incomplete" ||
-    kind === "resource_limited"
-  ) {
-    return { kind: "retry", key: "assistant.tryAgain" };
-  }
-  return null;
+const RETRY_ACTION: OutcomeAction = { kind: "retry", key: "assistant.tryAgain" };
+
+const OUTCOME_ACTION: Record<AssistantOutcome["kind"], OutcomeAction | null> = {
+  invalid_plan: { kind: "edit", key: "assistant.editQuestion" },
+  no_results: { kind: "edit", key: "assistant.askAnother" },
+  result_set_too_large: { kind: "edit", key: "assistant.narrowQuestion" },
+  ai_not_configured: { kind: "edit", key: "assistant.editQuestion" },
+  semantic_index_pending: { kind: "retry", key: "assistant.checkAgain" },
+  provider_unavailable: RETRY_ACTION,
+  provider_response_incomplete: RETRY_ACTION,
+  resource_limited: RETRY_ACTION,
+  clarification_required: null,
 };
 
 type GuidanceKey =
@@ -146,6 +144,26 @@ function AssistantOutcomeMessage({
   );
 }
 
+function ClarificationButton({
+  option,
+  onSelect,
+}: {
+  readonly option: ClarificationOption;
+  readonly onSelect: (option: ClarificationOption) => void;
+}): JSX.Element {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      className="h-auto min-h-11 justify-between whitespace-normal px-3 py-2 text-left"
+      onClick={() => onSelect(option)}
+    >
+      <span>{option.label}</span>
+      <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+    </Button>
+  );
+}
+
 function ClarificationOptions({
   options,
   total,
@@ -163,16 +181,7 @@ function ClarificationOptions({
       <p className="text-sm text-[var(--color-muted-foreground)]">{t("assistant.clarification")}</p>
       <div className="grid gap-2">
         {options.map((option) => (
-          <Button
-            key={option.token}
-            type="button"
-            variant="outline"
-            className="h-auto min-h-11 justify-between whitespace-normal px-3 py-2 text-left"
-            onClick={() => onSelect(option)}
-          >
-            <span>{option.label}</span>
-            <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-          </Button>
+          <ClarificationButton key={option.token} option={option} onSelect={onSelect} />
         ))}
       </div>
       {truncated && (
@@ -181,6 +190,20 @@ function ClarificationOptions({
         </p>
       )}
     </div>
+  );
+}
+
+function SourceLink({ citation }: { readonly citation: SourceCitation }): JSX.Element {
+  return (
+    <Link
+      href={citationHref(citation)}
+      className="rounded-[var(--radius)] border border-[var(--color-border)] px-3 py-2 text-sm transition-colors hover:border-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+    >
+      <span className="font-semibold text-[var(--color-primary)]">{citation.sourceId}</span>
+      <span className="ml-2 text-[var(--color-foreground)]">
+        {citation.periodLabel} · {citation.subjectName}
+      </span>
+    </Link>
   );
 }
 
@@ -201,16 +224,7 @@ function AssistantSources({
       </h3>
       <div className="grid gap-2">
         {citations.map((citation) => (
-          <Link
-            key={citation.sourceId}
-            href={citationHref(citation)}
-            className="rounded-[var(--radius)] border border-[var(--color-border)] px-3 py-2 text-sm transition-colors hover:border-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-          >
-            <span className="font-semibold text-[var(--color-primary)]">{citation.sourceId}</span>
-            <span className="ml-2 text-[var(--color-foreground)]">
-              {citation.periodLabel} · {citation.subjectName}
-            </span>
-          </Link>
+          <SourceLink key={citation.sourceId} citation={citation} />
         ))}
       </div>
     </section>
@@ -247,31 +261,18 @@ function AssistantAnswer({
   );
 }
 
-export function LeadReportAssistantContent({
-  outcome,
-  onClarification,
-  onEditQuestion,
-  onRetry,
-}: {
-  readonly outcome: ReportAssistantOutcome | null;
-  readonly onClarification: (option: ClarificationOption) => void;
+interface OutcomeHandlers {
   readonly onEditQuestion: () => void;
   readonly onRetry: () => void;
-}): JSX.Element | null {
+}
+
+function AssistantRefusal({
+  outcome,
+  onEditQuestion,
+  onRetry,
+}: OutcomeHandlers & { readonly outcome: AssistantMessageOutcome }): JSX.Element {
   const t = useTranslations("leadShell");
-  if (outcome?.kind === "ok") return <AssistantAnswer outcome={outcome} />;
-  if (outcome?.kind === "clarification_required") {
-    return (
-      <ClarificationOptions
-        options={outcome.options}
-        total={outcome.total}
-        truncated={outcome.truncated}
-        onSelect={onClarification}
-      />
-    );
-  }
-  if (!outcome) return null;
-  const action = outcomeAction(outcome.kind);
+  const action = OUTCOME_ACTION[outcome.kind];
   return (
     <div className="space-y-3">
       <AssistantOutcomeMessage outcome={outcome} />
@@ -287,4 +288,28 @@ export function LeadReportAssistantContent({
       )}
     </div>
   );
+}
+
+export function LeadReportAssistantContent({
+  outcome,
+  onClarification,
+  onEditQuestion,
+  onRetry,
+}: OutcomeHandlers & {
+  readonly outcome: ReportAssistantOutcome | null;
+  readonly onClarification: (option: ClarificationOption) => void;
+}): JSX.Element | null {
+  if (outcome?.kind === "ok") return <AssistantAnswer outcome={outcome} />;
+  if (outcome?.kind === "clarification_required") {
+    return (
+      <ClarificationOptions
+        options={outcome.options}
+        total={outcome.total}
+        truncated={outcome.truncated}
+        onSelect={onClarification}
+      />
+    );
+  }
+  if (!outcome) return null;
+  return <AssistantRefusal outcome={outcome} onEditQuestion={onEditQuestion} onRetry={onRetry} />;
 }

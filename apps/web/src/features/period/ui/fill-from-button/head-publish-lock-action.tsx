@@ -34,39 +34,14 @@ function useWeeklyReportForPublish(reportId: string) {
   return query;
 }
 
-export function HeadPublishLockAction({
-  reportId,
-}: HeadPublishLockActionProps): JSX.Element | null {
+interface LoadedPublishLockProps {
+  readonly data: Exclude<Parameters<typeof mapWeeklyReport>[0], { status: "no-period" }>;
+  readonly mutations: ReturnType<typeof usePeriodReportMutations>;
+}
+
+function LoadedPublishLock({ data, mutations }: LoadedPublishLockProps) {
   const locale = useAppLocale();
-  const t = useTranslations("leadPeriod");
-  const sessionState = useContext(SessionContext);
-  const currentRole = sessionState?.user?.role ?? null;
-  const canMutatePeriod = isHeadLike(currentRole);
-
-  const weeklyQ = useWeeklyReportForPublish(reportId);
-
-  const mutations = usePeriodReportMutations();
-
-  if (!canMutatePeriod) return null;
-  // A failed reload must not take away the dialog of a publish or reopen that
-  // still waits for its answer or shows a refusal.
-  const hasOpenOutcome = mutations.isPublishOrReopenPending || mutations.failure !== undefined;
-  if (weeklyQ.isError && !(weeklyQ.data && hasOpenOutcome)) {
-    return (
-      <ErrorState
-        size="compact"
-        title={t("fillFrom.publishLoadFailed")}
-        retryLabel={weeklyQ.isFetching ? t("fillFrom.retrying") : t("fillFrom.retryLoadPublish")}
-        retrying={weeklyQ.isFetching}
-        onRetry={() => {
-          void weeklyQ.refetch().catch(() => undefined);
-        }}
-      />
-    );
-  }
-  if (!weeklyQ.data || weeklyQ.data.status === "no-period") return null;
-
-  const view = mapWeeklyReport(weeklyQ.data, locale);
+  const view = mapWeeklyReport(data, locale);
   const { reportId: periodReportId, periodStatus, weekLabel, dateRange } = view.period;
 
   return (
@@ -81,8 +56,50 @@ export function HeadPublishLockAction({
       failure={mutations.failure}
       onClearFailure={mutations.clearFailure}
       canPublish={view.submissionCount > 0}
-      readiness={weeklyQ.data.publicationReadiness}
-      omittedRecordsNote={publishOmissionNote(weeklyQ.data.publicationOmissions, locale)}
+      readiness={data.publicationReadiness}
+      omittedRecordsNote={publishOmissionNote(data.publicationOmissions, locale)}
     />
   );
+}
+
+function PublishLoadError({
+  query,
+}: {
+  readonly query: Pick<ReturnType<typeof useQuery>, "isFetching" | "refetch">;
+}) {
+  const t = useTranslations("leadPeriod");
+  return (
+    <ErrorState
+      size="compact"
+      title={t("fillFrom.publishLoadFailed")}
+      retryLabel={query.isFetching ? t("fillFrom.retrying") : t("fillFrom.retryLoadPublish")}
+      retrying={query.isFetching}
+      onRetry={() => {
+        void query.refetch().catch(() => undefined);
+      }}
+    />
+  );
+}
+
+export function HeadPublishLockAction({
+  reportId,
+}: HeadPublishLockActionProps): JSX.Element | null {
+  const sessionState = useContext(SessionContext);
+  const currentRole = sessionState?.user?.role ?? null;
+  const canMutatePeriod = isHeadLike(currentRole);
+
+  const weeklyQ = useWeeklyReportForPublish(reportId);
+
+  const mutations = usePeriodReportMutations();
+
+  if (!canMutatePeriod) return null;
+  // A failed reload must not take away the dialog of a publish or reopen that
+  // still waits for its answer or shows a refusal.
+  const hasOpenOutcome = mutations.isPublishOrReopenPending || mutations.failure !== undefined;
+  if (weeklyQ.isError && !(weeklyQ.data && hasOpenOutcome)) {
+    return <PublishLoadError query={weeklyQ} />;
+  }
+  if (!weeklyQ.data || weeklyQ.data.status === "no-period") return null;
+
+  return <LoadedPublishLock data={weeklyQ.data} mutations={mutations} />;
 }

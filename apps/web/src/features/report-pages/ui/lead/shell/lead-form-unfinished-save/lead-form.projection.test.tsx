@@ -21,12 +21,12 @@ vi.mock("sonner", () => ({
 // Mutable so a test can drive the addressed-route path (`/reporter/report/<id>`),
 // which makes LeadSlidesClient resolve inReportMode=true. Vitest allows
 // `mock`-prefixed outer vars inside a hoisted vi.mock factory.
-let mockPathname = "/reporter/report";
+const mockRoute = { pathname: "/reporter/report" };
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
-  usePathname: () => mockPathname,
+  usePathname: () => mockRoute.pathname,
 }));
 
 const SECTION_ID = "11111111-1111-1111-1111-111111111111";
@@ -202,7 +202,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.clearAllMocks();
-  mockPathname = "/reporter/report";
+  mockRoute.pathname = "/reporter/report";
 });
 
 describe("LeadForm icon SVGs — aria-hidden", () => {
@@ -329,7 +329,7 @@ describe("LeadForm mode-adaptive trailing control", () => {
   it("slides mode: the trailing slot shows the fullscreen toggle, not a collapse/Toggle-All control", async () => {
     // Addressed route + history → inReportMode deck (suppresses its own
     // fullscreen); toHaveLength(1) guards against a second deck-mounted control.
-    mockPathname = `/reporter/report/${REPORT_ID}`;
+    mockRoute.pathname = `/reporter/report/${REPORT_ID}`;
     const { Wrapper } = buildHarness({
       myHistory: [
         {
@@ -368,7 +368,7 @@ describe("LeadForm mode-adaptive trailing control", () => {
   });
 
   it("slides mode: hosts one show button with desktop view labels", async () => {
-    mockPathname = `/reporter/report/${REPORT_ID}`;
+    mockRoute.pathname = `/reporter/report/${REPORT_ID}`;
     const { Wrapper } = buildHarness({
       myHistory: [
         {
@@ -403,7 +403,7 @@ describe("LeadForm mode-adaptive trailing control", () => {
   });
 
   it("slides mode keeps Report as the explicit path back to editing", async () => {
-    mockPathname = `/reporter/report/${REPORT_ID}`;
+    mockRoute.pathname = `/reporter/report/${REPORT_ID}`;
     const { Wrapper } = buildHarness({
       myHistory: [
         {

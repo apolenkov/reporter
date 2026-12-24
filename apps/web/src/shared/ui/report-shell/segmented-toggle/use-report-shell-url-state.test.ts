@@ -123,7 +123,7 @@ describe("useReportShellUrlState — 4", () => {
 describe("useReportShellUrlState — 5", () => {
   it("actual repeated Archive clicks preserve the latest selections through URL acknowledgements", async () => {
     navigation.searchParams.mockReturnValue(new URLSearchParams("tag=a&tag=b"));
-    function Controls() {
+    const Controls = () => {
       const state = useReportShellUrlState({ stripParams: [] });
       return createElement(
         "div",
@@ -147,7 +147,7 @@ describe("useReportShellUrlState — 5", () => {
         ),
         createElement("a", { href: state.buildQuery({ mode: "slides" }) }, "Slides"),
       );
-    }
+    };
     const user = userEvent.setup();
     const { rerender } = render(createElement(Controls));
     const archive = screen.getByRole("switch");

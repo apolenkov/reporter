@@ -139,7 +139,7 @@ describe("HeadReportShell — view-mode toggle reflects mode + URL view state �
     const slidesHref = screen.getByRole("link", { name: /slides/i }).getAttribute("href");
     expect(slidesHref).toContain("scope=lead");
     expect(slidesHref).toContain("mode=slides");
-    expect(screen.getByRole("button", { name: "By lead" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "By reporter" })).toHaveAttribute("aria-pressed", "true");
   });
 });
 describe("HeadReportShell — view-mode toggle reflects mode + URL view state — 3", () => {

@@ -1,5 +1,5 @@
-// The shared code standard. The web application keeps its own value of the rules it does not meet yet;
-// packages/ui keeps the two rules where the repository is stricter. standards.local.json says why.
+// The shared code standard. The web application and packages/ui keep the two rules where the repository
+// is stricter. standards.local.json says why.
 import vitest from "@vitest/eslint-plugin";
 import type { Linter } from "eslint";
 
@@ -12,25 +12,8 @@ const SYNTAX_RULE = "no-restricted-syntax";
 const WEB = "apps/web/**";
 const UI = "packages/ui/**";
 
-const WEB_KEPT = new Set([
-  // Stricter in the repository.
-  "@typescript-eslint/ban-ts-comment",
-  "@typescript-eslint/no-floating-promises",
-  // Not met by the web application yet.
-  "max-lines-per-function",
-  "max-params",
-  "max-depth",
-  "sonarjs/cognitive-complexity",
-  "@typescript-eslint/no-magic-numbers",
-  "@typescript-eslint/no-unused-vars",
-  "@typescript-eslint/naming-convention",
-  "@typescript-eslint/consistent-type-imports",
-  "functional/no-let",
-  "functional/no-classes",
-  "functional/no-this-expressions",
-  "no-param-reassign",
-]);
-const UI_KEPT = new Set([
+/** The rules where the repository is stricter than the standard. */
+const KEPT = new Set([
   "@typescript-eslint/ban-ts-comment",
   "@typescript-eslint/no-floating-promises",
 ]);
@@ -64,8 +47,8 @@ export const standardConfig: Linter.Config[] = [
     ignores: [...(config.ignores ?? []), WEB, UI],
     rules: without(config, new Set()),
   })),
-  ...inside(WEB, WEB_KEPT),
-  ...inside(UI, UI_KEPT),
+  ...inside(WEB, KEPT),
+  ...inside(UI, KEPT),
 ];
 
 /** The bans of the standard for a file of code: a named export and named colors. */

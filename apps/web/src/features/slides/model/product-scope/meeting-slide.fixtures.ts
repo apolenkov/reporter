@@ -27,27 +27,29 @@ export interface RecordSet {
   readonly decisions?: readonly (readonly [AuthorKey, string])[];
 }
 
+const item = (type: "current" | "next", text: string, priorityRank: number) => ({
+  type,
+  text,
+  tag: "",
+  workflowStatus: "in_progress" as const,
+  carriedOver: false,
+  projectId: "p1",
+  ...(priorityRank === 0 ? {} : { priorityRank }),
+});
+
+const risk =
+  (severity: "blocked" | "at-risk") =>
+  ([, text, impact]: readonly [AuthorKey, string, string]) => ({
+    risk: text,
+    impact,
+    mitigation: "",
+    severity,
+    projectId: "p1",
+  });
+
 function authorSection(author: AuthorKey, set: RecordSet): ReportSectionFixture {
   const mine = <Row extends readonly [AuthorKey, ...unknown[]]>(rows: readonly Row[] = []) =>
     rows.filter(([key]) => key === author);
-  const item = (type: "current" | "next", text: string, priorityRank: number) => ({
-    type,
-    text,
-    tag: "",
-    workflowStatus: "in_progress" as const,
-    carriedOver: false,
-    projectId: "p1",
-    ...(priorityRank === 0 ? {} : { priorityRank }),
-  });
-  const risk =
-    (severity: "blocked" | "at-risk") =>
-    ([, text, impact]: readonly [AuthorKey, string, string]) => ({
-      risk: text,
-      impact,
-      mitigation: "",
-      severity,
-      projectId: "p1",
-    });
   return {
     reportSectionId: `section-${author}`,
     authorId: author,

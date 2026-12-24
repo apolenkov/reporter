@@ -20,7 +20,8 @@ import userEvent from "@testing-library/user-event";
 import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
 import { expectDefined } from "../../../../test-utils/expect-defined.js";
 import { createMockTRPC } from "../../../../test-utils/mock-trpc";
-import { resolveBadge, SectionVerdictControl } from "./section-verdict-control";
+import { resolveBadge } from "../../model/verdict-badge";
+import { SectionVerdictControl } from "./section-verdict-control";
 import {
   invalidateReviewMock,
   renderControl,

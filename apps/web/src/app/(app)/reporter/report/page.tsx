@@ -9,6 +9,7 @@ import {
   prefetchedAuthUserId,
 } from "../../../../shared/server/query/screen-prefetch";
 import { ServerQueryBoundary } from "../../../../shared/server/query/server-query-boundary";
+import type { ServerQueryContext } from "../../../../shared/server/query/server-query-context";
 import {
   dehydrateServerQueryClient,
   getServerQueryContext,
@@ -30,39 +31,58 @@ function toSearchParams(
   );
 }
 
+async function redirectToActiveReport(
+  context: ServerQueryContext | null,
+  query: Awaited<Props["searchParams"]>,
+  resolvedMode: "slides" | "overview",
+): Promise<void> {
+  const activeReportId = context ? await prefetchActiveLeadReportId(context) : null;
+  if (activeReportId === null) return;
+  redirect(
+    canonicalLeadReportPath(
+      activeReportId,
+      toSearchParams(query),
+      resolvedMode === "slides" ? "slides" : undefined,
+    ),
+  );
+}
+
+function screenHydration(context: ServerQueryContext | null) {
+  return {
+    ownerUserId: context ? prefetchedAuthUserId(context) : null,
+    state: context ? dehydrateServerQueryClient(context.queryClient) : null,
+  };
+}
+
+function LeadReportFrame({ mode }: { readonly mode: "slides" | "overview" }) {
+  return (
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className={`${mode === "overview" ? "lead-overview-route" : "flex-1"} bg-[var(--color-background)]`}
+    >
+      <div
+        className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 ${mode === "overview" ? "lead-overview-route-frame" : "py-6"}`}
+      >
+        {/* No Suspense here: the server streams a large boundary hidden behind its placeholder. */}
+        <LeadForm redirectToCanonical mode={mode} />
+      </div>
+    </main>
+  );
+}
+
 // Addressable entry route. A page opened as a document goes to the active report
 // address on the server; after a link the form replaces the address itself.
 export default async function LeadReportPage({ searchParams }: Props): Promise<JSX.Element> {
   const query = await searchParams;
   const resolvedMode = query.mode === "slides" ? "slides" : "overview";
   const context = await getServerQueryContext();
-  const activeReportId = context ? await prefetchActiveLeadReportId(context) : null;
-  if (activeReportId !== null) {
-    redirect(
-      canonicalLeadReportPath(
-        activeReportId,
-        toSearchParams(query),
-        resolvedMode === "slides" ? "slides" : undefined,
-      ),
-    );
-  }
-  const ownerUserId = context ? prefetchedAuthUserId(context) : null;
-  const state = context ? dehydrateServerQueryClient(context.queryClient) : null;
+  await redirectToActiveReport(context, query, resolvedMode);
+  const { ownerUserId, state } = screenHydration(context);
 
   return (
     <ServerQueryBoundary state={state} ownerUserId={ownerUserId}>
-      <main
-        id="main-content"
-        tabIndex={-1}
-        className={`${resolvedMode === "overview" ? "lead-overview-route" : "flex-1"} bg-[var(--color-background)]`}
-      >
-        <div
-          className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 ${resolvedMode === "overview" ? "lead-overview-route-frame" : "py-6"}`}
-        >
-          {/* No Suspense here: the server streams a large boundary hidden behind its placeholder. */}
-          <LeadForm redirectToCanonical mode={resolvedMode} />
-        </div>
-      </main>
+      <LeadReportFrame mode={resolvedMode} />
     </ServerQueryBoundary>
   );
 }

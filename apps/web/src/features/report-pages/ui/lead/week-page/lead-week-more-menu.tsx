@@ -9,21 +9,14 @@ export interface LeadWeekMoreMenuProps {
   readonly children: ReactNode;
 }
 
-// Lists and dialogs opened from the menu are portaled outside its DOM node. A
-// React pointer event still bubbles from them to the menu, so the menu marks the
-// press as its own before the document listener decides whether to close.
-function useMenuDismiss(
-  rootRef: RefObject<HTMLDetailsElement | null>,
-  pressedInsideRef: RefObject<boolean>,
-): void {
+interface MenuDismiss {
+  readonly rootRef: RefObject<HTMLDetailsElement | null>;
+  readonly markPressedInside: () => void;
+}
+
+// Only a key from the menu's own DOM: a portaled layer closes itself first.
+function useCloseOnEscape(rootRef: RefObject<HTMLDetailsElement | null>): void {
   useEffect(() => {
-    const forgetPress = () => {
-      pressedInsideRef.current = false;
-    };
-    const closeOnOutsidePress = () => {
-      if (!pressedInsideRef.current && rootRef.current) rootRef.current.open = false;
-    };
-    // Only a key from the menu's own DOM: a portaled layer closes itself first.
     const closeOnEscape = (event: KeyboardEvent) => {
       const root = rootRef.current;
       if (!root?.open || event.key !== "Escape" || event.defaultPrevented) return;
@@ -32,30 +25,49 @@ function useMenuDismiss(
       root.open = false;
       root.querySelector("summary")?.focus();
     };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [rootRef]);
+}
+
+// Lists and dialogs opened from the menu are portaled outside its DOM node. A
+// React pointer event still bubbles from them to the menu, so the menu marks the
+// press as its own before the document listener decides whether to close.
+function useMenuDismiss(): MenuDismiss {
+  const rootRef = useRef<HTMLDetailsElement>(null);
+  const pressedInsideRef = useRef(false);
+  useEffect(() => {
+    const forgetPress = () => {
+      pressedInsideRef.current = false;
+    };
+    const closeOnOutsidePress = () => {
+      if (!pressedInsideRef.current && rootRef.current) rootRef.current.open = false;
+    };
     document.addEventListener("pointerdown", forgetPress, true);
     document.addEventListener("pointerdown", closeOnOutsidePress);
-    document.addEventListener("keydown", closeOnEscape);
     return () => {
       document.removeEventListener("pointerdown", forgetPress, true);
       document.removeEventListener("pointerdown", closeOnOutsidePress);
-      document.removeEventListener("keydown", closeOnEscape);
     };
-  }, [rootRef, pressedInsideRef]);
+  }, []);
+  useCloseOnEscape(rootRef);
+  return {
+    rootRef,
+    markPressedInside: () => {
+      pressedInsideRef.current = true;
+    },
+  };
 }
 
 export function LeadWeekMoreMenu({ children }: LeadWeekMoreMenuProps): JSX.Element {
   const t = useTranslations("leadHeader");
-  const rootRef = useRef<HTMLDetailsElement>(null);
-  const pressedInsideRef = useRef(false);
-  useMenuDismiss(rootRef, pressedInsideRef);
+  const { rootRef, markPressedInside } = useMenuDismiss();
   return (
     <details
       ref={rootRef}
       data-testid="lead-week-more"
       className="md:relative"
-      onPointerDown={() => {
-        pressedInsideRef.current = true;
-      }}
+      onPointerDown={markPressedInside}
     >
       <summary
         aria-label={t("week.more")}

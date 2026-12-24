@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useEffect } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 
 import {
   isEditableTarget,
@@ -82,17 +82,19 @@ function useDeckSwipe(
   surfaceRef: RefObject<HTMLElement | null>,
   onStep: (step: number) => void,
 ): void {
+  // A render in the middle of a swipe replaces the listeners, not its start.
+  const startRef = useRef<Touch | null>(null);
   useEffect(() => {
     const surface = surfaceRef.current;
     if (surface === null) return;
-    const touch: { start: Touch | null } = { start: null };
     const onStart = (event: TouchEvent): void => {
-      touch.start = event.touches.length === 1 ? (event.touches[0] ?? null) : null;
+      startRef.current = event.touches.length === 1 ? (event.touches[0] ?? null) : null;
     };
     const onEnd = (event: TouchEvent): void => {
       const end = event.changedTouches[0];
-      const step = touch.start === null || end === undefined ? 0 : swipeStep(touch.start, end);
-      touch.start = null;
+      const start = startRef.current;
+      startRef.current = null;
+      const step = start === null || end === undefined ? 0 : swipeStep(start, end);
       if (step !== 0) onStep(step);
     };
     surface.addEventListener("touchstart", onStart, { passive: true });

@@ -15,11 +15,15 @@ interface FillFromInput {
   readonly version: number;
 }
 
+interface FillFromConfirmationArgs {
+  readonly autosaveDirty: boolean;
+  readonly createInput: (sourceSectionId: string) => FillFromInput | null;
+  readonly fillFrom: (input: FillFromInput) => Promise<void>;
+}
+
 function useFillFromConfirmation(
   generation: LeadFormGeneration | null,
-  autosaveDirty: boolean,
-  createInput: (sourceSectionId: string) => FillFromInput | null,
-  fillFrom: (input: FillFromInput) => Promise<void>,
+  { autosaveDirty, createInput, fillFrom }: FillFromConfirmationArgs,
 ) {
   const [pendingInput, setPendingInput] = useGenerationState<FillFromInput | null>(
     generation,
@@ -46,31 +50,22 @@ function useFillFromConfirmation(
   };
 }
 
-export function useLeadFormFillFrom({
-  generation,
-  sectionIdForActions,
-  autosaveDirty,
-  version,
-  onConflict,
-  onFilled,
-  writePort,
-}: {
-  readonly generation: LeadFormGeneration | null;
-  readonly sectionIdForActions: string | null;
-  readonly autosaveDirty: boolean;
-  readonly version: number;
-  readonly onConflict: () => void;
-  readonly onFilled: (section: ReportSectionReadModel) => void;
+interface FillFromRequestArgs {
   readonly writePort: LeadFormWritePort;
-}): {
-  pendingFillFrom: boolean;
-  handleFillFrom: (sourceSectionId: string) => Promise<void> | undefined;
-  confirmPendingFillFrom: () => void;
-  cancelPendingFillFrom: () => void;
-  fillFromPending: boolean;
-} {
+  readonly onFilled: (section: ReportSectionReadModel) => void;
+  readonly onConflict: () => void;
+}
+
+// Reports the failure and hands the caller an Error to rethrow.
+function toastFillFailure(error: unknown, fallback: string): Error {
+  const message = mutationErrorMessage(error, fallback);
+  toast.error(message);
+  return error instanceof Error ? error : new Error(message);
+}
+
+function useFillFromRequest({ writePort, onFilled, onConflict }: FillFromRequestArgs) {
   const t = useTranslations("leadPeriod");
-  const fillFrom = async (input: FillFromInput) => {
+  return async (input: FillFromInput) => {
     try {
       const result = await writePort.fillFrom(input);
       // Adopt the authoritative result as a self-write so the follow-up refetch
@@ -82,21 +77,44 @@ export function useLeadFormFillFrom({
         onConflict();
         return;
       }
-      const message = mutationErrorMessage(error, t("errors.fillFailedTryAgain"));
-      toast.error(message);
-      throw error instanceof Error ? error : new Error(message);
+      throw toastFillFailure(error, t("errors.fillFailedTryAgain"));
     }
   };
+}
 
-  const confirmation = useFillFromConfirmation(
-    generation,
+interface LeadFormFillFromArgs extends FillFromRequestArgs {
+  readonly generation: LeadFormGeneration | null;
+  readonly sectionIdForActions: string | null;
+  readonly autosaveDirty: boolean;
+  readonly version: number;
+}
+
+interface LeadFormFillFromState {
+  pendingFillFrom: boolean;
+  handleFillFrom: (sourceSectionId: string) => Promise<void> | undefined;
+  confirmPendingFillFrom: () => void;
+  cancelPendingFillFrom: () => void;
+  fillFromPending: boolean;
+}
+
+export function useLeadFormFillFrom({
+  generation,
+  sectionIdForActions,
+  autosaveDirty,
+  version,
+  onConflict,
+  onFilled,
+  writePort,
+}: LeadFormFillFromArgs): LeadFormFillFromState {
+  const fillFrom = useFillFromRequest({ writePort, onFilled, onConflict });
+  const confirmation = useFillFromConfirmation(generation, {
     autosaveDirty,
-    (sourceSectionId) =>
+    createInput: (sourceSectionId) =>
       sectionIdForActions
         ? { targetSectionId: sectionIdForActions, sourceSectionId, version }
         : null,
     fillFrom,
-  );
+  });
 
   return {
     fillFromPending: writePort.pending.fillFrom,

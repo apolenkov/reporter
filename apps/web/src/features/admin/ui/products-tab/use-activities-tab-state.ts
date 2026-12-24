@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import type { ProjectActivity } from "@weeklyreport/shared";
 import {
   type Dispatch,
@@ -28,6 +28,27 @@ import { expectedUpdatedAtField } from "../../model/admin-form-inputs";
 import { closeWhenSettled } from "../../model/mutation-reasons/close-when-settled";
 import { dialogActionsWithReset } from "../entity-dialog/use-fresh-admin-record";
 
+function activityOpeners(
+  setEditingActivity: Dispatch<SetStateAction<ProjectActivity | null>>,
+  setForm: Dispatch<SetStateAction<ActivityFormData>>,
+  setShowDialog: Dispatch<SetStateAction<boolean>>,
+) {
+  return {
+    openAdd: () => {
+      setEditingActivity(null);
+      // No silent group preselection: the admin picks the group explicitly,
+      // and canSave blocks an empty picker from submitting.
+      setForm({ ...EMPTY_ACTIVITY_FORM });
+      setShowDialog(true);
+    },
+    openEdit: (activity: ProjectActivity) => {
+      setEditingActivity(activity);
+      setForm(formFromActivity(activity));
+      setShowDialog(true);
+    },
+  };
+}
+
 function useActivityDialog() {
   const [showDialog, setShowDialog] = useState(false);
   const [editingActivity, setEditingActivity] = useState<ProjectActivity | null>(null);
@@ -46,18 +67,7 @@ function useActivityDialog() {
       setForm(formFromActivity(activity));
       setReloadKey((key) => key + 1);
     },
-    openAdd: () => {
-      setEditingActivity(null);
-      // No silent group preselection: the admin picks the group explicitly,
-      // and canSave blocks an empty picker from submitting.
-      setForm({ ...EMPTY_ACTIVITY_FORM });
-      setShowDialog(true);
-    },
-    openEdit: (activity: ProjectActivity) => {
-      setEditingActivity(activity);
-      setForm(formFromActivity(activity));
-      setShowDialog(true);
-    },
+    ...activityOpeners(setEditingActivity, setForm, setShowDialog),
   };
 }
 
@@ -87,9 +97,20 @@ function useActivityExpansion() {
   };
 }
 
-function useActivityArchive(
-  archiveMut: Pick<ReturnType<typeof useActivityMutations>["archiveMut"], "mutate" | "reset">,
-) {
+type ArchiveMutation = Pick<
+  ReturnType<typeof useActivityMutations>["archiveMut"],
+  "mutate" | "reset"
+>;
+
+function restoreActivity(archiveMut: ArchiveMutation, activity: ProjectActivity) {
+  archiveMut.mutate({
+    id: activity.id,
+    archived: false,
+    ...expectedUpdatedAtField(activity.updatedAt?.toISOString()),
+  });
+}
+
+function useActivityArchive(archiveMut: ArchiveMutation) {
   const [pendingArchive, setPendingArchive] = useState<ProjectActivity | null>(null);
   const archiveTriggerRef = useRef<HTMLElement | null>(null);
   return {
@@ -112,12 +133,7 @@ function useActivityArchive(
         closeWhenSettled(() => setPendingArchive(null)),
       );
     },
-    handleRestore: (activity: ProjectActivity) =>
-      archiveMut.mutate({
-        id: activity.id,
-        archived: false,
-        ...expectedUpdatedAtField(activity.updatedAt?.toISOString()),
-      }),
+    handleRestore: (activity: ProjectActivity) => restoreActivity(archiveMut, activity),
   };
 }
 
@@ -159,86 +175,108 @@ interface ActivitiesTabState {
   readonly restoringId: string | undefined;
 }
 
-export function useActivitiesTabState(): ActivitiesTabState {
-  const t = useTranslations("adminCore");
+function useActivitiesList() {
   const trpc = useTRPC();
-  const activitiesQuery = useQuery(trpc.projectActivity.list.queryOptions());
+  const query = useQuery(trpc.projectActivity.list.queryOptions());
   // Log-only: the tab already surfaces the failure via AdminQueryIssue.
-  useQueryErrorHandler(activitiesQuery, {
+  useQueryErrorHandler(query, {
     component: "ActivitiesTab",
     event: "admin.activities.load_failed",
     procedure: "projectActivity.list",
   });
-  const activities = activitiesQuery.data ?? [];
+  return query;
+}
 
+type ActivitiesQuery = UseQueryResult<readonly ProjectActivity[], unknown>;
+
+function listState(query: ActivitiesQuery) {
+  return {
+    isLoading: query.isLoading,
+    isError: query.isError && query.data === undefined,
+    stale:
+      query.isError && query.data !== undefined
+        ? { updatedAt: query.dataUpdatedAt, retrying: query.isFetching }
+        : null,
+    retry: () => {
+      void query.refetch().catch(() => undefined);
+    },
+  };
+}
+
+interface ActivityDialog {
+  readonly form: ActivityFormData;
+  readonly editingActivity: ProjectActivity | null;
+  readonly applyFreshActivity: (activity: ProjectActivity) => void;
+}
+type ActivityMutations = ReturnType<typeof useActivityMutations>;
+
+function saveActivity(
+  { form, editingActivity }: ActivityDialog,
+  { createMut, updateMut }: ActivityMutations,
+) {
+  if (form.groupId === null) return;
+  const payload = {
+    name: form.name.trim(),
+    groupId: form.groupId,
+    linkedProductIds: [...form.linkedProductIds],
+    jiraAccounts: parseJiraAccounts(form.jiraAccounts),
+  };
+  if (editingActivity) {
+    updateMut.mutate({
+      ...payload,
+      id: editingActivity.id,
+      ...expectedUpdatedAtField(editingActivity.updatedAt?.toISOString()),
+    });
+  } else {
+    createMut.mutate(payload);
+  }
+}
+
+async function loadLatest(dialog: ActivityDialog, query: ActivitiesQuery, resetUpdate: () => void) {
+  const editing = dialog.editingActivity;
+  if (!editing) return;
+  // Without throwOnError a failed read returns the old cached list as fresh.
+  const result = await query.refetch({ throwOnError: true });
+  const fresh = (result.data ?? []).find((activity) => activity.id === editing.id);
+  if (!fresh) throw new Error("Activity was not found while loading fresh data");
+  dialog.applyFreshActivity(fresh);
+  resetUpdate();
+}
+
+function resetSaving({ createMut, updateMut }: ActivityMutations) {
+  createMut.reset();
+  updateMut.reset();
+}
+
+function savingState(dialog: ActivityDialog, { createMut, updateMut }: ActivityMutations) {
+  const error = dialog.editingActivity ? updateMut.error : createMut.error;
+  return { error, isSaving: createMut.isPending || updateMut.isPending };
+}
+
+export function useActivitiesTabState(): ActivitiesTabState {
+  const t = useTranslations("adminCore");
+  const activitiesQuery = useActivitiesList();
   const dialog = useActivityDialog();
-  const filters = useActivityFilters(activities);
+  const filters = useActivityFilters(activitiesQuery.data ?? []);
   const expansion = useActivityExpansion();
-  const { createMut, updateMut, archiveMut } = useActivityMutations(dialog.closeDialog);
+  const mutations = useActivityMutations(dialog.closeDialog);
+  const { updateMut, archiveMut } = mutations;
   const archive = useActivityArchive(archiveMut);
-
-  // groupId is a required uuid on the wire — an empty picker must not submit.
-  const saveError = dialog.editingActivity ? updateMut.error : createMut.error;
-  const canSave = dialog.form.name.trim().length > 0 && dialog.form.groupId !== null;
-
-  const handleSave = () => {
-    if (dialog.form.groupId === null) return;
-    const payload = {
-      name: dialog.form.name.trim(),
-      groupId: dialog.form.groupId,
-      linkedProductIds: [...dialog.form.linkedProductIds],
-      jiraAccounts: parseJiraAccounts(dialog.form.jiraAccounts),
-    };
-    const editing = dialog.editingActivity;
-    if (editing) {
-      updateMut.mutate({
-        ...payload,
-        id: editing.id,
-        ...expectedUpdatedAtField(editing.updatedAt?.toISOString()),
-      });
-    } else {
-      createMut.mutate(payload);
-    }
-  };
-
-  const isSaving = createMut.isPending || updateMut.isPending;
-  const resetSaving = () => {
-    createMut.reset();
-    updateMut.reset();
-  };
-  const dialogActions = dialogActionsWithReset(dialog, resetSaving);
-  const showLatest = async () => {
-    const editing = dialog.editingActivity;
-    if (!editing) return;
-    // Without throwOnError a failed read returns the old cached list as fresh.
-    const result = await activitiesQuery.refetch({ throwOnError: true });
-    const fresh = (result.data ?? []).find((activity) => activity.id === editing.id);
-    if (!fresh) throw new Error("Activity was not found while loading fresh data");
-    dialog.applyFreshActivity(fresh);
-    updateMut.reset();
-  };
-
+  const saving = savingState(dialog, mutations);
   return {
     ...dialog,
-    ...dialogActions,
+    ...dialogActionsWithReset(dialog, () => resetSaving(mutations)),
     ...filters,
     ...expansion,
     ...archive,
+    ...listState(activitiesQuery),
     recordChanged: isRecordChangedError(updateMut.error),
-    showLatest,
-    handleSave,
-    canSave,
-    isLoading: activitiesQuery.isLoading,
-    isError: activitiesQuery.isError && activitiesQuery.data === undefined,
-    stale:
-      activitiesQuery.isError && activitiesQuery.data !== undefined
-        ? { updatedAt: activitiesQuery.dataUpdatedAt, retrying: activitiesQuery.isFetching }
-        : null,
-    retry: () => {
-      void activitiesQuery.refetch().catch(() => undefined);
-    },
-    isSaving,
-    saveFailure: mutationFailure(saveError, t("activities.toastSaveFailed")),
+    showLatest: () => loadLatest(dialog, activitiesQuery, () => updateMut.reset()),
+    handleSave: () => saveActivity(dialog, mutations),
+    // groupId is a required uuid on the wire — an empty picker must not submit.
+    canSave: dialog.form.name.trim().length > 0 && dialog.form.groupId !== null,
+    isSaving: saving.isSaving,
+    saveFailure: mutationFailure(saving.error, t("activities.toastSaveFailed")),
     isArchiving: archiveMut.isPending,
     archiveFailure: mutationFailure(archiveMut.error, t("activities.toastArchiveFailed")),
     restoringId: archiveMut.isPending ? archiveMut.variables.id : undefined,

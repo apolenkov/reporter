@@ -44,14 +44,35 @@ function stateNote(lead: LeadInfo): string | null {
   return null;
 }
 
-export function LeadAttentionNotes({ lead }: { readonly lead: LeadInfo }): JSX.Element {
+function LeadStateNotes({ lead }: { readonly lead: LeadInfo }) {
   const locale = useAppLocale();
-  const t = useTranslations("headDashboard");
   const note = stateNote(lead);
   return (
     <>
       {lead.status === "pending" ? <span>{leadStatusLabel(lead.status, locale)}</span> : null}
       {note ? <span>{note}</span> : null}
+    </>
+  );
+}
+
+function DeadlinePassedNote() {
+  const t = useTranslations("headDashboard");
+  return (
+    <span
+      data-attention="deadline-passed"
+      className={`inline-flex items-center gap-1.5 ${ALARM_CLASS}`}
+    >
+      <ClockAlert aria-hidden="true" className="size-4 shrink-0" />
+      {t("queue.attentionDeadlinePassed")}
+    </span>
+  );
+}
+
+export function LeadAttentionNotes({ lead }: { readonly lead: LeadInfo }): JSX.Element {
+  const t = useTranslations("headDashboard");
+  return (
+    <>
+      <LeadStateNotes lead={lead} />
       {lead.requestsReopen ? (
         <span
           data-attention="reopen-request"
@@ -61,15 +82,7 @@ export function LeadAttentionNotes({ lead }: { readonly lead: LeadInfo }): JSX.E
           {t("queue.attentionReopenRequest")}
         </span>
       ) : null}
-      {lead.deadlinePassed ? (
-        <span
-          data-attention="deadline-passed"
-          className={`inline-flex items-center gap-1.5 ${ALARM_CLASS}`}
-        >
-          <ClockAlert aria-hidden="true" className="size-4 shrink-0" />
-          {t("queue.attentionDeadlinePassed")}
-        </span>
-      ) : null}
+      {lead.deadlinePassed ? <DeadlinePassedNote /> : null}
       {lead.isStale ? <span className={ALARM_CLASS}>{t("queue.needsAttention")}</span> : null}
       {lead.markedProducts.length > 0 ? (
         <span data-attention="marked-products" className="text-[var(--color-muted-foreground)]">

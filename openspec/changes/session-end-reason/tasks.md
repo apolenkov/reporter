@@ -15,4 +15,4 @@
 ## 4. Checks
 
 - [x] 4.1 Tests of the changed files, types, ESLint and Prettier
-- [ ] 4.2 Full run and browser acceptance on the assembled tree
+- [x] 4.2 Full run and browser acceptance on the assembled tree

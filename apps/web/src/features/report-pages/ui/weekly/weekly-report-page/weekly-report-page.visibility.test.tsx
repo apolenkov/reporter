@@ -126,7 +126,7 @@ describe("WeeklyReportPage visibility states", () => {
     );
     const status = screen.getByTestId("report-page-status");
     expect(status).toHaveTextContent("in progress, data will still change");
-    expect(status).toHaveTextContent("Submitted 1 of 1 lead");
+    expect(status).toHaveTextContent("Submitted 1 of 1 reporter");
     expect(screen.getByRole("button", { name: /^publish$/i })).toBeEnabled();
     expect(screen.queryByText(/No sections have been submitted/)).not.toBeInTheDocument();
   });
@@ -143,7 +143,7 @@ describe("WeeklyReportPage visibility states", () => {
     expect(status).toHaveTextContent(label);
     const live = !archived && periodStatus !== "published";
     expect(status).toHaveTextContent(
-      live ? "Submitted 4 of 6 leads" : "4 of 6 reporters submitted",
+      live ? "Submitted 4 of 6 reporters" : "4 of 6 reporters submitted",
     );
   });
 

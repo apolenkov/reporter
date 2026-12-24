@@ -95,16 +95,74 @@ function DeckPaper({ slides }: { readonly slides: readonly MeetingSlide[] }) {
   return <SlidePaper products={[...products.values()]} />;
 }
 
+interface DeckPartProps {
+  readonly slides: readonly MeetingSlide[];
+  readonly slide: MeetingSlide | undefined;
+  readonly index: number;
+  readonly go: (index: number) => void;
+  readonly fullscreen: ReturnType<typeof useDeckFullscreen>;
+}
+
+// Above the slide on the page: the button of the show and the strip.
+function DeckTop({ slides, slide, index, go, fullscreen }: DeckPartProps) {
+  if (fullscreen.isFullscreen) return null;
+  return (
+    <>
+      {fullscreen.hosted ? null : (
+        <div className="flex justify-end print:hidden">
+          <SlideFullscreenButton
+            isFullscreen={false}
+            onToggle={fullscreen.toggle}
+            buttonRef={fullscreen.toggleRef}
+          />
+        </div>
+      )}
+      {slide === undefined ? null : (
+        <SlideStrip slides={slides} selectedIndex={index} onSelect={go} />
+      )}
+    </>
+  );
+}
+
+function DeckBar({ slides, slide, index, go, fullscreen }: DeckPartProps) {
+  if (slide === undefined || !fullscreen.isFullscreen) return null;
+  return <SlideShowBar index={index} total={slides.length} onGo={go} onExit={fullscreen.toggle} />;
+}
+
+function DeckScene({
+  slide,
+  look,
+  surfaceRef,
+}: {
+  readonly slide: MeetingSlide | undefined;
+  readonly look: typeof SHOW_CLASS | typeof PAGE_CLASS;
+  readonly surfaceRef: RefObject<HTMLDivElement | null>;
+}) {
+  const t = useTranslations("siteSlides");
+  return (
+    <>
+      {slide === undefined ? (
+        <SlideEmptyState title={t("empty.noSlidesTitle")} message={t("empty.noSlidesMessage")} />
+      ) : null}
+      <div ref={surfaceRef} hidden={slide === undefined} className={look.surface}>
+        <div className={look.scene}>
+          {slide === undefined ? null : <MeetingSlideView key={slide.key} slide={slide} />}
+        </div>
+      </div>
+    </>
+  );
+}
+
 export function MeetingSlideDeck(props: MeetingSlideDeckProps): JSX.Element {
   const t = useTranslations("siteSlides");
   const fullscreen = useDeckFullscreen(props);
-  const { rootRef, toggleRef, isFullscreen, toggle } = fullscreen;
+  const { rootRef } = fullscreen;
   const surfaceRef = useRef<HTMLDivElement>(null);
   const { index, go } = useDeckNavigation({ ...props, rootRef, surfaceRef });
   useShowFocus(fullscreen);
-  const slide = props.slides[index];
-  const look = isFullscreen ? SHOW_CLASS : PAGE_CLASS;
-
+  const { slides } = props;
+  const part: DeckPartProps = { slides, slide: slides[index], index, go, fullscreen };
+  const look = fullscreen.isFullscreen ? SHOW_CLASS : PAGE_CLASS;
   return (
     <div
       ref={rootRef}
@@ -116,27 +174,11 @@ export function MeetingSlideDeck(props: MeetingSlideDeckProps): JSX.Element {
       data-layout-stability="position-width"
       className={look.root}
     >
-      {fullscreen.hosted || isFullscreen ? null : (
-        <div className="flex justify-end print:hidden">
-          <SlideFullscreenButton isFullscreen={false} onToggle={toggle} buttonRef={toggleRef} />
-        </div>
-      )}
-      {slide === undefined || isFullscreen ? null : (
-        <SlideStrip slides={props.slides} selectedIndex={index} onSelect={go} />
-      )}
-      {slide === undefined ? (
-        <SlideEmptyState title={t("empty.noSlidesTitle")} message={t("empty.noSlidesMessage")} />
-      ) : null}
-      <div ref={surfaceRef} hidden={slide === undefined} className={look.surface}>
-        <div className={look.scene}>
-          {slide === undefined ? null : <MeetingSlideView key={slide.key} slide={slide} />}
-        </div>
-      </div>
-      {slide === undefined || !isFullscreen ? null : (
-        <SlideShowBar index={index} total={props.slides.length} onGo={go} onExit={toggle} />
-      )}
-      <SlideAnnouncer slide={slide} index={index} total={props.slides.length} />
-      <DeckPaper slides={props.slides} />
+      <DeckTop {...part} />
+      <DeckScene slide={part.slide} look={look} surfaceRef={surfaceRef} />
+      <DeckBar {...part} />
+      <SlideAnnouncer slide={part.slide} index={index} total={slides.length} />
+      <DeckPaper slides={slides} />
       {props.children}
     </div>
   );

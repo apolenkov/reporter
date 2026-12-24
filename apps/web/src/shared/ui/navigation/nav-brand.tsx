@@ -35,6 +35,19 @@ function IdentityLine({
   );
 }
 
+function BrandHomeLink({ role }: { readonly role: Role | null }) {
+  const site = useTranslations("site");
+  const nav = useTranslations("nav");
+  return (
+    <Link
+      href={role ? getLogoHref(role) : "/"}
+      className="inline-flex min-h-6 max-w-full items-center self-start rounded-sm text-sm font-bold tracking-wide text-[var(--color-brand-accent)]"
+    >
+      {site("brand.name")} <span className="sr-only">— {nav("brand.home")}</span>
+    </Link>
+  );
+}
+
 export function NavBrand({
   role,
   userName,
@@ -48,17 +61,10 @@ export function NavBrand({
   readonly sessionLoading: boolean;
   readonly appearance?: "default" | "quiet" | undefined;
 }): JSX.Element {
-  const site = useTranslations("site");
-  const nav = useTranslations("nav");
   // min-w-0 lets the identity shrink instead of covering the menu.
   return (
     <div className="flex min-w-0 flex-col justify-center py-2">
-      <Link
-        href={role ? getLogoHref(role) : "/"}
-        className="inline-flex min-h-6 max-w-full items-center self-start rounded-sm text-sm font-bold tracking-wide text-[var(--color-brand-accent)]"
-      >
-        {site("brand.name")} <span className="sr-only">— {nav("brand.home")}</span>
-      </Link>
+      <BrandHomeLink role={role} />
       {/* The quiet header keeps one row: the name moves to the menu button. */}
       {appearance === "default" && sessionLoading && (
         <div

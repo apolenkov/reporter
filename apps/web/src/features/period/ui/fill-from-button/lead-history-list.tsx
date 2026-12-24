@@ -43,92 +43,72 @@ function TrafficDot({
   );
 }
 
+interface TrafficChip {
+  readonly status: CanonicalStatus;
+  readonly short: string;
+  readonly count: number;
+}
+
+function trafficChips(
+  lights: HistoryEntry["trafficLights"],
+  t: AppTranslator<"leadPeriod">,
+): TrafficChip[] {
+  const chips: TrafficChip[] = [
+    { status: "on-track", short: t("historyList.onTrackShort"), count: lights.green },
+    { status: "at-risk", short: t("historyList.atRiskShort"), count: lights.yellow },
+    {
+      status: "blocked",
+      short: t("historyList.blockedShort", { count: lights.red }),
+      count: lights.red,
+    },
+    { status: "empty", short: t("historyList.emptyShort"), count: lights.empty },
+  ];
+  return chips.filter(({ count }) => count > 0);
+}
+
 function TrafficChips({ lights }: { readonly lights: HistoryEntry["trafficLights"] }) {
   const t = useTranslations("leadPeriod");
-  const chips = (
-    [
-      {
-        status: "on-track",
-        short: t("historyList.onTrackShort"),
-        count: lights.green,
-      },
-      {
-        status: "at-risk",
-        short: t("historyList.atRiskShort"),
-        count: lights.yellow,
-      },
-      {
-        status: "blocked",
-        short: t("historyList.blockedShort", { count: lights.red }),
-        count: lights.red,
-      },
-      {
-        status: "empty",
-        short: t("historyList.emptyShort"),
-        count: lights.empty,
-      },
-    ] satisfies readonly {
-      status: CanonicalStatus;
-      short: string;
-      count: number;
-    }[]
-  ).filter(({ count }) => count > 0);
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2">
-      {chips.map((chip) => (
-        <TrafficDot key={chip.status} {...chip} />
+      {trafficChips(lights, t).map((chip) => (
+        <TrafficDot key={chip.status} status={chip.status} short={chip.short} count={chip.count} />
       ))}
     </div>
   );
 }
 
+const STATUS_BADGES = {
+  submitted: { tone: "success", labelKey: "historyList.statusSubmitted" },
+  published: { tone: "success", labelKey: "historyList.statusPublished" },
+  reopened: { tone: "atRisk", labelKey: "historyList.statusReopened" },
+  archived: { tone: "primarySolid", labelKey: "historyList.statusArchived" },
+  draft: { tone: "atRisk", labelKey: "historyList.statusDraft" },
+} as const;
+
 function StatusBadge({ status }: { readonly status: HistoryEntry["status"] }) {
   const t = useTranslations("leadPeriod");
-  if (status === "submitted") {
-    return (
-      <Badge tone="success" className="gap-1 px-3 py-1">
-        {t("historyList.statusSubmitted")}
-      </Badge>
-    );
-  }
-  if (status === "published") {
-    return (
-      <Badge tone="success" className="gap-1 px-3 py-1">
-        {t("historyList.statusPublished")}
-      </Badge>
-    );
-  }
-  if (status === "reopened") {
-    return (
-      <Badge tone="atRisk" className="gap-1 px-3 py-1">
-        {t("historyList.statusReopened")}
-      </Badge>
-    );
-  }
-  if (status === "archived") {
-    return (
-      <Badge tone="primarySolid" className="gap-1 px-3 py-1">
-        {t("historyList.statusArchived")}
-      </Badge>
-    );
-  }
+  const { tone, labelKey } = STATUS_BADGES[status];
   return (
-    <Badge tone="atRisk" className="gap-1 px-3 py-1">
-      {t("historyList.statusDraft")}
+    <Badge tone={tone} className="gap-1 px-3 py-1">
+      {t(labelKey)}
     </Badge>
   );
 }
+
+const HEALTH_PARTS = [
+  { light: "green", labelKey: "historyList.onTrackCount" },
+  { light: "yellow", labelKey: "historyList.atRiskCount" },
+  { light: "red", labelKey: "historyList.blockedCount" },
+  { light: "empty", labelKey: "historyList.emptyCount" },
+] as const;
 
 function describeHealth(lights: HistoryEntry["trafficLights"], t: AppTranslator<"leadPeriod">) {
   const productCount = lights.green + lights.yellow + lights.red + lights.empty;
   if (productCount === 0) return t("historyList.noStatuses");
   if (lights.green === productCount) return t("historyList.allOnTrack");
-  const statusParts = [
-    lights.green > 0 ? t("historyList.onTrackCount", { count: lights.green }) : null,
-    lights.yellow > 0 ? t("historyList.atRiskCount", { count: lights.yellow }) : null,
-    lights.red > 0 ? t("historyList.blockedCount", { count: lights.red }) : null,
-    lights.empty > 0 ? t("historyList.emptyCount", { count: lights.empty }) : null,
-  ].filter((part): part is string => part !== null);
+  const statusParts = HEALTH_PARTS.filter(({ light }) => lights[light] > 0).map(
+    ({ light, labelKey }) => t(labelKey, { count: lights[light] }),
+  );
 
   return t("historyList.productStatuses", {
     count: productCount,
@@ -182,6 +162,28 @@ function TimelineRow({
   );
 }
 
+function SubmissionRow({ entry }: { readonly entry: HistoryEntry }) {
+  const t = useTranslations("leadPeriod");
+  return (
+    <>
+      {entry.submissionState === "submitted" && entry.submittedAt && (
+        <TimelineRow
+          label={t("historyList.submitted")}
+          value={entry.submittedAt}
+          title={entry.submittedAtTitle}
+        />
+      )}
+      {entry.submissionState === "not-submitted" && (
+        <TimelineRow
+          label={t("historyList.submitted")}
+          value={t("historyList.notSubmitted")}
+          muted
+        />
+      )}
+    </>
+  );
+}
+
 function HistoryTimeline({ entry }: { readonly entry: HistoryEntry }) {
   const t = useTranslations("leadPeriod");
   return (
@@ -200,20 +202,7 @@ function HistoryTimeline({ entry }: { readonly entry: HistoryEntry }) {
           title={entry.lastEditAtTitle}
         />
       )}
-      {entry.submissionState === "submitted" && entry.submittedAt && (
-        <TimelineRow
-          label={t("historyList.submitted")}
-          value={entry.submittedAt}
-          title={entry.submittedAtTitle}
-        />
-      )}
-      {entry.submissionState === "not-submitted" && (
-        <TimelineRow
-          label={t("historyList.submitted")}
-          value={t("historyList.notSubmitted")}
-          muted
-        />
-      )}
+      <SubmissionRow entry={entry} />
       {entry.publishedAt ? (
         <TimelineRow
           label={entry.reopened ? t("historyList.lastPublished") : t("historyList.published")}
@@ -225,10 +214,21 @@ function HistoryTimeline({ entry }: { readonly entry: HistoryEntry }) {
   );
 }
 
+function HistoryCardHeader({ entry }: { readonly entry: HistoryEntry }) {
+  const locale = useAppLocale();
+  return (
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <span className="text-base font-semibold tracking-[-0.01em] text-[var(--color-foreground)]">
+        {joinPeriodLabel(entry.weekLabel, entry.dateRange, locale)}
+      </span>
+      <StatusBadge status={entry.archived ? "archived" : entry.status} />
+    </div>
+  );
+}
+
 function HistoryCard({ entry }: { readonly entry: HistoryEntry }) {
   const t = useTranslations("leadPeriod");
   const tc = useTranslations("common");
-  const locale = useAppLocale();
   return (
     <Link
       // card clicks land on the addressed URL so the browser tab can be
@@ -243,12 +243,7 @@ function HistoryCard({ entry }: { readonly entry: HistoryEntry }) {
         borderLeft: `3px solid ${EDGE_COLOR[worstWeekTone(entry)]}`,
       }}
     >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <span className="text-base font-semibold tracking-[-0.01em] text-[var(--color-foreground)]">
-          {joinPeriodLabel(entry.weekLabel, entry.dateRange, locale)}
-        </span>
-        <StatusBadge status={entry.archived ? "archived" : entry.status} />
-      </div>
+      <HistoryCardHeader entry={entry} />
 
       <TrafficChips lights={entry.trafficLights} />
 

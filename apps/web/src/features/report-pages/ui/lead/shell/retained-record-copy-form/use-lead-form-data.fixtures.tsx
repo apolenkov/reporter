@@ -71,7 +71,7 @@ export function renderData(options: HarnessOptions = {}): RenderDataResult {
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   const sessionHolder = { current: options.session ?? makeSession() };
-  function Wrapper({ children }: { readonly children: ReactNode }) {
+  function provideContexts({ children }: { readonly children: ReactNode }) {
     return (
       <QueryClientProvider client={qc}>
         <TRPCProxyContext.Provider value={trpc.proxy}>
@@ -91,7 +91,7 @@ export function renderData(options: HarnessOptions = {}): RenderDataResult {
           ? { redirectToCanonical: options.redirectToCanonical }
           : {}),
       }),
-    { wrapper: Wrapper },
+    { wrapper: provideContexts },
   );
   return { ...rendered, ...trpc, qc, sessionHolder };
 }

@@ -6,7 +6,7 @@
 
 - [x] 2.1 Compact size, second action and retry handle in the shared error state
 - [x] 2.2 Replace own failure blocks with a retry
-- [ ] 2.3 Browser check at phone and desktop widths
+- [x] 2.3 Browser check at phone and desktop widths
 
 ## 3. Typed work
 

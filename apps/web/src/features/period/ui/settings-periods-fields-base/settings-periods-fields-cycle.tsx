@@ -8,7 +8,7 @@ import {
 import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
 import { Field } from "@weeklyreport/ui/components/ui/forms/field";
 import type { Dispatch, SetStateAction } from "react";
-import { type JSX, useEffect, useRef, useState } from "react";
+import { type JSX, useCallback, useEffect, useRef, useState } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 
@@ -42,45 +42,47 @@ function parseReopenWindow(text: string): number | null {
     : null;
 }
 
-function useReopenWindowState({
+interface ServerValueArgs {
+  readonly value: { readonly reopenWindowHours: number } | null;
+  readonly show: (hours: number) => void;
+}
+
+// Shows a value the server sent once, when a new object carries it.
+function useNewServerValue({ value, show }: ServerValueArgs) {
+  const seen = useRef(value);
+  useEffect(() => {
+    if (value === null || seen.current === value) return;
+    seen.current = value;
+    show(value.reopenWindowHours);
+  }, [value, show]);
+}
+
+// The raw text follows the server: an accepted reload and a finished save replace it.
+function useReopenWindowText({
   draft,
-  setDraft,
-  onValidityChange,
   acceptedServerSeed,
   saveAcknowledgement,
-}: DraftFieldProps & AcceptedServerSeedProps) {
-  const t = useTranslations("adminPeriod");
+}: Pick<DraftFieldProps, "draft"> & AcceptedServerSeedProps) {
   const [raw, setRaw] = useState(() => String(draft.reopenWindowHours));
   const [error, setError] = useState<string | null>(null);
   const [committedValue, setCommittedValue] = useState(draft.reopenWindowHours);
-  const acceptedServerSeedRef = useRef(acceptedServerSeed);
-  const saveAcknowledgementRef = useRef(saveAcknowledgement);
-
-  useEffect(() => {
-    if (acceptedServerSeed === null || acceptedServerSeedRef.current === acceptedServerSeed) {
-      return;
-    }
-    acceptedServerSeedRef.current = acceptedServerSeed;
-    setCommittedValue(acceptedServerSeed.reopenWindowHours);
-    setRaw(String(acceptedServerSeed.reopenWindowHours));
+  const show = useCallback((hours: number) => {
+    setCommittedValue(hours);
+    setRaw(String(hours));
     setError(null);
-  }, [acceptedServerSeed]);
+  }, []);
+  useNewServerValue({ value: acceptedServerSeed, show });
+  useNewServerValue({ value: saveAcknowledgement, show });
 
-  useEffect(() => {
-    if (saveAcknowledgement === null || saveAcknowledgementRef.current === saveAcknowledgement) {
-      return;
-    }
-    saveAcknowledgementRef.current = saveAcknowledgement;
-    setCommittedValue(saveAcknowledgement.reopenWindowHours);
-    setRaw(String(saveAcknowledgement.reopenWindowHours));
-    setError(null);
-  }, [saveAcknowledgement]);
+  if (committedValue !== draft.reopenWindowHours) show(draft.reopenWindowHours);
 
-  if (committedValue !== draft.reopenWindowHours) {
-    setCommittedValue(draft.reopenWindowHours);
-    setRaw(String(draft.reopenWindowHours));
-    setError(null);
-  }
+  return { raw, setRaw, error, setError };
+}
+
+function useReopenWindowState(props: DraftFieldProps & AcceptedServerSeedProps) {
+  const { setDraft, onValidityChange } = props;
+  const t = useTranslations("adminPeriod");
+  const { raw, setRaw, error, setError } = useReopenWindowText(props);
 
   function handleChange(text: string) {
     setRaw(text);
@@ -110,14 +112,8 @@ interface OrganizationZoneProps {
   readonly timeZone: string;
 }
 
-function DeadlineTimeField({
-  draft,
-  setDraft,
-  onValidityChange,
-  timeZone,
-}: DraftFieldProps & OrganizationZoneProps) {
+function useDeadlineTimeText({ draft, setDraft, onValidityChange }: DraftFieldProps) {
   const t = useTranslations("adminPeriod");
-  const locale = useAppLocale();
   const [raw, setRaw] = useState(draft.deadlineTime);
   const [committedValue, setCommittedValue] = useState(draft.deadlineTime);
   const [error, setError] = useState<string | null>(null);
@@ -140,6 +136,14 @@ function DeadlineTimeField({
     setError(null);
     setDraft((current) => ({ ...current, deadlineTime: value }));
   }
+  return { raw, error, handleChange };
+}
+
+function DeadlineTimeField(props: DraftFieldProps & OrganizationZoneProps) {
+  const t = useTranslations("adminPeriod");
+  const locale = useAppLocale();
+  const { raw, error, handleChange } = useDeadlineTimeText(props);
+  const { timeZone } = props;
   return (
     <Field
       id="deadline-time"
@@ -164,13 +168,24 @@ function DeadlineTimeField({
   );
 }
 
+function AllowReopenText() {
+  const t = useTranslations("adminPeriod");
+  return (
+    <span>
+      <span className="block font-medium">{t("settings.allowReopenTitle")}</span>
+      <span className="block text-xs text-[var(--color-muted-foreground)]">
+        {t("settings.allowReopenDescription")}
+      </span>
+    </span>
+  );
+}
+
 function AllowReopenField({
   draft,
   setDraft,
   onValidityChange,
   reopenWindowValid,
 }: DraftFieldProps & { readonly reopenWindowValid: boolean }) {
-  const t = useTranslations("adminPeriod");
   return (
     <label className="flex items-start gap-3 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-card)] p-3 text-sm text-[var(--color-foreground)]">
       <input
@@ -187,25 +202,19 @@ function AllowReopenField({
         }}
         className="mt-1 h-4 w-4 rounded border-[var(--color-border)] accent-[var(--color-brand-accent)]"
       />
-      <span>
-        <span className="block font-medium">{t("settings.allowReopenTitle")}</span>
-        <span className="block text-xs text-[var(--color-muted-foreground)]">
-          {t("settings.allowReopenDescription")}
-        </span>
-      </span>
+      <AllowReopenText />
     </label>
   );
 }
 
 // Keeps the raw draft text and commits only a parsed in-bounds integer; invalid
 // input surfaces an inline error instead of silently becoming 0 (no-fallback).
-function ReopenWindowField({
-  draft,
-  state,
-}: {
+interface ReopenWindowFieldProps {
   readonly draft: AppSettings;
   readonly state: ReturnType<typeof useReopenWindowState>;
-}) {
+}
+
+function ReopenWindowField({ draft, state }: ReopenWindowFieldProps) {
   const t = useTranslations("adminPeriod");
   const { raw, error, handleChange } = state;
   const showError = draft.allowReopenAfterPublish && error !== null;
@@ -233,47 +242,45 @@ function ReopenWindowField({
   );
 }
 
-// Live consumers: deadlineTime (manual and scheduled period creation),
-// allowReopenAfterPublish + reopenWindowHours (period.service reopen gate).
-export function PeriodCycleFields({
-  draft,
-  setDraft,
-  onValidityChange,
-  acceptedServerSeed,
-  saveAcknowledgement,
-  onPendingRawChange,
-  timeZone,
-}: DraftFieldProps &
-  AcceptedServerSeedProps &
-  PendingRawChangeProps &
-  OrganizationZoneProps): JSX.Element {
-  const reopenWindowState = useReopenWindowState({
-    draft,
-    setDraft,
-    acceptedServerSeed,
-    saveAcknowledgement,
-    ...(onValidityChange === undefined ? {} : { onValidityChange }),
-  });
-  const { raw } = reopenWindowState;
+function usePendingRawChange(
+  raw: string,
+  savedHours: number,
+  onPendingRawChange: ((pending: boolean) => void) | undefined,
+) {
   // "072" is still 72; only text that means another value waits to be saved.
-  const pendingRawChange = raw.trim() === "" || Number(raw) !== draft.reopenWindowHours;
+  const pendingRawChange = raw.trim() === "" || Number(raw) !== savedHours;
   useEffect(() => {
     onPendingRawChange?.(pendingRawChange);
   }, [onPendingRawChange, pendingRawChange]);
+}
+
+type PeriodCycleFieldsProps = DraftFieldProps &
+  AcceptedServerSeedProps &
+  PendingRawChangeProps &
+  OrganizationZoneProps;
+
+// Live consumers: deadlineTime (manual and scheduled period creation),
+// allowReopenAfterPublish + reopenWindowHours (period.service reopen gate).
+export function PeriodCycleFields(props: PeriodCycleFieldsProps): JSX.Element {
+  const { draft, setDraft, onValidityChange, timeZone } = props;
+  const validity = onValidityChange === undefined ? {} : { onValidityChange };
+  const reopenWindowState = useReopenWindowState({
+    draft,
+    setDraft,
+    acceptedServerSeed: props.acceptedServerSeed,
+    saveAcknowledgement: props.saveAcknowledgement,
+    ...validity,
+  });
+  usePendingRawChange(reopenWindowState.raw, draft.reopenWindowHours, props.onPendingRawChange);
 
   return (
     <>
-      <DeadlineTimeField
-        timeZone={timeZone}
-        draft={draft}
-        setDraft={setDraft}
-        {...(onValidityChange === undefined ? {} : { onValidityChange })}
-      />
+      <DeadlineTimeField timeZone={timeZone} draft={draft} setDraft={setDraft} {...validity} />
       <AllowReopenField
         draft={draft}
         setDraft={setDraft}
         reopenWindowValid={reopenWindowState.error === null}
-        {...(onValidityChange === undefined ? {} : { onValidityChange })}
+        {...validity}
       />
       <ReopenWindowField draft={draft} state={reopenWindowState} />
     </>

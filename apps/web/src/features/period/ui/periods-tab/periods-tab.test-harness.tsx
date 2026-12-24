@@ -12,6 +12,11 @@ import { PeriodsTab } from "./periods-tab";
 
 // ----- fixtures ------------------------------------------------------
 
+const MS_PER_HOUR = 3_600_000;
+const FRESH_PUBLISH_AGE_MS = 2 * MS_PER_HOUR;
+const STALE_PUBLISH_AGE_HOURS = 200;
+const STALE_PUBLISH_AGE_MS = STALE_PUBLISH_AGE_HOURS * MS_PER_HOUR;
+
 export function makeRow(overrides: Partial<PeriodListItem>): PeriodListItem {
   return {
     id: "11111111-1111-4111-8111-111111111111",
@@ -41,7 +46,7 @@ export const publishedFresh = makeRow({
   id: "11111111-1111-4111-8111-111111111102",
   periodState: "published",
   periodStatus: "published",
-  publishedAt: new Date(Date.now() - 2 * 3_600_000),
+  publishedAt: new Date(Date.now() - FRESH_PUBLISH_AGE_MS),
   submittedCount: 6,
   totalCount: 6,
   canReopen: true,
@@ -51,7 +56,7 @@ export const publishedStale = makeRow({
   id: "11111111-1111-4111-8111-111111111103",
   periodState: "published",
   periodStatus: "published",
-  publishedAt: new Date(Date.now() - 200 * 3_600_000),
+  publishedAt: new Date(Date.now() - STALE_PUBLISH_AGE_MS),
   canReopen: false,
   canArchive: true,
 });
@@ -93,107 +98,105 @@ interface RenderTabResult extends RenderResult {
   readonly trpc: TRPCProxy;
 }
 
-export function renderTab(args?: RenderTabOptions): RenderTabResult {
+const PLAIN_QUERY_PATHS = [
+  ["review", "dashboard"],
+  ["archive", "list"],
+  ["reports", "getActive"],
+  ["leadForm", "byPeriod"],
+  ["leadForm", "statusOverview"],
+  ["leadForm", "openWork"],
+  ["reports", "myHistory"],
+  ["reports", "compiledHistory"],
+  ["admin", "snapshot"],
+  ["admin", "listReopenRequests"],
+  ["admin", "pendingReopenCount"],
+  ["admin", "getSettings"],
+  ["admin", "getOrganization"],
+];
+
+const MUTATION_PATHS = [
+  ["admin", "archivePeriod"],
+  ["admin", "unarchivePeriod"],
+  // admin.createPeriodManual mutation surface.
+  ["admin", "createPeriodManual"],
+  // Edit-period mutation surface used by the row-level Edit icon.
+  ["admin", "updatePeriodManual"],
+  // Delete period (draft/scheduled only).
+  ["admin", "deleteReport"],
+  ["period", "publish"],
+  ["period", "reopen"],
+];
+
+// The mock calls plain queries without input, so they are the active bucket;
+// the archive pages through infiniteQueryOptions with its input.
+function periodsByStateQuery(args: RenderTabOptions | undefined) {
   const activeRows = args?.active ?? [openRow, publishedFresh, publishedStale];
   const archiveRows = args?.archive ?? [archivedRow];
+  return (input?: { bucket?: string; cursor?: unknown }) => {
+    if (input?.bucket !== "archive") {
+      if (args?.activeQuery) return args.activeQuery();
+      if (args?.activeError) throw new Error("boom");
+      return { periods: activeRows, nextCursor: null };
+    }
+    return args?.archivePages?.(input) ?? { periods: archiveRows, nextCursor: null };
+  };
+}
 
-  const { proxy, captured } = createMockTRPC([
-    { path: ["review", "dashboard"] },
-    { path: ["archive", "list"] },
-    { path: ["reports", "getActive"] },
-    { path: ["leadForm", "byPeriod"] },
-    { path: ["leadForm", "statusOverview"] },
-    { path: ["leadForm", "openWork"] },
-    { path: ["reports", "myHistory"] },
-    { path: ["reports", "compiledHistory"] },
-    { path: ["admin", "snapshot"] },
-    { path: ["admin", "listReopenRequests"] },
-    { path: ["admin", "pendingReopenCount"] },
-    { path: ["admin", "getSettings"] },
-    { path: ["admin", "getOrganization"] },
-    {
-      path: ["admin", "listPeriodsByState"],
-      // The mock calls plain queries without input, so they are the active
-      // bucket; the archive pages through infiniteQueryOptions with its input.
-      query: (input?: { bucket?: string; cursor?: unknown }) => {
-        if (input?.bucket !== "archive") {
-          if (args?.activeQuery) return args.activeQuery();
-          if (args?.activeError) throw new Error("boom");
-          return { periods: activeRows, nextCursor: null };
-        }
-        return (
-          args?.archivePages?.(input) ?? {
-            periods: archiveRows,
-            nextCursor: null,
-          }
-        );
-      },
-    },
-    { path: ["admin", "archivePeriod"], mutation: true },
-    { path: ["admin", "unarchivePeriod"], mutation: true },
-    // admin.createPeriodManual mutation surface.
-    { path: ["admin", "createPeriodManual"], mutation: true },
-    // Edit-period mutation surface used by the row-level Edit icon.
-    { path: ["admin", "updatePeriodManual"], mutation: true },
-    // Delete period (draft/scheduled only).
-    { path: ["admin", "deleteReport"], mutation: true },
-    { path: ["period", "publish"], mutation: true },
-    { path: ["period", "reopen"], mutation: true },
+function createTabTRPC(args: RenderTabOptions | undefined) {
+  return createMockTRPC([
+    ...PLAIN_QUERY_PATHS.map((path) => ({ path })),
+    { path: ["admin", "listPeriodsByState"], query: periodsByStateQuery(args) },
+    ...MUTATION_PATHS.map((path) => ({ path, mutation: true })),
     { path: ["org", "getPublic"] },
     { path: ["auth", "me"] },
-    {
-      path: ["weeklyReport", "get"],
-      queryByInput: args?.report ?? (() => openReport),
-    },
+    { path: ["weeklyReport", "get"], queryByInput: args?.report ?? (() => openReport) },
   ]);
+}
 
-  // Seed default mock resolved values for mutation fns.
-  expectDefined(captured["admin.archivePeriod"]).mutationFn.mockResolvedValue({
-    success: true,
-  });
-  expectDefined(captured["admin.unarchivePeriod"]).mutationFn.mockResolvedValue({
-    success: true,
-  });
-  expectDefined(captured["admin.deleteReport"]).mutationFn.mockResolvedValue({
-    success: true,
-  });
+// Each mutation resolves with what its server procedure returns.
+const MUTATION_RESULTS = {
+  "admin.archivePeriod": { success: true },
+  "admin.unarchivePeriod": { success: true },
+  "admin.deleteReport": { success: true },
   // createPeriodManual server returns the new row's shape.
-  expectDefined(captured["admin.createPeriodManual"]).mutationFn.mockResolvedValue({
+  "admin.createPeriodManual": {
     periodId: "11111111-1111-4111-8111-111111111199",
     periodStart: new Date("2026-05-18T00:00:00Z"),
     periodEnd: new Date("2026-05-24T23:59:59Z"),
     deadline: new Date("2026-05-22T15:00:00Z"),
     periodState: "scheduled",
-  });
+  },
   // updatePeriodManual server returns the updated row.
-  expectDefined(captured["admin.updatePeriodManual"]).mutationFn.mockResolvedValue({
+  "admin.updatePeriodManual": {
     periodId: "11111111-1111-4111-8111-111111111102",
     periodStart: new Date("2026-05-04T00:00:00Z"),
     periodEnd: new Date("2026-05-10T23:59:59Z"),
     deadline: new Date("2026-05-09T18:00:00Z"),
     periodState: "published",
     weekLabel: null,
-  });
-  expectDefined(captured["period.publish"]).mutationFn.mockResolvedValue({
-    success: true,
-  });
-  expectDefined(captured["period.reopen"]).mutationFn.mockResolvedValue({
-    success: true,
-  });
+  },
+  "period.publish": { success: true },
+  "period.reopen": { success: true },
+};
 
+function createWrapper(qc: QueryClient, proxy: TRPCProxy) {
+  return ({ children }: { readonly children: ReactNode }) => (
+    <QueryClientProvider client={qc}>
+      <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
+    </QueryClientProvider>
+  );
+}
+
+export function renderTab(args?: RenderTabOptions): RenderTabResult {
+  const { proxy, captured } = createTabTRPC(args);
+  for (const [name, result] of Object.entries(MUTATION_RESULTS)) {
+    expectDefined(captured[name]).mutationFn.mockResolvedValue(result);
+  }
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-
-  function Wrapper({ children }: { readonly children: ReactNode }) {
-    return (
-      <QueryClientProvider client={qc}>
-        <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
-      </QueryClientProvider>
-    );
-  }
-
-  const result = render(<PeriodsTab timeZone={args?.timeZone ?? "UTC"} />, { wrapper: Wrapper });
+  const tab = <PeriodsTab timeZone={args?.timeZone ?? "UTC"} />;
+  const result = render(tab, { wrapper: createWrapper(qc, proxy) });
   // qc + the mock proxy let a test wait for a specific query state before it
   // asserts on the rendered surface (an error may not be painted yet).
   return { ...result, captured, qc, trpc: proxy };

@@ -68,6 +68,9 @@ export function SlidesPage({ reportId, enableActivity, ...top }: SlidesPageProps
   const toggleRef = useRef<HTMLButtonElement>(null);
   const { isFullscreen, toggle } = useFullscreen(deckRef, toggleRef, true);
   const controls: ReportPageControls = { ...top.controls, view: "slides" };
+  const showButton = (
+    <SlideFullscreenButton isFullscreen={isFullscreen} onToggle={toggle} buttonRef={toggleRef} />
+  );
   return (
     // The same plain canvas as the report page.
     <div
@@ -76,16 +79,7 @@ export function SlidesPage({ reportId, enableActivity, ...top }: SlidesPageProps
       data-layout-stability="position-width"
     >
       <SlidesPageTop {...top} controls={controls} />
-      <SlidesViewTabs
-        controls={controls}
-        fullscreen={
-          <SlideFullscreenButton
-            isFullscreen={isFullscreen}
-            onToggle={toggle}
-            buttonRef={toggleRef}
-          />
-        }
-      />
+      <SlidesViewTabs controls={controls} fullscreen={showButton} />
       <HeadSlidesClient
         reportId={reportId}
         scope={controls.scope}

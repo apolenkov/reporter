@@ -35,61 +35,74 @@ export function DecisionEditDialog(props: DecisionEditDialogProps): JSX.Element 
   return <DecisionEditDialogContent {...props} />;
 }
 
-function DecisionEditDialogContent({
-  isPending,
-  decision,
-  defaultOwner,
-  stagesForProduct,
-  products,
-  activities = EMPTY_ACTIVITIES,
-  defaultProductId,
-  defaultActivityId,
-  onSave,
-  onCancel,
-  onDelete,
-  unfinishedAllowed,
-  publishedLocked,
-}: DecisionEditDialogProps) {
+interface DecisionEditFormProps {
+  readonly dialog: ReturnType<typeof useDecisionEditDialog>;
+  readonly isNew: boolean;
+  readonly isPending: boolean | undefined;
+  readonly onDelete: (() => void) | undefined;
+  readonly products: readonly Product[] | undefined;
+  readonly activities: readonly ParentActivityOption[];
+}
+
+// The risk-dialog layout keeps prose on the left and product/stage
+// classification on the right. Decisions have no status or severity.
+function DecisionEditForm(props: DecisionEditFormProps) {
+  const { dialog, isPending } = props;
   const t = useTranslations("leadPeriod");
+  return (
+    <FormDialog
+      title={props.isNew ? t("decision.headerAdd") : t("decision.headerEdit")}
+      size="xl"
+      pending={isPending}
+      surfaceRef={dialog.dialogSurfaceRef}
+      onRequestClose={dialog.requestClose}
+      onSubmitShortcut={dialog.handleSave}
+      footer={
+        <RecordDialogFooter
+          saveLabel={t("decision.saveDecision")}
+          onCancel={dialog.requestClose}
+          onSave={dialog.handleSave}
+          onDelete={props.onDelete}
+          saveDisabled={dialog.isDeadEnd}
+          savePending={isPending}
+        />
+      }
+    >
+      <DecisionEditDialogFields
+        {...dialog}
+        products={props.products ?? []}
+        activities={props.activities}
+      />
+    </FormDialog>
+  );
+}
+
+function DecisionEditDialogContent(props: DecisionEditDialogProps) {
+  const { decision, products, activities = EMPTY_ACTIVITIES, isPending } = props;
   const dialog = useDecisionEditDialog({
     decision,
-    defaultOwner,
-    stagesForProduct,
+    defaultOwner: props.defaultOwner,
+    stagesForProduct: props.stagesForProduct,
     products,
     activities,
-    defaultProductId,
-    defaultActivityId,
-    onSave,
-    onCancel,
+    defaultProductId: props.defaultProductId,
+    defaultActivityId: props.defaultActivityId,
+    onSave: props.onSave,
+    onCancel: props.onCancel,
     isPending,
-    unfinishedAllowed,
-    publishedLocked,
+    unfinishedAllowed: props.unfinishedAllowed,
+    publishedLocked: props.publishedLocked,
   });
-
   return (
     <>
-      <FormDialog
-        title={decision === null ? t("decision.headerAdd") : t("decision.headerEdit")}
-        size="xl"
-        pending={isPending}
-        surfaceRef={dialog.dialogSurfaceRef}
-        onRequestClose={dialog.requestClose}
-        onSubmitShortcut={dialog.handleSave}
-        footer={
-          <RecordDialogFooter
-            saveLabel={t("decision.saveDecision")}
-            onCancel={dialog.requestClose}
-            onSave={dialog.handleSave}
-            onDelete={onDelete}
-            saveDisabled={dialog.isDeadEnd}
-            savePending={isPending}
-          />
-        }
-      >
-        {/* The risk-dialog layout keeps prose on the left and product/stage
-          classification on the right. Decisions have no status or severity. */}
-        <DecisionEditDialogFields {...dialog} products={products ?? []} activities={activities} />
-      </FormDialog>
+      <DecisionEditForm
+        dialog={dialog}
+        isNew={decision === null}
+        isPending={isPending}
+        onDelete={props.onDelete}
+        products={products}
+        activities={activities}
+      />
       {dialog.discardDialog}
     </>
   );

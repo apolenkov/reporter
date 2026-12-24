@@ -47,18 +47,7 @@ interface ConfirmationDialogProps {
   readonly children?: React.ReactNode;
 }
 
-function DialogActions({
-  onClose,
-  onConfirm,
-  confirmLabel,
-  pendingLabel,
-  cancelLabel,
-  confirmVariant,
-  isPending,
-  failure,
-  confirmDisabled = false,
-  cancelRef,
-}: {
+interface DialogActionsProps {
   readonly onClose: () => void;
   readonly onConfirm: () => void;
   readonly confirmLabel: string;
@@ -69,24 +58,27 @@ function DialogActions({
   readonly failure?: string | undefined;
   readonly confirmDisabled?: boolean | undefined;
   readonly cancelRef: React.RefObject<HTMLButtonElement | null>;
-}) {
-  const confirm = useConfirmLabel({ confirmLabel, isPending, pendingLabel, failure });
+}
+
+function DialogActions({ cancelRef, ...props }: DialogActionsProps) {
+  const { isPending, confirmDisabled = false } = props;
+  const confirm = useConfirmLabel(props);
   return (
     <DialogFooter>
       <Button
         ref={cancelRef}
         type="button"
         variant="outline"
-        onClick={onClose}
+        onClick={props.onClose}
         disabled={isPending}
       >
-        {cancelLabel}
+        {props.cancelLabel}
       </Button>
       <Button
         type="button"
-        variant={confirmVariant}
+        variant={props.confirmVariant}
         data-interaction-effect="mutation-required"
-        onClick={onConfirm}
+        onClick={props.onConfirm}
         disabled={isPending || confirmDisabled}
         busy={isPending}
       >
@@ -129,38 +121,71 @@ function ConfirmationBody({ title, description, children, ...actions }: Confirma
   );
 }
 
-export function ConfirmationDialog({
-  open,
-  onClose,
-  onConfirm,
-  title,
-  description,
-  confirmLabel,
-  pendingLabel,
-  cancelLabel,
-  confirmVariant,
-  variant = "default",
-  isPending = false,
-  failure,
-  confirmDisabled,
-  testId,
-  restoreFocusRef,
-  initialFocusRef,
-  children,
-}: ConfirmationDialogProps): JSX.Element {
-  const t = useTranslations("common");
-  const resolvedConfirmLabel = confirmLabel ?? t("actions.confirm");
-  const resolvedCancelLabel = cancelLabel ?? t("actions.cancel");
-  const resolvedConfirmVariant: ConfirmationActionVariant =
-    confirmVariant ?? (variant === "destructive" ? "destructive" : "default");
-  const cancelRef = useRef<HTMLButtonElement>(null);
+interface ConfirmationPanelProps {
+  readonly dialog: ConfirmationDialogProps;
+  readonly isPending: boolean;
+  readonly cancelRef: React.RefObject<HTMLButtonElement | null>;
+  readonly children: React.ReactNode;
+}
+
+function ConfirmationPanel({ dialog, isPending, cancelRef, children }: ConfirmationPanelProps) {
   const panelRef = usePendingFocusPark(isPending);
   const portalTarget = usePortalTarget();
+  return (
+    <DialogContent
+      ref={panelRef}
+      size="sm"
+      pending={isPending}
+      showCloseButton={false}
+      overlayTestId={dialog.testId}
+      portalContainer={portalTarget}
+      initialFocusRef={isPending ? undefined : (dialog.initialFocusRef ?? cancelRef)}
+      restoreFocusRef={dialog.restoreFocusRef}
+      role="alertdialog"
+      aria-label={dialog.title}
+    >
+      {children}
+    </DialogContent>
+  );
+}
+
+interface ConfirmationContentProps {
+  readonly dialog: ConfirmationDialogProps;
+  readonly isPending: boolean;
+  readonly cancelRef: React.RefObject<HTMLButtonElement | null>;
+  readonly onClose: () => void;
+}
+
+function ConfirmationContent({ dialog, isPending, cancelRef, onClose }: ConfirmationContentProps) {
+  const t = useTranslations("common");
+  const variant = dialog.variant === "destructive" ? "destructive" : "default";
+  return (
+    <ConfirmationBody
+      title={dialog.title}
+      description={dialog.description}
+      onClose={onClose}
+      onConfirm={isPending ? () => undefined : dialog.onConfirm}
+      confirmLabel={dialog.confirmLabel ?? t("actions.confirm")}
+      pendingLabel={dialog.pendingLabel}
+      cancelLabel={dialog.cancelLabel ?? t("actions.cancel")}
+      confirmVariant={dialog.confirmVariant ?? variant}
+      isPending={isPending}
+      failure={dialog.failure}
+      confirmDisabled={dialog.confirmDisabled}
+      cancelRef={cancelRef}
+    >
+      {dialog.children}
+    </ConfirmationBody>
+  );
+}
+
+export function ConfirmationDialog(props: ConfirmationDialogProps): JSX.Element {
+  const { open, onClose, isPending = false } = props;
+  const cancelRef = useRef<HTMLButtonElement>(null);
 
   // While the action is in flight the dialog stays put: Escape and backdrop
   // dismissal are suppressed so the submit cannot be abandoned mid-flight.
   const guardedClose = isPending ? () => undefined : onClose;
-  const guardedConfirm = isPending ? () => undefined : onConfirm;
 
   return (
     <Dialog
@@ -169,35 +194,14 @@ export function ConfirmationDialog({
         if (!nextOpen) guardedClose();
       }}
     >
-      <DialogContent
-        ref={panelRef}
-        size="sm"
-        pending={isPending}
-        showCloseButton={false}
-        overlayTestId={testId}
-        portalContainer={portalTarget}
-        initialFocusRef={isPending ? undefined : (initialFocusRef ?? cancelRef)}
-        restoreFocusRef={restoreFocusRef}
-        role="alertdialog"
-        aria-label={title}
-      >
-        <ConfirmationBody
-          title={title}
-          description={description}
-          onClose={guardedClose}
-          onConfirm={guardedConfirm}
-          confirmLabel={resolvedConfirmLabel}
-          pendingLabel={pendingLabel}
-          cancelLabel={resolvedCancelLabel}
-          confirmVariant={resolvedConfirmVariant}
+      <ConfirmationPanel dialog={props} isPending={isPending} cancelRef={cancelRef}>
+        <ConfirmationContent
+          dialog={props}
           isPending={isPending}
-          failure={failure}
-          confirmDisabled={confirmDisabled}
           cancelRef={cancelRef}
-        >
-          {children}
-        </ConfirmationBody>
-      </DialogContent>
+          onClose={guardedClose}
+        />
+      </ConfirmationPanel>
     </Dialog>
   );
 }

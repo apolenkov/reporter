@@ -82,6 +82,19 @@ function headlineOf(
   return { headline: { ...report, status, statusLabel }, noteOnly: report === full };
 }
 
+// A product is known by its portfolio entry or, without one, by its report.
+function quietProductOf(
+  entry: WeeklyPortfolioProduct | undefined,
+  report: WeeklyProductReport | undefined,
+  build: (full: WeeklyProductReport) => ProductListRow,
+): QuietProduct[] {
+  const known = entry ?? report;
+  if (!known) return [];
+  const row = report && reportHasContent(report) ? build(report) : undefined;
+  const { id, name, status } = known;
+  return [{ id, name, status, otherGroup: entry?.ownerNote !== undefined, row }];
+}
+
 /** One list over every product of the report, in the report's severity order. */
 export function buildProductList(input: {
   readonly portfolio: readonly WeeklyPortfolioProduct[];
@@ -98,15 +111,7 @@ export function buildProductList(input: {
   const quietIds = new Set([...input.portfolio, ...input.allProducts].map(({ id }) => id));
   const quiet = [...quietIds]
     .filter((id) => !listed.has(id))
-    .flatMap((id): QuietProduct[] => {
-      const entry = entries.get(id);
-      const report = full.get(id);
-      const known = entry ?? report;
-      if (!known) return [];
-      const row = report && reportHasContent(report) ? build(report) : undefined;
-      const { name, status } = known;
-      return [{ id, name, status, otherGroup: entry?.ownerNote !== undefined, row }];
-    });
+    .flatMap((id) => quietProductOf(entries.get(id), full.get(id), build));
   return {
     rows,
     quiet,

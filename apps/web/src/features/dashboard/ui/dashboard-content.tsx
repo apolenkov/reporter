@@ -77,7 +77,7 @@ function dashboardIsLoading(panelModel: DashboardPanelsProps): boolean {
   return kpiOrBlockedLoading || leadsLoading;
 }
 
-export function DashboardContent(props: DashboardContentProps): JSX.Element {
+function useDashboardPanelModel(props: DashboardContentProps) {
   const locale = useAppLocale();
   const session = useContext(SessionContext);
   const pendingReopenLeadIds = usePendingReopenLeadIds(props.weeklyReport?.reportId);
@@ -99,10 +99,41 @@ export function DashboardContent(props: DashboardContentProps): JSX.Element {
     groupScopeVisible: groupScopeAvailable(session),
     onRisksActivate,
   });
-  const submittedCount = props.weeklyReport?.submissionCount ?? 0;
-  const isLoading = dashboardIsLoading(panelModel);
+  return { panelModel, now };
+}
+
+function DashboardHeading({
+  content,
+  panelModel,
+  now,
+}: {
+  readonly content: DashboardContentProps;
+  readonly panelModel: DashboardPanelsProps;
+  readonly now: Date;
+}) {
   const kpi = panelModel.weekly?.kpi;
   const deadline = kpi ? { left: kpi.deadlineLabel, moment: kpi.deadlineTime } : undefined;
+  return (
+    <>
+      <DashboardPageHeader
+        organizationName={content.organizationName}
+        weeklyReport={content.weeklyReport}
+        deadline={deadline}
+        leads={panelModel.queue?.leads}
+        now={now}
+      />
+      <DashboardStaleNotice
+        sources={[content.weeklyState, content.reviewState, content.activityState]}
+        onRetry={content.onRefreshDashboard}
+      />
+    </>
+  );
+}
+
+export function DashboardContent(props: DashboardContentProps): JSX.Element {
+  const { panelModel, now } = useDashboardPanelModel(props);
+  const submittedCount = props.weeklyReport?.submissionCount ?? 0;
+  const isLoading = dashboardIsLoading(panelModel);
 
   return (
     <div
@@ -110,17 +141,7 @@ export function DashboardContent(props: DashboardContentProps): JSX.Element {
       data-dashboard-loading={isLoading}
       aria-busy={isLoading}
     >
-      <DashboardPageHeader
-        organizationName={props.organizationName}
-        weeklyReport={props.weeklyReport}
-        deadline={deadline}
-        leads={panelModel.queue?.leads}
-        now={now}
-      />
-      <DashboardStaleNotice
-        sources={[props.weeklyState, props.reviewState, props.activityState]}
-        onRetry={props.onRefreshDashboard}
-      />
+      <DashboardHeading content={props} panelModel={panelModel} now={now} />
       <DashboardPanels
         model={panelModel}
         queueMenu={
