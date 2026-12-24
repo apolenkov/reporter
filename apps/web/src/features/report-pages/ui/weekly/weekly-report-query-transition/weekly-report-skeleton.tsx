@@ -5,7 +5,7 @@ import type { JSX } from "react";
 
 import { useTranslations } from "../../../../../i18n/provider";
 import { PeriodNavigationSkeleton } from "../../../../period";
-import { SlideSkeleton } from "../../../../slides";
+import { SlidesReportSkeleton } from "./slides-report-skeleton";
 
 // The initial request has no data-derived layout shape. Reserve the complete
 // full-report overview and do not speculate about dynamic sections below.
@@ -21,13 +21,7 @@ function HeaderTitleSkeleton() {
   );
 }
 
-function HeaderContextSkeleton({
-  audience,
-  mode,
-}: {
-  readonly audience: "head" | "viewer";
-  readonly mode: "form" | "slides";
-}) {
+function HeaderContextSkeleton({ audience }: { readonly audience: "head" | "viewer" }) {
   if (audience === "viewer") {
     return (
       <div
@@ -43,7 +37,7 @@ function HeaderContextSkeleton({
   return (
     <div
       data-testid="weekly-skeleton-header-context"
-      className={`flex h-10 min-w-0 items-start gap-2 sm:h-5 sm:items-center ${mode === "slides" ? "w-96 max-w-full" : ""}`}
+      className="flex h-10 min-w-0 items-start gap-2 sm:h-5 sm:items-center"
     >
       <Skeleton className="h-4 w-24" />
       <Skeleton className="mt-1 h-2 w-2 sm:mt-0" />
@@ -55,46 +49,22 @@ function HeaderContextSkeleton({
   );
 }
 
-function headerActionWidths(
-  audience: "head" | "viewer",
-  mode: "form" | "slides",
-): readonly string[] {
-  if (audience === "viewer") return ["w-11"];
-  if (mode === "slides") return ["w-11", "w-36"];
-  return ["w-11", "w-28", "w-36"];
-}
-
-function headerHeightClass(audience: "head" | "viewer", mode: "form" | "slides"): string {
-  if (mode !== "slides") return "max-[40.0625rem]:min-h-32";
-  if (audience === "head") return "min-h-36 sm:min-h-0";
-  return "min-h-32 sm:min-h-0";
-}
-
-function HeaderSkeleton({
-  audience,
-  mode,
-}: {
-  readonly audience: "head" | "viewer";
-  readonly mode: "form" | "slides";
-}) {
-  const actionWidths = headerActionWidths(audience, mode);
-  const slidesHeight = headerHeightClass(audience, mode);
+function HeaderSkeleton({ audience }: { readonly audience: "head" | "viewer" }) {
+  const actionWidths = audience === "viewer" ? ["w-11"] : ["w-11", "w-28", "w-36"];
   return (
     <header
       data-testid="weekly-skeleton-header"
       data-layout-key="weekly-report-header"
       data-layout-stability="position-size"
-      className={`flex flex-wrap items-center justify-between gap-4 ${slidesHeight}`}
+      className="flex flex-wrap items-center justify-between gap-4 max-[40.0625rem]:min-h-32"
     >
       <div className="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-3 sm:basis-auto">
         <HeaderTitleSkeleton />
-        {mode === "form" ? (
-          <Skeleton
-            data-testid="weekly-skeleton-status"
-            className="h-6 w-32 rounded-[var(--radius-pill)]"
-          />
-        ) : null}
-        <HeaderContextSkeleton audience={audience} mode={mode} />
+        <Skeleton
+          data-testid="weekly-skeleton-status"
+          className="h-6 w-32 rounded-[var(--radius-pill)]"
+        />
+        <HeaderContextSkeleton audience={audience} />
       </div>
       <div
         data-testid="weekly-skeleton-document-actions"
@@ -205,6 +175,7 @@ export function WeeklyReportSkeleton({
   readonly audience?: "head" | "viewer";
 }): JSX.Element {
   const t = useTranslations("headReports");
+  if (mode === "slides") return <SlidesReportSkeleton audience={audience} />;
   return (
     <div
       role="status"
@@ -215,16 +186,10 @@ export function WeeklyReportSkeleton({
       data-layout-key="report-page"
       data-layout-stability="position-width"
     >
-      <HeaderSkeleton audience={audience} mode={mode} />
+      <HeaderSkeleton audience={audience} />
       <ContextToolbarSkeleton />
-      {mode === "slides" ? (
-        <SlideSkeleton announce={false} toolbar={audience === "head" ? "none" : "fullscreen"} />
-      ) : (
-        <>
-          <FormBodySkeleton />
-          {audience === "viewer" ? <ViewerAcknowledgeSkeleton /> : null}
-        </>
-      )}
+      <FormBodySkeleton />
+      {audience === "viewer" ? <ViewerAcknowledgeSkeleton /> : null}
     </div>
   );
 }
