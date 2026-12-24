@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { SdlcTooltipProvider } from "../../../../shared/ui/feedback/sdlc-tooltip";
 import type { RiskEntry } from "../../../report-sections";
-import { RiskCard } from "./risk-card";
+import { RiskCard } from "../review-acknowledge-bar/risk-card";
 
 const blockedRisk: RiskEntry = {
   id: "risk-1",
