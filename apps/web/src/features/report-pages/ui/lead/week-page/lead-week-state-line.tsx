@@ -1,9 +1,8 @@
 "use client";
 
-import { MS_PER_DAY, MS_PER_MINUTE } from "@weeklyreport/shared";
+import { formatOrganizationClock, MS_PER_DAY, MS_PER_MINUTE } from "@weeklyreport/shared";
 import { type JSX, type ReactNode, useEffect, useState } from "react";
 
-import type { AppLocale } from "../../../../../i18n/config";
 import { useAppLocale, useTranslations } from "../../../../../i18n/provider";
 import type { LeadFormLoadedViewModel } from "../../../../report-sections";
 import { formatLeadDeadlineCopy } from "../chrome/lead-report-header/lead-report-deadline";
@@ -23,7 +22,6 @@ export interface LeadWeekStateLineProps {
   readonly retry: ReactNode;
 }
 
-const INTL_LOCALES: Readonly<Record<AppLocale, string>> = { en: "en-US", ru: "ru-RU" };
 const CLOSING_PUNCTUATION = /[.…!?]$/u;
 
 export function useMinuteClock(): Date {
@@ -54,11 +52,7 @@ function DueText({
   const weekday = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone })
     .format(deadline)
     .toLowerCase();
-  const time = new Intl.DateTimeFormat(INTL_LOCALES[locale], {
-    hour: locale === "ru" ? "2-digit" : "numeric",
-    minute: "2-digit",
-    timeZone,
-  }).format(deadline);
+  const time = formatOrganizationClock(deadline, timeZone, locale);
   return (
     <span data-testid="lead-report-deadline" title={full}>
       <span aria-hidden="true">{t("week.dueShort", { weekday, time: plainSpaces(time) })}</span>
