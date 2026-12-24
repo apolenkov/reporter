@@ -13,7 +13,7 @@ import { SCENE } from "./slide-text-height";
 /** What is still to be shown of a product, list by list. */
 export type MeetingQueue = Readonly<Record<MeetingListKind, readonly MeetingEntry[]>>;
 
-export interface DraftBlock {
+interface DraftBlock {
   readonly kind: MeetingListKind;
   readonly gap: number;
   readonly entries: readonly MeetingEntry[];

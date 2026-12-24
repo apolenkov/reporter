@@ -8,7 +8,7 @@ import { buildProductScopedSlides } from "../product-scoped-slides";
 import { type MeetingProduct, meetingProducts } from "./meeting-slide-products";
 
 // The demo records of the approved slide picture.
-export const AUTHORS = {
+const AUTHORS = {
   sirenev: "Сиренев Борис",
   lipov: "Липов Виктор",
   malinovaya: "Малиновая Галина",
@@ -16,7 +16,7 @@ export const AUTHORS = {
   fialkov: "Фиалков Роман Артурович",
 } as const;
 
-export type AuthorKey = keyof typeof AUTHORS;
+type AuthorKey = keyof typeof AUTHORS;
 
 export interface RecordSet {
   readonly blockers?: readonly (readonly [AuthorKey, string, string])[];
@@ -126,7 +126,7 @@ export const PORTAL: RecordSet = {
   ],
 };
 
-export const PORTAL_DIRECTION = {
+const PORTAL_DIRECTION = {
   id: "research",
   name: "Исследование новых интеграций",
   status: "red",

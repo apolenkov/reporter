@@ -14,14 +14,6 @@ import {
 } from "./slide-grid-products";
 import type { GridAuthor, SlideTrafficStatus } from "./slide-grid-rows";
 
-export type {
-  GridAuthor,
-  GridColumnKey,
-  GridRow,
-  GridRowEditableRef,
-  GridTone,
-} from "./slide-grid-rows";
-
 // Shared is a pseudo-card for cross-product content; product scoping excludes
 // this id from product chips.
 export const SHARED_CARD_ID = "cross-product";
