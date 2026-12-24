@@ -54,10 +54,7 @@ export async function openLeadReport(
     await loginAsLead(session);
   }
   await open(`/reporter/report/${LEAD_FORM_FIXTURE.reportId}?mode=${mode}`, session);
-  await waitScope(
-    mode === "overview" ? WEEK_HEADING : { role: "heading", name: "My Report" },
-    session,
-  );
+  await waitScope(WEEK_HEADING, session);
   if (mode === "overview") {
     await waitSnapshot(
       (data) =>

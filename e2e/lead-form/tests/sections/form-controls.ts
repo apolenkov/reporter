@@ -20,6 +20,7 @@ import {
   SERVER_UNREACHABLE,
   waitScope,
 } from "../../helpers.js";
+import { WEEK_HEADING } from "../../week-page.js";
 import { goToSlideWith, waitSlides } from "../slide-deck.js";
 
 export type Week = "Current" | "Next";
@@ -209,7 +210,7 @@ export async function persistedOverviewReload(text: string, parent?: ParentCase)
 
 export async function persistedReload(text: string, parent?: ParentCase): Promise<void> {
   await reload();
-  await waitText("My Report");
+  await waitScope(WEEK_HEADING);
   if (parent) await waitForOverviewParent(parent);
   await goToSlideWith(text);
 }

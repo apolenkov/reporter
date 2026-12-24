@@ -1,6 +1,6 @@
 import { command } from "./browser.js";
 
-/** The title of the week page; slides keep their own "My Report" title. */
+/** The quiet title of the lead week page, on the report and on the slides. */
 export const WEEK_HEADING = { role: "heading", name: /^Week of .+$/u } as const;
 
 const MORE_MENU = '[data-testid="lead-week-more"]';

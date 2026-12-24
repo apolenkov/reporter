@@ -139,8 +139,8 @@ void test("rare actions of the week page live in the more menu", async () => {
     assert.equal(refsByRole(await snapshot(), role, name).length, 1, `${role}: ${String(name)}`);
   }
   await findRole("link", "Slides", "click");
-  await waitScope({ role: "heading", name: "My Report" });
-  assert.equal(await evaluate("Boolean(document.querySelector('.lead-week-header'))"), false);
+  await waitScope(WEEK_HEADING);
+  assert.equal(await evaluate("Boolean(document.querySelector('.lead-week-header'))"), true);
 });
 
 void test("a submitted week offers reopening instead of Submit", async () => {
