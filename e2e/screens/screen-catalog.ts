@@ -228,7 +228,22 @@ export function devLoginPath(session: Exclude<ShotSession, "public">): string {
   return `/auth/dev-login?role=${session}&email=${email}`;
 }
 
+/**
+ * The address prefix a logged-in session ends under after dev-login: its home
+ * or a child of it. The viewer's status home (`/reports/latest`) redirects to
+ * the concrete report (`/reports/<id>`), so the viewer waits one level up.
+ */
+export function landingPath(session: Exclude<ShotSession, "public">): string {
+  if (session === "viewer") return "/reports/";
+  return `${ROLE_HOME_PATH[session]}/`;
+}
+
+/** The screenshots one session writes: its screens at every width in every theme. */
+export function sessionShotCount(screens: readonly Screen[]): number {
+  return screens.length * SHOT_WIDTHS.length * SHOT_THEMES.length;
+}
+
 /** Every screenshot a scope will write; the run asserts this exact count. */
 export function expectedShotCount(screens: readonly Screen[]): number {
-  return screens.length * SHOT_WIDTHS.length * SHOT_THEMES.length;
+  return sessionShotCount(screens);
 }

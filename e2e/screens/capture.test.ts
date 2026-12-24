@@ -18,10 +18,12 @@ import {
 import {
   devLoginPath,
   expectedShotCount,
+  landingPath,
   parseShotScope,
   type Screen,
   screensFor,
   sessionsFor,
+  sessionShotCount,
   SHOT_SCOPE,
   SHOT_THEMES,
   SHOT_WIDTHS,
@@ -67,7 +69,7 @@ async function loginAs(
   await browser.run([
     "wait",
     "--fn",
-    `(location.pathname === "${home}" || location.pathname.startsWith("${home}/"))`,
+    `(location.pathname === "${home}" || location.pathname.startsWith("${landingPath(session)}"))`,
   ]);
 }
 
@@ -120,7 +122,7 @@ async function captureSession(run: RunPlan, session: ShotSession): Promise<numbe
     const screens = run.screens.filter((candidate) => candidate.session === session);
     const target: SessionCapture = { browser, directory: run.directory };
     for (const theme of SHOT_THEMES) await captureTheme(target, theme, screens);
-    return screens.length * SHOT_WIDTHS.length;
+    return sessionShotCount(screens);
   } finally {
     await browser.close();
   }
