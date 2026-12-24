@@ -233,7 +233,7 @@ describe("client-error-reporting", () => {
   it("translates a known refusal in Russian and keeps unknown text out", () => {
     const deadline = new TRPCClientError<never>("Past deadline; submissions closed.");
     expect(formatClientErrorMessage("Не удалось отправить", deadline, "ru")).toBe(
-      "Не удалось отправить: Срок сдачи прошёл — отправка отчёта закрыта.",
+      "Не удалось отправить: Срок сдачи прошёл\u00A0— отправка отчёта закрыта.",
     );
     const unknown = new TRPCClientError<never>("Unmapped server sentence");
     Object.defineProperty(unknown, "data", {

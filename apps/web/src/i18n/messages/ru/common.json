@@ -15,7 +15,7 @@
     "restoreFromArchive": "Вернуть из архива",
     "restore": "Вернуть",
     "moreAria": "Дополнительные действия: {name}",
-    "noChangesHint": "Изменений нет — сохранять нечего."
+    "noChangesHint": "Изменений нет — сохранять нечего."
   },
   "filters": {
     "toggle": "Фильтры ({count})"

@@ -53,6 +53,15 @@ describe("dictionary guards", () => {
     expect(validateDictionaryAreas(areas)).toEqual([]);
   });
 
+  it("ties every Russian dash to the word before it with a non-breaking space", () => {
+    const loose = readAreas().flatMap(({ area, ru }) =>
+      [...flattenMessages(ru)]
+        .filter(([, value]) => /[^\S\u00A0]—/u.test(value))
+        .map(([key]) => `ru/${area}.json ${key}`),
+    );
+    expect(loose).toEqual([]);
+  });
+
   it("detects each kind of corruption in a synthetic dictionary pair", () => {
     const clean: DictionaryArea = {
       area: "sample",
