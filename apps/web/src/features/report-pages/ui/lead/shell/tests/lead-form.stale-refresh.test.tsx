@@ -98,18 +98,20 @@ describe("LeadForm stale refresh", () => {
   ])("shows one notice over $deck slides when their refresh fails", async ({ search, fails }) => {
     navigation.search = search;
     let failing = false;
-    const { Wrapper, queryClient } = buildLeadLoadHarness({
-      byPeriodQueryFn: (input) =>
-        failing && fails(input)
-          ? Promise.reject(new Error("Refresh failed"))
-          : Promise.resolve(loadedSection()),
-    });
+    const byPeriodRead = vi.fn((input: unknown) =>
+      failing && fails(input)
+        ? Promise.reject(new Error("Refresh failed"))
+        : Promise.resolve(loadedSection()),
+    );
+    const { Wrapper, queryClient } = buildLeadLoadHarness({ byPeriodQueryFn: byPeriodRead });
     render(
       <Wrapper>
         <LeadForm mode="slides" />
       </Wrapper>,
     );
     await screen.findByTestId("lead-report-form");
+    // The deck is fetched apart from the form; its own first read comes after that.
+    await waitFor(() => expect(byPeriodRead.mock.calls.some(([input]) => fails(input))).toBe(true));
     await waitFor(() => expect(queryClient.isFetching()).toBe(0));
     failing = true;
     await act(async () => {
