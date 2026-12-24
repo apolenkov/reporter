@@ -72,19 +72,22 @@ function reviewTable(reviews: readonly Review[]) {
 function makePrisma({
   enabled = true,
   authorEmail = "lead@example.test",
+  authorOptOut = false,
   periodEditable = true,
   reviews = [review()] as readonly Review[],
 } = {}) {
   const remove = vi.fn().mockResolvedValue(undefined);
   const update = vi.fn().mockResolvedValue(undefined);
   // The database answers null when the section's period fails the lifecycle filter.
-  const findSection = vi
-    .fn()
-    .mockResolvedValue(
-      periodEditable
-        ? { status: "draft", authorId: "lead-1", author: { isActive: true, email: authorEmail } }
-        : null,
-    );
+  const findSection = vi.fn().mockResolvedValue(
+    periodEditable
+      ? {
+          status: "draft",
+          authorId: "lead-1",
+          author: { isActive: true, email: authorEmail, notificationOptOut: authorOptOut },
+        }
+      : null,
+  );
   const tx = {
     sectionReview: reviewTable(reviews),
     $queryRaw: vi.fn().mockResolvedValue([CLAIMED]),
@@ -121,6 +124,10 @@ describe("claimReturnedSectionEmailForSending — setting, period and address at
 
   it("drops a queued letter when the setting was switched off meanwhile", async () => {
     await expectDropped({ enabled: false });
+  });
+
+  it("drops a queued letter when the lead opted out of notifications meanwhile", async () => {
+    await expectDropped({ authorOptOut: true });
   });
 
   it("drops a letter whose period is no longer open", async () => {

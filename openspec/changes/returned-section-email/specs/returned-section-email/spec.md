@@ -130,7 +130,7 @@ The recovery sweep MUST take a waiting letter only when its row has not changed 
 
 ### Requirement: Recipients who must not receive the letter
 
-The letter MUST go to the address the section author has at sending time, and the outbox row MUST record that address. The server MUST NOT queue or send the letter to a lead whose account is deactivated, to a lead without an email address, when the reviewer and the lead are the same user, or when the section is already submitted again by sending time. A letter queued before the setting was switched off MUST NOT be sent, and neither MUST a letter whose period is published or archived by sending time; a reopened period counts as open.
+The letter MUST go to the address the section author has at sending time, and the outbox row MUST record that address. The server MUST NOT queue or send the letter to a lead whose account is deactivated, to a lead without an email address, to a lead who has switched off notifications (`notificationOptOut`), when the reviewer and the lead are the same user, or when the section is already submitted again by sending time. A letter queued before the setting was switched off MUST NOT be sent, and neither MUST a letter whose period is published or archived or whose lead switched notifications off by sending time; a reopened period counts as open.
 
 #### Scenario: The lead's address changes while a letter is queued
 
@@ -156,6 +156,11 @@ The letter MUST go to the address the section author has at sending time, and th
 
 - **WHEN** the section author is inactive or has no usable email address
 - **THEN** no email is sent
+
+#### Scenario: The lead has switched off notifications
+
+- **WHEN** the section lead has `notificationOptOut` on at the verdict or switches it on before the worker claims the queued letter
+- **THEN** no outbox row is queued and a letter already waiting is not sent
 
 ### Requirement: Returned-section mail is named clearly in the action log
 

@@ -158,6 +158,7 @@ export interface ReturnedSectionEmailContext {
     readonly name: string;
     readonly email: string;
     readonly isActive: boolean;
+    readonly notificationOptOut: boolean;
   };
   readonly reviewerName: string;
   readonly reviewerRole: Role;

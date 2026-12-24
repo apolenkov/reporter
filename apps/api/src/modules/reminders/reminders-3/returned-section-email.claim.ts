@@ -58,11 +58,13 @@ async function readReporterAddress(
     select: {
       status: true,
       authorId: true,
-      author: { select: { isActive: true, email: true } },
+      author: { select: { isActive: true, email: true, notificationOptOut: true } },
     },
   });
   if (!section || section.status === "submitted") return null;
   if (section.authorId === reviewerId || !section.author.isActive) return null;
+  // The lead may have opted out while the letter waited in the queue.
+  if (section.author.notificationOptOut) return null;
   return section.author.email.trim() || null;
 }
 

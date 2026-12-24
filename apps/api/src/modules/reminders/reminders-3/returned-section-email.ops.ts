@@ -37,6 +37,7 @@ function recipientAllowed(context: ReturnedSectionEmailContext, reviewerId: stri
     context.sectionStatus !== "submitted" &&
     context.lead.id !== reviewerId &&
     context.lead.isActive &&
+    !context.lead.notificationOptOut &&
     context.lead.email.trim().length > 0
   );
 }

@@ -27,7 +27,13 @@ const CONTEXT: ReturnedSectionEmailContext = {
   sectionStatus: "draft",
   reportId: REPORT,
   reportPeriod: "2026-04-13 → 2026-04-19",
-  lead: { id: "lead-1", name: "Lead One", email: " lead@example.test ", isActive: true },
+  lead: {
+    id: "lead-1",
+    name: "Lead One",
+    email: " lead@example.test ",
+    isActive: true,
+    notificationOptOut: false,
+  },
   reviewerName: "Head Two",
   reviewerRole: "head",
 };
@@ -165,6 +171,7 @@ describe("RemindersService — returned-section email request", () => {
     ["section already submitted", { sectionStatus: "submitted" }],
     ["reviewer is the lead", { lead: { ...CONTEXT.lead, id: REVIEWER } }],
     ["lead is deactivated", { lead: { ...CONTEXT.lead, isActive: false } }],
+    ["lead opted out of notifications", { lead: { ...CONTEXT.lead, notificationOptOut: true } }],
     ["lead has no address", { lead: { ...CONTEXT.lead, email: "   " } }],
   ] as const)("skips when %s", async (_label, contextOverride) => {
     const insert = vi.fn();

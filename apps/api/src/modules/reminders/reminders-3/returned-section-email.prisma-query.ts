@@ -51,7 +51,9 @@ function readContextRows(prisma: PrismaService, input: ContextRequest) {
         id: true,
         status: true,
         report: { select: { id: true, periodStart: true, periodEnd: true } },
-        author: { select: { id: true, name: true, email: true, isActive: true } },
+        author: {
+          select: { id: true, name: true, email: true, isActive: true, notificationOptOut: true },
+        },
       },
     }),
     prisma.user.findUnique({
