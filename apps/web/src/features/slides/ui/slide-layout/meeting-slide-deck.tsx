@@ -4,10 +4,12 @@ import { type JSX, type ReactNode, type RefObject, useEffect, useRef } from "rea
 
 import { useTranslations } from "../../../../i18n/provider";
 import { useFullscreen } from "../../../../shared/hooks/browser/use-fullscreen";
+import { usePrinting } from "../../../../shared/hooks/browser/use-printing";
 import type { MeetingSlide } from "../../model/product-scope/meeting-slide-layout";
 import { SlideEmptyState } from "../slide-article-grid/slide-empty-state";
 import { SlideFullscreenButton } from "../slide-article-grid/slide-fullscreen-button";
 import { MeetingSlideView } from "../slide-row-marks/meeting-slide";
+import { SlidePaper } from "../slide-row-marks/slide-paper";
 import { SlideShowBar } from "../slide-row-marks/slide-show-bar";
 import { SlideStrip } from "../slide-strip";
 import { useDeckNavigation } from "./use-deck-navigation";
@@ -54,17 +56,24 @@ function useShowFocus({
 
 // In the show the scene is as wide as the screen allows with the bar below it.
 const SHOW_CLASS = {
-  root: "flex h-screen flex-col bg-[var(--color-card)] outline-none",
-  surface: "flex min-h-0 flex-1 flex-col overflow-y-auto",
+  root: "flex h-screen flex-col bg-[var(--color-card)] outline-none print:block print:h-auto",
+  surface: "flex min-h-0 flex-1 flex-col overflow-y-auto print:hidden",
   scene: "mx-auto flex w-full flex-1 flex-col lg:w-[min(100%,calc((100dvh-3.125rem)*1.8947))]",
 } as const;
 
 const PAGE_CLASS = {
   root: "min-w-0 max-w-full space-y-3 focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:outline-none",
   surface:
-    "rounded-[var(--radius)] border border-[var(--card-surface-border)] bg-[var(--color-card)]",
+    "rounded-[var(--radius)] border border-[var(--card-surface-border)] bg-[var(--color-card)] print:hidden",
   scene: "flex flex-col",
 } as const;
+
+// Paper takes each product once, however many slides it spans.
+function DeckPaper({ slides }: { readonly slides: readonly MeetingSlide[] }) {
+  if (!usePrinting()) return null;
+  const products = new Map(slides.map(({ product }) => [product.key, product]));
+  return <SlidePaper products={[...products.values()]} />;
+}
 
 export function MeetingSlideDeck(props: MeetingSlideDeckProps): JSX.Element {
   const t = useTranslations("siteSlides");
@@ -106,6 +115,7 @@ export function MeetingSlideDeck(props: MeetingSlideDeckProps): JSX.Element {
       {slide === undefined || !isFullscreen ? null : (
         <SlideShowBar index={index} total={props.slides.length} onGo={go} onExit={toggle} />
       )}
+      <DeckPaper slides={props.slides} />
       {props.children}
     </div>
   );

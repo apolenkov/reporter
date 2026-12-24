@@ -1,9 +1,6 @@
 {
   "fullscreen": {
-    "enter": "Показать на весь экран",
-    "exit": "Выйти из полноэкранного режима",
-    "exitShort": "Выйти",
-    "escHint": "Нажмите Esc, чтобы выйти из полноэкранного режима"
+    "enter": "Показать на весь экран"
   },
   "carousel": {
     "groupAria": "Слайды",
@@ -32,12 +29,6 @@
     "exit": "Выйти из показа (Esc)",
     "exitShort": "Выход"
   },
-  "density": {
-    "format": "Формат",
-    "ariaLabel": "Плотность слайдов",
-    "document": "Документ",
-    "presentation": "Презентация"
-  },
   "empty": {
     "loadErrorTitle": "Не удалось загрузить слайды",
     "leadLoadErrorTitle": "Слайды не загрузились",
@@ -51,40 +42,13 @@
     "noActiveSlideTitle": "Нет активного слайда",
     "noActiveSlideMessage": "Откройте отчёт после того, как администратор откроет период и назначит вам раздел.",
     "noSlidesTitle": "Нет доступных слайдов",
-    "noSlidesMessage": "В текущей выборке нет разделов отчёта.",
-    "noProductsOnSlide": "На этом слайде нет продуктов",
-    "noStatusForPeriod": "нет статуса за этот период"
-  },
-  "columns": {
-    "current": "Текущая работа",
-    "next": "Планы далее",
-    "risks": "Риски",
-    "decisions": "Решения",
-    "emptyAria": {
-      "current": "Нет текущей работы",
-      "next": "Нет планов далее",
-      "risks": "Нет рисков",
-      "decisions": "Нет решений"
-    },
-    "emptyMobile": {
-      "current": "Нет текущей работы",
-      "next": "Нет планов далее",
-      "risks": "Нет рисков",
-      "decisions": "Нет решений"
-    },
-    "emptyAriaFallback": "Нет данных: {label}",
-    "emptyMobileFallback": "Нет данных: {label}"
+    "noSlidesMessage": "В текущей выборке нет разделов отчёта."
   },
   "header": {
-    "metricCurrent": "<num>{count}</num> {count, plural, one {текущая} few {текущие} many {текущих} other {текущих}}",
-    "metricRisk": "<num>{count}</num> {count, plural, one {риск} few {риска} many {рисков} other {рисков}}",
-    "metricPriority": "<num>{count}</num> {count, plural, one {приоритет} few {приоритета} many {приоритетов} other {приоритетов}}",
-    "onTrackChip": "В графике: {on} из {total, plural, one {# продукта} few {# продуктов} many {# продуктов} other {# продукта}}",
     "unknownAuthor": "Неизвестный автор",
     "priorityBadge": "P{rank}"
   },
   "subsection": {
-    "linkedProducts": "Связанные продукты: {names}",
     "productLevel": "Уровень продукта",
     "sharedContext": "Общий контекст",
     "crossProduct": "Межпродуктовое",
@@ -92,15 +56,13 @@
   },
   "rows": {
     "editAria": "Изменить ({hoverLabel}): {excerpt}",
-    "expandDetailsAria": "{text}: развернуть подробности ({hoverLabel})",
-    "collapseDetailsAria": "{text}: свернуть подробности ({hoverLabel})",
     "toneDecision": "Решение",
     "detailImpact": "Влияние",
     "detailMitigation": "Меры",
     "itemWithWontDo": "{text}. Не будем делать: {reason}",
     "itemWithNext": "{text}. Далее: {next}",
-    "stageAria": "Этап: {stage}",
-    "detailStages": "Этапы"
+    "detailStages": "Этапы",
+    "detailDirection": "Направление"
   },
   "inlineEdit": {
     "savingStatus": "Сохранение изменений слайда…",
@@ -119,10 +81,6 @@
     "toastSaveFailed": "Не удалось сохранить изменения на слайде. Попробуйте снова.",
     "toastConflictReloaded": "Раздел изменили в другом месте. Загружена последняя версия: повторите правку на слайде и сохраните ещё раз.",
     "toastConflictReloadFailed": "Раздел изменили в другом месте. Не удалось обновить: обновите страницу и повторите правку на слайде."
-  },
-  "pagination": {
-    "firstPage": "{name}, 1 из {total}",
-    "continuationPage": "{name}, продолжение {page} из {total}"
   },
   "periods": {
     "periodLabel": "Период {week}",

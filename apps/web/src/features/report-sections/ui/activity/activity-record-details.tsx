@@ -2,17 +2,10 @@
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { ChevronDown } from "lucide-react";
-import {
-  type ComponentProps,
-  type ComponentType,
-  type JSX,
-  useEffect,
-  useId,
-  useState,
-} from "react";
-import { flushSync } from "react-dom";
+import { type ComponentProps, type ComponentType, type JSX, useId, useState } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { usePrinting } from "../../../../shared/hooks/browser/use-printing";
 import { PAUSED_PROGRESS } from "../../../../shared/lib/status/item-progress-presentation";
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import type { AccordionReviewContext } from "../../../review/index";
@@ -148,28 +141,6 @@ function ActivityRisk({
   );
 }
 
-// Paper has no button to open a record, so printing shows every one of them.
-function useOpenWhilePrinting(): boolean {
-  const [printing, setPrinting] = useState(false);
-  useEffect(() => {
-    const onBeforePrint = () => {
-      flushSync(() => {
-        setPrinting(true);
-      });
-    };
-    const onAfterPrint = () => {
-      setPrinting(false);
-    };
-    window.addEventListener("beforeprint", onBeforePrint);
-    window.addEventListener("afterprint", onAfterPrint);
-    return () => {
-      window.removeEventListener("beforeprint", onBeforePrint);
-      window.removeEventListener("afterprint", onAfterPrint);
-    };
-  }, []);
-  return printing;
-}
-
 function activitySummary(card: HeadActivityRecords, t: AppTranslator<"leadOverview">): string {
   const parts = [
     { count: card.currentItems.length, key: "activitySummary.current" },
@@ -197,7 +168,8 @@ export function ActivityRecordDetails({
   const [expanded, setExpanded] = useState(false);
   const summary = activitySummary(card, t);
   const hasRecords = activityHasRecords(card);
-  const showDetails = useOpenWhilePrinting() || expanded;
+  // Paper has no button to open a record, so printing shows every one of them.
+  const showDetails = usePrinting() || expanded;
 
   if (!hasRecords) return null;
 

@@ -135,10 +135,10 @@ describe("Russian plural forms through the i18n library", () => {
   });
 
   it.each([
-    { total: 21, lead: "лида", record: "записи", match: "совпадения", product: "продукта" },
-    { total: 22, lead: "лидов", record: "записей", match: "совпадений", product: "продуктов" },
-    { total: 5, lead: "лидов", record: "записей", match: "совпадений", product: "продуктов" },
-  ])("agrees the noun after «из» for $total", ({ total, lead, record, match, product }) => {
+    { total: 21, lead: "лида", record: "записи", match: "совпадения" },
+    { total: 22, lead: "лидов", record: "записей", match: "совпадений" },
+    { total: 5, lead: "лидов", record: "записей", match: "совпадений" },
+  ])("agrees the noun after «из» for $total", ({ total, lead, record, match }) => {
     expect(
       ruTranslator("adminPeriod.table.progressPending", { submitted: 3, total, pending: 2 }),
     ).toBe(`Отправили 3 из ${total} ${lead}, ожидают: 2`);
@@ -147,9 +147,6 @@ describe("Russian plural forms through the i18n library", () => {
     );
     expect(ruTranslator("leadShell.assistant.clarificationTruncated", { shown: 10, total })).toBe(
       `Показано 10 из ${total} ${match}. Уточните вопрос, чтобы сократить список.`,
-    );
-    expect(ruTranslator("siteSlides.header.onTrackChip", { on: 4, total })).toBe(
-      `В графике: 4 из ${total} ${product}`,
     );
   });
 });
