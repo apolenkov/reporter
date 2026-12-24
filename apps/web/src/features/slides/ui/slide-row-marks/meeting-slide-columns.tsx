@@ -42,18 +42,26 @@ function BlockHeading({ block }: { readonly block: MeetingBlock }) {
   );
 }
 
+interface BlockProps {
+  readonly block: MeetingBlock;
+  readonly stretched: boolean;
+  // Two lists in one column share its free height between their rows.
+  readonly paired: boolean;
+}
+
 // The rows only grow into free space: the gap of the estimate is the minimum.
-function Block({ block }: { readonly block: MeetingBlock }) {
+function Block({ block, stretched, paired }: BlockProps) {
   const { kind, gap, records, directions } = block;
+  const spread = stretched && paired ? "justify-around" : "justify-start";
   return (
     <section
       data-testid={`slide-block-${kind}`}
       className="flex flex-col"
-      style={{ flexGrow: records.length + directions.length }}
+      style={stretched ? { flexGrow: records.length + directions.length } : undefined}
     >
       <BlockHeading block={block} />
       <ul
-        className="flex flex-1 flex-col justify-around"
+        className={`flex flex-col ${stretched ? "flex-1" : ""} ${spread}`}
         style={{ rowGap: kind === "current" ? 0 : units(gap) }}
       >
         {records.map((record) => (
@@ -77,13 +85,18 @@ function columnGap(columns: readonly MeetingColumn[]): number {
 /** Draws the columns as the layout gave them. */
 export function MeetingSlideColumns({
   columns,
+  pending,
 }: {
   readonly columns: readonly MeetingColumn[];
+  // The counts name records the lead has not submitted yet.
+  readonly pending: boolean;
 }): JSX.Element {
   const t = useTranslations("siteSlides");
   if (columns.length === 0) {
     return (
-      <p className="pt-[0.667em] text-[var(--color-muted-foreground)]">{t("meeting.empty")}</p>
+      <p className="pt-[0.667em] text-[var(--color-muted-foreground)]">
+        {t(pending ? "meeting.pending" : "meeting.empty")}
+      </p>
     );
   }
   return (
@@ -91,7 +104,7 @@ export function MeetingSlideColumns({
       className="flex flex-1 flex-col gap-[0.889em] pt-[0.667em] @5xl:flex-row @5xl:gap-[var(--column-gap)]"
       style={{ "--column-gap": units(columnGap(columns)) } as CSSProperties}
     >
-      {columns.map(({ width, blocks }) => (
+      {columns.map(({ width, stretched, blocks }) => (
         <div
           key={blocks.map((block) => block.records[0]?.id ?? block.directions[0]?.id).join()}
           data-testid="slide-column"
@@ -99,7 +112,12 @@ export function MeetingSlideColumns({
           style={{ "--column-width": units(width) } as CSSProperties}
         >
           {blocks.map((block) => (
-            <Block key={block.kind} block={block} />
+            <Block
+              key={block.kind}
+              block={block}
+              stretched={stretched}
+              paired={blocks.length > 1}
+            />
           ))}
         </div>
       ))}

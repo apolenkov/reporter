@@ -25,6 +25,7 @@
     "kindBlocker": "Блокер",
     "kindRisk": "Риск",
     "empty": "За этот период нет записей",
+    "pending": "Записи появятся, когда лид отправит раздел",
     "slideNumber": "Слайд {current} из {total}",
     "exit": "Выйти из показа (Esc)",
     "exitShort": "Выход"

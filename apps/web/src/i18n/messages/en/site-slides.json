@@ -25,6 +25,7 @@
     "kindBlocker": "Blocker",
     "kindRisk": "Risk",
     "empty": "No records for this period",
+    "pending": "Records appear once the lead submits the section",
     "slideNumber": "Slide {current} of {total}",
     "exit": "Exit slide show (Esc)",
     "exitShort": "Exit"

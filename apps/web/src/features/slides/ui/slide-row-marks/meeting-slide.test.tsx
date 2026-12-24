@@ -44,7 +44,8 @@ describe("MeetingSlideView", () => {
     const current = screen.getByTestId("slide-block-current");
     const row = expectDefined(within(current).getAllByRole("listitem")[0]);
     expect(row).toHaveTextContent("P1");
-    expect(within(row).getByText("In progress")).toHaveClass("sr-only");
+    // The word comes with the record, in the language its slides were built in.
+    expect(within(row).getByText("В работе")).toHaveClass("sr-only");
     expect(row).toHaveAttribute("data-record-id");
   });
 
@@ -59,14 +60,26 @@ describe("MeetingSlideView", () => {
     expect(headings()[0]).toBe("Current work, continued");
   });
 
-  it("omits the blocker part at zero and says that there are no records", () => {
+  it("tells records not submitted yet from no records at all", () => {
+    const empty = expectDefined(layoutMeetingSlides(productsOf({}))[0]);
+    const { rerender } = render(<MeetingSlideView slide={empty} />);
+    expect(screen.getByText("No records for this period")).toBeInTheDocument();
+
+    const product = { ...empty.product, counters: { current: 2, risks: 0, blockers: 0 } };
+    rerender(<MeetingSlideView slide={{ ...empty, product }} />);
+    expect(
+      screen.getByText("Records appear once the lead submits the section"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No records for this period")).not.toBeInTheDocument();
+  });
+
+  it("omits the blocker part at zero", () => {
     const empty = expectDefined(layoutMeetingSlides(productsOf({}))[0]);
     const product = { ...portal().product, counters: { current: 0, risks: 1, blockers: 0 } };
     render(<MeetingSlideView slide={{ ...empty, key: "empty:1", product }} />);
 
     expect(screen.getByTestId("slide-counts")).toHaveTextContent("0 current · 1 risk");
     expect(screen.getByTestId("slide-counts")).not.toHaveTextContent("blocker");
-    expect(screen.getByText("No records for this period")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
   });
 });

@@ -134,6 +134,20 @@ describe("layoutMeetingSlides", () => {
     expect(Math.max(...heights)).toBeLessThanOrEqual(666);
   });
 
+  it("stretches only the columns that are nearly full", () => {
+    const stretched = (slides: readonly MeetingSlide[]) =>
+      slides.flatMap(({ columns }) => columns.map((column) => column.stretched));
+
+    expect(stretched(layoutMeetingSlides([portalProduct()]))).toEqual([true, true, true]);
+    expect(
+      stretched(
+        layoutMeetingSlides(
+          productsOf({ risks: riskRows(1, "риск", ""), decisions: plainRows(1, "решение") }),
+        ),
+      ),
+    ).toEqual([false, false]);
+  });
+
   it("gives a product without records one slide with no columns", () => {
     const [product] = productsOf({});
     if (!product) throw new Error("expected a product");

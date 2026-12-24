@@ -1,5 +1,5 @@
 import type { MeetingColumn, MeetingEntry, MeetingListKind } from "./meeting-column-height";
-import { meetingSlideRoom } from "./meeting-column-height";
+import { meetingColumnHeight, meetingSlideRoom } from "./meeting-column-height";
 import {
   COLUMN_WIDTH,
   type DraftColumn,
@@ -21,10 +21,12 @@ export interface MeetingSlide {
 const USUAL_GAP = 28;
 const RISK_GAP = 18;
 const MAX_COLUMNS = 3;
+// A shorter column stays at the top: stretched, a few records would fill the slide.
+const STRETCH_FROM = 0.75;
 
 const isRiskColumn = (blocks: DraftColumn): boolean => blocks[0]?.kind === "risks";
 
-// The columns that are there share the width of the slide.
+// Three columns beside risks take the widths of the picture.
 function threeWidths(
   columns: readonly DraftColumn[],
   riskColumns: number,
@@ -52,20 +54,22 @@ const isLine = (entry: MeetingEntry): entry is MeetingDirection => !("kind" in e
 
 function toColumns(
   drafts: readonly DraftColumn[],
-  shown: ReadonlySet<MeetingListKind>,
+  { shown, room }: { readonly shown: ReadonlySet<MeetingListKind>; readonly room: number },
 ): readonly MeetingColumn[] {
   const widths = columnWidths(drafts);
-  return drafts.map((blocks, index) => ({
-    width: widths[index] ?? SCENE.contentWidth,
-    blocks: blocks.map(({ kind, gap, entries }) => ({
+  return drafts.map((draft, index) => {
+    const width = widths[index] ?? SCENE.contentWidth;
+    const blocks = draft.map(({ kind, gap, entries }) => ({
       kind,
       gap,
       continued: shown.has(kind),
       flowed: drafts.slice(0, index).some((left) => left.some((block) => block.kind === kind)),
       records: entries.filter(isRecord),
       directions: entries.filter(isLine),
-    })),
-  }));
+    }));
+    const stretched = meetingColumnHeight({ width, blocks }) >= room * STRETCH_FROM;
+    return { width, stretched, blocks };
+  });
 }
 
 function remaining(queue: MeetingQueue, drafts: readonly DraftColumn[]): MeetingQueue {
@@ -95,7 +99,7 @@ function productPages(
   if (drafts.length === 0) return [];
   const rest = remaining(queue, drafts);
   const next = new Set([...shown, ...drafts.flat().map((block) => block.kind)]);
-  return [toColumns(drafts, shown), ...productPages({ queue: rest, shown: next }, room)];
+  return [toColumns(drafts, { shown, room }), ...productPages({ queue: rest, shown: next }, room)];
 }
 
 function productSlides(product: MeetingProduct): readonly MeetingSlide[] {

@@ -16,7 +16,6 @@ import type { JSX } from "react";
 import { useTranslations } from "../../../../i18n/provider";
 import type { MeetingRecord } from "../../model/product-scope/meeting-slide-products";
 import { RecordEditButton } from "./record-edit";
-import { useStateWord } from "./use-state-word";
 
 const MUTED = "text-[var(--color-muted-foreground)]";
 
@@ -56,7 +55,6 @@ function RecordText({ record }: { readonly record: MeetingRecord }) {
 
 /** A row of current work: the state icon, then the text. */
 export function MeetingCurrentRow({ record }: { readonly record: MeetingRecord }): JSX.Element {
-  const word = useStateWord(record.tone);
   const { Icon, className } = STATE_MARKS[record.tone];
   return (
     <li
@@ -64,7 +62,7 @@ export function MeetingCurrentRow({ record }: { readonly record: MeetingRecord }
       className="group relative flex min-h-[4em] flex-[1_0_auto] items-center gap-[0.556em] border-[var(--color-border-warm)] py-[0.278em] [&+li]:border-t"
     >
       <Icon className={`size-[1.111em] shrink-0 ${className}`} aria-hidden="true" />
-      <span className="sr-only">{word}</span>
+      <span className="sr-only">{record.stateWord}</span>
       <RecordText record={record} />
       <RecordEditButton record={record} />
     </li>
@@ -92,11 +90,10 @@ function PlainMarker({ tone }: { readonly tone: MeetingRecord["tone"] }) {
 
 /** A next plan or a decision. */
 export function MeetingPlainRow({ record }: { readonly record: MeetingRecord }): JSX.Element {
-  const word = useStateWord(record.tone);
   return (
     <li data-record-id={record.id} className="group relative pl-[0.833em]">
       <PlainMarker tone={record.tone} />
-      {record.tone === "note" ? null : <span className="sr-only">{word} </span>}
+      {record.tone === "note" ? null : <span className="sr-only">{record.stateWord} </span>}
       <RecordText record={record} />
       <RecordEditButton record={record} />
     </li>

@@ -35,7 +35,7 @@ export interface GridRow {
   readonly text: string;
   readonly authorId: string;
   readonly tone: GridTone;
-  // The status in words; the edit button is named by it.
+  // The status in words.
   readonly hoverLabel: string;
   readonly stageNames: readonly string[];
   // The author's own priority; a co-owner's row never carries it.

@@ -20,6 +20,8 @@ export interface MeetingBlock {
 
 export interface MeetingColumn {
   readonly width: number;
+  // Full enough to share the free height out to its rows.
+  readonly stretched: boolean;
   readonly blocks: readonly MeetingBlock[];
 }
 
@@ -61,7 +63,7 @@ function riskHeight({ text, impactLine }: MeetingRecord, width: number): number 
   return CARD_EXTRA + textHeight(text, room) + impact;
 }
 
-export function entryHeight(entry: MeetingEntry, width: number): number {
+function measureEntry(entry: MeetingEntry, width: number): number {
   if (!("kind" in entry)) {
     const line = [entry.name, entry.tail].filter((part) => part !== "").join(" ");
     return LINE_PADDING + textHeight(line, width - LINE_INSET);
@@ -79,6 +81,17 @@ export function entryHeight(entry: MeetingEntry, width: number): number {
   }
 }
 
+// The layout tries many splits of the same entries: each is measured once per width.
+const measured = new WeakMap<MeetingEntry, Map<number, number>>();
+
+export function entryHeight(entry: MeetingEntry, width: number): number {
+  const widths = measured.get(entry) ?? new Map<number, number>();
+  measured.set(entry, widths);
+  const height = widths.get(width) ?? measureEntry(entry, width);
+  widths.set(width, height);
+  return height;
+}
+
 export interface ListShape {
   readonly kind: MeetingListKind;
   readonly width: number;
@@ -93,12 +106,15 @@ export function listHeight(entries: readonly MeetingEntry[], { width, gap }: Lis
 /** How many entries from the start of the list fit the height. */
 export function fitCount(
   entries: readonly MeetingEntry[],
-  shape: ListShape,
+  { width, gap }: ListShape,
   height: number,
 ): number {
-  const over = entries.findIndex(
-    (_, index) => listHeight(entries.slice(0, index + 1), shape) > height,
+  // Where each entry ends when the list is drawn from the top.
+  const ends = entries.reduce<readonly number[]>(
+    (above, entry) => [...above, (above.at(-1) ?? -gap) + gap + entryHeight(entry, width)],
+    [],
   );
+  const over = ends.findIndex((end) => end > height);
   return over === -1 ? entries.length : over;
 }
 
@@ -120,7 +136,10 @@ export function spreadShape(
 }
 
 /** The height of a column with its headings, at the width it is drawn. */
-export function meetingColumnHeight({ width, blocks }: MeetingColumn): number {
+export function meetingColumnHeight({
+  width,
+  blocks,
+}: Pick<MeetingColumn, "width" | "blocks">): number {
   const lists = blocks.reduce((sum, { kind, gap, records, directions }) => {
     const entries = [...records, ...directions];
     return sum + SCENE.headingHeight + listHeight(entries, { kind, width, gap });

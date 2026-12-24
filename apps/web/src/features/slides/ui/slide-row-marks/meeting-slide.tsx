@@ -20,7 +20,10 @@ export function MeetingSlideView({ slide }: { readonly slide: MeetingSlide }): J
         className="flex flex-1 flex-col p-[1em_0.778em_0.556em] text-lg leading-[1.3] text-[var(--color-foreground)] @5xl:min-h-[52.7778cqw] @5xl:px-[1.556em] @5xl:text-scene"
       >
         <MeetingSlideHeader slide={slide} />
-        <MeetingSlideColumns columns={slide.columns} />
+        <MeetingSlideColumns
+          columns={slide.columns}
+          pending={slide.product.counters.current + slide.product.counters.risks > 0}
+        />
       </article>
     </div>
   );

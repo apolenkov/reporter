@@ -12,7 +12,6 @@ import type {
   MeetingProduct,
   MeetingRecord,
 } from "../../model/product-scope/meeting-slide-products";
-import { useStateWord } from "./use-state-word";
 
 const KINDS: readonly MeetingListKind[] = ["risks", "current", "next", "decisions"];
 const MUTED = "text-[var(--color-muted-foreground)]";
@@ -33,13 +32,12 @@ function useRecordFacts(record: MeetingRecord): readonly string[] {
 
 function PaperRecord({ record }: { readonly record: MeetingRecord }) {
   const t = useTranslations("siteSlides");
-  const word = useStateWord(record.tone);
   const facts = useRecordFacts(record);
   return (
     <li data-record-id={record.id} className="break-inside-avoid break-words">
       <p>
         {record.rank === null ? null : <b>{t("header.priorityBadge", { rank: record.rank })} </b>}
-        {record.text} <span className={MUTED}>{`· ${record.author} · ${word}`}</span>
+        {record.text} <span className={MUTED}>{`· ${record.author} · ${record.stateWord}`}</span>
       </p>
       {facts.map((fact) => (
         <p key={fact} className={MUTED}>
@@ -79,6 +77,7 @@ function PaperProduct({ product }: { readonly product: MeetingProduct }) {
   const locale = useAppLocale();
   const { title, owner, status } = product;
   const filled = KINDS.filter((kind) => product[kind].length > 0);
+  const pending = product.counters.current + product.counters.risks > 0;
   return (
     <section aria-label={title} className="space-y-2">
       <h2 className="text-lg font-bold break-words">
@@ -87,7 +86,9 @@ function PaperProduct({ product }: { readonly product: MeetingProduct }) {
           .join(" · ")}
       </h2>
       <PaperDirections product={product} />
-      {filled.length === 0 ? <p className={MUTED}>{t("meeting.empty")}</p> : null}
+      {filled.length === 0 ? (
+        <p className={MUTED}>{t(pending ? "meeting.pending" : "meeting.empty")}</p>
+      ) : null}
       {filled.map((kind) => (
         <div key={kind} className="space-y-1">
           <h3 className="break-after-avoid font-semibold">{t(`meeting.headings.${kind}`)}</h3>

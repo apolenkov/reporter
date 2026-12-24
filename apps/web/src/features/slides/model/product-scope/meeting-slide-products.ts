@@ -19,6 +19,8 @@ export interface MeetingRecord {
   readonly text: string;
   readonly author: string;
   readonly tone: GridTone;
+  // The state in words, for readers who do not see its mark, and for paper.
+  readonly stateWord: string;
   readonly rank: number | null;
   readonly impact: string | null;
   // The impact with its label, as a risk card shows and measures it.
@@ -79,6 +81,7 @@ function toRecord(
     text: row.text,
     author: authors.get(row.authorId) ?? t("header.unknownAuthor"),
     tone: row.tone,
+    stateWord: row.hoverLabel,
     rank: row.rank ?? null,
     impact,
     impactLine: impact === null ? null : `${t("rows.detailImpact")}: ${impact}`,
