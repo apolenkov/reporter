@@ -40,14 +40,12 @@ function createDeckSource<Props>(
 }
 
 const DECKS = {
-  head: createDeckSource<HeadDeckProps>(async () => {
-    const { HeadSlidesClient: deck } = await import("../head-slides-client");
-    return deck;
-  }),
-  lead: createDeckSource<LeadDeckProps>(async () => {
-    const { LeadSlidesClient: deck } = await import("../lead-slides-client");
-    return deck;
-  }),
+  head: createDeckSource<HeadDeckProps>(() =>
+    import("../head-slides-client").then((module) => module.HeadSlidesClient),
+  ),
+  lead: createDeckSource<LeadDeckProps>(() =>
+    import("../lead-slides-client").then((module) => module.LeadSlidesClient),
+  ),
 } as const;
 
 /** Fetches the deck after the report is on screen, so that the switch to Slides does not wait. */
