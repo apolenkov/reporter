@@ -133,8 +133,9 @@ export function OverviewEntryLine({
           )
         )
           return;
-        if (value.text.trim()) save();
-        else onCancel();
+        if (!value.text.trim()) onCancel();
+        // A followed link keeps the typed text for the return: it must not reach the report yet.
+        else if (!event.relatedTarget?.closest("a[href]")) save();
       }}
     >
       <GrowingTextarea

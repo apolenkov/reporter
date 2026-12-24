@@ -512,3 +512,10 @@ body:has([data-slot="dialog-content"][data-state="open"])
     outline-offset: 2px;
   }
 }
+
+/* Controls that wait for the page scripts keep their look: the wait is short,
+   and a fade on every load would flicker. The pointer says it. */
+.page-controls:disabled :disabled {
+  cursor: progress;
+  opacity: 1;
+}

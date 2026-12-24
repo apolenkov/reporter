@@ -54,3 +54,43 @@ it.each(["outside button", "page body"])(
     expect(onSubmit).toHaveBeenCalledExactlyOnceWith("save-and-add-another");
   },
 );
+
+it("keeps the typed text unsent when a link takes the lead to another view", () => {
+  const onSubmit = vi.fn();
+  const onCancel = vi.fn();
+  render(
+    <>
+      <OverviewEntryLine
+        target={{
+          kind: "item",
+          parent: { kind: "activity", id: "a", name: "Support" },
+          week: "current",
+        }}
+        value={{
+          text: "Pending update",
+          nextStepText: "",
+          stageNames: [],
+          status: "done",
+          pausedReason: "",
+        }}
+        view={{
+          eligibleStages: [],
+          authorName: "Lead",
+          errors: {},
+          message: null,
+          dirty: true,
+          pending: false,
+          canSubmit: true,
+        }}
+        onSubmit={onSubmit}
+        onChange={vi.fn()}
+        onCancel={onCancel}
+        onDetails={vi.fn()}
+      />
+      <a href="/reporter/report?mode=slides">Slides</a>
+    </>,
+  );
+  screen.getByRole("link", { name: "Slides" }).focus();
+  expect(onSubmit).not.toHaveBeenCalled();
+  expect(onCancel).not.toHaveBeenCalled();
+});
