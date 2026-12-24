@@ -30,6 +30,8 @@ function recordContentKey(record: DraftRecord): string {
   );
 }
 
+// A row the request named by its stable id belongs to that record. A new record
+// takes one of the other rows with its words, in whatever order they came back.
 function findSavedRecord(
   record: DraftRecord,
   index: number,
@@ -39,10 +41,14 @@ function findSavedRecord(
     return saved.find((candidate) => candidate.stableId === record.stableId);
   }
   const contentKey = recordContentKey(record);
+  const named = new Set(persisted.map((candidate) => candidate.stableId));
+  const isTwin = (candidate: DraftRecord) => recordContentKey(candidate) === contentKey;
   const occurrence = persisted
     .slice(0, index)
-    .filter((candidate) => recordContentKey(candidate) === contentKey).length;
-  return saved.filter((candidate) => recordContentKey(candidate) === contentKey)[occurrence];
+    .filter((candidate) => !candidate.stableId && isTwin(candidate)).length;
+  return saved.filter(
+    (candidate) => !(candidate.stableId && named.has(candidate.stableId)) && isTwin(candidate),
+  )[occurrence];
 }
 
 export function savedRecordIdentityPairs(

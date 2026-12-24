@@ -15,6 +15,7 @@
       "leads": "Reporters"
     },
     "current": "Current",
+    "nextWeek": "{name}: next week",
     "hint": "All keyboard shortcuts: press ? outside a text field."
   },
   "shortcuts": {

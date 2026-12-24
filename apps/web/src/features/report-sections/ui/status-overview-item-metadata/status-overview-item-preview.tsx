@@ -204,7 +204,9 @@ function RecordLineNotes({ item, line, onRestorePlan, onClarify }: LineProps) {
       ) : null}
       {line.dirty && <span className="text-compact text-muted-foreground">{t("mt.ns")}</span>}
       {item.source !== "next" && item.workflowStatus === "paused" && item.pausedReason && (
-        <span className="text-compact text-muted-foreground">{item.pausedReason}</span>
+        <p className="basis-full break-words text-compact text-muted-foreground">
+          {item.pausedReason}
+        </p>
       )}
       {item.needsConfirmation && <span>{t("mt.ns2")}</span>}
       {item.needsConfirmation && onClarify && (

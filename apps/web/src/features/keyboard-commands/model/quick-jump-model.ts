@@ -8,6 +8,8 @@ export interface QuickJumpOption {
   readonly label: string;
   readonly detail?: string | undefined;
   readonly href: string;
+  /** Set when a product is picked for its next-week field. */
+  readonly week?: "next" | undefined;
 }
 
 const QUICK_JUMP_GROUPS: readonly QuickJumpGroupKey[] = ["pages", "weeks", "products", "leads"];

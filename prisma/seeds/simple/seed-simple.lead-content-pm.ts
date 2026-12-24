@@ -38,7 +38,7 @@ export const PM_LEAD_CONTENT: Record<string, LeadContent> = {
     ],
     decisions: [
       {
-        text: "Решение: запустить A/B тест нового онбординга на 10% аудитории",
+        text: "Запустить A/B тест нового онбординга на 10% аудитории",
         impact: "Данные для решения о полном переходе через 4 недели",
         deadline: plusDaysUTC(ACTIVE_MONDAY, AB_TEST_LAUNCH_DAYS),
       },
@@ -79,7 +79,7 @@ export const PM_LEAD_CONTENT: Record<string, LeadContent> = {
     ],
     decisions: [
       {
-        text: "Решение: запустить пилот self-service BI с аналитической командой маркетинга",
+        text: "Запустить пилот self-service BI с аналитической командой маркетинга",
         impact: "Снижает нагрузку на DE-команду на 30%",
         deadline: plusDaysUTC(ACTIVE_MONDAY, BI_PILOT_LAUNCH_DAYS),
       },
@@ -120,7 +120,7 @@ export const PM_LEAD_CONTENT: Record<string, LeadContent> = {
     ],
     decisions: [
       {
-        text: "Решение: внедрить runbook-driven incident response для all P1/P2",
+        text: "Внедрить runbook-driven incident response для all P1/P2",
         impact: "Снижает MTTR на 40% за счёт стандартизации response",
       },
     ],

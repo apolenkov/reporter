@@ -47,7 +47,8 @@
   "sv": {
     "ar": "+ Risk",
     "ad": "+ Decision",
-    "c": "{risks, plural, one {# risk} other {# risks}} · {decisions, plural, one {# decision} other {# decisions}}",
+    "rc": "{count, plural, one {# risk} other {# risks}}",
+    "dc": "{count, plural, one {# decision} other {# decisions}}",
     "rs": "Risk · {severity}",
     "in": "Incomplete",
     "il": "Impact: {text}",

@@ -55,7 +55,7 @@ export function ResolutionNote({
   const t = useTranslations("leadOverview");
   if (!item.resolution) return null;
   return (
-    <p className="break-words text-compact text-[var(--color-muted-foreground)]">
+    <p className="basis-full break-words text-compact text-[var(--color-muted-foreground)]">
       {t("mt.rn", { reason: item.resolution.reason })}
     </p>
   );
