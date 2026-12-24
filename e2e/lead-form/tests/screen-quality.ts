@@ -62,14 +62,24 @@ async function recordTabTitle(
   titles.set(pathname, title);
 }
 
-async function auditAccessibility(label: string, session?: string): Promise<void> {
-  const data = await command(["a11y"], session);
+/** Any caller that runs agent-browser commands can share the axe-core pass/fail rule. */
+export type BrowserCommandRunner = (args: readonly string[]) => Promise<Record<string, unknown>>;
+
+export async function auditAccessibilityWith(
+  label: string,
+  run: BrowserCommandRunner,
+): Promise<void> {
+  const data = await run(["a11y"]);
   const violations = violationsOf(data);
   assert.equal(
     violations.length,
     0,
     `${label}: axe-core violations: ${violationSummary(violations)}`,
   );
+}
+
+async function auditAccessibility(label: string, session?: string): Promise<void> {
+  await auditAccessibilityWith(label, (args) => command(args, session));
 }
 
 async function assertNoHorizontalScroll(
