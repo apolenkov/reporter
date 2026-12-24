@@ -149,6 +149,11 @@ export const coreConfig: Linter.Config[] = [
 
       // jsx-a11y accessibility rules (recommended preset).
       ...jsxA11y.configs.recommended.rules,
+      // A `role` prop on a component is a domain prop (e.g. the application
+      // user role), not a rendered ARIA role: only elements written as tags
+      // can be judged statically, and the rule still rejects invalid roles
+      // on every DOM element.
+      "jsx-a11y/aria-role": ["error", { ignoreNonDOM: true }],
       // Keyboard navigation moves focus into labelled groups and regions.
       "jsx-a11y/no-noninteractive-tabindex": ["error", { roles: ["group", "region"] }],
       // Wrapping labels can contain text inside spans, the shared textarea and checkbox.

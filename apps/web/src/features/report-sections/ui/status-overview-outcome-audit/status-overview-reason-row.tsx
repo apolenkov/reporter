@@ -5,7 +5,6 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
 import {
   type JSX,
-  type KeyboardEvent,
   type RefObject,
   type SubmitEvent,
   useContext,
@@ -16,6 +15,7 @@ import {
 } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
+import { useDelegatedKeydown } from "../../../../shared/lib/keyboard/use-delegated-keydown";
 import { OverviewRecordContext } from "../overview-record-context/overview-record-context";
 
 function ReasonActions({
@@ -184,13 +184,15 @@ export function ReasonRow(props: ReasonRowProps): JSX.Element {
   const cancel = () => {
     onCancel(reason);
   };
+  const formRef = useRef<HTMLFormElement>(null);
+  useDelegatedKeydown(formRef, (event) => {
+    cancelOnEscape(event, { busy, cancel });
+  });
   return (
     <form
+      ref={formRef}
       onSubmit={submit}
       aria-busy={busy}
-      onKeyDown={(event) => {
-        cancelOnEscape(event, { busy, cancel });
-      }}
       className="flex min-w-0 flex-col gap-1"
       data-testid="overview-status-reason"
     >

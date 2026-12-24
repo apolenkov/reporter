@@ -1,9 +1,10 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
-import { type JSX, type ReactNode, useId, useState } from "react";
+import { type JSX, type ReactNode, useId, useRef, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { matchesShortcut } from "../../../../shared/lib/keyboard/shortcut-registry";
+import { useDelegatedKeydown } from "../../../../shared/lib/keyboard/use-delegated-keydown";
 import type { ItemComposerProps } from "../../model/contextual-entry-contract";
 import { ProgressFields, StageFields, statusLabel } from "./status-overview-inline-item-fields";
 import {
@@ -27,8 +28,16 @@ interface ComposerFormProps extends Pick<ItemComposerProps, "target" | "view" | 
 
 function ComposerForm({ target, view, onSubmit, disabled, children }: ComposerFormProps) {
   const t = useTranslations("leadOverview");
+  const formRef = useRef<HTMLFormElement>(null);
+  useDelegatedKeydown(formRef, (event) => {
+    if (matchesShortcut(event, "saveAndAdd")) {
+      event.preventDefault();
+      if (!disabled) onSubmit("save-and-add-another");
+    }
+  });
   return (
     <form
+      ref={formRef}
       aria-label={t("en.aa", {
         name: target.parent.name,
         week: target.week === "current" ? t("en.wc") : t("en.wn"),
@@ -38,12 +47,6 @@ function ComposerForm({ target, view, onSubmit, disabled, children }: ComposerFo
       onSubmit={(event) => {
         event.preventDefault();
         if (!disabled) onSubmit("save");
-      }}
-      onKeyDown={(event) => {
-        if (matchesShortcut(event, "saveAndAdd")) {
-          event.preventDefault();
-          if (!disabled) onSubmit("save-and-add-another");
-        }
       }}
     >
       {children}

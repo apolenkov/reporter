@@ -1,14 +1,17 @@
 import { toast } from "sonner";
 
 import type { AppTranslator } from "../../../../i18n/provider";
-import { matchesShortcut } from "../../../../shared/lib/keyboard/shortcut-registry";
+import {
+  type DelegatedKeyEvent,
+  matchesShortcut,
+} from "../../../../shared/lib/keyboard/shortcut-registry";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import {
   type ActionProps,
   weekMoveFocusKey,
 } from "../status-overview-inline-item-editor/status-overview-item-actions";
 
-function isWithin(event: React.KeyboardEvent, selector: string): boolean {
+function isWithin(event: DelegatedKeyEvent, selector: string): boolean {
   return event.target instanceof Element && event.target.closest(selector) !== null;
 }
 
@@ -31,7 +34,7 @@ function moveOrExplain(
 
 /** Alt+arrow on a record: moves it to the other week or says why it cannot move. */
 export function moveOnWeekShortcut(
-  event: React.KeyboardEvent,
+  event: DelegatedKeyEvent,
   record: MovableRecord,
   t: AppTranslator<"leadOverview">,
 ): void {
@@ -45,7 +48,7 @@ export function moveOnWeekShortcut(
 
 export function moveShortcut(
   { item, line, onMoveItem }: ActionProps & { line: { moveReason: string | undefined } },
-  event: React.KeyboardEvent,
+  event: DelegatedKeyEvent,
   t: AppTranslator<"leadOverview">,
 ): void {
   // React events bubble out of a panel opened from this line; the panel answers itself.

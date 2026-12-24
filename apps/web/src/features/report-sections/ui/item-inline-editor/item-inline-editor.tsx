@@ -2,7 +2,6 @@
 
 import {
   type JSX,
-  type KeyboardEvent,
   type RefObject,
   type SyntheticEvent,
   useEffect,
@@ -11,6 +10,7 @@ import {
 } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { useDelegatedKeydown } from "../../../../shared/lib/keyboard/use-delegated-keydown";
 import type { ParentActivityOption } from "../../model/lead-submit-readiness/record-parent";
 import type { ItemEditDialogProps } from "../item-edit-dialog/item-edit-dialog";
 import type { ItemEditDraftStore } from "../item-edit-dialog/item-edit-draft-store";
@@ -104,7 +104,7 @@ function submitInlineForm(event: SyntheticEvent, form: DialogForm): void {
   form.handleSave();
 }
 
-function handleInlineKey(event: KeyboardEvent<HTMLFormElement>, form: DialogForm): void {
+function handleInlineKey(event: KeyboardEvent, form: DialogForm): void {
   if (event.key !== "Escape") {
     form.handleKeyDown(event);
     return;
@@ -139,15 +139,17 @@ function InlineFormView(props: InlineFormViewProps) {
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
   const weekLabel = overviewWeekLabel(week, tc);
+  const formRef = useRef<HTMLFormElement>(null);
+  useDelegatedKeydown(formRef, (event) => {
+    handleInlineKey(event, form);
+  });
   return (
     <form
+      ref={formRef}
       aria-label={t("ii.uf", { week: weekLabel, name: form.parentName })}
       noValidate
       onSubmit={(event) => {
         submitInlineForm(event, form);
-      }}
-      onKeyDown={(event) => {
-        handleInlineKey(event, form);
       }}
       className="min-w-0 space-y-3"
     >

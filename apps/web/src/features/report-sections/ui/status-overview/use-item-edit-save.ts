@@ -2,7 +2,10 @@ import type { Dispatch, RefObject, SetStateAction } from "react";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { matchesShortcut } from "../../../../shared/lib/keyboard/shortcut-registry";
+import {
+  type DelegatedKeyEvent,
+  matchesShortcut,
+} from "../../../../shared/lib/keyboard/shortcut-registry";
 import type {
   ParentActivityOption,
   RecordParent,
@@ -190,7 +193,7 @@ interface SaveActions {
   readonly saveAndAdd: (() => void) | undefined;
 }
 
-function saveByShortcut(event: React.KeyboardEvent, { save, saveAndAdd }: SaveActions): void {
+function saveByShortcut(event: DelegatedKeyEvent, { save, saveAndAdd }: SaveActions): void {
   if (matchesShortcut(event, "saveAndAdd")) {
     event.preventDefault();
     (saveAndAdd ?? save)();
@@ -206,7 +209,7 @@ interface ItemEditSaveHandle {
   setParentAndStages: (nextParent: RecordParent) => void;
   handleSave: () => void;
   handleSaveAndAddAnother: (() => void) | undefined;
-  handleKeyDown: (e: React.KeyboardEvent) => void;
+  handleKeyDown: (e: DelegatedKeyEvent) => void;
 }
 
 export function useItemEditSave(args: UseItemEditSaveArgs): ItemEditSaveHandle {
@@ -231,7 +234,7 @@ export function useItemEditSave(args: UseItemEditSaveArgs): ItemEditSaveHandle {
     },
     handleSave,
     handleSaveAndAddAnother,
-    handleKeyDown: (event: React.KeyboardEvent) => {
+    handleKeyDown: (event: DelegatedKeyEvent) => {
       saveByShortcut(event, { save: handleSave, saveAndAdd: handleSaveAndAddAnother });
     },
   };

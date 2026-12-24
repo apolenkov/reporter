@@ -219,6 +219,15 @@ interface KeyEventLike {
   readonly isComposing?: boolean | undefined;
 }
 
+// A keydown a container receives from a nested control, whichever way it was
+// attached: a React synthetic event and the native event under a delegated
+// listener (use-delegated-keydown) both fit this shape.
+export interface DelegatedKeyEvent extends KeyEventLike {
+  readonly target: EventTarget | null;
+  preventDefault(): void;
+  stopPropagation(): void;
+}
+
 const LATIN_LETTER = /^[a-z]$/iu;
 
 // A Cyrillic layout reports its own letter for the K key, so a Latin letter falls back to the

@@ -4,6 +4,7 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, type RefObject, useRef } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { useDelegatedKeydown } from "../../../../shared/lib/keyboard/use-delegated-keydown";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import {
   ReasonRow,
@@ -47,24 +48,29 @@ function CompletionActions({
   );
 }
 
+function cancelOnEscape(event: KeyboardEvent, flow: StatusInputFlow): void {
+  if (event.key !== "Escape" || flow.busy) return;
+  event.preventDefault();
+  event.stopPropagation();
+  flow.cancel();
+}
+
 function CompletionChoice({ flow }: { readonly flow: StatusInputFlow }) {
   const t = useTranslations("leadOverview");
   const firstAction = useRef<HTMLButtonElement>(null);
   useFocusWhenIdle(firstAction, flow.busy);
+  const groupRef = useRef<HTMLDivElement>(null);
+  useDelegatedKeydown(groupRef, (event) => {
+    cancelOnEscape(event, flow);
+  });
   return (
     <div
+      ref={groupRef}
       role="group"
       aria-busy={flow.busy}
       aria-label={t("in.rg")}
       data-testid="overview-status-next-step"
       className="min-w-0 space-y-1"
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && !flow.busy) {
-          event.preventDefault();
-          event.stopPropagation();
-          flow.cancel();
-        }
-      }}
     >
       <p className="text-sm">{t("in.mp")}</p>
       <CompletionActions flow={flow} firstRef={firstAction} />

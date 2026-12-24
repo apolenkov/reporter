@@ -1,6 +1,7 @@
 import type { ReactNode, RefObject, SetStateAction } from "react";
 
 import type { AppLocale } from "../../../../i18n/config";
+import type { DelegatedKeyEvent } from "../../../../shared/lib/keyboard/shortcut-registry";
 import type { ItemStatus } from "../../model/item-status/item-status";
 import type { RecordParent } from "../../model/lead-submit-readiness/record-parent";
 import type { deriveItemEditFields } from "../item-card-status-icons/item-edit-dialog-derive";
@@ -45,7 +46,7 @@ export interface ItemEditDialogHandle {
   readonly onPausedReasonChange: (next: string) => void;
   readonly handleSave: () => void;
   readonly handleSaveAndAddAnother: (() => void) | undefined;
-  readonly handleKeyDown: (e: React.KeyboardEvent) => void;
+  readonly handleKeyDown: (e: DelegatedKeyEvent) => void;
 }
 
 function textFields(formState: ItemEditFormState) {
