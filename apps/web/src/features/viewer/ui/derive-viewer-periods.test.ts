@@ -26,7 +26,7 @@ describe("deriveViewerPeriods", () => {
     const periods = deriveViewerPeriods(
       [historyEntry("wk36", "2026-08-31"), historyEntry("wk35", "2026-08-24")],
       displayedReport("wk34", "2026-08-17"),
-      "wk34",
+      { reportId: "wk34" },
     );
 
     expect(periods.map((period) => period.id)).toEqual(["wk36", "wk35", "wk34"]);
@@ -36,7 +36,7 @@ describe("deriveViewerPeriods", () => {
     const periods = deriveViewerPeriods(
       [historyEntry("wk36", "2026-08-31")],
       displayedReport("wk36", "2026-08-31"),
-      "wk36",
+      { reportId: "wk36" },
     );
 
     expect(periods.map((period) => period.id)).toEqual(["wk36"]);
@@ -46,7 +46,7 @@ describe("deriveViewerPeriods", () => {
     const periods = deriveViewerPeriods(
       [historyEntry("wk35", "2026-08-24"), historyEntry("wk36", "2026-08-31")],
       undefined,
-      "wk34",
+      { reportId: "wk34" },
     );
 
     expect(periods.map((period) => period.id)).toEqual(["wk36", "wk35"]);

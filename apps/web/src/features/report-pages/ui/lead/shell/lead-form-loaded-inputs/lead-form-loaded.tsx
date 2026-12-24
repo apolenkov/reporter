@@ -231,7 +231,10 @@ function useLoadedPresentation(isSlidesMode: boolean): LoadedPresentation {
   const deckRef = useRef<HTMLDivElement>(null);
   const fullscreenToggleRef = useRef<HTMLButtonElement>(null);
   const [groupExpanded, setGroupExpanded] = useState(true);
-  const slidesFullscreen = useFullscreen(deckRef, fullscreenToggleRef, isSlidesMode);
+  const slidesFullscreen = useFullscreen(deckRef, {
+    focusOnExitRef: fullscreenToggleRef,
+    enabled: isSlidesMode,
+  });
   return {
     groupExpanded,
     setGroupExpanded,

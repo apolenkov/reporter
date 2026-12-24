@@ -151,7 +151,7 @@ export function ViewerReportShell({
   useViewerLoadErrors(historyQ, displayedQ, shouldRecover);
 
   const periods = useMemo(
-    () => deriveViewerPeriods(historyQ.data?.entries, displayedQ.data, reportId, locale),
+    () => deriveViewerPeriods(historyQ.data?.entries, displayedQ.data, { reportId, locale }),
     [historyQ.data, displayedQ.data, reportId, locale],
   );
 

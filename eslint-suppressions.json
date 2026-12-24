@@ -20,16 +20,6 @@
       "count": 2
     }
   },
-  "apps/web/src/features/admin/ui/products-tab/settings-tab.fixtures.tsx": {
-    "@typescript-eslint/naming-convention": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/period/model/head-report-periods.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "apps/web/src/features/report-pages/ui/head/head-report-shell.tsx": {
     "max-lines-per-function": {
       "count": 2
@@ -80,11 +70,6 @@
       "count": 1
     }
   },
-  "apps/web/src/features/slides/model/lead-slides-deck-model.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "apps/web/src/features/slides/ui/head-slides-client.tsx": {
     "max-lines-per-function": {
       "count": 3
@@ -106,16 +91,6 @@
       "count": 1
     }
   },
-  "apps/web/src/features/slides/ui/use-lead-slides-data/use-lead-slides-data.transition.test.tsx": {
-    "max-params": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/viewer/ui/derive-viewer-periods.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "apps/web/src/features/viewer/ui/viewer-report-shell.tsx": {
     "max-lines-per-function": {
       "count": 1
@@ -127,11 +102,6 @@
     },
     "functional/no-this-expressions": {
       "count": 2
-    }
-  },
-  "apps/web/src/shared/hooks/browser/use-fullscreen.ts": {
-    "max-params": {
-      "count": 1
     }
   },
   "apps/web/src/shared/lib/auth/logout-then-redirect.ts": {

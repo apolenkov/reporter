@@ -21,7 +21,7 @@ import {
   buildLeadSlidePeriodOptions,
   resolveLeadSlideReportId,
 } from "../../model/lead-slide-periods";
-import { buildLeadDeckModel } from "../../model/lead-slides-deck-model";
+import { buildLeadDeckModel, type LeadDeckModelContext } from "../../model/lead-slides-deck-model";
 import type { SectionSlideModel } from "../../model/section-slide-contracts";
 
 type LeadSlideByPeriodProcedure = TRPCProxy["leadForm"]["byPeriod"];
@@ -193,8 +193,8 @@ export function useLeadSlideSectionQueries(
 
 interface LeadDeckSourceData {
   readonly byPeriodData: { section?: ReportSectionReadModel | null } | undefined;
-  readonly crossAuthors: Parameters<typeof buildLeadDeckModel>[1] | undefined;
-  readonly foreignContent: Parameters<typeof buildLeadDeckModel>[2] | undefined;
+  readonly crossAuthors: LeadDeckModelContext["foreignHealth"] | undefined;
+  readonly foreignContent: Parameters<typeof buildLeadDeckModel>[1] | undefined;
   readonly isOwnDeck: boolean;
   readonly isEveryone: boolean;
   readonly visibilityHydrated: boolean;
@@ -220,12 +220,10 @@ export function useLeadDeckSlides(source: LeadDeckSourceData): SectionSlideModel
   const foreignContentRows = useVisibleForeignRows(source);
   const sectionModel = useMemo(() => {
     if (!byPeriodData?.section) return null;
-    return buildLeadDeckModel(
-      byPeriodData.section,
-      isOwnDeck ? (crossAuthors ?? []) : [],
-      foreignContentRows,
+    return buildLeadDeckModel(byPeriodData.section, foreignContentRows, {
+      foreignHealth: isOwnDeck ? (crossAuthors ?? []) : [],
       locale,
-    );
+    });
   }, [byPeriodData, crossAuthors, foreignContentRows, isOwnDeck, locale]);
   return useMemo(() => (sectionModel ? [sectionModel] : []), [sectionModel]);
 }

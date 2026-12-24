@@ -104,14 +104,18 @@ export interface FullscreenHandle {
 // Which fullscreen transition rejected: entering (request) or exiting (exit).
 export type FullscreenFailureKind = "request" | "exit";
 
+export interface UseFullscreenOptions {
+  readonly focusOnExitRef?: RefObject<HTMLElement | null> | undefined;
+  readonly enabled?: boolean | undefined;
+  readonly onFullscreenError?: ((kind: FullscreenFailureKind, error: unknown) => void) | undefined;
+}
+
 // Single owner of a slide deck's fullscreen state and keyboard listener —
 // deck surfaces must not register their own, or exit focus and the f-key
 // guard fork.
 export function useFullscreen(
   targetRef: RefObject<HTMLElement | null>,
-  focusOnExitRef?: RefObject<HTMLElement | null>,
-  enabled = true,
-  onFullscreenError?: (kind: FullscreenFailureKind, error: unknown) => void,
+  { focusOnExitRef, enabled = true, onFullscreenError }: UseFullscreenOptions = {},
 ): FullscreenHandle {
   const toggle = useCallback(() => {
     const el = targetRef.current;

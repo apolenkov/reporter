@@ -63,9 +63,10 @@ function useHeadPeriodData(reportId: string, includeArchive: boolean) {
 
   const periods: readonly ReportPeriod[] = useMemo(
     () =>
-      deriveHeadPeriods(historyQ.data?.entries ?? [], activeQ.data, displayedQ.data, {
-        reportId,
-        locale,
+      deriveHeadPeriods(historyQ.data?.entries ?? [], {
+        active: activeQ.data,
+        displayed: displayedQ.data,
+        target: { reportId, locale },
       }),
     [historyQ.data, activeQ.data, displayedQ.data, reportId, locale],
   );

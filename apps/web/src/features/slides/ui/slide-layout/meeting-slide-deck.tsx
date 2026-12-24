@@ -33,7 +33,7 @@ function useDeckFullscreen(props: MeetingSlideDeckProps) {
   const rootRef = props.deckRef ?? ownRootRef;
   const toggleRef = props.fullscreenToggleRef ?? ownToggleRef;
   const hosted = props.isFullscreen !== undefined && props.onToggle !== undefined;
-  const own = useFullscreen(rootRef, toggleRef, !hosted);
+  const own = useFullscreen(rootRef, { focusOnExitRef: toggleRef, enabled: !hosted });
   const isFullscreen = props.isFullscreen ?? own.isFullscreen;
   const toggle = props.onToggle ?? own.toggle;
   return { rootRef, toggleRef, hosted, isFullscreen, toggle };

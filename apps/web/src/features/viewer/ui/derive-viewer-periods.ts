@@ -37,14 +37,19 @@ function toDisplayedPeriod(
   });
 }
 
+// Which period the route addresses and in which language to label it.
+export interface ViewerPeriodsContext {
+  readonly reportId: string;
+  readonly locale?: AppLocale;
+}
+
 // Prepend the displayed period when the archive toggle hides it from
 // compiledHistory, then keep the combined list newest-first: the period
 // navigator treats index order as chronology for Prev/Next.
 export function deriveViewerPeriods(
   historyEntries: readonly CompiledHistoryEntry[] | undefined,
   displayed: WeeklyReportGetResponse | undefined,
-  reportId: string,
-  locale: AppLocale = "en",
+  { reportId, locale = "en" }: ViewerPeriodsContext,
 ): readonly ReportPeriod[] {
   const historyPeriods = toHistoryPeriods(historyEntries ?? [], locale);
   const listed = historyPeriods.some((period) => period.id === reportId);
