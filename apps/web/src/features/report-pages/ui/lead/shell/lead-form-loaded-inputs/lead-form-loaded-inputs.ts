@@ -6,6 +6,7 @@ import type {
 } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../../../i18n/config";
+import type { CrossAuthorEntry } from "../../../../../period";
 import type {
   CrossAuthorContentRow,
   CrossAuthorRow,
@@ -13,7 +14,23 @@ import type {
   LeadFormLoadedInput,
 } from "../../../../../report-sections";
 import { leadFormGenerationOf } from "../../../../../report-sections";
-import type { LeadFormLoadedData } from "./lead-form-loaded";
+import type { RecordVisibility } from "../../../../../report-sections/client";
+
+// Declared data-loading seam — not the hook's raw return type.
+export interface LeadFormLoadedData {
+  readonly byPeriodData: { readonly section: ReportSectionReadModel } | undefined;
+  readonly toolbarVisibility: RecordVisibility;
+  readonly onRecordVisibilityChange: (next: RecordVisibility) => void;
+  readonly isForeignSlidesDeck: boolean;
+  readonly targetReportId: string | null;
+  readonly activeReportId: string | null;
+  readonly visibilityHydrated: boolean;
+  readonly unifiedView: boolean;
+  readonly recordVisibility: RecordVisibility;
+  readonly crossAuthors: CrossAuthorEntry[];
+  readonly foreignContent: readonly CrossAuthorContentRow[] | undefined;
+  readonly foreignContentPending: boolean;
+}
 
 interface LeadFormByPeriodLoaded {
   readonly section: ReportSectionReadModel;
@@ -50,7 +67,7 @@ export interface LeadFormViewModelData {
   readonly organizationTimeZone?: string | undefined;
 }
 
-export interface LeadFormPresentationState {
+interface LeadFormPresentationState {
   readonly isSubmitted: boolean;
   readonly selectedPeriodId: string | null;
   readonly showArchivePeriods: boolean;
@@ -83,11 +100,15 @@ export function resolveLeadFormLoaded(
   };
 }
 
+interface LeadFormViewModelInputOptions {
+  readonly presentation: LeadFormPresentationState;
+  readonly locale?: AppLocale | undefined;
+}
+
 export function leadFormViewModelInput(
   data: LeadFormViewModelData,
   loaded: LeadFormLoadedBundle,
-  presentation: LeadFormPresentationState,
-  locale: AppLocale = "en",
+  { presentation, locale = "en" }: LeadFormViewModelInputOptions,
 ): LeadFormLoadedInput {
   return {
     active: loaded.active,

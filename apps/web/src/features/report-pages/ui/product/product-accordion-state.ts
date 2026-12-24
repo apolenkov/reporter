@@ -10,6 +10,11 @@ export interface AccordionToggle {
   readonly value: boolean;
 }
 
+interface ResolveExpandedOptions {
+  readonly hasContent: boolean;
+  readonly defaultOpen: boolean;
+}
+
 export function resolveExpanded(
   toggle: AccordionToggle | null,
   {
@@ -19,8 +24,7 @@ export function resolveExpanded(
     readonly navigationEpoch: number | undefined;
     readonly highlighted: boolean;
   },
-  hasContent: boolean,
-  defaultOpen: boolean,
+  { hasContent, defaultOpen }: ResolveExpandedOptions,
 ): boolean {
   if (toggle !== null && toggle.navigationEpoch === navigationEpoch) {
     return toggle.value;
@@ -44,11 +48,15 @@ export function shouldShowNeedsAttention(report: WeeklyProductReport): boolean {
   return !renderedTexts.has(attention);
 }
 
+interface UseScrollIntoViewOnHighlightOptions {
+  readonly enabled: boolean;
+  readonly navigationEpoch: number | undefined;
+}
+
 export function useScrollIntoViewOnHighlight(
   rootRef: RefObject<HTMLElement | null>,
   highlighted: boolean,
-  enabled: boolean,
-  navigationEpoch: number | undefined,
+  { enabled, navigationEpoch }: UseScrollIntoViewOnHighlightOptions,
 ): void {
   useEffect(() => {
     if (!highlighted || !enabled) return;
@@ -59,6 +67,8 @@ export function useScrollIntoViewOnHighlight(
       const behavior = prefersReducedMotion ? "auto" : "smooth";
       rootRef.current?.scrollIntoView({ behavior, block: "start" });
     }, SCROLL_INTO_VIEW_DELAY_MS);
-    return () => window.clearTimeout(handle);
+    return () => {
+      window.clearTimeout(handle);
+    };
   }, [highlighted, enabled, navigationEpoch, rootRef]);
 }

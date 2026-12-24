@@ -66,7 +66,7 @@ interface RenderDataResult extends RenderHookResult<LeadFormDataResult, unknown>
 }
 
 export function renderData(options: HarnessOptions = {}): RenderDataResult {
-  const trpc = buildTRPC(options.active, options.queryFailures, options.byPeriodQueryFn);
+  const trpc = buildTRPC(options.active, options.queryFailures, options);
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });

@@ -152,12 +152,16 @@ export function formatValidityWindow(
   return t("reminders.validity.range", { from, until });
 }
 
+interface NextSendDateOptions {
+  readonly timeZone: string;
+  readonly locale?: AppLocale | undefined;
+}
+
 // Earliest future active fire; pure (caller passes `now`). null → no upcoming.
 export function nextSendDate(
   rules: readonly AdminReminderView[],
   now: Date,
-  timeZone: string,
-  locale: AppLocale = "en",
+  { timeZone, locale = "en" }: NextSendDateOptions,
 ): string | null {
   const upcoming = rules
     .filter((rule) => rule.active && rule.fireAt.getTime() > now.getTime())

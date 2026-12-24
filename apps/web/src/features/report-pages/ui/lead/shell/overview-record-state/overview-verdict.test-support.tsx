@@ -104,8 +104,8 @@ interface SetupResult {
 }
 
 interface SetupOptions {
-  readonly announce?: (offer: UndoOffer) => void;
-  readonly guardedWrite?: (change: OverviewUndoWrite) => Promise<boolean>;
+  readonly announce?: ((offer: UndoOffer) => void) | undefined;
+  readonly guardedWrite?: ((change: OverviewUndoWrite) => Promise<boolean>) | undefined;
   readonly linked?: Partial<SectionItem> | undefined;
   readonly nextTwin?: boolean;
   readonly resolve?: (
@@ -114,24 +114,18 @@ interface SetupOptions {
   ) => Promise<LeadFormOutcomeResult>;
   readonly pendingReviewCount?: number;
   readonly initial?: Partial<EditorState>;
-  readonly save?: (commit: (next: Partial<EditorState>) => void) => void;
+  readonly save?: ((commit: (next: Partial<EditorState>) => void) => void) | undefined;
 }
 
-export function setup({
-  linked,
-  nextTwin = false,
-  resolve,
-  pendingReviewCount = 0,
-  guardedWrite,
-  announce,
-  initial = {},
-  save,
-}: SetupOptions = {}): SetupResult {
+type Apply = ReadyEditor["draft"]["apply"];
+type Commit = (next: Partial<EditorState>) => void;
+
+function initialEditorState({ linked, nextTwin = false, initial = {} }: SetupOptions): EditorState {
   const items = [
     ...(linked ? [record({ id: LINKED_ID, type: "current", ...linked })] : []),
     ...(nextTwin ? [record({ id: NEXT_TWIN_ID, type: "next" })] : []),
   ];
-  const state: EditorState = {
+  return {
     section: makeReportSectionFixture({ projects, items }),
     pending: false,
     dirty: false,
@@ -139,23 +133,10 @@ export function setup({
     autosaveState: "idle",
     ...initial,
   };
-  const apply = vi.fn<ReadyEditor["draft"]["apply"]>();
-  const resolveCommand = vi.fn<Resolve>();
-  const saveNow = vi.fn(() => {
-    save?.(commit);
-    return Promise.resolve();
-  });
-  const commands = { apply, saveNow, resolveCommand };
-  const build = () => makeReadyEditor(state, commands, pendingReviewCount);
-  const hook = renderHook(
-    ({ editor }) => useOverviewVerdictActions(editor, output, guardedWrite, announce),
-    { initialProps: { editor: build() } },
-  );
-  function commit(next: Partial<EditorState>) {
-    Object.assign(state, next);
-    act(() => hook.rerender({ editor: build() }));
-  }
-  // The draft takes an item patch the way the real reducer does.
+}
+
+// The draft takes an item patch the way the real reducer does.
+function reduceItemPatches(apply: Mock<Apply>, state: EditorState, commit: Commit): void {
   apply.mockImplementation((patch) => {
     if (patch.kind !== "item-patch") return;
     commit({
@@ -169,45 +150,82 @@ export function setup({
       canExecute: false,
     });
   });
-  resolveCommand.mockImplementation(
-    resolve
-      ? () => resolve(state, commit)
-      : () => {
-          const result = {
-            stableId: STABLE_ID,
-            replayed: false,
-            section: makeReportSectionFixture({
-              projects,
-              items: [record({ id: CREATED_ID, type: "current" })],
-            }),
-          } satisfies LeadFormOutcomeResult;
-          commit({ section: result.section });
-          return Promise.resolve(result);
-        },
+}
+
+function commitCreatedRecord(commit: Commit): Promise<LeadFormOutcomeResult> {
+  const result = {
+    stableId: STABLE_ID,
+    replayed: false,
+    section: makeReportSectionFixture({
+      projects,
+      items: [record({ id: CREATED_ID, type: "current" })],
+    }),
+  } satisfies LeadFormOutcomeResult;
+  commit({ section: result.section });
+  return Promise.resolve(result);
+}
+
+function renderVerdictActions(build: () => ReadyEditor, options: SetupOptions) {
+  const { guardedWrite, announce } = options;
+  return renderHook(
+    ({ editor }) => useOverviewVerdictActions(editor, output, { guardedWrite, announce }),
+    { initialProps: { editor: build() } },
   );
+}
+
+function editorCommands(options: SetupOptions, commit: Commit) {
   return {
-    hook,
-    apply,
-    resolve: resolveCommand,
-    commit,
-    state,
-    saveNow,
-    getEditor: build,
+    apply: vi.fn<Apply>(),
+    resolveCommand: vi.fn<Resolve>(),
+    saveNow: vi.fn(() => {
+      options.save?.(commit);
+      return Promise.resolve();
+    }),
+    pendingReviewCount: options.pendingReviewCount ?? 0,
+  };
+}
+
+export function setup(options: SetupOptions = {}): SetupResult {
+  const { resolve } = options;
+  const state = initialEditorState(options);
+  const commands = editorCommands(options, commit);
+  const { apply, resolveCommand, saveNow } = commands;
+  const build = () => makeReadyEditor(state, commands);
+  const hook = renderVerdictActions(build, options);
+  function commit(next: Partial<EditorState>) {
+    Object.assign(state, next);
+    act(() => {
+      hook.rerender({ editor: build() });
+    });
+  }
+  reduceItemPatches(apply, state, commit);
+  resolveCommand.mockImplementation(
+    resolve ? () => resolve(state, commit) : () => commitCreatedRecord(commit),
+  );
+  return { hook, apply, resolve: resolveCommand, commit, state, saveNow, getEditor: build };
+}
+
+interface EditorCommands {
+  readonly apply: Apply;
+  readonly saveNow: () => Promise<void>;
+  readonly resolveCommand: Resolve;
+  readonly pendingReviewCount: number;
+}
+
+function outcomeCommands(state: EditorState, resolve: Resolve) {
+  return {
+    pending: state.pending,
+    canExecute: state.canExecute,
+    blockedReason: state.canExecute
+      ? null
+      : "Wait for autosave to finish before changing an outcome.",
+    resolve,
   };
 }
 
 function makeReadyEditor(
   state: EditorState,
-  {
-    apply,
-    saveNow,
-    resolveCommand,
-  }: {
-    apply: ReadyEditor["draft"]["apply"];
-    saveNow: () => Promise<void>;
-    resolveCommand: Resolve;
-  },
-  pendingReviewCount: number,
+  { apply, saveNow, resolveCommand, pendingReviewCount }: EditorCommands,
 ): ReadyEditor {
   return {
     status: "ready",
@@ -218,14 +236,7 @@ function makeReadyEditor(
       save: saveNow,
       autosave: { state: state.autosaveState, isInFlight: false },
     },
-    outcomes: {
-      pending: state.pending,
-      canExecute: state.canExecute,
-      blockedReason: state.canExecute
-        ? null
-        : "Wait for autosave to finish before changing an outcome.",
-      resolve: resolveCommand,
-    },
+    outcomes: outcomeCommands(state, resolveCommand),
     view: {
       viewModel: { isReadOnly: false },
       submitReadiness: { pendingReviewCount },

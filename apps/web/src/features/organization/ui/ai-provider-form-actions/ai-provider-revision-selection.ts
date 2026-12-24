@@ -64,17 +64,21 @@ export const useSavedRevisionPin = (
   const savedRevision =
     pin !== null &&
     data !== undefined &&
-    savedRevisionIsStale(data, pin.revision, dataUpdatedAt, pin.savedAt)
+    savedRevisionIsStale(data, pin.revision, { dataUpdatedAt, savedAt: pin.savedAt })
       ? null
       : (pin?.revision ?? null);
   return { savedRevision, setSavedRevision };
 };
 
+interface RevisionReadTimes {
+  readonly dataUpdatedAt: number;
+  readonly savedAt: number;
+}
+
 export const savedRevisionIsStale = (
   data: AiProviderControlRead,
   savedRevision: AiProviderConfigurationRead,
-  dataUpdatedAt: number,
-  savedAt: number,
+  { dataUpdatedAt, savedAt }: RevisionReadTimes,
 ): boolean => dataUpdatedAt > savedAt && !data.revisions.some(({ id }) => id === savedRevision.id);
 
 export const selectObservedRevision = (

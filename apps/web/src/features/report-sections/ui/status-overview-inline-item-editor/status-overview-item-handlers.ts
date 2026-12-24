@@ -20,19 +20,18 @@ export type VerdictHandler = (
   reason?: string,
 ) => Promise<string | null>;
 
+export interface SetStatusOptions {
+  readonly focusKey?: string | undefined;
+  readonly input?: ItemStatusInput | undefined;
+}
+
 export type SetStatusHandler =
   | ((
       item: StatusOverviewItem,
       status: ItemWorkflowStatus,
-      focusKey?: string,
-      input?: ItemStatusInput,
+      options?: SetStatusOptions,
     ) => Promise<string | null>)
-  | ((
-      item: StatusOverviewItem,
-      status: ItemWorkflowStatus,
-      focusKey?: string,
-      input?: ItemStatusInput,
-    ) => void);
+  | ((item: StatusOverviewItem, status: ItemWorkflowStatus, options?: SetStatusOptions) => void);
 
 export type SetStagesHandler =
   | ((

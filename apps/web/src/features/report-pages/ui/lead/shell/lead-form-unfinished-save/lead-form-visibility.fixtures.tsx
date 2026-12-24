@@ -26,61 +26,65 @@ export function keyFor(userId: string, reportId: string): string {
   return `leadRecordVisibility:${userId}:${reportId}`;
 }
 
+function ownStage() {
+  return {
+    stageId: "88888888-8888-4888-8888-888888888888",
+    stageName: "Development",
+    sortOrder: 3,
+  };
+}
+
+function sharedProject() {
+  return {
+    projectId: PROJECT_ID,
+    projectName: "Shared Product",
+    trafficLight: "green" as const,
+    ownedStages: [ownStage()],
+    // Product stage set includes own Development and co-lead Testing so the
+    // foreign Testing stage can render as a locked chip in Everyone mode.
+    stageSet: [
+      ownStage(),
+      {
+        stageId: "99999999-9999-4999-8999-999999999999",
+        stageName: "Testing",
+        sortOrder: 4,
+      },
+    ],
+  };
+}
+
+function ownItem() {
+  return {
+    id: "66666666-6666-4666-8666-666666666666",
+    projectId: PROJECT_ID,
+    type: "current" as const,
+    text: "OwnItemABC",
+    stageNames: ["Development"],
+    tag: "tag",
+    workflowStatus: "in_progress" as const,
+    carriedOver: false,
+  };
+}
+
+function ownDecision() {
+  return {
+    id: "77777777-7777-4777-8777-777777777777",
+    productId: PROJECT_ID,
+    text: "OwnDecisionABC",
+    stageNames: ["Development"],
+    owner: "Test Lead",
+    impact: "Impact",
+  };
+}
+
 export function makeSection(): ReportSectionReadModel {
   return makeLeadFormSectionFixture({
     reportSectionId: SECTION_ID,
     reportId: REPORT_ID,
     authorId: AUTHOR_ID,
-    projects: [
-      {
-        projectId: PROJECT_ID,
-        projectName: "Shared Product",
-        trafficLight: "green" as const,
-        ownedStages: [
-          {
-            stageId: "88888888-8888-4888-8888-888888888888",
-            stageName: "Development",
-            sortOrder: 3,
-          },
-        ],
-        // Product stage set includes own Development and co-lead Testing so the
-        // foreign Testing stage can render as a locked chip in Everyone mode.
-        stageSet: [
-          {
-            stageId: "88888888-8888-4888-8888-888888888888",
-            stageName: "Development",
-            sortOrder: 3,
-          },
-          {
-            stageId: "99999999-9999-4999-8999-999999999999",
-            stageName: "Testing",
-            sortOrder: 4,
-          },
-        ],
-      },
-    ],
-    items: [
-      {
-        id: "66666666-6666-4666-8666-666666666666",
-        projectId: PROJECT_ID,
-        type: "current" as const,
-        text: "OwnItemABC",
-        stageNames: ["Development"],
-        tag: "tag",
-        workflowStatus: "in_progress" as const,
-        carriedOver: false,
-      },
-    ],
-    decisions: [
-      {
-        id: "77777777-7777-4777-8777-777777777777",
-        productId: PROJECT_ID,
-        text: "OwnDecisionABC",
-        stageNames: ["Development"],
-        owner: "Test Lead",
-        impact: "Impact",
-      },
-    ],
+    projects: [sharedProject()],
+    items: [ownItem()],
+    decisions: [ownDecision()],
   });
 }
 

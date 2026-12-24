@@ -52,16 +52,26 @@ interface OverviewSaveStatusInput {
   readonly online: boolean;
 }
 
-// Overview header status. A save held back by a lost connection outranks the
-// open-editor copy: the lead must learn the update is paused, not just unsaved.
+// A save held back by a lost connection outranks the open-editor copy: the lead
+// must learn the update is paused, not just unsaved.
+function inFlightStatus(
+  { outcomePending, autosaveState, online }: OverviewSaveStatusInput,
+  t: ReturnType<typeof createTranslatorFor<"leadHeader">>,
+): string | undefined {
+  if (outcomePending) return t("autosave.overviewSaving");
+  if (autosaveState !== "saving") return undefined;
+  return online ? t("autosave.overviewSaving") : t(OFFLINE_STATUS_KEY);
+}
+
+// Overview header status.
 export function overviewSaveStatus(
-  { outcomePending, unsavedCount, autosaveState, online }: OverviewSaveStatusInput,
+  input: OverviewSaveStatusInput,
   locale: AppLocale = "en",
 ): string | undefined {
+  const { unsavedCount, autosaveState } = input;
   const t = createTranslatorFor(locale, "leadHeader");
-  if (outcomePending) return t("autosave.overviewSaving");
-  if (autosaveState === "saving" && !online) return t(OFFLINE_STATUS_KEY);
-  if (autosaveState === "saving") return t("autosave.overviewSaving");
+  const inFlight = inFlightStatus(input, t);
+  if (inFlight !== undefined) return inFlight;
   if (autosaveState === "error") return t("autosave.overviewSomeUnsaved");
   if (unsavedCount) return t("autosave.overviewUnsaved", { count: unsavedCount });
   if (autosaveState === "pending") return t("autosave.overviewUnsaved", { count: 1 });

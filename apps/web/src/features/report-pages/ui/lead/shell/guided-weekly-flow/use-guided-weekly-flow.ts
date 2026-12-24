@@ -10,13 +10,17 @@ import type {
   StatusOverviewModel,
 } from "../../../../../report-sections";
 import {
+  allToThisWeek,
+  carryLists,
+  unsavedAttempt,
+} from "../guided-weekly-state/guided-flow-lists";
+import {
   carryResultPatch,
   clearAppliedChoices,
   emptyFlowState,
-  receiptSequence,
+  type FlowUpdate,
   type ReportFlowState,
   settleStoredCarry,
-  type UnsavedCarry,
   unsavedCarryMessage,
 } from "../guided-weekly-state/guided-flow-state";
 import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register-model";
@@ -30,7 +34,6 @@ import {
   applyPasteStatus,
   type CarryApplyResult,
   executeCarryApply,
-  isAwaitingDecision,
   isImmediatePredecessorAwaiting,
   pendingPlacements,
   runPasteLines,
@@ -41,8 +44,6 @@ import {
   type CarryCandidate,
   type CarryDestination,
   type CarryTally,
-  collectCarriedItems,
-  collectCarryCandidates,
   type GuidedWeeklyStep,
 } from "./guided-weekly-model";
 
@@ -77,18 +78,19 @@ export interface GuidedWeeklyFlowHandle {
   ) => void;
 }
 
-type FlowUpdate = (
-  reportId: string,
-  patch: (current: ReportFlowState) => Partial<ReportFlowState>,
-) => void;
+interface ReportFlow {
+  readonly active: ReportFlowState;
+  readonly update: FlowUpdate;
+}
 
-function useReportFlowState(reportId: string, editor: ReadyEditor | null) {
+function useReportFlowState(reportId: string, editor: ReadyEditor | null): ReportFlow {
   const [scoped, setScoped] = useState<ReportFlowState>(() => emptyFlowState(reportId));
   const active =
     scoped.reportId === reportId ? settleStoredCarry(scoped, editor) : emptyFlowState(reportId);
   if (active !== scoped) setScoped(active);
-  const update: FlowUpdate = (targetId, patch) =>
+  const update: FlowUpdate = (targetId, patch) => {
     setScoped((prev) => (prev.reportId === targetId ? { ...prev, ...patch(prev) } : prev));
+  };
   return { active, update };
 }
 
@@ -114,25 +116,23 @@ interface ApplyArgs {
   readonly locale: "en" | "ru";
 }
 
-async function runCarryApply(args: ApplyArgs): Promise<CarryApplyResult> {
-  const { reportId, editor, active, pendingInput, carryBusy, update, t } = args;
-  if (!editor || pendingInput || carryBusy) return { status: "nothing" };
-  const placements = pendingPlacements(args.candidates, active.choices, active.pauseReasons);
-  if (placements.length === 0) {
-    toast.info(t("guided.carryNothing"));
-    return { status: "nothing" };
-  }
-  const earlier = active.unsavedCarry;
-  const attempt: UnsavedCarry = {
-    items: placements.map(({ candidate, destination, pauseReason }) => ({
-      stableId: candidate.stableId,
-      text: candidate.text,
-      destination,
-      pauseReason: pauseReason?.trim() ?? null,
-    })),
-    receiptSequence: receiptSequence(editor),
-    failed: false,
+function markCarried({ reportId, update }: ApplyArgs): (ids: readonly string[]) => void {
+  return (ids) => {
+    update(reportId, (cur) => ({
+      ...clearAppliedChoices(cur, ids),
+      sessionCarriedIds: applyKeptIds(cur.sessionCarriedIds, ids, true),
+    }));
   };
+}
+
+async function writeCarry(
+  args: ApplyArgs,
+  editor: ReadyEditor,
+  placements: ReturnType<typeof pendingPlacements>,
+): Promise<CarryApplyResult> {
+  const { reportId, active, update, t } = args;
+  const earlier = active.unsavedCarry;
+  const attempt = unsavedAttempt(placements, editor);
   update(reportId, () => ({
     unsavedCarry: attempt,
     carryFailureMessage: null,
@@ -144,73 +144,58 @@ async function runCarryApply(args: ApplyArgs): Promise<CarryApplyResult> {
       editor,
       placements,
       commitBatch: args.commitBatch,
-      onRecordCarried: (ids) =>
-        update(reportId, (cur) => ({
-          ...clearAppliedChoices(cur, ids),
-          sessionCarriedIds: applyKeptIds(cur.sessionCarriedIds, ids, true),
-        })),
+      onRecordCarried: markCarried(args),
       t,
       locale: args.locale,
     });
-    update(reportId, (cur) => carryResultPatch(cur, result, { attempt, earlier }, t));
+    update(reportId, (cur) => carryResultPatch(cur, result, { attempt, earlier, t }));
     return result;
   } finally {
     args.setCarryBusy(false);
   }
 }
 
-function useCarryChoices(args: {
-  readonly reportId: string;
-  readonly editor: ReadyEditor | null;
-  readonly candidates: readonly CarryCandidate[];
-  readonly active: ReportFlowState;
-  readonly update: FlowUpdate;
-  readonly pendingInput: boolean;
-  readonly commitBatch: (change: OverviewCommitChange) => Promise<boolean>;
-  readonly locale: "en" | "ru";
-}) {
+async function runCarryApply(args: ApplyArgs): Promise<CarryApplyResult> {
+  const { editor, active } = args;
+  if (!editor || args.pendingInput || args.carryBusy) return { status: "nothing" };
+  const placements = pendingPlacements(args.candidates, active.choices, active.pauseReasons);
+  if (placements.length === 0) {
+    toast.info(args.t("guided.carryNothing"));
+    return { status: "nothing" };
+  }
+  return writeCarry(args, editor, placements);
+}
+
+type CarryChoicesArgs = Omit<ApplyArgs, "carryBusy" | "setCarryBusy" | "t">;
+
+function choiceEdits({ reportId, candidates, update }: CarryChoicesArgs) {
+  return {
+    choose: (stableId: string, destination: CarryDestination) => {
+      update(reportId, (cur) => ({
+        chosenStep: cur.chosenStep ?? CARRY_STEP,
+        choices: { ...cur.choices, [stableId]: destination },
+      }));
+    },
+    setPauseReason: (stableId: string, reason: string) => {
+      update(reportId, (cur) => ({
+        pauseReasons: { ...cur.pauseReasons, [stableId]: reason },
+      }));
+    },
+    chooseAllThisWeek: () => {
+      update(reportId, (cur) => ({
+        chosenStep: cur.chosenStep ?? CARRY_STEP,
+        choices: allToThisWeek(cur.choices, candidates),
+      }));
+    },
+  };
+}
+
+function useCarryChoices(args: CarryChoicesArgs) {
   const t = useTranslations("leadPeriod");
   const [carryBusy, setCarryBusy] = useState(false);
-  const { reportId, candidates, active, update } = args;
-  const { tally, pendingCount } = tallyOf(candidates, active.choices);
-  const choose = (stableId: string, destination: CarryDestination) =>
-    update(reportId, (cur) => ({
-      chosenStep: cur.chosenStep ?? CARRY_STEP,
-      choices: { ...cur.choices, [stableId]: destination },
-    }));
-  const setPauseReason = (stableId: string, reason: string) =>
-    update(reportId, (cur) => ({
-      pauseReasons: { ...cur.pauseReasons, [stableId]: reason },
-    }));
-  const chooseAllThisWeek = () =>
-    update(reportId, (cur) => {
-      const nextChoices = { ...cur.choices };
-      for (const candidate of candidates) {
-        if (
-          cur.choices[candidate.stableId] === undefined &&
-          candidate.batchEligible &&
-          candidate.storedDestination === null &&
-          candidate.workflowStatus !== "paused"
-        ) {
-          nextChoices[candidate.stableId] = "current";
-        }
-      }
-      return { chosenStep: cur.chosenStep ?? CARRY_STEP, choices: nextChoices };
-    });
-  const applyDestinations = () =>
-    runCarryApply({
-      reportId,
-      editor: args.editor,
-      candidates,
-      active,
-      pendingInput: args.pendingInput,
-      carryBusy,
-      setCarryBusy,
-      update,
-      commitBatch: args.commitBatch,
-      t,
-      locale: args.locale,
-    });
+  const { active } = args;
+  const { tally, pendingCount } = tallyOf(args.candidates, active.choices);
+  const applyDestinations = () => runCarryApply({ ...args, carryBusy, setCarryBusy, t });
   return {
     choices: active.choices,
     pauseReasons: active.pauseReasons,
@@ -219,9 +204,7 @@ function useCarryChoices(args: {
     tally,
     pendingCount,
     carryBusy,
-    choose,
-    setPauseReason,
-    chooseAllThisWeek,
+    ...choiceEdits(args),
     applyDestinations,
   };
 }
@@ -240,27 +223,13 @@ interface UseGuidedWeeklyFlowArgs {
   readonly initialStep?: GuidedWeeklyStep | undefined;
 }
 
-export function useGuidedWeeklyFlow(args: UseGuidedWeeklyFlowArgs): GuidedWeeklyFlowHandle {
-  const t = useTranslations("leadPeriod");
-  const locale = useAppLocale();
-  const { reportId, editor, model, openWorkItems, priorOpenStableIds, pendingInput } = args;
-  const { active, update } = useReportFlowState(reportId, editor);
-  const { all: candidates } = collectCarryCandidates(model, openWorkItems, {
-    keptNextIds: active.keptNextIds,
-    locale,
-    sectionItems: editor?.draft.section.items ?? [],
-    settledIds: active.sessionCarriedIds,
-  });
-  // One row per record: a listed or unsaved record is not in the summary yet.
-  const notCarriedYet = new Set(
-    [...candidates, ...(active.unsavedCarry?.items ?? [])].map(({ stableId }) => stableId),
-  );
-  const carriedItems = collectCarriedItems(
-    model,
-    active.sessionCarriedIds,
-    priorOpenStableIds,
-  ).filter(({ stableId }) => !notCarriedYet.has(stableId));
-  const pendingCarryCount = candidates.filter(isAwaitingDecision).length;
+// Picks the step to show and stores the pick when the screen must not move on its own.
+function settleStep(
+  args: UseGuidedWeeklyFlowArgs,
+  { active, update }: ReportFlow,
+  candidates: readonly CarryCandidate[],
+): GuidedWeeklyStep {
+  const { reportId, editor } = args;
   const initialCarryCount = candidates.filter(isImmediatePredecessorAwaiting).length;
   const step: GuidedWeeklyStep =
     active.chosenStep ?? args.initialStep ?? (initialCarryCount > 0 ? CARRY_STEP : "write");
@@ -273,42 +242,60 @@ export function useGuidedWeeklyFlow(args: UseGuidedWeeklyFlowArgs): GuidedWeekly
     update(reportId, () => ({ chosenStep: step }));
   // Pending input locks the stepper, so a form hidden on another step would trap the Lead.
   if (args.writeFormOpen && step !== "write") update(reportId, () => ({ chosenStep: "write" }));
-  const carry = useCarryChoices({
-    reportId,
-    editor,
-    candidates,
-    active,
-    update,
-    pendingInput,
-    commitBatch: args.commitBatch,
-    locale,
-  });
+  return step;
+}
+
+interface PasteHandlerArgs extends UseGuidedWeeklyFlowArgs {
+  readonly update: FlowUpdate;
+  readonly t: AppTranslator<"leadPeriod">;
+  readonly locale: "en" | "ru";
+}
+
+function pasteHandler(args: PasteHandlerArgs): GuidedWeeklyFlowHandle["pasteLines"] {
+  const { reportId, editor, pendingInput, update, t, locale } = args;
+  return (target, lines, rawCount) => {
+    runPasteLines({
+      editor,
+      target,
+      lines,
+      rawCount,
+      pendingInput,
+      writeWithUndo: args.writeWithUndo,
+      onStatus: (key, message) => {
+        update(reportId, (cur) => ({
+          pasteStatusByKey: applyPasteStatus(cur.pasteStatusByKey, key, message),
+        }));
+      },
+      t,
+      locale,
+    });
+  };
+}
+
+export function useGuidedWeeklyFlow(args: UseGuidedWeeklyFlowArgs): GuidedWeeklyFlowHandle {
+  const t = useTranslations("leadPeriod");
+  const locale = useAppLocale();
+  const { reportId, editor, priorOpenStableIds } = args;
+  const flow = useReportFlowState(reportId, editor);
+  const { active, update } = flow;
+  const lists = carryLists({ ...args, priorOpenStableIds, active, locale });
+  const { candidates, carriedItems, pendingCarryCount } = lists;
+  const step = settleStep(args, flow, candidates);
+  const carry = useCarryChoices({ ...args, candidates, active, update, locale });
   return {
     reportId,
     step,
-    setStep: (nextStep) => update(reportId, () => ({ chosenStep: nextStep })),
-    candidates,
-    carriedItems,
-    pendingCarryCount,
+    setStep: (nextStep) => {
+      update(reportId, () => ({ chosenStep: nextStep }));
+    },
+    ...lists,
     placedCarryCount: carriedItems.length + candidates.length - pendingCarryCount,
     keptNextStableIds: active.keptNextIds,
     pasteStatusByKey: active.pasteStatusByKey,
     ...carry,
-    markKeptNext: (item) => keepNext(update, reportId, item),
-    pasteLines: (target, lines, rawCount) =>
-      runPasteLines({
-        editor,
-        target,
-        lines,
-        rawCount,
-        pendingInput,
-        writeWithUndo: args.writeWithUndo,
-        onStatus: (key, message) =>
-          update(reportId, (cur) => ({
-            pasteStatusByKey: applyPasteStatus(cur.pasteStatusByKey, key, message),
-          })),
-        t,
-        locale,
-      }),
+    markKeptNext: (item) => {
+      keepNext(update, reportId, item);
+    },
+    pasteLines: pasteHandler({ ...args, update, t, locale }),
   };
 }

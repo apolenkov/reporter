@@ -21,34 +21,40 @@ type ReadyEditor = Extract<LeadFormEditorHandle, { status: "ready" }>;
 const PRIMARY_CLASS =
   "min-h-[var(--touch-target-min)] max-w-full rounded-[var(--radius-md)] whitespace-normal";
 
-// One Submit on every tab: before Review it opens Review, there it asks to confirm.
-function OverviewSubmit({
-  guidedStep,
-  pendingInput,
-  blockers,
-  completionActions,
-  onOpenPreview,
-}: {
+interface OverviewSubmitProps {
   readonly guidedStep: GuidedWeeklyStep | undefined;
   readonly pendingInput: boolean;
   readonly blockers: number;
   readonly completionActions: LeadCompletionActionContract;
   readonly onOpenPreview: (() => void) | undefined;
-}) {
+}
+
+const submitOpensPreview = ({ guidedStep }: OverviewSubmitProps) =>
+  guidedStep !== undefined && guidedStep !== "preview";
+
+function pressSubmit(props: OverviewSubmitProps, locale: AppLocale) {
+  if (!submitOpensPreview(props)) props.completionActions.onSubmit();
+  else if (props.onOpenPreview) props.onOpenPreview();
+  else focusBlockers(props.blockers, locale);
+}
+
+// One Submit on every tab: before Review it opens Review, there it asks to confirm.
+function OverviewSubmit(props: OverviewSubmitProps) {
+  const { pendingInput, blockers, completionActions } = props;
   const t = useTranslations("leadHeader");
   const locale = useAppLocale();
-  const opensPreview = guidedStep !== undefined && guidedStep !== "preview";
+  const opensPreview = submitOpensPreview(props);
   return (
     <Button
       type="button"
       className={PRIMARY_CLASS}
       data-testid="lead-completion-submit"
       aria-disabled={opensPreview ? pendingInput : !!blockers || completionActions.submitDisabled}
-      onUnavailable={() => focusBlockers(blockers, locale)}
+      onUnavailable={() => {
+        focusBlockers(blockers, locale);
+      }}
       onClick={() => {
-        if (!opensPreview) completionActions.onSubmit();
-        else if (onOpenPreview) onOpenPreview();
-        else focusBlockers(blockers, locale);
+        pressSubmit(props, locale);
       }}
     >
       {blockers > 0 ? t("header.submitWithFix", { count: blockers }) : t("header.submit")}
@@ -102,17 +108,7 @@ function UndoAction({ latestUndo }: { readonly latestUndo: LatestOverviewUndo })
   );
 }
 
-export function ReadyOverviewHeader({
-  editor,
-  pendingInput,
-  saveStatus,
-  blockers,
-  latestUndo,
-  fallbackPeriodLabel,
-  guidedStep,
-  onOpenPreview,
-  completionActions,
-}: {
+interface ReadyOverviewHeaderProps {
   readonly pendingInput: boolean;
   readonly saveStatus: string | undefined;
   readonly blockers: number;
@@ -122,7 +118,28 @@ export function ReadyOverviewHeader({
   readonly onOpenPreview?: (() => void) | undefined;
   readonly editor: ReadyEditor;
   readonly completionActions: LeadCompletionActionContract;
-}): JSX.Element {
+}
+
+function primaryActions(props: ReadyOverviewHeaderProps) {
+  const { editor, pendingInput } = props;
+  return (
+    <>
+      <ReopenAction editor={editor} pendingInput={pendingInput} />
+      {editor.view.viewModel.isReadOnly ? null : (
+        <OverviewSubmit
+          guidedStep={props.guidedStep}
+          pendingInput={pendingInput}
+          blockers={props.blockers}
+          completionActions={props.completionActions}
+          onOpenPreview={props.onOpenPreview}
+        />
+      )}
+    </>
+  );
+}
+
+export function ReadyOverviewHeader(props: ReadyOverviewHeaderProps): JSX.Element {
+  const { editor, pendingInput, latestUndo } = props;
   const { viewModel, data } = editor.view;
   const periodLabel = leadPeriodLabel(viewModel, data.byPeriodData?.section.reportId);
   return (
@@ -130,25 +147,12 @@ export function ReadyOverviewHeader({
       <LeadWeekPageHeader
         view={editor.view}
         pendingInput={pendingInput}
-        saveStatus={saveStatus}
-        fallbackPeriodLabel={periodLabel ?? fallbackPeriodLabel}
-        showPasteHint={guidedStep === "write"}
+        saveStatus={props.saveStatus}
+        fallbackPeriodLabel={periodLabel ?? props.fallbackPeriodLabel}
+        showPasteHint={props.guidedStep === "write"}
         undo={!viewModel.isReadOnly && latestUndo ? <UndoAction latestUndo={latestUndo} /> : null}
         retry={<RetryOverviewSave editor={editor} pendingInput={pendingInput} />}
-        primary={
-          <>
-            <ReopenAction editor={editor} pendingInput={pendingInput} />
-            {viewModel.isReadOnly ? null : (
-              <OverviewSubmit
-                guidedStep={guidedStep}
-                pendingInput={pendingInput}
-                blockers={blockers}
-                completionActions={completionActions}
-                onOpenPreview={onOpenPreview}
-              />
-            )}
-          </>
-        }
+        primary={primaryActions(props)}
       />
       {data.byPeriodData?.section ? (
         <LeadOverviewReviewFeedback section={data.byPeriodData.section} placement="priority" />

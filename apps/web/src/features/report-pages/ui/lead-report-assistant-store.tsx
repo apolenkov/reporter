@@ -7,6 +7,7 @@ import {
   type Dispatch,
   type JSX,
   type ReactNode,
+  type RefObject,
   type SetStateAction,
   useContext,
   useEffect,
@@ -41,58 +42,69 @@ const emptyExchange: AssistantExchange = {
 
 const LeadReportAssistantStoreContext = createContext<AssistantStore | null>(null);
 
-export function LeadReportAssistantStore({
-  children,
-}: Readonly<{ children: ReactNode }>): JSX.Element {
+interface AssistantInput {
+  question: string;
+  resolutionTokens: string[];
+}
+
+interface AssistantCallbacks {
+  readonly onSuccess: (outcome: ReportAssistantOutcome) => void;
+  readonly onError: () => void;
+}
+
+interface AssistantChannel {
+  readonly reset: () => void;
+  readonly send: (input: AssistantInput, callbacks: AssistantCallbacks) => void;
+  readonly latestRequestId: RefObject<number>;
+  readonly requestInFlight: RefObject<boolean>;
+  readonly setExchange: Dispatch<SetStateAction<AssistantExchange>>;
+}
+
+type Settle = (result: Pick<AssistantExchange, "outcome" | "requestState">) => void;
+
+function settlingCallbacks(settle: Settle): AssistantCallbacks {
+  return {
+    onSuccess: (outcome) => {
+      settle({ outcome, requestState: "idle" });
+    },
+    onError: () => {
+      settle({ requestState: "error", outcome: null });
+    },
+  };
+}
+
+// A late answer to a superseded question is dropped.
+function sendQuestion(
+  channel: AssistantChannel,
+  nextQuestion: string,
+  nextTokens: readonly string[],
+): void {
+  const { latestRequestId, requestInFlight, setExchange } = channel;
+  const question = nextQuestion.trim();
+  if (question.length === 0 || requestInFlight.current) return;
+  const requestId = latestRequestId.current + 1;
+  latestRequestId.current = requestId;
+  requestInFlight.current = true;
+  const pending = { submittedQuestion: question, resolutionTokens: nextTokens };
+  setExchange((current) => ({ ...current, ...pending, requestState: "pending", outcome: null }));
+  channel.reset();
+  const settle: Settle = (result) => {
+    if (latestRequestId.current !== requestId) return;
+    requestInFlight.current = false;
+    setExchange((current) => ({ ...current, ...result }));
+  };
+  channel.send({ question, resolutionTokens: [...nextTokens] }, settlingCallbacks(settle));
+}
+
+function useAssistantRequests(
+  setExchange: AssistantChannel["setExchange"],
+): AssistantStore["submitQuestion"] {
   const trpc = useTRPC();
-  const [exchange, setExchange] = useState<AssistantExchange>(emptyExchange);
   const { user } = useSession();
   const previousUserId = useRef<string | null>(null);
   const latestRequestId = useRef(0);
   const requestInFlight = useRef(false);
-  const mutation = useMutation(trpc.leadForm.assistant.mutationOptions());
-
-  const submitQuestion = (nextQuestion: string, nextTokens: readonly string[]) => {
-    const trimmedQuestion = nextQuestion.trim();
-    if (trimmedQuestion.length === 0 || requestInFlight.current) return;
-    const requestId = latestRequestId.current + 1;
-    latestRequestId.current = requestId;
-    requestInFlight.current = true;
-    setExchange((currentExchange) => ({
-      ...currentExchange,
-      submittedQuestion: trimmedQuestion,
-      resolutionTokens: nextTokens,
-      requestState: "pending",
-      outcome: null,
-    }));
-    mutation.reset();
-    mutation.mutate(
-      {
-        question: trimmedQuestion,
-        resolutionTokens: [...nextTokens],
-      },
-      {
-        onSuccess: (nextOutcome) => {
-          if (latestRequestId.current !== requestId) return;
-          requestInFlight.current = false;
-          setExchange((currentExchange) => ({
-            ...currentExchange,
-            outcome: nextOutcome,
-            requestState: "idle",
-          }));
-        },
-        onError: () => {
-          if (latestRequestId.current !== requestId) return;
-          requestInFlight.current = false;
-          setExchange((currentExchange) => ({
-            ...currentExchange,
-            requestState: "error",
-            outcome: null,
-          }));
-        },
-      },
-    );
-  };
+  const { reset, mutate } = useMutation(trpc.leadForm.assistant.mutationOptions());
 
   useEffect(() => {
     const userId = user?.id ?? null;
@@ -102,7 +114,19 @@ export function LeadReportAssistantStore({
       setExchange(emptyExchange);
     }
     previousUserId.current = userId;
-  }, [user?.id]);
+  }, [user?.id, setExchange]);
+
+  return (question, tokens) => {
+    const channel = { reset, send: mutate, latestRequestId, requestInFlight, setExchange };
+    sendQuestion(channel, question, tokens);
+  };
+}
+
+export function LeadReportAssistantStore({
+  children,
+}: Readonly<{ children: ReactNode }>): JSX.Element {
+  const [exchange, setExchange] = useState<AssistantExchange>(emptyExchange);
+  const submitQuestion = useAssistantRequests(setExchange);
 
   return (
     <LeadReportAssistantStoreContext.Provider value={{ exchange, setExchange, submitQuestion }}>

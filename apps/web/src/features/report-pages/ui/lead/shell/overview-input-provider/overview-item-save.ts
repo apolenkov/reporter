@@ -1,21 +1,18 @@
 import type { AppLocale } from "../../../../../../i18n/config";
 import { createTranslatorFor } from "../../../../../../i18n/translate";
 import type { DraftPatch, KanbanItem } from "../../../../../report-sections";
-import { buildConfirmCarriedItemPatch, buildMoveItemPatch } from "../../../../../report-sections";
 import {
-  buildStatusOverviewCreatePatch,
-  buildStatusOverviewItemPatch,
   findEditableItem,
   type OverviewItemDialogState,
 } from "../lead-section-preview-auth/lead-status-overview-item-editor";
 import {
-  findOverviewDraftItem,
   overviewItemFieldsUnchanged,
   overviewSubmittedItemIsCurrent,
 } from "../overview-active-record/overview-editor-recovery";
 import { restorePatchFor } from "../overview-record-state/overview-save-restore";
 import { retryOriginalSave } from "../overview-record-state/overview-save-retry";
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
+import { applyDraftChange, carriedConfirmPatch } from "./overview-persist-change";
 
 type ReadyEditor = Extract<LeadFormEditorHandle, { status: "ready" }>;
 type DialogSetter = (
@@ -37,44 +34,6 @@ interface SaveContext {
   readonly locale?: AppLocale | undefined;
 }
 
-function buildLatestOverviewPatch(
-  editor: ReadyEditor,
-  dialog: OverviewItemDialogState,
-  updatedItem: KanbanItem,
-): DraftPatch | null {
-  const current = editor.view.viewModel.ownCurrentWeekItems;
-  const next = editor.view.viewModel.ownNextWeekItems;
-  if (dialog.mode === "create") {
-    const submittedId = dialog.submission?.item.id;
-    return submittedId
-      ? buildStatusOverviewItemPatch(
-          { source: dialog.week, recordId: submittedId },
-          current,
-          next,
-          { ...updatedItem, id: submittedId },
-        )
-      : buildStatusOverviewCreatePatch(
-          { ...dialog.target, source: dialog.week },
-          current,
-          next,
-          updatedItem,
-        );
-  }
-  const row = findOverviewDraftItem(editor, dialog);
-  if (!row?.id) return null;
-  const { id, type: source } = row;
-  if (dialog.target.focusNextStep)
-    return {
-      kind: "item-patch",
-      itemId: id,
-      patch: { nextStepText: updatedItem.nextStepText ?? null },
-    };
-  return buildStatusOverviewItemPatch({ ...dialog.target, recordId: id, source }, current, next, {
-    ...updatedItem,
-    id,
-  });
-}
-
 function finishPromotion(setDialog: DialogSetter, commandId: string): void {
   setDialog((current) =>
     current?.mode === "edit" && current.promotion?.commandId === commandId ? null : current,
@@ -91,25 +50,21 @@ function retainFailedPromotion(setDialog: DialogSetter, commandId: string): void
   });
 }
 
-function submitPromotion(
+type EditDialog = Extract<OverviewItemDialogState, { mode: "edit" }>;
+
+interface PromotionSend {
+  readonly dialog: EditDialog;
+  readonly stableId: string;
+  readonly promotion: NonNullable<EditDialog["promotion"]>;
+}
+
+function sendPromotion(
   context: SaveContext,
-  dialog: Extract<OverviewItemDialogState, { mode: "edit" }>,
+  editor: ReadyEditor,
+  { dialog, stableId, promotion }: PromotionSend,
 ): void {
-  const promotion = dialog.promotion;
-  if (!promotion) return;
-  if (promotion.pending || context.promotionAttempt.current === promotion.commandId) return;
-  const editor = context.editor;
+  const { promotionAttempt } = context;
   const t = createTranslatorFor(context.locale ?? "en", "leadErrors");
-  if (!editor || !dialog.stableId || !editor.outcomes.canExecute) {
-    context.setError(editor?.outcomes.blockedReason ?? t("overview.moveNotSaved"));
-    return;
-  }
-  context.promotionAttempt.current = promotion.commandId;
-  context.setError(null);
-  context.setDialog({
-    ...dialog,
-    promotion: { ...promotion, pending: true },
-  });
   void editor.outcomes
     .promote(
       {
@@ -117,61 +72,51 @@ function submitPromotion(
         commandId: promotion.commandId,
         target: promotion.target,
       },
-      dialog.stableId,
+      stableId,
     )
-    .then(() => finishPromotion(context.setDialog, promotion.commandId))
+    .then(() => {
+      finishPromotion(context.setDialog, promotion.commandId);
+    })
     .catch((error_: unknown) => {
       context.setError(error_ instanceof Error ? error_.message : t("overview.itemMoveRetained"));
       retainFailedPromotion(context.setDialog, promotion.commandId);
     })
     .finally(() => {
-      if (context.promotionAttempt.current === promotion.commandId)
-        context.promotionAttempt.current = null;
+      if (promotionAttempt.current === promotion.commandId) promotionAttempt.current = null;
     });
 }
 
-// Saving a carried Current item through the canonical editor confirms it for
-// the week: the existing confirmation patch clears carriedOver on the same
-// draft write, even when the lead changed no other field.
-function carriedConfirmPatch(
-  editor: ReadyEditor,
-  dialog: OverviewItemDialogState,
-): DraftPatch | null {
-  if (dialog.mode !== "edit" || dialog.target.focusNextStep) return null;
-  const itemId = findOverviewDraftItem(editor, dialog)?.id;
-  return itemId ? buildConfirmCarriedItemPatch(editor.draft.section, itemId) : null;
-}
-
-function applyDraftChange(
-  editor: ReadyEditor,
-  dialog: OverviewItemDialogState,
-  submittedItem: KanbanItem,
-  locale: AppLocale,
-): string | null {
-  const t = createTranslatorFor(locale, "leadErrors");
-  const currentItem = dialog.mode === "edit" ? findOverviewDraftItem(editor, dialog) : null;
-  const itemId = currentItem?.id ?? null;
-  const confirmPatch = carriedConfirmPatch(editor, dialog);
-  const moving = dialog.mode === "edit" && currentItem?.type !== dialog.week;
-  const movePatch =
-    moving && itemId ? buildMoveItemPatch(editor.draft.section, itemId, dialog.week) : null;
-  if (moving && !movePatch) return t("overview.itemCannotMove");
-  const patch = buildLatestOverviewPatch(editor, dialog, submittedItem);
-  if (!patch) return t("overview.updateUnavailableTextKept");
-  editor.draft.apply(patch);
-  if (confirmPatch) editor.draft.apply(confirmPatch);
-  if (movePatch) editor.draft.apply(movePatch);
-  return null;
+function submitPromotion(context: SaveContext, dialog: EditDialog): void {
+  const { promotion } = dialog;
+  if (!promotion) return;
+  const { editor, promotionAttempt } = context;
+  if (promotion.pending || promotionAttempt.current === promotion.commandId) return;
+  const t = createTranslatorFor(context.locale ?? "en", "leadErrors");
+  if (!editor || !dialog.stableId || !editor.outcomes.canExecute) {
+    context.setError(editor?.outcomes.blockedReason ?? t("overview.moveNotSaved"));
+    return;
+  }
+  promotionAttempt.current = promotion.commandId;
+  context.setError(null);
+  context.setDialog({
+    ...dialog,
+    promotion: { ...promotion, pending: true },
+  });
+  sendPromotion(context, editor, { dialog, stableId: dialog.stableId, promotion });
 }
 
 interface SaveOptions {
   readonly addAnother?: boolean | undefined;
 }
 
+interface OpenEditor {
+  readonly editor: ReadyEditor;
+  readonly dialog: OverviewItemDialogState;
+}
+
 function armDraftSave(
   context: SaveContext,
-  editor: ReadyEditor,
-  dialog: OverviewItemDialogState,
+  { editor, dialog }: OpenEditor,
   payload: {
     item: KanbanItem;
     restore: DraftPatch | null;
@@ -198,40 +143,86 @@ function armDraftSave(
   });
 }
 
+// A next-step edit keeps the row's other fields.
+function editedResult({ editor, dialog }: OpenEditor, item: KanbanItem): KanbanItem {
+  return dialog.mode === "edit" && dialog.target.focusNextStep
+    ? {
+        ...(findEditableItem(editor, dialog.target) ?? item),
+        nextStepText: item.nextStepText ?? null,
+      }
+    : item;
+}
+
+function isUnchangedRetry(
+  { editor, dialog }: OpenEditor,
+  updatedItem: KanbanItem,
+  locale: AppLocale,
+): boolean {
+  return (
+    dialog.submission !== null &&
+    overviewSubmittedItemIsCurrent(editor, dialog, locale) &&
+    overviewItemFieldsUnchanged(dialog.submission.item, updatedItem)
+  );
+}
+
 function submitDraftUpdate(
   context: SaveContext,
-  editor: ReadyEditor,
-  dialog: OverviewItemDialogState,
+  open: OpenEditor,
   submission: { item: KanbanItem; options?: SaveOptions | undefined },
 ): void {
-  const updatedItem =
-    dialog.mode === "edit" && dialog.target.focusNextStep
-      ? {
-          ...(findEditableItem(editor, dialog.target) ?? submission.item),
-          nextStepText: submission.item.nextStepText ?? null,
-        }
-      : submission.item;
-  const retrying =
-    dialog.submission !== null &&
-    overviewSubmittedItemIsCurrent(editor, dialog, context.locale ?? "en") &&
-    overviewItemFieldsUnchanged(dialog.submission.item, updatedItem);
+  const { editor, dialog } = open;
+  const locale = context.locale ?? "en";
+  const updatedItem = editedResult(open, submission.item);
+  const retrying = isUnchangedRetry(open, updatedItem, locale);
   const submittedItem =
     dialog.mode === "create" && dialog.submission
       ? { ...updatedItem, id: dialog.submission.item.id }
       : updatedItem;
   const restore = restorePatchFor(editor, dialog);
-  const error = retrying
-    ? null
-    : applyDraftChange(editor, dialog, submittedItem, context.locale ?? "en");
+  const error = retrying ? null : applyDraftChange(editor, dialog, { item: submittedItem, locale });
   if (error) {
     context.setError(error);
     return;
   }
-  armDraftSave(context, editor, dialog, {
+  armDraftSave(context, open, {
     item: submittedItem,
     restore,
     options: submission.options,
   });
+}
+
+// A retry, a blocked editor and a promotion each replace the ordinary draft write.
+function handledWithoutDraftWrite(context: SaveContext, { editor, dialog }: OpenEditor): boolean {
+  if (dialog.submission) {
+    retryOriginalSave(context, editor, dialog.submission.token, context.locale ?? "en");
+    return true;
+  }
+  if (context.recoveryReason) {
+    context.setError(context.recoveryReason);
+    return true;
+  }
+  if (dialog.mode === "edit" && dialog.promotion) {
+    submitPromotion(context, dialog);
+    return true;
+  }
+  return false;
+}
+
+// A carried item still writes on Save: the confirmation patch that clears
+// carriedOver must ride along even when no field changed.
+function needsNoWrite({ editor, dialog }: OpenEditor, updatedItem: KanbanItem): boolean {
+  const unchanged =
+    dialog.mode === "edit" &&
+    dialog.week === dialog.target.source &&
+    overviewItemFieldsUnchanged(dialog.item, updatedItem);
+  return unchanged && carriedConfirmPatch(editor, dialog) === null;
+}
+
+function closeWithoutWrite(context: SaveContext): void {
+  const { startedAttempt } = context;
+  startedAttempt.current = null;
+  context.setDialog(null);
+  context.setError(null);
 }
 
 export function saveOverviewItem(
@@ -241,31 +232,13 @@ export function saveOverviewItem(
 ): void {
   const { dialog, editor } = context;
   if (!editor || !dialog || context.isReadOnly) return;
-  if (dialog.submission) {
-    retryOriginalSave(context, editor, dialog.submission.token, context.locale ?? "en");
+  const open = { editor, dialog };
+  if (handledWithoutDraftWrite(context, open)) return;
+  if (needsNoWrite(open, updatedItem)) {
+    closeWithoutWrite(context);
     return;
   }
-  if (context.recoveryReason) {
-    context.setError(context.recoveryReason);
-    return;
-  }
-  if (dialog.mode === "edit" && dialog.promotion) {
-    submitPromotion(context, dialog);
-    return;
-  }
-  const unchanged =
-    dialog.mode === "edit" &&
-    dialog.week === dialog.target.source &&
-    overviewItemFieldsUnchanged(dialog.item, updatedItem);
-  // A carried item still writes on Save: the confirmation patch that clears
-  // carriedOver must ride along even when no field changed.
-  if (unchanged && carriedConfirmPatch(editor, dialog) === null) {
-    context.startedAttempt.current = null;
-    context.setDialog(null);
-    context.setError(null);
-    return;
-  }
-  submitDraftUpdate(context, editor, dialog, { item: updatedItem, options });
+  submitDraftUpdate(context, open, { item: updatedItem, options });
 }
 
 export function overviewMoveEditorItem(

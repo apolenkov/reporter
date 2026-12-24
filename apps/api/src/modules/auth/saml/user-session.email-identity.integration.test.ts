@@ -55,11 +55,9 @@ describe("buildUserSession — case-insensitive email identity (database)", () =
   it("finds a stored mixed-case row from a differently cased assertion", async () => {
     const stored = await seedUser("Lead@Example.test", "saml-mixed");
 
-    const session = await buildUserSession(
-      prisma,
-      profile("  lEAD@example.TEST ", "saml-mixed"),
-      failIfProvisioned,
-    );
+    const session = await buildUserSession(prisma, profile("  lEAD@example.TEST ", "saml-mixed"), {
+      provisionLeadWorkspace: failIfProvisioned,
+    });
 
     expect(session.userId).toBe(stored.id);
     expect(await prisma.user.count()).toBe(1);
@@ -69,7 +67,9 @@ describe("buildUserSession — case-insensitive email identity (database)", () =
     await seedUser("owner@example.test", "saml-owner");
 
     await expect(
-      buildUserSession(prisma, profile("OWNER@example.test", "saml-intruder"), failIfProvisioned),
+      buildUserSession(prisma, profile("OWNER@example.test", "saml-intruder"), {
+        provisionLeadWorkspace: failIfProvisioned,
+      }),
     ).rejects.toThrow(SamlIdentityMismatchError);
     expect(await prisma.user.count()).toBe(1);
   });
@@ -80,11 +80,9 @@ describe("buildUserSession — case-insensitive email identity (database)", () =
   ])("does not treat wildcards in %s as matching %s", async (wildcardEmail, otherEmail) => {
     const other = await seedUser(otherEmail, "saml-other");
 
-    const session = await buildUserSession(
-      prisma,
-      profile(wildcardEmail, "saml-wildcard"),
-      failIfProvisioned,
-    );
+    const session = await buildUserSession(prisma, profile(wildcardEmail, "saml-wildcard"), {
+      provisionLeadWorkspace: failIfProvisioned,
+    });
 
     expect(session.userId).not.toBe(other.id);
     expect(await prisma.user.count()).toBe(2);

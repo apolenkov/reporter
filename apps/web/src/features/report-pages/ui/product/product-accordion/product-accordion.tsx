@@ -96,8 +96,7 @@ export function ProductAccordion({
   const expanded = resolveExpanded(
     toggle,
     { navigationEpoch, highlighted },
-    hasContent,
-    defaultOpen,
+    { hasContent, defaultOpen },
   );
   const setExpanded = (value: boolean) => setToggle({ navigationEpoch, value });
   const showNeedsAttention = shouldShowNeedsAttention(report);
@@ -106,12 +105,10 @@ export function ProductAccordion({
   const toggleId = `${rootId}-toggle`;
   const panelId = `${rootId}-panel`;
 
-  useScrollIntoViewOnHighlight(
-    rootRef,
-    isHighlightActive,
-    scrollIntoViewOnHighlight,
+  useScrollIntoViewOnHighlight(rootRef, isHighlightActive, {
+    enabled: scrollIntoViewOnHighlight,
     navigationEpoch,
-  );
+  });
 
   return (
     <div

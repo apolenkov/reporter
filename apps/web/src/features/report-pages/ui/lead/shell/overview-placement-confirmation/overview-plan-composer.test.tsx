@@ -49,7 +49,8 @@ const raw = {
 } as unknown as SectionItem;
 
 function openState(): OverviewPlanState {
-  return createOverviewPlanState(editor, model, item, {
+  return createOverviewPlanState(editor, model, {
+    item,
     raw,
     source: { kind: "current", recordId: "item-1" },
     mode: "resolve",
@@ -118,7 +119,8 @@ function parentSection(): HTMLDetailsElement {
 describe("OverviewPlanComposer parent section", () => {
   const unresolvedState = () =>
     openedWithOutcome(
-      createOverviewPlanState(productEditor, model, item, {
+      createOverviewPlanState(productEditor, model, {
+        item,
         raw,
         source: { kind: "current", recordId: "item-1" },
         mode: "resolve",

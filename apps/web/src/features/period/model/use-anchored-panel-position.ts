@@ -16,41 +16,17 @@ export interface AnchoredPanelCoordinates {
   readonly maxHeight?: number | undefined;
 }
 
-export interface AnchoredPanelOptions {
-  readonly viewportHeight?: number;
-  readonly preferredMaxHeight?: number;
+interface TriggerRect {
+  readonly bottom: number;
+  readonly right: number;
+  readonly top?: number;
 }
 
-// Right-aligned to the trigger, then clamped so a narrow viewport never pushes
-// the panel past either edge: width shrinks to the viewport, left stays inside
-// the gutter. Vertically clamped and flips above if there is more room above
-// when below is constrained.
-export function rightAlignedClampedPosition(
-  rect: {
-    readonly bottom: number;
-    readonly right: number;
-    readonly top?: number;
-  },
-  viewportWidth: number,
-  preferredWidth: number,
-  options?: AnchoredPanelOptions,
-): AnchoredPanelCoordinates {
-  const width = Math.min(preferredWidth, viewportWidth - 2 * PANEL_VIEWPORT_GUTTER_PX);
-  const left = Math.min(
-    Math.max(rect.right - width, PANEL_VIEWPORT_GUTTER_PX),
-    viewportWidth - PANEL_VIEWPORT_GUTTER_PX - width,
-  );
-
-  const viewportHeight = options?.viewportHeight;
-  if (viewportHeight === undefined) {
-    return { top: rect.bottom + ANCHORED_PANEL_GAP_PX, left, width };
-  }
-
+function verticalPlacement(rect: TriggerRect, viewportHeight: number, preferredMaxHeight: number) {
   const roomBelow = Math.max(
     0,
     viewportHeight - PANEL_VIEWPORT_GUTTER_PX - rect.bottom - ANCHORED_PANEL_GAP_PX,
   );
-  const preferredMaxHeight = options?.preferredMaxHeight ?? DEFAULT_ANCHORED_PANEL_MAX_HEIGHT_PX;
   const roomAbove = Math.max(0, (rect.top ?? 0) - ANCHORED_PANEL_GAP_PX - PANEL_VIEWPORT_GUTTER_PX);
   const above = roomBelow < preferredMaxHeight && roomAbove > roomBelow;
 
@@ -62,8 +38,48 @@ export function rightAlignedClampedPosition(
       ? Math.max(PANEL_VIEWPORT_GUTTER_PX, viewportHeight - (rect.top ?? 0) + ANCHORED_PANEL_GAP_PX)
       : undefined,
     maxHeight: Math.min(preferredMaxHeight, above ? roomAbove : roomBelow),
-    left,
-    width,
+  };
+}
+
+interface RightAlignedClampedPositionOptions {
+  readonly preferredWidth: number;
+  readonly viewportHeight?: number;
+  readonly preferredMaxHeight?: number;
+}
+
+// Right-aligned to the trigger, then clamped so a narrow viewport never pushes
+// the panel past either edge: width shrinks to the viewport, left stays inside
+// the gutter. Vertically clamped and flips above if there is more room above
+// when below is constrained.
+export function rightAlignedClampedPosition(
+  rect: TriggerRect,
+  viewportWidth: number,
+  {
+    preferredWidth,
+    viewportHeight,
+    preferredMaxHeight = DEFAULT_ANCHORED_PANEL_MAX_HEIGHT_PX,
+  }: RightAlignedClampedPositionOptions,
+): AnchoredPanelCoordinates {
+  const width = Math.min(preferredWidth, viewportWidth - 2 * PANEL_VIEWPORT_GUTTER_PX);
+  const left = Math.min(
+    Math.max(rect.right - width, PANEL_VIEWPORT_GUTTER_PX),
+    viewportWidth - PANEL_VIEWPORT_GUTTER_PX - width,
+  );
+
+  if (viewportHeight === undefined) {
+    return { top: rect.bottom + ANCHORED_PANEL_GAP_PX, left, width };
+  }
+
+  return { ...verticalPlacement(rect, viewportHeight, preferredMaxHeight), left, width };
+}
+
+function followViewport(update: () => void): () => void {
+  update();
+  window.addEventListener("scroll", update, true);
+  window.addEventListener("resize", update);
+  return () => {
+    window.removeEventListener("scroll", update, true);
+    window.removeEventListener("resize", update);
   };
 }
 
@@ -93,13 +109,7 @@ export function useAnchoredPanelPosition<T>(
       if (!rect) return;
       setPosition(project(rect));
     };
-    update();
-    window.addEventListener("scroll", update, true);
-    window.addEventListener("resize", update);
-    return () => {
-      window.removeEventListener("scroll", update, true);
-      window.removeEventListener("resize", update);
-    };
+    return followViewport(update);
   }, [open, triggerRef, project]);
 
   return position;

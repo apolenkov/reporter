@@ -237,7 +237,7 @@ describe("overviewPlanInput", () => {
       source: { kind: "current" as const, recordId },
     };
     const owner = Symbol("owner");
-    expect(overviewPlanRecoveryReason(editor, current, owner)).toBeNull();
+    expect(overviewPlanRecoveryReason(editor, current, { owner })).toBeNull();
     const changedEditor = {
       ...editor,
       draft: {
@@ -247,7 +247,7 @@ describe("overviewPlanInput", () => {
         },
       },
     } as unknown as Parameters<typeof overviewPlanRecoveryReason>[0];
-    expect(overviewPlanRecoveryReason(changedEditor, current, owner)).toContain(
+    expect(overviewPlanRecoveryReason(changedEditor, current, { owner })).toContain(
       "changed while you were editing",
     );
     expect(
@@ -261,7 +261,7 @@ describe("overviewPlanInput", () => {
             owner: Symbol("previous mount"),
           },
         },
-        owner,
+        { owner },
       ),
     ).toContain("unknown after navigation");
   });

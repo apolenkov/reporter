@@ -1,90 +1,18 @@
-import type { LeadStatusOverviewOutput, ReportSectionReadModel } from "@weeklyreport/shared";
+import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../../../i18n/config";
 import { createTranslatorFor } from "../../../../../../i18n/translate";
 import {
   type KanbanItem,
   mapLeadItems,
-  type StatusOverviewCreateTarget,
-  type StatusOverviewItem,
   type StatusOverviewModel,
 } from "../../../../../report-sections";
 import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-status-overview-item-editor";
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
 
-type ReadyEditor = Extract<LeadFormEditorHandle, { status: "ready" }>;
+export { buildPriorPlanSeed } from "./overview-contextual-records";
 
-export function buildPriorPlanSeed({
-  output,
-  currentSection,
-  model,
-  item,
-  locale = "en",
-}: {
-  readonly output: LeadStatusOverviewOutput | undefined;
-  readonly currentSection: ReportSectionReadModel;
-  readonly model: StatusOverviewModel;
-  readonly item: StatusOverviewItem;
-  readonly locale?: AppLocale | undefined;
-}): { target: StatusOverviewCreateTarget; seed: KanbanItem } | null {
-  if (
-    output?.predecessor.availability !== "available" ||
-    item.source !== "previous" ||
-    !item.recordId ||
-    !item.stableId
-  )
-    return null;
-  const recordId = item.recordId;
-  const stableId = item.stableId;
-  if (currentSection.items.some((candidate) => candidate.stableId === stableId)) return null;
-  const unit = model.units.find(
-    (candidate) =>
-      !candidate.historical &&
-      candidate.columns.priorCommitments.items.some(
-        (candidateItem) => candidateItem.key === item.key,
-      ),
-  );
-  const predecessor = output.predecessor.section.items.find(
-    (candidate) => candidate.id === recordId && candidate.stableId === stableId,
-  );
-  const mapped = predecessor
-    ? mapLeadItems(output.predecessor.section, predecessor.type, locale).find(
-        (candidate) => candidate.id === predecessor.id,
-      )
-    : undefined;
-  if (!unit || !mapped) return null;
-  const target: StatusOverviewCreateTarget = {
-    source: "current",
-    unitKind: unit.kind,
-    unitId: unit.id,
-  };
-  const seed: KanbanItem =
-    unit.kind === "activity"
-      ? {
-          ...mapped,
-          stableId,
-          text: item.text,
-          nextStepText: null,
-          parent: { kind: "activity", id: unit.id },
-          productId: null,
-          productName: unit.name,
-          activityId: unit.id,
-          activityName: unit.name,
-          stageNames: [],
-        }
-      : {
-          ...mapped,
-          stableId,
-          text: item.text,
-          nextStepText: null,
-          parent: { kind: "product", id: unit.id },
-          productId: unit.id,
-          productName: unit.name,
-          activityId: null,
-          activityName: undefined,
-        };
-  return { target, seed };
-}
+type ReadyEditor = Extract<LeadFormEditorHandle, { status: "ready" }>;
 
 function authoredFields(item: KanbanItem) {
   return JSON.stringify({
@@ -99,8 +27,8 @@ function authoredFields(item: KanbanItem) {
   });
 }
 
-function projectedItems(editor: ReadyEditor, dialog: OverviewItemDialogState) {
-  return dialog.week === "current"
+function projectedItems(editor: ReadyEditor, week: "current" | "next") {
+  return week === "current"
     ? editor.view.viewModel.ownCurrentWeekItems
     : editor.view.viewModel.ownNextWeekItems;
 }
@@ -113,11 +41,8 @@ export interface AcknowledgedOverviewItem {
   readonly week: "current" | "next";
 }
 
-function findAcknowledgedItem(
-  editor: ReadyEditor,
-  dialog: OverviewItemDialogState,
-  locale: AppLocale,
-): AcknowledgedOverviewItem | undefined {
+// The persisted receipt of exactly this dialog's armed save, or nothing.
+function matchingReceipt(editor: ReadyEditor, dialog: OverviewItemDialogState) {
   const submission = dialog.submission;
   const receipt = editor.draft.lastSaveReceipt;
   if (
@@ -133,17 +58,28 @@ function findAcknowledgedItem(
     receipt.version <= submission.draftVersionBefore
   )
     return undefined;
+  return { submission, receipt, rows: receipt.persistedItems };
+}
+
+function findAcknowledgedItem(
+  editor: ReadyEditor,
+  dialog: OverviewItemDialogState,
+  locale: AppLocale,
+): AcknowledgedOverviewItem | undefined {
+  const match = matchingReceipt(editor, dialog);
+  if (!match) return undefined;
+  const { submission, receipt, rows } = match;
   const identity = receipt.itemIdentities.find(
     (candidate) => candidate.clientId === submission.item.id,
   );
   if (!identity?.stableId) return undefined;
   const stableId = identity.stableId;
-  const persisted = receipt.persistedItems.find(
+  const persisted = rows.find(
     (row) => row.id === identity.serverId && row.stableId?.localeCompare(stableId) === 0,
   );
   if (persisted?.type !== dialog.week) return undefined;
   const confirmed = mapLeadItems(
-    { ...editor.draft.section, items: receipt.persistedItems },
+    { ...editor.draft.section, items: rows },
     dialog.week,
     locale,
   ).find((row) => row.id === identity.serverId);
@@ -165,7 +101,7 @@ export function overviewSubmittedItemIsCurrent(
       : row.id === submitted.id,
   );
   if (item) {
-    const current = projectedItems(editor, dialog).find((row) => row.id === item.id);
+    const current = projectedItems(editor, dialog.week).find((row) => row.id === item.id);
     return current ? overviewItemFieldsUnchanged(submitted, current) : false;
   }
   return dialog.mode === "create"
@@ -225,11 +161,48 @@ function discardedSaveRecovery(dialog: OverviewItemDialogState, locale: AppLocal
     : null;
 }
 
+function dialogParent(dialog: OverviewItemDialogState) {
+  return dialog.mode === "create"
+    ? { kind: dialog.target.unitKind, id: dialog.target.unitId }
+    : (dialog.submission?.item.parent ?? dialog.item.parent);
+}
+
+function createRecoveryReason(
+  editor: ReadyEditor,
+  dialog: OverviewItemDialogState,
+  locale: AppLocale,
+): string | null {
+  return dialog.submission && !overviewSubmittedItemIsCurrent(editor, dialog, locale)
+    ? createTranslatorFor(locale, "leadErrors")("overview.recoverySubmittedNotConfirmed")
+    : null;
+}
+
+function unitRecoveryReason(
+  editor: ReadyEditor,
+  dialog: OverviewItemDialogState,
+  { model, locale }: { readonly model: StatusOverviewModel; readonly locale: AppLocale },
+): string | null {
+  const parent = dialogParent(dialog);
+  if (
+    parent.kind === "unresolved" ||
+    !model.units.some(
+      (unit) => unit.kind === parent.kind && unit.id === parent.id && !unit.historical,
+    )
+  )
+    return createTranslatorFor(locale, "leadErrors")("overview.recoveryUnitUnavailable");
+  if (dialog.mode === "create") return createRecoveryReason(editor, dialog, locale);
+  return editedItemRecoveryReason(editor, dialog, { parent, locale });
+}
+
+interface OverviewEditorRecoveryReasonOptions {
+  readonly model: StatusOverviewModel;
+  readonly locale?: AppLocale | undefined;
+}
+
 export function overviewEditorRecoveryReason(
   editor: ReadyEditor | null,
   dialog: OverviewItemDialogState | null,
-  model: StatusOverviewModel,
-  locale: AppLocale = "en",
+  { model, locale = "en" }: OverviewEditorRecoveryReasonOptions,
 ): string | null {
   const t = createTranslatorFor(locale, "leadErrors");
   if (!dialog) return null;
@@ -237,29 +210,30 @@ export function overviewEditorRecoveryReason(
   const scopeRecovery = submissionScopeRecovery(editor, dialog, locale);
   if (scopeRecovery) return scopeRecovery;
   if (dialog.submission?.discard) return discardedSaveRecovery(dialog, locale);
-  const parent =
-    dialog.mode === "create"
-      ? { kind: dialog.target.unitKind, id: dialog.target.unitId }
-      : (dialog.submission?.item.parent ?? dialog.item.parent);
-  if (
-    parent.kind === "unresolved" ||
-    !model.units.some(
-      (unit) => unit.kind === parent.kind && unit.id === parent.id && !unit.historical,
-    )
-  )
-    return t("overview.recoveryUnitUnavailable");
-  if (dialog.mode === "create")
-    return dialog.submission && !overviewSubmittedItemIsCurrent(editor, dialog, locale)
-      ? t("overview.recoverySubmittedNotConfirmed")
-      : null;
-  return editedItemRecoveryReason(editor, dialog, parent, locale);
+  return unitRecoveryReason(editor, dialog, { model, locale });
+}
+
+function unsentEditRecoveryReason(
+  dialog: Extract<OverviewItemDialogState, { mode: "edit" }>,
+  current: KanbanItem | undefined,
+  locale: AppLocale,
+): string | null {
+  const baseline = dialog.promotion?.sourceItem ?? dialog.item;
+  return current && overviewItemFieldsUnchanged(baseline, current)
+    ? null
+    : createTranslatorFor(locale, "leadErrors")("overview.recoveryChangedWhileEditing");
 }
 
 function editedItemRecoveryReason(
   editor: ReadyEditor,
   dialog: Extract<OverviewItemDialogState, { mode: "edit" }>,
-  parent: { readonly kind: "product" | "activity"; readonly id: string },
-  locale: AppLocale,
+  {
+    parent,
+    locale,
+  }: {
+    readonly parent: { readonly kind: "product" | "activity"; readonly id: string };
+    readonly locale: AppLocale;
+  },
 ): string | null {
   const t = createTranslatorFor(locale, "leadErrors");
   const item = findOverviewDraftItem(editor, dialog);
@@ -267,17 +241,10 @@ function editedItemRecoveryReason(
   if (item?.type !== expectedWeek) return t("overview.recoveryNotInSelectedWeek");
   const parentId = parent.kind === "product" ? item.projectId : item.activityId;
   if (parentId !== parent.id) return t("overview.recoveryMovedUnit");
-  const currentItems =
-    expectedWeek === "current"
-      ? editor.view.viewModel.ownCurrentWeekItems
-      : editor.view.viewModel.ownNextWeekItems;
-  const current = currentItems.find((row) => row.id === item.id);
-  const submittedReason = submittedEditRecoveryReason(dialog, current, locale);
-  if (dialog.submission) return submittedReason;
-  const baseline = dialog.promotion?.sourceItem ?? dialog.item;
-  if (!current || !overviewItemFieldsUnchanged(baseline, current))
-    return t("overview.recoveryChangedWhileEditing");
-  return null;
+  const current = projectedItems(editor, expectedWeek).find((row) => row.id === item.id);
+  return dialog.submission
+    ? submittedEditRecoveryReason(dialog, current, locale)
+    : unsentEditRecoveryReason(dialog, current, locale);
 }
 
 function submittedEditRecoveryReason(

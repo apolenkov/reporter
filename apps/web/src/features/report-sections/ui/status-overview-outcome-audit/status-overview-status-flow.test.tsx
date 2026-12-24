@@ -51,8 +51,11 @@ describe("Overview inline status input", () => {
     expect(onSetStatus).not.toHaveBeenCalled();
     await user.keyboard("Waiting for access{Enter}");
     await waitFor(() => {
-      expect(onSetStatus).toHaveBeenCalledWith(item, "paused", "edit:current:stable-1", {
-        pausedReason: "Waiting for access",
+      expect(onSetStatus).toHaveBeenCalledWith(item, "paused", {
+        focusKey: "edit:current:stable-1",
+        input: {
+          pausedReason: "Waiting for access",
+        },
       });
     });
     expect(onEditItem).not.toHaveBeenCalled();
@@ -97,8 +100,11 @@ describe("Overview inline status input", () => {
     await user.type(reason, "Waiting for access");
     await user.keyboard("{Enter}");
     await waitFor(() => {
-      expect(onSetStatus).toHaveBeenCalledWith(item, "paused", "edit:current:stable-1", {
-        pausedReason: "Waiting for access",
+      expect(onSetStatus).toHaveBeenCalledWith(item, "paused", {
+        focusKey: "edit:current:stable-1",
+        input: {
+          pausedReason: "Waiting for access",
+        },
       });
     });
   });
@@ -156,8 +162,11 @@ describe("Overview inline status input", () => {
       expect(clear).toHaveFocus();
     });
     await user.keyboard("{Enter}");
-    expect(onSetStatus).toHaveBeenCalledWith(committed, "done", "edit:current:stable-1", {
-      nextStepAction: "clear",
+    expect(onSetStatus).toHaveBeenCalledWith(committed, "done", {
+      focusKey: "edit:current:stable-1",
+      input: {
+        nextStepAction: "clear",
+      },
     });
     expect(onEditItem).not.toHaveBeenCalled();
     expect(onPlanItem).not.toHaveBeenCalled();
@@ -193,8 +202,11 @@ describe("Overview inline status input", () => {
       expect(screen.getByRole("textbox")).toHaveValue("Waiting for access");
     });
     await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(onSetStatus).toHaveBeenCalledWith(item, "paused", "edit:current:stable-1", {
-      pausedReason: "Waiting for access",
+    expect(onSetStatus).toHaveBeenCalledWith(item, "paused", {
+      focusKey: "edit:current:stable-1",
+      input: {
+        pausedReason: "Waiting for access",
+      },
     });
   });
 

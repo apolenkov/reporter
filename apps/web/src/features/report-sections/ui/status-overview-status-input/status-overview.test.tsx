@@ -177,7 +177,7 @@ describe("StatusOverview", () => {
     expect(onSetStatus).toHaveBeenCalledWith(
       expect.objectContaining({ recordId: "item-1" }),
       "done",
-      "confirm:current:item-1",
+      { focusKey: "confirm:current:item-1" },
     );
     expect(onEditItem).not.toHaveBeenCalled();
     expect(onResolvePlan).not.toHaveBeenCalled();

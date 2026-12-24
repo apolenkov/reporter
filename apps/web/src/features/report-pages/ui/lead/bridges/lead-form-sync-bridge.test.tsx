@@ -82,14 +82,12 @@ it("preserves both public pipeline edits in one React batch through the latest r
       loaded: { products, currentWeekItems: [], nextWeekItems: [] },
     });
     const signals = useLeadFormAddSignals();
-    const actions = buildDraftActions(
-      { ...draft, ...quickAdd },
-      signals,
-      {
+    const actions = buildDraftActions({ ...draft, ...quickAdd }, signals, {
+      viewModel: {
         products,
       },
       section,
-    );
+    });
     return (
       <LeadFormSyncBridge.Provider
         products={products}

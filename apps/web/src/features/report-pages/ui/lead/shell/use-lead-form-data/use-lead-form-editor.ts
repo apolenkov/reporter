@@ -2,6 +2,7 @@
 
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
+import type { AppLocale } from "../../../../../../i18n/config";
 import { useAppLocale } from "../../../../../../i18n/provider";
 import {
   buildLeadFormLoadedViewModel,
@@ -13,9 +14,11 @@ import {
   type SubmitOutcome,
 } from "../../../../../report-sections";
 import type {
+  AutosaveRecovery,
   AutosaveSaveReceipt,
   AutosaveSnapshot,
   LeadFormOutcomeActions,
+  PersistedSaveResult,
   UnsavedEditsHandle,
 } from "../../../../../report-sections/client";
 import {
@@ -38,7 +41,11 @@ import {
   resolveLeadFormLoaded,
 } from "../lead-form-loaded-inputs/lead-form-loaded-inputs";
 import { type LeadFormDataResult, useLeadFormData } from "./use-lead-form-data";
-import { type LeadFormEditingData, useLeadFormEditing } from "./use-lead-form-editing";
+import {
+  type LeadFormEditingData,
+  type LeadFormEditingResult,
+  useLeadFormEditing,
+} from "./use-lead-form-editing";
 import type { LeadFormRequiredReadState, LeadFormStaleReads } from "./use-lead-form-required-reads";
 
 export interface LeadFormEditorInput {
@@ -76,11 +83,6 @@ export type LeadFormEditorHandle = {
       }
   );
 
-type AutosaveRecovery =
-  import("../../../../../report-sections/model/autosave/autosave-types").AutosaveRecovery;
-type PersistedSaveResult =
-  import("../../../../../report-sections/model/autosave/autosave-types").PersistedSaveResult;
-
 export interface LeadFormEditorDraftHandle extends LeadFormDraftHandle {
   // Open-draft stage memory: one instance per draft generation.
   readonly stageMemory: DraftStageMemory;
@@ -106,6 +108,19 @@ const EMPTY_LOADED_CONTEXT: LeadFormLoadedContext = {
   nextWeekItems: [],
 };
 
+function errorHandle({
+  isRetrying,
+  retry,
+}: Extract<LeadFormRequiredReadState, { readonly status: "error" }>): LeadFormEditorHandle {
+  return {
+    status: "error",
+    isRetrying,
+    retry: () => {
+      if (!isRetrying) void retry();
+    },
+  };
+}
+
 function notReadyHandle(
   data: {
     readonly awaitingRoleRedirect: boolean;
@@ -125,16 +140,7 @@ function notReadyHandle(
   if (data.readState.status === "no-active") {
     return { status: "no-active", stale: data.readState.stale };
   }
-  if (data.readState.status === "error") {
-    const { isRetrying, retry } = data.readState;
-    return {
-      status: "error",
-      isRetrying,
-      retry: () => {
-        if (!isRetrying) void retry();
-      },
-    };
-  }
+  if (data.readState.status === "error") return errorHandle(data.readState);
   return null;
 }
 
@@ -198,6 +204,79 @@ type LeadFormEditorData = LeadFormLoadingState &
     readonly readState: LeadFormRequiredReadState;
   } & Pick<LeadFormDataResult, "activeReportId" | "targetReportId" | "foreignContentFailure">;
 
+interface LoadedEditor {
+  readonly data: LeadFormEditorData;
+  readonly editing: LeadFormEditingResult;
+  readonly locale: AppLocale;
+}
+
+function loadedViewModel({ data, editing, locale }: LoadedEditor) {
+  const loaded =
+    data.readState.status === "ready" ? resolveLeadFormLoaded(data, editing.draft.draft) : null;
+  const viewModel = loaded
+    ? buildLeadFormLoadedViewModel({
+        ...leadFormViewModelInput(data, loaded, { presentation: editing, locale }),
+        draftPersistence: {
+          autosave: editing.draft.autosave,
+          recovery: editing.draft.saveRecovery,
+        },
+        locale,
+      })
+    : null;
+  return { loaded, viewModel };
+}
+
+interface ReadyEditor extends LoadedEditor {
+  readonly draft: Omit<LeadFormEditorDraftHandle, "section"> & {
+    readonly generation: string | null;
+    readonly outcomes: LeadFormOutcomeActions;
+  };
+  readonly loaded: NonNullable<ReturnType<typeof resolveLeadFormLoaded>>;
+  readonly viewModel: ReturnType<typeof buildLeadFormLoadedViewModel>;
+  readonly isSlidesMode: boolean;
+  readonly pinnedReportId: string | undefined;
+}
+
+function loadedView(ready: ReadyEditor): LeadFormLoadedProps {
+  const { data, editing, draft, loaded, viewModel, locale } = ready;
+  return {
+    data: buildLeadFormLoadedData(data),
+    viewModel,
+    draftSection: loaded.draftSection,
+    autosave: draft.autosave,
+    submitReadiness: draft.submitReadiness,
+    draftActions: buildDraftActions(draft, editing.addSignals, {
+      viewModel: { ...viewModel, locale },
+      section: loaded.draftSection,
+    }),
+    writeActions: editing.writeActions,
+    isSlidesMode: ready.isSlidesMode,
+    isSubmitted: editing.isSubmitted,
+    pinnedReportId: ready.pinnedReportId,
+    showArchivePeriods: editing.showArchivePeriods,
+    onShowArchivePeriodsChange: editing.setShowArchivePeriods,
+    unsetOwnStageCount: editing.unsetOwnStageCount,
+  };
+}
+
+function readyHandle(
+  ready: ReadyEditor,
+  unsavedEdits: UnsavedEditsHandle | undefined,
+): LeadFormEditorHandle {
+  const { data, draft, editing, loaded } = ready;
+  return {
+    status: "ready",
+    unsavedEdits,
+    stale: data.readState.status === "ready" ? data.readState.stale : null,
+    foreignContentFailure: data.foreignContentFailure,
+    generation: draft.generation,
+    outcomes: draft.outcomes,
+    draft: buildEditorDraftHandle(draft, loaded.draftSection),
+    writes: editing.writeActions,
+    view: loadedView(ready),
+  };
+}
+
 function useLeadFormEditorWithData(
   { reportId: pinnedReportId, mode = "edit" }: LeadFormEditorInput,
   writePort: LeadFormWritePort,
@@ -212,18 +291,7 @@ function useLeadFormEditorWithData(
     data,
     writePort,
   });
-  const loaded =
-    data.readState.status === "ready" ? resolveLeadFormLoaded(data, editing.draft.draft) : null;
-  const viewModel = loaded
-    ? buildLeadFormLoadedViewModel({
-        ...leadFormViewModelInput(data, loaded, editing, locale),
-        draftPersistence: {
-          autosave: editing.draft.autosave,
-          recovery: editing.draft.saveRecovery,
-        },
-        locale,
-      })
-    : null;
+  const { loaded, viewModel } = loadedViewModel({ data, editing, locale });
   const quickAdd = useLeadFormQuickAdd({
     apply: editing.draft.apply,
     generation: editing.draft.generation,
@@ -236,34 +304,6 @@ function useLeadFormEditorWithData(
   if (pending) return { ...pending, unsavedEdits };
   if (loaded === null || viewModel === null) return { status: "loading", mode, unsavedEdits };
 
-  return {
-    status: "ready",
-    unsavedEdits,
-    stale: data.readState.status === "ready" ? data.readState.stale : null,
-    foreignContentFailure: data.foreignContentFailure,
-    generation: draft.generation,
-    outcomes: draft.outcomes,
-    draft: buildEditorDraftHandle(draft, loaded.draftSection),
-    writes: editing.writeActions,
-    view: {
-      data: buildLeadFormLoadedData(data),
-      viewModel,
-      draftSection: loaded.draftSection,
-      autosave: draft.autosave,
-      submitReadiness: draft.submitReadiness,
-      draftActions: buildDraftActions(
-        draft,
-        editing.addSignals,
-        { ...viewModel, locale },
-        loaded.draftSection,
-      ),
-      writeActions: editing.writeActions,
-      isSlidesMode,
-      isSubmitted: editing.isSubmitted,
-      pinnedReportId,
-      showArchivePeriods: editing.showArchivePeriods,
-      onShowArchivePeriodsChange: editing.setShowArchivePeriods,
-      unsetOwnStageCount: editing.unsetOwnStageCount,
-    },
-  };
+  const ready = { data, editing, locale, draft, loaded, viewModel, isSlidesMode, pinnedReportId };
+  return readyHandle(ready, unsavedEdits);
 }

@@ -12,6 +12,20 @@ export interface LeadWeekActionsProps {
   readonly primary: ReactNode;
 }
 
+// The state line above says it in full, so large text drops this copy.
+function PhoneSaveStatus({ text }: { readonly text: string }) {
+  return (
+    <div className="@container mr-auto min-w-0 flex-1 md:hidden">
+      <span
+        aria-hidden="true"
+        className="block truncate text-sm text-[var(--color-muted-foreground)] @max-[5rem]:hidden"
+      >
+        {text}
+      </span>
+    </div>
+  );
+}
+
 // One group in the DOM: beside the title on a wide screen, pinned to the bottom
 // of a phone by the page styles. The positioned root also anchors the menu.
 export function LeadWeekActions({
@@ -30,17 +44,7 @@ export function LeadWeekActions({
       role="group"
       aria-label={tc("toolbar.documentActions")}
     >
-      {saveStatusShort ? (
-        // The state line above says it in full, so large text drops this copy.
-        <div className="@container mr-auto min-w-0 flex-1 md:hidden">
-          <span
-            aria-hidden="true"
-            className="block truncate text-sm text-[var(--color-muted-foreground)] @max-[5rem]:hidden"
-          >
-            {saveStatusShort}
-          </span>
-        </div>
-      ) : null}
+      {saveStatusShort ? <PhoneSaveStatus text={saveStatusShort} /> : null}
       <Link
         href={slidesHref}
         scroll={false}

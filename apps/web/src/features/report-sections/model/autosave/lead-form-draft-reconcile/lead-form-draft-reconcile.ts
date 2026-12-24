@@ -151,11 +151,15 @@ export function rebaseQueuedRequest(
   };
 }
 
+interface ClassifyReseedOptions {
+  readonly dirty: boolean;
+  readonly isSaveEcho: boolean;
+}
+
 export function classifyReseed(
   serverDraftKey: string,
   lastServerDraftKey: string | null,
-  dirty: boolean,
-  isSaveEcho: boolean,
+  { dirty, isSaveEcho }: ClassifyReseedOptions,
 ): ReseedTrigger {
   if (serverDraftKey === lastServerDraftKey) return "unchanged";
   if (isSaveEcho) return "save-echo";

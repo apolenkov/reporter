@@ -12,12 +12,18 @@ const PRODUCTS = [{ id: "p1" }, { id: "p2" }];
 describe("resolveRecordParent", () => {
   it("keeps the bound row's activity parent on edit", () => {
     expect(
-      resolveRecordParent({ activityId: "act-2", productId: null }, {}, ACTIVITIES, PRODUCTS),
+      resolveRecordParent(
+        { activityId: "act-2", productId: null },
+        {},
+        { activities: ACTIVITIES, products: PRODUCTS },
+      ),
     ).toEqual({ kind: "activity", id: "act-2" });
   });
 
   it("keeps the bound row's product parent on edit", () => {
-    expect(resolveRecordParent({ productId: "p1" }, {}, ACTIVITIES, [])).toEqual({
+    expect(
+      resolveRecordParent({ productId: "p1" }, {}, { activities: ACTIVITIES, products: [] }),
+    ).toEqual({
       kind: "product",
       id: "p1",
     });
@@ -27,12 +33,18 @@ describe("resolveRecordParent", () => {
     // The item dialog bakes its default product into the synthetic create row;
     // an activity lane's + Add must still preselect the activity.
     expect(
-      resolveRecordParent({ productId: "p1" }, { activityId: "act-1" }, ACTIVITIES, PRODUCTS),
+      resolveRecordParent(
+        { productId: "p1" },
+        { activityId: "act-1" },
+        { activities: ACTIVITIES, products: PRODUCTS },
+      ),
     ).toEqual({ kind: "activity", id: "act-1" });
   });
 
   it("falls back to the seed product in create mode", () => {
-    expect(resolveRecordParent({}, { productId: "p2" }, ACTIVITIES, PRODUCTS)).toEqual({
+    expect(
+      resolveRecordParent({}, { productId: "p2" }, { activities: ACTIVITIES, products: PRODUCTS }),
+    ).toEqual({
       kind: "product",
       id: "p2",
     });
@@ -40,26 +52,36 @@ describe("resolveRecordParent", () => {
 
   it("rejects a stale product seed when the caller supplies its catalog", () => {
     expect(
-      resolveRecordParent({}, { productId: "stale-product" }, ACTIVITIES, [{ id: "p1" }]),
+      resolveRecordParent(
+        {},
+        { productId: "stale-product" },
+        { activities: ACTIVITIES, products: [{ id: "p1" }] },
+      ),
     ).toEqual({ kind: "unresolved" });
   });
 
   it("keeps a valid activity seed ahead of a stale product seed", () => {
     expect(
-      resolveRecordParent({}, { productId: "stale-product", activityId: "act-2" }, ACTIVITIES, [
-        { id: "p1" },
-      ]),
+      resolveRecordParent(
+        {},
+        { productId: "stale-product", activityId: "act-2" },
+        { activities: ACTIVITIES, products: [{ id: "p1" }] },
+      ),
     ).toEqual({ kind: "activity", id: "act-2" });
   });
 
   it("preserves a historical row parent even when it is absent from the catalog", () => {
     expect(
-      resolveRecordParent({ productId: "historical-product" }, {}, ACTIVITIES, [{ id: "p1" }]),
+      resolveRecordParent(
+        { productId: "historical-product" },
+        {},
+        { activities: ACTIVITIES, products: [{ id: "p1" }] },
+      ),
     ).toEqual({ kind: "product", id: "historical-product" });
   });
 
   it("falls back to the first activity for an activity-only lead", () => {
-    expect(resolveRecordParent({}, {}, ACTIVITIES, [])).toEqual({
+    expect(resolveRecordParent({}, {}, { activities: ACTIVITIES, products: [] })).toEqual({
       kind: "activity",
       id: "act-1",
     });
@@ -72,8 +94,7 @@ describe("resolveRecordParent", () => {
       resolveRecordParent(
         { parent: { kind: "unresolved" }, productId: null, activityId: null },
         {},
-        ACTIVITIES,
-        [],
+        { activities: ACTIVITIES, products: [] },
       ),
     ).toEqual({ kind: "unresolved" });
   });
@@ -81,7 +102,7 @@ describe("resolveRecordParent", () => {
   it("returns an explicit unresolved parent when no row, seed, or activity provides an owner", () => {
     // Absence must never be fabricated as a valid-looking product with an
     // empty id — the picker renders an explicit "Select parent…" state instead.
-    expect(resolveRecordParent({}, {}, [], [])).toEqual({
+    expect(resolveRecordParent({}, {}, { activities: [], products: [] })).toEqual({
       kind: "unresolved",
     });
   });

@@ -1,5 +1,29 @@
 import { useEffect, useRef } from "react";
 
+interface PressListeners {
+  readonly down: (event: PointerEvent) => void;
+  readonly up: (event: PointerEvent) => void;
+  readonly abandon: () => void;
+}
+
+function listenForPresses({ down, up, abandon }: PressListeners): () => void {
+  window.addEventListener("pointerdown", down, true);
+  window.addEventListener("pointerup", up, true);
+  window.addEventListener("pointercancel", up, true);
+  window.addEventListener("blur", abandon);
+  return () => {
+    window.removeEventListener("pointerdown", down, true);
+    window.removeEventListener("pointerup", up, true);
+    window.removeEventListener("pointercancel", up, true);
+    window.removeEventListener("blur", abandon);
+  };
+}
+
+// A click is dispatched right after the release, so the close queues behind it.
+function finishAfterClick(finish: (() => void) | null): void {
+  if (finish) window.setTimeout(finish, 0);
+}
+
 /**
  * Closing the editor reflows its row: controls wrapped below it move back up.
  * A press that blurred the editor must land before that, so the close waits
@@ -12,30 +36,22 @@ export function usePressAwareFinish(): (finish: () => void) => void {
   useEffect(() => {
     const take = () => {
       const finish = pending.current;
-      pending.current = null;
-      pressed.current = null;
+      [pending.current, pressed.current] = [null, null];
       return finish;
     };
-    const down = (event: PointerEvent) => {
-      pressed.current = event.pointerId;
-    };
-    const up = (event: PointerEvent) => {
-      if (event.pointerId !== pressed.current) return;
-      const finish = take();
-      if (finish) window.setTimeout(finish, 0);
-    };
-    const abandon = () => {
-      take()?.();
-    };
-    window.addEventListener("pointerdown", down, true);
-    window.addEventListener("pointerup", up, true);
-    window.addEventListener("pointercancel", up, true);
-    window.addEventListener("blur", abandon);
+    const unlisten = listenForPresses({
+      down: (event) => {
+        pressed.current = event.pointerId;
+      },
+      up: (event) => {
+        if (event.pointerId === pressed.current) finishAfterClick(take());
+      },
+      abandon: () => {
+        take()?.();
+      },
+    });
     return () => {
-      window.removeEventListener("pointerdown", down, true);
-      window.removeEventListener("pointerup", up, true);
-      window.removeEventListener("pointercancel", up, true);
-      window.removeEventListener("blur", abandon);
+      unlisten();
       pending.current = null;
     };
   }, []);

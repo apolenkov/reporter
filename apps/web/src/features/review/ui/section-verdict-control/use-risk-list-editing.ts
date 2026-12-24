@@ -97,6 +97,49 @@ function useRiskRaisePrefill(
   return [createPrefill, setCreatePrefill] as const;
 }
 
+interface RiskListContext {
+  readonly risks: readonly RiskEntry[];
+  readonly readOnly: boolean;
+  readonly onChange: ((next: readonly RiskEntry[]) => void) | undefined;
+  readonly dialog: UseEditableListDialogResult<RiskEntry>;
+}
+
+function riskCardActions({ risks, readOnly, onChange, dialog }: RiskListContext) {
+  return {
+    requestDeleteById: (id: string) => {
+      const risk = risks.find((entry) => entry.id === id);
+      if (risk) dialog.requestDelete(risk);
+    },
+    confirmDelete: () => {
+      if (readOnly || !dialog.pendingDelete) return;
+      onChange?.(withoutRisk(risks, dialog.pendingDelete.id));
+      dialog.clearPendingDelete();
+    },
+    toggleSeverity: (risk: RiskEntry) => {
+      if (readOnly) return;
+      onChange?.(withToggledSeverity(risks, risk));
+    },
+  };
+}
+
+function riskDialogActions(
+  { risks, readOnly, onChange, dialog }: RiskListContext,
+  setCreatePrefill: (next: RiskCreatePrefill | null) => void,
+) {
+  return {
+    saveFromDialog: (saved: SavedRisk) => {
+      if (readOnly) return;
+      onChange?.(nextRisksAfterSave(dialog.dialogState, risks, saved));
+      setCreatePrefill(null);
+      dialog.close();
+    },
+    cancelDialog: () => {
+      setCreatePrefill(null);
+      dialog.close();
+    },
+  };
+}
+
 // Dialog lifecycle plus the risk-list mutations the section hands to its cards.
 export function useRiskListEditing({
   risks,
@@ -117,32 +160,12 @@ export function useRiskListEditing({
     dialog.openCreate,
     readOnly,
   );
+  const context = { risks, readOnly, onChange, dialog };
 
   return {
     ...dialog,
     createPrefill,
-    requestDeleteById: (id) => {
-      const risk = risks.find((entry) => entry.id === id);
-      if (risk) dialog.requestDelete(risk);
-    },
-    confirmDelete: () => {
-      if (readOnly || !dialog.pendingDelete) return;
-      onChange?.(withoutRisk(risks, dialog.pendingDelete.id));
-      dialog.clearPendingDelete();
-    },
-    toggleSeverity: (risk) => {
-      if (readOnly) return;
-      onChange?.(withToggledSeverity(risks, risk));
-    },
-    saveFromDialog: (saved) => {
-      if (readOnly) return;
-      onChange?.(nextRisksAfterSave(dialog.dialogState, risks, saved));
-      setCreatePrefill(null);
-      dialog.close();
-    },
-    cancelDialog: () => {
-      setCreatePrefill(null);
-      dialog.close();
-    },
+    ...riskCardActions(context),
+    ...riskDialogActions(context, setCreatePrefill),
   };
 }

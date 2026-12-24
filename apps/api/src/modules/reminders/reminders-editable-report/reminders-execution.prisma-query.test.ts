@@ -62,7 +62,7 @@ describe("insertExecutionOnConflict editable-report lock", () => {
     };
 
     await expect(
-      insertExecutionOnConflict(asNever(prisma), execution, queuePayload),
+      insertExecutionOnConflict(asNever(prisma), execution, { queuePayload }),
     ).rejects.toBeInstanceOf(ReminderExecutionIneligibleError);
     expect(queryRaw).toHaveBeenCalledTimes(2);
     expect(createMany).not.toHaveBeenCalled();
@@ -106,7 +106,10 @@ describe("insertExecutionOnConflict editable-report lock", () => {
     };
 
     await expect(
-      insertExecutionOnConflict(asNever(prisma), execution, queuePayload, true),
+      insertExecutionOnConflict(asNever(prisma), execution, {
+        queuePayload,
+        allowFailedRevival: true,
+      }),
     ).resolves.toMatchObject({
       outcome: "revived",
       execution: { id: execution.id, status: "queued", errorMessage: null },
@@ -147,7 +150,7 @@ describe("insertExecutionOnConflict editable-report lock", () => {
     };
 
     await expect(
-      insertExecutionOnConflict(asNever(prisma), execution, queuePayload),
+      insertExecutionOnConflict(asNever(prisma), execution, { queuePayload }),
     ).rejects.toBeInstanceOf(ReminderExecutionIneligibleError);
 
     const eligibilityCall = queryRaw.mock.calls[1] ?? [];

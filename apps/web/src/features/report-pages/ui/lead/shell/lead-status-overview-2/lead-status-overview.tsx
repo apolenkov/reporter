@@ -1,7 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { type JSX, useContext } from "react";
+import type { LeadStatusOverviewOutput } from "@weeklyreport/shared";
+import { type ContextType, type JSX, useContext } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../../../shared/hooks/query/use-query-error-handler";
@@ -11,13 +12,18 @@ import {
   formatClientErrorMessage,
   getClientErrorDetails,
 } from "../../../../../../shared/lib/errors/client-error-reporting";
+import type { TRPCProxy } from "../../../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../../../shared/lib/trpc/trpc-context";
 import { PageState } from "../../../../../../shared/ui/feedback/page-state/page-state";
 import {
   NoPeriodState,
   ReportNotFoundState,
 } from "../../../../../../shared/ui/feedback/page-state/report-states";
-import { DraftStageMemoryProvider, ItemReplyProvider } from "../../../../../report-sections";
+import {
+  DraftStageMemoryProvider,
+  type ItemReplyPort,
+  ItemReplyProvider,
+} from "../../../../../report-sections";
 import {
   LeadFormLoadError,
   LeadFormSharedContentError,
@@ -112,17 +118,33 @@ function OverviewUnavailable({
   );
 }
 
-export function LeadStatusOverview({
-  reportId: pinnedReportId,
-  redirectToCanonical,
-}: LeadStatusOverviewProps): JSX.Element {
-  const trpc = useTRPC();
-  const session = useContext(SessionContext);
-  const editor = useLeadFormEditor({
-    reportId: pinnedReportId,
-    redirectToCanonical,
-    mode: "overview",
-  });
+interface OverviewReads {
+  readonly activeQ: { readonly data?: unknown; readonly isPending: boolean };
+  readonly overviewQ: {
+    readonly data?: LeadStatusOverviewOutput | undefined;
+    readonly error: unknown;
+    readonly isError: boolean;
+    readonly isSuccess: boolean;
+    readonly isFetching: boolean;
+    readonly isLoading: boolean;
+    readonly dataUpdatedAt: number;
+    readonly refetch: () => Promise<unknown>;
+  };
+  readonly activeReportId: string | null;
+  readonly targetReportId: string | null;
+  readonly holdsSkeleton: boolean;
+}
+
+interface LeadStatusOverviewReads extends OverviewReads {
+  readonly editor: LeadFormEditorHandle;
+  readonly replyPort: ItemReplyPort;
+}
+
+function useOverviewReads(
+  pinnedReportId: string | undefined,
+  trpc: TRPCProxy,
+  session: ContextType<typeof SessionContext>,
+): OverviewReads {
   const activeQ = useQuery(trpc.reports.getActive.queryOptions());
   const { activeReportId } = deriveActiveIds(activeQ.data);
   const targetReportId = deriveTargetReportId(pinnedReportId, activeReportId);
@@ -134,26 +156,80 @@ export function LeadStatusOverview({
     enabled: targetReportId !== null && !session?.isLoading && !shouldRouteAway,
     staleTime: 30_000,
   });
+  const holdsSkeleton = Boolean(session?.isLoading) || shouldRouteAway;
+  return { activeQ, overviewQ, activeReportId, targetReportId, holdsSkeleton };
+}
+
+function useLeadStatusOverviewReads({
+  reportId: pinnedReportId,
+  redirectToCanonical,
+}: LeadStatusOverviewProps): LeadStatusOverviewReads {
+  const trpc = useTRPC();
+  const session = useContext(SessionContext);
+  const editor = useLeadFormEditor({
+    reportId: pinnedReportId,
+    redirectToCanonical,
+    mode: "overview",
+  });
+  const reads = useOverviewReads(pinnedReportId, trpc, session);
   const replyPort = useLeadItemReplyPort(
     editor.status === "ready" ? editor.draft.section.reportSectionId : null,
   );
 
   // The editor already reports a getActive failure (useLeadFormLoadErrors);
   // a second handler on the same query would toast and log it twice.
-  useQueryErrorHandler(overviewQ, {
+  useQueryErrorHandler(reads.overviewQ, {
     event: "leadStatusOverview.load_failed",
     component: "LeadStatusOverview",
     procedure: "leadForm.statusOverview",
-    context: { reportId: targetReportId },
+    context: { reportId: reads.targetReportId },
   });
 
-  if (session?.isLoading || shouldRouteAway) return <LeadFormSkeleton mode="overview" />;
+  return { ...reads, editor, replyPort };
+}
+
+// A refusal reads differently for the open week, so wait until getActive answers.
+function awaitsOverview({ overviewQ, activeQ }: LeadStatusOverviewReads): boolean {
+  return overviewQ.isLoading || (!overviewQ.data && activeQ.isPending);
+}
+
+function LoadedOverview({
+  reads,
+  targetReportId,
+  output,
+}: {
+  readonly reads: LeadStatusOverviewReads;
+  readonly targetReportId: string;
+  readonly output: LeadStatusOverviewOutput;
+}) {
+  const { editor, overviewQ, replyPort } = reads;
+  const stale = overviewStaleReads(editor, overviewQ);
+  return (
+    <DraftStageMemoryProvider memory={editor.status === "ready" ? editor.draft.stageMemory : null}>
+      <ItemReplyProvider value={replyPort}>
+        <LeadFormStaleNotice stale={stale} />
+        <LeadFormSharedContentError query={sharedContentFailure(editor)} />
+        <LeadStatusOverviewContent
+          key={targetReportId}
+          targetReportId={targetReportId}
+          output={output}
+          editor={editor}
+          refreshError={overviewQ.isError && !stale}
+          onRefresh={() => void overviewQ.refetch()}
+        />
+      </ItemReplyProvider>
+    </DraftStageMemoryProvider>
+  );
+}
+
+export function LeadStatusOverview(props: LeadStatusOverviewProps): JSX.Element {
+  const reads = useLeadStatusOverviewReads(props);
+  const { editor, activeQ, overviewQ, activeReportId, targetReportId } = reads;
+
+  if (reads.holdsSkeleton) return <LeadFormSkeleton mode="overview" />;
   if (!targetReportId)
     return <OverviewWithoutTarget editor={editor} activeAbsent={activeQ.data === null} />;
-  // A refusal reads differently for the open week, so wait until getActive answers.
-  if (overviewQ.isLoading || (!overviewQ.data && activeQ.isPending)) {
-    return <LeadFormSkeleton mode="overview" />;
-  }
+  if (awaitsOverview(reads)) return <LeadFormSkeleton mode="overview" />;
   if (!overviewQ.data) {
     return (
       <OverviewUnavailable
@@ -164,22 +240,5 @@ export function LeadStatusOverview({
       />
     );
   }
-
-  const stale = overviewStaleReads(editor, overviewQ);
-  return (
-    <DraftStageMemoryProvider memory={editor.status === "ready" ? editor.draft.stageMemory : null}>
-      <ItemReplyProvider value={replyPort}>
-        <LeadFormStaleNotice stale={stale} />
-        <LeadFormSharedContentError query={sharedContentFailure(editor)} />
-        <LeadStatusOverviewContent
-          key={targetReportId}
-          targetReportId={targetReportId}
-          output={overviewQ.data}
-          editor={editor}
-          refreshError={overviewQ.isError && !stale}
-          onRefresh={() => void overviewQ.refetch()}
-        />
-      </ItemReplyProvider>
-    </DraftStageMemoryProvider>
-  );
+  return <LoadedOverview reads={reads} targetReportId={targetReportId} output={overviewQ.data} />;
 }

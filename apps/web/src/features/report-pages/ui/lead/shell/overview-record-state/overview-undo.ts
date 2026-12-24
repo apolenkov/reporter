@@ -1,10 +1,17 @@
 import { type ReportSectionReadModel, UNDO_REVIEW_COMMENTS_MESSAGE } from "@weeklyreport/shared";
+import { toast } from "sonner";
 
 import type { AppLocale } from "../../../../../../i18n/config";
+import type { AppTranslator } from "../../../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../../../i18n/translate";
 import { localizeServerMessage } from "../../../../../../shared/lib/errors/server-error-message";
 import { sectionToDraftPayload } from "../../../../../report-sections";
 import { focusCompletionIssue } from "../../chrome/overview-completion-focus/overview-completion-focus";
+import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
+import type {
+  ConfirmedUndo,
+  Reverse,
+} from "../use-overview-record-editor/use-overview-record-editor";
 
 type UndoWeek = "current" | "next";
 
@@ -65,15 +72,21 @@ function changedRefusal(
     : t("overview.undoDeletedChanged");
 }
 
+function occupiedRefusal(
+  week: UndoWeek,
+  t: ReturnType<typeof createTranslatorFor<"leadErrors">>,
+): string {
+  return t("overview.undoOccupied", {
+    week: week === "current" ? t("overview.weekThis") : t("overview.weekNext"),
+  });
+}
+
 export function undoRefusal(state: UndoRefusalState, locale: AppLocale = "en"): string | null {
   const t = createTranslatorFor(locale, "leadErrors");
   if (state.saving) return t("overview.stillSavingUndo");
   if (state.editing) return editingRefusal(state, t);
   if (state.reply) return replyRefusal(state, t);
-  if (state.occupied)
-    return t("overview.undoOccupied", {
-      week: state.occupied === "current" ? t("overview.weekThis") : t("overview.weekNext"),
-    });
+  if (state.occupied) return occupiedRefusal(state.occupied, t);
   if (state.changed) return changedRefusal(state, t);
   return null;
 }
@@ -112,11 +125,15 @@ export function workSignature(section: ReportSectionReadModel, target: UndoTarge
   return JSON.stringify([fields, outcomes]);
 }
 
+interface UndoDestinationActionOptions {
+  readonly inScope: () => boolean;
+  readonly locale?: AppLocale | undefined;
+}
+
 export function undoDestinationAction(
   week: UndoWeek | undefined,
   target: UndoTarget,
-  inScope: () => boolean,
-  locale: AppLocale = "en",
+  { inScope, locale = "en" }: UndoDestinationActionOptions,
 ): { cancel?: { label: string; onClick: () => void } } {
   if (!week) return {};
   const selector = `[data-overview-week-tab="${week}"]`;
@@ -134,4 +151,32 @@ export function undoDestinationAction(
       onClick: show,
     },
   };
+}
+
+export function restoreOutcome({
+  ready,
+  offer,
+  patch,
+  locale,
+  t,
+}: {
+  readonly ready: ReadyEditor;
+  readonly offer: ConfirmedUndo;
+  readonly patch: Extract<NonNullable<ReturnType<Reverse>>, { kind: "restore-outcome" }>;
+  readonly locale: AppLocale;
+  readonly t: AppTranslator<"leadErrors">;
+}): boolean {
+  if (!ready.outcomes.canExecute) {
+    toast.error(ready.outcomes.blockedReason ?? t("overview.stillSavingUndo"));
+    return false;
+  }
+  offer.invalidate();
+  void ready.outcomes
+    .restore(
+      { recordId: patch.recordId, undoEventId: patch.undoEventId, commandId: crypto.randomUUID() },
+      patch.stableId,
+    )
+    .then(() => toast.success(t("overview.changeUndone")))
+    .catch((error: unknown) => toast.error(undoFailureMessage(error, locale)));
+  return true;
 }

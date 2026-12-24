@@ -11,23 +11,18 @@ import {
   useItemReplyScope,
 } from "../../../../../report-sections";
 import { useRetainedOverviewState } from "../overview-input-provider/overview-input-provider";
-import {
-  canCloseSubmittedRecord,
-  overviewRecordScopeReason,
-  prepareOverviewRecord,
-} from "../overview-placement-confirmation/overview-record-context";
+import { canCloseSubmittedRecord } from "../overview-placement-confirmation/overview-record-context";
 import {
   createEditOverviewRecordState,
   createOverviewRecordState,
   type OverviewRecordState,
   type SetOverviewRecord,
 } from "../overview-record-state/overview-record-state";
-import { retryOriginalSave } from "../overview-record-state/overview-save-retry";
 import { type UndoTarget, workSignature } from "../overview-record-state/overview-undo";
 import type { RetainedRecordCopy } from "../retained-record-copy-form/retained-record-copy";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
 import { useOverviewFocusReturn } from "../use-open-work-register/use-overview-focus-return";
-import { useOverviewRecordSubmission } from "./use-overview-record-submission";
+import { submitRecordInput, useOverviewRecordSubmission } from "./use-overview-record-submission";
 
 function closeRecordInput(editor: ReadyEditor | null, current: OverviewRecordState | null) {
   if (!current?.submission || current.submission.phase === "prepared") return null;
@@ -38,13 +33,18 @@ function closeRecordInput(editor: ReadyEditor | null, current: OverviewRecordSta
   };
 }
 
+// Stages travel with a copy only inside the same parent.
+function carriedStages(state: OverviewRecordState, copy: RetainedRecordCopy) {
+  const sameParent =
+    copy.sourceParent.kind === state.parent.kind && copy.sourceParent.id === state.parent.id;
+  return sameParent ? [...copy.input.stageNames] : state.value.stageNames;
+}
+
 function prefillRecordInput(
   state: OverviewRecordState,
   copy: RetainedRecordCopy,
 ): OverviewRecordState | null {
-  const sameParent =
-    copy.sourceParent.kind === state.parent.kind && copy.sourceParent.id === state.parent.id;
-  const stageNames = sameParent ? [...copy.input.stageNames] : state.value.stageNames;
+  const stageNames = carriedStages(state, copy);
   if (state.kind === "risk" && copy.kind === "risk")
     return { ...state, value: { ...copy.input, stageNames } };
   if (state.kind === "decision" && copy.kind === "decision")
@@ -89,81 +89,60 @@ export interface OverviewRecordEditorResult {
   readonly close: () => void;
 }
 
+interface RecordInputContext {
+  readonly editor: ReadyEditor | null;
+  readonly model: StatusOverviewModel;
+  readonly state: OverviewRecordState | null;
+  readonly setState: SetOverviewRecord;
+  readonly blocked: boolean;
+}
+
+function recordInputActions({ editor, model, state, setState, blocked }: RecordInputContext) {
+  return {
+    openEdit: (kind: "risk" | "decision", stableId: string) => {
+      if (!editor || state || blocked) return;
+      const next = createEditOverviewRecordState(editor, model, { kind, stableId });
+      if (next) setState(next);
+    },
+    switchKind: () => {
+      switchRecordKind({ editor, model, state, setState });
+    },
+    changeRisk: (value: RiskInput) => {
+      setState((current) => (current?.kind === "risk" ? { ...current, value } : current));
+    },
+    changeDecision: (value: DecisionInput) => {
+      setState((current) => (current?.kind === "decision" ? { ...current, value } : current));
+    },
+    close: () => {
+      setState((current) => closeRecordInput(editor, current));
+    },
+  };
+}
+
+interface UseOverviewRecordEditorOptions {
+  readonly reportId: string;
+  readonly blocked: boolean;
+}
+
 export function useOverviewRecordEditor(
   editor: ReadyEditor | null,
   model: StatusOverviewModel,
-  reportId: string,
-  blocked: boolean,
+  { reportId, blocked }: UseOverviewRecordEditorOptions,
 ): OverviewRecordEditorResult {
   const locale = useAppLocale();
   const [state, setState] = useRetainedOverviewState("record", reportId);
   const open = useRecordOpener({ editor, model, state, setState, blocked });
   useOverviewRecordSubmission(editor, state, setState);
-  const setError = (message: string | null) =>
-    setState((current) => (current ? { ...current, message } : current));
-  const submit = () => {
-    if (!state || !editor || overviewRecordScopeReason(editor, state, locale)) return;
-    const submission = state.submission;
-    const discard = submission?.discard;
-    if (submission && discard?.notSent) {
-      setState({
-        ...state,
-        message: null,
-        submission: {
-          ...submission,
-          discard: { ...discard, notSent: false },
-        },
-      });
-      return;
-    }
-    if (state.submission) {
-      retryOriginalSave(
-        { setError },
-        editor,
-        state.submission.discard?.token ?? state.submission.token,
-        locale,
-      );
-      return;
-    }
-    const prepared = prepareOverviewRecord(editor, state, locale);
-    if (!prepared.ok) {
-      setState({ ...state, errors: prepared.errors });
-      return;
-    }
-    setState({
-      ...state,
-      errors: {},
-      message: null,
-      submission: {
-        token: crypto.randomUUID(),
-        record: structuredClone(prepared.record),
-        before: state.baseline,
-        input: structuredClone(state.value),
-        phase: "prepared",
-        cancelRequested: false,
-        cancelRetried: false,
-        discard: null,
-      },
-    });
-  };
   return {
     state,
     open: (target: StatusOverviewRecordTarget) => {
       open(target);
     },
-    openEdit: (kind: "risk" | "decision", stableId: string) => {
-      if (!editor || state || blocked) return;
-      const next = createEditOverviewRecordState(editor, model, kind, stableId);
-      if (next) setState(next);
-    },
     openCopy: (copy: RetainedRecordCopy, target: StatusOverviewRecordTarget) => open(target, copy),
-    submit,
-    switchKind: () => switchRecordKind({ editor, model, state, setState }),
-    changeRisk: (value: RiskInput) =>
-      setState((current) => (current?.kind === "risk" ? { ...current, value } : current)),
-    changeDecision: (value: DecisionInput) =>
-      setState((current) => (current?.kind === "decision" ? { ...current, value } : current)),
-    close: () => setState((current) => closeRecordInput(editor, current)),
+    submit: () => {
+      submitRecordInput({ editor, state, setState, locale });
+    },
+    ...recordInputActions({ editor, model, state, setState, blocked }),
   };
 }
 
@@ -218,6 +197,8 @@ export interface ConfirmedUndo extends RestoreConditions {
   scope: string;
   signature: string;
   changed: boolean;
+  // Marks the offer stale for good; a later undo of it is refused.
+  invalidate: () => void;
   reverse: Reverse;
 }
 
@@ -245,13 +226,13 @@ export function useUndoOfferRefs(
         editor?.draft.receiptScope !== offer.scope ||
         workSignature(editor.draft.section, offer.target) !== offer.signature
       )
-        offer.changed = true;
+        offer.invalidate();
     }
   }, [editor, editing, editingId, reply]);
   useEffect(() => {
     const active = offers.current;
     return () => {
-      for (const offer of active) offer.changed = true;
+      for (const offer of active) offer.invalidate();
       active.clear();
     };
   }, []);

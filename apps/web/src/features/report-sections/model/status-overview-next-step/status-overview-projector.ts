@@ -188,11 +188,15 @@ function decisionRecords(section: StatusOverviewSection, { kind, id, t }: Record
     }));
 }
 
+interface BuildStatusOverviewUnitOptions {
+  readonly input: StatusOverviewProjectionSource;
+  readonly previous: StatusOverviewSection | null;
+}
+
 export function buildStatusOverviewUnit(
   kind: StatusOverviewUnitKind,
   id: string,
-  input: StatusOverviewProjectionSource,
-  previous: StatusOverviewSection | null,
+  { input, previous }: BuildStatusOverviewUnitOptions,
 ): StatusOverviewUnit {
   const locale: AppLocale = input.locale ?? "en";
   const t = createTranslatorFor(locale, "leadOverview");

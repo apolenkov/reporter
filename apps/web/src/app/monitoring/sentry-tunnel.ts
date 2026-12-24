@@ -11,12 +11,12 @@ const MAX_CLIENT_KEY_LENGTH = 128;
 import { webEnv } from "../../shared/lib/runtime/web-env";
 import { SentryTunnelQuota } from "./sentry-tunnel-quota";
 
-const clientQuota = new SentryTunnelQuota(
-  SENTRY_TUNNEL_WINDOW_MS,
-  SENTRY_TUNNEL_MAX_REQUESTS_PER_WINDOW,
-  SENTRY_TUNNEL_MAX_CLIENT_BUCKETS,
-  MAX_CLIENT_KEY_LENGTH,
-);
+const clientQuota = new SentryTunnelQuota({
+  windowMs: SENTRY_TUNNEL_WINDOW_MS,
+  maxRequests: SENTRY_TUNNEL_MAX_REQUESTS_PER_WINDOW,
+  maxClients: SENTRY_TUNNEL_MAX_CLIENT_BUCKETS,
+  maxKeyLength: MAX_CLIENT_KEY_LENGTH,
+});
 
 /**
  * Resolves the edge-provided client identity for the process-local quota.

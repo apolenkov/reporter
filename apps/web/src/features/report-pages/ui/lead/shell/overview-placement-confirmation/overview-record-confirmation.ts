@@ -11,11 +11,15 @@ import type { ReadyEditor } from "../use-open-work-register/use-overview-control
 
 type CreatedRecord = OverviewRecordSubmission["record"];
 
+interface RecordAcknowledgedOptions {
+  readonly record: CreatedRecord;
+  readonly token: string;
+}
+
 export function recordAcknowledged(
   editor: ReadyEditor,
   state: OverviewRecordState,
-  record: CreatedRecord,
-  token: string,
+  { record, token }: RecordAcknowledgedOptions,
 ): boolean {
   const receipt = editor.draft.lastSaveReceipt;
   const stableId = record.entry.stableId;
@@ -50,8 +54,7 @@ export function recordIsAbsent(editor: ReadyEditor, record: CreatedRecord): bool
 export function removalAcknowledged(
   editor: ReadyEditor,
   state: OverviewRecordState,
-  record: CreatedRecord,
-  token: string,
+  { record, token }: { readonly record: CreatedRecord; readonly token: string },
 ): boolean {
   const receipt = editor.draft.lastSaveReceipt;
   const stableId = record.entry.stableId;

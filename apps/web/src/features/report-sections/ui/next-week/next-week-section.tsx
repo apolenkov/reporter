@@ -83,7 +83,7 @@ function NextWeekGrid({ props, dialog, handlers }: NextWeekBoardProps) {
   const { items, products, activities, readOnly = false } = props;
   // Activity lanes render in their own lighter block BELOW the grid — never
   // as peer product columns.
-  const board = splitItemBoard(products, items, activities, locale);
+  const board = splitItemBoard(products, items, { activities, locale });
   return (
     <BoardGrid
       productColumns={board.productColumns}

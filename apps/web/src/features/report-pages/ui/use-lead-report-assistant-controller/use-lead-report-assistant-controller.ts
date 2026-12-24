@@ -17,13 +17,16 @@ export interface LeadReportAssistantController {
   readonly handleRetry: () => void;
 }
 
-export function useLeadReportAssistantController(): LeadReportAssistantController {
-  const { exchange, setExchange, submitQuestion } = useLeadReportAssistantStore();
-  const { question, submittedQuestion, resolutionTokens, requestState, outcome } = exchange;
-  const updateExchange = (changes: Partial<typeof exchange>) =>
-    setExchange((currentExchange) => ({ ...currentExchange, ...changes }));
-  const setQuestion = (nextQuestion: string) => updateExchange({ question: nextQuestion });
+interface AskedExchange {
+  readonly question: string;
+  readonly submittedQuestion: string;
+  readonly resolutionTokens: readonly string[];
+}
 
+function createAskHandlers(
+  { question, submittedQuestion, resolutionTokens }: AskedExchange,
+  submitQuestion: (question: string, resolutionTokens: readonly string[]) => void,
+): Pick<LeadReportAssistantController, "handleSubmit" | "handleClarification" | "handleRetry"> {
   const handleSubmit = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     submitQuestion(question, []);
@@ -37,6 +40,19 @@ export function useLeadReportAssistantController(): LeadReportAssistantControlle
     submitQuestion(submittedQuestion || question, resolutionTokens);
   };
 
+  return { handleSubmit, handleClarification, handleRetry };
+}
+
+export function useLeadReportAssistantController(): LeadReportAssistantController {
+  const { exchange, setExchange, submitQuestion } = useLeadReportAssistantStore();
+  const { question, requestState, outcome } = exchange;
+  const updateExchange = (changes: Partial<typeof exchange>) => {
+    setExchange((currentExchange) => ({ ...currentExchange, ...changes }));
+  };
+  const setQuestion = (nextQuestion: string) => {
+    updateExchange({ question: nextQuestion });
+  };
+
   return {
     question,
     outcome,
@@ -44,8 +60,6 @@ export function useLeadReportAssistantController(): LeadReportAssistantControlle
     isError: requestState === "error",
     showResult: requestState !== "pending" && (outcome !== null || requestState === "error"),
     setQuestion,
-    handleSubmit,
-    handleClarification,
-    handleRetry,
+    ...createAskHandlers(exchange, submitQuestion),
   };
 }

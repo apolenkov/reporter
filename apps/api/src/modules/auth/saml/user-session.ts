@@ -276,13 +276,17 @@ function toUserSession(
   };
 }
 
+interface BuildUserSessionOptions {
+  readonly provisionLeadWorkspace: ProvisionLeadWorkspace;
+  readonly resyncExisting?: boolean;
+}
+
 export async function buildUserSession(
   prisma: PrismaClient,
   profile: SamlProfile,
-  provisionLeadWorkspace: ProvisionLeadWorkspace,
-  options: { resyncExisting?: boolean } = {},
+  { provisionLeadWorkspace, resyncExisting = false }: BuildUserSessionOptions,
 ): Promise<UserSession> {
-  const user = await resolveOrProvisionUser(prisma, profile, options);
+  const user = await resolveOrProvisionUser(prisma, profile, { resyncExisting });
   const reportingGroupName = await findReportingGroupName(prisma, user.reportingGroupId);
   const workspace = await resolveActiveWorkspace(prisma, user, provisionLeadWorkspace);
   return toUserSession(user, reportingGroupName, workspace);

@@ -17,16 +17,13 @@ import {
   type UseDecisionEditDialogArgs,
 } from "./decision-edit-dialog-model";
 
-export interface DecisionFocusTargets {
+interface DecisionFocusTargets {
   readonly textRef: RefObject<HTMLTextAreaElement | null>;
   readonly impactRef: RefObject<HTMLTextAreaElement | null>;
   readonly dialogSurfaceRef: RefObject<HTMLDivElement | null>;
 }
 
-// Assemble and emit the saved row from already-validated fields. Activity
-// parents produce an empty productId and no stage; product parents retain
-// product and stage data. The write schema enforces the XOR.
-function emitDecisionSave(args: {
+interface DecisionSaveEmission {
   readonly decision: DecisionEntry | null;
   readonly text: string;
   readonly owner: string;
@@ -38,7 +35,12 @@ function emitDecisionSave(args: {
   readonly parentId: string;
   readonly effectiveStageNames: readonly string[];
   readonly onSave: (next: DecisionEntry) => void;
-}): void {
+}
+
+// Assemble and emit the saved row from already-validated fields. Activity
+// parents produce an empty productId and no stage; product parents retain
+// product and stage data. The write schema enforces the XOR.
+function emitDecisionSave(args: DecisionSaveEmission): void {
   const base = buildDecisionSaveBase({
     decision: args.decision,
     text: args.text,
@@ -87,27 +89,33 @@ function focusFirstInvalidField(
   }
 }
 
-export function runDecisionSave(args: {
+interface DecisionSaveRun {
   readonly input: UseDecisionEditDialogArgs;
   readonly seed: DecisionFormSeed;
   readonly fields: DecisionFormState;
   readonly model: DecisionDialogModel;
   readonly focusTargets: DecisionFocusTargets;
   readonly locale?: AppLocale | undefined;
-}): void {
+}
+
+function collectRunErrors({ input, fields, model, locale }: DecisionSaveRun): DecisionFieldErrors {
+  return collectDecisionErrors({
+    text: fields.text,
+    impact: fields.impact,
+    availableStages: model.availableStages,
+    effectiveStageNames: model.effectiveStageNames,
+    impactOptional: isDecisionImpactOptional(input),
+    publishedLocked: input.publishedLocked,
+    locale: locale ?? "en",
+  });
+}
+
+export function runDecisionSave(args: DecisionSaveRun): void {
   // Dead-end no-op: never call onSave with an empty stageNames array, and never
   // surface the unsatisfiable "Select at least one stage." error. The
   // Ctrl/Cmd+Enter shortcut routes through here, so it inherits the guard.
   if (args.model.isDeadEnd) return;
-  const errors = collectDecisionErrors({
-    text: args.fields.text,
-    impact: args.fields.impact,
-    availableStages: args.model.availableStages,
-    effectiveStageNames: args.model.effectiveStageNames,
-    impactOptional: isDecisionImpactOptional(args.input),
-    publishedLocked: args.input.publishedLocked,
-    locale: args.locale ?? "en",
-  });
+  const errors = collectRunErrors(args);
   if (Object.keys(errors).length > 0) {
     args.fields.setErrors(errors);
     focusFirstInvalidField(errors, args.focusTargets);

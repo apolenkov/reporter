@@ -15,9 +15,7 @@ interface PeriodReportMutations {
   readonly clearFailure: () => void;
 }
 
-// Shared publish/reopen actions used by period controls and report pages. A
-// failure is state rather than a toast, because the confirmation stays open.
-export function usePeriodReportMutations(): PeriodReportMutations {
+function useLifecycleMutations() {
   const t = useTranslations("leadPeriod");
   const trpc = useTRPC();
   const qc = useQueryClient();
@@ -40,9 +38,21 @@ export function usePeriodReportMutations(): PeriodReportMutations {
     }),
   );
 
+  return { t, publishMut, reopenMut };
+}
+
+// Shared publish/reopen actions used by period controls and report pages. A
+// failure is state rather than a toast, because the confirmation stays open.
+export function usePeriodReportMutations(): PeriodReportMutations {
+  const { t, publishMut, reopenMut } = useLifecycleMutations();
+
   return {
-    publish: (reportId, onSuccess) => publishMut.mutate({ reportId }, { onSuccess }),
-    reopen: (reportId, onSuccess) => reopenMut.mutate({ reportId }, { onSuccess }),
+    publish: (reportId, onSuccess) => {
+      publishMut.mutate({ reportId }, { onSuccess });
+    },
+    reopen: (reportId, onSuccess) => {
+      reopenMut.mutate({ reportId }, { onSuccess });
+    },
     isPublishOrReopenPending: publishMut.isPending || reopenMut.isPending,
     failure:
       mutationFailure(publishMut.error, t("errors.publishFailed")) ??

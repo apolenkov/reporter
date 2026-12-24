@@ -68,17 +68,33 @@ function StepTitle({ step }: { readonly step: StepDefinition }): JSX.Element {
   );
 }
 
-function StepTab({
-  step,
-  active,
-  disabled,
-  onSelectStep,
-}: {
+function StepCount({ count }: { readonly count: number }): JSX.Element | null {
+  return count > 0 ? (
+    <span
+      aria-hidden="true"
+      className="rounded-[var(--radius-pill)] bg-[var(--color-status-at-risk-bg)] px-1.5 text-xs font-semibold text-[var(--color-status-at-risk-fg)]"
+    >
+      {count}
+    </span>
+  ) : null;
+}
+
+function stepTabClassName(active: boolean): string {
+  return `-mb-px inline-flex min-h-[var(--touch-target-min)] min-w-[var(--touch-target-min)] max-w-full items-center gap-1.5 border-b-2 text-left text-sm ${
+    active
+      ? "border-[var(--color-brand-accent)] font-semibold text-[var(--color-foreground)]"
+      : "border-transparent text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"
+  }`;
+}
+
+interface StepTabProps {
   readonly step: StepDefinition;
   readonly active: boolean;
   readonly disabled: boolean;
   readonly onSelectStep: (step: GuidedWeeklyStep) => void;
-}): JSX.Element {
+}
+
+function StepTab({ step, active, disabled, onSelectStep }: StepTabProps): JSX.Element {
   const descriptionId = useId();
   return (
     <li className="min-w-0">
@@ -89,22 +105,13 @@ function StepTab({
         aria-current={active ? "step" : undefined}
         aria-describedby={descriptionId}
         data-guided-step={step.id}
-        onClick={() => onSelectStep(step.id)}
-        className={`-mb-px inline-flex min-h-[var(--touch-target-min)] min-w-[var(--touch-target-min)] max-w-full items-center gap-1.5 border-b-2 text-left text-sm ${
-          active
-            ? "border-[var(--color-brand-accent)] font-semibold text-[var(--color-foreground)]"
-            : "border-transparent text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"
-        }`}
+        onClick={() => {
+          onSelectStep(step.id);
+        }}
+        className={stepTabClassName(active)}
       >
         <StepTitle step={step} />
-        {step.count > 0 ? (
-          <span
-            aria-hidden="true"
-            className="rounded-[var(--radius-pill)] bg-[var(--color-status-at-risk-bg)] px-1.5 text-xs font-semibold text-[var(--color-status-at-risk-fg)]"
-          >
-            {step.count}
-          </span>
-        ) : null}
+        <StepCount count={step.count} />
       </Button>
       <span id={descriptionId} hidden>
         {step.description}

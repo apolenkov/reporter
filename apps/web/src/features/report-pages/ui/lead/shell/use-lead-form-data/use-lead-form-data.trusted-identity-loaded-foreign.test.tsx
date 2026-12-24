@@ -108,17 +108,19 @@ describe("trusted identity loaded foreign projection", () => {
       const trpc = buildTRPC(
         undefined,
         {},
-        () => ({
-          section,
-          readOnly: false,
-          canRequestReopen: false,
-          publishedLineage: { itemStableIds: [], decisionStableIds: [] },
-        }),
-        () => viewer,
-        () =>
-          viewer.userId === USER_ID && viewer.role === "lead"
-            ? foreignFixture("A private row")
-            : secondResponse.promise,
+        {
+          byPeriodQueryFn: () => ({
+            section,
+            readOnly: false,
+            canRequestReopen: false,
+            publishedLineage: { itemStableIds: [], decisionStableIds: [] },
+          }),
+          authQueryFn: () => viewer,
+          contentQueryFn: () =>
+            viewer.userId === USER_ID && viewer.role === "lead"
+              ? foreignFixture("A private row")
+              : secondResponse.promise,
+        },
       );
       const qc = new QueryClient({
         defaultOptions: { queries: { retry: false } },

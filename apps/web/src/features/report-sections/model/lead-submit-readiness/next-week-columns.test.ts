@@ -69,14 +69,12 @@ describe("splitItemBoard — two-level split", () => {
   it("seeds an empty lane per ATTACHED activity, like a product column", () => {
     // Activities behave like products: an attached activity with no rows still
     // gets an empty lane (with a "+ Add" CTA), so the structure is visible.
-    const board = splitItemBoard(
-      PRODUCTS,
-      [],
-      [
+    const board = splitItemBoard(PRODUCTS, [], {
+      activities: [
         { id: "act-a", name: "Jira triage duty" },
         { id: "act-b", name: "Ops rotation" },
       ],
-    );
+    });
     expect(board.activityLanes.map((c) => c.productName)).toEqual([
       "Jira triage duty",
       "Ops rotation",
@@ -92,10 +90,12 @@ describe("splitItemBoard — two-level split", () => {
         activityId: "act-a",
       }),
     ];
-    const board = splitItemBoard(PRODUCTS, rows, [
-      { id: "act-a", name: "Jira triage duty" },
-      { id: "act-b", name: "Ops rotation" },
-    ]);
+    const board = splitItemBoard(PRODUCTS, rows, {
+      activities: [
+        { id: "act-a", name: "Jira triage duty" },
+        { id: "act-b", name: "Ops rotation" },
+      ],
+    });
     const byId = new Map(board.activityLanes.map((c) => [c.activityId, c]));
     expect(byId.get("act-a")?.items.map((i) => i.id)).toEqual(["act-row"]);
     expect(byId.get("act-b")?.items).toEqual([]);
@@ -111,7 +111,9 @@ describe("splitItemBoard — two-level split", () => {
         parent: { kind: "activity", id: "act-x" },
       }),
     ];
-    const board = splitItemBoard(PRODUCTS, rows, [{ id: "act-a", name: "Jira triage duty" }]);
+    const board = splitItemBoard(PRODUCTS, rows, {
+      activities: [{ id: "act-a", name: "Jira triage duty" }],
+    });
     const orphan = board.activityLanes.find((c) => c.activityId === "act-x");
     expect(orphan?.items.map((i) => i.id)).toEqual(["orphan"]);
   });

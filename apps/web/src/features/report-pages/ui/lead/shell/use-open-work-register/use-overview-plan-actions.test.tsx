@@ -85,7 +85,10 @@ type PlanActions = ReturnType<typeof useOverviewPlanActions>;
 function retainedHarness(resolve: Resolve, items: ReportSectionReadModel["items"] = []) {
   let latest: PlanActions | null = null;
   function Harness() {
-    latest = useOverviewPlanActions(editor(resolve, items), OUTPUT, MODEL, false);
+    latest = useOverviewPlanActions(editor(resolve, items), OUTPUT, {
+      model: MODEL,
+      otherInputOpen: false,
+    });
     return null;
   }
   function Page({ mount }: { readonly mount: string }) {
@@ -142,7 +145,7 @@ describe("useOverviewPlanActions open-work retry", () => {
     const failure = new Error("Lost acknowledgement");
     const resolve = vi.fn<Resolve>(() => Promise.reject(failure));
     const { result } = renderHook(() =>
-      useOverviewPlanActions(editor(resolve), OUTPUT, MODEL, false),
+      useOverviewPlanActions(editor(resolve), OUTPUT, { model: MODEL, otherInputOpen: false }),
     );
 
     act(() => result.current.openWork(openWork()));

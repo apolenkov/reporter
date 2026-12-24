@@ -90,29 +90,57 @@ interface OverviewGridProps {
 }
 function overviewOnVerdict(
   canStartAction: boolean,
-  canEdit: boolean,
-  onVerdict: GridProps["onVerdict"],
-  blockedMessage: string,
+  blocked: {
+    readonly canEdit: boolean;
+    readonly onVerdict: GridProps["onVerdict"];
+    readonly message: string;
+  },
 ): GridProps["onVerdict"] {
-  if (canStartAction) return onVerdict;
-  if (canEdit) return () => Promise.resolve(blockedMessage);
+  if (canStartAction) return blocked.onVerdict;
+  if (blocked.canEdit) return () => Promise.resolve(blocked.message);
   return undefined;
+}
+
+function onlyWhen<Value>(enabled: boolean, value: Value): Value | undefined {
+  return enabled ? value : undefined;
+}
+
+// The order of the keys matters: later entries override the direct actions.
+function overviewActionProps(controller: OverviewGridProps, blockedMessage: string) {
+  const { canStartAction, canEdit, dialog, plan, verdict, itemSlot } = controller;
+  return {
+    ...overviewItemActions(canStartAction, dialog, plan),
+    onEditItemText: onlyWhen(canStartAction, controller.editItemText),
+    planActionsBlocked: canEdit && !canStartAction,
+    onAddItem: onlyWhen(itemSlot?.mode === "create" || canStartAction, dialog.addItem),
+    onPasteLines: onlyWhen(canStartAction, controller.onPasteLines),
+    ...overviewDirectActions(canStartAction, dialog, verdict),
+    onVerdict: overviewOnVerdict(canStartAction, {
+      canEdit,
+      onVerdict: verdict.onVerdict,
+      message: blockedMessage,
+    }),
+    onMoveItem: onlyWhen(canStartAction, controller.move),
+  };
+}
+
+function recordContextValue(
+  controller: OverviewGridProps,
+): React.ContextType<typeof OverviewRecordContext> {
+  return {
+    active: controller.activeRecord,
+    onReasonDraft: controller.onReasonDraft,
+    deleteRecord: onlyWhen(controller.canStartAction, controller.deleteUnitRecord),
+    editRecord: onlyWhen(controller.canStartAction, controller.record?.openEdit),
+    submitted: controller.readyEditor?.view.isSubmitted === true,
+  };
 }
 
 export function OverviewGrid(controller: OverviewGridProps): JSX.Element {
   const t = useTranslations("leadShell");
-  const { readyEditor, model, itemSlot, dialog, plan, verdict, detailsHref, canStartAction } =
-    controller;
+  const { model, itemSlot, detailsHref } = controller;
   return (
-    <OverviewRecordContext.Provider
-      value={{
-        active: controller.activeRecord,
-        onReasonDraft: controller.onReasonDraft,
-        deleteRecord: controller.canStartAction ? controller.deleteUnitRecord : undefined,
-        editRecord: controller.canStartAction ? controller.record?.openEdit : undefined,
-        submitted: readyEditor?.view.isSubmitted === true,
-      }}
-    >
+    <OverviewRecordContext.Provider value={recordContextValue(controller)}>
       <StatusOverview
         variant="week-page"
         editable={controller.canEdit}
@@ -124,21 +152,9 @@ export function OverviewGrid(controller: OverviewGridProps): JSX.Element {
         health={controller.health}
         editorSlot={itemSlot ?? controller.planPresentation.slot}
         recordSlot={controller.recordPresentation.slot}
-        {...overviewItemActions(canStartAction, dialog, plan)}
-        onEditItemText={canStartAction ? controller.editItemText : undefined}
-        planActionsBlocked={controller.canEdit && !canStartAction}
-        onAddItem={itemSlot?.mode === "create" || canStartAction ? dialog.addItem : undefined}
-        onPasteLines={canStartAction ? controller.onPasteLines : undefined}
+        {...overviewActionProps(controller, t("grid.blockedVerdict"))}
         pasteStatusByKey={controller.pasteStatusByKey}
         keptNextStableIds={controller.keptNextStableIds}
-        {...overviewDirectActions(canStartAction, dialog, verdict)}
-        onVerdict={overviewOnVerdict(
-          canStartAction,
-          controller.canEdit,
-          verdict.onVerdict,
-          t("grid.blockedVerdict"),
-        )}
-        onMoveItem={canStartAction ? controller.move : undefined}
         detailsHref={detailsHref}
         activityFieldsEditable={controller.canEdit}
         onActivityFieldsChange={controller.onActivityFieldsChange}

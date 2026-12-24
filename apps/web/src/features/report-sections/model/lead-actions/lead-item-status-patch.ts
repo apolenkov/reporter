@@ -56,13 +56,17 @@ function statusChange(
   };
 }
 
+interface BuildSetItemStatusPatchOptions {
+  readonly status: ItemWorkflowStatus;
+  readonly input?: ItemStatusInput | undefined;
+}
+
 // Inline input supplements the same guarded draft write. Completing a result
 // requires an explicit choice to clear its next step; moving stays separate.
 export function buildSetItemStatusPatch(
   section: ReportSectionReadModel,
   itemId: string,
-  status: ItemWorkflowStatus,
-  input: ItemStatusInput = {},
+  { status, input = {} }: BuildSetItemStatusPatchOptions,
 ): DraftPatch | null {
   if (section.status !== "draft") return null;
   const item = section.items.find((candidate) => candidate.id === itemId);

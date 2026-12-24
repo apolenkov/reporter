@@ -131,8 +131,7 @@ function existingCurrentWrite(
 function addNewItem(
   acc: ApplyAccumulator,
   placement: CarryPlacement,
-  editor: ReadyEditor,
-  reason: string | null,
+  { editor, reason }: { readonly editor: ReadyEditor; readonly reason: string | null },
 ): ApplyAccumulator {
   if (sectionHasStableId(editor, placement.candidate.stableId))
     return failed(acc, placement, "exists");
@@ -153,27 +152,35 @@ function addNewItem(
   };
 }
 
-function applyPlacement(
+function rewriteCurrentRow(
   acc: ApplyAccumulator,
   placement: CarryPlacement,
-  editor: ReadyEditor,
-  locale: AppLocale,
+  { editor, reason }: { readonly editor: ReadyEditor; readonly reason: string | null },
 ): ApplyAccumulator {
-  const { candidate, destination } = placement;
-  if (candidate.storedDestination === destination) return acc;
-  const rawReason = placement.pauseReason?.trim() ? placement.pauseReason.trim() : null;
-  if (destination === "pause" && getPauseReasonError(rawReason ?? "", locale))
-    return { ...acc, missingReasonId: acc.missingReasonId ?? candidate.stableId };
-  if (candidate.storedDestination !== "current")
-    return addNewItem(acc, placement, editor, rawReason);
-  const write = existingCurrentWrite(editor, placement, rawReason);
+  const write = existingCurrentWrite(editor, placement, reason);
   if (write.failure) return failed(acc, placement, write.failure);
   return {
     ...acc,
     rowPatches: [...acc.rowPatches, ...write.patches],
     appliedCount: acc.appliedCount + write.applied,
-    appliedIds: [...acc.appliedIds, candidate.stableId],
+    appliedIds: [...acc.appliedIds, placement.candidate.stableId],
   };
+}
+
+function applyPlacement(
+  acc: ApplyAccumulator,
+  placement: CarryPlacement,
+  { editor, locale }: { readonly editor: ReadyEditor; readonly locale: AppLocale },
+): ApplyAccumulator {
+  const { candidate, destination } = placement;
+  if (candidate.storedDestination === destination) return acc;
+  const trimmed = placement.pauseReason?.trim() ?? "";
+  const reason = trimmed === "" ? null : trimmed;
+  if (destination === "pause" && getPauseReasonError(reason ?? "", locale))
+    return { ...acc, missingReasonId: acc.missingReasonId ?? candidate.stableId };
+  if (candidate.storedDestination !== "current")
+    return addNewItem(acc, placement, { editor, reason });
+  return rewriteCurrentRow(acc, placement, { editor, reason });
 }
 
 function weekItemsPatch(
@@ -189,43 +196,44 @@ function carriedOverPatches(ids: readonly string[]): readonly DraftPatch[] {
   return ids.map((itemId) => ({ kind: "item-patch", itemId, patch: { carriedOver: true } }));
 }
 
-// Builds the one atomic patch for every changed destination choice. Rows whose
-// chosen destination equals the stored one produce no patch.
-export function buildCarryApplyPatches(
-  editor: ReadyEditor,
-  placements: readonly CarryPlacement[],
-  locale: AppLocale = "en",
-): {
+interface CarryApplyPatches {
   readonly patches: readonly DraftPatch[];
   readonly appliedCount: number;
   // The first row whose pause reason is missing or not allowed: nothing is written.
   readonly missingReasonId: string | null;
   readonly appliedStableIds: readonly string[];
   readonly failures: readonly CarryFailure[];
-} {
+}
+
+function allPatches(editor: ReadyEditor, acc: ApplyAccumulator): readonly DraftPatch[] {
+  const view = editor.view.viewModel;
+  return [
+    ...weekItemsPatch("current", view.ownCurrentWeekItems, acc.current),
+    ...weekItemsPatch("next", view.ownNextWeekItems, acc.next),
+    ...acc.rowPatches,
+    ...carriedOverPatches(acc.carriedItemIds),
+  ];
+}
+
+// Builds the one atomic patch for every changed destination choice. Rows whose
+// chosen destination equals the stored one produce no patch.
+export function buildCarryApplyPatches(
+  editor: ReadyEditor,
+  placements: readonly CarryPlacement[],
+  locale: AppLocale = "en",
+): CarryApplyPatches {
   const acc = placements.reduce<ApplyAccumulator>(
-    (state, placement) => applyPlacement(state, placement, editor, locale),
+    (state, placement) => applyPlacement(state, placement, { editor, locale }),
     EMPTY_ACCUMULATOR,
   );
-  if (acc.missingReasonId !== null)
-    return {
-      patches: [],
-      appliedCount: 0,
-      missingReasonId: acc.missingReasonId,
-      appliedStableIds: [],
-      failures: acc.failures,
-    };
-  const view = editor.view.viewModel;
+  const { missingReasonId, failures } = acc;
+  if (missingReasonId !== null)
+    return { patches: [], appliedCount: 0, missingReasonId, appliedStableIds: [], failures };
   return {
-    patches: [
-      ...weekItemsPatch("current", view.ownCurrentWeekItems, acc.current),
-      ...weekItemsPatch("next", view.ownNextWeekItems, acc.next),
-      ...acc.rowPatches,
-      ...carriedOverPatches(acc.carriedItemIds),
-    ],
+    patches: allPatches(editor, acc),
     appliedCount: acc.appliedCount,
-    missingReasonId: null,
+    missingReasonId,
     appliedStableIds: acc.appliedIds,
-    failures: acc.failures,
+    failures,
   };
 }

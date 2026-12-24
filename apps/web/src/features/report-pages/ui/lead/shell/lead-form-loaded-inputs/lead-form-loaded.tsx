@@ -8,15 +8,9 @@ import {
   useFullscreen,
 } from "../../../../../../shared/hooks/browser/use-fullscreen";
 import { SdlcTooltipProvider } from "../../../../../../shared/ui/feedback/sdlc-tooltip";
-import type { CrossAuthorEntry } from "../../../../../period";
-import type {
-  CrossAuthorContentRow,
-  LeadFormLoadedViewModel,
-  LeadSubmitReadiness,
-} from "../../../../../report-sections";
+import type { LeadFormLoadedViewModel, LeadSubmitReadiness } from "../../../../../report-sections";
 import { leadPeriodLabel } from "../../../../../report-sections";
 import type { AutosaveSnapshot } from "../../../../../report-sections/client";
-import type { RecordVisibility } from "../../../../../report-sections/client";
 import { LeadSlidesClient, type SlideDensity } from "../../../../../slides";
 import { LeadFormDialogsLazy } from "../../chrome/lazy/lead-form-dialogs-lazy";
 import type {
@@ -40,6 +34,7 @@ import {
   type CompletionPresentation,
   useCompletionPresentation,
 } from "../presentation/use-completion-presentation";
+import type { LeadFormLoadedData } from "./lead-form-loaded-inputs";
 
 type LeadFormLoadedActions = LeadFormEditSectionsActions &
   LeadFormDialogsQuickAdd & {
@@ -48,21 +43,7 @@ type LeadFormLoadedActions = LeadFormEditSectionsActions &
 type LeadFormLoadedWriteActions = LeadFormHeaderWriteActions &
   LeadFormDialogsWriteActions & { readonly handleSubmit: () => void };
 
-// Declared data-loading seam — not the hook's raw return type.
-export interface LeadFormLoadedData {
-  readonly byPeriodData: { readonly section: ReportSectionReadModel } | undefined;
-  readonly toolbarVisibility: RecordVisibility;
-  readonly onRecordVisibilityChange: (next: RecordVisibility) => void;
-  readonly isForeignSlidesDeck: boolean;
-  readonly targetReportId: string | null;
-  readonly activeReportId: string | null;
-  readonly visibilityHydrated: boolean;
-  readonly unifiedView: boolean;
-  readonly recordVisibility: RecordVisibility;
-  readonly crossAuthors: CrossAuthorEntry[];
-  readonly foreignContent: readonly CrossAuthorContentRow[] | undefined;
-  readonly foreignContentPending: boolean;
-}
+export type { LeadFormLoadedData };
 
 export interface LeadFormLoadedProps {
   readonly data: LeadFormLoadedData;
@@ -79,12 +60,12 @@ export interface LeadFormLoadedProps {
   readonly onShowArchivePeriodsChange: (next: boolean) => void;
   readonly unsetOwnStageCount: number;
   // Lets the host keep an open Slides editor mounted after Slides mode is left.
-  readonly onSlidesEditorOpenChange?: (open: boolean) => void;
+  readonly onSlidesEditorOpenChange?: ((open: boolean) => void) | undefined;
   // The host already shows a stale-data notice above the form.
   readonly hasStaleNotice?: boolean;
 }
 
-interface LeadFormPresentationState {
+interface LoadedPresentation {
   readonly groupExpanded: boolean;
   readonly setGroupExpanded: (update: (previous: boolean) => boolean) => void;
   readonly deckRef: RefObject<HTMLDivElement | null>;
@@ -94,85 +75,104 @@ interface LeadFormPresentationState {
   readonly slidesFullscreen: FullscreenHandle;
 }
 
+interface LoadedPartProps {
+  readonly props: LeadFormLoadedProps;
+  readonly presentation: LoadedPresentation;
+  readonly completion: CompletionPresentation;
+}
+
+function LoadedHeader({ props, completion }: Omit<LoadedPartProps, "presentation">) {
+  const { data, viewModel, writeActions } = props;
+  const periodLabel = leadPeriodLabel(viewModel, props.draftSection.reportId);
+  return (
+    <LeadFormHeaderActions
+      viewModel={viewModel}
+      writeActions={writeActions}
+      periodLabel={periodLabel}
+      completionActions={completion.completionActions}
+      isSlidesMode={props.isSlidesMode}
+      isForeignSlidesDeck={data.isForeignSlidesDeck}
+      isSubmitted={props.isSubmitted}
+    />
+  );
+}
+
+function LoadedToolbar({
+  props,
+  presentation,
+  submittedAt,
+}: Omit<LoadedPartProps, "completion"> & { readonly submittedAt: Date | null }) {
+  const { data, viewModel } = props;
+  return (
+    <LeadFormToolbarControls
+      viewModel={viewModel}
+      leadSubmittedAt={submittedAt}
+      showArchivePeriods={props.showArchivePeriods}
+      onShowArchivePeriodsChange={props.onShowArchivePeriodsChange}
+      toolbarVisibility={data.toolbarVisibility}
+      onVisibilityChange={data.onRecordVisibilityChange}
+      isForeignSlidesDeck={data.isForeignSlidesDeck}
+      isSlidesMode={props.isSlidesMode}
+      targetReportId={data.targetReportId}
+      density={presentation.density}
+      onDensityChange={presentation.onDensityChange}
+      slidesFullscreen={presentation.slidesFullscreen}
+      fullscreenToggleRef={presentation.fullscreenToggleRef}
+      groupExpanded={presentation.groupExpanded}
+      setGroupExpanded={presentation.setGroupExpanded}
+    />
+  );
+}
+
 function LoadedChrome({
   props,
   presentation,
   completion,
   submittedAt,
-}: {
-  readonly props: LeadFormLoadedProps;
-  readonly presentation: LeadFormPresentationState;
-  readonly completion: CompletionPresentation;
-  readonly submittedAt: Date | null;
-}) {
-  const { data, viewModel, writeActions } = props;
-  const periodLabel = leadPeriodLabel(viewModel, props.draftSection.reportId);
+}: LoadedPartProps & { readonly submittedAt: Date | null }) {
   return (
     <>
-      <LeadFormHeaderActions
-        viewModel={viewModel}
-        writeActions={writeActions}
-        periodLabel={periodLabel}
-        completionActions={completion.completionActions}
-        isSlidesMode={props.isSlidesMode}
-        isForeignSlidesDeck={data.isForeignSlidesDeck}
-        isSubmitted={props.isSubmitted}
-      />
-      <LeadFormToolbarControls
-        viewModel={viewModel}
-        leadSubmittedAt={submittedAt}
-        showArchivePeriods={props.showArchivePeriods}
-        onShowArchivePeriodsChange={props.onShowArchivePeriodsChange}
-        toolbarVisibility={data.toolbarVisibility}
-        onVisibilityChange={data.onRecordVisibilityChange}
-        isForeignSlidesDeck={data.isForeignSlidesDeck}
-        isSlidesMode={props.isSlidesMode}
-        targetReportId={data.targetReportId}
-        density={presentation.density}
-        onDensityChange={presentation.onDensityChange}
-        slidesFullscreen={presentation.slidesFullscreen}
-        fullscreenToggleRef={presentation.fullscreenToggleRef}
-        groupExpanded={presentation.groupExpanded}
-        setGroupExpanded={presentation.setGroupExpanded}
-      />
+      <LoadedHeader props={props} completion={completion} />
+      <LoadedToolbar props={props} presentation={presentation} submittedAt={submittedAt} />
       <LeadFormPastPeriodBanner
         pinnedReportId={props.pinnedReportId}
-        activeReportId={data.activeReportId}
+        activeReportId={props.data.activeReportId}
       />
     </>
   );
 }
 
-function LoadedReportContent({
-  props,
-  presentation,
-  completion,
-  serverSection,
-}: {
-  readonly props: LeadFormLoadedProps;
-  readonly presentation: LeadFormPresentationState;
-  readonly completion: CompletionPresentation;
-  readonly serverSection: ReportSectionReadModel;
-}) {
+// An empty id counts as absent, so this cannot be a nullish chain.
+function slidesReportId(targetReportId: string | null, pinnedReportId: string | undefined) {
+  if (targetReportId) return targetReportId;
+  if (pinnedReportId) return pinnedReportId;
+  return null;
+}
+
+function LoadedSlides({ props, presentation }: Omit<LoadedPartProps, "completion">) {
+  const { data } = props;
+  return (
+    <LeadSlidesClient
+      initialReportId={slidesReportId(data.targetReportId, props.pinnedReportId)}
+      foreignContent={data.foreignContent}
+      foreignContentPending={data.foreignContentPending}
+      deckRef={presentation.deckRef}
+      isFullscreen={presentation.slidesFullscreen.isFullscreen}
+      onToggle={presentation.slidesFullscreen.toggle}
+      visibilityMode={data.toolbarVisibility}
+      visibilityHydrated={data.visibilityHydrated}
+      density={presentation.density}
+      onDensityChange={presentation.onDensityChange}
+      onEditorOpenChange={props.onSlidesEditorOpenChange}
+      hideStaleNotice={props.hasStaleNotice}
+    />
+  );
+}
+
+type LoadedContentProps = LoadedPartProps & { readonly serverSection: ReportSectionReadModel };
+
+function LoadedSections({ props, presentation, completion, serverSection }: LoadedContentProps) {
   const { data, viewModel, draftActions } = props;
-  if (props.isSlidesMode) {
-    return (
-      <LeadSlidesClient
-        initialReportId={data.targetReportId || props.pinnedReportId || null}
-        foreignContent={data.foreignContent}
-        foreignContentPending={data.foreignContentPending}
-        deckRef={presentation.deckRef}
-        isFullscreen={presentation.slidesFullscreen.isFullscreen}
-        onToggle={presentation.slidesFullscreen.toggle}
-        visibilityMode={data.toolbarVisibility}
-        visibilityHydrated={data.visibilityHydrated}
-        density={presentation.density}
-        onDensityChange={presentation.onDensityChange}
-        onEditorOpenChange={props.onSlidesEditorOpenChange}
-        hideStaleNotice={props.hasStaleNotice}
-      />
-    );
-  }
   return (
     <>
       <LeadFormEditSections
@@ -196,13 +196,49 @@ function LoadedReportContent({
   );
 }
 
-export function LeadFormLoaded(props: LeadFormLoadedProps): JSX.Element | null {
+function LoadedReportContent(content: LoadedContentProps) {
+  if (content.props.isSlidesMode) {
+    return <LoadedSlides props={content.props} presentation={content.presentation} />;
+  }
+  return <LoadedSections {...content} />;
+}
+
+function LoadedForm({ props, presentation, completion, serverSection }: LoadedContentProps) {
+  return (
+    <form
+      className="space-y-5"
+      // C4872: Enter in a field must not submit natively and reload the page
+      // with the unsaved draft; submission goes through the completion actions.
+      onSubmit={(event) => {
+        event.preventDefault();
+      }}
+      data-testid="lead-report-form"
+      data-layout-key="report-page"
+      data-layout-stability="position-width"
+    >
+      <LoadedChrome
+        props={props}
+        presentation={presentation}
+        completion={completion}
+        submittedAt={serverSection.submittedAt ?? null}
+      />
+      <LoadedReportContent
+        props={props}
+        presentation={presentation}
+        completion={completion}
+        serverSection={serverSection}
+      />
+    </form>
+  );
+}
+
+function useLoadedPresentation(isSlidesMode: boolean): LoadedPresentation {
   const deckRef = useRef<HTMLDivElement>(null);
   const fullscreenToggleRef = useRef<HTMLButtonElement>(null);
   const [density, onDensityChange] = useState<SlideDensity>("document");
   const [groupExpanded, setGroupExpanded] = useState(true);
-  const slidesFullscreen = useFullscreen(deckRef, fullscreenToggleRef, props.isSlidesMode);
-  const presentation: LeadFormPresentationState = {
+  const slidesFullscreen = useFullscreen(deckRef, fullscreenToggleRef, isSlidesMode);
+  return {
     groupExpanded,
     setGroupExpanded,
     deckRef,
@@ -211,6 +247,9 @@ export function LeadFormLoaded(props: LeadFormLoadedProps): JSX.Element | null {
     onDensityChange,
     slidesFullscreen,
   };
+}
+
+function useLoadedCompletion(props: LeadFormLoadedProps): CompletionPresentation {
   const completion = useCompletionPresentation({
     autosave: props.autosave,
     handleSubmit: props.writeActions.handleSubmit,
@@ -219,33 +258,23 @@ export function LeadFormLoaded(props: LeadFormLoadedProps): JSX.Element | null {
     isReadOnly: props.viewModel.isReadOnly,
   });
   useSaveFailureNotice(props.autosave, completion.showCompletionSurface);
+  return completion;
+}
+
+export function LeadFormLoaded(props: LeadFormLoadedProps): JSX.Element | null {
+  const presentation = useLoadedPresentation(props.isSlidesMode);
+  const completion = useLoadedCompletion(props);
   const byPeriod = props.data.byPeriodData;
   if (!byPeriod) return null;
 
   return (
     <SdlcTooltipProvider>
-      <form
-        className="space-y-5"
-        // C4872: Enter in a field must not submit natively and reload the page
-        // with the unsaved draft; submission goes through the completion actions.
-        onSubmit={(event) => event.preventDefault()}
-        data-testid="lead-report-form"
-        data-layout-key="report-page"
-        data-layout-stability="position-width"
-      >
-        <LoadedChrome
-          props={props}
-          presentation={presentation}
-          completion={completion}
-          submittedAt={byPeriod.section.submittedAt ?? null}
-        />
-        <LoadedReportContent
-          props={props}
-          presentation={presentation}
-          completion={completion}
-          serverSection={byPeriod.section}
-        />
-      </form>
+      <LoadedForm
+        props={props}
+        presentation={presentation}
+        completion={completion}
+        serverSection={byPeriod.section}
+      />
       <LeadFormDialogsLazy
         viewModel={props.viewModel}
         quickAdd={props.draftActions}

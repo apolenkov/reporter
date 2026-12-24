@@ -2,13 +2,14 @@ import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 
 import type { AppLocale } from "../../../../../../i18n/config";
-import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../../../i18n/translate";
 import { matchesCreatedRecord } from "../../../../../report-sections";
 import { recordAcknowledged } from "../overview-placement-confirmation/overview-record-confirmation";
 import {
   isRecordScopeDetached,
   overviewRecordScopeReason,
+  prepareOverviewRecord,
 } from "../overview-placement-confirmation/overview-record-context";
 import { driveRecordDiscard } from "../overview-placement-confirmation/overview-record-discard";
 import {
@@ -20,6 +21,7 @@ import {
   discardUnsentRecord,
   retainUnsentRecord,
 } from "../overview-record-state/overview-record-unsent";
+import { retryOriginalSave } from "../overview-record-state/overview-save-retry";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
 
 interface Ticket {
@@ -58,16 +60,27 @@ interface RecordSubmissionContext {
   readonly state: OverviewRecordState;
   readonly setState: SetOverviewRecord;
   readonly started: { current: Ticket | null };
+  // Written by the hook that owns the ref; null releases the attempt.
+  readonly claim: (ticket: Ticket | null) => void;
   readonly locale: AppLocale;
 }
 
-function armRecordSave({
-  editor,
-  state,
-  setState,
-  started,
-  locale,
-}: RecordSubmissionContext): void {
+// Wait for the patched section to reach the existing autosave engine.
+function savePatchedRecord(
+  { editor, setState, started, locale }: RecordSubmissionContext,
+  ticket: Ticket,
+): void {
+  queueMicrotask(() => {
+    if (started.current === ticket)
+      void editor.draft.savePersisted(ticket.token).then((result) => {
+        if (started.current === ticket)
+          retainUnsentRecord(setState, ticket.token, { result, locale });
+      });
+  });
+}
+
+function armRecordSave(context: RecordSubmissionContext): void {
+  const { editor, state, setState, started, locale } = context;
   const submission = state.submission;
   if (!submission || started.current?.token === submission.token) return;
   if (!matchesCreatedRecord(editor.draft.section, submission.record)) {
@@ -80,19 +93,12 @@ function armRecordSave({
     return;
   }
   const ticket = { token: submission.token };
-  started.current = ticket;
+  context.claim(ticket);
   updateRecordAttempt(setState, submission.token, (current, active) => ({
     ...current,
     submission: { ...active, phase: "saving" },
   }));
-  // Wait for the patched section to reach the existing autosave engine.
-  queueMicrotask(() => {
-    if (started.current === ticket)
-      void editor.draft.savePersisted(submission.token).then((result) => {
-        if (started.current === ticket)
-          retainUnsentRecord(setState, submission.token, result, locale);
-      });
-  });
+  savePatchedRecord(context, ticket);
 }
 
 function finishRecordSave(
@@ -115,13 +121,8 @@ function finishRecordSave(
   });
 }
 
-function driveLocalRecord({
-  editor,
-  state,
-  setState,
-  started,
-  locale,
-}: RecordSubmissionContext): void {
+function driveLocalRecord(context: RecordSubmissionContext): void {
+  const { editor, state, setState } = context;
   const submission = state.submission;
   if (!submission) return;
   if (submission.phase === "prepared") {
@@ -136,7 +137,44 @@ function driveLocalRecord({
     discardUnsentRecord(editor, state, setState);
     return;
   }
-  if (submission.phase === "patched") armRecordSave({ editor, state, setState, started, locale });
+  if (submission.phase === "patched") armRecordSave(context);
+}
+
+function settleAcknowledgedRecord(
+  { editor, state, setState, claim, locale }: RecordSubmissionContext,
+  t: AppTranslator<"leadErrors">,
+): void {
+  const submission = state.submission;
+  if (!submission) return;
+  if (!recordAcknowledged(editor, state, { record: submission.record, token: submission.token }))
+    return;
+  claim(null);
+  const entry = submission.record.entry;
+  const needsDetails =
+    !entry.impact || (submission.record.kind === "risk" && !submission.record.entry.mitigation);
+  toast.success(needsDetails ? t("overview.savedDraftNeedsDetails") : t("overview.draftSaved"));
+  finishRecordSave(state, setState, locale);
+}
+
+function driveRecordSubmission(
+  context: RecordSubmissionContext,
+  t: AppTranslator<"leadErrors">,
+): void {
+  const { editor, state, setState, started, locale } = context;
+  // A transient read failure must not orphan the engine's existing attempt.
+  if (overviewRecordScopeReason(editor, state, locale)) return;
+  const submission = state.submission;
+  if (!submission) return;
+  if (submission.phase === "unresolved" || submission.phase === "diverged") return;
+  if (submission.phase !== "saving") {
+    driveLocalRecord(context);
+    return;
+  }
+  if (submission.cancelRequested) {
+    driveRecordDiscard({ editor, state, setState, started, locale });
+    return;
+  }
+  settleAcknowledgedRecord(context, t);
 }
 
 export function useOverviewRecordSubmission(
@@ -158,26 +196,79 @@ export function useOverviewRecordSubmission(
       started.current = null;
       return;
     }
-    // A transient read failure must not orphan the engine's existing attempt.
-    if (!editor || overviewRecordScopeReason(editor, state, locale)) return;
-    const submission = state.submission;
-    if (!submission) return;
-    if (submission.phase === "unresolved" || submission.phase === "diverged") return;
-    if (submission.phase !== "saving") {
-      driveLocalRecord({ editor, state, setState, started, locale });
-      return;
-    }
-    if (submission.cancelRequested) {
-      driveRecordDiscard({ editor, state, setState, started, locale });
-      return;
-    }
-    if (recordAcknowledged(editor, state, submission.record, submission.token)) {
-      started.current = null;
-      const entry = submission.record.entry;
-      const needsDetails =
-        !entry.impact || (submission.record.kind === "risk" && !submission.record.entry.mitigation);
-      toast.success(needsDetails ? t("overview.savedDraftNeedsDetails") : t("overview.draftSaved"));
-      finishRecordSave(state, setState, locale);
-    }
+    if (!editor) return;
+    const claim = (ticket: Ticket | null) => {
+      started.current = ticket;
+    };
+    driveRecordSubmission({ editor, state, setState, started, claim, locale }, t);
   }, [editor, locale, setState, state, t]);
+}
+
+interface RecordSubmitContext {
+  readonly editor: ReadyEditor | null;
+  readonly state: OverviewRecordState | null;
+  readonly setState: SetOverviewRecord;
+  readonly locale: AppLocale;
+}
+
+// A discard that never left is armed again instead of starting a new attempt.
+function rearmUnsentDiscard(state: OverviewRecordState, setState: SetOverviewRecord): boolean {
+  const submission = state.submission;
+  const discard = submission?.discard;
+  if (!submission || !discard?.notSent) return false;
+  setState({
+    ...state,
+    message: null,
+    submission: {
+      ...submission,
+      discard: { ...discard, notSent: false },
+    },
+  });
+  return true;
+}
+
+function startRecordAttempt(
+  editor: ReadyEditor,
+  state: OverviewRecordState,
+  { setState, locale }: RecordSubmitContext,
+): void {
+  const prepared = prepareOverviewRecord(editor, state, locale);
+  if (!prepared.ok) {
+    setState({ ...state, errors: prepared.errors });
+    return;
+  }
+  setState({
+    ...state,
+    errors: {},
+    message: null,
+    submission: {
+      token: crypto.randomUUID(),
+      record: structuredClone(prepared.record),
+      before: state.baseline,
+      input: structuredClone(state.value),
+      phase: "prepared",
+      cancelRequested: false,
+      cancelRetried: false,
+      discard: null,
+    },
+  });
+}
+
+export function submitRecordInput(context: RecordSubmitContext): void {
+  const { editor, state, setState, locale } = context;
+  if (!state || !editor || overviewRecordScopeReason(editor, state, locale)) return;
+  if (rearmUnsentDiscard(state, setState)) return;
+  if (state.submission) {
+    const setError = (message: string | null) => {
+      setState((current) => (current ? { ...current, message } : current));
+    };
+    retryOriginalSave(
+      { setError },
+      editor,
+      state.submission.discard?.token ?? state.submission.token,
+      locale,
+    );
+    return;
+  }
+  startRecordAttempt(editor, state, context);
 }

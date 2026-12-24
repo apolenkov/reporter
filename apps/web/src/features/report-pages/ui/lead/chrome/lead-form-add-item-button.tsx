@@ -34,13 +34,17 @@ function AddItemButton({
   );
 }
 
+interface AddItemActionOptions {
+  readonly products: AssignedProducts;
+  readonly activities: LeadFormLoadedViewModel["activityOptions"];
+}
+
 // Read-only sections pass `null`, not an empty element: AccordionSection keys
 // its chevron placement off the presence of the actions slot.
 export function addItemAction(
   readOnly: boolean,
   onClick: () => void,
-  products: AssignedProducts,
-  activities: LeadFormLoadedViewModel["activityOptions"],
+  { products, activities }: AddItemActionOptions,
 ): ReactNode {
   return readOnly ? null : (
     <AddItemButton onClick={onClick} products={products} activities={activities} />

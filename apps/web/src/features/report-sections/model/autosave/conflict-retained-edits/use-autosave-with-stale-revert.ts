@@ -77,7 +77,7 @@ function rememberingOnSaved(
     return (
       onSaved?.(...saved) ?? {
         savedKey: encodeDraftSaveComparisonKey(sectionToDraftPayload(saved[0])),
-        queuedPayload: saved[2],
+        queuedPayload: saved[2].queuedPayload,
       }
     );
   };

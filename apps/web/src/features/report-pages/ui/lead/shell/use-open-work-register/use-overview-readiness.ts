@@ -1,14 +1,17 @@
 import { useCallback, useState, useSyncExternalStore } from "react";
 
+import type { AppLocale } from "../../../../../../i18n/config";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import type { LeadSubmitReadiness } from "../../../../../report-sections";
 import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-status-overview-item-editor";
 import { overviewPendingRecords } from "../overview-input-provider/overview-pending-records";
 import { isRecordInputEdited } from "../overview-record-state/overview-record-state";
+import type { CompletionPresentation } from "../presentation/use-completion-presentation";
+import { useCompletionPresentation } from "../presentation/use-completion-presentation";
 import { useSaveStatus } from "../use-overview-verdict-writes/use-save-status";
 import type { ReadyEditor } from "./use-overview-controller";
 
-export const FALLBACK_READINESS = {
+const FALLBACK_READINESS = {
   canOpenConfirmation: false,
   submitPending: false,
   blockingIssues: [],
@@ -74,8 +77,7 @@ function recordDraftIssue(
 
 function overviewDraftIssues(
   editing: EditingState,
-  itemDirty: boolean,
-  activityIds: ReadonlySet<string>,
+  { itemDirty, activityIds }: { itemDirty: boolean; activityIds: ReadonlySet<string> },
   t: AppTranslator<"leadErrors">,
 ): DraftIssue[] {
   const issues = activityDraftIssues(activityIds, t);
@@ -101,47 +103,46 @@ interface EditingState {
     pending: boolean;
   };
 }
-interface ReasonIssue {
+export interface ReasonIssue {
   label: string;
   overviewFocus: string;
 }
 function useReasonIssues() {
   const [issues, setIssues] = useState<ReadonlyMap<string, ReasonIssue>>(() => new Map());
-  const onReasonDraft = useCallback(
-    (id: string, issue: ReasonIssue | null) =>
-      setIssues((previous) => {
-        const next = new Map(previous);
-        if (issue) next.set(id, issue);
-        else next.delete(id);
-        return next;
-      }),
-    [],
-  );
+  const onReasonDraft = useCallback((id: string, issue: ReasonIssue | null) => {
+    setIssues((previous) => {
+      const next = new Map(previous);
+      if (issue) next.set(id, issue);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
   return { issues, onReasonDraft };
 }
-export function useOverviewReadiness(
+interface UnsavedSources {
+  readonly reasonIssues: ReadonlyMap<string, ReasonIssue>;
+  readonly locale: AppLocale;
+  readonly t: AppTranslator<"leadErrors">;
+}
+
+// Adds what the forms do not hold: reason drafts, queued records and the section.
+function appendUnsavedRows(
+  unsaved: DraftIssue[],
   readyEditor: ReadyEditor | null,
-  editing: EditingState,
-  pendingActivityIds: ReadonlySet<string>,
-): {
-  readiness: LeadSubmitReadiness;
-  saveStatus: string | undefined;
-  onReasonDraft: (id: string, issue: ReasonIssue | null) => void;
-  hasReasonDraft: boolean;
-} {
-  const t = useTranslations("leadErrors");
-  const locale = useAppLocale();
-  const { issues, onReasonDraft } = useReasonIssues();
-  const store = editing.dialog.dialog?.draftStore;
-  const itemDirty = useSyncExternalStore(
-    store?.subscribe ?? emptySubscription,
-    () => store?.isDirty() ?? false,
-    () => false,
-  );
-  const unsaved = overviewDraftIssues(editing, itemDirty, pendingActivityIds, t);
-  for (const [id, issue] of issues) unsaved.push({ id, ...issue });
+  { reasonIssues, locale, t }: UnsavedSources,
+): void {
+  for (const [id, issue] of reasonIssues) unsaved.push({ id, ...issue });
   for (const row of overviewPendingRecords(readyEditor, locale))
     if (!unsaved.some((issue) => issue.id === row.id)) unsaved.push(row);
+  appendSectionRow(unsaved, readyEditor, t);
+}
+
+// The section itself counts only when no form row explains the pending write.
+function appendSectionRow(
+  unsaved: DraftIssue[],
+  readyEditor: ReadyEditor | null,
+  t: AppTranslator<"leadErrors">,
+): void {
   if (
     unsaved.length === 0 &&
     (readyEditor?.draft.autosave.dirty || readyEditor?.draft.autosave.isInFlight)
@@ -151,14 +152,50 @@ export function useOverviewReadiness(
       label: t("overview.sectionChangesPending"),
       overviewFocus: REPORT_DETAILS,
     });
-  const readiness = readyEditor
-    ? {
-        ...readyEditor.view.submitReadiness,
-        canOpenConfirmation:
-          readyEditor.view.submitReadiness.canOpenConfirmation && unsaved.length === 0,
-        blockingIssues: [...unsaved, ...readyEditor.view.submitReadiness.blockingIssues],
-      }
-    : FALLBACK_READINESS;
+}
+
+function readinessWith(
+  readyEditor: ReadyEditor | null,
+  unsaved: readonly DraftIssue[],
+): LeadSubmitReadiness {
+  if (!readyEditor) return FALLBACK_READINESS;
+  const { submitReadiness } = readyEditor.view;
+  return {
+    ...submitReadiness,
+    canOpenConfirmation: submitReadiness.canOpenConfirmation && unsaved.length === 0,
+    blockingIssues: [...unsaved, ...submitReadiness.blockingIssues],
+  };
+}
+
+function useDirtyItem(editing: EditingState): boolean {
+  const store = editing.dialog.dialog?.draftStore;
+  return useSyncExternalStore(
+    store?.subscribe ?? emptySubscription,
+    () => store?.isDirty() ?? false,
+    () => false,
+  );
+}
+
+export interface OverviewReadinessSlice {
+  readiness: LeadSubmitReadiness;
+  saveStatus: string | undefined;
+  onReasonDraft: (id: string, issue: ReasonIssue | null) => void;
+  hasReasonDraft: boolean;
+}
+
+export function useOverviewReadiness(
+  readyEditor: ReadyEditor | null,
+  editing: EditingState,
+  pendingActivityIds: ReadonlySet<string>,
+): OverviewReadinessSlice {
+  const t = useTranslations("leadErrors");
+  const locale = useAppLocale();
+  const { issues, onReasonDraft } = useReasonIssues();
+  const itemDirty = useDirtyItem(editing);
+  const drafts = { itemDirty, activityIds: pendingActivityIds };
+  const unsaved = overviewDraftIssues(editing, drafts, t);
+  appendUnsavedRows(unsaved, readyEditor, { reasonIssues: issues, locale, t });
+  const readiness = readinessWith(readyEditor, unsaved);
   const saveStatus = useSaveStatus(readyEditor, unsaved.length, editing.plan.pending);
   return {
     readiness,
@@ -166,4 +203,26 @@ export function useOverviewReadiness(
     onReasonDraft,
     hasReasonDraft: issues.size > 0,
   };
+}
+
+const FALLBACK_AUTOSAVE = {
+  state: "idle" as const,
+  lastSavedAt: null,
+  dirty: false,
+  currentPayloadMatchesSavedBaseline: false,
+  isInFlight: false,
+  forceSave: () => Promise.resolve(),
+};
+
+export function useOverviewCompletion(
+  editor: ReadyEditor | null,
+  isReadOnly: boolean,
+): CompletionPresentation {
+  return useCompletionPresentation({
+    autosave: editor?.view.autosave ?? FALLBACK_AUTOSAVE,
+    handleSubmit: editor?.view.writeActions.handleSubmit ?? (() => undefined),
+    readiness: editor?.view.submitReadiness ?? FALLBACK_READINESS,
+    isSlidesMode: false,
+    isReadOnly,
+  });
 }

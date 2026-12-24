@@ -1,9 +1,11 @@
 "use client";
 
 export type {
+  AutosaveRecovery,
   AutosaveSaveReceipt,
   AutosaveSnapshot,
   AutosaveState,
+  PersistedSaveResult,
 } from "./model/autosave/autosave-types";
 export type { UnsavedEditsHandle } from "./model/autosave/unsaved-edits/use-unsaved-edits";
 export type {

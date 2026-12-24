@@ -156,11 +156,15 @@ const DECISION_POLICY: CapturePolicy<Decision> = {
   unfinished: (row) => !row.impact.trim(),
 };
 
+interface CaptureUnfinishedRecordsOptions {
+  readonly attemptedPayload: DraftSaveContent;
+  readonly retained?: RetainedDraftRecords | undefined;
+}
+
 export function captureUnfinishedRecords(
   payload: DraftSaveContent,
   base: ReportSectionReadModel,
-  attemptedPayload: DraftSaveContent,
-  retained?: RetainedDraftRecords,
+  { attemptedPayload, retained }: CaptureUnfinishedRecordsOptions,
 ): RetainedDraftRecords {
   const current = formRecords(payload);
   const baseline = formRecords(sectionToDraftPayload(base));

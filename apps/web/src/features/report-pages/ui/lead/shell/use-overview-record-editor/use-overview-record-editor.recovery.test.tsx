@@ -41,6 +41,17 @@ function enter(editor: Editor, text: string, stageNames: string[] = []) {
 
 const settle = () => act(async () => vi.advanceTimersByTimeAsync(0));
 
+function sentText(request: Harness["calls"][number], kind: string, stableId: string | undefined) {
+  return kind === "risk"
+    ? request.risks.find((row) => row.stableId === stableId)?.risk
+    : request.decisions.find((row) => row.stableId === stableId)?.text;
+}
+
+function retryOrCancel(action: string, record: Editor["record"]) {
+  if (action === "retry") record.submit();
+  else record.close();
+}
+
 describe.each(["risk", "decision"] as const)("%s recovery exits", (kind) => {
   it("retries a dropped cancellation once and waits for its exact receipt", async () => {
     const ordinary = Promise.withResolvers<ReportSectionReadModel>();
@@ -62,13 +73,13 @@ describe.each(["risk", "decision"] as const)("%s recovery exits", (kind) => {
         ),
       },
     );
-    act(() =>
+    act(() => {
       result.current.draft.apply({
         kind: "item-patch",
         itemId: CURRENT_ITEM_ID,
         patch: { text: "Unrelated edit to retain" },
-      }),
-    );
+      });
+    });
     act(() => {
       void result.current.draft.save();
       result.current.record.open({
@@ -78,14 +89,16 @@ describe.each(["risk", "decision"] as const)("%s recovery exits", (kind) => {
       });
     });
     await settle();
-    act(() => enter(result.current, "Cancel this record"));
+    act(() => {
+      enter(result.current, "Cancel this record");
+    });
     const opened = expectDefined(result.current.record.state);
     const prepared = prepareOverviewRecord(result.current.editor, opened);
     if (!prepared.ok) throw new Error("Expected valid record fixture");
     // Resume after the acknowledged create was locally removed, while an
     // ordinary save occupies the engine. Only the pending compensation is seeded.
     const token = crypto.randomUUID();
-    act(() =>
+    act(() => {
       result.current.setRecord({
         ...opened,
         submission: {
@@ -98,8 +111,8 @@ describe.each(["risk", "decision"] as const)("%s recovery exits", (kind) => {
           cancelRetried: false,
           discard: { token, armed: false },
         },
-      }),
-    );
+      });
+    });
     await settle();
     expect(h.calls).toHaveLength(1);
     rerender(true);
@@ -109,12 +122,16 @@ describe.each(["risk", "decision"] as const)("%s recovery exits", (kind) => {
     });
     expect(result.current.record.state?.submission?.discard?.notSent).toBe(true);
     rerender(false);
-    act(() => result.current.record.submit());
+    act(() => {
+      result.current.record.submit();
+    });
     await settle();
     expect(h.calls).toHaveLength(2);
     expect(result.current.draft.saveRecovery?.token).toBe(token);
     expect(result.current.record.state).not.toBeNull();
-    act(() => result.current.record.submit());
+    act(() => {
+      result.current.record.submit();
+    });
     await act(async () => vi.advanceTimersByTimeAsync(5000));
     expect(h.calls).toHaveLength(2);
     const request = expectDefined(h.calls[1]);
@@ -151,27 +168,31 @@ describe.each(["risk", "decision"] as const)("%s recovery exits", (kind) => {
           wrapper: h.wrapper,
         },
       );
-      act(() =>
+      act(() => {
         result.current.draft.apply({
           kind: "item-patch",
           itemId: CURRENT_ITEM_ID,
           patch: { text: "Other edit" },
-        }),
-      );
+        });
+      });
       act(() => {
         void result.current.draft.save();
       });
       await settle();
-      act(() =>
+      act(() => {
         result.current.record.open({
           kind,
           unitKind: "activity",
           unitId: ACTIVITY_ID,
-        }),
-      );
-      act(() => enter(result.current, "Keep my record"));
+        });
+      });
+      act(() => {
+        enter(result.current, "Keep my record");
+      });
       const stableId = result.current.record.state?.identity.stableId;
-      act(() => result.current.record.submit());
+      act(() => {
+        result.current.record.submit();
+      });
       await settle();
       rerender(true);
       await act(async () => {
@@ -181,23 +202,22 @@ describe.each(["risk", "decision"] as const)("%s recovery exits", (kind) => {
       rerender(false);
       expect(h.calls).toHaveLength(1);
       expect(result.current.record.state?.value.text).toBe("Keep my record");
-      if (action === "retry") act(() => enter(result.current, "Revised before retry"));
-      act(() =>
-        action === "retry" ? result.current.record.submit() : result.current.record.close(),
-      );
+      if (action === "retry")
+        act(() => {
+          enter(result.current, "Revised before retry");
+        });
+      act(() => {
+        retryOrCancel(action, result.current.record);
+      });
       await act(async () => vi.advanceTimersByTimeAsync(5000));
       expect(result.current.record.state).toBeNull();
       const rows =
         kind === "risk" ? result.current.draft.draft?.risks : result.current.draft.draft?.decisions;
       expect(rows?.some((row) => row.stableId === stableId)).toBe(action === "retry");
-      if (action === "retry") {
-        const request = expectDefined(h.calls.at(-1));
-        expect(
-          kind === "risk"
-            ? request.risks.find((row) => row.stableId === stableId)?.risk
-            : request.decisions.find((row) => row.stableId === stableId)?.text,
-        ).toBe("Revised before retry");
-      }
+      if (action === "retry")
+        expect(sentText(expectDefined(h.calls.at(-1)), kind, stableId)).toBe(
+          "Revised before retry",
+        );
       if (action === "cancel")
         expect(
           h.calls
@@ -217,23 +237,27 @@ describe.each(["risk", "decision"] as const)("%s recovery exits", (kind) => {
       const { result, rerender } = renderHook(() => h.useEditor(), {
         wrapper: h.wrapper,
       });
-      act(() =>
+      act(() => {
         result.current.record.open({
           kind,
           unitKind: "activity",
           unitId: ACTIVITY_ID,
-        }),
-      );
-      act(() => enter(result.current, "Keep refused input"));
-      act(() => result.current.record.submit());
+        });
+      });
+      act(() => {
+        enter(result.current, "Keep refused input");
+      });
+      act(() => {
+        result.current.record.submit();
+      });
       await settle();
       expect(h.calls).toHaveLength(0);
       expect(result.current.record.state?.submission).toBeNull();
       Object.assign(h.writePort.pending, { resolvePlan: false });
       rerender();
-      act(() =>
-        action === "retry" ? result.current.record.submit() : result.current.record.close(),
-      );
+      act(() => {
+        retryOrCancel(action, result.current.record);
+      });
       await settle();
       expect(result.current.record.state).toBeNull();
       expect(h.calls).toHaveLength(action === "retry" ? 1 : 0);
@@ -247,22 +271,28 @@ describe.each(["risk", "decision"] as const)("%s recovery exits", (kind) => {
     let current: Editor | undefined;
     function Child() {
       current = h.useEditor({ serverSection: server });
-      const view = overviewRecordPresentation(current.editor, current.model, current.record);
+      const view = overviewRecordPresentation(current.editor, current.model, {
+        record: current.record,
+      });
       return view.recovery ?? view.slot?.content;
     }
     function Parent({ show }: { show: boolean }) {
       return <OverviewInputProvider>{show && <Child />}</OverviewInputProvider>;
     }
     const view = render(<Parent show />, { wrapper: h.wrapper });
-    act(() =>
+    act(() => {
       expectDefined(current).record.open({
         kind,
         unitKind: "activity",
         unitId: ACTIVITY_ID,
-      }),
-    );
-    act(() => enter(expectDefined(current), "Retained across navigation"));
-    act(() => expectDefined(current).record.submit());
+      });
+    });
+    act(() => {
+      enter(expectDefined(current), "Retained across navigation");
+    });
+    act(() => {
+      expectDefined(current).record.submit();
+    });
     await settle();
     view.rerender(<Parent show={false} />);
     await act(async () => {
@@ -273,7 +303,9 @@ describe.each(["risk", "decision"] as const)("%s recovery exits", (kind) => {
     view.rerender(<Parent show />);
     expect(screen.getByRole("button", { name: "Close editor" })).toBeDefined();
     expect(screen.getByRole("alert").textContent).toMatch(/does not undo/);
-    act(() => screen.getByRole("button", { name: "Close editor" }).click());
+    act(() => {
+      screen.getByRole("button", { name: "Close editor" }).click();
+    });
     await act(async () => vi.advanceTimersByTimeAsync(5000));
     expect(expectDefined(current).record.state).toBeNull();
     expect(h.calls).toHaveLength(1);
@@ -287,25 +319,29 @@ describe.each(["risk", "decision"] as const)("%s recovery exits", (kind) => {
   it("opens with the previously saved eligible stage", async () => {
     const h = buildRecordEditorHarness();
     const { result } = renderHook(() => h.useEditor(), { wrapper: h.wrapper });
-    act(() =>
+    act(() => {
       result.current.record.open({
         kind,
         unitKind: "product",
         unitId: PROJECT_ID,
-      }),
-    );
-    act(() => enter(result.current, "Remember stage", ["Testing"]));
-    act(() => result.current.record.submit());
+      });
+    });
+    act(() => {
+      enter(result.current, "Remember stage", ["Testing"]);
+    });
+    act(() => {
+      result.current.record.submit();
+    });
     await settle();
     expect(result.current.record.state).toBeNull();
     expect(result.current.draft.stageMemory.recall(PROJECT_ID)).toBe("Testing");
-    act(() =>
+    act(() => {
       result.current.record.open({
         kind,
         unitKind: "product",
         unitId: PROJECT_ID,
-      }),
-    );
+      });
+    });
     expect(result.current.record.state?.value.stageNames).toEqual(["Testing"]);
   });
 });
@@ -324,15 +360,19 @@ describe("a read-only composer with an unresolved save outcome", () => {
         initialProps: false,
         wrapper: h.wrapper,
       });
-      act(() =>
+      act(() => {
         result.current.record.open({
           kind,
           unitKind: "activity",
           unitId: ACTIVITY_ID,
-        }),
-      );
-      act(() => enter(result.current, "Ambiguous composer"));
-      act(() => result.current.record.submit());
+        });
+      });
+      act(() => {
+        enter(result.current, "Ambiguous composer");
+      });
+      act(() => {
+        result.current.record.submit();
+      });
       await settle();
       expect(h.calls).toHaveLength(1);
       rerender(true);
@@ -341,16 +381,18 @@ describe("a read-only composer with an unresolved save outcome", () => {
         await vi.advanceTimersByTimeAsync(0);
       });
       expect(result.current.draft.saveRecovery?.phase).toBe("ambiguous");
-      act(() => result.current.record.close());
+      act(() => {
+        result.current.record.close();
+      });
       rerender(false);
       await settle();
-      act(() =>
+      act(() => {
         result.current.draft.apply({
           kind: "item-patch",
           itemId: CURRENT_ITEM_ID,
           patch: { text: editAfterReadOnlyClose },
-        }),
-      );
+        });
+      });
       const callsBeforeEdit = h.calls.length;
       await act(async () => vi.advanceTimersByTimeAsync(5000));
       expect(h.calls.length).toBeGreaterThan(callsBeforeEdit);
@@ -374,26 +416,30 @@ describe("a read-only composer with an unresolved save outcome", () => {
         initialProps: false,
         wrapper: h.wrapper,
       });
-      act(() =>
+      act(() => {
         result.current.draft.apply({
           kind: "item-patch",
           itemId: CURRENT_ITEM_ID,
           patch: { text: "Other edit" },
-        }),
-      );
+        });
+      });
       act(() => {
         void result.current.draft.save();
       });
       await settle();
-      act(() =>
+      act(() => {
         result.current.record.open({
           kind,
           unitKind: "activity",
           unitId: ACTIVITY_ID,
-        }),
-      );
-      act(() => enter(result.current, "Keep my record"));
-      act(() => result.current.record.submit());
+        });
+      });
+      act(() => {
+        enter(result.current, "Keep my record");
+      });
+      act(() => {
+        result.current.record.submit();
+      });
       await settle();
       rerender(true);
       await act(async () => {
@@ -403,16 +449,18 @@ describe("a read-only composer with an unresolved save outcome", () => {
         await vi.advanceTimersByTimeAsync(0);
       });
       expect(result.current.record.state?.submission?.phase).toBe("not-sent");
-      act(() => result.current.record.close());
+      act(() => {
+        result.current.record.close();
+      });
       rerender(false);
       await settle();
-      act(() =>
+      act(() => {
         result.current.draft.apply({
           kind: "item-patch",
           itemId: CURRENT_ITEM_ID,
           patch: { text: editAfterReadOnlyClose },
-        }),
-      );
+        });
+      });
       const callsBeforeEdit = h.calls.length;
       await act(async () => vi.advanceTimersByTimeAsync(5000));
       expect(h.calls.length).toBeGreaterThan(callsBeforeEdit);

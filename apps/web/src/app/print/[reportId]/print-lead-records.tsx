@@ -3,6 +3,7 @@ import type { CSSProperties, JSX } from "react";
 import type { WeeklyProductReport } from "../../../features/report-sections";
 import type { AppLocale } from "../../../i18n/config";
 import { createTranslatorFor } from "../../../i18n/translate";
+import { PrintItemOutcome } from "./print-report-sections/print-item-outcome";
 import {
   ATTENTION_BG,
   DECISION_ACCENT,
@@ -76,60 +77,6 @@ function itemStatusLabel(status: PrintItem["status"], locale: AppLocale): string
     case "postponed":
       return tCommon("progress.postponed");
   }
-}
-
-function auditTimestamp(occurredAt: string): string {
-  return occurredAt.replace("T", " ").replace(/:\d{2}(?:\.\d+)?Z$/, " UTC");
-}
-
-function PrintItemOutcome({
-  item,
-  locale,
-}: {
-  readonly item: PrintItem;
-  readonly locale: AppLocale;
-}) {
-  const t = createTranslatorFor(locale, "sitePrint");
-  const events = item.outcomeHistory ?? [];
-  if (!item.nextStepText && item.resolution == null && events.length === 0) return null;
-  return (
-    <div style={{ marginTop: "2px", color: TEXT_SECONDARY, fontSize: "10px" }}>
-      {item.nextStepText ? (
-        <div>{t("records.nextCommitment", { text: item.nextStepText })}</div>
-      ) : null}
-      {item.resolution ? (
-        <div>{t("records.wontDo", { reason: item.resolution.reason })}</div>
-      ) : null}
-      {events.length > 0 ? (
-        <ul style={{ margin: "2px 0 0", paddingLeft: "14px" }}>
-          {events.map((event) => {
-            const label = t(`records.outcomes.${event.outcome}`);
-            const time = auditTimestamp(event.occurredAt);
-            return (
-              <li key={event.id}>
-                {event.reason
-                  ? t("records.outcomeEventWithReason", {
-                      label,
-                      actor: event.actorName,
-                      time,
-                      reason: event.reason,
-                    })
-                  : t("records.outcomeEvent", { label, actor: event.actorName, time })}
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
-      {events.length === 0 && item.resolution ? (
-        <div>
-          {t("records.markedWontDoBy", {
-            actor: item.resolution.actorName,
-            time: auditTimestamp(item.resolution.occurredAt),
-          })}
-        </div>
-      ) : null}
-    </div>
-  );
 }
 
 function workflowStatusBadgeStyle(status: string): CSSProperties {

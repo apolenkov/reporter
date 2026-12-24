@@ -61,12 +61,19 @@ interface SchedulerPublicationStub {
   readonly publishAuto: SchedulerPublishAuto;
 }
 
-function createScheduler(
-  prisma: SchedulerPrismaStub,
-  admin: Pick<SnapshotAdminService, "getSettings">,
-  publication: SchedulerPublicationStub,
-  audit: Pick<AuditLogger, "periodAutoPublish">,
-): AutoPublisherScheduler {
+interface SchedulerStubs {
+  readonly prisma: SchedulerPrismaStub;
+  readonly admin: Pick<SnapshotAdminService, "getSettings">;
+  readonly publication: SchedulerPublicationStub;
+  readonly audit: Pick<AuditLogger, "periodAutoPublish">;
+}
+
+function createScheduler({
+  prisma,
+  admin,
+  publication,
+  audit,
+}: SchedulerStubs): AutoPublisherScheduler {
   return new AutoPublisherScheduler(
     prisma as unknown as PrismaService,
     admin as unknown as SnapshotAdminService,
@@ -100,7 +107,7 @@ describe("AutoPublisherScheduler", () => {
       periodAutoPublish: mockPeriodAutoPublish(),
     };
 
-    const scheduler = createScheduler(prisma, admin, publication, audit);
+    const scheduler = createScheduler({ prisma, admin, publication, audit });
 
     const result = await scheduler.runOnce(new Date("2026-05-12T12:00:00Z"));
 
@@ -134,7 +141,7 @@ describe("AutoPublisherScheduler", () => {
       periodAutoPublish: mockPeriodAutoPublish(),
     };
 
-    const scheduler = createScheduler(prisma, admin, publication, audit);
+    const scheduler = createScheduler({ prisma, admin, publication, audit });
 
     const result = await scheduler.runOnce(new Date("2026-05-12T12:00:00Z"));
 
@@ -204,7 +211,7 @@ describe("AutoPublisherScheduler", () => {
       };
 
       expect(
-        await createScheduler(prisma, admin, publication, audit).runOnce(
+        await createScheduler({ prisma, admin, publication, audit }).runOnce(
           new Date("2026-05-12T12:00:00Z"),
         ),
       ).toEqual({ published: true, periodIds: ["committed"], failures: [] });
@@ -232,7 +239,7 @@ describe("AutoPublisherScheduler", () => {
       periodAutoPublish: mockPeriodAutoPublish(),
     };
 
-    const scheduler = createScheduler(prisma, admin, publication, audit);
+    const scheduler = createScheduler({ prisma, admin, publication, audit });
 
     const result = await scheduler.runOnce(new Date("2026-05-12T12:00:00Z"));
 
@@ -273,7 +280,7 @@ describe("AutoPublisherScheduler", () => {
       periodAutoPublish: mockPeriodAutoPublish(),
     };
 
-    const scheduler = createScheduler(prisma, admin, publication, audit);
+    const scheduler = createScheduler({ prisma, admin, publication, audit });
 
     const result = await scheduler.runOnce(new Date("2026-05-12T12:00:00Z"));
 
@@ -308,7 +315,7 @@ describe("AutoPublisherScheduler", () => {
       periodAutoPublish: mockPeriodAutoPublish(),
     };
 
-    const scheduler = createScheduler(prisma, admin, publication, audit);
+    const scheduler = createScheduler({ prisma, admin, publication, audit });
 
     await scheduler.runOnce(new Date("2026-05-12T12:00:00Z"));
 
@@ -341,7 +348,7 @@ describe("AutoPublisherScheduler", () => {
       periodAutoPublish: mockPeriodAutoPublish(),
     };
 
-    const scheduler = createScheduler(prisma, admin, publication, audit);
+    const scheduler = createScheduler({ prisma, admin, publication, audit });
 
     const result = await scheduler.runOnce(new Date("2026-05-12T12:00:00Z"));
 
@@ -384,7 +391,7 @@ describe("AutoPublisherScheduler", () => {
       periodAutoPublish: mockPeriodAutoPublish(),
     };
 
-    const scheduler = createScheduler(prisma, admin, publication, audit);
+    const scheduler = createScheduler({ prisma, admin, publication, audit });
 
     const result = await scheduler.runOnce(new Date("2026-05-12T12:00:00Z"));
 
@@ -428,7 +435,7 @@ describe("AutoPublisherScheduler", () => {
       periodAutoPublish: mockPeriodAutoPublish(),
     };
 
-    const scheduler = createScheduler(prisma, admin, publication, audit);
+    const scheduler = createScheduler({ prisma, admin, publication, audit });
 
     const result = await scheduler.runOnce(new Date("2026-05-12T12:00:00Z"));
 
@@ -477,7 +484,7 @@ describe("AutoPublisherScheduler", () => {
       periodAutoPublish: mockPeriodAutoPublish(),
     };
 
-    const scheduler = createScheduler(prisma, admin, publication, audit);
+    const scheduler = createScheduler({ prisma, admin, publication, audit });
 
     const result = await scheduler.runOnce(new Date("2026-05-12T12:00:00Z"));
 

@@ -105,9 +105,9 @@ describe("buildUserSession — admin SAML login", () => {
       role: "admin",
     };
 
-    await expect(buildUserSession(prisma, profile, failIfProvisioned)).rejects.toBeInstanceOf(
-      ReportingGroupRequiredError,
-    );
+    await expect(
+      buildUserSession(prisma, profile, { provisionLeadWorkspace: failIfProvisioned }),
+    ).rejects.toBeInstanceOf(ReportingGroupRequiredError);
   });
 
   // SAML stub: lastName=displayName, firstName whitespace placeholder (canSave trims it).
@@ -120,7 +120,7 @@ describe("buildUserSession — admin SAML login", () => {
       role: "viewer",
     };
 
-    await buildUserSession(prisma, profile, failIfProvisioned);
+    await buildUserSession(prisma, profile, { provisionLeadWorkspace: failIfProvisioned });
 
     const createMock = vi.mocked(prisma.user.create);
     const data = createMock.mock.calls[0]?.[0] as
@@ -162,7 +162,9 @@ describe("buildUserSession — admin SAML login", () => {
       role: "admin",
     };
 
-    const session = await buildUserSession(prisma, profile, failIfProvisioned);
+    const session = await buildUserSession(prisma, profile, {
+      provisionLeadWorkspace: failIfProvisioned,
+    });
 
     expect(session.role).toBe("admin");
     expect(session.name).toBe("Old Name");
@@ -195,7 +197,8 @@ describe("buildUserSession — admin SAML login", () => {
       role: "head",
     };
 
-    const session = await buildUserSession(prisma, profile, failIfProvisioned, {
+    const session = await buildUserSession(prisma, profile, {
+      provisionLeadWorkspace: failIfProvisioned,
       resyncExisting: true,
     });
 
@@ -216,7 +219,7 @@ describe("buildUserSession — admin SAML login", () => {
       role: "viewer",
     };
 
-    await buildUserSession(prisma, profile, failIfProvisioned);
+    await buildUserSession(prisma, profile, { provisionLeadWorkspace: failIfProvisioned });
 
     // The normalized address is bound as a parameter of the lower() lookup.
     const { $queryRaw: queryRaw } = prisma as unknown as {
@@ -307,7 +310,9 @@ describe("buildUserSession — first-login create race (P2002 reread)", () => {
       role: "viewer",
     };
 
-    const session = await buildUserSession(prisma, profile, failIfProvisioned);
+    const session = await buildUserSession(prisma, profile, {
+      provisionLeadWorkspace: failIfProvisioned,
+    });
 
     expect(session.userId).toBe("winner-user-id");
     expect(session.email).toBe("racer@weeklyreport.local");
@@ -329,9 +334,9 @@ describe("buildUserSession — first-login create race (P2002 reread)", () => {
       role: "viewer",
     };
 
-    const refusal: unknown = await buildUserSession(prisma, profile, failIfProvisioned).catch(
-      (error: unknown) => error,
-    );
+    const refusal: unknown = await buildUserSession(prisma, profile, {
+      provisionLeadWorkspace: failIfProvisioned,
+    }).catch((error: unknown) => error);
     expect(refusal).toBeInstanceOf(SamlIdentityMismatchError);
     expect(String(refusal).toLowerCase()).not.toContain(profile.email.toLowerCase());
   });
@@ -349,9 +354,9 @@ describe("buildUserSession — first-login create race (P2002 reread)", () => {
       role: "viewer",
     };
 
-    await expect(buildUserSession(prisma, profile, failIfProvisioned)).rejects.toThrow(
-      "connection reset",
-    );
+    await expect(
+      buildUserSession(prisma, profile, { provisionLeadWorkspace: failIfProvisioned }),
+    ).rejects.toThrow("connection reset");
   });
 });
 
@@ -417,9 +422,9 @@ describe("buildUserSession — samlId identity cross-check", () => {
       role: "lead",
     };
 
-    const refusal: unknown = await buildUserSession(prisma, profile, failIfProvisioned).catch(
-      (error: unknown) => error,
-    );
+    const refusal: unknown = await buildUserSession(prisma, profile, {
+      provisionLeadWorkspace: failIfProvisioned,
+    }).catch((error: unknown) => error);
     expect(refusal).toBeInstanceOf(SamlIdentityMismatchError);
     expect(String(refusal).toLowerCase()).not.toContain(EXISTING_USER.email.toLowerCase());
 
@@ -438,7 +443,9 @@ describe("buildUserSession — samlId identity cross-check", () => {
       role: "lead",
     };
 
-    const session = await buildUserSession(prisma, profile, failIfProvisioned);
+    const session = await buildUserSession(prisma, profile, {
+      provisionLeadWorkspace: failIfProvisioned,
+    });
 
     expect(session.userId).toBe(EXISTING_USER.id);
     expect(prisma.user.update).not.toHaveBeenCalled();
@@ -453,7 +460,9 @@ describe("buildUserSession — samlId identity cross-check", () => {
       role: "lead",
     };
 
-    const session = await buildUserSession(prisma, profile, failIfProvisioned);
+    const session = await buildUserSession(prisma, profile, {
+      provisionLeadWorkspace: failIfProvisioned,
+    });
 
     expect(session.userId).toBe(EXISTING_USER.id);
     expect(prisma.user.create).not.toHaveBeenCalled();
@@ -468,9 +477,9 @@ describe("buildUserSession — samlId identity cross-check", () => {
       role: "lead",
     };
 
-    const refusal: unknown = await buildUserSession(prisma, profile, failIfProvisioned).catch(
-      (error: unknown) => error,
-    );
+    const refusal: unknown = await buildUserSession(prisma, profile, {
+      provisionLeadWorkspace: failIfProvisioned,
+    }).catch((error: unknown) => error);
     expect(refusal).toBeInstanceOf(SamlIdentityMismatchError);
     expect(String(refusal).toLowerCase()).not.toContain(EXISTING_USER.email.toLowerCase());
     expect(prisma.user.create).not.toHaveBeenCalled();

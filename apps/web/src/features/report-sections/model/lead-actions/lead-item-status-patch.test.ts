@@ -48,7 +48,7 @@ describe("buildSetItemStatusPatch", () => {
       buildSetItemStatusPatch(
         section({ workflowStatus: "paused", pausedReason: "Waiting" }),
         ITEM_ID,
-        "in_progress",
+        { status: "in_progress" },
       ),
     ).toEqual({
       kind: "item-patch",
@@ -62,7 +62,9 @@ describe("buildSetItemStatusPatch", () => {
   });
 
   it("leaves the carry marker alone on a Next item", () => {
-    expect(buildSetItemStatusPatch(section({ type: "next" }), ITEM_ID, "planned")).toEqual({
+    expect(
+      buildSetItemStatusPatch(section({ type: "next" }), ITEM_ID, { status: "planned" }),
+    ).toEqual({
       kind: "item-patch",
       itemId: ITEM_ID,
       patch: { workflowStatus: "planned", pausedReason: null },
@@ -70,32 +72,37 @@ describe("buildSetItemStatusPatch", () => {
   });
 
   it("sends a pause to the editor because it needs a reason", () => {
-    expect(buildSetItemStatusPatch(section({}), ITEM_ID, "paused")).toBeNull();
+    expect(buildSetItemStatusPatch(section({}), ITEM_ID, { status: "paused" })).toBeNull();
   });
 
   it("sends done to the editor while a next step exists, and patches it otherwise", () => {
     expect(
-      buildSetItemStatusPatch(section({ nextStepText: "Ship the follow-up" }), ITEM_ID, "done"),
+      buildSetItemStatusPatch(section({ nextStepText: "Ship the follow-up" }), ITEM_ID, {
+        status: "done",
+      }),
     ).toBeNull();
-    expect(buildSetItemStatusPatch(section({}), ITEM_ID, "done")).not.toBeNull();
+    expect(buildSetItemStatusPatch(section({}), ITEM_ID, { status: "done" })).not.toBeNull();
   });
 
   it("leaves a status owned by a covering risk to the editor", () => {
-    expect(buildSetItemStatusPatch(section({}, [COVERING_RISK]), ITEM_ID, "done")).toBeNull();
+    expect(
+      buildSetItemStatusPatch(section({}, [COVERING_RISK]), ITEM_ID, { status: "done" }),
+    ).toBeNull();
     // Another stage is not covered.
     expect(
-      buildSetItemStatusPatch(
-        section({ stageNames: ["Testing"] }, [COVERING_RISK]),
-        ITEM_ID,
-        "done",
-      ),
+      buildSetItemStatusPatch(section({ stageNames: ["Testing"] }, [COVERING_RISK]), ITEM_ID, {
+        status: "done",
+      }),
     ).not.toBeNull();
   });
 
   it("accepts a safe inline pause reason and still rejects invisible text", () => {
     expect(
-      buildSetItemStatusPatch(section({}), ITEM_ID, "paused", {
-        pausedReason: "Waiting",
+      buildSetItemStatusPatch(section({}), ITEM_ID, {
+        status: "paused",
+        input: {
+          pausedReason: "Waiting",
+        },
       }),
     ).toMatchObject({
       patch: {
@@ -105,16 +112,22 @@ describe("buildSetItemStatusPatch", () => {
       },
     });
     expect(
-      buildSetItemStatusPatch(section({}), ITEM_ID, "paused", {
-        pausedReason: "\u200B",
+      buildSetItemStatusPatch(section({}), ITEM_ID, {
+        status: "paused",
+        input: {
+          pausedReason: "\u200B",
+        },
       }),
     ).toBeNull();
   });
 
   it("clears a next step only after an explicit Done decision", () => {
     expect(
-      buildSetItemStatusPatch(section({ nextStepText: "Verify" }), ITEM_ID, "done", {
-        nextStepAction: "clear",
+      buildSetItemStatusPatch(section({ nextStepText: "Verify" }), ITEM_ID, {
+        status: "done",
+        input: {
+          nextStepAction: "clear",
+        },
       }),
     ).toMatchObject({
       patch: {
@@ -131,10 +144,12 @@ describe("buildSetItemStatusPatch", () => {
       buildSetItemStatusPatch(
         section({ resolution: { kind: "wont_do" } as Item["resolution"] }),
         ITEM_ID,
-        "done",
+        { status: "done" },
       ),
     ).toBeNull();
-    expect(buildSetItemStatusPatch(section({}), "missing", "done")).toBeNull();
-    expect(buildSetItemStatusPatch(section({}, [], "submitted"), ITEM_ID, "done")).toBeNull();
+    expect(buildSetItemStatusPatch(section({}), "missing", { status: "done" })).toBeNull();
+    expect(
+      buildSetItemStatusPatch(section({}, [], "submitted"), ITEM_ID, { status: "done" }),
+    ).toBeNull();
   });
 });

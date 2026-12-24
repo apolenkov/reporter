@@ -88,7 +88,10 @@ function editsAgainst(
   if (!edited) return { texts: new Map(), records: { risks: [], decisions: [] } };
   return {
     texts: changedItemTexts(edited, base),
-    records: captureUnfinishedRecords(edited, base, failed.payload, previous?.records),
+    records: captureUnfinishedRecords(edited, base, {
+      attemptedPayload: failed.payload,
+      retained: previous?.records,
+    }),
   };
 }
 
@@ -151,6 +154,9 @@ export function recapturedInput(
   return {
     ...retained,
     texts: changedItemTexts(payload, retained.base),
-    records: captureUnfinishedRecords(payload, retained.base, retained.attempted, retained.records),
+    records: captureUnfinishedRecords(payload, retained.base, {
+      attemptedPayload: retained.attempted,
+      retained: retained.records,
+    }),
   };
 }

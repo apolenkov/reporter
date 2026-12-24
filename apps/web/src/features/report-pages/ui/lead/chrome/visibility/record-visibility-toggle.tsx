@@ -20,14 +20,43 @@ const RECORD_VISIBILITY_OPTIONS = [
   readonly Icon: typeof User;
 }[];
 
-// View-only: changes what the lead sees, never what is submitted/published.
-export function RecordVisibilityToggle({
-  value,
-  onChange,
-  disabled = false,
-  desktopLabels = false,
-  labels = "auto",
-}: {
+interface VisibilityOptionProps {
+  readonly option: (typeof RECORD_VISIBILITY_OPTIONS)[number];
+  readonly label: string;
+  readonly pressed: boolean;
+  readonly disabled: boolean;
+  readonly desktopLabels: boolean;
+  readonly spelled: boolean;
+  readonly onChange: (next: RecordVisibility) => void;
+}
+
+function VisibilityOption(props: VisibilityOptionProps) {
+  const { option, label, pressed, desktopLabels, spelled } = props;
+  const autoLabelClassName = desktopLabels ? "sr-only lg:not-sr-only" : "sr-only";
+  return (
+    <HintTooltip content={label}>
+      <Button
+        variant="bare"
+        type="button"
+        aria-pressed={pressed}
+        aria-label={label}
+        disabled={props.disabled}
+        onClick={() => {
+          props.onChange(option.key);
+        }}
+        className={segmentClassName(pressed, {
+          iconOnly: !spelled,
+          desktopLabels,
+        })}
+      >
+        {spelled ? null : <option.Icon className="h-4 w-4" aria-hidden="true" />}
+        <span className={spelled ? "whitespace-nowrap" : autoLabelClassName}>{label}</span>
+      </Button>
+    </HintTooltip>
+  );
+}
+
+interface RecordVisibilityToggleProps {
   readonly value: RecordVisibility;
   readonly onChange: (next: RecordVisibility) => void;
   // Foreign slide decks force Mine so co-owner rows never merge onto another deck.
@@ -37,34 +66,31 @@ export function RecordVisibilityToggle({
   readonly desktopLabels?: boolean;
   // "always" shows the words instead of the icons, for a menu with room for them.
   readonly labels?: "auto" | "always";
-}): JSX.Element {
+}
+
+// View-only: changes what the lead sees, never what is submitted/published.
+export function RecordVisibilityToggle({
+  value,
+  onChange,
+  disabled = false,
+  desktopLabels = false,
+  labels = "auto",
+}: RecordVisibilityToggleProps): JSX.Element {
   const t = useTranslations("leadHeader");
-  const spelled = labels === "always";
-  const autoLabelClassName = desktopLabels ? "sr-only lg:not-sr-only" : "sr-only";
   return (
     <SegmentedToggle ariaLabel={t("toolbar.visibility")}>
-      {RECORD_VISIBILITY_OPTIONS.map((option) => {
-        const label = option.key === "mine" ? t("toolbar.mineOnly") : t("toolbar.everyone");
-        return (
-          <HintTooltip key={option.key} content={label}>
-            <Button
-              variant="bare"
-              type="button"
-              aria-pressed={value === option.key}
-              aria-label={label}
-              disabled={disabled}
-              onClick={() => onChange(option.key)}
-              className={segmentClassName(value === option.key, {
-                iconOnly: !spelled,
-                desktopLabels,
-              })}
-            >
-              {spelled ? null : <option.Icon className="h-4 w-4" aria-hidden="true" />}
-              <span className={spelled ? "whitespace-nowrap" : autoLabelClassName}>{label}</span>
-            </Button>
-          </HintTooltip>
-        );
-      })}
+      {RECORD_VISIBILITY_OPTIONS.map((option) => (
+        <VisibilityOption
+          key={option.key}
+          option={option}
+          label={option.key === "mine" ? t("toolbar.mineOnly") : t("toolbar.everyone")}
+          pressed={value === option.key}
+          disabled={disabled}
+          desktopLabels={desktopLabels}
+          spelled={labels === "always"}
+          onChange={onChange}
+        />
+      ))}
     </SegmentedToggle>
   );
 }

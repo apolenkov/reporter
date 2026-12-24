@@ -56,9 +56,9 @@ export function reconcileCurrentSave(
   { saved, request }: { saved: ReportSectionReadModel; request: AutosaveRequest },
 ): string {
   const queued = owner.queuedFor(request.generation);
-  const reconciliation = onSaved?.(saved, request.payload, queued?.payload ?? null, {
-    token: request.persistedAttempt?.token,
-    expectedVersion: request.version,
+  const reconciliation = onSaved?.(saved, request.payload, {
+    queuedPayload: queued?.payload ?? null,
+    attempt: { token: request.persistedAttempt?.token, expectedVersion: request.version },
   });
   if (reconciliation && queued)
     owner.rebaseQueued(queued, reconciliation.queuedPayload, saved.version);

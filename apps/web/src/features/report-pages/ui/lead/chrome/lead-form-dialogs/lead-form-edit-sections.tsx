@@ -35,22 +35,23 @@ interface LeadFormEditSectionsProps {
   readonly crossAuthorEntries: CrossAuthorEntry[];
 }
 
-export function LeadFormEditSections({
-  viewModel,
-  actions,
-  draftSection,
-  serverSection,
-  groupExpanded,
-  unifiedView,
-  recordVisibility,
-  visibilityHydrated,
-  crossAuthorEntries,
-}: LeadFormEditSectionsProps): JSX.Element {
+function ServerReviewFeedback({ section }: { readonly section: ReportSectionReadModel }) {
   const locale = useAppLocale();
+  // Reviewer feedback on a returned section surfaces read-only above the
+  // editable content, so the lead sees what to fix before resubmitting.
+  // Self-suppresses when there is none.
   // Reviewer comments on this lead's OWN records, read from the authoritative
   // SERVER section (not the editable draft, whose in-place edits could drop
   // the joined comments).
-  const reviewFeedback = mapLeadReviewFeedback(serverSection, locale);
+  const reviewFeedback = mapLeadReviewFeedback(section, locale);
+  return <LeadReviewFeedback records={reviewFeedback} reviews={section.reviews} />;
+}
+
+export function LeadFormEditSections({
+  serverSection,
+  ...sections
+}: LeadFormEditSectionsProps): JSX.Element {
+  const { viewModel, actions, draftSection, groupExpanded } = sections;
   // Per-project stages-the-lead-owns selector, forwarded into the record
   // dialogs so the SDLC stage dropdown is scoped per project.
   const stagesForProduct: StagesForProduct = (productId) =>
@@ -63,21 +64,8 @@ export function LeadFormEditSections({
       data-layout-stability="position-width"
       data-feedback-anchor="lead-report-body"
     >
-      {/* Reviewer feedback on a returned section surfaces read-only above
-          the editable content, so the lead sees what to fix before
-          resubmitting. Self-suppresses when there is none. */}
-      <LeadReviewFeedback records={reviewFeedback} reviews={serverSection.reviews} />
-      <LeadFormEditBridgeSections
-        viewModel={viewModel}
-        actions={actions}
-        draftSection={draftSection}
-        groupExpanded={groupExpanded}
-        unifiedView={unifiedView}
-        recordVisibility={recordVisibility}
-        visibilityHydrated={visibilityHydrated}
-        crossAuthorEntries={crossAuthorEntries}
-        stagesForProduct={stagesForProduct}
-      />
+      <ServerReviewFeedback section={serverSection} />
+      <LeadFormEditBridgeSections {...sections} stagesForProduct={stagesForProduct} />
       <LeadFormDecisionsSection
         viewModel={viewModel}
         actions={actions}

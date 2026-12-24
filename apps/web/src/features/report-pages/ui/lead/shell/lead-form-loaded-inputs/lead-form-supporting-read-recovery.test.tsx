@@ -23,12 +23,42 @@ vi.mock("next/navigation", () => ({
 }));
 beforeEach(() => vi.clearAllMocks());
 
+function readyRead(reportId: string) {
+  return {
+    section: makeReportSectionFixture({ reportId }),
+    readOnly: false,
+    canRequestReopen: false,
+    publishedLineage: { itemStableIds: [], decisionStableIds: [] },
+  };
+}
+
+// Read counts when the named read fails once and is retried.
+const READ_CALLS = {
+  active: { active: 2, history: 1, section: 0 },
+  history: { active: 1, history: 2, section: 1 },
+};
+
+function expectReadOnlyOverview(mode: string, source: string) {
+  if (mode !== "overview" || source !== "history") return;
+  expect(screen.getByTestId("lead-status-overview-page")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Submit" })).not.toBeInTheDocument();
+}
+
+const expectRecovered = (mode: string): Promise<unknown> =>
+  mode === "overview"
+    ? screen.findByRole("button", { name: "Submit" })
+    : screen.findByTestId("lead-report-form");
+
 it("keeps report B's retry pending when report A's earlier retry settles", async () => {
   const reportA = "10000000-0000-4000-8000-000000000001";
   const reportB = "10000000-0000-4000-8000-000000000002";
   const retryA = Promise.withResolvers<unknown>();
   const retryB = Promise.withResolvers<unknown>();
   const attempts = new Map<string, number>();
+  const oneRetryEach = new Map([
+    [reportA, 2],
+    [reportB, 2],
+  ]);
   const { Wrapper } = buildLeadLoadHarness({
     byPeriodQueryFn: (rawInput) => {
       const { reportId } = z.object({ reportId: z.string() }).parse(rawInput);
@@ -47,39 +77,29 @@ it("keeps report B's retry pending when report A's earlier retry settles", async
     if (state.status !== "error") throw new Error("Expected a failed required read");
     return state.retry();
   };
-  await waitFor(() => expect(result.current.readState.status).toBe("error"));
-  act(() => {
-    void retryCurrent();
+  await waitFor(() => {
+    expect(result.current.readState.status).toBe("error");
   });
+  act(() => void retryCurrent());
   rerender({ reportId: reportB });
-  await waitFor(() =>
+  await waitFor(() => {
     expect(result.current.readState).toMatchObject({
       status: "error",
       isRetrying: false,
-    }),
-  );
+    });
+  });
   act(() => {
     void retryCurrent();
   });
-  await waitFor(() =>
+  await waitFor(() => {
     expect(result.current.readState).toMatchObject({
       status: "error",
       isRetrying: true,
-    }),
-  );
-  await act(async () => {
-    expect(attempts).toEqual(
-      new Map([
-        [reportA, 2],
-        [reportB, 2],
-      ]),
-    );
-    retryA.resolve({
-      section: makeReportSectionFixture({ reportId: reportA }),
-      readOnly: false,
-      canRequestReopen: false,
-      publishedLineage: { itemStableIds: [], decisionStableIds: [] },
     });
+  });
+  await act(async () => {
+    expect(attempts).toEqual(oneRetryEach);
+    retryA.resolve(readyRead(reportA));
     await retryA.promise;
   });
   expect(result.current.targetReportId).toBe(reportB);
@@ -88,22 +108,14 @@ it("keeps report B's retry pending when report A's earlier retry settles", async
     isRetrying: true,
   });
   await act(async () => {
-    retryB.resolve({
-      section: makeReportSectionFixture({ reportId: reportB }),
-      readOnly: false,
-      canRequestReopen: false,
-      publishedLineage: { itemStableIds: [], decisionStableIds: [] },
-    });
+    retryB.resolve(readyRead(reportB));
     await retryB.promise;
   });
-  await waitFor(() => expect(result.current.readState.status).toBe("ready"));
+  await waitFor(() => {
+    expect(result.current.readState.status).toBe("ready");
+  });
   expect(result.current.byPeriodData?.section.reportId).toBe(reportB);
-  expect(attempts).toEqual(
-    new Map([
-      [reportA, 2],
-      [reportB, 2],
-    ]),
-  );
+  expect(attempts).toEqual(oneRetryEach);
 });
 
 it.each(["viewSettings", "crossAuthors"] as const)(
@@ -128,13 +140,17 @@ it.each(["viewSettings", "crossAuthors"] as const)(
         }),
       { wrapper: Wrapper },
     );
-    await waitFor(() => expect(result.current.readState.status).toBe("error"));
+    await waitFor(() => {
+      expect(result.current.readState.status).toBe("error");
+    });
     const state = result.current.readState;
     if (state.status !== "error") throw new Error("Expected a failed read");
     act(() => {
       void state.retry();
     });
-    await waitFor(() => expect(result.current.readState.status).toBe("ready"));
+    await waitFor(() => {
+      expect(result.current.readState.status).toBe("ready");
+    });
     expect(attempts).toBe(2);
     expect(activeQuery).toHaveBeenCalledTimes(1);
     expect(viewSettingsQuery).toHaveBeenCalledTimes(source === "viewSettings" ? 2 : 1);
@@ -147,9 +163,9 @@ describe.each(["edit", "slides", "overview"] as const)("Lead %s required reads",
     "recovers the failed %s query without refetching the other required reads",
     async (source) => {
       const retry = Promise.withResolvers<unknown>();
-      let attempts = 0;
-      const failThenWait = () =>
-        ++attempts === 1 ? Promise.reject(new Error(`${source} unavailable`)) : retry.promise;
+      const failThenWait = vi
+        .fn(() => retry.promise)
+        .mockRejectedValueOnce(new Error(`${source} unavailable`));
       const { Wrapper, activeQuery, historyQuery, sectionQuery } = buildLeadLoadHarness(
         source === "active" ? { activeQueryFn: failThenWait } : { historyQueryFn: failThenWait },
       );
@@ -158,31 +174,24 @@ describe.each(["edit", "slides", "overview"] as const)("Lead %s required reads",
       const button = await screen.findByRole("button", { name: retryLabel });
       expect(screen.queryByTestId("lead-form-skeleton")).not.toBeInTheDocument();
       expect(screen.queryByText("No open period")).not.toBeInTheDocument();
-      if (mode === "overview" && source === "history") {
-        expect(screen.getByTestId("lead-status-overview-page")).toBeInTheDocument();
-        expect(screen.queryByRole("button", { name: "Submit" })).not.toBeInTheDocument();
-      }
+      expectReadOnlyOverview(mode, source);
       expect(logClientError).toHaveBeenCalled();
       fireEvent.click(button);
-      await waitFor(() => expect(button).toHaveAttribute("aria-disabled", "true"));
+      await waitFor(() => {
+        expect(button).toHaveAttribute("aria-disabled", "true");
+      });
       fireEvent.click(button);
-      expect(attempts).toBe(2);
-      expect(activeQuery).toHaveBeenCalledTimes(source === "active" ? 2 : 1);
-      expect(historyQuery).toHaveBeenCalledTimes(source === "history" ? 2 : 1);
-      expect(sectionQuery).toHaveBeenCalledTimes(source === "active" ? 0 : 1);
+      expect(failThenWait).toHaveBeenCalledTimes(2);
+      expect(activeQuery).toHaveBeenCalledTimes(READ_CALLS[source].active);
+      expect(historyQuery).toHaveBeenCalledTimes(READ_CALLS[source].history);
+      expect(sectionQuery).toHaveBeenCalledTimes(READ_CALLS[source].section);
       await act(async () => {
         retry.resolve(
           source === "active" ? makeReportSectionFixture() : { items: [], nextCursor: null },
         );
         await retry.promise;
       });
-      if (mode === "overview") {
-        await waitFor(() =>
-          expect(screen.getByRole("button", { name: "Submit" })).toBeInTheDocument(),
-        );
-      } else {
-        await screen.findByTestId("lead-report-form");
-      }
+      await expectRecovered(mode);
       expect(screen.queryByRole("button", { name: retryLabel })).not.toBeInTheDocument();
       expect(sectionQuery).toHaveBeenCalledTimes(1);
     },
@@ -198,17 +207,20 @@ describe.each(["edit", "slides", "overview"] as const)("Lead %s required reads",
         wrapper: Wrapper,
       });
       // A pinned overview stays readable and says so; every other view has nothing to show.
+      const readableOverview = mode === "overview" && pinned;
       expect(
-        await (mode === "overview" && pinned
+        await (readableOverview
           ? screen.findByText(/^No active reporting period is available\./)
           : screen.findByRole("heading", { level: 1, name: "No open period" })),
       ).toBeInTheDocument();
-      await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+      await waitFor(() => {
+        expect(queryClient.isFetching()).toBe(0);
+      });
       expect(screen.queryByTestId("lead-form-skeleton")).not.toBeInTheDocument();
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
       expect(screen.queryByTestId("lead-report-form")).not.toBeInTheDocument();
       expect(sectionQuery).toHaveBeenCalledTimes(pinned ? 1 : 0);
-      if (mode === "overview" && pinned)
+      if (readableOverview)
         expect(screen.getByTestId("lead-status-overview-page")).toBeInTheDocument();
       expect(logClientError).not.toHaveBeenCalled();
     },
@@ -245,8 +257,15 @@ describe("missing section supporting recovery", () => {
         () => useLeadFormData({ reportId: section.reportId, isSlidesMode: false }),
         { wrapper: Wrapper },
       );
-      await waitFor(() => expect(sectionQuery).toHaveBeenCalledOnce());
-      await waitFor(() => expect(result.current.readState.status).toBe("error"), { timeout: 1000 });
+      await waitFor(() => {
+        expect(sectionQuery).toHaveBeenCalledOnce();
+      });
+      await waitFor(
+        () => {
+          expect(result.current.readState.status).toBe("error");
+        },
+        { timeout: 1000 },
+      );
       const retry = () => {
         const state = result.current.readState;
         if (state.status !== "error") {
@@ -269,7 +288,9 @@ describe("missing section supporting recovery", () => {
         historyRecovery.resolve({ items: [] });
         await first;
       });
-      await waitFor(() => expect(result.current.readState.status).toBe("unavailable"));
+      await waitFor(() => {
+        expect(result.current.readState.status).toBe("unavailable");
+      });
       expect(activeQuery).toHaveBeenCalledTimes(source === "history" ? 1 : 2);
       expect(historyQuery).toHaveBeenCalledTimes(source === "active" ? 1 : 2);
       expect(sectionQuery).toHaveBeenCalledOnce();

@@ -10,6 +10,7 @@ import { statusInputKind } from "../../model/item-status/item-status";
 import type { ItemStatusInput } from "../../model/lead-actions/lead-item-status-patch";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import type { ActionProps } from "../status-overview-inline-item-editor/status-overview-item-actions";
+import type { SetStatusOptions } from "../status-overview-inline-item-editor/status-overview-item-handlers";
 
 function useStatusFocusReturn() {
   const mounted = useRef(true);
@@ -83,9 +84,7 @@ async function sendStatus(
   handler: NonNullable<ActionProps["onSetStatus"]>,
   { item, status, focusKey, input }: StatusWrite,
 ): Promise<unknown> {
-  return input === undefined
-    ? handler(item, status, focusKey)
-    : handler(item, status, focusKey, input);
+  return handler(item, status, { focusKey, input });
 }
 
 type StatusLockAsking = "paused" | "done" | null;
@@ -190,7 +189,7 @@ interface OverviewStatusInput {
   readonly choose: (
     _item: StatusOverviewItem,
     status: ItemWorkflowStatus,
-    focusKey?: string,
+    options?: SetStatusOptions,
   ) => void;
   readonly pause: (pausedReason: string) => undefined;
   readonly finish: () => undefined;
@@ -208,7 +207,7 @@ export function useOverviewStatusInput(
     asking,
     busy: write.busy,
     ...statusTexts({ asking, ...write }, t),
-    choose: (_item: StatusOverviewItem, status: ItemWorkflowStatus, focusKey?: string) => {
+    choose: (_item, status, { focusKey }: SetStatusOptions = {}) => {
       if (write.running.current || item.statusRiskText || asking !== null) return;
       write.remember(focusKey);
       write.clearError();

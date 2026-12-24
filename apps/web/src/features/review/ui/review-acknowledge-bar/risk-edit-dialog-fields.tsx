@@ -66,8 +66,39 @@ type RiskProseColumnProps = Pick<
   | "detailsOptional"
 >;
 
-// Risk → Impact → Mitigation, the order a reader needs them.
-function RiskProseColumn(props: RiskProseColumnProps) {
+function RiskStatementField({
+  idPrefix,
+  text,
+  onTextChange,
+  textError,
+  textRef,
+}: RiskProseColumnProps) {
+  const t = useTranslations("leadRecords");
+  return (
+    <RecordTextareaField
+      id={`${idPrefix}-risk-text`}
+      label={t("review.riskDialog.labelRisk")}
+      required
+      value={text}
+      onChange={onTextChange}
+      error={textError}
+      placeholder={t("review.riskDialog.placeholderRisk")}
+      minHeightPx={RISK_TEXT_MIN_HEIGHT_PX}
+      focusOnMount
+      textareaRef={textRef}
+      characterLimit={SAFE_TEXT_MAX_LENGTH}
+    />
+  );
+}
+
+function RiskImpactField({
+  idPrefix,
+  impact,
+  onImpactChange,
+  impactError,
+  impactRef,
+  detailsOptional,
+}: RiskProseColumnProps) {
   const t = useTranslations("leadRecords");
   const detailsLaterHint = (
     <p className="mb-1 text-compact text-[var(--color-muted-foreground)]">
@@ -75,45 +106,54 @@ function RiskProseColumn(props: RiskProseColumnProps) {
     </p>
   );
   return (
+    <RecordTextareaField
+      id={`${idPrefix}-risk-impact`}
+      label={t("review.riskDialog.labelImpact")}
+      required={!detailsOptional}
+      hint={detailsOptional ? detailsLaterHint : undefined}
+      value={impact}
+      onChange={onImpactChange}
+      error={impactError}
+      placeholder={t("review.riskDialog.placeholderImpact")}
+      minHeightPx={RISK_FOLLOW_UP_MIN_HEIGHT_PX}
+      textareaRef={impactRef}
+      characterLimit={SAFE_TEXT_MAX_LENGTH}
+    />
+  );
+}
+
+function RiskMitigationField({
+  idPrefix,
+  mitigation,
+  onMitigationChange,
+  mitigationError,
+  mitigationRef,
+  detailsOptional,
+}: RiskProseColumnProps) {
+  const t = useTranslations("leadRecords");
+  return (
+    <RecordTextareaField
+      id={`${idPrefix}-risk-mitigation`}
+      label={t("review.riskDialog.labelMitigation")}
+      required={!detailsOptional}
+      value={mitigation}
+      onChange={onMitigationChange}
+      error={mitigationError}
+      placeholder={t("review.riskDialog.placeholderMitigation")}
+      minHeightPx={RISK_FOLLOW_UP_MIN_HEIGHT_PX}
+      textareaRef={mitigationRef}
+      characterLimit={SAFE_TEXT_MAX_LENGTH}
+    />
+  );
+}
+
+// Risk → Impact → Mitigation, the order a reader needs them.
+function RiskProseColumn(props: RiskProseColumnProps) {
+  return (
     <div className="flex flex-1 flex-col gap-4">
-      <RecordTextareaField
-        id={`${props.idPrefix}-risk-text`}
-        label={t("review.riskDialog.labelRisk")}
-        required
-        value={props.text}
-        onChange={props.onTextChange}
-        error={props.textError}
-        placeholder={t("review.riskDialog.placeholderRisk")}
-        minHeightPx={RISK_TEXT_MIN_HEIGHT_PX}
-        focusOnMount
-        textareaRef={props.textRef}
-        characterLimit={SAFE_TEXT_MAX_LENGTH}
-      />
-      <RecordTextareaField
-        id={`${props.idPrefix}-risk-impact`}
-        label={t("review.riskDialog.labelImpact")}
-        required={!props.detailsOptional}
-        hint={props.detailsOptional ? detailsLaterHint : undefined}
-        value={props.impact}
-        onChange={props.onImpactChange}
-        error={props.impactError}
-        placeholder={t("review.riskDialog.placeholderImpact")}
-        minHeightPx={RISK_FOLLOW_UP_MIN_HEIGHT_PX}
-        textareaRef={props.impactRef}
-        characterLimit={SAFE_TEXT_MAX_LENGTH}
-      />
-      <RecordTextareaField
-        id={`${props.idPrefix}-risk-mitigation`}
-        label={t("review.riskDialog.labelMitigation")}
-        required={!props.detailsOptional}
-        value={props.mitigation}
-        onChange={props.onMitigationChange}
-        error={props.mitigationError}
-        placeholder={t("review.riskDialog.placeholderMitigation")}
-        minHeightPx={RISK_FOLLOW_UP_MIN_HEIGHT_PX}
-        textareaRef={props.mitigationRef}
-        characterLimit={SAFE_TEXT_MAX_LENGTH}
-      />
+      <RiskStatementField {...props} />
+      <RiskImpactField {...props} />
+      <RiskMitigationField {...props} />
     </div>
   );
 }
@@ -136,6 +176,32 @@ type RiskClassificationPanelProps = Pick<
   | "onSeveritySelect"
 >;
 
+function RiskStageStep({
+  idPrefix,
+  stageNames,
+  availableStages,
+  severity,
+  isZeroOwnedStageDeadEnd,
+  stageError,
+  onStageChange,
+}: RiskClassificationPanelProps) {
+  const t = useTranslations("leadRecords");
+  return (
+    <StageStep
+      id={`${idPrefix}-risk-stage`}
+      stageNames={stageNames}
+      availableStages={availableStages}
+      previewSeverity={severity}
+      isDeadEnd={isZeroOwnedStageDeadEnd}
+      error={stageError}
+      deadEndNotice={t("review.riskDialog.deadEndNotice")}
+      onChange={(next) => {
+        onStageChange([...next]);
+      }}
+    />
+  );
+}
+
 function RiskClassificationPanel(props: RiskClassificationPanelProps) {
   const t = useTranslations("leadRecords");
   return (
@@ -154,21 +220,36 @@ function RiskClassificationPanel(props: RiskClassificationPanelProps) {
         onChange={props.onParentChange}
       />
 
-      {!props.isActivityParent && (
-        <StageStep
-          id={`${props.idPrefix}-risk-stage`}
-          stageNames={props.stageNames}
-          availableStages={props.availableStages}
-          previewSeverity={props.severity}
-          isDeadEnd={props.isZeroOwnedStageDeadEnd}
-          error={props.stageError}
-          deadEndNotice={t("review.riskDialog.deadEndNotice")}
-          onChange={(next) => props.onStageChange([...next])}
-        />
-      )}
+      {!props.isActivityParent && <RiskStageStep {...props} />}
 
       <SeverityChoice severity={props.severity} onSeveritySelect={props.onSeveritySelect} />
     </div>
+  );
+}
+
+function SeverityLegend({
+  labelId,
+  hintId,
+}: {
+  readonly labelId: string;
+  readonly hintId: string;
+}) {
+  const t = useTranslations("leadRecords");
+  return (
+    <>
+      <span
+        id={labelId}
+        className="mb-1 block text-xs font-semibold text-[var(--color-muted-foreground)]"
+      >
+        {t("review.riskDialog.severity")}
+      </span>
+      <p id={hintId} className="mb-1 text-compact text-[var(--color-muted-foreground)]">
+        <strong>{t("review.riskCard.atRisk")}</strong>
+        {t("review.riskDialog.severityHintAtRisk")}
+        <strong>{t("review.riskCard.blocked")}</strong>
+        {t("review.riskDialog.severityHintBlocked")}
+      </p>
+    </>
   );
 }
 
@@ -186,18 +267,7 @@ function SeverityChoice({
 
   return (
     <div>
-      <span
-        id={labelId}
-        className="mb-1 block text-xs font-semibold text-[var(--color-muted-foreground)]"
-      >
-        {t("review.riskDialog.severity")}
-      </span>
-      <p id={hintId} className="mb-1 text-compact text-[var(--color-muted-foreground)]">
-        <strong>{t("review.riskCard.atRisk")}</strong>
-        {t("review.riskDialog.severityHintAtRisk")}
-        <strong>{t("review.riskCard.blocked")}</strong>
-        {t("review.riskDialog.severityHintBlocked")}
-      </p>
+      <SeverityLegend labelId={labelId} hintId={hintId} />
       <ChoiceChipRow
         choices={choices}
         value={severity}

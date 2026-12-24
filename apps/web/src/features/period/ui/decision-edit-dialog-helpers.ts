@@ -27,7 +27,8 @@ function decisionImpactError(args: {
     }
     if (args.impactOptional === true) return {};
   }
-  return decisionProseError(args.t("decision.fieldImpact"), args.impact, "impact", args.locale);
+  const impactField = { label: args.t("decision.fieldImpact"), locale: args.locale };
+  return decisionProseError("impact", args.impact, impactField);
 }
 
 export function collectDecisionErrors(args: {
@@ -44,7 +45,7 @@ export function collectDecisionErrors(args: {
   const t = createTranslatorFor(locale, "leadPeriod");
   const stageRequired = args.availableStages.length > 0 && args.effectiveStageNames.length === 0;
   return {
-    ...decisionProseError(t("decision.fieldText"), args.text, "text", locale),
+    ...decisionProseError("text", args.text, { label: t("decision.fieldText"), locale }),
     ...decisionImpactError({
       impact: args.impact,
       publishedLocked: args.publishedLocked,
@@ -57,12 +58,14 @@ export function collectDecisionErrors(args: {
 }
 
 function decisionProseError(
-  label: string,
-  value: string,
   field: "text" | "impact",
-  locale: AppLocale,
+  value: string,
+  { label, locale }: { readonly label: string; readonly locale: AppLocale },
 ): DecisionFieldErrors {
-  const error = getRequiredProseError(value, label, SAFE_TEXT_MAX_LENGTH, locale);
+  const error = getRequiredProseError(value, label, {
+    maximumLength: SAFE_TEXT_MAX_LENGTH,
+    locale,
+  });
   return error ? { [field]: error } : {};
 }
 

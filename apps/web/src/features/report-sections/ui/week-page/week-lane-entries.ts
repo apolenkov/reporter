@@ -15,13 +15,10 @@ export function editorBelongsToWeekItem(
   return Boolean(editorSlot.recordId && item.recordId === editorSlot.recordId);
 }
 
-export function itemInWeek(
+function currentWeekItem(
   row: StatusOverviewLineageRow,
-  source: WeekColumn["source"],
   offerExistingNext: boolean,
 ): StatusOverviewItem | null {
-  if (source === "previous") return row.last;
-  if (source === "next") return row.next;
   if (row.current) return row.current;
   if (row.answerState === "pending") return row.priorCommitment;
   return offerExistingNext && row.priorCommitment
@@ -29,11 +26,25 @@ export function itemInWeek(
     : null;
 }
 
+export function itemInWeek(
+  row: StatusOverviewLineageRow,
+  source: WeekColumn["source"],
+  offerExistingNext: boolean,
+): StatusOverviewItem | null {
+  if (source === "previous") return row.last;
+  if (source === "next") return row.next;
+  return currentWeekItem(row, offerExistingNext);
+}
+
+interface ShouldOfferExistingNextOptions {
+  readonly keptNext: boolean;
+  readonly keptNextStableIds: ReadonlySet<string> | undefined;
+}
+
 export function shouldOfferExistingNext(
   row: StatusOverviewLineageRow,
   hasVerdict: boolean,
-  keptNext: boolean,
-  keptNextStableIds: ReadonlySet<string> | undefined,
+  { keptNext, keptNextStableIds }: ShouldOfferExistingNextOptions,
 ): boolean {
   const nextKey = row.next?.recordId ?? row.next?.key;
   if (!hasVerdict || row.answerState !== "next" || nextKey === undefined || keptNext) {

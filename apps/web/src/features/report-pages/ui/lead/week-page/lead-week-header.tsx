@@ -10,6 +10,19 @@ export interface LeadWeekHeaderProps {
   readonly actions: ReactNode;
 }
 
+function WeekTitle({ title, titleHint }: Pick<LeadWeekHeaderProps, "title" | "titleHint">) {
+  return (
+    <h1
+      tabIndex={-1}
+      data-report-heading=""
+      title={titleHint}
+      className="min-w-0 font-[family-name:var(--font-sans)] text-lg font-semibold tracking-tight text-[var(--color-foreground)] focus-visible:outline-none md:text-2xl"
+    >
+      {title}
+    </h1>
+  );
+}
+
 export function LeadWeekHeader({
   title,
   titleHint,
@@ -26,14 +39,7 @@ export function LeadWeekHeader({
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3">
         {/* On a phone a long title wraps beside the arrows and keeps the first field high. */}
         <div className="flex min-w-0 items-center gap-x-1 md:flex-wrap md:gap-x-2">
-          <h1
-            tabIndex={-1}
-            data-report-heading=""
-            title={titleHint}
-            className="min-w-0 font-[family-name:var(--font-sans)] text-lg font-semibold tracking-tight text-[var(--color-foreground)] focus-visible:outline-none md:text-2xl"
-          >
-            {title}
-          </h1>
+          <WeekTitle title={title} titleHint={titleHint} />
           {arrows}
         </div>
         {actions}

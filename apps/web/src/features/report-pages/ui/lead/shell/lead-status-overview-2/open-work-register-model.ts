@@ -63,16 +63,48 @@ function isAutomaticallyPaused(item: LeadOpenWorkHistoryOccurrence["item"]): boo
 function registerItem(
   occurrence: LeadOpenWorkHistoryOccurrence,
   action: OpenWorkAction,
-  locale: AppLocale,
-  automaticPauseReason: string | null = null,
+  { locale, automaticPauseReason }: RegisterRowContext,
 ): OpenWorkRegisterItem {
   return {
     key: occurrence.item.stableId,
     occurrence,
     periodLabel: formatPeriodRangeWithYear(occurrence.periodStart, occurrence.periodEnd, locale),
-    automaticPauseReason,
+    automaticPauseReason: automaticPauseReason ?? null,
     action,
   };
+}
+
+interface RegisterRowContext {
+  readonly locale: AppLocale;
+  readonly automaticPauseReason?: string;
+}
+
+// Seeing a task marks its lineage as decided, so only its newest occurrence stays.
+function newestPerTask(
+  occurrences: readonly LeadOpenWorkHistoryOccurrence[],
+  currentItems: readonly Pick<SectionItem, "stableId">[],
+): readonly LeadOpenWorkHistoryOccurrence[] {
+  const decided = new Set(currentItems.flatMap((item) => (item.stableId ? [item.stableId] : [])));
+  return occurrences.filter((occurrence) => {
+    if (decided.has(occurrence.item.stableId)) return false;
+    decided.add(occurrence.item.stableId);
+    return true;
+  });
+}
+
+function openRow(
+  occurrence: LeadOpenWorkHistoryOccurrence,
+  t: ReturnType<typeof createTranslatorFor<"leadRecords">>,
+  locale: AppLocale,
+): OpenWorkRegisterItem {
+  if (!isAutomaticallyPaused(occurrence.item)) {
+    return registerItem(occurrence, actionFor(occurrence.item, t), { locale });
+  }
+  return registerItem(
+    occurrence,
+    { kind: "resume", label: t("overview.openWork.actionResume") },
+    { locale, automaticPauseReason: t("overview.openWork.notScheduled") },
+  );
 }
 
 /**
@@ -86,39 +118,21 @@ export function projectOpenWorkRegister(
   locale: AppLocale = "en",
 ): OpenWorkRegisterModel {
   const t = createTranslatorFor(locale, "leadRecords");
-  const automaticPauseReason = t("overview.openWork.notScheduled");
-  const decided = new Set(currentItems.flatMap((item) => (item.stableId ? [item.stableId] : [])));
-  const open: OpenWorkRegisterItem[] = [];
-  const terminal: OpenWorkRegisterItem[] = [];
-
-  for (const occurrence of occurrences) {
-    const stableId = occurrence.item.stableId;
-    if (!decided.has(stableId)) {
-      decided.add(stableId);
-      if (isTerminal(occurrence.item)) {
-        terminal.push(
-          registerItem(
-            occurrence,
-            { kind: "reopen", label: t("overview.openWork.actionReopen") },
-            locale,
-          ),
-        );
-      } else if (isAutomaticallyPaused(occurrence.item)) {
-        open.push(
-          registerItem(
-            occurrence,
-            { kind: "resume", label: t("overview.openWork.actionResume") },
-            locale,
-            automaticPauseReason,
-          ),
-        );
-      } else {
-        open.push(registerItem(occurrence, actionFor(occurrence.item, t), locale));
-      }
-    }
-  }
-
-  return { openItems: open, terminalItems: terminal };
+  const newest = newestPerTask(occurrences, currentItems);
+  return {
+    openItems: newest
+      .filter((occurrence) => !isTerminal(occurrence.item))
+      .map((occurrence) => openRow(occurrence, t, locale)),
+    terminalItems: newest
+      .filter((occurrence) => isTerminal(occurrence.item))
+      .map((occurrence) =>
+        registerItem(
+          occurrence,
+          { kind: "reopen", label: t("overview.openWork.actionReopen") },
+          { locale },
+        ),
+      ),
+  };
 }
 
 export function openWorkOutsideTimeline(
@@ -129,11 +143,15 @@ export function openWorkOutsideTimeline(
   return items.filter((item) => !visible.has(item.occurrence.item.stableId));
 }
 
+interface OpenWorkDisabledReasonOptions {
+  readonly outcomeBlockedReason: string | null;
+  readonly locale?: AppLocale | undefined;
+}
+
 export function openWorkDisabledReason(
   canEdit: boolean,
   pendingInput: boolean,
-  outcomeBlockedReason: string | null,
-  locale: AppLocale = "en",
+  { outcomeBlockedReason, locale = "en" }: OpenWorkDisabledReasonOptions,
 ): string | null {
   if (!canEdit) return createTranslatorFor(locale, "leadErrors")("overview.openWorkNotEditable");
   if (pendingInput) {

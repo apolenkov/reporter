@@ -12,10 +12,12 @@ import type {
   SubmitOutcome,
 } from "../../../../../report-sections";
 import type {
+  AutosaveRecovery as DraftRecovery,
   AutosaveSaveReceipt,
   AutosaveSnapshot,
   DraftSaveContent,
   LeadFormOutcomeActions,
+  PersistedSaveResult as DraftSaveResult,
   UnsavedEditsHandle,
 } from "../../../../../report-sections/client";
 import type { LeadFormWritePort } from "../../../../../report-sections/client";
@@ -51,11 +53,6 @@ interface UseLeadFormEditingArgs {
 function countUnsetOwnStages(payload: DraftSaveContent | null): number {
   return (payload?.stageStatuses ?? []).filter((status) => status.status == null).length;
 }
-
-type DraftRecovery =
-  import("../../../../../report-sections/model/autosave/autosave-types").AutosaveRecovery;
-type DraftSaveResult =
-  import("../../../../../report-sections/model/autosave/autosave-types").PersistedSaveResult;
 
 interface LeadFormDraftResult {
   readonly generation: LeadFormGeneration | null;
@@ -97,11 +94,8 @@ export interface LeadFormEditingResult {
   readonly setShowArchivePeriods: (next: boolean) => void;
 }
 
-// Draft engine, add-signals, write-action dialogs and page chrome are wired in
-// the same order LeadForm expects; hook order must stay stable across renders.
-export function useLeadFormEditing(args: UseLeadFormEditingArgs): LeadFormEditingResult {
-  const { generation, pinnedReportId, data, writePort } = args;
-  const draft = useLeadFormDraft({
+function useEditingDraft({ generation, data, writePort }: UseLeadFormEditingArgs) {
+  return useLeadFormDraft({
     generation,
     serverSection: data.byPeriodData?.section,
     sectionIdForActions: data.sectionIdForActions,
@@ -112,10 +106,15 @@ export function useLeadFormEditing(args: UseLeadFormEditingArgs): LeadFormEditin
     isEveryone: data.isEveryone,
     writePort,
   });
-  const addSignals = useLeadFormAddSignals();
-  // Draft dialog lifecycle: submit-confirm, revoke, reopen, fill-from. Calls
-  // the draft module's submit and reads its readiness.
-  const writeActions = useLeadFormWriteActions({
+}
+
+// Draft dialog lifecycle: submit-confirm, revoke, reopen, fill-from. Calls
+// the draft module's submit and reads its readiness.
+function useEditingWriteActions(
+  draft: LeadFormDraftResult,
+  { data, writePort }: UseLeadFormEditingArgs,
+): LeadFormWriteActions {
+  return useLeadFormWriteActions({
     generation: draft.generation,
     sectionIdForActions: data.sectionIdForActions,
     autosaveDirty: draft.autosave.dirty,
@@ -127,6 +126,15 @@ export function useLeadFormEditing(args: UseLeadFormEditingArgs): LeadFormEditin
     adoptServerSection: draft.adoptServerSection,
     writePort,
   });
+}
+
+// Draft engine, add-signals, write-action dialogs and page chrome are wired in
+// the same order LeadForm expects; hook order must stay stable across renders.
+export function useLeadFormEditing(args: UseLeadFormEditingArgs): LeadFormEditingResult {
+  const { pinnedReportId, data } = args;
+  const draft = useEditingDraft(args);
+  const addSignals = useLeadFormAddSignals();
+  const writeActions = useEditingWriteActions(draft, args);
   // Each toggle flips groupExpanded; AccordionSection mirrors it into local
   // state.
   const [groupExpanded, setGroupExpanded] = useState(true);

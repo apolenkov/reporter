@@ -85,11 +85,10 @@ export function buildReminderQueueJobData(
   recipientEmail: string,
   payload: ReminderExecutionPayload,
 ): ReminderQueueJobData {
+  const envelope = { contractVersion: 1, executionId, recipientEmail } as const;
   if (payload.kind === "deadline") {
     return {
-      contractVersion: 1,
-      executionId,
-      recipientEmail,
+      ...envelope,
       kind: "deadline",
       cycleDate: payload.cycleDate,
       leadName: payload.leadName,
@@ -100,9 +99,7 @@ export function buildReminderQueueJobData(
     };
   }
   return {
-    contractVersion: 1,
-    executionId,
-    recipientEmail,
+    ...envelope,
     kind: "escalation",
     headName: payload.headName,
     cycleDate: payload.cycleDate,

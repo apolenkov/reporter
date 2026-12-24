@@ -150,38 +150,47 @@ describe("lead report title block deadline", () => {
   const deadline = new Date("2026-12-25T15:00:00.000Z");
 
   it.each([
-    ["a draft", viewModel({ reportDeadline: deadline }), false, true],
+    [
+      "a draft",
+      { model: viewModel({ reportDeadline: deadline }), isSubmitted: false, shown: true },
+    ],
     [
       "a returned section",
-      viewModel({
-        reportStatus: "published",
-        publishedAt: new Date("2026-12-20T10:00:00.000Z"),
-        reopened: true,
-        reportDeadline: deadline,
-      }),
-      false,
-      true,
+      {
+        model: viewModel({
+          reportStatus: "published",
+          publishedAt: new Date("2026-12-20T10:00:00.000Z"),
+          reopened: true,
+          reportDeadline: deadline,
+        }),
+        isSubmitted: false,
+        shown: true,
+      },
     ],
     [
       "a submitted report",
-      viewModel({
-        submittedAt: new Date("2026-12-21T10:00:00.000Z"),
-        reportDeadline: deadline,
-      }),
-      true,
-      false,
+      {
+        model: viewModel({
+          submittedAt: new Date("2026-12-21T10:00:00.000Z"),
+          reportDeadline: deadline,
+        }),
+        isSubmitted: true,
+        shown: false,
+      },
     ],
     [
       "a published report",
-      viewModel({
-        reportStatus: "published",
-        publishedAt: new Date("2026-12-20T10:00:00.000Z"),
-        reportDeadline: deadline,
-      }),
-      true,
-      false,
+      {
+        model: viewModel({
+          reportStatus: "published",
+          publishedAt: new Date("2026-12-20T10:00:00.000Z"),
+          reportDeadline: deadline,
+        }),
+        isSubmitted: true,
+        shown: false,
+      },
     ],
-  ])("shows the deadline line only for %s", (_name, model, isSubmitted, showsDeadline) => {
+  ])("shows the deadline line only for %s", (_name, { model, isSubmitted, shown }) => {
     render(
       <I18nProvider initialLocale="en">
         <LeadReportTitleBlock
@@ -193,7 +202,7 @@ describe("lead report title block deadline", () => {
       </I18nProvider>,
     );
 
-    expect(screen.queryByTestId("lead-report-deadline") !== null).toBe(showsDeadline);
+    expect(screen.queryByTestId("lead-report-deadline") !== null).toBe(shown);
   });
 
   it("hides the deadline line when the loaded period has no deadline", () => {

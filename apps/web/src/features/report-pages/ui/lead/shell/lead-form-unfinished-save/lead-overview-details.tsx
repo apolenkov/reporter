@@ -37,6 +37,16 @@ export function LeadOverviewDetails({
   );
 }
 
+function ReadinessHeading({ blocking }: { readonly blocking: number }) {
+  const t = useTranslations("leadHeader");
+  return (
+    <summary className="min-h-11 cursor-pointer px-4 py-2 font-semibold">
+      {t("readiness.title")}
+      {blocking > 0 ? ` · ${t("readiness.toFix", { count: blocking })}` : ""}
+    </summary>
+  );
+}
+
 export function OverviewReadiness({
   editor,
   pendingInput,
@@ -48,7 +58,6 @@ export function OverviewReadiness({
   readonly readiness: ReadyEditor["view"]["submitReadiness"];
   readonly hasUnansweredPlans: boolean;
 }): JSX.Element | null {
-  const t = useTranslations("leadHeader");
   if (!editor || (editor.view.viewModel.isReadOnly && !pendingInput)) return null;
   return (
     <details
@@ -56,12 +65,7 @@ export function OverviewReadiness({
       tabIndex={-1}
       className="scroll-mt-2 rounded-lg border bg-card"
     >
-      <summary className="min-h-11 cursor-pointer px-4 py-2 font-semibold">
-        {t("readiness.title")}
-        {readiness.blockingIssues.length > 0
-          ? ` · ${t("readiness.toFix", { count: readiness.blockingIssues.length })}`
-          : ""}
-      </summary>
+      <ReadinessHeading blocking={readiness.blockingIssues.length} />
       <LeadSubmitReadinessSummary
         hasUnansweredPlans={hasUnansweredPlans}
         pendingInput={pendingInput}

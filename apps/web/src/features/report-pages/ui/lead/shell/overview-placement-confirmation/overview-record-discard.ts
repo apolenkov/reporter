@@ -6,7 +6,10 @@ import {
   type SetOverviewRecord,
   updateRecordAttempt,
 } from "../overview-record-state/overview-record-state";
-import { retainUnsentRecord } from "../overview-record-state/overview-record-unsent";
+import {
+  compensationPatch,
+  retainUnsentRecord,
+} from "../overview-record-state/overview-record-unsent";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
 import {
   recordAcknowledged,
@@ -25,13 +28,21 @@ function retainDiscardError(
     );
 }
 
+interface DiscardContext {
+  readonly editor: ReadyEditor;
+  readonly state: OverviewRecordState;
+  readonly setState: SetOverviewRecord;
+  readonly started: { current: { readonly token: string } | null };
+  readonly locale: AppLocale;
+}
+
+type RecordSubmission = NonNullable<OverviewRecordState["submission"]>;
+
 // A newer row owns this identity. Leave it intact and let the lead close
 // the composer after reading why the cancellation could not be applied.
 function stopDivergedDiscard(
-  editor: ReadyEditor,
-  setState: SetOverviewRecord,
-  submission: NonNullable<OverviewRecordState["submission"]>,
-  locale: AppLocale,
+  { editor, setState, locale }: DiscardContext,
+  submission: RecordSubmission,
 ) {
   editor.draft.abandonPersisted(submission.discard?.token ?? submission.token);
   updateRecordAttempt(setState, submission.token, (current, active) => ({
@@ -41,12 +52,14 @@ function stopDivergedDiscard(
   }));
 }
 
-function settleRecordOriginal(
-  editor: ReadyEditor,
-  state: OverviewRecordState,
-  setState: SetOverviewRecord,
-  locale: AppLocale,
-): boolean {
+function unsettledOriginalMessage(phase: string, locale: AppLocale): string {
+  const t = createTranslatorFor(locale, "leadErrors");
+  return phase === "ambiguous"
+    ? t("overview.cancelNotConfirmed")
+    : t("overview.originalSaveNeedsReconciliation");
+}
+
+function settleRecordOriginal({ editor, state, setState, locale }: DiscardContext): boolean {
   const submission = state.submission;
   const recovery = editor.draft.saveRecovery;
   if (!submission || !recovery) return false;
@@ -60,44 +73,20 @@ function settleRecordOriginal(
     editor.draft.retrySameAttempt?.(submission.token);
     return true;
   }
-  const t = createTranslatorFor(locale, "leadErrors");
-  retainDiscardError(
-    state,
-    setState,
-    recovery.phase === "ambiguous"
-      ? t("overview.cancelNotConfirmed")
-      : t("overview.originalSaveNeedsReconciliation"),
-  );
+  retainDiscardError(state, setState, unsettledOriginalMessage(recovery.phase, locale));
   return true;
 }
 
-function applyRecordCompensation(
-  editor: ReadyEditor,
-  state: OverviewRecordState,
-  setState: SetOverviewRecord,
-  locale: AppLocale,
-): void {
+function applyRecordCompensation(context: DiscardContext): void {
+  const { editor, state, setState } = context;
   const submission = state.submission;
   if (!submission) return;
-  if (!recordAcknowledged(editor, state, submission.record, submission.token)) {
+  if (!recordAcknowledged(editor, state, { record: submission.record, token: submission.token })) {
     if (editor.draft.lastSaveReceipt?.attemptToken === submission.token)
-      stopDivergedDiscard(editor, setState, submission, locale);
+      stopDivergedDiscard(context, submission);
     return;
   }
-  editor.draft.apply(
-    submission.before
-      ? {
-          kind: "replace-created-record",
-          reportSectionId: state.reportSectionId,
-          previous: submission.record,
-          record: submission.before,
-        }
-      : {
-          kind: "discard-created-record",
-          reportSectionId: state.reportSectionId,
-          record: submission.record,
-        },
-  );
+  editor.draft.apply(compensationPatch(state.reportSectionId, submission));
   const token = crypto.randomUUID();
   updateRecordAttempt(setState, submission.token, (current, active) => ({
     ...current,
@@ -106,15 +95,8 @@ function applyRecordCompensation(
   }));
 }
 
-interface DiscardContext {
-  readonly editor: ReadyEditor;
-  readonly state: OverviewRecordState;
-  readonly setState: SetOverviewRecord;
-  readonly started: { current: { readonly token: string } | null };
-  readonly locale: AppLocale;
-}
-
-function armCompensation({ editor, state, setState, started, locale }: DiscardContext): void {
+function armCompensation(context: DiscardContext): void {
+  const { editor, state, setState, started, locale } = context;
   const submission = state.submission;
   const discard = submission?.discard;
   if (!submission || !discard) return;
@@ -122,7 +104,7 @@ function armCompensation({ editor, state, setState, started, locale }: DiscardCo
     ? matchesCreatedRecord(editor.draft.section, submission.before)
     : recordIsAbsent(editor, submission.record);
   if (!matches) {
-    stopDivergedDiscard(editor, setState, submission, locale);
+    stopDivergedDiscard(context, submission);
     return;
   }
   const ticket = { token: discard.token };
@@ -139,48 +121,59 @@ function armCompensation({ editor, state, setState, started, locale }: DiscardCo
         // A dropped queue entry must be armable by the next explicit Save.
         // Dispatched uncertain attempts keep their engine-owned recovery.
         if (result.status === "superseded" || result.status === "failed") started.current = null;
-        retainUnsentRecord(setState, submission.token, result, locale);
+        retainUnsentRecord(setState, submission.token, { result, locale });
       });
   });
 }
 
-function driveCompensation(ctx: DiscardContext): void {
-  const { editor, state, setState, started, locale } = ctx;
+// An unconfirmed cancel write keeps its error on the composer.
+function retainUnsettledCancel(
+  { editor, state, setState, locale }: DiscardContext,
+  token: string,
+): boolean {
+  const recovery = editor.draft.saveRecovery;
+  if (recovery?.token !== token || recovery.phase === "pending") return false;
+  const t = createTranslatorFor(locale, "leadErrors");
+  retainDiscardError(
+    state,
+    setState,
+    recovery.phase === "ambiguous"
+      ? t("overview.cancelNotConfirmedOnly")
+      : t("overview.cancelNeedsReconciliation"),
+  );
+  return true;
+}
+
+function compensationConfirmed(
+  { editor, state }: DiscardContext,
+  submission: RecordSubmission,
+  token: string,
+): boolean {
+  return submission.before
+    ? recordAcknowledged(editor, state, { record: submission.before, token })
+    : removalAcknowledged(editor, state, { record: submission.record, token });
+}
+
+function driveCompensation(context: DiscardContext): void {
+  const { state, setState, started } = context;
   const submission = state.submission;
   const discard = submission?.discard;
-  if (!submission || !discard) return;
-  if (discard.notSent) return;
+  if (!submission || !discard || discard.notSent) return;
   if (!discard.armed) {
-    armCompensation(ctx);
+    armCompensation(context);
     return;
   }
-  const recovery = editor.draft.saveRecovery;
-  if (recovery?.token === discard.token && recovery.phase !== "pending") {
-    const t = createTranslatorFor(locale, "leadErrors");
-    retainDiscardError(
-      state,
-      setState,
-      recovery.phase === "ambiguous"
-        ? t("overview.cancelNotConfirmedOnly")
-        : t("overview.cancelNeedsReconciliation"),
-    );
-    return;
-  }
-  const confirmed = submission.before
-    ? recordAcknowledged(editor, state, submission.before, discard.token)
-    : removalAcknowledged(editor, state, submission.record, discard.token);
-  if (confirmed) {
+  if (retainUnsettledCancel(context, discard.token)) return;
+  if (compensationConfirmed(context, submission, discard.token)) {
     started.current = null;
     updateRecordAttempt(setState, submission.token, () => null);
   }
 }
 
-export function driveRecordDiscard(ctx: DiscardContext): void {
-  const { editor, state, setState, locale } = ctx;
-  if (state.submission?.discard) {
-    driveCompensation(ctx);
+export function driveRecordDiscard(context: DiscardContext): void {
+  if (context.state.submission?.discard) {
+    driveCompensation(context);
     return;
   }
-  if (!settleRecordOriginal(editor, state, setState, locale))
-    applyRecordCompensation(editor, state, setState, locale);
+  if (!settleRecordOriginal(context)) applyRecordCompensation(context);
 }

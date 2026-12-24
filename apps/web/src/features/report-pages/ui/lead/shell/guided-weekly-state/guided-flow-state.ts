@@ -35,6 +35,11 @@ export interface ReportFlowState {
   readonly pauseReasonsChecked: boolean;
 }
 
+export type FlowUpdate = (
+  reportId: string,
+  patch: (current: ReportFlowState) => Partial<ReportFlowState>,
+) => void;
+
 export function emptyFlowState(reportId: string): ReportFlowState {
   return {
     reportId,
@@ -128,8 +133,15 @@ export function unsavedCarryMessage(
 export function carryResultPatch(
   current: ReportFlowState,
   result: CarryApplyResult,
-  { attempt, earlier }: { readonly attempt: UnsavedCarry; readonly earlier: UnsavedCarry | null },
-  t: AppTranslator<"leadPeriod">,
+  {
+    attempt,
+    earlier,
+    t,
+  }: {
+    readonly attempt: UnsavedCarry;
+    readonly earlier: UnsavedCarry | null;
+    readonly t: AppTranslator<"leadPeriod">;
+  },
 ): Partial<ReportFlowState> {
   if (result.status === "failed") {
     return { unsavedCarry: { ...withEarlierItems(attempt, earlier), failed: true } };

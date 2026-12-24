@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { type JSX, useCallback, useId, useRef } from "react";
+import { type JSX, type RefObject, useCallback, useId, useRef } from "react";
 
 import { useTranslations } from "../../../../../i18n/provider";
 import { SaveNowButton } from "../../../../../shared/ui/report-shell/report-breadcrumb/save-now-button";
@@ -23,19 +23,85 @@ interface LeadCompletionActionsProps extends LeadCompletionActionContract {
   readonly label: string;
 }
 
-export function LeadCompletionActions({
-  autosave,
-  onSubmit,
-  submitDisabled,
-  submitDisabledReason,
+type PendingReviewProps = Pick<
+  LeadCompletionActionContract,
+  | "pendingReviewCount"
+  | "onReviewPending"
+  | "reviewDisabled"
+  | "submitDisabled"
+  | "submitDisabledReason"
+> & { readonly reasonId: string };
+
+function PendingReviewButton({
   pendingReviewCount = 0,
   onReviewPending,
   reviewDisabled = false,
-  saveDisabled = false,
-  label,
-}: LeadCompletionActionsProps): JSX.Element {
+  submitDisabled,
+  submitDisabledReason,
+  reasonId,
+}: PendingReviewProps) {
   const t = useTranslations("leadHeader");
-  const reasonId = useId();
+  const reason = submitDisabled ? submitDisabledReason : undefined;
+  return pendingReviewCount > 0 ? (
+    <Button
+      variant="bare"
+      type="button"
+      data-testid="pending-review-count"
+      onClick={onReviewPending}
+      disabled={reviewDisabled}
+      aria-describedby={reviewDisabled && reason ? reasonId : undefined}
+      className="rounded-[var(--radius-pill)] px-3 text-sm font-semibold text-[var(--color-primary)] underline underline-offset-4 transition-colors hover:bg-[var(--color-surface-hover)]"
+    >
+      {t("readiness.pendingReview", { count: pendingReviewCount })}
+    </Button>
+  ) : null;
+}
+
+type SubmitProps = Pick<
+  LeadCompletionActionContract,
+  "onSubmit" | "submitDisabled" | "submitDisabledReason"
+> & { readonly reasonId: string; readonly submitRef: RefObject<HTMLButtonElement | null> };
+
+function DisabledReason({ id, reason }: { readonly id: string; readonly reason: string }) {
+  return (
+    <p
+      id={id}
+      data-testid="lead-completion-disabled-reason"
+      className="w-full min-w-0 break-words text-sm text-[var(--color-muted-foreground)] md:max-w-[52ch] md:text-right"
+    >
+      {reason}
+    </p>
+  );
+}
+
+function SubmitWithReason({
+  onSubmit,
+  submitDisabled,
+  submitDisabledReason,
+  reasonId,
+  submitRef,
+}: SubmitProps) {
+  const t = useTranslations("leadHeader");
+  const reason = submitDisabled ? submitDisabledReason : undefined;
+  return (
+    <>
+      <Button
+        ref={submitRef}
+        type="button"
+        onClick={onSubmit}
+        disabled={submitDisabled}
+        data-testid="lead-completion-submit"
+        aria-describedby={reason ? reasonId : undefined}
+      >
+        {t("header.submit")}
+      </Button>
+      {reason ? <DisabledReason id={reasonId} reason={reason} /> : null}
+    </>
+  );
+}
+
+// A hidden retry button hands focus to submit, or to the group while submit is disabled.
+function useSubmitFocus() {
   const submitRef = useRef<HTMLButtonElement>(null);
   const groupRef = useRef<HTMLDivElement>(null);
   const focusSubmit = useCallback(() => {
@@ -43,7 +109,17 @@ export function LeadCompletionActions({
     if (target && !target.disabled) target.focus();
     else groupRef.current?.focus();
   }, []);
-  const reason = submitDisabled ? submitDisabledReason : undefined;
+  return { submitRef, groupRef, focusSubmit };
+}
+
+export function LeadCompletionActions({
+  autosave,
+  saveDisabled = false,
+  label,
+  ...actions
+}: LeadCompletionActionsProps): JSX.Element {
+  const reasonId = useId();
+  const { submitRef, groupRef, focusSubmit } = useSubmitFocus();
   return (
     <div
       ref={groupRef}
@@ -58,38 +134,8 @@ export function LeadCompletionActions({
         disabled={saveDisabled}
         onFocusedRetryHidden={focusSubmit}
       />
-      {pendingReviewCount > 0 ? (
-        <Button
-          variant="bare"
-          type="button"
-          data-testid="pending-review-count"
-          onClick={onReviewPending}
-          disabled={reviewDisabled}
-          aria-describedby={reviewDisabled && reason ? reasonId : undefined}
-          className="rounded-[var(--radius-pill)] px-3 text-sm font-semibold text-[var(--color-primary)] underline underline-offset-4 transition-colors hover:bg-[var(--color-surface-hover)]"
-        >
-          {t("readiness.pendingReview", { count: pendingReviewCount })}
-        </Button>
-      ) : null}
-      <Button
-        ref={submitRef}
-        type="button"
-        onClick={onSubmit}
-        disabled={submitDisabled}
-        data-testid="lead-completion-submit"
-        aria-describedby={reason ? reasonId : undefined}
-      >
-        {t("header.submit")}
-      </Button>
-      {reason ? (
-        <p
-          id={reasonId}
-          data-testid="lead-completion-disabled-reason"
-          className="w-full min-w-0 break-words text-sm text-[var(--color-muted-foreground)] md:max-w-[52ch] md:text-right"
-        >
-          {reason}
-        </p>
-      ) : null}
+      <PendingReviewButton {...actions} reasonId={reasonId} />
+      <SubmitWithReason {...actions} reasonId={reasonId} submitRef={submitRef} />
     </div>
   );
 }

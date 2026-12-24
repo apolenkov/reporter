@@ -9,13 +9,7 @@ import type { AccordionReviewContext } from "../../../model/report-review-model"
 import type { RecordCommentAnchor } from "../record-comments";
 import { RecordComments } from "../record-comments";
 
-export function ReviewedRow({
-  review,
-  anchor,
-  record,
-  subject,
-  children,
-}: {
+interface RowProps {
   readonly review: AccordionReviewContext | undefined;
   readonly anchor: RecordCommentAnchor;
   readonly subject: string;
@@ -24,7 +18,9 @@ export function ReviewedRow({
     readonly canReview?: boolean;
   };
   readonly children: ReactNode;
-}): JSX.Element {
+}
+
+export function ReviewedRow({ review, anchor, record, subject, children }: RowProps): JSX.Element {
   const t = useTranslations("leadRecords");
   // Mount comment controls only when comments exist or the record is reviewable.
   const hasReviewContent = (record.comments?.length ?? 0) > 0 || (record.canReview ?? false);

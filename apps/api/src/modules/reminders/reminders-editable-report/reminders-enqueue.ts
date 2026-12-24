@@ -14,6 +14,7 @@ import type {
 import type {
   ReminderExecutionPayload,
   ReminderExecutionRecordResult,
+  ReminderExecutionResult,
 } from "../reminders-3/reminders.types.js";
 import { resolveReminderDedupeKey } from "../reminders-dedupe-key.js";
 import {
@@ -64,18 +65,18 @@ async function addJob(
 
 // Sync enqueue throws become terminal failed (not swallowed) so queued rows
 // without a job never linger; not rethrown so the tick continues.
-export async function enqueueOrMarkFailed(
+async function enqueueOrMarkFailed(
   ctx: EnqueueContext,
   execution: AdminReminderExecution,
   message: {
     readonly recipientEmail: string;
     readonly payload: ReminderQueuePayload;
+    readonly jobId?: string | undefined;
   },
-  jobId?: string,
 ): Promise<AdminReminderExecution> {
   try {
     const data = buildQueuePayload(execution, message.recipientEmail, message.payload);
-    await addJob(ctx, data, { jobId });
+    await addJob(ctx, data, { jobId: message.jobId });
     ctx.logger.info("enqueued email reminder job", {
       executionId: execution.id,
     });
@@ -105,11 +106,31 @@ interface ExecutionRecorder {
 
 export async function recordExecutionOnConflict(
   repository: ExecutionRecorder,
-  candidate: AdminReminderExecution,
-  payload: ReminderQueuePayload,
-  allowFailedRevival?: boolean,
+  record: {
+    readonly candidate: AdminReminderExecution;
+    readonly payload: ReminderQueuePayload;
+    readonly allowFailedRevival?: boolean;
+  },
 ): Promise<ReminderExecutionRecordResult> {
+  const { candidate, payload, allowFailedRevival } = record;
   return repository.insertExecutionOnConflict(candidate, payload, allowFailedRevival);
+}
+
+export function toDispatchResult(record: ReminderExecutionRecordResult): ReminderExecutionResult {
+  return record.execution.status === "failed"
+    ? { execution: record.execution, outcome: "failed" }
+    : record;
+}
+
+// A revived row needs a fresh job id: the retained terminal job still holds the old one.
+export async function enqueueRecorded(
+  ctx: EnqueueContext,
+  { execution, outcome }: ReminderExecutionRecordResult,
+  message: { readonly recipientEmail: string; readonly payload: ReminderQueuePayload },
+): Promise<ReminderExecutionResult> {
+  const jobId = outcome === "revived" ? `${execution.id}:revive:${crypto.randomUUID()}` : undefined;
+  const enqueued = await enqueueOrMarkFailed(ctx, execution, { ...message, jobId });
+  return toDispatchResult({ execution: enqueued, outcome });
 }
 
 // Reaper: replace a retained terminal job before re-adding the same execution

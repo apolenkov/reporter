@@ -54,24 +54,14 @@ export function useDecisionFormState(
   };
 }
 
-export function decisionFieldsView(state: DecisionFormState): DecisionFormFieldsView {
-  const clearError = (field: keyof DecisionFieldErrors) =>
-    state.setErrors((prev) => ({ ...prev, [field]: undefined }));
+function parentFieldsView(
+  state: DecisionFormState,
+  clearError: (field: keyof DecisionFieldErrors) => void,
+): Pick<
+  DecisionFormFieldsView,
+  "parent" | "onParentChange" | "stageNames" | "onStageChange" | "stageError"
+> {
   return {
-    text: state.text,
-    onTextChange: (value) => {
-      state.setText(value);
-      clearError("text");
-    },
-    textError: state.errors.text,
-    deadline: state.deadline,
-    onDeadlineChange: state.setDeadline,
-    impact: state.impact,
-    onImpactChange: (value) => {
-      state.setImpact(value);
-      clearError("impact");
-    },
-    impactError: state.errors.impact,
     parent: state.parent,
     // Switching the parent re-scopes the stage options and clears the prior
     // selection rather than selecting every owned stage. An activity hides the
@@ -87,5 +77,28 @@ export function decisionFieldsView(state: DecisionFormState): DecisionFormFields
       clearError("stageNames");
     },
     stageError: state.errors.stageNames,
+  };
+}
+
+export function decisionFieldsView(state: DecisionFormState): DecisionFormFieldsView {
+  const clearError = (field: keyof DecisionFieldErrors) => {
+    state.setErrors((prev) => ({ ...prev, [field]: undefined }));
+  };
+  return {
+    text: state.text,
+    onTextChange: (value) => {
+      state.setText(value);
+      clearError("text");
+    },
+    textError: state.errors.text,
+    deadline: state.deadline,
+    onDeadlineChange: state.setDeadline,
+    impact: state.impact,
+    onImpactChange: (value) => {
+      state.setImpact(value);
+      clearError("impact");
+    },
+    impactError: state.errors.impact,
+    ...parentFieldsView(state, clearError),
   };
 }

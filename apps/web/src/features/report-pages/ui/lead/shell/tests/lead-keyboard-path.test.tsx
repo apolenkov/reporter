@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { expect, it, vi } from "vitest";
 
@@ -63,6 +63,88 @@ function saveWithIdentity() {
   });
 }
 
+async function addRecords(
+  user: UserEvent,
+  saveDraft: ReturnType<typeof saveWithIdentity>,
+  { entry, texts, savedBefore }: { entry: string; texts: string[]; savedBefore: number },
+) {
+  for (const [offset, text] of texts.entries()) {
+    const expectedSaves = savedBefore + offset + 1;
+    await user.keyboard(text);
+    await user.keyboard("{Enter}");
+    await pollUntil(() => {
+      expect(saveDraft).toHaveBeenCalledTimes(expectedSaves);
+    });
+    await pollUntil(() => {
+      const field = screen.getByRole("textbox", { name: entry });
+      expect(field).toHaveValue("");
+      expect(field).toHaveFocus();
+    });
+  }
+}
+
+async function quickJumpToSecondProduct(user: UserEvent) {
+  await user.keyboard("{Control>}k{/Control}");
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog).toBeVisible();
+  await user.keyboard("ana");
+  expect(screen.getAllByRole("option")).toHaveLength(1);
+  await user.keyboard("{Enter}");
+  await pollUntil(() => {
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+  await pollUntil(() => {
+    expect(document.activeElement?.id).toBe(`product:${SECOND_PROJECT_ID}`);
+  });
+}
+
+function isFocusedEntry(name: string): boolean {
+  return (
+    document.activeElement instanceof HTMLTextAreaElement &&
+    document.activeElement.getAttribute("aria-label") === name
+  );
+}
+
+async function tabToEntry(user: UserEvent, name: string) {
+  let tabs = 0;
+  while (!isFocusedEntry(name)) {
+    if (tabs > 80) throw new Error("Could not reach the next-week entry with Tab");
+    await user.tab();
+    tabs += 1;
+  }
+}
+
+async function addRecordsAcrossWeeks(
+  user: UserEvent,
+  saveDraft: ReturnType<typeof saveWithIdentity>,
+): Promise<string[]> {
+  const currentEntry = "Add what happened — Payments, This week";
+  await pollUntil(() => {
+    expect(screen.getByRole("textbox", { name: currentEntry })).toHaveFocus();
+  });
+  const currentTexts = ["Keyboard record one", "Keyboard record two", "Keyboard record three"];
+  await addRecords(user, saveDraft, { entry: currentEntry, texts: currentTexts, savedBefore: 0 });
+  const nextEntry = "Plan something — Analytics, Next week";
+  await quickJumpToSecondProduct(user);
+  await tabToEntry(user, nextEntry);
+  const nextTexts = ["Next week record one", "Next week record two"];
+  await addRecords(user, saveDraft, {
+    entry: nextEntry,
+    texts: nextTexts,
+    savedBefore: currentTexts.length,
+  });
+  return [...currentTexts, ...nextTexts];
+}
+
+function expectSaved(saveDraft: ReturnType<typeof saveWithIdentity>, texts: string[]) {
+  const allSaved = saveDraft.mock.calls.at(-1)?.[0] as {
+    readonly items: ReportSectionReadModel["items"];
+  };
+  for (const text of texts) {
+    expect(allSaved.items.some((item) => item.text === text)).toBe(true);
+  }
+}
+
 it("adds five records across two weeks with the keyboard in fewer presses than without quick jump", async () => {
   const user = userEvent.setup();
   const saveDraft = saveWithIdentity();
@@ -80,57 +162,7 @@ it("adds five records across two weeks with the keyboard in fewer presses than w
   };
   document.addEventListener("keydown", count, true);
   try {
-    const currentEntry = "Add what happened — Payments, This week";
-    await pollUntil(() =>
-      expect(screen.getByRole("textbox", { name: currentEntry })).toHaveFocus(),
-    );
-    const currentTexts = ["Keyboard record one", "Keyboard record two", "Keyboard record three"];
-    for (const [index, text] of currentTexts.entries()) {
-      await user.keyboard(text);
-      await user.keyboard("{Enter}");
-      await pollUntil(() => expect(saveDraft).toHaveBeenCalledTimes(index + 1));
-      await pollUntil(() => {
-        const field = screen.getByRole("textbox", { name: currentEntry });
-        expect(field).toHaveValue("");
-        expect(field).toHaveFocus();
-      });
-    }
-    const nextEntry = "Plan something — Analytics, Next week";
-    await user.keyboard("{Control>}k{/Control}");
-    const dialog = await screen.findByRole("dialog");
-    expect(dialog).toBeVisible();
-    await user.keyboard("ana");
-    expect(screen.getAllByRole("option")).toHaveLength(1);
-    await user.keyboard("{Enter}");
-    await pollUntil(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await pollUntil(() => expect(document.activeElement?.id).toBe(`product:${SECOND_PROJECT_ID}`));
-    let tabs = 0;
-    while (!(
-      document.activeElement instanceof HTMLTextAreaElement &&
-      document.activeElement.getAttribute("aria-label") === nextEntry
-    )) {
-      if (tabs > 80) throw new Error("Could not reach the next-week entry with Tab");
-      await user.tab();
-      tabs += 1;
-    }
-    const nextTexts = ["Next week record one", "Next week record two"];
-    for (const [offset, text] of nextTexts.entries()) {
-      const expectedSaves = currentTexts.length + offset + 1;
-      await user.keyboard(text);
-      await user.keyboard("{Enter}");
-      await pollUntil(() => expect(saveDraft).toHaveBeenCalledTimes(expectedSaves));
-      await pollUntil(() => {
-        const field = screen.getByRole("textbox", { name: nextEntry });
-        expect(field).toHaveValue("");
-        expect(field).toHaveFocus();
-      });
-    }
-    const allSaved = saveDraft.mock.calls.at(-1)?.[0] as {
-      readonly items: ReportSectionReadModel["items"];
-    };
-    for (const text of [...currentTexts, ...nextTexts]) {
-      expect(allSaved.items.some((item) => item.text === text)).toBe(true);
-    }
+    expectSaved(saveDraft, await addRecordsAcrossWeeks(user, saveDraft));
     expect(keyPresses).toBeLessThan(KEY_PRESSES_WITHOUT_QUICK_JUMP);
   } finally {
     document.removeEventListener("keydown", count, true);

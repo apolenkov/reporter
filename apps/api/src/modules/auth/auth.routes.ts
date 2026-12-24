@@ -134,7 +134,9 @@ export function createSamlCallbackHandler(deps: AuthRouteDeps): RequestHandler {
         return;
       }
 
-      const session = await buildUserSession(deps.prisma, profile, deps.provisionLeadWorkspace);
+      const session = await buildUserSession(deps.prisma, profile, {
+        provisionLeadWorkspace: deps.provisionLeadWorkspace,
+      });
       const { setCookieHeader } = deps.authController.issueSessionCookie(session);
 
       deps.auditLogger.loginSuccess({

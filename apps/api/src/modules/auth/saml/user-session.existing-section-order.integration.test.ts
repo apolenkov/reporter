@@ -96,7 +96,9 @@ describe("existingSection lookup — draft-report ordering", () => {
       role: "lead",
     };
 
-    const session = await buildUserSession(prisma, profile, failIfProvisioned);
+    const session = await buildUserSession(prisma, profile, {
+      provisionLeadWorkspace: failIfProvisioned,
+    });
 
     expect(session.activeReportId).toBe(IDS.reportNew);
     expect(session.activeReportSectionId).toBe(IDS.sectionNew);

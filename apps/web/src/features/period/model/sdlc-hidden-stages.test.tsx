@@ -2,20 +2,10 @@
 import type { TrafficLightStatus } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
-import type { StageAssignment } from "../../report-sections";
 import type { CrossAuthorEntry } from "./sdlc-cross-author";
 import { foreignOwnersForProduct, hiddenStagesRevealLines } from "./sdlc-hidden-stages";
 
 const PRODUCT_ID = "p1";
-
-function hiddenStage(
-  stageName: string,
-  ownership: StageAssignment["ownership"],
-  status: StageAssignment["status"],
-  assignee: string | null,
-): StageAssignment {
-  return { stageName, status, ownership, assignee };
-}
 
 function crossAuthor(
   stageName: string,
@@ -36,7 +26,7 @@ describe("hiddenStagesRevealLines — owned-but-unstatused reveal", () => {
   it("a co-owner with no status reads '<stage> — <owner> (no status set)'", () => {
     const foreignOwners = foreignOwnersForProduct(PRODUCT_ID, [crossAuthor("DevOps", null)]);
     const lines = hiddenStagesRevealLines(
-      [hiddenStage("DevOps", "locked", "empty", null)],
+      [{ stageName: "DevOps", ownership: "locked", status: "empty", assignee: null }],
       foreignOwners,
     );
     expect(lines).toEqual(["DevOps — MK (no status set)"]);
@@ -46,7 +36,7 @@ describe("hiddenStagesRevealLines — owned-but-unstatused reveal", () => {
 
   it("a locked owned stage with empty status reads '(no status set)', not 'empty'", () => {
     const lines = hiddenStagesRevealLines(
-      [hiddenStage("Design", "locked", "empty", "OL")],
+      [{ stageName: "Design", ownership: "locked", status: "empty", assignee: "OL" }],
       new Map(),
     );
     expect(lines).toEqual(["Design — OL (no status set)"]);
@@ -56,7 +46,7 @@ describe("hiddenStagesRevealLines — owned-but-unstatused reveal", () => {
   it("a co-owner WITH a status still reads '<owner>: <status>' (contrast)", () => {
     const foreignOwners = foreignOwnersForProduct(PRODUCT_ID, [crossAuthor("DevOps", "red")]);
     const lines = hiddenStagesRevealLines(
-      [hiddenStage("DevOps", "locked", "empty", null)],
+      [{ stageName: "DevOps", ownership: "locked", status: "empty", assignee: null }],
       foreignOwners,
     );
     expect(lines).toEqual(["DevOps — MK: blocked"]);
@@ -66,7 +56,7 @@ describe("hiddenStagesRevealLines — owned-but-unstatused reveal", () => {
     // Hidden stages are foreign-owned; a locked stage whose owner has not been
     // resolved (Mine mode without cross-author data) still reads as owned.
     const lines = hiddenStagesRevealLines(
-      [hiddenStage("Support", "locked", "empty", null)],
+      [{ stageName: "Support", ownership: "locked", status: "empty", assignee: null }],
       new Map(),
     );
     expect(lines).toEqual(["Support — another reporter"]);

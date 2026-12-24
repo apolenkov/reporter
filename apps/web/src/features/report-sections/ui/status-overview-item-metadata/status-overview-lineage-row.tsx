@@ -187,12 +187,10 @@ function WeekSection({
   const hasVerdict = Boolean(handlers.onVerdict);
   const resolvedEntries = sortByPriorityRank(
     rows.flatMap((row) => {
-      const offer = shouldOfferExistingNext(
-        row,
-        hasVerdict,
-        keptRows.has(row.key),
-        handlers.keptNextStableIds,
-      );
+      const offer = shouldOfferExistingNext(row, hasVerdict, {
+        keptNext: keptRows.has(row.key),
+        keptNextStableIds: handlers.keptNextStableIds,
+      });
       const item = itemInWeek(row, column.source, offer);
       return item ? [{ row, item }] : [];
     }),

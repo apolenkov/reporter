@@ -86,8 +86,7 @@ function seedParent(args: ItemEditDraftSeed, initial: KanbanItem): RecordParent 
       activityId: isCreate ? args.defaultActivityId : undefined,
       productId: isCreate ? args.defaultProductId : undefined,
     },
-    args.activities,
-    args.products,
+    { activities: args.activities, products: args.products },
   );
 }
 

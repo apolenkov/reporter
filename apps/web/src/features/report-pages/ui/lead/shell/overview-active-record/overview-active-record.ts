@@ -3,6 +3,7 @@ import { createTranslatorFor } from "../../../../../../i18n/translate";
 import type {
   ActiveRecordEditor,
   KanbanItem,
+  StatusOverviewItem,
   StatusOverviewModel,
 } from "../../../../../report-sections";
 import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-status-overview-item-editor";
@@ -23,74 +24,129 @@ interface PanelActions {
   showDetails: (origin: HTMLElement) => void;
   save: (value: KanbanItem) => void;
 }
+type EditDialog = Extract<OverviewItemDialogState, { mode: "edit" }>;
+type Occurrence = StatusOverviewItem;
+
+interface UndoActions {
+  readonly write: (change: OverviewUndoWrite) => Promise<boolean>;
+  readonly announce: (offer: UndoOffer) => void;
+}
+
+interface RecordPanelInput {
+  readonly editor: ReadyEditor | null;
+  readonly actions: PanelActions;
+  readonly model: StatusOverviewModel;
+  readonly undo: UndoActions;
+  readonly locale?: AppLocale | undefined;
+}
+
+interface RecordContext {
+  readonly editor: ReadyEditor;
+  readonly actions: PanelActions;
+  readonly dialog: EditDialog;
+  readonly occurrence: Occurrence;
+  readonly published: boolean;
+  readonly undo: UndoActions;
+  readonly locale: AppLocale;
+}
+
+function recordStatus({ editor, actions, dialog, locale }: RecordContext) {
+  const t = createTranslatorFor(locale, "leadErrors");
+  const failed = !!dialog.submission && editor.draft.autosave.state === "error";
+  return {
+    failed,
+    pending: dialog.submission !== null && !actions.error,
+    error: failed ? t("overview.notSavedConnection") : actions.error,
+  };
+}
+
+function saveRecordDraft({ actions, dialog }: RecordContext) {
+  const fields = dialog.draftStore.getSnapshot();
+  actions.save({
+    ...dialog.item,
+    text: fields.text.trim(),
+    stageNames: fields.stageNames,
+    nextStepText: fields.nextStepText.trim() || null,
+  });
+}
+
+function removeRecord(context: RecordContext, onlyStep: boolean | undefined) {
+  const { editor, actions, dialog, occurrence, published, undo, locale } = context;
+  if (dialog.submission) return;
+  if (!onlyStep && published) return;
+  const change = itemChange(editor, occurrence, { action: onlyStep ? "step" : "delete", locale });
+  if (change) {
+    actions.close();
+    void undo.write(change);
+  }
+}
+
+function moveRecord({ editor, actions, dialog, occurrence, undo, locale }: RecordContext) {
+  if (dialog.draftStore.isDirty() || dialog.submission) return;
+  const change = itemChange(editor, occurrence, { action: "move", locale });
+  if (!change) return;
+  actions.close();
+  if (!announceAlreadyPlanned(editor, occurrence, locale)) void undo.write(change);
+}
+
+function isLockedOrPublished(
+  editor: ReadyEditor,
+  model: StatusOverviewModel,
+  { occurrence, recordId }: { readonly occurrence: Occurrence; readonly recordId: string },
+) {
+  return (
+    editor.view.viewModel.publishedLockedItemIds.has(recordId) || isPublished(model, occurrence)
+  );
+}
+
+function recordActions(context: RecordContext) {
+  const { editor, actions, dialog, undo, locale } = context;
+  return {
+    close: actions.close,
+    discard: () => {
+      discardRecordDraft({ editor, actions, dialog, announce: undo.announce, locale });
+    },
+    leave: actions.leave,
+    details: actions.showDetails,
+    save: () => {
+      saveRecordDraft(context);
+    },
+    remove: (onlyStep?: boolean) => {
+      removeRecord(context, onlyStep);
+    },
+    move: () => {
+      moveRecord(context);
+    },
+  };
+}
+
 export function recordPanel({
   editor,
   actions,
   model,
   undo,
   locale = "en",
-}: {
-  readonly editor: ReadyEditor | null;
-  readonly actions: PanelActions;
-  readonly model: StatusOverviewModel;
-  readonly undo: {
-    readonly write: (change: OverviewUndoWrite) => Promise<boolean>;
-    readonly announce: (offer: UndoOffer) => void;
-  };
-  readonly locale?: AppLocale | undefined;
-}): ActiveRecordEditor | null {
-  const t = createTranslatorFor(locale, "leadErrors");
+}: RecordPanelInput): ActiveRecordEditor | null {
   const dialog = actions.dialog;
   if (!editor || dialog?.mode !== "edit" || dialog.surface !== "record" || actions.recoveryReason)
     return null;
-  const step = dialog.target.focusNextStep === true;
-  const source = step ? "next" : dialog.week;
+  const source = dialog.target.focusNextStep === true ? "next" : dialog.week;
   const occurrence = findOccurrence(model, source, dialog.target.recordId);
   if (!occurrence?.editTarget || !occurrence.recordId) return null;
-  const store = dialog.draftStore;
-  const failed = !!dialog.submission && editor.draft.autosave.state === "error";
-  const published =
-    editor.view.viewModel.publishedLockedItemIds.has(occurrence.recordId) ||
-    isPublished(model, occurrence);
+  const published = isLockedOrPublished(editor, model, {
+    occurrence,
+    recordId: occurrence.recordId,
+  });
+  const context = { editor, actions, dialog, occurrence, published, undo, locale };
   return {
+    ...recordStatus(context),
     id: occurrence.recordId,
-    failed,
     stableId: dialog.stableId,
     source,
-    store,
+    store: dialog.draftStore,
     published,
     detailsOpen: dialog.detailsOpen === true,
-    pending: dialog.submission !== null && !actions.error,
-    error: failed ? t("overview.notSavedConnection") : actions.error,
-    close: actions.close,
-    discard: () => discardRecordDraft({ editor, actions, dialog, announce: undo.announce, locale }),
-    leave: actions.leave,
-    details: actions.showDetails,
-    save: () => {
-      const fields = store.getSnapshot();
-      actions.save({
-        ...dialog.item,
-        text: fields.text.trim(),
-        stageNames: fields.stageNames,
-        nextStepText: fields.nextStepText.trim() || null,
-      });
-    },
-    remove: (onlyStep) => {
-      if (dialog.submission) return;
-      if (!onlyStep && published) return;
-      const change = itemChange(editor, occurrence, onlyStep ? "step" : "delete", locale);
-      if (change) {
-        actions.close();
-        void undo.write(change);
-      }
-    },
-    move: () => {
-      if (store.isDirty() || dialog.submission) return;
-      const change = itemChange(editor, occurrence, "move", locale);
-      if (!change) return;
-      actions.close();
-      if (!announceAlreadyPlanned(editor, occurrence, locale)) void undo.write(change);
-    },
+    ...recordActions(context),
   };
 }
 
@@ -124,7 +180,9 @@ function discardRecordDraft({
     message: createTranslatorFor(locale, "leadErrors")("overview.draftDiscarded"),
     reverse: () => ({
       kind: "restore-input",
-      restore: () => actions.restoreDialog(dialog),
+      restore: () => {
+        actions.restoreDialog(dialog);
+      },
     }),
   });
 }

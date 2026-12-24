@@ -48,8 +48,7 @@ describe("status overview editing bridge", () => {
         buildStatusOverviewCreatePatch(
           { source, unitKind: "product", unitId: "product-1" },
           current,
-          next,
-          created,
+          { nextItems: next, createdItem: created },
         ),
       ).toEqual({
         kind: "week-items",
@@ -66,8 +65,7 @@ describe("status overview editing bridge", () => {
       buildStatusOverviewCreatePatch(
         { source: "next", unitKind: "activity", unitId: "activity-1" },
         [],
-        [],
-        created,
+        { nextItems: [], createdItem: created },
       ),
     ).toEqual({
       kind: "week-items",
@@ -90,7 +88,10 @@ describe("status overview editing bridge", () => {
       const recordId = source === "current" ? "current-1" : "next-1";
       const updated = productItem(recordId, "Updated in dialog");
 
-      const patch = buildStatusOverviewItemPatch({ recordId, source }, current, next, updated);
+      const patch = buildStatusOverviewItemPatch({ recordId, source }, current, {
+        nextItems: next,
+        updatedItem: updated,
+      });
 
       expect(patch).toEqual({
         kind: "week-items",
@@ -105,8 +106,7 @@ describe("status overview editing bridge", () => {
       buildStatusOverviewItemPatch(
         { recordId: "missing", source: "current" },
         [productItem("current-1", "Current")],
-        [],
-        productItem("missing", "Stale"),
+        { nextItems: [], updatedItem: productItem("missing", "Stale") },
       ),
     ).toBeNull();
   });
@@ -144,8 +144,7 @@ describe("status overview editing bridge", () => {
     const patch = buildStatusOverviewCreatePatch(
       { source: "current", unitKind: "product", unitId: "product-1" },
       current,
-      [],
-      second,
+      { nextItems: [], createdItem: second },
     );
     expect(patch).toEqual({
       kind: "week-items",

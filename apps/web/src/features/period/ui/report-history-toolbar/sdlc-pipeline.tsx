@@ -16,7 +16,8 @@ interface SdlcPipelineProps {
   // for chips/left edge; completeness counts only the lead's explicit choices).
   readonly rawProducts?: readonly Product[];
   readonly readOnly?: boolean;
-  readonly onStatusChange?: (productId: string, stageName: string, newStatus: StageStatus) => void;
+  readonly onStatusChange?:
+    ((productId: string, stageName: string, newStatus: StageStatus) => void) | undefined;
   readonly crossAuthors?: readonly CrossAuthorEntry[];
   // "mine" hides foreign/vacant chips; health + completeness still use full
   // product/rawProduct stages so hiding never changes those signals.
@@ -36,6 +37,7 @@ export function SdlcPipeline({
     onStatusChange?.(productId, stageName, newStatus);
   }
 
+  const viewOptions = { rawProducts, crossAuthors, visibilityMode, readOnly };
   return (
     <TooltipProvider>
       <div className="space-y-4">
@@ -43,13 +45,7 @@ export function SdlcPipeline({
           <SdlcProductCard
             key={product.id}
             product={product}
-            view={deriveProductPipelineView({
-              product,
-              rawProducts,
-              crossAuthors,
-              visibilityMode,
-              readOnly,
-            })}
+            view={deriveProductPipelineView({ product, ...viewOptions })}
             readOnly={readOnly}
             onStatusChange={handleStatusChange}
           />

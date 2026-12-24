@@ -106,11 +106,7 @@ export interface UseLeadFormAutosaveArgs {
   readonly onSaved?: (
     section: ReportSectionReadModel,
     payload: DraftSaveContent,
-    queuedPayload: DraftSaveContent | null,
-    attempt?: {
-      readonly token: string | undefined;
-      readonly expectedVersion: number;
-    },
+    context: SavedDraftContext,
   ) => SavedDraftReconciliation;
   readonly onUncertainWrite?: (request: AutosaveRequest) => void;
   // Conflict handler lets the caller refetch and suppress the generic toast.
@@ -123,6 +119,14 @@ export interface UseLeadFormAutosaveArgs {
   // payload and mint a new version for nothing.
   readonly localOnlyRows?: number;
   readonly locale?: AppLocale | undefined;
+}
+
+interface SavedDraftContext {
+  readonly queuedPayload: DraftSaveContent | null;
+  readonly attempt?: {
+    readonly token: string | undefined;
+    readonly expectedVersion: number;
+  };
 }
 
 interface SavedDraftReconciliation {

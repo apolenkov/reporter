@@ -116,12 +116,10 @@ function classifyDelivery(
   // A section submitted elsewhere takes no more saves, so local edits cannot
   // stay in the draft even when its content did not change.
   const closed = hasLocalEdits && serverSection.status !== "draft";
-  const trigger = classifyReseed(
-    key,
-    sameSection && !closed ? ledger.lastKey() : null,
-    hasLocalEdits && sameSection,
-    saveEcho !== undefined,
-  );
+  const trigger = classifyReseed(key, sameSection && !closed ? ledger.lastKey() : null, {
+    dirty: hasLocalEdits && sameSection,
+    isSaveEcho: saveEcho !== undefined,
+  });
   return { key, revision, saveEcho, trigger };
 }
 

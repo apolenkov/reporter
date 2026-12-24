@@ -22,27 +22,30 @@ function focusWeekTab(article: Element | null | undefined, week: string): void {
     ?.focus();
 }
 
-export function focusCompletionIssue(focus?: string): void {
-  const target = focus
-    ? findOverviewTarget(focus)
-    : document.querySelector<HTMLElement>('[data-overview-focus^="confirm:current:"]');
-  if (!target) return;
-  const field = target.dataset.completionField;
-  if (field) {
-    const panel = target.closest("[inert]")?.closest('[role="region"]');
-    if (panel) {
-      const toggle = document.querySelector<HTMLButtonElement>(
-        `button[aria-controls="${CSS.escape(panel.id)}"][aria-expanded="false"]`,
-      );
-      if (toggle) flushSync(() => toggle.click());
-    }
-    target.focus();
-    flushSync(() => target.click());
-    document
-      .querySelector<HTMLTextAreaElement>(`[role="dialog"] textarea[id$="${CSS.escape(field)}"]`)
-      ?.focus();
-    return;
-  }
+function openInertPanel(target: HTMLElement): void {
+  const panel = target.closest("[inert]")?.closest('[role="region"]');
+  if (!panel) return;
+  const toggle = document.querySelector<HTMLButtonElement>(
+    `button[aria-controls="${CSS.escape(panel.id)}"][aria-expanded="false"]`,
+  );
+  if (toggle)
+    flushSync(() => {
+      toggle.click();
+    });
+}
+
+function openCompletionField(target: HTMLElement, field: string): void {
+  openInertPanel(target);
+  target.focus();
+  flushSync(() => {
+    target.click();
+  });
+  document
+    .querySelector<HTMLTextAreaElement>(`[role="dialog"] textarea[id$="${CSS.escape(field)}"]`)
+    ?.focus();
+}
+
+function revealOverviewRow(target: HTMLElement): void {
   const article = target.closest("article");
   const lane = target.closest<HTMLElement>(
     "[data-overview-lineage-lane],[data-overview-create-lane]",
@@ -54,6 +57,16 @@ export function focusCompletionIssue(focus?: string): void {
       .querySelector<HTMLButtonElement>('[data-unit-collapse][aria-expanded="false"]')
       ?.click();
   revealAndFocus(target, { scope: article });
+}
+
+export function focusCompletionIssue(focus?: string): void {
+  const target = focus
+    ? findOverviewTarget(focus)
+    : document.querySelector<HTMLElement>('[data-overview-focus^="confirm:current:"]');
+  if (!target) return;
+  const field = target.dataset.completionField;
+  if (field) openCompletionField(target, field);
+  else revealOverviewRow(target);
 }
 
 export function firstPendingReviewFocus(readiness: LeadSubmitReadiness): string | undefined {

@@ -12,8 +12,7 @@ import {
   workingDaysToPrisma,
 } from "../admin-enum-mappers";
 
-// Enum translate at this boundary so callers see only lowercase-hyphen.
-function rowToAppSettings(row: {
+interface AppSettingsRow {
   autoCreatePeriods: boolean;
   defaultDeadlineDays: number;
   periodLengthDays: number;
@@ -29,7 +28,10 @@ function rowToAppSettings(row: {
   allowReopenAfterPublish: boolean;
   reopenWindowHours: number;
   unifiedActivityView: boolean;
-}): AppSettings {
+}
+
+// Enum translate at this boundary so callers see only lowercase-hyphen.
+function rowToAppSettings(row: AppSettingsRow): AppSettings {
   // `departmentName` does not flow through this mapper. Brand identity
   // lives on the `Organization` singleton (Identity tab in Settings) and
   // is exposed via `OrganizationService` / `auth.me.organization`.

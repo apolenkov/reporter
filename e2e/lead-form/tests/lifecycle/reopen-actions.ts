@@ -39,6 +39,19 @@ export async function reopenRow(reason: string, session: string): Promise<Browse
   return row;
 }
 
+async function openReopenResponse(
+  reason: string,
+  decision: "Approve" | "Reject",
+  session: string,
+): Promise<void> {
+  await command(["click", oneRef(await reopenRow(reason, session), "button", "Respond")], session);
+  await fill(
+    "Comment (optional, up to 500 characters)",
+    `E2E ${decision.toLowerCase()} response`,
+    session,
+  );
+}
+
 export async function respondToReopen(
   reason: string,
   decision: "Approve" | "Reject",
@@ -47,25 +60,9 @@ export async function respondToReopen(
   try {
     await loginAsHead(session);
     await waitText(reason, session);
-    await command(
-      ["click", oneRef(await reopenRow(reason, session), "button", "Respond")],
-      session,
-    );
-    await fill(
-      "Comment (optional, up to 500 characters)",
-      `E2E ${decision.toLowerCase()} response`,
-      session,
-    );
+    await openReopenResponse(reason, decision, session);
     await findRole("button", "Cancel", "click", { session });
-    await command(
-      ["click", oneRef(await reopenRow(reason, session), "button", "Respond")],
-      session,
-    );
-    await fill(
-      "Comment (optional, up to 500 characters)",
-      `E2E ${decision.toLowerCase()} response`,
-      session,
-    );
+    await openReopenResponse(reason, decision, session);
     await findRole("button", decision, "click", { session });
     await command(
       ["wait", "--fn", `!document.body.textContent.includes(${JSON.stringify(reason)})`],

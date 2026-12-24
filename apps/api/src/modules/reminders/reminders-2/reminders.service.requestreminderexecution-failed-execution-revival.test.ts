@@ -16,8 +16,7 @@ describe("requestReminderExecution — failed execution revival", () => {
     const result = await service.requestReminderExecutionWithOutcome(
       activeRule.id,
       "lead@test.local",
-      testPayload,
-      "manual",
+      { payload: testPayload, dispatchSource: "manual" },
     );
     if (!result.execution) throw new Error("manual redispatch was skipped");
     return result.execution;
@@ -104,7 +103,7 @@ describe("requestReminderExecution — failed execution revival", () => {
     const result = await service.requestReminderExecutionWithOutcome(
       activeRule.id,
       "lead@test.local",
-      testPayload,
+      { payload: testPayload },
     );
 
     expect(result.outcome).toBe("failed");

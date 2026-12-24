@@ -86,30 +86,85 @@ function OverviewStatusEditor({
   );
 }
 
+function OverviewRisksSummary({
+  viewModel,
+  actions,
+  groupExpanded,
+  readOnly,
+}: Pick<LeadOverviewSupportSectionsProps, "viewModel" | "actions" | "groupExpanded"> & {
+  readonly readOnly: boolean;
+}) {
+  return (
+    <RisksAccordion
+      summaryOnly
+      groupExpanded={groupExpanded}
+      openSignal={risksOpenSignal(actions)}
+      riskCount={viewModel.risks.length}
+      productCount={viewModel.products.length}
+      activityCount={viewModel.activityOptions.length}
+      readOnly={readOnly}
+      onAddRisk={actions.addRisk}
+    />
+  );
+}
+
+interface OverviewRisksBridgeProps extends Omit<
+  LeadOverviewSupportSectionsProps,
+  "serverSection" | "pendingInput"
+> {
+  readonly readOnly: boolean;
+  readonly stagesForProduct: StagesForProduct;
+}
+
+function OverviewRisksBridge(props: OverviewRisksBridgeProps) {
+  const { viewModel, actions, draftSection, readOnly } = props;
+  return (
+    <LeadFormSyncBridge.Provider
+      products={viewModel.products}
+      activities={viewModel.activityOptions}
+      risks={viewModel.ownRisks}
+      onProductsChange={actions.onProductsChange}
+      onRisksChange={actions.onRisksChange}
+      readOnly={readOnly}
+      stagesForProduct={props.stagesForProduct}
+      {...(draftSection.authorName ? { sectionAuthorName: draftSection.authorName } : {})}
+      risksAddSignal={actions.risksAddSignal}
+      crossAuthors={props.crossAuthorEntries}
+      visibilityMode={props.visibilityHydrated ? props.recordVisibility : "everyone"}
+      displayRisks={viewModel.risks}
+      externalRiskPrefill={actions.riskPrefill}
+    >
+      {!readOnly && <OverviewStatusEditor viewModel={viewModel} actions={actions} />}
+      <OverviewRisksSummary
+        viewModel={viewModel}
+        actions={actions}
+        groupExpanded={props.groupExpanded}
+        readOnly={readOnly}
+      />
+    </LeadFormSyncBridge.Provider>
+  );
+}
+
+function useStagesForProduct(draftSection: ReportSectionReadModel): StagesForProduct {
+  return useCallback<StagesForProduct>(
+    (productId) => ownedStagesForProject(draftSection, productId),
+    [draftSection],
+  );
+}
+
 // Overview parity surface: risks, decisions and reviewer feedback
 // reuse the existing draft coordinator. Current/Next item sections deliberately
 // stay with the Overview row composer and are never rendered here.
 export function LeadOverviewSupportSections({
-  viewModel,
-  actions,
-  draftSection,
   serverSection,
-  groupExpanded,
-  recordVisibility,
-  visibilityHydrated,
-  crossAuthorEntries,
   pendingInput,
+  ...sections
 }: LeadOverviewSupportSectionsProps): JSX.Element {
-  const supportReadOnly = viewModel.isReadOnly || pendingInput;
-  const stagesForProduct = useCallback<StagesForProduct>(
-    (productId) => ownedStagesForProject(draftSection, productId),
-    [draftSection],
-  );
-  const risksSectionOpenSignal = risksOpenSignal(actions);
+  const { viewModel, actions, groupExpanded } = sections;
+  const readOnly = viewModel.isReadOnly || pendingInput;
+  const stagesForProduct = useStagesForProduct(sections.draftSection);
   const decisionsViewModel =
     pendingInput && !viewModel.isReadOnly ? { ...viewModel, isReadOnly: true } : viewModel;
-  const { activityOptions, ownRisks, products, risks } = viewModel;
-
   return (
     <div
       className="min-w-0 space-y-2"
@@ -117,33 +172,7 @@ export function LeadOverviewSupportSections({
       data-feedback-anchor="lead-overview-support-sections"
     >
       <LeadOverviewReviewFeedback section={serverSection} placement="support" />
-      <LeadFormSyncBridge.Provider
-        products={products}
-        activities={activityOptions}
-        risks={ownRisks}
-        onProductsChange={actions.onProductsChange}
-        onRisksChange={actions.onRisksChange}
-        readOnly={supportReadOnly}
-        stagesForProduct={stagesForProduct}
-        {...(draftSection.authorName ? { sectionAuthorName: draftSection.authorName } : {})}
-        risksAddSignal={actions.risksAddSignal}
-        crossAuthors={crossAuthorEntries}
-        visibilityMode={visibilityHydrated ? recordVisibility : "everyone"}
-        displayRisks={risks}
-        externalRiskPrefill={actions.riskPrefill}
-      >
-        {!supportReadOnly && <OverviewStatusEditor viewModel={viewModel} actions={actions} />}
-        <RisksAccordion
-          summaryOnly
-          groupExpanded={groupExpanded}
-          openSignal={risksSectionOpenSignal}
-          riskCount={risks.length}
-          productCount={products.length}
-          activityCount={activityOptions.length}
-          readOnly={supportReadOnly}
-          onAddRisk={actions.addRisk}
-        />
-      </LeadFormSyncBridge.Provider>
+      <OverviewRisksBridge {...sections} readOnly={readOnly} stagesForProduct={stagesForProduct} />
       <LeadFormDecisionsSection
         summaryOnly
         viewModel={decisionsViewModel}

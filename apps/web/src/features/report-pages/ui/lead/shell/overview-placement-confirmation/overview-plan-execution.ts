@@ -29,11 +29,15 @@ function planAttemptKey(state: OverviewPlanState, locale: AppLocale): string {
   return `${state.mode}:${JSON.stringify(planAttemptInput(state, locale))}`;
 }
 
+interface AttemptedSave {
+  readonly saved: OverviewPlanState;
+  readonly attempt: PlanAttempt;
+  readonly locale: AppLocale;
+}
+
 function completionMatches(
   current: OverviewPlanState | null,
-  saved: OverviewPlanState,
-  attempt: PlanAttempt,
-  locale: AppLocale,
+  { saved, attempt, locale }: AttemptedSave,
 ): boolean {
   if (
     current?.item.key !== saved.item.key ||
@@ -52,9 +56,7 @@ function completionMatches(
 
 function attachAttempt(
   current: OverviewPlanState | null,
-  saved: OverviewPlanState,
-  attempt: PlanAttempt,
-  locale: AppLocale,
+  { saved, attempt, locale }: AttemptedSave,
 ): OverviewPlanState | null {
   if (current?.item.key !== saved.item.key || current.generation !== saved.generation)
     return current;
@@ -68,8 +70,10 @@ function attachAttempt(
 async function runPlanAttempt(
   editor: ReadyEditor,
   state: OverviewPlanState,
-  input: ReturnType<typeof planAttemptInput>,
-  commandId: string,
+  {
+    input,
+    commandId,
+  }: { readonly input: ReturnType<typeof planAttemptInput>; readonly commandId: string },
 ): Promise<void> {
   if ("outcome" in input) {
     await editor.outcomes.resolve({ ...input, commandId }, state.item.stableId);
@@ -94,86 +98,131 @@ export interface PlanRunContext {
   readonly setDialog: (action: SetStateAction<OverviewPlanState | null>) => void;
 }
 
-export async function executePlan(
-  { editor, owner, running, active, setError, setPending, setDialog }: PlanRunContext,
-  state: OverviewPlanState,
-  locale: AppLocale = "en",
-): Promise<void> {
-  const t = createTranslatorFor(locale, "leadErrors");
-  if (running.current || !editor) return;
-  const recovery = overviewPlanRecoveryReason(editor, state, owner, locale);
-  if (recovery || !editor.outcomes.canExecute) {
-    setError(recovery ?? editor.outcomes.blockedReason ?? t("overview.inputRetained"));
-    return;
-  }
+function planRefusal(
+  editor: ReadyEditor,
+  recovery: string | null,
+  fallback: string,
+): string | null {
+  if (!recovery && editor.outcomes.canExecute) return null;
+  return recovery ?? editor.outcomes.blockedReason ?? fallback;
+}
+
+function beginPlanRun(context: PlanRunContext): void {
+  const { running, setPending, setError } = context;
   running.current = true;
   setPending(true);
   setError(null);
-  try {
-    const input = planAttemptInput(state, locale);
-    const key = planAttemptKey(state, locale);
-    const commandId = state.attempt?.key === key ? state.attempt.commandId : crypto.randomUUID();
-    const attempt = { key, commandId, owner };
-    setDialog((current) => attachAttempt(current, state, attempt, locale));
-    await runPlanAttempt(editor, state, input, commandId);
-    setDialog((current) => (completionMatches(current, state, attempt, locale) ? null : current));
-    if (active.current)
-      toast.success(
-        state.mode === "restore" ? t("overview.planRestored") : t("overview.planOutcomeSaved"),
-      );
-  } catch (error_) {
-    setError(error_ instanceof Error ? error_.message : t("overview.outcomeSaveFailed"));
-  } finally {
-    running.current = false;
-    setPending(false);
+}
+
+function endPlanRun(context: PlanRunContext): void {
+  const { running, setPending } = context;
+  running.current = false;
+  setPending(false);
+}
+
+function failureText(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback;
+}
+
+// The attempt is stored on the open dialog, so a retry reuses its command id.
+function claimPlanAttempt(
+  { owner, setDialog }: PlanRunContext,
+  state: OverviewPlanState,
+  locale: AppLocale,
+) {
+  const input = planAttemptInput(state, locale);
+  const key = planAttemptKey(state, locale);
+  const commandId = state.attempt?.key === key ? state.attempt.commandId : crypto.randomUUID();
+  const attempt = { key, commandId, owner };
+  setDialog((current) => attachAttempt(current, { saved: state, attempt, locale }));
+  return { input, attempt };
+}
+
+function settlePlanAttempt({ setDialog, active }: PlanRunContext, save: AttemptedSave): void {
+  setDialog((current) => (completionMatches(current, save) ? null : current));
+  const t = createTranslatorFor(save.locale, "leadErrors");
+  if (active.current)
+    toast.success(
+      save.saved.mode === "restore" ? t("overview.planRestored") : t("overview.planOutcomeSaved"),
+    );
+}
+
+export async function executePlan(
+  context: PlanRunContext,
+  state: OverviewPlanState,
+  locale: AppLocale = "en",
+): Promise<void> {
+  const { editor, owner, running, setError } = context;
+  const t = createTranslatorFor(locale, "leadErrors");
+  if (running.current || !editor) return;
+  const recovery = overviewPlanRecoveryReason(editor, state, { owner, locale });
+  const refusal = planRefusal(editor, recovery, t("overview.inputRetained"));
+  if (refusal !== null) {
+    setError(refusal);
+    return;
   }
+  beginPlanRun(context);
+  try {
+    const { input, attempt } = claimPlanAttempt(context, state, locale);
+    await runPlanAttempt(editor, state, { input, commandId: attempt.commandId });
+    settlePlanAttempt(context, { saved: state, attempt, locale });
+  } catch (error_) {
+    setError(failureText(error_, t("overview.outcomeSaveFailed")));
+  } finally {
+    endPlanRun(context);
+  }
+}
+
+function promotableRecord({ recordId, stableId }: StatusOverviewItem) {
+  return recordId === null || stableId === null ? null : { recordId, stableId };
+}
+
+interface PromotePlanItemOptions {
+  readonly otherInputOpen: boolean;
+  readonly locale?: AppLocale | undefined;
 }
 
 // MOVE-NEXT-CURRENT: promotion needs no dialog — it consumes the commitment
 // that is already recorded and archives the superseded result server-side.
 export async function promotePlanItem(
-  { editor, owner, running, active, setError, setPending }: PlanRunContext,
+  context: PlanRunContext,
   item: StatusOverviewItem,
-  otherInputOpen: boolean,
-  locale: AppLocale = "en",
+  { otherInputOpen, locale = "en" }: PromotePlanItemOptions,
 ): Promise<void> {
+  const { editor, owner, running, active, setError } = context;
   const t = createTranslatorFor(locale, "leadErrors");
-  if (
-    !editor ||
-    editor.view.viewModel.isReadOnly ||
-    otherInputOpen ||
-    item.recordId === null ||
-    item.stableId === null
-  )
+  const ids = promotableRecord(item);
+  if (!editor || editor.view.viewModel.isReadOnly || otherInputOpen || !ids || running.current)
     return;
-  if (running.current) return;
-  const recovery = overviewPlanRecoveryReason(editor, null, owner, locale);
-  if (recovery || !editor.outcomes.canExecute) {
-    setError(recovery ?? editor.outcomes.blockedReason ?? t("overview.contextChangedTryAgain"));
+  const recovery = overviewPlanRecoveryReason(editor, null, { owner, locale });
+  const refusal = planRefusal(editor, recovery, t("overview.contextChangedTryAgain"));
+  if (refusal !== null) {
+    setError(refusal);
     return;
   }
-  running.current = true;
-  setPending(true);
-  setError(null);
+  beginPlanRun(context);
   try {
     await editor.outcomes.promote(
-      { recordId: item.recordId, commandId: crypto.randomUUID() },
-      item.stableId,
+      { recordId: ids.recordId, commandId: crypto.randomUUID() },
+      ids.stableId,
     );
     if (active.current) toast.success(t("overview.itemMovedThisWeek"));
   } catch (error_) {
-    setError(error_ instanceof Error ? error_.message : t("overview.itemMoveFailed"));
+    setError(failureText(error_, t("overview.itemMoveFailed")));
   } finally {
-    running.current = false;
-    setPending(false);
+    endPlanRun(context);
   }
+}
+
+interface PlanOpenBlockedOptions {
+  readonly dialog: OverviewPlanState | null;
+  readonly running: { readonly current: boolean };
 }
 
 export function planOpenBlocked(
   editor: ReadyEditor,
   otherInputOpen: boolean,
-  dialog: OverviewPlanState | null,
-  running: { readonly current: boolean },
+  { dialog, running }: PlanOpenBlockedOptions,
 ): boolean {
   return editor.view.viewModel.isReadOnly || otherInputOpen || dialog !== null || running.current;
 }

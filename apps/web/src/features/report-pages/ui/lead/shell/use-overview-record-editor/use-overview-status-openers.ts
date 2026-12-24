@@ -1,5 +1,5 @@
 import { useTranslations } from "../../../../../../i18n/provider";
-import type { StatusOverviewItem } from "../../../../../report-sections";
+import type { SetStatusOptions, StatusOverviewItem } from "../../../../../report-sections";
 import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-status-overview-item-editor";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
 import { useOverviewStagesSave, useOverviewStatusSave } from "./use-overview-status-save";
@@ -27,8 +27,7 @@ export function useSetItemStatus(
   return (
     item: StatusOverviewItem,
     status: Parameters<typeof saveStatus>[1],
-    _focusKey?: string,
-    input: Parameters<typeof saveStatus>[2] = {},
+    { input = {} }: SetStatusOptions = {},
   ): Promise<string | null> => {
     if (!editor || isReadOnly || dialog || !item.recordId || !item.editTarget)
       return Promise.resolve(t("overview.reportNotEditableNow"));

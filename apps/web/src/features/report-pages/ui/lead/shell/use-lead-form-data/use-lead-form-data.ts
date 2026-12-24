@@ -36,19 +36,7 @@ interface LeadFormRoute {
   readonly canonicalMode?: "overview" | "edit" | "slides" | undefined;
 }
 
-// Effects that contribute nothing to the returned view. Registration order is
-// load-bearing: purge, then redirects, then load-failure reporting.
-function useLeadFormEffects({
-  route,
-  activeReportId,
-  targetReportId,
-  currentUserId,
-  sessionRole,
-  isEveryone,
-  visibilityHydrated,
-  shouldRouteHeadLikeAwayFromLeadForm,
-  errorSources,
-}: {
+interface LeadFormEffectsInput {
   readonly route: LeadFormRoute;
   readonly activeReportId: string | null;
   readonly targetReportId: string | null;
@@ -58,12 +46,17 @@ function useLeadFormEffects({
   readonly visibilityHydrated: boolean;
   readonly shouldRouteHeadLikeAwayFromLeadForm: boolean;
   readonly errorSources: LeadFormErrorSources;
-}) {
+}
+
+// Effects that contribute nothing to the returned view. Registration order is
+// load-bearing: purge, then redirects, then load-failure reporting.
+function useLeadFormEffects(input: LeadFormEffectsInput) {
+  const { route, targetReportId, sessionRole, shouldRouteHeadLikeAwayFromLeadForm } = input;
   useLeadFormForeignContentPurge({
-    isEveryone,
-    visibilityHydrated,
+    isEveryone: input.isEveryone,
+    visibilityHydrated: input.visibilityHydrated,
     targetReportId,
-    currentUserId,
+    currentUserId: input.currentUserId,
     sessionRole,
   });
 
@@ -72,12 +65,12 @@ function useLeadFormEffects({
     redirectToCanonical: route.redirectToCanonical,
     isSlidesMode: route.isSlidesMode,
     canonicalMode: route.canonicalMode,
-    activeReportId,
+    activeReportId: input.activeReportId,
     shouldRouteHeadLikeAwayFromLeadForm,
   });
 
   useLeadFormLoadErrors({
-    ...errorSources,
+    ...input.errorSources,
     pinnedReportId: route.pinnedReportId,
     targetReportId,
     sessionRole,
@@ -105,20 +98,20 @@ export interface LeadFormDataResult extends DeckVisibilityState {
   readonly awaitingCanonicalRedirect: boolean;
 }
 
-// Feature-local orchestration for lead-form reads and record visibility.
-export function useLeadFormData({
-  reportId: pinnedReportId,
-  redirectToCanonical,
-  isSlidesMode,
-  canonicalMode,
-}: UseLeadFormDataInput): LeadFormDataResult {
-  const route = {
-    pinnedReportId,
-    redirectToCanonical,
-    isSlidesMode,
-    canonicalMode,
-  };
-  const searchParams = useSearchParams();
+interface SessionReports {
+  readonly sessionRole: SessionUser["role"] | null;
+  readonly currentUserId: string | null;
+  readonly shouldRouteHeadLikeAwayFromLeadForm: boolean;
+  readonly errorSources: LeadFormErrorSources;
+  readonly view: LeadFormReportsResult["view"];
+}
+
+interface LeadFormSources extends SessionReports {
+  readonly visibility: DeckVisibilityState;
+  readonly foreignContent: CrossAuthorContentResult;
+}
+
+function useSessionReports(pinnedReportId: string | undefined): SessionReports {
   const sessionState = useContext(SessionContext);
   const { sessionRole, currentUserId, shouldDeferForSession } = deriveSessionActors(sessionState);
   const shouldRouteHeadLikeAwayFromLeadForm = isHeadLike(sessionRole);
@@ -127,6 +120,28 @@ export function useLeadFormData({
     pinnedReportId,
     sectionFetchEnabled: !shouldRouteHeadLikeAwayFromLeadForm && !shouldDeferForSession,
   });
+
+  return {
+    sessionRole,
+    currentUserId,
+    shouldRouteHeadLikeAwayFromLeadForm,
+    errorSources,
+    view,
+  };
+}
+
+// The reads behind the screen, in a fixed hook order: session, reports,
+// visibility, co-authors' content.
+function useLeadFormSources({
+  pinnedReportId,
+  isSlidesMode,
+}: {
+  readonly pinnedReportId: string | undefined;
+  readonly isSlidesMode: boolean;
+}): LeadFormSources {
+  const searchParams = useSearchParams();
+  const reports = useSessionReports(pinnedReportId);
+  const { sessionRole, currentUserId, view } = reports;
 
   const visibility = useDeckVisibility({
     currentUserId,
@@ -144,18 +159,11 @@ export function useLeadFormData({
     isForeignSlidesDeck: visibility.isForeignSlidesDeck,
   });
 
-  useLeadFormEffects({
-    route,
-    activeReportId: view.activeReportId,
-    targetReportId: view.targetReportId,
-    currentUserId,
-    sessionRole,
-    isEveryone: visibility.isEveryone,
-    visibilityHydrated: visibility.visibilityHydrated,
-    shouldRouteHeadLikeAwayFromLeadForm,
-    errorSources,
-  });
+  return { ...reports, visibility, foreignContent };
+}
 
+function leadFormDataResult(sources: LeadFormSources, route: LeadFormRoute): LeadFormDataResult {
+  const { view, visibility, foreignContent } = sources;
   const { read } = foreignContent;
 
   return {
@@ -165,8 +173,39 @@ export function useLeadFormData({
     foreignContent: foreignContent.data,
     foreignContentPending: foreignContent.isPending,
     foreignContentFailure: read?.isError && read.data === undefined ? read : null,
-    awaitingRoleRedirect: shouldRouteHeadLikeAwayFromLeadForm,
+    awaitingRoleRedirect: sources.shouldRouteHeadLikeAwayFromLeadForm,
     awaitingCanonicalRedirect:
-      !!redirectToCanonical && !pinnedReportId && view.activeReportId !== null,
+      !!route.redirectToCanonical && !route.pinnedReportId && view.activeReportId !== null,
   };
+}
+
+// Feature-local orchestration for lead-form reads and record visibility.
+export function useLeadFormData({
+  reportId: pinnedReportId,
+  redirectToCanonical,
+  isSlidesMode,
+  canonicalMode,
+}: UseLeadFormDataInput): LeadFormDataResult {
+  const route = {
+    pinnedReportId,
+    redirectToCanonical,
+    isSlidesMode,
+    canonicalMode,
+  };
+  const sources = useLeadFormSources({ pinnedReportId, isSlidesMode });
+  const { view, visibility } = sources;
+
+  useLeadFormEffects({
+    route,
+    activeReportId: view.activeReportId,
+    targetReportId: view.targetReportId,
+    currentUserId: sources.currentUserId,
+    sessionRole: sources.sessionRole,
+    isEveryone: visibility.isEveryone,
+    visibilityHydrated: visibility.visibilityHydrated,
+    shouldRouteHeadLikeAwayFromLeadForm: sources.shouldRouteHeadLikeAwayFromLeadForm,
+    errorSources: sources.errorSources,
+  });
+
+  return leadFormDataResult(sources, route);
 }

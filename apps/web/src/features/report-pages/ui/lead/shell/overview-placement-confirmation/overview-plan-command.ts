@@ -69,22 +69,12 @@ function sourceColumn(
   return "nextWeek";
 }
 
-export function createOverviewPlanState(
+function openedPlanFields(
   editor: ReadyEditor,
-  model: StatusOverviewModel,
+  raw: SectionItem,
   item: StatusOverviewItem,
-  {
-    raw,
-    source,
-    mode,
-  }: {
-    readonly raw: SectionItem;
-    readonly source: ResolvePlanInput["source"];
-    readonly mode: "resolve" | "restore";
-  },
-): OverviewPlanState {
-  const column = sourceColumn(item.source);
-  const fields: OverviewPlanFields = {
+): OverviewPlanFields {
+  return {
     outcome: null,
     resultText: item.text,
     planText:
@@ -94,16 +84,40 @@ export function createOverviewPlanState(
     parent: initialParent(raw, editor),
     stageNames: [...raw.stageNames],
   };
+}
+
+function planUnitKey(model: StatusOverviewModel, item: StatusOverviewItem): string | null {
+  const column = sourceColumn(item.source);
+  return (
+    model.units.find((unit) =>
+      unit.columns[column].items.some((candidate) => candidate.key === item.key),
+    )?.key ?? null
+  );
+}
+
+export function createOverviewPlanState(
+  editor: ReadyEditor,
+  model: StatusOverviewModel,
+  {
+    item,
+    raw,
+    source,
+    mode,
+  }: {
+    readonly item: StatusOverviewItem;
+    readonly raw: SectionItem;
+    readonly source: ResolvePlanInput["source"];
+    readonly mode: "resolve" | "restore";
+  },
+): OverviewPlanState {
+  const fields = openedPlanFields(editor, raw, item);
   return {
     generation: editor.generation,
     mode,
     item,
     source,
     editorAtOpen: editor,
-    unitKey:
-      model.units.find((unit) =>
-        unit.columns[column].items.some((candidate) => candidate.key === item.key),
-      )?.key ?? null,
+    unitKey: planUnitKey(model, item),
     fields,
     baseline: fields,
     attempt: null,
@@ -132,22 +146,15 @@ function openWorkOverviewItem(openWork: OpenWorkRegisterItem): StatusOverviewIte
   };
 }
 
-/** Captures immutable prior lineage before opening the resume/replan composer. */
-export function createOpenWorkPlanState(
+function openWorkPlanFields(
   editor: ReadyEditor,
-  openWork: OpenWorkRegisterItem,
-): OverviewPlanState {
-  const item = openWork.occurrence.item;
-  const text = item.nextStepText?.trim() || item.text;
-  const outcome =
-    openWork.action.kind === "replan" ||
-    openWork.action.kind === "plan" ||
-    openWork.action.kind === "reopen"
-      ? "plan_next"
-      : "continue";
+  { occurrence: { item }, action: { kind } }: OpenWorkRegisterItem,
+): OverviewPlanFields {
+  const nextStep = item.nextStepText?.trim() ?? "";
+  const text = nextStep === "" ? item.text : nextStep;
   const parent = initialParent(item, editor);
-  const fields: OverviewPlanFields = {
-    outcome,
+  return {
+    outcome: kind === "replan" || kind === "plan" || kind === "reopen" ? "plan_next" : "continue",
     resultText: text,
     planText: text,
     nextStepText: "",
@@ -155,6 +162,14 @@ export function createOpenWorkPlanState(
     parent,
     stageNames: parent.kind === "activity" ? [] : [...item.stageNames],
   };
+}
+
+/** Captures immutable prior lineage before opening the resume/replan composer. */
+export function createOpenWorkPlanState(
+  editor: ReadyEditor,
+  openWork: OpenWorkRegisterItem,
+): OverviewPlanState {
+  const fields = openWorkPlanFields(editor, openWork);
   return {
     generation: editor.generation,
     mode: "resolve",
@@ -162,7 +177,7 @@ export function createOpenWorkPlanState(
     source: {
       kind: "prior",
       reportId: openWork.occurrence.reportId,
-      recordId: item.id,
+      recordId: openWork.occurrence.item.id,
     },
     unitKey: null,
     editorAtOpen: editor,
@@ -213,26 +228,36 @@ function findPlanSource(
   );
 }
 
+function planSourceChanged(editor: ReadyEditor, state: OverviewPlanState): boolean {
+  const before = findPlanSource(state.editorAtOpen.draft.section, state);
+  const current = findPlanSource(editor.draft.section, state);
+  return !before || !current || planSourceFields(before) !== planSourceFields(current);
+}
+
+function planDriftKey(editor: ReadyEditor, state: OverviewPlanState, owner: symbol) {
+  if (state.source.kind === "prior") return null;
+  // The mounted coordinator still owns the exact prepared request for an
+  // idempotent retry, even if its successful server state arrived meanwhile.
+  if (state.attempt) return state.attempt.owner === owner ? null : "overview.planSaveUnknown";
+  return planSourceChanged(editor, state) ? "overview.planChanged" : null;
+}
+
+interface OverviewPlanRecoveryReasonOptions {
+  readonly owner: symbol;
+  readonly locale?: AppLocale | undefined;
+}
+
 export function overviewPlanRecoveryReason(
   editor: ReadyEditor | null,
   state: OverviewPlanState | null,
-  owner: symbol,
-  locale: AppLocale = "en",
+  { owner, locale = "en" }: OverviewPlanRecoveryReasonOptions,
 ): string | null {
   if (!state) return null;
   const t = createTranslatorFor(locale, "leadErrors");
   if (!editor || editor.view.viewModel.isReadOnly) return t("overview.reportNotEditableBelow");
   if (editor.generation !== state.generation) return t("overview.planContextChanged");
-  if (state.source.kind === "prior") return null;
-  if (state.attempt && state.attempt.owner !== owner) return t("overview.planSaveUnknown");
-  // The mounted coordinator still owns the exact prepared request for an
-  // idempotent retry, even if its successful server state arrived meanwhile.
-  if (state.attempt) return null;
-  const before = findPlanSource(state.editorAtOpen.draft.section, state);
-  const current = findPlanSource(editor.draft.section, state);
-  if (!before || !current || planSourceFields(before) !== planSourceFields(current))
-    return t("overview.planChanged");
-  return null;
+  const drift = planDriftKey(editor, state, owner);
+  return drift === null ? null : t(drift);
 }
 
 // Shared with the composer actions, which drop this error once the parent
@@ -241,14 +266,23 @@ export function stageRequiredError(locale: AppLocale = "en"): string {
   return createTranslatorFor(locale, "leadErrors")("validation.stageRequired");
 }
 
+type ErrorTranslator = ReturnType<typeof createTranslatorFor<"leadErrors">>;
+
+function requireOutcomeText(
+  { outcome, reason }: OverviewPlanFields,
+  text: string,
+  t: ErrorTranslator,
+): void {
+  if (outcome !== "wont_do" && !text) throw localizedUiError(t("overview.describeResult"));
+  if (outcome === "wont_do" && !reason.trim()) throw localizedUiError(t("overview.explainWontDo"));
+}
+
 function validateFields(fields: OverviewPlanFields, locale: AppLocale) {
   const t = createTranslatorFor(locale, "leadErrors");
   if (fields.outcome === null) throw localizedUiError(t("overview.planOutcomeRequired"));
   if (fields.parent.kind === "unresolved") throw localizedUiError(t("overview.parentRequired"));
   const text = fields.outcome === "plan_next" ? fields.planText.trim() : fields.resultText.trim();
-  if (fields.outcome !== "wont_do" && !text) throw localizedUiError(t("overview.describeResult"));
-  if (fields.outcome === "wont_do" && !fields.reason.trim())
-    throw localizedUiError(t("overview.explainWontDo"));
+  requireOutcomeText(fields, text, t);
   if (fields.parent.kind === "product" && fields.stageNames.length === 0)
     throw localizedUiError(stageRequiredError(locale));
   return { text, outcome: fields.outcome, parent: fields.parent };

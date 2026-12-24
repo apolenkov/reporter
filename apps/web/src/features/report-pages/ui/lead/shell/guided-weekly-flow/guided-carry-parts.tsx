@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
 import { SegmentedChoice } from "@weeklyreport/ui/components/ui/sheet/segmented-choice";
 import { type JSX, useId } from "react";
@@ -43,26 +42,32 @@ function statusDisplayLabel(
   return t(`progress.${STATUS_KEY[status]}`);
 }
 
-function CandidateDetails({ candidate }: { readonly candidate: CarryCandidate }): JSX.Element {
+function CandidateFacts({ candidate }: { readonly candidate: CarryCandidate }): JSX.Element {
   const t = useTranslations("common");
-  const tg = useTranslations("guided");
   const locale = useAppLocale();
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--color-muted-foreground)]">
+      <span>{candidate.unitName}</span>
+      <span>·</span>
+      <span>{statusDisplayLabel(candidate.workflowStatus, t)}</span>
+      {candidate.stageNames.length > 0 && (
+        <>
+          <span>·</span>
+          <span>{stageDisplayList(candidate.stageNames, locale)}</span>
+        </>
+      )}
+      <span>·</span>
+      <span>{candidate.periodLabel}</span>
+    </p>
+  );
+}
+
+function CandidateDetails({ candidate }: { readonly candidate: CarryCandidate }): JSX.Element {
+  const tg = useTranslations("guided");
   return (
     <div className="min-w-0 flex-1 space-y-1">
       <p className="break-words text-sm text-[var(--color-foreground)]">{candidate.text}</p>
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--color-muted-foreground)]">
-        <span>{candidate.unitName}</span>
-        <span>·</span>
-        <span>{statusDisplayLabel(candidate.workflowStatus, t)}</span>
-        {candidate.stageNames.length > 0 && (
-          <>
-            <span>·</span>
-            <span>{stageDisplayList(candidate.stageNames, locale)}</span>
-          </>
-        )}
-        <span>·</span>
-        <span>{candidate.periodLabel}</span>
-      </p>
+      <CandidateFacts candidate={candidate} />
       {candidate.pausedReason ? (
         <p className="break-words text-compact text-[var(--color-muted-foreground)]">
           {tg("carry.pauseReason", { reason: candidate.pausedReason })}
@@ -108,43 +113,53 @@ function DestinationSwitch({
   );
 }
 
-function PauseReasonField({
-  candidate,
-  value,
-  checked,
-  disabled,
-  onChange,
-}: {
+interface PauseReasonProps {
   readonly candidate: CarryCandidate;
   readonly value: string;
   // The lead tried to apply: an empty reason is an error now, not a start.
   readonly checked: boolean;
   readonly disabled: boolean;
   readonly onChange: (reason: string) => void;
-}): JSX.Element {
+}
+
+function PauseReasonInput({
+  candidate,
+  value,
+  disabled,
+  errorId,
+  onChange,
+}: Omit<PauseReasonProps, "checked"> & { readonly errorId: string | undefined }) {
   const t = useTranslations("guided");
+  return (
+    <label className="block space-y-1">
+      <span className="block text-compact text-[var(--color-muted-foreground)]">
+        {t("carry.pauseReasonShort")}
+      </span>
+      <Input
+        data-pause-reason={candidate.stableId}
+        value={value}
+        disabled={disabled}
+        required
+        placeholder={t("carry.pauseReasonPlaceholder")}
+        aria-label={t("carry.pauseReasonInputLabel", { text: candidate.text })}
+        aria-invalid={errorId !== undefined}
+        aria-describedby={errorId}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+      />
+    </label>
+  );
+}
+
+function PauseReasonField({ checked, ...input }: PauseReasonProps): JSX.Element {
   const locale = useAppLocale();
   const errorId = useId();
-  const label = t("carry.pauseReasonInputLabel", { text: candidate.text });
-  const error = value.trim() === "" && !checked ? undefined : getPauseReasonError(value, locale);
+  const error =
+    input.value.trim() === "" && !checked ? undefined : getPauseReasonError(input.value, locale);
   return (
     <div className="block w-full min-w-0 space-y-1 sm:w-96">
-      <label className="block space-y-1">
-        <span className="block text-compact text-[var(--color-muted-foreground)]">
-          {t("carry.pauseReasonShort")}
-        </span>
-        <Input
-          data-pause-reason={candidate.stableId}
-          value={value}
-          disabled={disabled}
-          required
-          placeholder={t("carry.pauseReasonPlaceholder")}
-          aria-label={label}
-          aria-invalid={error !== undefined}
-          aria-describedby={error === undefined ? undefined : errorId}
-          onChange={(event) => onChange(event.target.value)}
-        />
-      </label>
+      <PauseReasonInput {...input} errorId={error === undefined ? undefined : errorId} />
       {error === undefined ? null : (
         <p id={errorId} role="alert" className="text-compact text-[var(--color-destructive)]">
           {error}
@@ -154,18 +169,7 @@ function PauseReasonField({
   );
 }
 
-function CandidateControl({
-  candidate,
-  value,
-  pauseReason,
-  pauseReasonsChecked,
-  disabled,
-  onChoose,
-  onPauseReason,
-  onVerdict,
-  onKeptNext,
-  onOpenWork,
-}: {
+interface CandidateProps {
   readonly candidate: CarryCandidate;
   readonly value: CarryDestination | null;
   readonly pauseReason: string;
@@ -176,23 +180,55 @@ function CandidateControl({
   readonly onVerdict: VerdictHandler;
   readonly onKeptNext: (item: StatusOverviewItem) => void;
   readonly onOpenWork: (item: OpenWorkRegisterItem) => void;
-}): JSX.Element | null {
-  const overviewItem = candidate.overviewItem;
-  const openWorkItem = candidate.openWorkItem;
-  if (candidate.source === "prior-plan" && overviewItem) {
-    return (
-      <VerdictRail
-        compact
-        item={overviewItem}
-        onVerdict={async (item, verdict, reason) => {
-          const failure = await onVerdict(item, verdict, reason);
-          if (failure === null && verdict === "next") onKeptNext(item);
-          return failure;
-        }}
-        onDecided={() => undefined}
-      />
-    );
-  }
+}
+
+function PriorPlanVerdict({
+  item: overviewItem,
+  onVerdict,
+  onKeptNext,
+}: Pick<CandidateProps, "onVerdict" | "onKeptNext"> & { readonly item: StatusOverviewItem }) {
+  return (
+    <VerdictRail
+      compact
+      item={overviewItem}
+      onVerdict={async (item, verdict, reason) => {
+        const failure = await onVerdict(item, verdict, reason);
+        if (failure === null && verdict === "next") onKeptNext(item);
+        return failure;
+      }}
+      onDecided={() => undefined}
+    />
+  );
+}
+
+// The extra action of a row that comes from the older open work list.
+function OpenWorkActions({
+  candidate,
+  disabled,
+  onOpenWork,
+}: Pick<CandidateProps, "candidate" | "disabled" | "onOpenWork">) {
+  const { openWorkItem } = candidate;
+  if (candidate.source !== "open-work" || !openWorkItem) return null;
+  return (
+    <RowActions
+      name={candidate.text}
+      items={[
+        {
+          key: "open-work",
+          label: openWorkItem.action.label,
+          ariaLabel: `${openWorkItem.action.label}: ${shortItemLabel(candidate.text)}, ${candidate.periodLabel}`,
+          disabled,
+          onSelect: () => {
+            onOpenWork(openWorkItem);
+          },
+        },
+      ]}
+    />
+  );
+}
+
+function DestinationControl(props: CandidateProps): JSX.Element {
+  const { candidate, value, disabled } = props;
   return (
     <div className="flex min-w-0 flex-col gap-2 sm:shrink-0 sm:items-end">
       <div className="flex flex-wrap items-center gap-1 [&_button]:rounded-md">
@@ -200,59 +236,38 @@ function CandidateControl({
           candidate={candidate}
           value={value}
           disabled={disabled || !candidate.batchEligible}
-          onChange={onChoose}
+          onChange={props.onChoose}
         />
-        {candidate.source === "open-work" && openWorkItem ? (
-          <RowActions
-            name={candidate.text}
-            items={[
-              {
-                key: "open-work",
-                label: openWorkItem.action.label,
-                ariaLabel: `${openWorkItem.action.label}: ${shortItemLabel(candidate.text)}, ${candidate.periodLabel}`,
-                disabled,
-                onSelect: () => onOpenWork(openWorkItem),
-              },
-            ]}
-          />
-        ) : null}
+        <OpenWorkActions candidate={candidate} disabled={disabled} onOpenWork={props.onOpenWork} />
       </div>
       {value === "pause" && (
         <PauseReasonField
           candidate={candidate}
-          value={pauseReason}
-          checked={pauseReasonsChecked}
+          value={props.pauseReason}
+          checked={props.pauseReasonsChecked}
           disabled={disabled}
-          onChange={onPauseReason}
+          onChange={props.onPauseReason}
         />
       )}
     </div>
   );
 }
 
-export function CandidateRow({
-  candidate,
-  value,
-  pauseReason,
-  pauseReasonsChecked,
-  disabled,
-  onChoose,
-  onPauseReason,
-  onVerdict,
-  onKeptNext,
-  onOpenWork,
-}: {
-  readonly candidate: CarryCandidate;
-  readonly value: CarryDestination | null;
-  readonly pauseReason: string;
-  readonly pauseReasonsChecked: boolean;
-  readonly disabled: boolean;
-  readonly onChoose: (destination: CarryDestination) => void;
-  readonly onPauseReason: (reason: string) => void;
-  readonly onVerdict: VerdictHandler;
-  readonly onKeptNext: (item: StatusOverviewItem) => void;
-  readonly onOpenWork: (item: OpenWorkRegisterItem) => void;
-}): JSX.Element {
+function CandidateControl(props: CandidateProps): JSX.Element {
+  const { source, overviewItem } = props.candidate;
+  if (source === "prior-plan" && overviewItem) {
+    return (
+      <PriorPlanVerdict
+        item={overviewItem}
+        onVerdict={props.onVerdict}
+        onKeptNext={props.onKeptNext}
+      />
+    );
+  }
+  return <DestinationControl {...props} />;
+}
+
+export function CandidateRow(props: CandidateProps): JSX.Element {
   return (
     <li className="border-b border-[var(--color-border-subtle)] px-4 py-3 last:border-b-0">
       <div
@@ -260,38 +275,10 @@ export function CandidateRow({
         className="flex flex-col items-start gap-2.5 sm:flex-row sm:flex-wrap sm:justify-between sm:gap-3"
       >
         <div className="flex w-full min-w-0 flex-1 items-start gap-3 sm:w-auto">
-          <CandidateDetails candidate={candidate} />
+          <CandidateDetails candidate={props.candidate} />
         </div>
-        <CandidateControl
-          candidate={candidate}
-          value={value}
-          pauseReason={pauseReason}
-          pauseReasonsChecked={pauseReasonsChecked}
-          disabled={disabled}
-          onChoose={onChoose}
-          onPauseReason={onPauseReason}
-          onVerdict={onVerdict}
-          onKeptNext={onKeptNext}
-          onOpenWork={onOpenWork}
-        />
+        <CandidateControl {...props} />
       </div>
     </li>
-  );
-}
-
-export function CarryStepFooter({
-  onContinue,
-  primary,
-}: {
-  readonly onContinue: () => void;
-  readonly primary: boolean;
-}): JSX.Element {
-  const t = useTranslations("guided");
-  return (
-    <div className="flex justify-end px-4 py-3">
-      <Button type="button" variant={primary ? "default" : "outline"} onClick={onContinue}>
-        {t("carry.continue")}
-      </Button>
-    </div>
   );
 }

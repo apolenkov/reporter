@@ -14,6 +14,7 @@ import {
   adminSnapshotReminderExecutionSchema,
   adminSnapshotReminderRuleSchema,
 } from "../reminder-recovery.schema.js";
+import { addPublishedSnapshotIssues } from "./published-snapshot-issues.js";
 
 export { normalizeEmail } from "../admin-snapshot-integrity.js";
 export type {
@@ -137,64 +138,7 @@ const adminReportPeriodPublishedSchema = reportPeriodSchema
       .extend(adminReportPeriodRecoveryFieldsSchema.shape)
       .extend({ status: z.literal("published") }),
   )
-  .superRefine((period, context) => {
-    const { id, publishedSnapshot } = period;
-    const addSnapshotIssue = (path: string, message: string): void => {
-      context.addIssue({
-        code: "custom",
-        path: ["publishedSnapshot", path],
-        message,
-      });
-    };
-    const sameDate = (left: Date | null, right: Date | null): boolean =>
-      left?.getTime() === right?.getTime();
-
-    const identityIssues: readonly [string, boolean, string][] = [
-      [
-        "reportId",
-        publishedSnapshot.reportId !== id,
-        "Published snapshot must belong to the restored report.",
-      ],
-      [
-        "publishedAt",
-        !sameDate(publishedSnapshot.publishedAt, period.publishedAt),
-        "Published snapshot timestamp must match the restored report.",
-      ],
-      [
-        "publishedById",
-        publishedSnapshot.publishedById !== period.publishedById,
-        "Published snapshot publisher must match the restored report.",
-      ],
-    ];
-    for (const [path, invalid, message] of identityIssues) {
-      if (invalid) addSnapshotIssue(path, message);
-    }
-
-    // A reopened report may have a newly edited envelope while retaining its
-    // prior immutable publication. Closed publications must match exactly.
-    if (period.periodStatus === "published") {
-      const closedEnvelopeIssues: readonly [string, boolean, string][] = [
-        [
-          "periodStart",
-          !sameDate(publishedSnapshot.periodStart, period.periodStart),
-          "Published snapshot start must match the closed report.",
-        ],
-        [
-          "periodEnd",
-          !sameDate(publishedSnapshot.periodEnd, period.periodEnd),
-          "Published snapshot end must match the closed report.",
-        ],
-        [
-          "deadline",
-          !sameDate(publishedSnapshot.deadline, period.deadline),
-          "Published snapshot deadline must match the closed report.",
-        ],
-      ];
-      for (const [path, , message] of closedEnvelopeIssues.filter(([, invalid]) => invalid)) {
-        addSnapshotIssue(path, message);
-      }
-    }
-  })
+  .superRefine(addPublishedSnapshotIssues)
   .readonly();
 
 /** Validates the lifecycle and immutable publication payload used by recovery. */

@@ -95,7 +95,7 @@ export class RemindersPrismaRepository implements RemindersRepository {
     reportId: string,
     leadId?: string,
   ): Promise<{ email: string; name: string; notificationOptOut: boolean }[]> => {
-    return queryDraftSectionsForDispatch(this.prisma, session, reportId, leadId);
+    return queryDraftSectionsForDispatch(this.prisma, session, { reportId, leadId });
   };
 
   readonly getRule = (ruleId: string): Promise<AdminReminderRule | null> => {
@@ -124,7 +124,10 @@ export class RemindersPrismaRepository implements RemindersRepository {
     payload: ReminderQueuePayload,
     allowFailedRevival?: boolean,
   ): Promise<ReminderExecutionRecordResult> => {
-    return insertExecutionOnConflict(this.prisma, execution, payload, allowFailedRevival);
+    return insertExecutionOnConflict(this.prisma, execution, {
+      queuePayload: payload,
+      allowFailedRevival,
+    });
   };
 
   readonly getExecutionQueuePayload = (executionId: string): Promise<ReminderQueuePayload | null> =>

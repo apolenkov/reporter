@@ -27,24 +27,52 @@ interface LeadFormDecisionsSectionProps {
   readonly stagesForProduct: StagesForProduct;
 }
 
+const DECISIONS_BADGE_STYLE = {
+  background: "var(--color-success)",
+  color: "var(--color-brand-accent)",
+};
+
+function AddDecisionButton({ onClick }: { readonly onClick: () => void }) {
+  const t = useTranslations("leadHeader");
+  return <LeadFormAddButton onClick={onClick}>{t("toolbar.addDecision")}</LeadFormAddButton>;
+}
+
+function DecisionRecords({
+  viewModel,
+  actions,
+  summaryOnly,
+  stagesForProduct,
+}: Omit<LeadFormDecisionsSectionProps, "groupExpanded">) {
+  const { activityOptions, currentUser, decisions, isReadOnly } = viewModel;
+  const { products, publishedLockedDecisionIds } = viewModel;
+  return (
+    <DecisionsSection
+      summaryOnly={summaryOnly}
+      decisions={decisions}
+      readOnly={isReadOnly}
+      onChange={actions.onDecisionsChange}
+      currentUserName={currentUser.name}
+      stagesForProduct={stagesForProduct}
+      products={products}
+      activities={activityOptions}
+      defaultProductId={actions.decisionSeed ? actions.decisionSeed.productId : products[0]?.id}
+      defaultActivityId={actions.decisionSeed?.activityId}
+      addSignal={actions.decisionsAddSignal}
+      publishedLockedIds={publishedLockedDecisionIds}
+      unfinishedAllowed
+    />
+  );
+}
+
 // Decisions use their own change handler outside the bridge; risk coverage only
 // contributes a one-way display floor to product stages.
 export function LeadFormDecisionsSection({
-  viewModel,
-  actions,
   groupExpanded,
-  summaryOnly,
-  stagesForProduct,
+  ...records
 }: LeadFormDecisionsSectionProps): JSX.Element {
   const t = useTranslations("leadHeader");
-  const {
-    activityOptions,
-    currentUser,
-    decisions,
-    isReadOnly,
-    products,
-    publishedLockedDecisionIds,
-  } = viewModel;
+  const { viewModel, actions, summaryOnly } = records;
+  const showAdd = !viewModel.isReadOnly && !summaryOnly;
   return (
     <AccordionSection
       groupExpanded={groupExpanded}
@@ -52,35 +80,12 @@ export function LeadFormDecisionsSection({
       icon={<ChatIcon />}
       title={t("toolbar.decisions")}
       titleColor="var(--color-brand-accent)"
-      badge={`${decisions.length}`}
-      badgeStyle={{
-        background: "var(--color-success)",
-        color: "var(--color-brand-accent)",
-      }}
+      badge={`${viewModel.decisions.length}`}
+      badgeStyle={DECISIONS_BADGE_STYLE}
       subtitle={t("toolbar.decisionsSubtitle")}
-      actions={
-        !isReadOnly && !summaryOnly ? (
-          <LeadFormAddButton onClick={actions.addDecision}>
-            {t("toolbar.addDecision")}
-          </LeadFormAddButton>
-        ) : null
-      }
+      actions={showAdd ? <AddDecisionButton onClick={actions.addDecision} /> : null}
     >
-      <DecisionsSection
-        summaryOnly={summaryOnly}
-        decisions={decisions}
-        readOnly={isReadOnly}
-        onChange={actions.onDecisionsChange}
-        currentUserName={currentUser.name}
-        stagesForProduct={stagesForProduct}
-        products={products}
-        activities={activityOptions}
-        defaultProductId={actions.decisionSeed ? actions.decisionSeed.productId : products[0]?.id}
-        defaultActivityId={actions.decisionSeed?.activityId}
-        addSignal={actions.decisionsAddSignal}
-        publishedLockedIds={publishedLockedDecisionIds}
-        unfinishedAllowed
-      />
+      <DecisionRecords {...records} />
     </AccordionSection>
   );
 }
