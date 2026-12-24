@@ -17,6 +17,16 @@
   /* The type scale is Tailwind's xs to 2xl plus one 13px step. A size class
      outside it produces no CSS. */
   --text-compact: 0.8125rem;
+
+  /* The root text of a meeting slide: 18 of the 1440 units of its width. */
+  --text-scene: 1.25cqw;
+
+  /* Its own steps grow with that root, on a slide and on a phone alike. */
+  --text-scene-note: 0.778em;
+  --text-scene-heading: 1.111em;
+  --text-scene-count: 1.222em;
+  --text-scene-title-stacked: 1.333em;
+  --text-scene-title: 1.889em;
   --text-3xl: initial;
   --text-4xl: initial;
   --text-5xl: initial;
@@ -204,9 +214,6 @@
 
   /* Decisions use blue so they cannot be mistaken for green success state. */
   --color-decisions-accent: light-dark(#4a7494, #8fb4d3);
-  --slide-canvas-max-w: 100%;
-  --slide-canvas-min-w: 900px;
-  --slide-canvas-min-h: 360px;
 
   @keyframes overlay-in {
     from {
@@ -229,17 +236,8 @@
   }
 }
 
-/* Pastel author colors avoid semantic status hues. Plain :root preserves
-   JS-only variable references that Tailwind cannot discover statically. */
 :root {
   color-scheme: light dark;
-
-  --slide-author-0: light-dark(#d6e5dc, #243a31);
-  --slide-author-1: light-dark(#d8e4f0, #223447);
-  --slide-author-2: light-dark(#e4dcee, #332a44);
-  --slide-author-3: light-dark(#d5eae8, #203b3b);
-  --slide-author-4: light-dark(#e8e3d9, #3a3428);
-  --slide-author-5: light-dark(#f0dee3, #402c35);
 
   /* Plain :root preserves JS-only variables from Tailwind tree-shaking. */
   --color-stage-planning: light-dark(#0369a1, #5fa8d8);

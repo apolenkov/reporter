@@ -10,20 +10,17 @@ import { SlideFullscreenButton } from "./slide-fullscreen-button";
 const noop = vi.fn();
 
 describe("SlideFullscreenButton (presentational)", () => {
-  it("exposes toggle state via aria-pressed, drops native title and shows the hint on focus", async () => {
+  it("names the show in visible text and exposes its state", () => {
     const { rerender } = render(<SlideFullscreenButton isFullscreen={false} onToggle={noop} />);
-    const enter = screen.getByRole("button", { name: "Enter fullscreen" });
+    const enter = screen.getByRole("button", { name: "Show full screen" });
+    expect(enter).toHaveTextContent("Show full screen");
     expect(enter).toHaveAttribute("aria-pressed", "false");
-    expect(enter).not.toHaveAttribute("title");
-
-    enter.focus();
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("Enter fullscreen");
 
     rerender(<SlideFullscreenButton isFullscreen={true} onToggle={noop} />);
-    const exit = screen.getByRole("button", { name: "Exit fullscreen" });
-    expect(exit).toHaveAttribute("aria-pressed", "true");
-    expect(exit).not.toHaveAttribute("title");
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("Exit fullscreen");
+    expect(screen.getByRole("button", { name: "Exit slide show (Esc)" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
   it("calls onToggle exactly once when clicked", async () => {
@@ -31,17 +28,7 @@ describe("SlideFullscreenButton (presentational)", () => {
     const user = userEvent.setup();
     render(<SlideFullscreenButton isFullscreen={false} onToggle={onToggle} />);
 
-    await user.click(screen.getByRole("button", { name: "Enter fullscreen" }));
+    await user.click(screen.getByRole("button", { name: "Show full screen" }));
     expect(onToggle).toHaveBeenCalledTimes(1);
-  });
-
-  it("floating variant self-gates: renders nothing unless fullscreen", () => {
-    const { rerender, container } = render(
-      <SlideFullscreenButton isFullscreen={false} onToggle={noop} variant="floating" />,
-    );
-    expect(container).toBeEmptyDOMElement();
-
-    rerender(<SlideFullscreenButton isFullscreen={true} onToggle={noop} variant="floating" />);
-    expect(screen.getByRole("button", { name: "Exit fullscreen" })).toBeInTheDocument();
   });
 });

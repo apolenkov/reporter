@@ -150,12 +150,6 @@
     "group": "Group",
     "activity": "Activity"
   },
-  "scopeToggle": {
-    "own": "Summary",
-    "product": "Product",
-    "lead": "Reporters",
-    "defaultAria": "Slide scope"
-  },
   "confirmation": {
     "offline": "No connection. The action will run when the connection returns and can no longer be cancelled here. Keep this page open.",
     "offlinePending": "Waiting for connection…"

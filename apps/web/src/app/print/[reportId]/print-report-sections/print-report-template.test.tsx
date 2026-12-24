@@ -208,6 +208,24 @@ describe("PrintReportTemplate render outcome", () => {
     expect(screen.getByText("Decisions").parentElement).toHaveTextContent("2");
   });
 
+  it("puts every record on paper with its author, priority and stage", () => {
+    const { container } = renderPage();
+    const records = [...container.querySelectorAll("li")].map((row) => row.textContent);
+
+    for (const text of [
+      "Ship release",
+      "Approve",
+      "Cover launch support",
+      "Coverage gap",
+      "Approve backup rotation",
+    ]) {
+      expect(records.some((record) => record.includes(text))).toBe(true);
+    }
+    expect(screen.getByText("[Build · AL]")).toBeInTheDocument();
+    expect(screen.getByText("Taylor Reed")).toBeInTheDocument();
+    expect(screen.getByText("P2")).toBeInTheDocument();
+  });
+
   it("uses the configured organization name as the heading and keeps the report id out of the footer", () => {
     const { container } = render(
       <PrintReportTemplate data={DATA} organizationName="Platform Engineering" />,

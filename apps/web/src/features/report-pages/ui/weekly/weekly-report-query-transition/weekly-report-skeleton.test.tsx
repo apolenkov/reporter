@@ -23,19 +23,27 @@ describe("WeeklyReportSkeleton", () => {
   it("uses the slide deck topology for a slides route", () => {
     render(<WeeklyReportSkeleton mode="slides" />);
 
-    expect(screen.getByTestId("slide-skeleton-head-carousel")).toBeVisible();
+    expect(screen.getByTestId("slide-skeleton-strip")).toBeVisible();
     expect(screen.getByTestId("slide-skeleton-article")).toBeVisible();
-    expect(screen.queryByTestId("weekly-skeleton-status")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("slide-skeleton-fullscreen")).not.toBeInTheDocument();
     expect(screen.queryByTestId("weekly-skeleton-overview")).not.toBeInTheDocument();
-    expect(screen.getByTestId("weekly-skeleton-header")).toHaveClass("min-h-36", "sm:min-h-0");
-    expect(screen.getByTestId("weekly-skeleton-header-context")).toHaveClass("w-96", "max-w-full");
+    expect(screen.queryByTestId("weekly-skeleton-context-toolbar")).not.toBeInTheDocument();
   });
 
-  it("reserves the viewer slides shell height at compact widths", () => {
+  it("reserves the loaded slides header and tabs line under their layout keys", () => {
     render(<WeeklyReportSkeleton audience="viewer" mode="slides" />);
 
-    expect(screen.getByTestId("weekly-skeleton-header")).toHaveClass("min-h-32", "sm:min-h-0");
-    expect(screen.getByTestId("weekly-skeleton-header-context")).not.toHaveClass("w-96");
+    const root = screen.getByTestId("weekly-report-skeleton");
+    expect(root).toHaveAttribute("data-layout-key", "report-page");
+    const keys = ["weekly-report-header", "report-context-toolbar", "status-slide-deck"];
+    expect(root.children).toHaveLength(keys.length);
+    for (const [index, key] of keys.entries()) {
+      expect(root.children[index]).toHaveAttribute("data-layout-key", key);
+    }
+    for (const child of [...root.children].slice(0, 2)) {
+      expect(child).toHaveAttribute("data-layout-stability", "position-size");
+    }
+    expect(screen.getByRole("heading", { level: 1, name: "Summary report" })).toBeVisible();
   });
 
   it("reserves the report status only for the loaded form header", () => {

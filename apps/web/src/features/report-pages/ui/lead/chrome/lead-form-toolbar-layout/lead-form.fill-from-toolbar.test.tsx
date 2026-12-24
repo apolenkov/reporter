@@ -310,9 +310,7 @@ describe("LeadForm mutation wiring — fill-from, toolbar & reopen", () => {
       within(toolbar).getByRole("button", { name: "Everyone" }),
       within(toolbar).getByRole("link", { name: "Report" }),
       within(toolbar).getByRole("link", { name: "Slides" }),
-      within(toolbar).getByRole("button", { name: "Document" }),
-      within(toolbar).getByRole("button", { name: "Presentation" }),
-      within(toolbar).getByRole("button", { name: "Enter fullscreen" }),
+      within(toolbar).getByRole("button", { name: "Show full screen" }),
     ];
     expect(orderedTargets[1]).toBeEnabled();
 

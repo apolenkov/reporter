@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import type { PeriodStatus } from "@weeklyreport/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -111,19 +111,6 @@ vi.mock("../../../shared/ui/report-shell/archive-toggle", () => ({
   ArchiveToggle: () => <span>Archive filter</span>,
 }));
 
-vi.mock("../../../shared/ui/report-shell/report-breadcrumb/scope-toggle", () => ({
-  ScopeToggle: () => <span>Report scope</span>,
-}));
-
-vi.mock("../../../shared/ui/report-shell/segmented-toggle/view-mode-toggle", () => ({
-  ViewModeToggle: ({ readOnly }: { readOnly?: boolean }) => (
-    <nav>
-      <a href="/reports/report-001">{readOnly ? "Report" : "Edit"}</a>
-      <a href="/reports/report-001?mode=slides">Slides</a>
-    </nav>
-  ),
-}));
-
 vi.mock("../../period", () => ({
   PeriodNavigator: () => null,
 }));
@@ -134,11 +121,13 @@ vi.mock("../../pdf-export", () => ({
 
 vi.mock("../../slides", () => ({
   HeadSlidesClient: () => <div>Slides deck</div>,
+  SlideFullscreenButton: () => <button type="button">Show full screen</button>,
   SlideSkeleton: () => <div>Loading slides</div>,
   useSlidesPreload: () => undefined,
 }));
 
 vi.mock("../../report-pages", async () => ({
+  SlidesPage: (await import("../../report-pages/ui/head/slides-page")).SlidesPage,
   buildReportPageControls: (await import("../../report-pages/ui/report-page/report-page-controls"))
     .buildReportPageControls,
   useReportPublication: (
@@ -180,14 +169,14 @@ vi.mock("../../report-pages/ui/weekly/weekly-report-content/weekly-report-page-c
 import { ViewerReportShell } from "./viewer-report-shell";
 
 const AUTHORITY_CASES = [
-  { periodStatus: "open", stateLabel: "Draft", working: true },
-  { periodStatus: "reopened", stateLabel: "Reopened", working: true },
-  { periodStatus: "published", stateLabel: "Published", working: false },
+  { periodStatus: "open" },
+  { periodStatus: "reopened" },
+  { periodStatus: "published" },
 ] as const;
 
 const MODES = ["form", "slides"] as const;
 
-const FORM_PHRASES = {
+const STATUS_PHRASES = {
   open: "Summary report · in progress, data will still change",
   reopened: "Summary report · reopened, data will still change",
   published: "Summary report · Published · 6 of 8 reporters submitted",
@@ -195,23 +184,15 @@ const FORM_PHRASES = {
 
 const FORM_TITLE = "Week 24, Jun 8–14, 2026";
 
-function expectFormAuthority(periodStatus: (typeof AUTHORITY_CASES)[number]["periodStatus"]) {
+function expectAuthority(periodStatus: (typeof AUTHORITY_CASES)[number]["periodStatus"]) {
   const status = screen.getByTestId("report-page-status");
   expect(status).toBeVisible();
-  expect(status).toHaveTextContent(FORM_PHRASES[periodStatus]);
+  expect(status).toHaveTextContent(STATUS_PHRASES[periodStatus]);
   if (periodStatus !== "published") {
-    expect(status).toHaveTextContent("Submitted 6 of 8 leads");
+    expect(status).toHaveTextContent("Submitted 6 of 8 reporters");
   }
   expect(screen.queryByText("Working report — includes drafts")).not.toBeInTheDocument();
   expect(screen.queryByText("Draft")).not.toBeInTheDocument();
-}
-
-function expectSlidesAuthority(stateLabel: string, working: boolean) {
-  expect(screen.getByText(stateLabel)).toBeVisible();
-  const banner = screen.queryByText("Working report — includes drafts");
-  expect(banner ? banner.textContent : null).toBe(
-    working ? "Working report — includes drafts" : null,
-  );
 }
 
 beforeEach(() => {
@@ -221,15 +202,14 @@ beforeEach(() => {
 
 describe.each(AUTHORITY_CASES)(
   "ViewerReportShell — $periodStatus authority",
-  ({ periodStatus, stateLabel, working }) => {
+  ({ periodStatus }) => {
     it.each(MODES)("labels the %s header without mutation controls", (mode) => {
       queryState.periodStatus = periodStatus;
       render(<ViewerReportShell reportId="report-001" mode={mode} />);
 
-      const title = mode === "form" ? FORM_TITLE : "Summary report";
+      const title = mode === "form" ? FORM_TITLE : /June 8/;
       expect(screen.getByRole("heading", { name: title })).toBeVisible();
-      if (mode === "form") expectFormAuthority(periodStatus);
-      else expectSlidesAuthority(stateLabel, working);
+      expectAuthority(periodStatus);
       expect(
         screen.queryByRole("button", {
           name: /edit|submit|publish|reopen|move.*archive/i,
@@ -250,4 +230,32 @@ it("keeps the archived document lifecycle and submission ratio without another s
   expect(status).toBeVisible();
   expect(status).toHaveTextContent("Summary report · Archived · 6 of 8 reporters submitted");
   expect(status).not.toHaveTextContent("Published");
+});
+
+describe("ViewerReportShell slides tabs", () => {
+  // A read-only surface must not label its non-slides view as an edit action.
+  it("offers the report and the slides as tabs, the slides current", () => {
+    render(<ViewerReportShell reportId="report-001" mode="slides" />);
+    const view = screen.getByRole("navigation", { name: "Report view" });
+    const report = within(view).getByRole("link", { name: "Report" });
+    expect(report).toHaveAttribute("href", "/reports/report-001");
+    expect(report).not.toHaveAttribute("aria-current");
+    expect(within(view).getByRole("link", { name: "Slides" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.queryByRole("link", { name: /edit/i })).not.toBeInTheDocument();
+  });
+
+  it("puts the scope tabs and the show button on the slides line, under the week", () => {
+    render(<ViewerReportShell reportId="report-001" mode="slides" />);
+    const line = screen.getByTestId("slides-view-tabs");
+    expect(within(line).getByRole("button", { name: "Product" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(within(line).getByRole("button", { name: "Reporters" })).toBeInTheDocument();
+    expect(within(line).getByRole("button", { name: "Show full screen" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: /June 8–14/ })).toBeInTheDocument();
+  });
 });

@@ -9,12 +9,7 @@ import {
 } from "../../../../test-utils/report-section-fixtures";
 import type { CrossAuthorContentRow } from "../../../report-sections";
 import { buildForeignRows } from "./slide-grid-foreign";
-import {
-  buildSlideGridModel,
-  collectStageNames,
-  SHARED_CARD_ID,
-  sharedCardName,
-} from "./slide-grid-model";
+import { buildSlideGridModel, SHARED_CARD_ID, sharedCardName } from "./slide-grid-model";
 import type { GridProductCard, GridSubsection } from "./slide-grid-products";
 
 type Item = ReportSectionReadModel["items"][number];
@@ -146,7 +141,7 @@ describe("buildSlideGridModel — status marks and columns", () => {
     expect(cols.decisions.map((r) => r.tone)).toEqual(["note"]);
   });
 
-  it("projects supplied risk and decision prose into read-only row details", () => {
+  it("keeps the trimmed risk and decision prose on the rows", () => {
     const model = buildSlideGridModel({
       section: section({
         risks: [
@@ -167,14 +162,12 @@ describe("buildSlideGridModel — status marks and columns", () => {
     });
     const cols = productLevelOf(cardOf(model, "p1")).columns;
 
-    expect(cols.risks[0]?.details).toEqual([
-      { label: "Impact", text: "Customer rollout pauses" },
-      { label: "Mitigation", text: "Escalate to the platform lead" },
-    ]);
-    expect(cols.decisions[0]?.details).toEqual([
-      { label: "Impact", text: "Support retains a stable handoff" },
-    ]);
-    expect(cols.decisions[1]?.details).toBeUndefined();
+    expect(cols.risks[0]).toMatchObject({
+      impact: "Customer rollout pauses",
+      mitigation: "Escalate to the platform lead",
+    });
+    expect(cols.decisions[0]?.impact).toBe("Support retains a stable handoff");
+    expect(cols.decisions[1]?.impact).toBeUndefined();
   });
 
   it("preserves supplied supporting prose on foreign rows", () => {
@@ -205,35 +198,21 @@ describe("buildSlideGridModel — status marks and columns", () => {
       }),
     ]);
 
-    expect(rows.map(({ row }) => row.details)).toEqual([
-      [
-        { label: "Impact", text: "Delivery pauses" },
-        { label: "Mitigation", text: "Use the fallback" },
-      ],
-      [{ label: "Impact", text: "No customer interruption" }],
+    expect(rows.map(({ row }) => [row.impact, row.mitigation])).toEqual([
+      ["Delivery pauses", "Use the fallback"],
+      ["No customer interruption", undefined],
     ]);
   });
 
-  it("collects the slide's stage names once, in canonical order", () => {
-    const model = buildSlideGridModel({
-      section: section({
-        items: [
-          item({ text: "test work", stageNames: ["Testing"] }),
-          item({ text: "plan work", stageNames: ["Planning", "Testing"] }),
-        ],
-      }),
-    });
-    expect(collectStageNames(model)).toEqual(["Planning", "Testing"]);
-  });
-
-  it("drops rows with empty text and counts the rest", () => {
+  it("drops rows with empty text and keeps the rest", () => {
     const model = buildSlideGridModel({
       section: section({
         items: [item(), item({ text: " ".repeat(3) })],
         risks: [risk({ risk: "" })],
       }),
     });
-    expect(model.counters).toEqual({ current: 1, risks: 0, priorities: 0 });
+    const { current, risks } = productLevelOf(cardOf(model, "p1")).columns;
+    expect([current.length, risks.length]).toEqual([1, 0]);
   });
 
   it("adds editable refs only to own rows with stable lineage", () => {
@@ -320,83 +299,30 @@ describe("buildSlideGridModel — sorting and author series", () => {
     // Same stage rank → owner first, then the complete foreign series.
     expect(rows.map((row) => row.authorId)).toEqual(["lead-1", "co-1", "co-1"]);
   });
-
-  it("keeps row authors while suppressing scope-level owner marks", () => {
-    const foreign = foreignRow({
-      items: [
-        {
-          id: "f1",
-          projectId: "p1",
-          type: "current",
-          text: "foreign",
-          workflowStatus: "in_progress",
-          stageNames: ["Support"],
-        },
-      ],
-    });
-    const model = buildSlideGridModel({
-      section: section({ items: [item({ stageNames: ["Support"] })] }),
-      foreign: [foreign],
-      showOwnerBadges: false,
-    });
-    const rows = productLevelOf(cardOf(model, "p1")).columns.current;
-
-    expect(model.showOwnerMarks).toBe(false);
-    expect(rows.map((row) => row.authorId)).toEqual(["lead-1", "co-1"]);
-  });
 });
 
-describe("buildSlideGridModel — priority strip", () => {
-  it("collects only ranked own items, ascending", () => {
+describe("buildSlideGridModel — priorities", () => {
+  it("puts the rank on the own row that carries it", () => {
     const model = buildSlideGridModel({
-      section: section({
-        items: [
-          item({ text: "p2 item", priorityRank: 2 }),
-          item({ text: "unranked" }),
-          item({ text: "p1 item", priorityRank: 1, projectId: "p2" }),
-        ],
-      }),
+      section: section({ items: [item({ text: "p2 item", priorityRank: 2 }), item()] }),
     });
-    expect(model.priorityStrip.map((c) => [c.rank, c.productName])).toEqual([
-      [1, "Beta"],
-      [2, "Alpha"],
+    const rows = productLevelOf(cardOf(model, "p1")).columns.current;
+    expect(rows.map((row) => [row.text, row.rank])).toEqual([
+      ["p2 item", 2],
+      ["own item", undefined],
     ]);
-    expect(model.showOwnerMarks).toBe(true);
-    expect(model.counters.priorities).toBe(2);
   });
 
-  it("homes priorities for unknown products on the shared card", () => {
+  it("homes a ranked item of an unknown product on the shared card", () => {
     const model = buildSlideGridModel({
       section: section({
-        items: [
-          item({
-            text: "orphan priority",
-            projectId: "unknown-product",
-            priorityRank: 1,
-          }),
-        ],
+        items: [item({ text: "orphan priority", projectId: "unknown-product", priorityRank: 1 })],
       }),
     });
 
-    expect(model.priorityStrip).toEqual([
-      expect.objectContaining({
-        productId: SHARED_CARD_ID,
-        productName: sharedCardName(),
-      }),
-    ]);
     expect(
       productLevelOf(cardOf(model, SHARED_CARD_ID)).columns.current.map((row) => row.text),
     ).toEqual(["orphan priority"]);
-  });
-
-  it("does not fabricate a positional id for an item without id or stableId", () => {
-    const model = buildSlideGridModel({
-      section: section({
-        items: [item({ text: "ranked priority", priorityRank: 1 })],
-      }),
-    });
-
-    expect(model.priorityStrip[0]?.id).toBeNull();
   });
 });
 
@@ -414,7 +340,6 @@ describe("buildSlideGridModel — activity subsections", () => {
       name: "Портал",
       note: null,
       status: "red",
-      showStages: false,
     });
   });
 
@@ -477,14 +402,16 @@ describe("buildSlideGridModel — activity subsections", () => {
     expect(card.noData).toBe(false);
   });
 
-  it("lets an at-risk activity raise the worst status above a green product", () => {
+  it("keeps an at-risk activity status beside a green product", () => {
     const model = buildSlideGridModel({
       section: section({
         activities: [activity({ derivedStatus: "red" })],
       }),
       productStatuses: new Map([["p1", "green"]]),
     });
-    expect(model.worstStatus).toBe("red");
+    const card = cardOf(model, "p1");
+    expect(card.status).toBe("green");
+    expect(card.subsections.find((s) => s.kind === "project")?.status).toBe("red");
   });
 
   it("keeps a product without updates or status collapsed", () => {
@@ -558,16 +485,16 @@ describe("buildSlideGridModel — activity subsections", () => {
   });
 });
 
-describe("buildSlideGridModel — authors and header stats", () => {
-  it("builds the legend roster: owner first, foreign by name, initials derived", () => {
+describe("buildSlideGridModel — authors and statuses", () => {
+  it("builds the author roster: owner first, foreign by name, initials derived", () => {
     const model = buildSlideGridModel({
       section: section(),
       foreign: [foreignRow({ authorId: "co-2", authorName: "Петров М.К." }), foreignRow()],
     });
-    expect(model.authors.map((a) => [a.initials, a.colorIndex, a.isOwner])).toEqual([
-      ["ИВ", 0, true],
-      ["ПМ", 1, false],
-      ["СА", 2, false],
+    expect(model.authors.map((a) => [a.initials, a.isOwner])).toEqual([
+      ["ИВ", true],
+      ["ПМ", false],
+      ["СА", false],
     ]);
   });
 
@@ -594,12 +521,10 @@ describe("buildSlideGridModel — authors and header stats", () => {
         ["p2", "green"],
       ]),
     });
-    expect(model.worstStatus).toBe("red");
     expect(cardOf(model, "p2")).toMatchObject({
       status: "green",
       noData: false,
     });
-    expect(model.onTrack).toEqual({ on: 1, total: 2 });
   });
 
   it("drops foreign rows on products the deck does not show", () => {
@@ -620,6 +545,6 @@ describe("buildSlideGridModel — authors and header stats", () => {
         }),
       ],
     });
-    expect(model.counters.current).toBe(0);
+    expect(model.products.flatMap((card) => card.subsections)).toEqual([]);
   });
 });

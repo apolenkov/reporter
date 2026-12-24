@@ -18,21 +18,15 @@
     "emptyBody": "Он появится здесь, когда руководитель опубликует первую неделю."
   },
   "viewer": {
-    "workingBanner": "Рабочий отчёт (включает черновики)",
-    "stateDraft": "Черновик",
-    "stateReopened": "Открыт заново",
-    "statePublished": "Опубликован",
     "historyUnavailable": "История периодов недоступна",
     "showingLatest": "{count, plural, one {Показан последний {count} период.} few {Показаны последние {count} периода.} many {Показаны последние {count} периодов.} other {Показаны последние {count} периода.}}",
     "recordScopeAria": "Группировка записей"
   },
   "shell": {
     "statusReport": "Сводный отчёт",
-    "portfolioReport": "Сводный отчёт",
     "loadingStatusReportAria": "Загрузка сводного отчёта",
     "lifecycleArchived": "В архиве",
     "lifecyclePublished": "Опубликован",
-    "lifecycleLive": "В работе",
     "publishRequirementHint": "Для публикации нужен хотя бы один отправленный раздел.",
     "archive": "Архивировать",
     "archiving": "Архивируем…",
@@ -112,6 +106,10 @@
     "filterAll": "Все разделы",
     "filterAria": "Фильтр разделов",
     "slides": "Слайды",
+    "product": "Продукт",
+    "leads": "Лиды",
+    "report": "Отчёт",
+    "viewAria": "Вид отчёта",
     "more": "Периоды и другие действия",
     "archivePeriods": "Показывать архив периодов",
     "byProduct": "По продуктам",

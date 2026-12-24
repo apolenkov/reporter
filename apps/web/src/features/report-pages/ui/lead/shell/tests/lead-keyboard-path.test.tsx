@@ -13,8 +13,8 @@ import {
   Wrapper,
 } from "./lead-status-overview.fixtures";
 
-// The same path took this many presses before quick jump existed.
-const KEY_PRESSES_WITHOUT_QUICK_JUMP = 133;
+// 99 characters, five Enter and seven presses for the jump to the next-week field.
+const KEY_PRESSES = 111;
 
 vi.mock("next/navigation", () => ({
   usePathname: () => `/reporter/report/${REPORT_ID}`,
@@ -83,35 +83,19 @@ async function addRecords(
   }
 }
 
-async function quickJumpToSecondProduct(user: UserEvent) {
+async function quickJumpToNextWeek(user: UserEvent, entry: string) {
   await user.keyboard("{Control>}k{/Control}");
   const dialog = await screen.findByRole("dialog");
   expect(dialog).toBeVisible();
   await user.keyboard("ana");
-  expect(screen.getAllByRole("option")).toHaveLength(1);
-  await user.keyboard("{Enter}");
+  expect(screen.getAllByRole("option")).toHaveLength(2);
+  await user.keyboard("{ArrowDown}{Enter}");
   await pollUntil(() => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
   await pollUntil(() => {
-    expect(document.activeElement?.id).toBe(`product:${SECOND_PROJECT_ID}`);
+    expect(screen.getByRole("textbox", { name: entry })).toHaveFocus();
   });
-}
-
-function isFocusedEntry(name: string): boolean {
-  return (
-    document.activeElement instanceof HTMLTextAreaElement &&
-    document.activeElement.getAttribute("aria-label") === name
-  );
-}
-
-async function tabToEntry(user: UserEvent, name: string) {
-  let tabs = 0;
-  while (!isFocusedEntry(name)) {
-    if (tabs > 80) throw new Error("Could not reach the next-week entry with Tab");
-    await user.tab();
-    tabs += 1;
-  }
 }
 
 async function addRecordsAcrossWeeks(
@@ -125,8 +109,7 @@ async function addRecordsAcrossWeeks(
   const currentTexts = ["Keyboard record one", "Keyboard record two", "Keyboard record three"];
   await addRecords(user, saveDraft, { entry: currentEntry, texts: currentTexts, savedBefore: 0 });
   const nextEntry = "Plan something — Analytics, Next week";
-  await quickJumpToSecondProduct(user);
-  await tabToEntry(user, nextEntry);
+  await quickJumpToNextWeek(user, nextEntry);
   const nextTexts = ["Next week record one", "Next week record two"];
   await addRecords(user, saveDraft, {
     entry: nextEntry,
@@ -145,7 +128,7 @@ function expectSaved(saveDraft: ReturnType<typeof saveWithIdentity>, texts: stri
   }
 }
 
-it("adds five records across two weeks with the keyboard in fewer presses than without quick jump", async () => {
+it("adds five records across two weeks and jumps straight to the next-week field", async () => {
   const user = userEvent.setup();
   const saveDraft = saveWithIdentity();
   const extraItems = Array.from({ length: 10 }, (_, index) => extraPlan(index + 1));
@@ -163,8 +146,34 @@ it("adds five records across two weeks with the keyboard in fewer presses than w
   document.addEventListener("keydown", count, true);
   try {
     expectSaved(saveDraft, await addRecordsAcrossWeeks(user, saveDraft));
-    expect(keyPresses).toBeLessThan(KEY_PRESSES_WITHOUT_QUICK_JUMP);
+    expect(keyPresses).toBe(KEY_PRESSES);
   } finally {
     document.removeEventListener("keydown", count, true);
   }
 }, 90_000);
+
+function readyItem(): ReportSectionReadModel["items"][number] {
+  return {
+    ...extraPlan(1),
+    projectId: SECOND_PROJECT_ID,
+    type: "current",
+    stageNames: ["Analysis"],
+  };
+}
+
+it("submits from the header with two presses of the same button", async () => {
+  const user = userEvent.setup();
+  render(
+    <Wrapper inputProvider additionalItems={[readyItem()]}>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  await screen.findByTestId("overview-save-state");
+  const submit = screen.getByTestId("lead-completion-submit");
+  submit.focus();
+  await user.keyboard("{Enter}");
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(submit).toHaveFocus();
+  await user.keyboard("{Enter}");
+  expect(await screen.findByRole("alertdialog", { name: "Confirm submission" })).toBeVisible();
+}, 30_000);

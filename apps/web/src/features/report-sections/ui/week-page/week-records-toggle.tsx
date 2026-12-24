@@ -6,26 +6,27 @@ import type { StatusOverviewUnit } from "../../model/status-overview-next-step/s
 import {
   hasIncompleteRecord,
   OverviewUnitSavedRecordsList,
+  recordCountsText,
 } from "../overview-record-context/overview-unit-records";
 import { useOverviewLayout } from "./overview-layout-context";
 
 interface WeekRecordsToggleProps {
-  readonly riskCount: number;
-  readonly decisionCount: number;
+  readonly counts: string;
   readonly panelId: string;
   readonly open: boolean;
   readonly onToggle: () => void;
+  /** A reader's phone card keeps the count on the status line. */
+  readonly readOnly: boolean;
 }
 
 /** "2 risks · 2 decisions": opens the saved records of a card in place. */
 function WeekRecordsToggle({
-  riskCount,
-  decisionCount,
+  counts,
   panelId,
   open,
   onToggle,
+  readOnly,
 }: WeekRecordsToggleProps): JSX.Element {
-  const t = useTranslations("leadOverview");
   return (
     <Button
       variant="bare"
@@ -38,9 +39,11 @@ function WeekRecordsToggle({
           event.currentTarget.focus();
         onToggle();
       }}
-      className="min-h-11 rounded-[var(--radius-sm)] px-2 text-compact text-muted-foreground underline-offset-4 hover:underline"
+      className={`min-h-11 rounded-[var(--radius-sm)] px-2 text-compact text-muted-foreground underline-offset-4 hover:underline ${
+        readOnly ? "max-md:order-1 max-md:ml-auto" : ""
+      }`}
     >
-      {t("sv.c", { risks: riskCount, decisions: decisionCount })}
+      {counts}
     </Button>
   );
 }
@@ -129,7 +132,6 @@ export function useUnitRecords({
     readOnly,
   });
   const id = `${panelId}-records`;
-  const risks = records.filter((record) => record.kind === "risk").length;
   const onToggle = () => {
     if (!collapsed) {
       setOpen(!open);
@@ -142,11 +144,11 @@ export function useUnitRecords({
   const toggle =
     quiet && records.length > 0 ? (
       <WeekRecordsToggle
-        riskCount={risks}
-        decisionCount={records.length - risks}
+        counts={recordCountsText(records, t)}
         panelId={id}
         open={open && !collapsed}
         onToggle={onToggle}
+        readOnly={readOnly}
       />
     ) : null;
   return { quiet, toggle, panel: quiet ? { id, open } : undefined };

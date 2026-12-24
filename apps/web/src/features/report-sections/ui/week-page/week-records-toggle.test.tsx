@@ -70,13 +70,14 @@ function overview(records: readonly UnitRecord[]) {
   );
 }
 
-const toggle = () => screen.getByRole("button", { name: /risks? · /u });
+const COUNTS = /^\d+ (?:risk|decision)/u;
+const toggle = () => screen.getByRole("button", { name: COUNTS });
 const panel = () => document.getElementById(toggle().getAttribute("aria-controls") ?? "");
 
 describe("week-page records", () => {
   it("offers the starts but no toggle without records", () => {
     render(overview([]));
-    expect(screen.queryByRole("button", { name: /risks? · /u })).toBeNull();
+    expect(screen.queryByRole("button", { name: COUNTS })).toBeNull();
     expect(screen.getByRole("button", { name: "+ Risk" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "+ Decision" })).toBeEnabled();
   });
@@ -92,6 +93,13 @@ describe("week-page records", () => {
     await user.click(toggle());
     expect(toggle()).toHaveAttribute("aria-expanded", "true");
     expect(panel()).not.toHaveAttribute("inert");
+  });
+
+  it("leaves out a kind the card has no records of", () => {
+    const view = render(overview([record("d1", "decision")]));
+    expect(toggle()).toHaveTextContent(/^1 decision$/u);
+    view.rerender(overview([record("r1", "risk")]));
+    expect(toggle()).toHaveTextContent(/^1 risk$/u);
   });
 
   it("opens for an incomplete record", () => {

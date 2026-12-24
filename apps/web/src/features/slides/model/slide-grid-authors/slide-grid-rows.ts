@@ -15,18 +15,6 @@ export function hasText(text: string | null | undefined): text is string {
 export type GridTone =
   "neutral" | "planned" | "note" | "completed" | "at-risk" | "blocked" | "paused" | "postponed";
 
-// Stable display order for row status glyphs and the footer legend.
-export const ROW_TONE_ORDER: readonly GridTone[] = [
-  "neutral",
-  "planned",
-  "completed",
-  "paused",
-  "at-risk",
-  "blocked",
-  "postponed",
-  "note",
-];
-
 type GridRowKind = "item" | "risk" | "decision";
 
 export interface GridRowEditableRef {
@@ -34,17 +22,11 @@ export interface GridRowEditableRef {
   readonly stableId: string;
 }
 
-interface GridRowDetail {
-  readonly label: string;
-  readonly text: string;
-}
-
 export interface GridAuthor {
   readonly id: string;
   readonly name: string;
   readonly role?: string;
   readonly initials: string;
-  readonly colorIndex: number;
   readonly isOwner: boolean;
 }
 
@@ -53,12 +35,25 @@ export interface GridRow {
   readonly text: string;
   readonly authorId: string;
   readonly tone: GridTone;
-  // Hover combines this status with full text while the row body stays clamped.
+  // The status in words.
   readonly hoverLabel: string;
-  // Supporting prose stays out of the compact card and appears in full-text disclosure.
-  readonly details?: readonly GridRowDetail[];
   readonly stageNames: readonly string[];
+  // The author's own priority; a co-owner's row never carries it.
+  readonly rank?: number;
+  readonly impact?: string;
+  readonly mitigation?: string;
   readonly editableRef?: GridRowEditableRef;
+}
+
+/** The trimmed prose of a risk or decision, without the fields left blank. */
+export function rowProse(
+  impact: string | null | undefined,
+  mitigation?: string | null,
+): Pick<GridRow, "impact" | "mitigation"> {
+  return {
+    ...(hasText(impact) ? { impact: impact.trim() } : {}),
+    ...(hasText(mitigation) ? { mitigation: mitigation.trim() } : {}),
+  };
 }
 
 export interface GridColumns {
@@ -69,15 +64,6 @@ export interface GridColumns {
 }
 
 export type GridColumnKey = keyof GridColumns;
-
-// Load-bearing: record-identity strings and page chunking must walk the
-// columns in the same order, so both read this single table.
-export const COLUMN_ORDER: readonly (keyof GridColumns)[] = [
-  "current",
-  "next",
-  "risks",
-  "decisions",
-];
 
 const UNKNOWN_STAGE_RANK = STAGE_NAMES.length;
 
@@ -147,6 +133,7 @@ export function buildOwnItemRow(item: OwnItem, { owner, index, locale }: RowCont
     authorId: owner.id,
     tone,
     hoverLabel,
+    ...(item.priorityRank == null ? {} : { rank: item.priorityRank }),
     stageNames: sortStageNames(item.stageNames),
     ...editableRef("item", item.stableId),
   };
@@ -154,23 +141,14 @@ export function buildOwnItemRow(item: OwnItem, { owner, index, locale }: RowCont
 
 export function buildOwnRiskRow(risk: OwnRisk, { owner, index, locale }: RowContext): GridRow {
   const tCommon = createTranslatorFor(locale, "common");
-  const tSlides = createTranslatorFor(locale, "siteSlides");
   const blocked = risk.severity === "blocked";
-  const details: GridRowDetail[] = [
-    ...(hasText(risk.impact)
-      ? [{ label: tSlides("rows.detailImpact"), text: risk.impact.trim() }]
-      : []),
-    ...(hasText(risk.mitigation)
-      ? [{ label: tSlides("rows.detailMitigation"), text: risk.mitigation.trim() }]
-      : []),
-  ];
   return {
     id: rowId(risk, "risk", index),
     text: risk.risk.trim(),
     authorId: owner.id,
     tone: blocked ? "blocked" : "at-risk",
     hoverLabel: blocked ? tCommon("statuses.blocked") : tCommon("statuses.atRisk"),
-    ...(details.length === 0 ? {} : { details }),
+    ...rowProse(risk.impact, risk.mitigation),
     stageNames: sortStageNames(risk.stageNames),
     ...editableRef("risk", risk.stableId),
   };
@@ -181,9 +159,6 @@ export function buildOwnDecisionRow(
   { owner, index, locale }: RowContext,
 ): GridRow {
   const tSlides = createTranslatorFor(locale, "siteSlides");
-  const details: GridRowDetail[] = hasText(decision.impact)
-    ? [{ label: tSlides("rows.detailImpact"), text: decision.impact.trim() }]
-    : [];
   return {
     id: rowId(decision, "decision", index),
     text: decision.text.trim(),
@@ -191,7 +166,7 @@ export function buildOwnDecisionRow(
     // Decisions are facts, not work in flight — solid quiet frame.
     tone: "note",
     hoverLabel: tSlides("rows.toneDecision"),
-    ...(details.length === 0 ? {} : { details }),
+    ...rowProse(decision.impact),
     stageNames: sortStageNames(decision.stageNames),
     ...editableRef("decision", decision.stableId),
   };

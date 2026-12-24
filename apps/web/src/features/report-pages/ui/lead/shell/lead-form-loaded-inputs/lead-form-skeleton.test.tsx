@@ -70,10 +70,9 @@ describe("LeadFormSkeleton", () => {
   it("uses the slide topology while the slides route loads", () => {
     render(<LeadFormSkeleton mode="slides" />);
 
-    expect(screen.getByTestId("slide-skeleton-lead-carousel")).toBeVisible();
+    expect(screen.getByTestId("slide-skeleton-strip")).toBeVisible();
     expect(screen.queryByTestId("lead-skeleton-section-product-status")).not.toBeInTheDocument();
     expect(screen.getAllByRole("status")).toHaveLength(1);
-    expect(screen.getByTestId("lead-skeleton-density-control")).toHaveClass("border", "p-0.5");
   });
 
   it("carries the loaded overview report-page landmark while loading", () => {
@@ -116,8 +115,6 @@ describe("LeadFormSkeleton", () => {
 
   it("mirrors compact loaded toolbar clusters", () => {
     render(<LeadFormSkeleton />);
-
-    expect(screen.queryByTestId("lead-skeleton-density-control")).toBeNull();
 
     expect(screen.getByTestId("lead-skeleton-context-toolbar")).toHaveClass(
       "px-2",

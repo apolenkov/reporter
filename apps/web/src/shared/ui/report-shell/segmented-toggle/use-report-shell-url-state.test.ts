@@ -12,7 +12,6 @@ import { createElement } from "react";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { ArchiveToggle } from "../archive-toggle";
-import { ScopeToggle } from "../report-breadcrumb/scope-toggle";
 import { type ReportShellScopeValue, useReportShellUrlState } from "./use-report-shell-url-state";
 import { navigation } from "./use-report-shell-url-state.test-support";
 
@@ -133,18 +132,26 @@ describe("useReportShellUrlState — 5", () => {
           checked: state.includeArchive,
           onChange: state.setIncludeArchive,
         }),
-        createElement(ScopeToggle<ReportShellScopeValue>, {
-          value: state.scope,
-          onChange: state.setScope,
-          allowedScopes: ["product", "lead"],
-        }),
+        ...(["product", "lead"] as const).map((value) =>
+          createElement(
+            "button",
+            {
+              key: value,
+              type: "button",
+              role: "radio",
+              "aria-checked": state.scope === value,
+              onClick: () => state.setScope(value),
+            },
+            value,
+          ),
+        ),
         createElement("a", { href: state.buildQuery({ mode: "slides" }) }, "Slides"),
       );
     };
     const user = userEvent.setup();
     const { rerender } = render(createElement(Controls));
     const archive = screen.getByRole("switch");
-    const leads = screen.getByRole("radio", { name: "Reporters" });
+    const leads = screen.getByRole("radio", { name: "lead" });
 
     await user.click(archive);
     await user.click(leads);
@@ -174,7 +181,7 @@ describe("useReportShellUrlState — 5", () => {
       "?tag=a&tag=b&scope=lead&mode=slides",
     );
     expect(navigation.replace).toHaveBeenCalledTimes(2);
-    await user.click(screen.getByRole("radio", { name: "Product" }));
+    await user.click(screen.getByRole("radio", { name: "product" }));
     expect(leads).toHaveAttribute("aria-checked", "false");
     navigation.searchParams.mockReturnValue(new URLSearchParams("tag=a&tag=b&scope=lead"));
     rerender(createElement(Controls));
@@ -188,7 +195,7 @@ describe("useReportShellUrlState — 5", () => {
     rerender(createElement(Controls));
     expect(navigation.replace).toHaveBeenCalledTimes(3);
     expect(archive).toHaveAttribute("aria-checked", "false");
-    expect(screen.getByRole("radio", { name: "Product" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radio", { name: "product" })).toHaveAttribute("aria-checked", "true");
   });
 });
 describe("useReportShellUrlState — 6", () => {

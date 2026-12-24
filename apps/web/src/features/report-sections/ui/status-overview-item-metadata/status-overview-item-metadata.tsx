@@ -55,7 +55,7 @@ function ResolutionNote({ item }: { readonly item: StatusOverviewItem }): JSX.El
   const t = useTranslations("leadOverview");
   if (!item.resolution) return null;
   return (
-    <p className="break-words text-compact text-[var(--color-muted-foreground)]">
+    <p className="basis-full break-words text-compact text-[var(--color-muted-foreground)]">
       {t("mt.rn", { reason: item.resolution.reason })}
     </p>
   );
@@ -107,6 +107,13 @@ function RestoreButton({
   );
 }
 
+function PausedReason({ item }: { readonly item: StatusOverviewItem }) {
+  if (item.source === "next" || item.workflowStatus !== "paused" || !item.pausedReason) return null;
+  return (
+    <p className="basis-full break-words text-compact text-muted-foreground">{item.pausedReason}</p>
+  );
+}
+
 interface RecordLineNotesProps {
   readonly item: StatusOverviewItem;
   readonly dirty: boolean;
@@ -128,9 +135,7 @@ export function RecordLineNotes({
         <WeekChangesLine changes={item.weekChanges} />
       ) : null}
       {dirty && <span className="text-compact text-muted-foreground">{t("mt.ns")}</span>}
-      {item.source !== "next" && item.workflowStatus === "paused" && item.pausedReason && (
-        <span className="text-compact text-muted-foreground">{item.pausedReason}</span>
-      )}
+      <PausedReason item={item} />
       {item.needsConfirmation && <span>{t("mt.ns2")}</span>}
       {item.needsConfirmation && onClarify && <ClarifyButton item={item} onClarify={onClarify} />}
       {item.source !== "next" && (

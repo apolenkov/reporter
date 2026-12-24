@@ -21,6 +21,7 @@ import {
   waitNotification,
   waitScope,
 } from "../../helpers.js";
+import { readSlides } from "../slide-deck.js";
 import { postCount, reportActionsDisabled } from "./draft-persistence.js";
 import {
   ADD_FORM,
@@ -28,7 +29,6 @@ import {
   clearEntry,
   ENTRY_TEXT,
   inputValue,
-  namedScope,
   startActivityUpdate,
   statusName,
   VIEW_MODE,
@@ -71,10 +71,9 @@ async function viewSlidesWithPendingInput(text: string, path: string): Promise<v
   assert.equal(slidesUrl.pathname, path);
   assert.equal(slidesUrl.searchParams.get("mode"), "slides");
   await waitScope(deck);
-  await findRole("button", "Document", "click");
-  const slides = namedScope(await snapshot(), deck);
-  assert(slides.snapshot.includes(LEAD_FORM_FIXTURE.currentText));
-  assert(!slides.snapshot.includes(text), `Unsaved text on the slides: ${slides.snapshot}`);
+  const slides = await readSlides();
+  assert(slides.includes(LEAD_FORM_FIXTURE.currentText));
+  assert(!slides.includes(text), `Unsaved text on the slides: ${slides}`);
   assert.equal(await postCount("reports.saveDraft"), 0);
 }
 

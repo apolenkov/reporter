@@ -15,6 +15,7 @@
       "leads": "Reporters"
     },
     "current": "Current",
+    "nextWeek": "{name}: next week",
     "hint": "All keyboard shortcuts: press ? outside a text field."
   },
   "shortcuts": {
@@ -29,6 +30,8 @@
       "movePrev": "Move record to this week",
       "slidesNext": "Next slide",
       "slidesPrev": "Previous slide",
+      "slidesFirst": "First slide",
+      "slidesLast": "Last slide",
       "fullscreen": "Fullscreen"
     }
   }

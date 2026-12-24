@@ -29,13 +29,24 @@ import {
   waitSnapshot,
 } from "./helpers.js";
 import { assertMutation, assertPersistedVerdict } from "./tests/head-form-clarity-support.js";
-
 registerE2eHooks();
 
 async function assertReadOnly() {
   const data = await snapshot(headSession());
   assert.equal(refsByRole(data, "button", /^Approve /).length, 0);
   assert.equal(refsByRole(data, "textbox", /^Add a review comment/).length, 0);
+}
+
+async function waitEnabledButton(name: string, session: string): Promise<void> {
+  await waitSnapshot(
+    async (data) => {
+      const [target] = refsByRole(data, "button", name);
+      if (target === undefined) return false;
+      return (await command(["is", "enabled", target], session)).enabled === true;
+    },
+    `Expected enabled button ${name}`,
+    session,
+  );
 }
 
 void test("Head queue Review preserves Activity anchors and one section verdict", async () => {
@@ -153,6 +164,7 @@ void test("Head Read history, Slides, draft opt-in and period changes follow URL
   await loginAsHead(session);
   await open(`/head/report/${fixture.reportId}?authorId=${fixture.authorId}&scope=lead`, session);
   await waitButton("Review", { session });
+  await waitEnabledButton("Review", session);
   await findRole("button", "Review", "click", { session });
   await waitButton(`Approve ${fixture.authorName}`, { session });
   await waitSnapshot(
@@ -178,7 +190,7 @@ void test("Head Read history, Slides, draft opt-in and period changes follow URL
   );
   await assertReadOnly();
   await reload(session);
-  await waitText("Leads: ", session);
+  await waitText("Reporters: ", session);
   await assertReadOnly();
   await command(["back"], session);
   await waitButton(`Approve ${fixture.authorName}`, { session });
@@ -188,15 +200,26 @@ void test("Head Read history, Slides, draft opt-in and period changes follow URL
     "Slides navigation",
     session,
   );
-  await waitText("Portfolio report", session);
+  await waitScope({ role: "heading", name: /^Week .+$/u }, session);
   assert.equal(new URL(await getUrl(session)).searchParams.get("review"), "1");
   await assertReadOnly();
   await command(
-    ["click", await scopedRef({ role: "group", name: "View mode" }, "link", "Report", session)],
+    [
+      "click",
+      await scopedRef({ role: "navigation", name: "Report view" }, "link", "Report", session),
+    ],
     session,
   );
   await waitButton(`Approve ${fixture.authorName}`, { session });
-  await findRole("button", "Submitted only", "click", { session });
+  const filter = oneRef(await snapshot(session), "button", "Submitted only");
+  await centerControl(filter, session);
+  await command(["focus", filter], session);
+  await command(["press", "Enter"], session);
+  await waitSnapshot(
+    (data) => refsByRole(data, "menuitem", "All sections").length === 1,
+    "Section filter menu opens",
+    session,
+  );
   await findRole("menuitem", "All sections", "click", { session });
 
   const draftDetails = {

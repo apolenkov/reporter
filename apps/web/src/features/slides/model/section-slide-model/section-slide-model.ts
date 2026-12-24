@@ -19,7 +19,6 @@ interface BuildSectionSlideOptions {
   readonly productStatus?: Pick<SlideProduct, "status" | "unbackedMark">;
   readonly foreign?: readonly CrossAuthorContentRow[];
   readonly foreignHealth?: Parameters<typeof applyForeignProductHealth>[1];
-  readonly showOwnerBadges?: boolean;
   readonly locale?: AppLocale;
 }
 
@@ -53,7 +52,6 @@ function slideGrid(
     ),
     locale,
     ...(options?.foreign === undefined ? {} : { foreign: options.foreign }),
-    ...(options?.showOwnerBadges === undefined ? {} : { showOwnerBadges: options.showOwnerBadges }),
   });
 }
 

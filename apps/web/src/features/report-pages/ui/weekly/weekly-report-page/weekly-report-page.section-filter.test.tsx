@@ -81,7 +81,9 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
     expect(document.getElementById(`report-product-${PRODUCT_ID_B}-panel`)).toBeNull();
 
     // TRUTH invariant: the filter narrows what opens, not the header count.
-    expect(screen.getByTestId("report-page-status")).toHaveTextContent("Submitted 4 of 6 leads");
+    expect(screen.getByTestId("report-page-status")).toHaveTextContent(
+      "Submitted 4 of 6 reporters",
+    );
     expect(screen.getByText(/^statuses with drafts:/)).toBeInTheDocument();
 
     await showAllSections();

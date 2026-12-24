@@ -1,60 +1,54 @@
 "use client";
 
-import { type JSX, type ReactNode, type RefObject, useState } from "react";
+import { type JSX, type ReactNode, type RefObject, useEffect, useState } from "react";
 
 import { PortalTargetProvider } from "../../../../shared/ui/dialogs/document-body-portal";
-import type { SectionSlideModel } from "../../model/section-slide-contracts";
-import type { SlideDensity } from "../../model/section-slide-model/slide-density-pagination";
-import { DeckFullscreenOverlay, DeckToolbarControls } from "../deck-fullscreen-overlay";
-import type { SlideRowActivateHandler } from "../slide-article-grid/slide-article-rows";
-import { SlideDensityControl } from "../slide-article-grid/slide-density-control";
-import { StatusSlideDeck } from "../slide-layout/status-slide-deck";
-
-interface LeadDeckFullscreen {
-  readonly isFullscreen: boolean;
-  readonly onToggle: () => void;
-}
+import type { MeetingSlide } from "../../model/product-scope/meeting-slide-layout";
+import { MeetingSlideDeck } from "../slide-layout/meeting-slide-deck";
+import { RecordEditContext, type SlideRowActivateHandler } from "../slide-row-marks/record-edit";
 
 interface LeadSlidesDeckPresentation {
-  readonly slides: readonly SectionSlideModel[];
+  readonly slides: readonly MeetingSlide[];
   readonly dialogs: ReactNode;
   readonly onRowActivate?: SlideRowActivateHandler | undefined;
-  readonly showFullscreenControls: boolean;
 }
 
-function deckSurfaceClass(isFullscreen: boolean): string | undefined {
-  return isFullscreen
-    ? "h-screen overflow-auto bg-[var(--color-background)] p-4"
-    : "min-w-0 max-w-full";
+// A host that shows the full-screen button itself passes both.
+interface LeadDeckFullscreen {
+  readonly isFullscreen?: boolean | undefined;
+  readonly onToggle?: (() => void) | undefined;
 }
 
-function DeckToolbar({
-  density,
-  onDensityChange,
-  showDensity,
-  showFullscreenControls,
-  fullscreen,
-  toggleRef,
-}: {
-  readonly density: SlideDensity;
-  readonly onDensityChange: (next: SlideDensity) => void;
-  readonly showDensity: boolean;
-  readonly showFullscreenControls: boolean;
-  readonly fullscreen: LeadDeckFullscreen;
-  readonly toggleRef: RefObject<HTMLButtonElement | null>;
-}) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      {showDensity ? <SlideDensityControl value={density} onChange={onDensityChange} /> : null}
-      {showFullscreenControls ? (
-        <DeckToolbarControls
-          isFullscreen={fullscreen.isFullscreen}
-          onToggle={fullscreen.onToggle}
-          toggleRef={toggleRef}
-        />
-      ) : null}
-    </div>
-  );
+function editableRefOf(slides: readonly MeetingSlide[], recordId: string | undefined) {
+  const records = slides.flatMap(({ product }) => [
+    ...product.risks,
+    ...product.current,
+    ...product.next,
+    ...product.decisions,
+  ]);
+  return records.find((record) => record.id === recordId && record.editableRef !== null)
+    ?.editableRef;
+}
+
+// One listener for every row: a double-click on an own record opens its editor.
+function useDoubleClickEdit(
+  deckRef: RefObject<HTMLElement | null>,
+  { slides, onRowActivate }: LeadSlidesDeckPresentation,
+): void {
+  useEffect(() => {
+    const root = deckRef.current;
+    if (root === null || onRowActivate === undefined) return;
+    const onDoubleClick = ({ target }: MouseEvent): void => {
+      if (!(target instanceof Element)) return;
+      const row = target.closest<HTMLElement>("[data-record-id]");
+      const ref = row === null ? undefined : editableRefOf(slides, row.dataset.recordId);
+      if (ref) onRowActivate(ref);
+    };
+    root.addEventListener("dblclick", onDoubleClick);
+    return () => {
+      root.removeEventListener("dblclick", onDoubleClick);
+    };
+  });
 }
 
 export function LeadSlidesDeckView({
@@ -62,54 +56,36 @@ export function LeadSlidesDeckView({
   toggleRef,
   fullscreen,
   deck,
-  density,
-  showDensityControl,
-  onDensityChange,
-  selectedIndex,
+  selectedKey,
   onSelect,
 }: {
   readonly deckRef: RefObject<HTMLDivElement | null>;
   readonly toggleRef: RefObject<HTMLButtonElement | null>;
   readonly fullscreen: LeadDeckFullscreen;
   readonly deck: LeadSlidesDeckPresentation;
-  readonly density: SlideDensity;
-  readonly showDensityControl: boolean;
-  readonly onDensityChange: (next: SlideDensity) => void;
-  readonly selectedIndex: number;
-  readonly onSelect: (next: number) => void;
+  readonly selectedKey: string | null;
+  readonly onSelect: (key: string) => void;
 }): JSX.Element {
   const [portalTarget, setPortalTarget] = useState<HTMLDivElement | null>(null);
-  const deckToolbar =
-    showDensityControl || deck.showFullscreenControls ? (
-      <DeckToolbar
-        density={density}
-        onDensityChange={onDensityChange}
-        showDensity={showDensityControl}
-        showFullscreenControls={deck.showFullscreenControls}
-        fullscreen={fullscreen}
-        toggleRef={toggleRef}
-      />
-    ) : undefined;
+  useDoubleClickEdit(deckRef, deck);
 
   return (
-    <div ref={deckRef} tabIndex={-1} className={deckSurfaceClass(fullscreen.isFullscreen)}>
-      <StatusSlideDeck
+    <RecordEditContext value={deck.onRowActivate}>
+      <MeetingSlideDeck
         slides={deck.slides}
-        selectedIndex={selectedIndex}
+        selectedKey={selectedKey}
         onSelect={onSelect}
-        mode="lead"
-        onRowActivate={deck.onRowActivate}
-        toolbar={deckToolbar}
-      />
-      <DeckFullscreenOverlay
+        deckRef={deckRef}
+        fullscreenToggleRef={toggleRef}
         isFullscreen={fullscreen.isFullscreen}
         onToggle={fullscreen.onToggle}
-      />
-      {/* Dialogs must portal inside the fullscreened element to stay visible. */}
-      <PortalTargetProvider target={portalTarget}>{deck.dialogs}</PortalTargetProvider>
-      {/* `visible` lets dialogs stay painted when the host hides the deck with
-          `invisible` to hold an open editor; it is a no-op otherwise. */}
-      <div ref={setPortalTarget} className="visible contents" />
-    </div>
+      >
+        {/* Dialogs must portal inside the fullscreened element to stay visible. */}
+        <PortalTargetProvider target={portalTarget}>{deck.dialogs}</PortalTargetProvider>
+        {/* `visible` lets dialogs stay painted when the host hides the deck with
+            `invisible` to hold an open editor; it is a no-op otherwise. */}
+        <div ref={setPortalTarget} className="visible contents" />
+      </MeetingSlideDeck>
+    </RecordEditContext>
   );
 }

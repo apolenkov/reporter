@@ -145,14 +145,9 @@
       "count": 1
     }
   },
-  "apps/web/src/features/report-pages/ui/head/head-report-chrome.tsx": {
-    "max-lines-per-function": {
-      "count": 4
-    }
-  },
   "apps/web/src/features/report-pages/ui/head/head-report-shell.tsx": {
     "max-lines-per-function": {
-      "count": 3
+      "count": 2
     }
   },
   "apps/web/src/features/report-pages/ui/lead/shell/lead-status-overview-2/open-work-register.tsx": {
@@ -245,9 +240,6 @@
   "apps/web/src/features/report-sections/ui/status-overview-outcome-audit/status-overview-row.tsx": {
     "max-lines-per-function": {
       "count": 4
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
     }
   },
   "apps/web/src/features/report-sections/ui/week-page/week-records-toggle.tsx": {
@@ -266,14 +258,6 @@
   "apps/web/src/features/slides/model/lead-slides-deck-model.ts": {
     "max-params": {
       "count": 1
-    }
-  },
-  "apps/web/src/features/slides/model/section-slide-model/slide-density-pagination.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 3
     }
   },
   "apps/web/src/features/slides/ui/head-slides-client.tsx": {
@@ -297,38 +281,6 @@
       "count": 1
     }
   },
-  "apps/web/src/features/slides/ui/slide-article-grid/slide-article-grid.tsx": {
-    "max-lines-per-function": {
-      "count": 3
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/slides/ui/slide-article-grid/slide-article-header.tsx": {
-    "max-lines-per-function": {
-      "count": 3
-    },
-    "max-params": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/slides/ui/slide-layout/slide-skeleton.tsx": {
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/slides/ui/slide-layout/status-slide-deck.tsx": {
-    "max-lines-per-function": {
-      "count": 3
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
   "apps/web/src/features/slides/ui/use-lead-slides-data/use-lead-slides-data.transition.test.tsx": {
     "max-params": {
       "count": 1
@@ -341,9 +293,6 @@
   },
   "apps/web/src/features/viewer/ui/viewer-report-shell.tsx": {
     "max-lines-per-function": {
-      "count": 3
-    },
-    "max-params": {
       "count": 1
     }
   },

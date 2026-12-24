@@ -176,7 +176,7 @@ void test("typed text stays on the page while offline", async () => {
   }
 });
 
-void test("another role at the lead address keeps the previous header", async () => {
+void test("the head at the lead address gets the quiet head report header", async () => {
   const session = headSession();
   await loginAsHead(session);
   await open(`/reporter/report/${LEAD_FORM_FIXTURE.reportId}`, session);
@@ -193,10 +193,11 @@ void test("another role at the lead address keeps the previous header", async ()
     ],
     session,
   );
+  // The lead address routes the head to the head report page, whose header is quiet.
   assert.deepEqual(JSON.parse(String(found.result)), {
     weekActions: false,
-    accent: true,
-    identity: true,
+    accent: false,
+    identity: false,
     identityShown: true,
   });
 });

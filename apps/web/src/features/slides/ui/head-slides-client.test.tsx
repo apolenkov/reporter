@@ -124,14 +124,14 @@ describe("HeadSlidesClient with real query and deck boundaries", () => {
 
   it("loads matching activity into the head deck", async () => {
     const { liveRequest } = setup();
-    await screen.findByTestId("head-slide-card-0");
+    await screen.findByTestId("slide-card-0");
     expect(liveRequest).toHaveBeenCalledOnce();
-    expect(screen.getByTestId("head-slide-card-0")).toHaveTextContent("Activity");
+    expect(screen.getByTestId("slide-card-0")).toHaveTextContent("Activity");
   });
 
   it("does not expose a density control on head decks", async () => {
     setup({ weekly: () => report(true) });
-    await screen.findByTestId("head-slide-card-0");
+    await screen.findByTestId("slide-card-0");
     expect(screen.queryByRole("group", { name: "Slide density" })).not.toBeInTheDocument();
   });
 
@@ -141,10 +141,10 @@ describe("HeadSlidesClient with real query and deck boundaries", () => {
       weekly: () => report(true),
       live: () => pending.promise,
     });
-    await screen.findByTestId("head-slide-card-0");
+    await screen.findByTestId("slide-card-0");
     const fetching = client.query(proxy.activity.live.queryOptions());
     await waitFor(() => expect(client.isFetching()).toBe(1));
-    expect(screen.getByTestId("head-slide-card-0")).toHaveTextContent("Owner A");
+    expect(screen.getByTestId("slide-card-0")).toHaveTextContent("Owner A");
     expect(screen.queryByTestId("slide-skeleton")).not.toBeInTheDocument();
     await act(async () => {
       pending.resolve(activity());
@@ -157,11 +157,11 @@ describe("HeadSlidesClient with real query and deck boundaries", () => {
       weekly: () => report(true),
       live: () => Promise.reject(new Error("Activity unavailable")),
     });
-    await screen.findByTestId("head-slide-card-0");
+    await screen.findByTestId("slide-card-0");
     await act(async () => {
       await client.query(proxy.activity.live.queryOptions()).catch(() => undefined);
     });
-    expect(screen.getByTestId("head-slide-card-0")).toHaveTextContent("Owner A");
+    expect(screen.getByTestId("slide-card-0")).toHaveTextContent("Owner A");
     expect(screen.queryByText("Slides could not load")).not.toBeInTheDocument();
     expect(logClientError).not.toHaveBeenCalled();
   });
@@ -176,7 +176,7 @@ describe("HeadSlidesClient with real query and deck boundaries", () => {
       pending.resolve(activity());
       await pending.promise;
     });
-    await screen.findByTestId("head-slide-card-0");
+    await screen.findByTestId("slide-card-0");
   });
 
   it("shows the error state with retry after an empty report activity read fails", async () => {
@@ -185,7 +185,7 @@ describe("HeadSlidesClient with real query and deck boundaries", () => {
     });
     await screen.findByText("Slides could not load");
     expect(screen.queryByTestId("slide-skeleton")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("head-slides-deck")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("slides-deck")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     await waitFor(() => expect(liveRequest).toHaveBeenCalledTimes(2));
   });
@@ -207,12 +207,12 @@ describe("HeadSlidesClient with real query and deck boundaries", () => {
         return reads === 1 ? report(true) : Promise.reject(new Error("Weekly refresh failed"));
       },
     });
-    await screen.findByTestId("head-slide-card-0");
+    await screen.findByTestId("slide-card-0");
     await act(async () => {
       await client.refetchQueries(proxy.weeklyReport.get.pathFilter()).catch(() => undefined);
     });
 
-    expect(screen.getByTestId("head-slide-card-0")).toHaveTextContent("Owner A");
+    expect(screen.getByTestId("slide-card-0")).toHaveTextContent("Owner A");
     expect(screen.queryByText("Slides could not load")).not.toBeInTheDocument();
     const notice = await screen.findByTestId("stale-data-notice");
     expect(within(notice).getByRole("status")).toHaveTextContent(/\d{1,2}:\d{2}/u);
@@ -230,13 +230,13 @@ describe("HeadSlidesClient with real query and deck boundaries", () => {
         return reads === 1 ? activity() : Promise.reject(new Error("Activity refresh failed"));
       },
     });
-    await screen.findByTestId("head-slide-card-0");
-    expect(screen.getByTestId("head-slide-card-0")).toHaveTextContent("Activity");
+    await screen.findByTestId("slide-card-0");
+    expect(screen.getByTestId("slide-card-0")).toHaveTextContent("Activity");
     await act(async () => {
       await client.refetchQueries(proxy.activity.live.pathFilter()).catch(() => undefined);
     });
 
-    expect(screen.getByTestId("head-slide-card-0")).toHaveTextContent("Activity");
+    expect(screen.getByTestId("slide-card-0")).toHaveTextContent("Activity");
     expect(screen.queryByText("Slides could not load")).not.toBeInTheDocument();
     const notice = await screen.findByTestId("stale-data-notice");
     expect(within(notice).getByRole("button", { name: "Retry" })).toBeInTheDocument();
@@ -284,7 +284,7 @@ describe("HeadSlidesClient with real query and deck boundaries", () => {
           ? pending.promise
           : report(true),
     });
-    await screen.findByTestId("head-slide-card-0");
+    await screen.findByTestId("slide-card-0");
     rerender({ reportId: OTHER_REPORT_ID });
     await screen.findByTestId("slide-skeleton");
     expect(screen.queryByText("Owner A")).not.toBeInTheDocument();
@@ -292,7 +292,7 @@ describe("HeadSlidesClient with real query and deck boundaries", () => {
       pending.resolve({ ...report(true), reportId: OTHER_REPORT_ID });
       await pending.promise;
     });
-    await screen.findByTestId("head-slide-card-0");
+    await screen.findByTestId("slide-card-0");
   });
 
   it("excludes foreign cached activity during refetch and renders matching activity after it resolves", async () => {
@@ -318,29 +318,29 @@ describe("HeadSlidesClient with real query and deck boundaries", () => {
       pending.resolve(activity());
       await fetching;
     });
-    await screen.findByTestId("head-slide-card-0");
-    expect(screen.getByTestId("head-slide-card-0")).toHaveTextContent("Activity");
+    await screen.findByTestId("slide-card-0");
+    expect(screen.getByTestId("slide-card-0")).toHaveTextContent("Activity");
   });
 
   it("keeps one valid selected card through a shrinking and growing report refetch", async () => {
     let weekly = report(true);
     const { client, proxy } = setup({ weekly: () => weekly });
-    await screen.findByTestId("head-slide-card-1");
-    fireEvent.click(screen.getByRole("button", { name: "Next slide" }));
-    expect(screen.getByTestId("head-slide-card-1")).toHaveAttribute("aria-current", "true");
+    await screen.findByTestId("slide-card-1");
+    fireEvent.click(screen.getByTestId("slide-card-1"));
+    expect(screen.getByTestId("slide-card-1")).toHaveAttribute("aria-current", "true");
     weekly = { ...weekly, leadSections: weekly.leadSections.slice(0, 1) };
     await act(async () => {
       await client.refetchQueries(proxy.weeklyReport.get.pathFilter());
     });
-    await waitFor(() => expect(screen.getAllByTestId(/head-slide-card-/)).toHaveLength(1));
-    expect(screen.getByTestId("head-slide-card-0")).toHaveAttribute("aria-current", "true");
+    await waitFor(() => expect(screen.getAllByTestId(/^slide-card-\d+$/u)).toHaveLength(1));
+    expect(screen.getByTestId("slide-card-0")).toHaveAttribute("aria-current", "true");
     expect(screen.queryByText("No slides available")).not.toBeInTheDocument();
     weekly = report(true);
     await act(async () => {
       await client.refetchQueries(proxy.weeklyReport.get.pathFilter());
     });
-    await waitFor(() => expect(screen.getAllByTestId(/head-slide-card-/)).toHaveLength(2));
-    const cards = screen.getAllByTestId(/head-slide-card-/);
+    await waitFor(() => expect(screen.getAllByTestId(/^slide-card-\d+$/u)).toHaveLength(2));
+    const cards = screen.getAllByTestId(/^slide-card-\d+$/u);
     expect(cards.filter((card) => card.getAttribute("aria-current") === "true")).toHaveLength(1);
     expect(screen.queryByText("No slides available")).not.toBeInTheDocument();
   });
@@ -354,7 +354,7 @@ describe("HeadSlidesClient record omissions", () => {
         recordOmissions: { risks: 2, decisions: 1, unknown: false },
       }),
     });
-    await screen.findByTestId("head-slide-card-0");
+    await screen.findByTestId("slide-card-0");
     expect(screen.getByRole("note", { name: "Records not shown" })).toHaveTextContent(
       "The report is incomplete. Still being written: 2 unfinished risks and 1 unfinished decision.",
     );
@@ -362,7 +362,7 @@ describe("HeadSlidesClient record omissions", () => {
 
   it("stays silent when the deck leaves nothing out", async () => {
     setup({ weekly: () => report(true) });
-    await screen.findByTestId("head-slide-card-0");
+    await screen.findByTestId("slide-card-0");
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
   });
 });
@@ -399,13 +399,13 @@ describe("HeadSlidesClient query error policy", () => {
     await act(async () => {
       await client.refetchQueries(proxy.activity.live.pathFilter());
     });
-    await screen.findByTestId("head-slide-card-0");
+    await screen.findByTestId("slide-card-0");
     response = second;
     await act(async () => {
       await client.refetchQueries(proxy.activity.live.pathFilter());
     });
     await screen.findByTestId("stale-data-notice");
-    expect(screen.getByTestId("head-slide-card-0")).toBeInTheDocument();
+    expect(screen.getByTestId("slide-card-0")).toBeInTheDocument();
     expect(screen.queryByText("Slides could not load")).not.toBeInTheDocument();
     expect(logClientError).toHaveBeenCalledTimes(2);
     expect(logClientError).toHaveBeenLastCalledWith("headSlides.activity.load_failed", second, {

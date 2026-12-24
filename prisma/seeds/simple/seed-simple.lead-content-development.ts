@@ -60,11 +60,11 @@ export const DEVELOPMENT_LEAD_CONTENT: Record<string, LeadContent> = {
     },
     decisions: [
       {
-        text: "Решение: переезд на новый IdP до конца месяца",
+        text: "Переезд на новый IdP до конца месяца",
         impact: "Закрывает риск устаревшего OAuth-провайдера",
       },
       {
-        text: "Решение: согласовать наём двух middle-разработчиков на Q3",
+        text: "Согласовать наём двух middle-разработчиков на Q3",
         impact: "Разгружает критический путь по интеграциям",
         deadline: plusDaysUTC(ACTIVE_MONDAY, HIRING_DECISION_DAYS),
       },
@@ -111,11 +111,11 @@ export const DEVELOPMENT_LEAD_CONTENT: Record<string, LeadContent> = {
     },
     decisions: [
       {
-        text: "Решение: завести обязательный ночной прогон чекаута",
+        text: "Завести обязательный ночной прогон чекаута",
         impact: "Снижает риск регрессий в проде на ~70%",
       },
       {
-        text: "Решение: согласовать выделенный bug-bash день перед релизом",
+        text: "Согласовать выделенный bug-bash день перед релизом",
         impact: "Закрывает остаточные P2-баги до raise-the-floor",
         deadline: plusDaysUTC(ACTIVE_MONDAY, BUG_BASH_DAYS),
       },
@@ -156,12 +156,12 @@ export const DEVELOPMENT_LEAD_CONTENT: Record<string, LeadContent> = {
     ],
     decisions: [
       {
-        text: "Решение: утвердить maintenance-window для миграции PgBouncer (Сб 02:00 МСК)",
+        text: "Утвердить maintenance-window для миграции PgBouncer (Сб 02:00 МСК)",
         impact: "Закрывает tech-debt по пулу соединений",
         deadline: plusDaysUTC(ACTIVE_MONDAY, MAINTENANCE_WINDOW_DAYS),
       },
       {
-        text: "Решение: выделить бюджет на observability stack v2",
+        text: "Выделить бюджет на observability stack v2",
         impact: "Снижает MTTR инцидентов в DevOps на 30%",
       },
     ],
@@ -198,11 +198,11 @@ export const DEVELOPMENT_LEAD_CONTENT: Record<string, LeadContent> = {
     ],
     decisions: [
       {
-        text: "Решение: дать зелёный свет фазовой раскатке WAF в shadow-mode",
+        text: "Дать зелёный свет фазовой раскатке WAF в shadow-mode",
         impact: "Снижает риск инцидентов на проде, безопасный rollback",
       },
       {
-        text: "Решение: выделить SDET-инженера на покрытие security-сценариев",
+        text: "Выделить SDET-инженера на покрытие security-сценариев",
         impact: "Закрывает гэп по автотестам безопасности до релиза",
       },
     ],

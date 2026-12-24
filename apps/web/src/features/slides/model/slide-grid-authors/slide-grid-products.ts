@@ -12,17 +12,14 @@ import {
 import type { GridColumns, SlideTrafficStatus } from "./slide-grid-rows";
 
 export interface GridSubsection {
-  // Product-level records and one activity use the same four-column rendering.
+  // Product-level records and one activity use the same four columns.
   readonly kind: "product-level" | "project";
   readonly id: string;
   readonly name: string;
   // Weekly Activity description; empty descriptions do not render a row.
   readonly note: string | null;
-  readonly linkedProducts: ReportSectionReadModel["activities"][number]["linkedProducts"];
   // Activity status; product-level subsections carry none.
   readonly status: SlideTrafficStatus;
-  // Activity records cannot carry stages by schema rule.
-  readonly showStages: boolean;
   readonly columns: GridColumns;
 }
 
@@ -72,9 +69,7 @@ function buildActivityEntries(
           id: activityId,
           name: meta ? activityDisplayTitle(meta) : fallbackActivityName,
           note: meta?.note ?? null,
-          linkedProducts: meta?.linkedProducts ?? [],
           status: meta ? (meta.derivedStatus ?? meta.status) : null,
-          showStages: false,
           columns: finalizeColumns(activityCells.get(activityId) ?? emptyBuckets(), authorOrder),
         },
       };
@@ -93,9 +88,7 @@ function buildProductLevelEntries(
       id: `${productId}-product-level`,
       name,
       note: null,
-      linkedProducts: [],
       status: null,
-      showStages: true,
       columns: finalizeColumns(cells, authorOrder),
     },
   }));
@@ -132,16 +125,9 @@ interface DeriveProductCardsInput {
   readonly sharedCardName: string;
 }
 
-interface ProductCards {
-  // Real products feed worstStatus/onTrack; Shared is excluded.
-  readonly realCards: readonly GridProductCard[];
-  // Full display list, optionally including Shared when it has content.
-  readonly products: readonly GridProductCard[];
-}
-
 // A card with zero rows and no status-only project subsection collapses away;
 // the pseudo Shared card follows the real products.
-export function deriveProductCards(input: DeriveProductCardsInput): ProductCards {
+export function deriveProductCards(input: DeriveProductCardsInput): readonly GridProductCard[] {
   const { realProducts, subsectionsByProduct, productStatuses, sharedCardId, sharedCardName } =
     input;
   const toCard = (id: string, name: string): GridProductCard => {
@@ -166,6 +152,5 @@ export function deriveProductCards(input: DeriveProductCardsInput): ProductCards
   };
   const realCards = realProducts.map((p) => toCard(p.projectId, p.projectName));
   const sharedCard = toCard(sharedCardId, sharedCardName);
-  const products = sharedCard.noData ? realCards : [...realCards, sharedCard];
-  return { realCards, products };
+  return sharedCard.noData ? realCards : [...realCards, sharedCard];
 }

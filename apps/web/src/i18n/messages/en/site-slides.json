@@ -1,9 +1,6 @@
 {
   "fullscreen": {
-    "enter": "Enter fullscreen",
-    "exit": "Exit fullscreen",
-    "exitShort": "Exit",
-    "escHint": "Press Esc to exit fullscreen"
+    "enter": "Show full screen"
   },
   "carousel": {
     "groupAria": "Slides",
@@ -11,15 +8,27 @@
     "nextSlide": "Next slide",
     "controlsAria": "Slide carousel controls",
     "deckAria": "Status slide deck (use arrow keys to navigate slides)",
-    "noProductScope": "No product scope",
-    "filledCount": "Filled {filled} of {total}",
     "loadingAria": "Loading slides"
   },
-  "density": {
-    "format": "Format",
-    "ariaLabel": "Slide density",
-    "document": "Document",
-    "presentation": "Presentation"
+  "meeting": {
+    "headings": {
+      "risks": "Blockers and risks",
+      "current": "Current work",
+      "next": "Next plans",
+      "decisions": "Decisions"
+    },
+    "continued": "{heading}, continued",
+    "part": "{part} of {total}",
+    "currentCount": "<num>{count}</num> current",
+    "riskCount": "<num>{count}</num> {count, plural, one {risk} other {risks}}",
+    "blockerCount": ", <num>{count}</num> of them {count, plural, one {a blocker} other {blockers}}",
+    "kindBlocker": "Blocker",
+    "kindRisk": "Risk",
+    "empty": "No records for this period",
+    "pending": "Records appear once the reporter submits the section",
+    "slideNumber": "Slide {current} of {total}",
+    "exit": "Exit slide show (Esc)",
+    "exitShort": "Exit"
   },
   "empty": {
     "loadErrorTitle": "Slides could not load",
@@ -34,40 +43,13 @@
     "noActiveSlideTitle": "No active slide",
     "noActiveSlideMessage": "Open a report once an administrator opens the period and assigns you a section.",
     "noSlidesTitle": "No slides available",
-    "noSlidesMessage": "There is no report section in the current scope.",
-    "noProductsOnSlide": "No products on this slide",
-    "noStatusForPeriod": "no status for this period"
-  },
-  "columns": {
-    "current": "Current work",
-    "next": "Next focus",
-    "risks": "Risks",
-    "decisions": "Decisions",
-    "emptyAria": {
-      "current": "No Current work",
-      "next": "No Next focus",
-      "risks": "No Risks",
-      "decisions": "No Decisions"
-    },
-    "emptyMobile": {
-      "current": "No current work",
-      "next": "No next focus",
-      "risks": "No risks",
-      "decisions": "No decisions"
-    },
-    "emptyAriaFallback": "No {label}",
-    "emptyMobileFallback": "No {label}"
+    "noSlidesMessage": "There is no report section in the current scope."
   },
   "header": {
-    "metricCurrent": "<num>{count}</num> current",
-    "metricRisk": "<num>{count}</num> {count, plural, one {risk} other {risks}}",
-    "metricPriority": "<num>{count}</num> {count, plural, one {priority} other {priorities}}",
-    "onTrackChip": "{on} of {total} products on track",
     "unknownAuthor": "Unknown author",
     "priorityBadge": "P{rank}"
   },
   "subsection": {
-    "linkedProducts": "Linked products: {names}",
     "productLevel": "Product-level",
     "sharedContext": "Shared context",
     "crossProduct": "Cross-product",
@@ -75,15 +57,13 @@
   },
   "rows": {
     "editAria": "Edit {hoverLabel}: {excerpt}",
-    "expandDetailsAria": "{text}: expand full details for {hoverLabel}",
-    "collapseDetailsAria": "{text}: collapse full details for {hoverLabel}",
     "toneDecision": "Decision",
     "detailImpact": "Impact",
     "detailMitigation": "Mitigation",
     "itemWithWontDo": "{text} — Won't do: {reason}",
     "itemWithNext": "{text} — Next: {next}",
-    "stageAria": "Stage: {stage}",
-    "detailStages": "Stages"
+    "detailStages": "Stages",
+    "detailDirection": "Direction"
   },
   "inlineEdit": {
     "savingStatus": "Saving slide changes…",
@@ -102,10 +82,6 @@
     "toastSaveFailed": "Slide save failed. Try again.",
     "toastConflictReloaded": "This section was changed elsewhere. Reloaded the latest version — re-apply your slide edit and save again.",
     "toastConflictReloadFailed": "This section was changed elsewhere. Reload failed — refresh the page and re-apply your slide edit."
-  },
-  "pagination": {
-    "firstPage": "{name} — 1 of {total}",
-    "continuationPage": "{name} — continuation {page} of {total}"
   },
   "periods": {
     "periodLabel": "Period {week}",

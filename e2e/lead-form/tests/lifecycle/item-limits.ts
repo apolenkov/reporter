@@ -12,10 +12,10 @@ import {
   oneRef,
   saveDraft,
   scopedRef,
-  waitButton,
   waitClosed,
   waitSnapshot,
 } from "../../helpers.js";
+import { editName } from "../slide-deck.js";
 import { assertPersistedItem, saveActivityUpdate } from "./draft-persistence.js";
 import {
   ACTIVITY_FORM,
@@ -131,15 +131,13 @@ async function saveInProgressItem(text: string): Promise<void> {
 }
 
 async function editSlideItem(text: string): Promise<void> {
-  await findRole("button", `${text}: expand full details for In progress`, "click");
-  await findRole("button", `Edit In progress: ${text}`, "click");
+  await findRole("button", await editName(text), "click");
 }
 
 async function checkNextStepLimit(): Promise<void> {
   const text = "E2E next step limit item";
   await saveInProgressItem(text);
   await openLeadReport("slides");
-  await findRole("button", "Document", "click");
   await editSlideItem(text);
   const dialog = {
     role: "dialog",
@@ -152,7 +150,6 @@ async function checkNextStepLimit(): Promise<void> {
   await clickIn(dialog, "Save item");
   await waitClosed(dialog);
   await reload();
-  await waitButton(`${text}: expand full details for In progress`);
   await editSlideItem(text);
   assert.equal(await inputValue(dialog, "Next step (optional)"), next);
   await clickIn(dialog, "Cancel");

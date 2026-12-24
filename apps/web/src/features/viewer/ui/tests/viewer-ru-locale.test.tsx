@@ -2,45 +2,63 @@
 
 import "@testing-library/jest-dom/vitest";
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { I18nProvider } from "../../../../i18n/provider";
-import { deriveViewerAuthority, ViewerAuthorityLabel } from "../viewer-authority-label";
-import { ViewerContextControls } from "../viewer-context-controls";
+import type { ReportPageControls } from "../../../report-pages";
+import { SlidesViewTabs } from "../../../report-pages/ui/head/slides-view-tabs";
+import { ReportPageHeader } from "../../../report-pages/ui/report-page/report-page-header";
+
+const CONTROLS: ReportPageControls = {
+  audience: "viewer",
+  view: "slides",
+  periods: [],
+  urlBuilder: (id) => `/reports/${id}`,
+  includeArchive: false,
+  setIncludeArchive: vi.fn(),
+  historyError: true,
+  historyLoading: false,
+  historyTruncated: true,
+  scope: "product",
+  setScope: vi.fn(),
+  slidesHref: "/reports/r1?mode=slides",
+  reportHref: "/reports/r1",
+};
 
 describe("Viewer Russian locale", () => {
-  it("renders working-report authority label and context controls in Russian", () => {
-    const authority = deriveViewerAuthority("open", "ru");
-
+  it("renders the slides header and its tabs in Russian", async () => {
     render(
       <I18nProvider initialLocale="ru">
-        <ViewerAuthorityLabel authority={authority} />
-        <ViewerContextControls
-          periods={[]}
-          reportId="r1"
-          urlBuilder={(id) => `/reports/${id}`}
-          includeArchive={false}
-          setIncludeArchive={vi.fn()}
-          scope="product"
-          setScope={vi.fn()}
-          editHref="/reports/r1"
-          slidesHref="/reports/r1?mode=slides"
-          mode="form"
-          historyError
-          historyLoading={false}
-          historyTruncated
+        <ReportPageHeader
+          periodStart={undefined}
+          periodLabel="Сводный отчёт"
+          controls={CONTROLS}
+          status={{ periodStatus: "open", archived: false, submitted: 3, total: 10 }}
+          hint={undefined}
+          actions={null}
         />
+        <SlidesViewTabs controls={CONTROLS} fullscreen={null} />
       </I18nProvider>,
     );
 
-    expect(screen.getByText("Рабочий отчёт (включает черновики)")).toBeInTheDocument();
-    expect(screen.getByText("Черновик")).toBeInTheDocument();
-    expect(screen.getByText("История периодов недоступна")).toBeInTheDocument();
-    expect(screen.getByText(/Показаны последние \d+ периодов\./)).toBeInTheDocument();
-    const scope = screen.getByLabelText("Группировка записей");
-    expect(scope).toBeInTheDocument();
-    // The spacer pushes the switches right only where the toolbar is one row.
-    expect(scope.parentElement?.querySelector(".grow")).toHaveClass("max-md:hidden");
+    expect(screen.getByTestId("report-page-status")).toHaveTextContent(
+      "в работе, данные ещё изменятся",
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent("История периодов недоступна");
+    const scope = screen.getByRole("group", { name: "Группировка записей" });
+    expect(within(scope).getByRole("button", { name: "Продукт" })).toBeInTheDocument();
+    expect(within(scope).getByRole("button", { name: "Лиды" })).toBeInTheDocument();
+    const view = screen.getByRole("navigation", { name: "Вид отчёта" });
+    expect(within(view).getByRole("link", { name: "Отчёт" })).not.toHaveAttribute("aria-current");
+    expect(within(view).getByRole("link", { name: "Слайды" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Периоды и другие действия" }));
+    expect(screen.getByRole("status")).toHaveTextContent(/Показаны последние \d+ периодов\./);
+    // The slides offer no way to themselves from the header or its menu.
+    expect(screen.getAllByRole("link", { name: "Слайды" })).toHaveLength(1);
   });
 });

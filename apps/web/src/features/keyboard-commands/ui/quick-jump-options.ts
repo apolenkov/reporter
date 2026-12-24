@@ -22,6 +22,7 @@ import {
   reportHref,
   uniqueById,
 } from "../model/quick-jump-model";
+import { hasNewRecordField } from "./quick-jump-focus";
 import { type QuickJumpReadState, useQuickJumpReads } from "./quick-jump-reads";
 import { type QuickJumpCache, reportOptionsFromCache } from "./quick-jump-report-options";
 
@@ -116,14 +117,33 @@ function weekOptions(request: OptionsRequest): readonly QuickJumpOption[] {
   );
 }
 
+// A lead writes into a product, so one whose next-week field is on the page as
+// the palette opens offers that field too.
+function withNextWeek(
+  options: readonly QuickJumpOption[],
+  t: AppTranslator<"keyboard">,
+): readonly QuickJumpOption[] {
+  return options.flatMap((option) => {
+    const writable =
+      option.group === "products" && hasNewRecordField({ id: option.id, week: "next" });
+    if (!writable) return [option];
+    const label = t("quickJump.nextWeek", { name: option.label });
+    return [option, { ...option, id: `${option.id}:next`, label, week: "next" as const }];
+  });
+}
+
 function buildQuickJumpOptions(request: OptionsRequest): readonly QuickJumpOption[] {
-  const { role, queryClient, trpc, pathname, tNav } = request;
+  const { role, queryClient, trpc, pathname, t, tNav } = request;
   const pages = pageOptions(role, tNav);
   const weeks = weekOptions(request);
   const reportId = shownReportId({ role, pathname, queryClient, trpc });
   const reportOptions =
     reportId === null ? [] : reportOptionsFromCache({ role, reportId, queryClient, trpc });
-  return [...pages, ...weeks, ...reportOptions];
+  return [
+    ...pages,
+    ...weeks,
+    ...(role === "lead" ? withNextWeek(reportOptions, t) : reportOptions),
+  ];
 }
 
 // The report on screen, else the current one of the role.

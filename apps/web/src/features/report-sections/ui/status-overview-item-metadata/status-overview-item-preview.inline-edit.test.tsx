@@ -80,6 +80,16 @@ describe("StatusOverviewItemPreview inline edit", () => {
     ).not.toHaveFocus();
   });
 
+  it("puts the caret after the text, so typing continues it", async () => {
+    const user = userEvent.setup();
+    render(<StatusOverviewItemPreview item={item} onEditItemText={vi.fn()} />);
+    await user.click(screen.getByRole("button", { name: "Original text: Edit text, This week" }));
+    await user.keyboard(" and more");
+    expect(screen.getByRole("textbox", { name: "Edit item text" })).toHaveValue(
+      "Original text and more",
+    );
+  });
+
   it("grows the inline editor to fit a long description", async () => {
     const user = userEvent.setup();
     const scrollHeight = vi

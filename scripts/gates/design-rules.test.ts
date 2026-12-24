@@ -107,7 +107,7 @@ test("repo lint config rejects classes and custom properties nobody defines", as
     style={{ color: "var(--color-primary)" }}
   />
 );
-export const author = (slot: string): string => \`var(--slide-author-\${slot})\`;
+export const stage = (name: string): string => \`var(--color-stage-\${name})\`;
 export const shift = (node: HTMLElement): string => {
   node.style.setProperty("--runtime-shift", "1rem");
   return "var(--runtime-shift)";

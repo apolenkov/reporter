@@ -1,0 +1,81 @@
+// @vitest-environment jsdom
+
+import "@testing-library/jest-dom/vitest";
+
+import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { expectDefined } from "../../../test-utils/expect-defined";
+import { PLATFORM, portalProduct, productsOf } from "../model/product-scope/meeting-slide.fixtures";
+import { layoutMeetingSlides } from "../model/product-scope/meeting-slide-layout";
+import { SlideStrip } from "./slide-strip";
+
+// Both sets of the picture use one product id: give the first its own key.
+const PORTAL_PRODUCT = { ...portalProduct(), key: "deck:portal" };
+const slides = layoutMeetingSlides([PORTAL_PRODUCT, ...productsOf(PLATFORM)]);
+
+const card = (index: number) => screen.getByTestId(`slide-card-${String(index)}`);
+
+describe("SlideStrip", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("lists a card per slide, numbered out of all, and logs no duplicate key", () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const onSelect = vi.fn();
+    render(<SlideStrip slides={slides} selectedIndex={0} onSelect={onSelect} />);
+
+    expect(screen.getAllByTestId(/^slide-card-\d+$/u)).toHaveLength(3);
+    expect(card(1)).toHaveTextContent("2 of 3");
+    expect(card(2)).toHaveTextContent("3 of 3");
+    expect(card(0)).toHaveAttribute("aria-current", "true");
+    fireEvent.click(card(2));
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(2);
+    expect(errorSpy).not.toHaveBeenCalled();
+  });
+
+  it("wraps the name to two lines and shows the status by icon and word", () => {
+    render(<SlideStrip slides={slides} selectedIndex={0} onSelect={vi.fn()} />);
+
+    const name = expectDefined(card(0).querySelector("span"));
+    expect(name).toHaveClass("line-clamp-2");
+    expect(name).not.toHaveClass("truncate");
+    const status = expectDefined(screen.getAllByTestId("slide-card-status")[0]);
+    expect(status).toHaveTextContent("Blockers");
+    expect(status.querySelector("svg")).not.toBeNull();
+    expect(card(0)).not.toHaveTextContent("%");
+  });
+
+  it("names the lead on the card when the slide carries one", () => {
+    const owned = slides.map((slide) => ({
+      ...slide,
+      product: { ...slide.product, owner: "Lipov V." },
+    }));
+    render(<SlideStrip slides={owned} selectedIndex={0} onSelect={vi.fn()} />);
+
+    expect(screen.getAllByTestId("slide-card-owner")).toHaveLength(3);
+  });
+
+  it("keeps an offscreen selected card visible by scrolling only the strip", () => {
+    const { rerender } = render(
+      <SlideStrip slides={slides} selectedIndex={0} onSelect={vi.fn()} />,
+    );
+    const viewport = screen.getByTestId("slide-strip");
+    const selectedCard = card(1);
+    const scrollToMock = vi.fn();
+    Object.defineProperty(viewport, "scrollTo", { configurable: true, value: scrollToMock });
+    Object.defineProperty(viewport, "scrollLeft", {
+      configurable: true,
+      value: 40,
+      writable: true,
+    });
+    vi.spyOn(viewport, "getBoundingClientRect").mockReturnValue(new DOMRect(100, 0, 400, 0));
+    vi.spyOn(selectedCard, "getBoundingClientRect").mockReturnValue(new DOMRect(520, 0, 180, 0));
+
+    rerender(<SlideStrip slides={slides} selectedIndex={1} onSelect={vi.fn()} />);
+
+    expect(card(1)).toHaveAttribute("aria-current", "true");
+    expect(scrollToMock).toHaveBeenCalledWith({ left: 460, behavior: "smooth" });
+  });
+});

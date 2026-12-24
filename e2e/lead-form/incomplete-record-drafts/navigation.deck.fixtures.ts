@@ -3,40 +3,22 @@ import assert from "node:assert/strict";
 import { type DraftSaveInput, draftSaveSchema } from "@weeklyreport/shared";
 import superjson from "superjson";
 
-import {
-  command,
-  findRole,
-  getAttr,
-  getText,
-  isVisible,
-  refsByRole,
-  snapshot,
-  waitText,
-} from "../browser.js";
-import {
-  LEAD_FORM_FIXTURE,
-  scopedRef,
-  scopeSnapshot,
-  waitButton,
-  waitScope,
-  waitSnapshot,
-} from "../helpers.js";
+import { command, findRole, isVisible, waitText } from "../browser.js";
+import { LEAD_FORM_FIXTURE, scopedRef, waitScope } from "../helpers.js";
+import { counter } from "../tests/slide-deck.js";
 import {
   assertAttribute,
   assertNoEditors,
   assertScope,
-  counter,
   DECK_NAME,
   FOREIGN_SUPPORT,
-  namedRefs,
   roleRef,
   trackedRequests,
 } from "./navigation.fixtures.js";
 
-const EXIT_FULLSCREEN = "Exit fullscreen";
-const ENTER_FULLSCREEN = "Enter fullscreen";
+const EXIT_FULLSCREEN = "Exit slide show (Esc)";
+const ENTER_FULLSCREEN = "Show full screen";
 const ARIA_PRESSED = "aria-pressed";
-const ARIA_EXPANDED = "aria-expanded";
 
 function record(value: unknown): Record<string, unknown> {
   assert.ok(typeof value === "object" && value !== null && !Array.isArray(value));
@@ -126,136 +108,57 @@ export async function addRecoveryRisk(text: string): Promise<void> {
   await command(["click", await scopedRef(form, "button", "Save risk")]);
 }
 
-export async function focusDeckArrowControl(): Promise<void> {
-  const deck = scopeSnapshot(await snapshot(), "group", DECK_NAME);
-  const controls = ["Previous slide", "Next slide"].flatMap((name) =>
-    refsByRole(deck, "button", name),
-  );
-  const observed = await Promise.all(
-    controls.map(async (ref) => ({
-      ref,
-      disabled: await getAttr(ref, "disabled"),
-    })),
-  );
-  const enabled = observed.find(({ disabled }) => disabled === null);
-  assert.ok(enabled, "Presentation must have an enabled carousel control");
-  await command(["focus", enabled.ref]);
+export async function focusDeck(): Promise<void> {
+  await command(["focus", '[data-testid="slides-deck"]']);
 }
 
 async function waitFullscreen(active: boolean): Promise<void> {
   await command(["wait", "--fn", `document.fullscreenElement ${active ? "!==" : "==="} null`]);
-  await waitButton(active ? EXIT_FULLSCREEN : ENTER_FULLSCREEN);
 }
 
+// The bar of the show is inside the deck; the toolbar button stays behind it.
 async function fullscreenExitRef(): Promise<string> {
-  await waitText("Press Esc to exit fullscreen");
-  const data = await waitSnapshot(async (observed) => {
-    const exits = refsByRole(observed, "button", EXIT_FULLSCREEN);
-    const floating = exits.at(0);
-    if (
-      exits.length !== 1 ||
-      refsByRole(observed, "button", ENTER_FULLSCREEN).length > 0 ||
-      floating === undefined
-    )
-      return false;
-    return (await getText(floating)).trim() === "Exit" && (await isVisible(floating));
-  }, "Expected one visible floating Exit fullscreen control");
-  const exits = refsByRole(data, "button", EXIT_FULLSCREEN);
-  assert.equal(exits.length, 1, "The fullscreen surface must expose one floating Exit control");
-  assert.equal(refsByRole(data, "button", ENTER_FULLSCREEN).length, 0);
-  const floating = exits.at(0);
-  assert.ok(floating);
-  assert.equal((await getText(floating)).trim(), "Exit");
-  assert.ok(await isVisible(floating));
-  assert.equal(await getAttr(floating, "aria-label"), EXIT_FULLSCREEN);
-  assert.equal(await getAttr(floating, ARIA_PRESSED), "true");
-  return floating;
+  await waitFullscreen(true);
+  const exit = await scopedRef({ role: "group", name: DECK_NAME }, "button", EXIT_FULLSCREEN);
+  assert.ok(await isVisible(exit));
+  return exit;
+}
+
+async function assertShowClosed(page: number): Promise<void> {
+  await waitFullscreen(false);
+  await assertAttribute("button", ENTER_FULLSCREEN, { attribute: ARIA_PRESSED, value: "false" });
+  assert.equal((await counter()).current, page);
 }
 
 export async function assertFullscreenPreservesPage(page: number): Promise<void> {
+  const { total } = await counter();
+  const position = `Slide ${String(page)} of ${String(total)}`;
   await findRole("button", ENTER_FULLSCREEN, "click");
-  await waitFullscreen(true);
-  await command(["click", await fullscreenExitRef()]);
-  await waitFullscreen(false);
-  await assertAttribute("button", ENTER_FULLSCREEN, { attribute: ARIA_PRESSED, value: "false" });
-  assert.equal((await counter()).current, page);
+  const exit = await fullscreenExitRef();
+  await waitText(position);
+  await command(["click", exit]);
+  await assertShowClosed(page);
   await findRole("button", ENTER_FULLSCREEN, "click");
   await waitFullscreen(true);
   await command(["press", "Escape"]);
-  await waitFullscreen(false);
-  await assertAttribute("button", ENTER_FULLSCREEN, { attribute: ARIA_PRESSED, value: "false" });
-  assert.equal((await counter()).current, page);
+  await assertShowClosed(page);
   // Fullscreen input uses native key-only events without press synthesis.
   const toolbarToggle = await roleRef("button", ENTER_FULLSCREEN);
   await command(["focus", toolbarToggle]);
   await command(["keydown", "f"]);
   await command(["keyup", "f"]);
-  await waitFullscreen(true);
   await fullscreenExitRef();
-  assert.equal((await counter()).current, page);
+  await waitText(position);
   await command(["keydown", "f"]);
   await command(["keyup", "f"]);
-  await waitFullscreen(false);
-  await assertAttribute("button", ENTER_FULLSCREEN, { attribute: ARIA_PRESSED, value: "false" });
-  assert.equal((await counter()).current, page);
-}
-
-export async function goToSlideWith(text: string): Promise<void> {
-  const { total } = await counter();
-  for (let page = 1; page <= total; page += 1) {
-    if (
-      namedRefs(await snapshot(), "button", (name) =>
-        name.startsWith(`${text}: expand full details for `),
-      ).length > 0
-    )
-      return;
-    assert.ok(page < total, `Presentation omitted ${text}`);
-    await findRole("button", "Next slide", "click");
-  }
+  await assertShowClosed(page);
 }
 
 export async function checkExplicitEdit(name: string, key: "Enter" | "Space"): Promise<void> {
-  const collapse = name.replace(": expand full details for ", ": collapse full details for ");
-  const data = await snapshot();
-  if (refsByRole(data, "button", name).length === 1) {
-    await findRole("button", name, "click");
-  }
-  await assertAttribute("button", collapse, { attribute: ARIA_EXPANDED, value: "true" });
-  const edits = namedRefs(
-    await snapshot(),
-    "button",
-    (candidate) =>
-      candidate.startsWith("Edit In progress: ") &&
-      candidate.includes(LEAD_FORM_FIXTURE.currentText.slice(0, 40)),
-  );
-  assert.equal(edits.length, 1);
-  const edit = edits.at(0);
-  assert.ok(edit);
-  await command(["focus", edit.ref]);
+  await command(["focus", await roleRef("button", name)]);
   await command(["press", key]);
   await waitText(`Edit item — ${LEAD_FORM_FIXTURE.productName}`);
   await assertScope("dialog", `Edit item — ${LEAD_FORM_FIXTURE.productName}`);
   await findRole("button", "Cancel", "click");
-  await assertNoEditors();
-}
-
-export async function checkRowDisclosure(
-  name: string,
-  details: readonly string[] = [],
-): Promise<void> {
-  const collapse = name.replace(": expand full details for ", ": collapse full details for ");
-  await findRole("button", name, "click");
-  await assertAttribute("button", collapse, { attribute: ARIA_EXPANDED, value: "true" });
-  const opened = await snapshot();
-  for (const detail of details) assert.ok(opened.snapshot.includes(detail));
-  await assertNoEditors();
-  await command(["focus", await roleRef("button", collapse)]);
-  await command(["press", "Escape"]);
-  await assertAttribute("button", name, { attribute: ARIA_EXPANDED, value: "false" });
-  await command(["focus", await roleRef("button", name)]);
-  await command(["press", "Enter"]);
-  await assertAttribute("button", collapse, { attribute: ARIA_EXPANDED, value: "true" });
-  await command(["press", "Space"]);
-  await assertAttribute("button", name, { attribute: ARIA_EXPANDED, value: "false" });
   await assertNoEditors();
 }

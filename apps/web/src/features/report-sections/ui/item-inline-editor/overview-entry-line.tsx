@@ -103,15 +103,14 @@ function usePressedElement(): React.RefObject<Element | null> {
   return pressed;
 }
 
-function useEntryFocus() {
-  const input = useRef<HTMLTextAreaElement>(null);
+/** Focuses a field once, with the caret after its text, so typing continues it. */
+export function useFocusAtEnd(input: React.RefObject<HTMLTextAreaElement | null>): void {
   useEffect(() => {
     const field = input.current;
     if (!field) return;
     field.focus();
     field.setSelectionRange(field.value.length, field.value.length);
-  }, []);
-  return input;
+  }, [input]);
 }
 
 export function OverviewEntryLine({
@@ -126,7 +125,8 @@ export function OverviewEntryLine({
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
   const locale = useAppLocale();
-  const input = useEntryFocus();
+  const input = useRef<HTMLTextAreaElement>(null);
+  useFocusAtEnd(input);
   const pressed = usePressedElement();
   const [choosing, setChoosing] = useState(false);
   const { changed, clear } = useClearEntry(input, value, onChange, onCancel);

@@ -170,7 +170,7 @@ describe("ActivitiesTab — edit", () => {
     await waitFor(() => expect(group).toHaveAttribute("aria-invalid", "true"));
     expect(group).toHaveAttribute("aria-describedby", "activity-group-error");
     expect(group).toHaveAccessibleDescription(
-      "Detach all leads before moving the activity to another group.",
+      "Detach all reporters before moving the activity to another group.",
     );
     expect(screen.getAllByRole("alert")).toHaveLength(1);
   });
