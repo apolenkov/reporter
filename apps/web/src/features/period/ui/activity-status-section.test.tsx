@@ -13,11 +13,12 @@ const ACTIVITY_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 function makeCard(overrides: Partial<LeadActivityCard>): LeadActivityCard {
   const titleOverride = overrides.titleOverride ?? null;
   const activityName = overrides.activityName ?? "Jira triage duty";
+  const trimmedTitle = titleOverride?.trim() ?? "";
   return {
     activityId: ACTIVITY_A,
     activityName,
     titleOverride,
-    displayTitle: titleOverride?.trim() || activityName,
+    displayTitle: trimmedTitle === "" ? activityName : trimmedTitle,
     note: null,
     status: "green",
     derivedStatus: null,

@@ -73,16 +73,18 @@ function PeriodStartField({
   );
 }
 
+type PeriodEndProps = Pick<
+  CreatePeriodFieldsProps,
+  "envelopeFrozen" | "periodEnd" | "onPeriodEndChange" | "isEdit" | "periodEndError"
+>;
+
 function PeriodEndField({
   envelopeFrozen,
   periodEnd,
   onPeriodEndChange,
   isEdit,
   periodEndError,
-}: Pick<
-  CreatePeriodFieldsProps,
-  "envelopeFrozen" | "periodEnd" | "onPeriodEndChange" | "isEdit" | "periodEndError"
->) {
+}: PeriodEndProps) {
   const t = useTranslations("adminPeriod");
   return (
     <Field
@@ -107,54 +109,35 @@ function PeriodEndField({
   );
 }
 
-function DeadlineField({
-  envelopeFrozen,
-  deadline,
-  onDeadlineChange,
-  deadlineError,
-  deadlineClearHint,
-  timeZone,
-}: Pick<
-  CreatePeriodFieldsProps,
-  | "envelopeFrozen"
-  | "deadline"
-  | "onDeadlineChange"
-  | "deadlineError"
-  | "deadlineClearHint"
-  | "timeZone"
->) {
+// An empty or half-typed value has no moment; the zone is then named as of today.
+function useDeadlineReadback(deadline: string, timeZone: string) {
   const t = useTranslations("adminPeriod");
   const locale = useAppLocale();
   const entered = fromOrganizationWallClock(deadline, timeZone);
   const hasMoment = !Number.isNaN(entered.getTime());
   const zone = organizationZoneLabel(timeZone, hasMoment ? entered : new Date(), locale);
-  const clearHint = deadlineError ? null : deadlineClearHint;
+  const readback = hasMoment
+    ? t("dialog.deadlineReadback", {
+        deadline: formatOrganizationMoment(entered, timeZone, locale),
+      })
+    : t("dialog.deadlineZoneHint", { zone });
+  return { zone, readback };
+}
+
+function DeadlineNotes({
+  readback,
+  clearHint,
+}: {
+  readonly readback: string;
+  readonly clearHint: string | null;
+}) {
   return (
-    <Field
-      id="period-deadline"
-      label={t("dialog.deadline", { zone })}
-      markOptional
-      error={deadlineError}
-    >
-      <Input
-        disabled={envelopeFrozen}
-        type="datetime-local"
-        name="deadline"
-        autoComplete="off"
-        value={deadline}
-        onChange={(e) => onDeadlineChange(e.target.value)}
-        aria-describedby={deadlineDescribedBy(envelopeFrozen, Boolean(clearHint))}
-        data-testid="periods-create-deadline"
-      />
+    <>
       <p
         id="period-deadline-timeframe-hint"
         className="text-compact text-[var(--color-muted-foreground)]"
       >
-        {hasMoment
-          ? t("dialog.deadlineReadback", {
-              deadline: formatOrganizationMoment(entered, timeZone, locale),
-            })
-          : t("dialog.deadlineZoneHint", { zone })}
+        {readback}
       </p>
       {clearHint && (
         <p
@@ -165,6 +148,42 @@ function DeadlineField({
           {clearHint}
         </p>
       )}
+    </>
+  );
+}
+
+type DeadlineProps = Pick<
+  CreatePeriodFieldsProps,
+  | "envelopeFrozen"
+  | "deadline"
+  | "onDeadlineChange"
+  | "deadlineError"
+  | "deadlineClearHint"
+  | "timeZone"
+>;
+
+function DeadlineField(props: DeadlineProps) {
+  const t = useTranslations("adminPeriod");
+  const { zone, readback } = useDeadlineReadback(props.deadline, props.timeZone);
+  const clearHint = props.deadlineError ? null : props.deadlineClearHint;
+  return (
+    <Field
+      id="period-deadline"
+      label={t("dialog.deadline", { zone })}
+      markOptional
+      error={props.deadlineError}
+    >
+      <Input
+        disabled={props.envelopeFrozen}
+        type="datetime-local"
+        name="deadline"
+        autoComplete="off"
+        value={props.deadline}
+        onChange={(e) => props.onDeadlineChange(e.target.value)}
+        aria-describedby={deadlineDescribedBy(props.envelopeFrozen, Boolean(clearHint))}
+        data-testid="periods-create-deadline"
+      />
+      <DeadlineNotes readback={readback} clearHint={clearHint} />
     </Field>
   );
 }

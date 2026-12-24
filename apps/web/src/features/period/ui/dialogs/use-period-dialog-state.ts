@@ -42,56 +42,63 @@ function useRestoreFocusOnClose(openState: unknown) {
   };
 }
 
-export function usePeriodDialogState(): PeriodDialogState {
+function useCreateDialog() {
   const [showCreate, setShowCreate] = useState(false);
-  const [editingRow, setEditingRow] = useState<PeriodListItem | null>(null);
-  const [publishConfirm, setPublishConfirm] = useState<PeriodListItem | null>(null);
-  const [reopenConfirm, setReopenConfirm] = useState<PeriodListItem | null>(null);
-  const [archiveConfirm, setArchiveConfirm] = useState<PeriodListItem | null>(null);
-  const [deleteConfirm, setDeleteConfirm] = useState<PeriodListItem | null>(null);
-  const captureCreateTrigger = useRestoreFocusOnClose(showCreate);
-  const captureEditTrigger = useRestoreFocusOnClose(editingRow);
-  const capturePublishTrigger = useRestoreFocusOnClose(publishConfirm);
-  const captureReopenTrigger = useRestoreFocusOnClose(reopenConfirm);
-  const captureArchiveTrigger = useRestoreFocusOnClose(archiveConfirm);
-  const captureDeleteTrigger = useRestoreFocusOnClose(deleteConfirm);
-
+  const captureTrigger = useRestoreFocusOnClose(showCreate);
   return {
     showCreate,
-    editingRow,
-    publishConfirm,
-    reopenConfirm,
-    archiveConfirm,
-    deleteConfirm,
     openCreate: () => {
-      captureCreateTrigger();
+      captureTrigger();
       setShowCreate(true);
     },
-    closeCreate: () => setShowCreate(false),
-    openEdit: (row, trigger) => {
-      captureEditTrigger(trigger);
-      setEditingRow(row);
+    closeCreate: () => {
+      setShowCreate(false);
     },
-    closeEdit: () => setEditingRow(null),
-    requestPublish: (row, trigger) => {
-      capturePublishTrigger(trigger);
-      setPublishConfirm(row);
+  };
+}
+
+// One dialog opened for one period row.
+function useRowDialog() {
+  const [row, setRow] = useState<PeriodListItem | null>(null);
+  const captureTrigger = useRestoreFocusOnClose(row);
+  return {
+    row,
+    open: (next: PeriodListItem, trigger?: Trigger) => {
+      captureTrigger(trigger);
+      setRow(next);
     },
-    closePublish: () => setPublishConfirm(null),
-    requestReopen: (row, trigger) => {
-      captureReopenTrigger(trigger);
-      setReopenConfirm(row);
+    close: () => {
+      setRow(null);
     },
-    closeReopen: () => setReopenConfirm(null),
-    requestArchive: (row, trigger) => {
-      captureArchiveTrigger(trigger);
-      setArchiveConfirm(row);
-    },
-    closeArchive: () => setArchiveConfirm(null),
-    requestDelete: (row, trigger) => {
-      captureDeleteTrigger(trigger);
-      setDeleteConfirm(row);
-    },
-    closeDelete: () => setDeleteConfirm(null),
+  };
+}
+
+export function usePeriodDialogState(): PeriodDialogState {
+  const create = useCreateDialog();
+  const edit = useRowDialog();
+  const publish = useRowDialog();
+  const reopen = useRowDialog();
+  const archive = useRowDialog();
+  const remove = useRowDialog();
+
+  return {
+    showCreate: create.showCreate,
+    editingRow: edit.row,
+    publishConfirm: publish.row,
+    reopenConfirm: reopen.row,
+    archiveConfirm: archive.row,
+    deleteConfirm: remove.row,
+    openCreate: create.openCreate,
+    closeCreate: create.closeCreate,
+    openEdit: edit.open,
+    closeEdit: edit.close,
+    requestPublish: publish.open,
+    closePublish: publish.close,
+    requestReopen: reopen.open,
+    closeReopen: reopen.close,
+    requestArchive: archive.open,
+    closeArchive: archive.close,
+    requestDelete: remove.open,
+    closeDelete: remove.close,
   };
 }

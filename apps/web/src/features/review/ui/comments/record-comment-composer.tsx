@@ -23,70 +23,119 @@ interface RecordCommentComposerProps {
   readonly validationError?: string | undefined;
 }
 
-export function RecordCommentComposer({
-  draft,
+function ComposerLimits({
   characterCount,
-  onDraftChange,
-  onSubmit,
-  submitDisabled,
-  isPending,
-  feedbackId,
-  label,
-  submitLabel,
   validationError,
-}: RecordCommentComposerProps): JSX.Element {
+  limitId,
+  validationErrorId,
+}: {
+  readonly characterCount: number;
+  readonly validationError: string | undefined;
+  readonly limitId: string;
+  readonly validationErrorId: string;
+}) {
   const t = useTranslations("leadRecords");
-  const accessibleLabel = label ?? t("review.comments.add");
+  return (
+    <div className="flex items-start justify-between gap-2 text-compact">
+      <div className="flex flex-col gap-0.5">
+        <p className="text-[var(--color-muted-foreground)]">
+          {t("review.comments.upTo", { max: REVIEW_COMMENT_MAX_LENGTH })}
+        </p>
+        {validationError ? (
+          <p id={validationErrorId} role="alert" className="text-[var(--color-destructive)]">
+            {validationError}
+          </p>
+        ) : null}
+      </div>
+      <p id={limitId} className="text-[var(--color-muted-foreground)]">
+        {characterCount} / {REVIEW_COMMENT_MAX_LENGTH}
+      </p>
+    </div>
+  );
+}
+
+function ComposerSubmit({
+  isPending,
+  disabled,
+  label,
+}: {
+  readonly isPending: boolean;
+  readonly disabled: boolean;
+  readonly label: string | undefined;
+}) {
+  const t = useTranslations("leadRecords");
+  return (
+    <div className="flex justify-end">
+      <Button
+        type="submit"
+        size="sm"
+        busy={isPending}
+        disabled={disabled}
+        aria-label={isPending ? undefined : label}
+      >
+        {isPending ? t("review.comments.adding") : t("review.comments.comment")}
+      </Button>
+    </div>
+  );
+}
+
+function ComposerField({
+  props,
+  describedBy,
+}: {
+  readonly props: RecordCommentComposerProps;
+  readonly describedBy: string;
+}) {
+  const t = useTranslations("leadRecords");
+  return (
+    <Textarea
+      placeholder={t("review.comments.placeholder")}
+      name="review-comment"
+      autoComplete="off"
+      value={props.draft}
+      disabled={props.isPending}
+      onChange={(event) => props.onDraftChange(event.target.value)}
+      aria-label={props.label ?? t("review.comments.add")}
+      aria-invalid={props.validationError ? "true" : "false"}
+      aria-describedby={describedBy}
+    />
+  );
+}
+
+function useComposerIds() {
   const id = useId();
-  const limitId = `${id}-review-comment-limit`;
-  const validationErrorId = `${id}-review-comment-validation-error`;
+  return {
+    limitId: `${id}-review-comment-limit`,
+    validationErrorId: `${id}-review-comment-validation-error`,
+  };
+}
+
+export function RecordCommentComposer(props: RecordCommentComposerProps): JSX.Element {
+  const { limitId, validationErrorId } = useComposerIds();
+  const errorId = props.validationError ? validationErrorId : undefined;
   return (
     <form
       className="flex flex-col gap-1.5"
       onSubmit={(event) => {
         event.preventDefault();
-        onSubmit();
+        props.onSubmit();
       }}
     >
-      <Textarea
-        placeholder={t("review.comments.placeholder")}
-        name="review-comment"
-        autoComplete="off"
-        value={draft}
-        disabled={isPending}
-        onChange={(event) => onDraftChange(event.target.value)}
-        aria-label={accessibleLabel}
-        aria-invalid={validationError ? "true" : "false"}
-        aria-describedby={[limitId, validationError ? validationErrorId : undefined, feedbackId]
-          .filter(Boolean)
-          .join(" ")}
+      <ComposerField
+        props={props}
+        describedBy={[limitId, errorId, props.feedbackId].filter(Boolean).join(" ")}
       />
-      <div className="flex items-start justify-between gap-2 text-compact">
-        <div className="flex flex-col gap-0.5">
-          <p className="text-[var(--color-muted-foreground)]">
-            {t("review.comments.upTo", { max: REVIEW_COMMENT_MAX_LENGTH })}
-          </p>
-          {validationError ? (
-            <p id={validationErrorId} role="alert" className="text-[var(--color-destructive)]">
-              {validationError}
-            </p>
-          ) : null}
-        </div>
-        <p id={limitId} className="text-[var(--color-muted-foreground)]">
-          {characterCount} / {REVIEW_COMMENT_MAX_LENGTH}
-        </p>
-      </div>
-      <div className="flex justify-end">
-        <Button
-          type="submit"
-          size="sm"
-          busy={isPending}
-          disabled={submitDisabled}
-          aria-label={isPending ? undefined : submitLabel}
-        >
-          {isPending ? t("review.comments.adding") : t("review.comments.comment")}
-        </Button>
-      </div>
+      <ComposerLimits
+        characterCount={props.characterCount}
+        validationError={props.validationError}
+        limitId={limitId}
+        validationErrorId={validationErrorId}
+      />
+      <ComposerSubmit
+        isPending={props.isPending}
+        disabled={props.submitDisabled}
+        label={props.submitLabel}
+      />
     </form>
   );
 }

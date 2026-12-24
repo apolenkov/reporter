@@ -42,10 +42,14 @@ function formatRelativeDeadline(deadline: Date, now: Date, locale: AppLocale): s
   return t("kpi.deadlineHours", { hours });
 }
 
+interface DeadlineLabelInput {
+  readonly isEditablePeriod: boolean;
+  readonly deadline: Date | null;
+  readonly now: Date;
+}
+
 function deadlineLabelFor(
-  isEditablePeriod: boolean,
-  deadline: Date | null,
-  now: Date,
+  { isEditablePeriod, deadline, now }: DeadlineLabelInput,
   locale: AppLocale,
 ): string {
   const t = createTranslatorFor(locale, "headDashboard");
@@ -54,12 +58,35 @@ function deadlineLabelFor(
   return formatRelativeDeadline(deadline, now, locale);
 }
 
-export function buildKpiData(
+function deadlineFields(
   weeklyReport: WeeklyReportReadModel,
   now: Date,
-  blockedAtRisk: readonly BlockedAtRiskItem[],
-  locale: AppLocale = "en",
-): KpiData {
+  locale: AppLocale,
+): Pick<KpiData, "deadlineLabel" | "deadlineTime"> {
+  const isEditablePeriod =
+    weeklyReport.periodStatus === "open" || weeklyReport.periodStatus === "reopened";
+  // A cleared deadline is an explicit state, not a countdown of zero.
+  const deadlineLabel = deadlineLabelFor(
+    { isEditablePeriod, deadline: weeklyReport.deadline, now },
+    locale,
+  );
+  const deadlineTime =
+    weeklyReport.deadline === null
+      ? "—"
+      : formatOrganizationMoment(
+          weeklyReport.deadline,
+          weeklyReport.organizationTimeZone ?? "UTC",
+          locale,
+        );
+  return { deadlineLabel, deadlineTime };
+}
+
+type SubmissionFigures = Pick<
+  KpiData,
+  "submitted" | "total" | "pendingCount" | "groupSubmitted" | "groupTotal" | "groupPendingCount"
+>;
+
+function submissionFigures(weeklyReport: WeeklyReportReadModel): SubmissionFigures {
   const submitted = weeklyReport.submissionCount;
   const total = weeklyReport.totalLeads;
   // Same scope as submitted/total, so the card always adds up.
@@ -69,46 +96,56 @@ export function buildKpiData(
   const groupTotal = groupSections.length;
   const groupPendingCount = Math.max(0, groupTotal - groupSubmitted);
 
+  return { submitted, total, pendingCount, groupSubmitted, groupTotal, groupPendingCount };
+}
+
+type IssueFigures = Pick<
+  KpiData,
+  "blockedCount" | "atRiskCount" | "issueProductCount" | "markedProductCount"
+>;
+
+function issueFigures(
+  weeklyReport: WeeklyReportReadModel,
+  blockedAtRisk: readonly BlockedAtRiskItem[],
+): IssueFigures {
   // Counted from the rows the Blocked & At Risk list renders, so the card and
   // the list never disagree (R77).
   const blockedCount = blockedAtRisk.filter((item) => item.severity === "blocked").length;
   const atRiskCount = blockedAtRisk.length - blockedCount;
-  // The portfolio KPI stays product-only — count
-  // product-parented decisions so activity decisions never inflate the KPI.
-  const decisionCount = weeklyReport.leadSections.reduce(
-    (sum, section) => sum + section.decisions.filter((d) => d.productId != null).length,
-    0,
-  );
-
-  const isEditablePeriod =
-    weeklyReport.periodStatus === "open" || weeklyReport.periodStatus === "reopened";
-  // A cleared deadline is an explicit state, not a countdown of zero.
-  const deadlineLabel = deadlineLabelFor(isEditablePeriod, weeklyReport.deadline, now, locale);
-  const deadlineTime =
-    weeklyReport.deadline === null
-      ? "—"
-      : formatOrganizationMoment(
-          weeklyReport.deadline,
-          weeklyReport.organizationTimeZone ?? "UTC",
-          locale,
-        );
-
   return {
-    submitted,
-    total,
-    pendingCount,
-    groupSubmitted,
-    groupTotal,
-    groupPendingCount,
-    groupScopeVisible: true,
-    deadlineLabel,
-    deadlineTime,
     blockedCount,
     atRiskCount,
     issueProductCount: new Set(blockedAtRisk.map(({ productId }) => productId)).size,
     markedProductCount: weeklyReport.escalations.filter(({ type }) => type === "unbacked_mark")
       .length,
+  };
+}
+
+function productDecisionCount(weeklyReport: WeeklyReportReadModel): number {
+  // The portfolio KPI stays product-only — count
+  // product-parented decisions so activity decisions never inflate the KPI.
+  return weeklyReport.leadSections.reduce(
+    (sum, section) => sum + section.decisions.filter((d) => d.productId != null).length,
+    0,
+  );
+}
+
+interface KpiContext {
+  readonly now: Date;
+  readonly blockedAtRisk: readonly BlockedAtRiskItem[];
+  readonly locale?: AppLocale | undefined;
+}
+
+export function buildKpiData(
+  weeklyReport: WeeklyReportReadModel,
+  { now, blockedAtRisk, locale = "en" }: KpiContext,
+): KpiData {
+  return {
+    ...submissionFigures(weeklyReport),
+    groupScopeVisible: true,
+    ...deadlineFields(weeklyReport, now, locale),
+    ...issueFigures(weeklyReport, blockedAtRisk),
     includesDrafts: includesDraftSections(weeklyReport),
-    decisionCount,
+    decisionCount: productDecisionCount(weeklyReport),
   };
 }

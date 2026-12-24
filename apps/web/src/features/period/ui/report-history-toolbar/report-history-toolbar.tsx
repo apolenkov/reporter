@@ -9,6 +9,17 @@ import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { SearchInput } from "../../../../shared/ui/search/search-input";
 import { historySearchPlaceholder, historySearchScope } from "../../model/report-history-role";
 
+function ArchiveToggleLabel({ archiveCount }: { readonly archiveCount: number }) {
+  const t = useTranslations("periodActions");
+  return (
+    <span>
+      {archiveCount > 0
+        ? t("history.showArchivedCount", { count: archiveCount })
+        : t("history.showArchived")}
+    </span>
+  );
+}
+
 function HistoryArchiveToggle({
   checked,
   archiveCount,
@@ -32,12 +43,20 @@ function HistoryArchiveToggle({
           }
         />
         <Archive className="h-4 w-4" aria-hidden="true" />
-        <span>
-          {archiveCount > 0
-            ? t("history.showArchivedCount", { count: archiveCount })
-            : t("history.showArchived")}
-        </span>
+        <ArchiveToggleLabel archiveCount={archiveCount} />
       </label>
+    </div>
+  );
+}
+
+function HistorySearch({ role }: { readonly role: Role | null }) {
+  const locale = useAppLocale();
+  const searchScope = historySearchScope(role);
+  return (
+    <div className="min-h-[var(--touch-target-min)] min-w-[min(100%,13.75rem)] flex-1">
+      {searchScope ? (
+        <SearchInput scope={searchScope} placeholder={historySearchPlaceholder(role, locale)} />
+      ) : null}
     </div>
   );
 }
@@ -55,19 +74,13 @@ export function HistoryToolbar({
   readonly archiveCount: number;
   readonly onArchiveChange: (nextValue: boolean) => void;
 }): JSX.Element {
-  const locale = useAppLocale();
-  const searchScope = historySearchScope(role);
   return (
     <div
       className={`flex flex-wrap items-center gap-3 rounded-[var(--radius)] border border-[var(--color-border-subtle)] bg-[color-mix(in_srgb,var(--color-card)_75%,transparent)] px-3 py-3${role ? "" : " invisible"}`}
       aria-hidden={role ? undefined : true}
       inert={role ? undefined : true}
     >
-      <div className="min-h-[var(--touch-target-min)] min-w-[min(100%,13.75rem)] flex-1">
-        {searchScope ? (
-          <SearchInput scope={searchScope} placeholder={historySearchPlaceholder(role, locale)} />
-        ) : null}
-      </div>
+      <HistorySearch role={role} />
       <HistoryArchiveToggle
         checked={includeArchive}
         archiveCount={archiveCount}

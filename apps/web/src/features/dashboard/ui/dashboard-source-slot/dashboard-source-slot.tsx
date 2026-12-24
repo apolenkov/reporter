@@ -28,15 +28,44 @@ interface DashboardSourceSlotProps {
   readonly title: string;
 }
 
+interface SourceIssueMessages {
+  readonly failedPrefix: string;
+  readonly stalledMessage: string;
+}
+
 function sourceIssueDescription(
   source: DashboardSourceState,
-  failedPrefix: string,
-  stalledMessage: string,
+  { failedPrefix, stalledMessage }: SourceIssueMessages,
   locale: AppLocale,
 ): string {
   return source.isError
     ? formatClientErrorMessage(failedPrefix, source.error, locale)
     : stalledMessage;
+}
+
+function SourceSlotIssue({
+  kind,
+  source,
+  title,
+}: Pick<DashboardSourceSlotProps, "kind" | "source" | "title">) {
+  const t = useTranslations("headDashboard");
+  const locale = useAppLocale();
+  return (
+    <DashboardPanelIssue
+      kind={kind}
+      nested={kind === "blocked"}
+      title={t("panels.unavailable", { title })}
+      description={sourceIssueDescription(
+        source,
+        {
+          failedPrefix: t("panels.requestFailed", { title }),
+          stalledMessage: t("panels.stalled", { title }),
+        },
+        locale,
+      )}
+      onRetry={source.retry}
+    />
+  );
 }
 
 export function DashboardSourceSlot({
@@ -46,25 +75,10 @@ export function DashboardSourceSlot({
   source,
   title,
 }: DashboardSourceSlotProps): JSX.Element | null {
-  const t = useTranslations("headDashboard");
-  const locale = useAppLocale();
   // Loaded data stays after a failed refresh; the page says so once, above the panels.
   if (ready) return children;
   if (source.isError || source.stalled) {
-    return (
-      <DashboardPanelIssue
-        kind={kind}
-        nested={kind === "blocked"}
-        title={t("panels.unavailable", { title })}
-        description={sourceIssueDescription(
-          source,
-          t("panels.requestFailed", { title }),
-          t("panels.stalled", { title }),
-          locale,
-        )}
-        onRetry={source.retry}
-      />
-    );
+    return <SourceSlotIssue kind={kind} source={source} title={title} />;
   }
   return <DashboardPanelLoading kind={kind} />;
 }
@@ -84,12 +98,23 @@ export function DashboardActivityIssue({
       title={t("panels.activityUnavailable")}
       description={sourceIssueDescription(
         source,
-        t("panels.activityRequestFailed"),
-        t("panels.activityStalled"),
+        {
+          failedPrefix: t("panels.activityRequestFailed"),
+          stalledMessage: t("panels.activityStalled"),
+        },
         locale,
       )}
       onRetry={source.retry}
     />
+  );
+}
+
+function ReviewLoading() {
+  const t = useTranslations("headDashboard");
+  return (
+    <p role="status" className="text-sm text-[var(--color-muted-foreground)]">
+      {t("panels.reviewLoading")}
+    </p>
   );
 }
 
@@ -103,13 +128,7 @@ export function DashboardReviewIssue({
   const t = useTranslations("headDashboard");
   const locale = useAppLocale();
   if (ready) return null;
-  if (!source.isError && !source.stalled) {
-    return (
-      <p role="status" className="text-sm text-[var(--color-muted-foreground)]">
-        {t("panels.reviewLoading")}
-      </p>
-    );
-  }
+  if (!source.isError && !source.stalled) return <ReviewLoading />;
   return (
     <DashboardPanelIssue
       kind="leads"
@@ -117,8 +136,10 @@ export function DashboardReviewIssue({
       title={t("panels.reviewUnavailable")}
       description={sourceIssueDescription(
         source,
-        t("panels.reviewRequestFailed"),
-        t("panels.reviewStalled"),
+        {
+          failedPrefix: t("panels.reviewRequestFailed"),
+          stalledMessage: t("panels.reviewStalled"),
+        },
         locale,
       )}
       onRetry={source.retry}

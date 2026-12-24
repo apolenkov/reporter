@@ -172,7 +172,6 @@ export const overrideConfig: Linter.Config[] = [
   // Fixture factories assemble whole scenarios in one call.
   {
     files: [
-      "apps/web/src/features/period/ui/periods-tab/periods-tab.test-harness.tsx",
       "apps/web/src/features/report-pages/ui/lead/chrome/lead-form-toolbar-layout/lead-form.fill-from-toolbar.fixtures.tsx",
       "apps/web/src/features/report-pages/ui/lead/shell/lead-form-load-test-harness.tsx",
       "apps/web/src/test-utils/query-state.ts",

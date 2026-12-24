@@ -51,19 +51,17 @@ function SummaryCard({
   );
 }
 
-export function PrintExecutiveSummary({
-  submitted,
-  total,
-  blockedCount,
-  atRiskCount,
-  decisionCount,
+function SummaryHeading({
   includesDrafts,
-  locale = "en",
-}: PrintExecutiveSummaryProps): JSX.Element {
+  locale,
+}: {
+  readonly includesDrafts: boolean;
+  readonly locale: AppLocale;
+}) {
   const t = createTranslatorFor(locale, "sitePrint");
   const tc = createTranslatorFor(locale, "common");
   return (
-    <section style={{ marginBottom: "20px" }}>
+    <>
       <h2
         style={{
           margin: "0 0 8px",
@@ -80,6 +78,23 @@ export function PrintExecutiveSummary({
       >
         {tc(includesDrafts ? "figures.draftsIncluded" : "figures.submittedOnly")}
       </p>
+    </>
+  );
+}
+
+export function PrintExecutiveSummary({
+  submitted,
+  total,
+  blockedCount,
+  atRiskCount,
+  decisionCount,
+  includesDrafts,
+  locale = "en",
+}: PrintExecutiveSummaryProps): JSX.Element {
+  const t = createTranslatorFor(locale, "sitePrint");
+  return (
+    <section style={{ marginBottom: "20px" }}>
+      <SummaryHeading includesDrafts={includesDrafts} locale={locale} />
       <div style={{ display: "flex", gap: "12px", fontSize: "11px" }}>
         <SummaryCard color={SUBMITTED_COLOR} label={t("submitted")}>
           {submitted}/{total}

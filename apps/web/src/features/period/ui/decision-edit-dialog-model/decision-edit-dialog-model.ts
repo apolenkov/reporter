@@ -74,11 +74,15 @@ export interface DecisionFormState {
 // Parent is product or activity; seeded from the row (edit) or default product
 // / first activity (create). Shared seed rule with item/risk dialogs.
 export function initialDecisionParent(args: UseDecisionEditDialogArgs): RecordParent {
+  const { defaultProductId } = args;
+  // "" means no default product, so `??` would not keep the meaning.
+  const productId =
+    defaultProductId === undefined || defaultProductId === ""
+      ? args.products?.[0]?.id
+      : defaultProductId;
   return resolveRecordParent(
     args.decision ?? {},
-    args.defaultActivityId
-      ? { activityId: args.defaultActivityId }
-      : { productId: args.defaultProductId || args.products?.[0]?.id },
+    args.defaultActivityId ? { activityId: args.defaultActivityId } : { productId },
     { activities: args.activities, products: args.products ?? [] },
   );
 }

@@ -2,11 +2,11 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/link", () => ({
-  default: ({
-    scroll: _scroll,
-    children,
-    ...props
-  }: React.ComponentProps<"a"> & { scroll?: boolean }) => <a {...props}>{children}</a>,
+  default: (props: React.ComponentProps<"a"> & { scroll?: boolean }) => {
+    const { children, ...anchorProps } = props;
+    delete anchorProps.scroll;
+    return <a {...anchorProps}>{children}</a>;
+  },
 }));
 
 import { ViewModeToggle } from "./view-mode-toggle";

@@ -5,18 +5,18 @@ import type { GuidedWeeklyStep } from "../guided-weekly-flow/guided-weekly-model
 import { useStepStart } from "./use-step-start";
 
 const SCROLLED = 240;
-let scrollport: HTMLElement;
+const scroll = { port: document.createElement("div") };
 
 // jsdom has no layout and keeps scrollTop at 0, so the position is a plain value.
 beforeEach(() => {
-  scrollport = document.createElement("div");
-  scrollport.className = "lead-completion-scrollport";
-  Object.defineProperty(scrollport, "scrollTop", { writable: true, value: SCROLLED });
-  document.body.append(scrollport);
+  scroll.port = document.createElement("div");
+  scroll.port.className = "lead-completion-scrollport";
+  Object.defineProperty(scroll.port, "scrollTop", { writable: true, value: SCROLLED });
+  document.body.append(scroll.port);
 });
 
 afterEach(() => {
-  scrollport.remove();
+  scroll.port.remove();
 });
 
 function renderStep(step: GuidedWeeklyStep) {
@@ -35,19 +35,19 @@ it("opens a step chosen by hand at its top", () => {
 
   result.current("write");
   expect(setStep).toHaveBeenCalledWith("write");
-  expect(scrollport.scrollTop).toBe(SCROLLED);
+  expect(scroll.port.scrollTop).toBe(SCROLLED);
 
   rerender({ step: "write" });
-  expect(scrollport.scrollTop).toBe(0);
+  expect(scroll.port.scrollTop).toBe(0);
 });
 
 it("keeps the place when the page changes the step itself or the open step is chosen again", () => {
   const { result, rerender } = renderStep("preview");
 
   rerender({ step: "write" });
-  expect(scrollport.scrollTop).toBe(SCROLLED);
+  expect(scroll.port.scrollTop).toBe(SCROLLED);
 
   result.current("write");
   rerender({ step: "write" });
-  expect(scrollport.scrollTop).toBe(SCROLLED);
+  expect(scroll.port.scrollTop).toBe(SCROLLED);
 });

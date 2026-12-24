@@ -114,44 +114,54 @@ function PeriodDeleteConfirm({ dialogs, mutations }: PeriodsTabDialogsProps) {
   );
 }
 
+function PeriodCreateForm({ dialogs, mutations, timeZone }: AllPeriodDialogsProps) {
+  const { createMut } = mutations;
+  if (!dialogs.showCreate) return null;
+  return (
+    <CreatePeriodDialog
+      mode="create"
+      timeZone={timeZone}
+      onCancel={dialogs.closeCreate}
+      // Create mode never emits `null` for weekLabel, but TS cannot see that
+      // through the dialog's mode discriminator — narrow it back here.
+      onSubmit={(values) =>
+        createMut.mutate({
+          periodStart: values.periodStart,
+          periodEnd: values.periodEnd,
+          deadline: values.deadline,
+          weekLabel: values.weekLabel ?? undefined,
+        })
+      }
+      isPending={createMut.isPending}
+    />
+  );
+}
+
+function PeriodEditForm({ dialogs, mutations, timeZone }: AllPeriodDialogsProps) {
+  const { updateMut } = mutations;
+  const { editingRow } = dialogs;
+  if (!editingRow) return null;
+  return (
+    <CreatePeriodDialog
+      mode="edit"
+      timeZone={timeZone}
+      initialValues={editingRow}
+      onCancel={dialogs.closeEdit}
+      onSubmit={(values) => updateMut.mutate({ reportId: editingRow.id, ...values })}
+      isPending={updateMut.isPending}
+    />
+  );
+}
+
 export function PeriodsTabDialogs({
   dialogs,
   mutations,
   timeZone,
 }: AllPeriodDialogsProps): JSX.Element {
-  const { createMut, updateMut } = mutations;
-  const { editingRow } = dialogs;
   return (
     <>
-      {dialogs.showCreate && (
-        <CreatePeriodDialog
-          mode="create"
-          timeZone={timeZone}
-          onCancel={dialogs.closeCreate}
-          // Create mode never emits `null` for weekLabel, but TS cannot see that
-          // through the dialog's mode discriminator — narrow it back here.
-          onSubmit={(values) =>
-            createMut.mutate({
-              periodStart: values.periodStart,
-              periodEnd: values.periodEnd,
-              deadline: values.deadline,
-              weekLabel: values.weekLabel ?? undefined,
-            })
-          }
-          isPending={createMut.isPending}
-        />
-      )}
-
-      {editingRow && (
-        <CreatePeriodDialog
-          mode="edit"
-          timeZone={timeZone}
-          initialValues={editingRow}
-          onCancel={dialogs.closeEdit}
-          onSubmit={(values) => updateMut.mutate({ reportId: editingRow.id, ...values })}
-          isPending={updateMut.isPending}
-        />
-      )}
+      <PeriodCreateForm dialogs={dialogs} mutations={mutations} timeZone={timeZone} />
+      <PeriodEditForm dialogs={dialogs} mutations={mutations} timeZone={timeZone} />
 
       <PeriodPublishConfirm dialogs={dialogs} mutations={mutations} />
       <PeriodReopenConfirm dialogs={dialogs} mutations={mutations} />

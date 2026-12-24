@@ -119,40 +119,56 @@ function FormActions({
   );
 }
 
-function RequestChangesForm({
+function ReasonField({
   id,
   reason,
   error,
+  describedBy,
   onReasonChange,
-  onSubmit,
 }: {
   readonly id: string;
   readonly reason: string;
   readonly error: ReasonError | null;
+  readonly describedBy: string;
   readonly onReasonChange: (next: string) => void;
-  readonly onSubmit: () => void;
 }) {
   const t = useTranslations("leadRecords");
+  return (
+    <Field id={`${id}-reason`} label={t("review.requestChanges.reasonLabel")} required>
+      <Textarea
+        name="request-changes-reason"
+        autoComplete="off"
+        rows={4}
+        value={reason}
+        onChange={(event) => onReasonChange(event.target.value)}
+        aria-invalid={error?.kind === "field" ? "true" : "false"}
+        aria-describedby={describedBy}
+        placeholder={t("review.requestChanges.placeholder")}
+      />
+    </Field>
+  );
+}
+
+function RequestChangesForm({
+  id,
+  draft,
+}: {
+  readonly id: string;
+  readonly draft: ReturnType<typeof useRequestChangesReason>;
+}) {
+  const { reason, error } = draft;
   const errorId = `${id}-error`;
   const hintId = `${id}-hint`;
   const counterId = `${id}-counter`;
-  const isFieldInvalid = error?.kind === "field";
   return (
-    <Form id={id} className="flex flex-col gap-3" onSubmit={onSubmit}>
-      <Field id={`${id}-reason`} label={t("review.requestChanges.reasonLabel")} required>
-        <Textarea
-          name="request-changes-reason"
-          autoComplete="off"
-          rows={4}
-          value={reason}
-          onChange={(event) => onReasonChange(event.target.value)}
-          aria-invalid={isFieldInvalid ? "true" : "false"}
-          aria-describedby={[hintId, error ? errorId : undefined, counterId]
-            .filter(Boolean)
-            .join(" ")}
-          placeholder={t("review.requestChanges.placeholder")}
-        />
-      </Field>
+    <Form id={id} className="flex flex-col gap-3" onSubmit={draft.submit}>
+      <ReasonField
+        id={id}
+        reason={reason}
+        error={error}
+        describedBy={[hintId, error ? errorId : undefined, counterId].filter(Boolean).join(" ")}
+        onReasonChange={draft.changeReason}
+      />
       <ReasonFeedback
         hintId={hintId}
         counterId={counterId}
@@ -164,8 +180,87 @@ function RequestChangesForm({
   );
 }
 
+// The command to send, or the message saying why the typed reason cannot be sent.
+function useVerdictCommand(reportSectionId: string, version: number) {
+  const t = useTranslations("leadErrors");
+  return (reason: string) => {
+    const command = reviewVerdictInputSchema.safeParse({
+      reportSectionId,
+      verdict: "changes_requested",
+      version,
+      comment: reason.trim(),
+    });
+    if (command.success) return { data: command.data };
+    const isOverLimit = command.error.issues.some(
+      (issue) => issue.path[0] === "comment" && issue.code === "too_big",
+    );
+    return {
+      invalid: isOverLimit
+        ? t("verdict.requestChangesOverLimit", { max: REVIEW_COMMENT_MAX_LENGTH })
+        : t("verdict.requestChangesEmpty"),
+    };
+  };
+}
+
+// Local validation and send of the typed reason; server rejections stay inline
+// with that text so nothing is lost.
+function useRequestChangesReason({
+  reportSectionId,
+  version,
+  onClose,
+  onRequested,
+}: Omit<RequestChangesDialogProps, "subjectName">) {
+  const readCommand = useVerdictCommand(reportSectionId, version);
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<ReasonError | null>(null);
+  const mutation = useRequestChangesVerdict({
+    onRequested,
+    onClose,
+    onRequestError: (message) => setError({ kind: "request", message }),
+  });
+  const submit = () => {
+    if (mutation.isPending) return;
+    const command = readCommand(reason);
+    if (command.data === undefined) {
+      setError({ kind: "field", message: command.invalid });
+      return;
+    }
+    setError(null);
+    mutation.mutate(command.data);
+  };
+  const changeReason = (next: string) => {
+    setReason(next);
+    setError(null);
+  };
+  return { reason, error, isPending: mutation.isPending, changeReason, submit };
+}
+
+function RequestChangesWindow({
+  id,
+  title,
+  draft,
+  onRequestClose,
+}: {
+  readonly id: string;
+  readonly title: string;
+  readonly draft: ReturnType<typeof useRequestChangesReason>;
+  readonly onRequestClose: () => void;
+}) {
+  return (
+    <FormDialog
+      title={title}
+      size="sm"
+      pending={draft.isPending}
+      overlayTestId="request-changes-dialog"
+      onRequestClose={onRequestClose}
+      footer={<FormActions formId={id} isPending={draft.isPending} onCancel={onRequestClose} />}
+    >
+      <RequestChangesForm id={id} draft={draft} />
+    </FormDialog>
+  );
+}
+
 // Collects the mandatory reason before a changes_requested verdict is sent.
-// Server rejections stay inline with the typed text so nothing is lost.
 export function RequestChangesDialog({
   reportSectionId,
   version,
@@ -173,72 +268,21 @@ export function RequestChangesDialog({
   onClose,
   onRequested,
 }: RequestChangesDialogProps): JSX.Element {
-  const t = useTranslations("leadErrors");
   const records = useTranslations("leadRecords");
   const id = useId();
-  const [reason, setReason] = useState("");
-  const [error, setError] = useState<ReasonError | null>(null);
-
-  const mutation = useRequestChangesVerdict({
-    onRequested,
-    onClose,
-    onRequestError: (message) => setError({ kind: "request", message }),
-  });
-  const isPending = mutation.isPending;
+  const draft = useRequestChangesReason({ reportSectionId, version, onClose, onRequested });
   const { requestClose, discardDialog } = useFormDiscardGuard({
-    form: { reason },
-    isSaving: isPending,
+    form: { reason: draft.reason },
+    isSaving: draft.isPending,
     onClose,
   });
-  const submit = () => {
-    if (isPending) return;
-    const command = reviewVerdictInputSchema.safeParse({
-      reportSectionId,
-      verdict: "changes_requested",
-      version,
-      comment: reason.trim(),
-    });
-    if (!command.success) {
-      const isOverLimit = command.error.issues.some(
-        (issue) => issue.path[0] === "comment" && issue.code === "too_big",
-      );
-      setError({
-        kind: "field",
-        message: isOverLimit
-          ? t("verdict.requestChangesOverLimit", { max: REVIEW_COMMENT_MAX_LENGTH })
-          : t("verdict.requestChangesEmpty"),
-      });
-      return;
-    }
-    setError(null);
-    mutation.mutate(command.data);
-  };
+  const title = subjectName
+    ? records("review.requestChanges.titleFrom", { name: subjectName })
+    : records("review.requestChanges.title");
 
   return (
     <>
-      <FormDialog
-        title={
-          subjectName
-            ? records("review.requestChanges.titleFrom", { name: subjectName })
-            : records("review.requestChanges.title")
-        }
-        size="sm"
-        pending={isPending}
-        overlayTestId="request-changes-dialog"
-        onRequestClose={requestClose}
-        footer={<FormActions formId={id} isPending={isPending} onCancel={requestClose} />}
-      >
-        <RequestChangesForm
-          id={id}
-          reason={reason}
-          error={error}
-          onReasonChange={(next) => {
-            setReason(next);
-            setError(null);
-          }}
-          onSubmit={submit}
-        />
-      </FormDialog>
+      <RequestChangesWindow id={id} title={title} draft={draft} onRequestClose={requestClose} />
       {discardDialog}
     </>
   );

@@ -11,7 +11,7 @@ import {
   SENTRY_TUNNEL_RETRY_AFTER_SECONDS,
   SENTRY_TUNNEL_WINDOW_MS,
 } from "./sentry-tunnel";
-import { SentryTunnelQuota } from "./sentry-tunnel-quota";
+import { createSentryTunnelQuota } from "./sentry-tunnel-quota";
 
 function makeRequest(headers: Record<string, string> = {}, body = '{"envelope":true}'): Request {
   return new Request("https://web.test/monitoring", {
@@ -160,7 +160,7 @@ describe("same-origin Sentry tunnel route", () => {
   });
 
   it("keeps quotas independent and bounded by client bucket count", () => {
-    const quota = new SentryTunnelQuota({
+    const quota = createSentryTunnelQuota({
       windowMs: SENTRY_TUNNEL_WINDOW_MS,
       maxRequests: SENTRY_TUNNEL_MAX_REQUESTS_PER_WINDOW,
       maxClients: SENTRY_TUNNEL_MAX_CLIENT_BUCKETS,
@@ -175,7 +175,7 @@ describe("same-origin Sentry tunnel route", () => {
   });
 
   it("expires a client bucket after its fixed window", () => {
-    const quota = new SentryTunnelQuota({
+    const quota = createSentryTunnelQuota({
       windowMs: SENTRY_TUNNEL_WINDOW_MS,
       maxRequests: SENTRY_TUNNEL_MAX_REQUESTS_PER_WINDOW,
       maxClients: SENTRY_TUNNEL_MAX_CLIENT_BUCKETS,
@@ -191,7 +191,7 @@ describe("same-origin Sentry tunnel route", () => {
   });
 
   it("measures quota windows on the monotonic clock, not wall time", () => {
-    const quota = new SentryTunnelQuota({
+    const quota = createSentryTunnelQuota({
       windowMs: SENTRY_TUNNEL_WINDOW_MS,
       maxRequests: SENTRY_TUNNEL_MAX_REQUESTS_PER_WINDOW,
       maxClients: SENTRY_TUNNEL_MAX_CLIENT_BUCKETS,

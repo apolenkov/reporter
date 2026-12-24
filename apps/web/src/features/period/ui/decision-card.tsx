@@ -29,13 +29,12 @@ interface DecisionCardProps {
 }
 
 function stagesAriaLabel(
-  stageTags: readonly string[],
-  activityId: string | null | undefined,
+  { stageNames, activityId }: DecisionEntry,
   locale: "en" | "ru",
   t: AppTranslator<"leadPeriod">,
 ): string | undefined {
-  if (stageTags.length > 0) {
-    return t("decision.stagesAria", { stages: stageDisplayList(stageTags, locale) });
+  if (stageNames.length > 0) {
+    return t("decision.stagesAria", { stages: stageDisplayList(stageNames, locale) });
   }
   return activityId != null ? t("decision.stagesActivity") : undefined;
 }
@@ -91,12 +90,26 @@ function DecisionCardHeader({
   );
 }
 
+function UnfinishedDecisionNote({ decision }: { readonly decision: DecisionEntry }) {
+  const t = useTranslations("leadPeriod");
+  const locale = useAppLocale();
+  return (
+    <p
+      data-testid="decision-unfinished-note"
+      className="mt-2 text-compact font-semibold text-[var(--color-status-at-risk-fg)]"
+    >
+      {t("decision.unfinishedNote", {
+        label: unfinishedRecordLabel(decision.draftSaveState, locale),
+      })}
+    </p>
+  );
+}
+
 export function DecisionCard(props: DecisionCardProps): JSX.Element {
   const t = useTranslations("leadPeriod");
   const locale = useAppLocale();
   const { decision } = props;
-  const stageTags = decision.stageNames;
-  const stageAriaLabel = stagesAriaLabel(stageTags, decision.activityId, locale, t);
+  const stageAriaLabel = stagesAriaLabel(decision, locale, t);
 
   return (
     <div
@@ -109,23 +122,53 @@ export function DecisionCard(props: DecisionCardProps): JSX.Element {
     >
       <DecisionCardHeader {...props} />
       <DecisionCardBody text={decision.text} impact={decision.impact} />
-      {decision.impact.trim().length === 0 && (
-        <p
-          data-testid="decision-unfinished-note"
-          className="mt-2 text-compact font-semibold text-[var(--color-status-at-risk-fg)]"
-        >
-          {t("decision.unfinishedNote", {
-            label: unfinishedRecordLabel(decision.draftSaveState, locale),
-          })}
-        </p>
-      )}
+      {decision.impact.trim().length === 0 && <UnfinishedDecisionNote decision={decision} />}
       <MetaRow
         authorName={decision.owner}
-        stageTags={stageTags}
+        stageTags={decision.stageNames}
         {...(stageAriaLabel ? { ariaLabel: stageAriaLabel } : {})}
         foreign={false}
       />
     </div>
+  );
+}
+
+type DecisionEditButtonProps = Pick<DecisionCardProps, "decision" | "onEdit">;
+
+function DecisionEditButton({ decision, onEdit }: DecisionEditButtonProps) {
+  const t = useTranslations("leadPeriod");
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="icon-sm"
+      id={
+        decision.impact.trim() ? undefined : `finish-decision:${decision.stableId ?? decision.id}`
+      }
+      data-completion-field={decision.impact.trim() ? undefined : "dec-impact"}
+      onClick={() => onEdit(decision)}
+      aria-label={t("decision.editAria", { text: shortItemLabel(decision.text) })}
+      data-record-stable-id={decision.stableId}
+    >
+      <EditIcon />
+    </Button>
+  );
+}
+
+type DecisionDeleteButtonProps = Pick<DecisionCardProps, "decision" | "onDelete">;
+
+function DecisionDeleteButton({ decision, onDelete }: DecisionDeleteButtonProps) {
+  const t = useTranslations("leadPeriod");
+  return (
+    <Button
+      type="button"
+      variant="destructive-outline"
+      size="icon-sm"
+      onClick={() => onDelete(decision.id)}
+      aria-label={t("decision.deleteAria", { name: decision.productName })}
+    >
+      <DeleteIcon />
+    </Button>
   );
 }
 
@@ -138,7 +181,6 @@ function DecisionCardActions({
   onEdit,
   onDelete,
 }: DecisionCardProps) {
-  const t = useTranslations("leadPeriod");
   if (decision.foreign === true) {
     return (
       <div className="ml-auto flex gap-1">
@@ -149,31 +191,8 @@ function DecisionCardActions({
   if (readOnly) return null;
   return (
     <div className="ml-auto flex gap-1">
-      <Button
-        type="button"
-        variant="outline"
-        size="icon-sm"
-        id={
-          decision.impact.trim() ? undefined : `finish-decision:${decision.stableId ?? decision.id}`
-        }
-        data-completion-field={decision.impact.trim() ? undefined : "dec-impact"}
-        onClick={() => onEdit(decision)}
-        aria-label={t("decision.editAria", { text: shortItemLabel(decision.text) })}
-        data-record-stable-id={decision.stableId}
-      >
-        <EditIcon />
-      </Button>
-      {!publishedLocked && (
-        <Button
-          type="button"
-          variant="destructive-outline"
-          size="icon-sm"
-          onClick={() => onDelete(decision.id)}
-          aria-label={t("decision.deleteAria", { name: decision.productName })}
-        >
-          <DeleteIcon />
-        </Button>
-      )}
+      <DecisionEditButton decision={decision} onEdit={onEdit} />
+      {!publishedLocked && <DecisionDeleteButton decision={decision} onDelete={onDelete} />}
     </div>
   );
 }

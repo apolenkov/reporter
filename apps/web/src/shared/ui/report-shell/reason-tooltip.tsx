@@ -94,56 +94,46 @@ function useOpenWhile(hasContent: boolean): readonly [boolean, (open: boolean) =
   return [open, setOpen];
 }
 
-function describedByValue(
-  describedBy: boolean,
-  open: boolean,
-  hintId: string,
-  childDescribedBy: string | undefined,
-): string | undefined {
+interface DescribedByState {
+  readonly describedBy: boolean;
+  readonly open: boolean;
+  readonly hintId: string;
+  readonly childDescribedBy: string | undefined;
+}
+
+function describedByValue({
+  describedBy,
+  open,
+  hintId,
+  childDescribedBy,
+}: DescribedByState): string | undefined {
   if (!describedBy) return childDescribedBy;
   return open ? undefined : hintId;
 }
 
-function triggerProps({
-  tabIndex,
-  childDescribedBy,
-  showHint,
-  describedBy,
-  open,
-  hintId,
-  openOnClick,
-  openFromClick,
-}: {
+interface TriggerState extends DescribedByState {
   readonly tabIndex: number | undefined;
-  readonly childDescribedBy: string | undefined;
   readonly showHint: boolean;
-  readonly describedBy: boolean;
-  readonly open: boolean;
-  readonly hintId: string;
   readonly openOnClick: boolean;
-  readonly openFromClick: (event: MouseEvent) => void;
-}): HintTooltipChildProps {
-  if (!showHint) return {};
+  readonly setOpen: (open: boolean) => void;
+}
+
+function triggerProps(state: TriggerState): HintTooltipChildProps {
+  if (!state.showHint) return {};
+  const openFromClick = (event: MouseEvent) => {
+    // Keep the tooltip open through the close Radix requests from this click;
+    // activation-sensitive triggers opt out instead so their own handler runs.
+    event.preventDefault();
+    state.setOpen(true);
+  };
   return {
-    tabIndex: tabIndex ?? 0,
-    [DESCRIBED_BY]: describedByValue(describedBy, open, hintId, childDescribedBy),
-    ...(openOnClick ? { onClickCapture: openFromClick } : {}),
+    tabIndex: state.tabIndex ?? 0,
+    [DESCRIBED_BY]: describedByValue(state),
+    ...(state.openOnClick ? { onClickCapture: openFromClick } : {}),
   };
 }
 
-// Non-interactive hover hint: a focusable trigger opens it on hover, keyboard
-// focus and tap (controlled open, because Radix ignores touch). Pointer focus,
-// such as focus returned after a touch closes a sheet, keeps the hint closed.
-// The sr-only copy keeps the hint as the trigger's description while the
-// tooltip is closed. `openOnClick` can be turned off for triggers that open
-// their own layer, so their click handler still receives the event.
-export function HintTooltip({
-  content,
-  describedBy = false,
-  onlyWhenClipped = false,
-  openOnClick = true,
-  children,
-}: HintTooltipProps): JSX.Element {
+function useHint({ content, onlyWhenClipped = false, children }: HintTooltipProps) {
   const hintId = useId();
   const { attach, clipped } = useClippingTrigger(children);
   const mergeRef = useCallback(
@@ -156,12 +146,48 @@ export function HintTooltip({
   const hasContent = content.length > 0;
   const showHint = hasContent && (!onlyWhenClipped || clipped);
   const [open, setOpen] = useOpenWhile(showHint);
-  const openFromClick = (event: MouseEvent) => {
-    // Keep the tooltip open through the close Radix requests from this click;
-    // activation-sensitive triggers opt out instead so their own handler runs.
-    event.preventDefault();
-    setOpen(true);
-  };
+  return { hintId, mergeRef, showHint, open, setOpen };
+}
+
+interface HintLayerProps {
+  readonly content: string;
+  readonly showHint: boolean;
+  readonly open: boolean;
+  readonly setOpen: (open: boolean) => void;
+  readonly children: ReactElement;
+}
+
+function HintLayer({ content, showHint, open, setOpen, children }: HintLayerProps) {
+  return (
+    <TooltipProvider delayDuration={0}>
+      <Tooltip
+        open={open}
+        onOpenChange={(nextOpen) => {
+          if (showHint || !nextOpen) setOpen(nextOpen);
+        }}
+      >
+        <TooltipTrigger
+          asChild
+          onFocus={showHint ? keepKeyboardFocusOpen : keepClosed}
+          onPointerMove={showHint ? undefined : keepClosed}
+        >
+          {children}
+        </TooltipTrigger>
+        <TooltipContent>{content}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
+
+// Non-interactive hover hint: a focusable trigger opens it on hover, keyboard
+// focus and tap (controlled open, because Radix ignores touch). Pointer focus,
+// such as focus returned after a touch closes a sheet, keeps the hint closed.
+// The sr-only copy keeps the hint as the trigger's description while the
+// tooltip is closed. `openOnClick` can be turned off for triggers that open
+// their own layer, so their click handler still receives the event.
+export function HintTooltip(props: HintTooltipProps): JSX.Element {
+  const { content, describedBy = false, onlyWhenClipped = false, children } = props;
+  const { hintId, mergeRef, showHint, open, setOpen } = useHint(props);
   const trigger = triggerProps({
     tabIndex: children.props.tabIndex,
     childDescribedBy: children.props[DESCRIBED_BY],
@@ -169,31 +195,14 @@ export function HintTooltip({
     describedBy,
     open,
     hintId,
-    openOnClick,
-    openFromClick,
+    openOnClick: props.openOnClick ?? true,
+    setOpen,
   });
   return (
     <>
-      <TooltipProvider delayDuration={0}>
-        <Tooltip
-          open={open}
-          onOpenChange={(nextOpen) => {
-            if (showHint || !nextOpen) setOpen(nextOpen);
-          }}
-        >
-          <TooltipTrigger
-            asChild
-            onFocus={showHint ? keepKeyboardFocusOpen : keepClosed}
-            onPointerMove={showHint ? undefined : keepClosed}
-          >
-            {cloneElement(children, {
-              ...trigger,
-              ...(onlyWhenClipped ? { ref: mergeRef } : {}),
-            })}
-          </TooltipTrigger>
-          <TooltipContent>{content}</TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
+      <HintLayer content={content} showHint={showHint} open={open} setOpen={setOpen}>
+        {cloneElement(children, { ...trigger, ...(onlyWhenClipped ? { ref: mergeRef } : {}) })}
+      </HintLayer>
       {describedBy && showHint ? (
         <span id={hintId} className="sr-only">
           {content}

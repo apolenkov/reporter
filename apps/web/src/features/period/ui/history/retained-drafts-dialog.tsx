@@ -15,20 +15,20 @@ import {
 } from "@weeklyreport/ui/components/ui/dialog";
 import Link from "next/link";
 import type { JSX } from "react";
-import { toast } from "sonner";
 
-import type { AppLocale } from "../../../../i18n/config";
-import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
-import { stageDisplayList } from "../../../../shared/lib/format/stage-label";
-import {
-  type RetainedDraftCopySource,
-  writeRetainedDraftCopy,
-} from "../../../../shared/lib/navigation/retained-draft-copy";
+import { writeRetainedDraftCopy } from "../../../../shared/lib/navigation/retained-draft-copy";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { StaleDataNotice } from "../../../../shared/ui/feedback/stale-data/stale-data-notice";
 import { LEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import { retainedDraftSourceReason } from "../../model/retained-draft-source";
+import {
+  type AvailableDrafts,
+  copyDraft,
+  type DraftText,
+  toDraftTexts,
+} from "./retained-draft-texts";
 
 /** The history entry whose kept drafts the dialog reads. */
 export interface RetainedDraftsSource {
@@ -42,88 +42,60 @@ interface RetainedDraftsDialogProps {
   readonly onClose: () => void;
 }
 
-type AvailableDrafts = Extract<RetainedIncompleteRecordsOutput, { status: "available" }>;
-
-type DraftDetailKey = "owner" | "impact" | "mitigation" | "stages";
-
-interface DraftText {
-  readonly key: string;
-  readonly kind: "Risk" | "Decision";
-  readonly text: string;
-  readonly details: readonly (readonly [DraftDetailKey, string])[];
-  readonly copySource: RetainedDraftCopySource;
+function DraftDetails({ details }: { readonly details: DraftText["details"] }) {
+  const t = useTranslations("leadPeriod");
+  return (
+    <dl className="mt-1.5 space-y-0.5 text-compact text-[var(--color-muted-foreground)]">
+      {details.map(([label, value]) => (
+        <div key={label} className="flex gap-1.5">
+          <dt className="shrink-0">{t(`retainedDrafts.${label}` as const)}:</dt>
+          <dd className="min-w-0 break-words">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 }
 
-const present = (
-  pairs: readonly (readonly [DraftDetailKey, string | null | undefined])[],
-): DraftText["details"] =>
-  pairs.flatMap(([label, value]) => (value ? [[label, value] as const] : []));
-
-function toDraftTexts(drafts: AvailableDrafts, locale: AppLocale): readonly DraftText[] {
-  return [
-    ...drafts.risks.map((risk) => ({
-      key: `risk-${risk.stableId}`,
-      kind: "Risk" as const,
-      copySource: {
-        reportId: drafts.reportId,
-        reportSectionId: drafts.reportSectionId,
-        kind: "risk" as const,
-        stableId: risk.stableId,
-      },
-      text: risk.risk,
-      details: present([
-        ["impact", risk.impact],
-        ["mitigation", risk.mitigation],
-        ["stages", stageDisplayList(risk.stageNames, locale)],
-      ]),
-    })),
-    ...drafts.decisions.map((decision) => ({
-      key: `decision-${decision.stableId}`,
-      kind: "Decision" as const,
-      copySource: {
-        reportId: drafts.reportId,
-        reportSectionId: drafts.reportSectionId,
-        kind: "decision" as const,
-        stableId: decision.stableId,
-      },
-      text: decision.text,
-      details: present([
-        ["owner", decision.owner],
-        ["impact", decision.impact],
-        ["stages", stageDisplayList(decision.stageNames, locale)],
-      ]),
-    })),
-  ];
+interface DraftActionProps {
+  readonly draft: DraftText;
+  readonly kindLower: string;
 }
 
-function retainedDetailLabel(label: DraftDetailKey, t: AppTranslator<"leadPeriod">): string {
-  return t(`retainedDrafts.${label}`);
+function CopyToCurrentButton({ draft, kindLower }: DraftActionProps) {
+  const t = useTranslations("leadPeriod");
+  const query = new URLSearchParams();
+  writeRetainedDraftCopy(query, draft.copySource);
+  return (
+    <Button asChild variant="outline">
+      <Link
+        href={`${LEAD_REPORT_ROUTE}?${query.toString()}`}
+        aria-label={t("retainedDrafts.copyToCurrentAria", {
+          kind: kindLower,
+          text: draft.text,
+        })}
+      >
+        {t("retainedDrafts.copyToCurrent")}
+      </Link>
+    </Button>
+  );
 }
 
-function clipboardText(draft: DraftText, t: AppTranslator<"leadPeriod">): string {
-  return [
-    draft.text,
-    ...draft.details.map(([label, value]) => `${retainedDetailLabel(label, t)}: ${value}`),
-  ]
-    .join("\n")
-    .trim();
-}
-
-async function copyDraft(draft: DraftText, t: AppTranslator<"leadPeriod">): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(clipboardText(draft, t));
-    toast.success(
-      draft.kind === "Risk" ? t("retainedDrafts.copiedRisk") : t("retainedDrafts.copiedDecision"),
-    );
-  } catch {
-    toast.error(t("retainedDrafts.copyFailed"));
-  }
+function CopyTextButton({ draft, kindLower }: DraftActionProps) {
+  const t = useTranslations("leadPeriod");
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      aria-label={t("retainedDrafts.copyTextAria", { kind: kindLower, text: draft.text })}
+      onClick={() => void copyDraft(draft, t)}
+    >
+      {t("retainedDrafts.copyText")}
+    </Button>
+  );
 }
 
 function DraftRow({ draft }: { readonly draft: DraftText }) {
   const t = useTranslations("leadPeriod");
-  const query = new URLSearchParams();
-  writeRetainedDraftCopy(query, draft.copySource);
   const kindLabel =
     draft.kind === "Risk" ? t("retainedDrafts.kindRisk") : t("retainedDrafts.kindDecision");
   const kindLower =
@@ -135,37 +107,11 @@ function DraftRow({ draft }: { readonly draft: DraftText }) {
       <div className="min-w-0">
         <p className="text-xs font-semibold text-[var(--color-muted-foreground)]">{kindLabel}</p>
         <p className="mt-0.5 text-sm break-words text-[var(--color-foreground)]">{draft.text}</p>
-        {draft.details.length > 0 && (
-          <dl className="mt-1.5 space-y-0.5 text-compact text-[var(--color-muted-foreground)]">
-            {draft.details.map(([label, value]) => (
-              <div key={label} className="flex gap-1.5">
-                <dt className="shrink-0">{t(`retainedDrafts.${label}` as const)}:</dt>
-                <dd className="min-w-0 break-words">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
+        {draft.details.length > 0 && <DraftDetails details={draft.details} />}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button asChild variant="outline">
-          <Link
-            href={`${LEAD_REPORT_ROUTE}?${query.toString()}`}
-            aria-label={t("retainedDrafts.copyToCurrentAria", {
-              kind: kindLower,
-              text: draft.text,
-            })}
-          >
-            {t("retainedDrafts.copyToCurrent")}
-          </Link>
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          aria-label={t("retainedDrafts.copyTextAria", { kind: kindLower, text: draft.text })}
-          onClick={() => void copyDraft(draft, t)}
-        >
-          {t("retainedDrafts.copyText")}
-        </Button>
+        <CopyToCurrentButton draft={draft} kindLower={kindLower} />
+        <CopyTextButton draft={draft} kindLower={kindLower} />
       </div>
     </li>
   );
@@ -191,8 +137,7 @@ function AvailableBody({ drafts }: { readonly drafts: AvailableDrafts }) {
   );
 }
 
-function DraftsContent({ source }: { readonly source: RetainedDraftsSource }) {
-  const t = useTranslations("leadPeriod");
+function useRetainedDraftsQuery(source: RetainedDraftsSource) {
   const trpc = useTRPC();
   const query = useQuery(
     trpc.leadForm.retainedIncompleteRecords.queryOptions({
@@ -206,25 +151,58 @@ function DraftsContent({ source }: { readonly source: RetainedDraftsSource }) {
     event: "lead_history.retained_drafts.load_failed",
     procedure: "leadForm.retainedIncompleteRecords",
   });
+  return query;
+}
+
+function DraftsLoadError({
+  retrying,
+  onRetry,
+}: {
+  readonly retrying: boolean;
+  readonly onRetry: () => void;
+}) {
+  const t = useTranslations("leadPeriod");
+  return (
+    <ErrorState
+      title={t("retainedDrafts.loadFailed")}
+      retrying={retrying}
+      retryLabel={retrying ? t("retainedDrafts.retrying") : t("retainedDrafts.retry")}
+      onRetry={onRetry}
+    />
+  );
+}
+
+function DraftsData({ data }: { readonly data: RetainedIncompleteRecordsOutput }) {
+  const t = useTranslations("leadPeriod");
+  return data.status === "unavailable" ? (
+    <p className="text-sm text-[var(--color-foreground)]">{t("retainedDrafts.unavailable")}</p>
+  ) : (
+    <AvailableBody drafts={data} />
+  );
+}
+
+function DraftsLoading() {
+  const t = useTranslations("leadPeriod");
+  return (
+    <p role="status" className="text-sm text-[var(--color-muted-foreground)]">
+      {t("retainedDrafts.loading")}
+    </p>
+  );
+}
+
+function DraftsContent({ source }: { readonly source: RetainedDraftsSource }) {
+  const query = useRetainedDraftsQuery(source);
 
   // A failed refresh keeps what was read; only a first load shows an error in its place.
   if (query.isError && query.data === undefined) {
     return (
-      <ErrorState
-        title={t("retainedDrafts.loadFailed")}
+      <DraftsLoadError
         retrying={query.isFetching}
-        retryLabel={query.isFetching ? t("retainedDrafts.retrying") : t("retainedDrafts.retry")}
         onRetry={() => void query.refetch().catch(() => undefined)}
       />
     );
   }
-  if (!query.data) {
-    return (
-      <p role="status" className="text-sm text-[var(--color-muted-foreground)]">
-        {t("retainedDrafts.loading")}
-      </p>
-    );
-  }
+  if (!query.data) return <DraftsLoading />;
   return (
     <>
       {query.isError && (
@@ -234,11 +212,7 @@ function DraftsContent({ source }: { readonly source: RetainedDraftsSource }) {
           onRetry={() => void query.refetch()}
         />
       )}
-      {query.data.status === "unavailable" ? (
-        <p className="text-sm text-[var(--color-foreground)]">{t("retainedDrafts.unavailable")}</p>
-      ) : (
-        <AvailableBody drafts={query.data} />
-      )}
+      <DraftsData data={query.data} />
     </>
   );
 }

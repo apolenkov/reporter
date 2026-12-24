@@ -3,6 +3,16 @@ import { describe, expect, it } from "vitest";
 
 import { type OverviewCreatedFocus, useOverviewFocusReturn } from "./use-overview-focus-return";
 
+function createdMark() {
+  const created: { current: OverviewCreatedFocus | null } = { current: null };
+  const takeCreated = () => {
+    const taken = created.current;
+    created.current = null;
+    return taken;
+  };
+  return { created, marks: { takeCreated } };
+}
+
 describe("overview created-item focus", () => {
   it("focuses the created item's visible control ahead of the opener", () => {
     render(
@@ -14,8 +24,8 @@ describe("overview created-item focus", () => {
         </h2>
       </>,
     );
-    const created: { current: OverviewCreatedFocus | null } = { current: null };
-    const hook = renderHook(({ open }) => useOverviewFocusReturn(open, created), {
+    const { created, marks } = createdMark();
+    const hook = renderHook(({ open }) => useOverviewFocusReturn(open, marks), {
       initialProps: { open: false },
     });
     screen.getByRole("button", { name: "Add" }).focus();
@@ -37,8 +47,8 @@ describe("overview created-item focus", () => {
         <button data-overview-focus="title:current:new-stable">Visible copy</button>
       </>,
     );
-    const created: { current: OverviewCreatedFocus | null } = { current: null };
-    const hook = renderHook(({ open }) => useOverviewFocusReturn(open, created), {
+    const { created, marks } = createdMark();
+    const hook = renderHook(({ open }) => useOverviewFocusReturn(open, marks), {
       initialProps: { open: false },
     });
     screen.getByRole("button", { name: "Add" }).focus();
@@ -59,8 +69,8 @@ describe("overview created-item focus", () => {
         </h2>
       </>,
     );
-    const created: { current: OverviewCreatedFocus | null } = { current: null };
-    const hook = renderHook(({ open }) => useOverviewFocusReturn(open, created), {
+    const { created, marks } = createdMark();
+    const hook = renderHook(({ open }) => useOverviewFocusReturn(open, marks), {
       initialProps: { open: false },
     });
     screen.getByRole("button", { name: "Add" }).focus();
@@ -80,8 +90,8 @@ describe("overview created-item focus", () => {
         </h2>
       </>,
     );
-    const created: { current: OverviewCreatedFocus | null } = { current: null };
-    const hook = renderHook(({ open }) => useOverviewFocusReturn(open, created), {
+    const { created, marks } = createdMark();
+    const hook = renderHook(({ open }) => useOverviewFocusReturn(open, marks), {
       initialProps: { open: false },
     });
     screen.getByRole("button", { name: "Add" }).focus();
@@ -101,8 +111,8 @@ describe("overview created-item focus", () => {
         </h2>
       </>,
     );
-    const created: { current: OverviewCreatedFocus | null } = { current: null };
-    const hook = renderHook(({ open }) => useOverviewFocusReturn(open, created), {
+    const { created, marks } = createdMark();
+    const hook = renderHook(({ open }) => useOverviewFocusReturn(open, marks), {
       initialProps: { open: false },
     });
     screen.getByRole("button", { name: "Add" }).focus();
@@ -128,8 +138,8 @@ describe("overview created-item focus", () => {
         </h2>
       </>,
     );
-    const created: { current: OverviewCreatedFocus | null } = { current: null };
-    const hook = renderHook(({ open }) => useOverviewFocusReturn(open, created), {
+    const { created, marks } = createdMark();
+    const hook = renderHook(({ open }) => useOverviewFocusReturn(open, marks), {
       initialProps: { open: false },
     });
     screen.getByRole("button", { name: "Add" }).focus();

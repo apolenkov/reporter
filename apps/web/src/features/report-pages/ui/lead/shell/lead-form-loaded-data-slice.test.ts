@@ -1,9 +1,9 @@
 import type { ComponentProps } from "react";
 import { describe, expectTypeOf, it } from "vitest";
 
-import {
+import type {
   LeadFormLoaded,
-  type LeadFormLoadedData,
+  LeadFormLoadedData,
 } from "./lead-form-loaded-inputs/lead-form-loaded";
 
 // Prop-seam guard: the `data` prop MUST be the declared LeadFormLoadedData

@@ -83,6 +83,37 @@ function SummaryCard({
   );
 }
 
+function comparisonRows(latest: HistoryEntry, previous: HistoryEntry | undefined) {
+  return COMPARISON_ROWS.map(({ key, pick }) => ({
+    key,
+    now: pick(latest),
+    before: previous && pick(previous),
+  })).filter(({ key, now, before }) => key !== "noStatus" || now > 0 || (before ?? 0) > 0);
+}
+
+function ComparisonList({ rows }: { readonly rows: ReturnType<typeof comparisonRows> }) {
+  const t = useTranslations("leadPeriod");
+  return (
+    <dl className="mt-3 space-y-1.5 text-compact">
+      {rows.map(({ key, now, before }) => (
+        <div key={key} className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <dt className="min-w-0 break-words hyphens-auto text-[var(--color-muted-foreground)]">
+            {t(`historySidebar.${key}`)}
+          </dt>
+          <dd className="ml-auto whitespace-nowrap text-right">
+            <span className="font-semibold text-[var(--color-foreground)]">{now}</span>
+            {before !== undefined && (
+              <span className="ml-2 text-[var(--color-muted-foreground)]">
+                {t("historySidebar.before", { count: before })}
+              </span>
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function WeekComparison({
   latest,
   previous,
@@ -91,11 +122,6 @@ function WeekComparison({
   readonly previous: HistoryEntry | undefined;
 }) {
   const t = useTranslations("leadPeriod");
-  const rows = COMPARISON_ROWS.map(({ key, pick }) => ({
-    key,
-    now: pick(latest),
-    before: previous && pick(previous),
-  })).filter(({ key, now, before }) => key !== "noStatus" || now > 0 || (before ?? 0) > 0);
   return (
     <>
       <p className="break-words hyphens-auto text-compact text-[var(--color-foreground)]">
@@ -106,23 +132,7 @@ function WeekComparison({
             })
           : t("historySidebar.onlyWeek", { latest: latest.weekLabel })}
       </p>
-      <dl className="mt-3 space-y-1.5 text-compact">
-        {rows.map(({ key, now, before }) => (
-          <div key={key} className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <dt className="min-w-0 break-words hyphens-auto text-[var(--color-muted-foreground)]">
-              {t(`historySidebar.${key}`)}
-            </dt>
-            <dd className="ml-auto whitespace-nowrap text-right">
-              <span className="font-semibold text-[var(--color-foreground)]">{now}</span>
-              {before !== undefined && (
-                <span className="ml-2 text-[var(--color-muted-foreground)]">
-                  {t("historySidebar.before", { count: before })}
-                </span>
-              )}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <ComparisonList rows={comparisonRows(latest, previous)} />
     </>
   );
 }
@@ -148,6 +158,24 @@ function LongStreak({
   );
 }
 
+const RECENT_COPY = {
+  viewer: {
+    one: "historySidebar.recentCompleted",
+    none: "historySidebar.noHistoryViewer",
+    missed: "historySidebar.recentNotCompletedViewer",
+  },
+  lead: {
+    one: "historySidebar.recentSubmitted",
+    none: "historySidebar.noHistoryLead",
+    missed: "historySidebar.recentNotCompletedLead",
+  },
+} as const;
+
+function recentKind(streak: number, total: number): "one" | "none" | "missed" {
+  if (streak === 1) return "one";
+  return total === 0 ? "none" : "missed";
+}
+
 function StreakLine({
   streak,
   total,
@@ -161,25 +189,12 @@ function StreakLine({
   if (streak >= 2) {
     return <LongStreak streak={streak} total={total} viewerMode={viewerMode} />;
   }
-  if (streak === 1) {
-    return (
-      <p className="text-compact text-[var(--color-foreground)]">
-        {viewerMode ? t("historySidebar.recentCompleted") : t("historySidebar.recentSubmitted")}
-      </p>
-    );
-  }
-  if (total === 0) {
-    return (
-      <p className="text-compact text-[var(--color-muted-foreground)]">
-        {viewerMode ? t("historySidebar.noHistoryViewer") : t("historySidebar.noHistoryLead")}
-      </p>
-    );
-  }
+  const kind = recentKind(streak, total);
+  const color =
+    kind === "none" ? "text-[var(--color-muted-foreground)]" : "text-[var(--color-foreground)]";
   return (
-    <p className="text-compact text-[var(--color-foreground)]">
-      {viewerMode
-        ? t("historySidebar.recentNotCompletedViewer")
-        : t("historySidebar.recentNotCompletedLead")}
+    <p className={`text-compact ${color}`}>
+      {t(RECENT_COPY[viewerMode ? "viewer" : "lead"][kind])}
     </p>
   );
 }

@@ -5,7 +5,7 @@ import { ErrorState } from "@weeklyreport/ui/components/ui/data/states";
 import type { JSX, ReactNode } from "react";
 
 import type { AppLocale } from "../../../../i18n/config";
-import { useTranslations } from "../../../../i18n/provider";
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { publishOmissionNote } from "../../../../shared/lib/format/record-omission-text";
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
 
@@ -111,13 +111,18 @@ function ReadinessRows({ facts }: { readonly facts: PublicationFacts | null }) {
   );
 }
 
+function submissionNotes(
+  { submitted, total }: PublicationFacts,
+  t: AppTranslator<"periodActions">,
+): string[] {
+  if (submitted === 0) return [t("publishLock.requirementHint")];
+  return submitted > 0 && submitted < total ? [t("publishLock.publishPendingSubtitle")] : [];
+}
+
 function ReadinessNotes({ facts }: { readonly facts: PublicationFacts }) {
   const t = useTranslations("periodActions");
   const notes = [
-    ...(facts.submitted === 0 ? [t("publishLock.requirementHint")] : []),
-    ...(facts.submitted > 0 && facts.submitted < facts.total
-      ? [t("publishLock.publishPendingSubtitle")]
-      : []),
+    ...submissionNotes(facts, t),
     ...(facts.readiness && facts.readiness.reopenRequests > 0
       ? [t("publishLock.readinessRequestsNote")]
       : []),
@@ -164,49 +169,48 @@ function PublicationReadinessSection({ state }: { readonly state: PublicationFac
   );
 }
 
+function PublishDescription({
+  periodLabel,
+  state,
+}: Pick<PublishConfirmDialogProps, "periodLabel" | "state">) {
+  const t = useTranslations("periodActions");
+  return (
+    <>
+      {periodLabel ? (
+        <p className="mb-1 break-words font-semibold text-[var(--color-foreground)]">
+          {periodLabel}
+        </p>
+      ) : null}
+      <p>{t("publishLock.publishConsequence")}</p>
+      <PublicationReadinessSection state={state} />
+    </>
+  );
+}
+
 // The one confirmation every publish entry point opens
 // (openspec: period-lifecycle-ui, "The publish confirmation states publication
 // readiness"). Reopening can be refused, so it makes no reversibility claim.
-export function PublishConfirmDialog({
-  open,
-  periodLabel,
-  state,
-  isPending,
-  failure,
-  canConfirm = true,
-  testId,
-  onConfirm,
-  onCancel,
-}: PublishConfirmDialogProps): JSX.Element {
+export function PublishConfirmDialog(props: PublishConfirmDialogProps): JSX.Element {
   const t = useTranslations("periodActions");
+  const { state, canConfirm = true, testId } = props;
   const facts = state.status === "ready" ? state.facts : null;
   return (
     <ConfirmationDialog
-      open={open}
+      open={props.open}
       title={t("publishLock.publishTitle")}
-      description={
-        <>
-          {periodLabel ? (
-            <p className="mb-1 break-words font-semibold text-[var(--color-foreground)]">
-              {periodLabel}
-            </p>
-          ) : null}
-          <p>{t("publishLock.publishConsequence")}</p>
-          <PublicationReadinessSection state={state} />
-        </>
-      }
+      description={<PublishDescription periodLabel={props.periodLabel} state={state} />}
       confirmLabel={
         facts && isComplete(facts)
           ? t("publishLock.publishAndLock")
           : t("publishLock.publishAnyway")
       }
       pendingLabel={t("confirm.publishPending")}
-      isPending={isPending}
-      failure={failure}
+      isPending={props.isPending}
+      failure={props.failure}
       confirmDisabled={!canConfirm || facts === null || facts.submitted === 0}
       {...(testId === undefined ? {} : { testId })}
-      onClose={onCancel}
-      onConfirm={onConfirm}
+      onClose={props.onCancel}
+      onConfirm={props.onConfirm}
     />
   );
 }

@@ -64,24 +64,77 @@ function ReasonNoteLink({ record }: { readonly record: LeadReviewFeedbackRecord 
   );
 }
 
+function FeedbackHeader({
+  hasRecords,
+  total,
+}: {
+  readonly hasRecords: boolean;
+  readonly total: number;
+}) {
+  const t = useTranslations("leadRecords");
+  return (
+    <header className="flex flex-wrap items-center gap-2">
+      <Badge tone="atRisk" className="px-2.5 py-1">
+        {t("review.leadFeedback.badge")}
+      </Badge>
+      {/* Copy stays verdict-neutral: comments can exist pre-verdict on a
+          still-submitted section, so the marker must not assert a
+          resubmission that was never requested. */}
+      {hasRecords ? (
+        <span className="text-sm font-semibold text-[var(--color-foreground)]">
+          {t("review.leadFeedback.notesOnRecords", { count: total })}
+        </span>
+      ) : null}
+    </header>
+  );
+}
+
+function ReviewReason({
+  review,
+  firstRecord,
+}: {
+  readonly review: SectionReviewView;
+  readonly firstRecord: LeadReviewFeedbackRecord | undefined;
+}) {
+  const t = useTranslations("leadRecords");
+  return (
+    <div data-testid="section-review-reason" className="flex flex-col gap-1.5">
+      <span className="text-xs font-bold uppercase tracking-[0.09em] text-[var(--color-muted-foreground)]">
+        {t("review.leadFeedback.changesRequestedBy", {
+          name: review.reviewerName ?? t("review.leadFeedback.theReviewer"),
+        })}
+      </span>
+      <p className="min-w-0 whitespace-pre-wrap break-words text-sm font-medium text-[var(--color-foreground)] [overflow-wrap:anywhere] hyphens-auto">
+        {review.comment}
+      </p>
+      {firstRecord ? <ReasonNoteLink record={firstRecord} /> : null}
+    </div>
+  );
+}
+
+// Reasons recorded with a current changes request; legacy verdicts have none.
+function currentReasons(reviews: readonly SectionReviewView[]) {
+  return reviews.filter(
+    (review) => review.isCurrent && review.verdict === "changes_requested" && review.comment,
+  );
+}
+
+interface LeadReviewFeedbackProps {
+  readonly records: readonly LeadReviewFeedbackRecord[];
+  readonly reviews: readonly SectionReviewView[];
+}
+
 // Lead-owned feedback is read-only: reviewers cannot compose/delete here, and
 // an empty record list self-suppresses so no blank panel appears.
 export function LeadReviewFeedback({
   records,
   reviews,
-}: {
-  readonly records: readonly LeadReviewFeedbackRecord[];
-  readonly reviews: readonly SectionReviewView[];
-}): JSX.Element | null {
+}: LeadReviewFeedbackProps): JSX.Element | null {
   const t = useTranslations("leadRecords");
   const firstRecord = records[0];
-  // Reasons recorded with a current changes request; legacy verdicts have none.
-  const reasons = reviews.filter(
-    (review) => review.isCurrent && review.verdict === "changes_requested" && review.comment,
-  );
+  const reasons = currentReasons(reviews);
   if (records.length === 0 && reasons.length === 0) return null;
   const total = records.reduce((sum, record) => sum + record.comments.length, 0);
-  const hasRecords = records.length > 0;
 
   return (
     <section
@@ -89,35 +142,9 @@ export function LeadReviewFeedback({
       data-testid="lead-review-feedback"
       className="flex flex-col gap-3 rounded-[var(--radius)] border border-[var(--color-status-at-risk-border)] bg-[var(--color-status-at-risk-bg)] p-4"
     >
-      <header className="flex flex-wrap items-center gap-2">
-        <Badge tone="atRisk" className="px-2.5 py-1">
-          {t("review.leadFeedback.badge")}
-        </Badge>
-        {/* Copy stays verdict-neutral: comments can exist pre-verdict on a
-            still-submitted section, so the marker must not assert a
-            resubmission that was never requested. */}
-        {hasRecords ? (
-          <span className="text-sm font-semibold text-[var(--color-foreground)]">
-            {t("review.leadFeedback.notesOnRecords", { count: total })}
-          </span>
-        ) : null}
-      </header>
+      <FeedbackHeader hasRecords={records.length > 0} total={total} />
       {reasons.map((review) => (
-        <div
-          key={review.reviewerId}
-          data-testid="section-review-reason"
-          className="flex flex-col gap-1.5"
-        >
-          <span className="text-xs font-bold uppercase tracking-[0.09em] text-[var(--color-muted-foreground)]">
-            {t("review.leadFeedback.changesRequestedBy", {
-              name: review.reviewerName ?? t("review.leadFeedback.theReviewer"),
-            })}
-          </span>
-          <p className="min-w-0 whitespace-pre-wrap break-words text-sm font-medium text-[var(--color-foreground)] [overflow-wrap:anywhere] hyphens-auto">
-            {review.comment}
-          </p>
-          {firstRecord ? <ReasonNoteLink record={firstRecord} /> : null}
-        </div>
+        <ReviewReason key={review.reviewerId} review={review} firstRecord={firstRecord} />
       ))}
       <ul className="flex flex-col gap-3">
         {records.map((record) => (

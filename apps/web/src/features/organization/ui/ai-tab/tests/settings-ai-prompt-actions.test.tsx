@@ -39,13 +39,13 @@ function renderActions(
 
 describe("PromptActions confirmations", () => {
   it.each([
-    ["en", "activate", "Activate", "The assistant starts using this version immediately."],
-    ["en", "restore", "Restore", "This version becomes active immediately"],
-    ["en", "discard", "Discard", "This attempt is deleted permanently."],
-    ["ru", "activate", "Активировать", "Помощник сразу начнёт работать по этой версии."],
-    ["ru", "restore", "Восстановить", "Версия сразу станет активной"],
-    ["ru", "discard", "Удалить", "удалится без возможности восстановления"],
-  ] as const)("%s: %s says what it does before it runs", async (locale, action, label, says) => {
+    ["en", "activate", ["Activate", "The assistant starts using this version immediately."]],
+    ["en", "restore", ["Restore", "This version becomes active immediately"]],
+    ["en", "discard", ["Discard", "This attempt is deleted permanently."]],
+    ["ru", "activate", ["Активировать", "Помощник сразу начнёт работать по этой версии."]],
+    ["ru", "restore", ["Восстановить", "Версия сразу станет активной"]],
+    ["ru", "discard", ["Удалить", "удалится без возможности восстановления"]],
+  ] as const)("%s: %s says what it does before it runs", async (locale, action, [label, says]) => {
     const user = userEvent.setup();
     const onConfirmed = renderActions(locale);
     await user.click(screen.getByRole("button", { name: label }));

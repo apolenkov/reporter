@@ -39,19 +39,30 @@ function UnifiedActivityViewToggle({
   );
 }
 
-function SavePeriodPolicyRow({
-  isSaving,
-  isSaved,
-  disabled,
-  showNoChanges,
-  onSave,
-}: {
+function SavedNotice() {
+  const t = useTranslations("adminPeriod");
+  return (
+    <span
+      className="flex items-center gap-1 text-sm font-medium text-[var(--color-primary)]"
+      role="status"
+      aria-live="polite"
+    >
+      <CheckIcon />
+      {t("settings.saved")}
+    </span>
+  );
+}
+
+interface SavePeriodPolicyRowProps {
   readonly isSaving: boolean;
   readonly isSaved: boolean;
   readonly disabled: boolean;
   readonly showNoChanges: boolean;
   readonly onSave: () => void;
-}) {
+}
+
+function SavePeriodPolicyRow(props: SavePeriodPolicyRowProps) {
+  const { isSaving, isSaved, disabled, showNoChanges, onSave } = props;
   const t = useTranslations("adminPeriod");
   const tCommon = useTranslations("common");
   const noChangesId = useId();
@@ -73,16 +84,7 @@ function SavePeriodPolicyRow({
           {tCommon("actions.noChangesHint")}
         </span>
       )}
-      {isSaved && (
-        <span
-          className="flex items-center gap-1 text-sm font-medium text-[var(--color-primary)]"
-          role="status"
-          aria-live="polite"
-        >
-          <CheckIcon />
-          {t("settings.saved")}
-        </span>
-      )}
+      {isSaved && <SavedNotice />}
     </div>
   );
 }
@@ -105,17 +107,8 @@ function toPeriodPolicyPatch(draft: AppSettings) {
   };
 }
 
-function usePeriodPolicyForm(serverSettings: AppSettings) {
-  const t = useTranslations("adminPeriod");
-  const { draft, setDraft, markClean, isDirty } = useServerSeededDraft<AppSettings>(serverSettings);
-  const updateSettingsMut = useUpdateSettingsMut(t("settings.toastLabel"));
-  const [showSaved, setShowSaved] = useState(false);
-  const [pendingRawInput, setPendingRawInput] = useState(false);
+function useInvalidFields(setDraft: Dispatch<SetStateAction<AppSettings>>) {
   const [invalidFields, setInvalidFields] = useState<ReadonlySet<string>>(() => new Set());
-  const [saveAcknowledgement, setSaveAcknowledgement] = useState<{
-    readonly sequence: number;
-    readonly reopenWindowHours: number;
-  } | null>(null);
 
   function handleValidityChange(id: string, valid: boolean) {
     if (!valid) {
@@ -132,6 +125,20 @@ function usePeriodPolicyForm(serverSettings: AppSettings) {
     });
   }
 
+  return { hasInvalidField: invalidFields.size > 0, handleValidityChange };
+}
+
+interface SaveAcknowledgement {
+  readonly sequence: number;
+  readonly reopenWindowHours: number;
+}
+
+function usePolicySave(draft: AppSettings, markClean: () => void) {
+  const t = useTranslations("adminPeriod");
+  const updateSettingsMut = useUpdateSettingsMut(t("settings.toastLabel"));
+  const [showSaved, setShowSaved] = useState(false);
+  const [saveAcknowledgement, setSaveAcknowledgement] = useState<SaveAcknowledgement | null>(null);
+
   function handleSave() {
     const submitted = toPeriodPolicyPatch(draft);
     updateSettingsMut.mutate(submitted, {
@@ -145,6 +152,21 @@ function usePeriodPolicyForm(serverSettings: AppSettings) {
       },
     });
   }
+
+  return {
+    handleSave,
+    isSaving: updateSettingsMut.isPending,
+    isSaved: showSaved,
+    setShowSaved,
+    saveAcknowledgement,
+  };
+}
+
+function usePeriodPolicyForm(serverSettings: AppSettings) {
+  const { draft, setDraft, markClean, isDirty } = useServerSeededDraft<AppSettings>(serverSettings);
+  const { setShowSaved, ...save } = usePolicySave(draft, markClean);
+  const [pendingRawInput, setPendingRawInput] = useState(false);
+  const validity = useInvalidFields(setDraft);
 
   const updateDraft: Dispatch<SetStateAction<AppSettings>> = (next) => {
     setShowSaved(false);
@@ -162,15 +184,67 @@ function usePeriodPolicyForm(serverSettings: AppSettings) {
     acceptedServerSeed,
     hasChanges,
     draft,
-    handleValidityChange,
-    handleSave,
-    hasInvalidField: invalidFields.size > 0,
-    isSaving: updateSettingsMut.isPending,
-    isSaved: showSaved,
-    saveAcknowledgement,
+    ...validity,
+    ...save,
     setPendingRawInput,
     updateDraft,
   };
+}
+
+function InvalidHint() {
+  const t = useTranslations("adminPeriod");
+  return (
+    <p
+      className="text-compact text-[var(--color-destructive)]"
+      data-testid="period-policy-invalid-hint"
+    >
+      {t("settings.fixInvalidHint")}
+    </p>
+  );
+}
+
+interface PeriodPolicyFieldsForm {
+  readonly draft: AppSettings;
+  readonly updateDraft: Dispatch<SetStateAction<AppSettings>>;
+  readonly handleValidityChange: (id: string, valid: boolean) => void;
+  readonly acceptedServerSeed: AppSettings | null;
+  readonly saveAcknowledgement: SaveAcknowledgement | null;
+  readonly setPendingRawInput: (pending: boolean) => void;
+}
+
+interface PeriodPolicyFieldsProps {
+  readonly form: PeriodPolicyFieldsForm;
+  readonly timeZone: string;
+}
+
+function PeriodPolicyFields({ form, timeZone }: PeriodPolicyFieldsProps) {
+  return (
+    <>
+      <PeriodBaseFields
+        draft={form.draft}
+        setDraft={form.updateDraft}
+        onValidityChange={form.handleValidityChange}
+      />
+      <PeriodCycleFields
+        timeZone={timeZone}
+        acceptedServerSeed={form.acceptedServerSeed}
+        draft={form.draft}
+        saveAcknowledgement={form.saveAcknowledgement}
+        setDraft={form.updateDraft}
+        onValidityChange={form.handleValidityChange}
+        onPendingRawChange={form.setPendingRawInput}
+      />
+      <UnifiedActivityViewToggle
+        checked={form.draft.unifiedActivityView}
+        onCheckedChange={(checked) =>
+          form.updateDraft((current) => ({
+            ...current,
+            unifiedActivityView: checked,
+          }))
+        }
+      />
+    </>
+  );
 }
 
 export function PeriodsSubTab({
@@ -180,66 +254,23 @@ export function PeriodsSubTab({
   readonly serverSettings: AppSettings;
   readonly onDirtyChange?: (dirty: boolean) => void;
 }): JSX.Element {
-  const t = useTranslations("adminPeriod");
-  const {
-    acceptedServerSeed,
-    draft,
-    updateDraft,
-    handleValidityChange,
-    handleSave,
-    hasChanges,
-    hasInvalidField,
-    isSaving,
-    isSaved,
-    saveAcknowledgement,
-    setPendingRawInput,
-  } = usePeriodPolicyForm(serverSettings);
+  const form = usePeriodPolicyForm(serverSettings);
+  const { hasChanges, hasInvalidField, isSaving, isSaved } = form;
   // Text that does not parse never reaches the draft, yet leaving would lose it.
   useReportDirty(hasChanges || hasInvalidField, onDirtyChange);
 
   return (
     <fieldset disabled={isSaving} className="min-w-0 max-w-lg space-y-5">
-      <PeriodBaseFields
-        draft={draft}
-        setDraft={updateDraft}
-        onValidityChange={handleValidityChange}
-      />
+      <PeriodPolicyFields form={form} timeZone={serverSettings.defaultTimezone} />
 
-      <PeriodCycleFields
-        timeZone={serverSettings.defaultTimezone}
-        acceptedServerSeed={acceptedServerSeed}
-        draft={draft}
-        saveAcknowledgement={saveAcknowledgement}
-        setDraft={updateDraft}
-        onValidityChange={handleValidityChange}
-        onPendingRawChange={setPendingRawInput}
-      />
-
-      <UnifiedActivityViewToggle
-        checked={draft.unifiedActivityView}
-        onCheckedChange={(checked) =>
-          updateDraft((current) => ({
-            ...current,
-            unifiedActivityView: checked,
-          }))
-        }
-      />
-
-      {hasInvalidField && (
-        <p
-          className="text-compact text-[var(--color-destructive)]"
-          data-testid="period-policy-invalid-hint"
-        >
-          {t("settings.fixInvalidHint")}
-        </p>
-      )}
+      {hasInvalidField && <InvalidHint />}
 
       <SavePeriodPolicyRow
         isSaving={isSaving}
         isSaved={isSaved}
         disabled={hasInvalidField || !hasChanges}
         showNoChanges={!hasChanges && !hasInvalidField && !isSaving && !isSaved}
-        onSave={handleSave}
+        onSave={form.handleSave}
       />
     </fieldset>
   );

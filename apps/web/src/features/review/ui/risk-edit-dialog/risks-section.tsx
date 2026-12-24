@@ -3,7 +3,8 @@
 import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import type { JSX } from "react";
 
-import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import type { AppLocale } from "../../../../i18n/config";
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { stageDisplayList } from "../../../../shared/lib/format/stage-label";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 import { RecordSummary } from "../../../../shared/ui/report-shell/record-summary";
@@ -46,26 +47,19 @@ interface RiskListProps {
   readonly onToggleSeverity: (risk: RiskEntry) => void;
 }
 
-function RiskList({
-  risks,
-  readOnly,
-  products,
-  sectionAuthorName,
-  onEdit,
-  onDelete,
-  onToggleSeverity,
-}: RiskListProps) {
+function RiskListEmpty({ readOnly }: { readonly readOnly: boolean }) {
   const t = useTranslations("leadRecords");
-  if (risks.length === 0) {
-    return (
-      <EmptyState
-        size="compact"
-        title={
-          readOnly ? t("review.riskDialog.emptyReadOnly") : t("review.riskDialog.emptyEditable")
-        }
-      />
-    );
-  }
+  return (
+    <EmptyState
+      size="compact"
+      title={readOnly ? t("review.riskDialog.emptyReadOnly") : t("review.riskDialog.emptyEditable")}
+    />
+  );
+}
+
+function RiskList(props: RiskListProps) {
+  const { risks, readOnly, products } = props;
+  if (risks.length === 0) return <RiskListEmpty readOnly={readOnly} />;
 
   return (
     <>
@@ -74,13 +68,13 @@ function RiskList({
           key={risk.id}
           risk={risk}
           readOnly={readOnly}
-          sectionAuthorName={sectionAuthorName}
+          sectionAuthorName={props.sectionAuthorName}
           linkedProductStatus={
             products?.find((product) => product.id === risk.productId)?.overallStatus
           }
-          onEdit={onEdit}
-          onDelete={onDelete}
-          onToggleSeverity={onToggleSeverity}
+          onEdit={props.onEdit}
+          onDelete={props.onDelete}
+          onToggleSeverity={props.onToggleSeverity}
         />
       ))}
     </>
@@ -95,6 +89,33 @@ interface RisksSectionDialogsProps {
   readonly unfinishedAllowed?: boolean | undefined;
 }
 
+function deleteSubtitle(
+  risk: RiskEntry,
+  locale: AppLocale,
+  t: AppTranslator<"leadRecords">,
+): string {
+  const stages = stageDisplayList(risk.stageNames, locale) || t("review.riskDialog.noStageSet");
+  return `${riskDisplayName(risk, locale)} · ${stages}`;
+}
+
+function RiskDeleteDialog({ editing }: { readonly editing: RiskListEditing }) {
+  const t = useTranslations("leadRecords");
+  const locale = useAppLocale();
+  const { pendingDelete } = editing;
+  const preview = pendingDelete?.text ?? "";
+
+  return (
+    <ConfirmDeleteDialog
+      open={pendingDelete !== null}
+      title={t("review.riskDialog.deleteTitle")}
+      preview={preview === "" ? t("review.riskDialog.noDescription") : preview}
+      subtitle={pendingDelete ? deleteSubtitle(pendingDelete, locale, t) : undefined}
+      onConfirm={editing.confirmDelete}
+      onCancel={editing.clearPendingDelete}
+    />
+  );
+}
+
 function RisksSectionDialogs({
   editing,
   products,
@@ -102,10 +123,6 @@ function RisksSectionDialogs({
   stagesForProduct,
   unfinishedAllowed,
 }: RisksSectionDialogsProps) {
-  const t = useTranslations("leadRecords");
-  const locale = useAppLocale();
-  const { pendingDelete } = editing;
-
   return (
     <>
       <RiskEditDialog
@@ -120,50 +137,23 @@ function RisksSectionDialogs({
         {...deriveRiskDialogSeedProps(editing.dialogState, editing.createPrefill)}
       />
 
-      <ConfirmDeleteDialog
-        open={pendingDelete !== null}
-        title={t("review.riskDialog.deleteTitle")}
-        preview={pendingDelete?.text || t("review.riskDialog.noDescription")}
-        subtitle={
-          pendingDelete
-            ? `${riskDisplayName(pendingDelete, locale)} · ${
-                stageDisplayList(pendingDelete.stageNames, locale) ||
-                t("review.riskDialog.noStageSet")
-              }`
-            : undefined
-        }
-        onConfirm={editing.confirmDelete}
-        onCancel={editing.clearPendingDelete}
-      />
+      <RiskDeleteDialog editing={editing} />
     </>
   );
 }
 
-export function RisksSection({
-  summaryOnly,
-  risks,
-  readOnly = false,
-  onChange,
-  addPrefill,
-  products,
-  activities,
-  stagesForProduct,
-  sectionAuthorName,
-  addSignal = 0,
-  unfinishedAllowed,
-}: RisksSectionProps): JSX.Element {
-  const locale = useAppLocale();
-  const editing = useRiskListEditing({
-    risks,
-    readOnly,
-    onChange,
-    addSignal,
-    addPrefill,
-    seedProductId: products?.[0]?.id,
-  });
+interface RiskRecordsProps {
+  readonly section: RisksSectionProps;
+  readonly readOnly: boolean;
+  readonly editing: RiskListEditing;
+}
 
+// The author's own rows as a summary, everything else as full cards.
+function RiskRecords({ section, readOnly, editing }: RiskRecordsProps) {
+  const locale = useAppLocale();
+  const { summaryOnly, risks } = section;
   return (
-    <div className="space-y-4">
+    <>
       {summaryOnly && (
         <RecordSummary
           records={risks.filter((record) => !record.foreign)}
@@ -176,20 +166,37 @@ export function RisksSection({
         <RiskList
           risks={summaryOnly ? risks.filter((record) => record.foreign) : risks}
           readOnly={readOnly}
-          products={products}
-          sectionAuthorName={sectionAuthorName}
+          products={section.products}
+          sectionAuthorName={section.sectionAuthorName}
           onEdit={editing.openEdit}
           onDelete={editing.requestDeleteById}
           onToggleSeverity={editing.toggleSeverity}
         />
       )}
+    </>
+  );
+}
 
+export function RisksSection(props: RisksSectionProps): JSX.Element {
+  const { readOnly = false, addSignal = 0, products } = props;
+  const editing = useRiskListEditing({
+    risks: props.risks,
+    readOnly,
+    onChange: props.onChange,
+    addSignal,
+    addPrefill: props.addPrefill,
+    seedProductId: products?.[0]?.id,
+  });
+
+  return (
+    <div className="space-y-4">
+      <RiskRecords section={props} readOnly={readOnly} editing={editing} />
       <RisksSectionDialogs
         editing={editing}
         products={products}
-        activities={activities}
-        stagesForProduct={stagesForProduct}
-        unfinishedAllowed={unfinishedAllowed}
+        activities={props.activities}
+        stagesForProduct={props.stagesForProduct}
+        unfinishedAllowed={props.unfinishedAllowed}
       />
     </div>
   );

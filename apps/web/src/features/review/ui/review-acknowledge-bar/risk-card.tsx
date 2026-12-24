@@ -40,14 +40,40 @@ interface RiskCardState {
 }
 
 function stageTagsLabelFor(
-  stageTags: readonly string[],
-  isActivityRisk: boolean,
+  risk: RiskEntry,
   locale: "en" | "ru",
   t: AppTranslator<"leadRecords">,
 ): string | undefined {
-  if (stageTags.length > 0) return stageDisplayList(stageTags, locale);
-  if (isActivityRisk) return t("review.riskCard.activityNoStage");
+  // Product risks always carry explicit stages. Keep every selected stage
+  // visible; seven SDLC chips fit better than hiding critical scope behind
+  // "+N".
+  if (risk.stageNames.length > 0) return stageDisplayList(risk.stageNames, locale);
+  if (risk.activityId != null) return t("review.riskCard.activityNoStage");
   return undefined;
+}
+
+// Warn when the linked product is at-risk/blocked but no explicit stage is
+// selected for this risk row. An activity-parented risk is legitimately
+// stage-less, and a locked card offers no action.
+function needsStageNudge(
+  risk: RiskEntry,
+  locked: boolean,
+  linkedProductStatus: StageStatus | undefined,
+): boolean {
+  return (
+    !locked &&
+    risk.activityId == null &&
+    (linkedProductStatus === "at-risk" || linkedProductStatus === "blocked") &&
+    risk.stageNames.length === 0
+  );
+}
+
+interface RiskCardStateInput {
+  readonly risk: RiskEntry;
+  readonly readOnly: boolean;
+  readonly linkedProductStatus: RiskCardProps["linkedProductStatus"];
+  readonly locale: "en" | "ru";
+  readonly t: AppTranslator<"leadRecords">;
 }
 
 function deriveRiskCardState({
@@ -56,37 +82,18 @@ function deriveRiskCardState({
   linkedProductStatus,
   locale,
   t,
-}: {
-  readonly risk: RiskEntry;
-  readonly readOnly: boolean;
-  readonly linkedProductStatus: RiskCardProps["linkedProductStatus"];
-  readonly locale: "en" | "ru";
-  readonly t: AppTranslator<"leadRecords">;
-}): RiskCardState {
-  const stageTags = risk.stageNames;
-  // An activity-parented risk is legitimately stage-less (activities carry no
-  // SDLC stage) — no warning chip, no stage nudge.
-  const isActivityRisk = risk.activityId != null;
-  // Product risks always carry explicit stages. Keep every selected stage
-  // visible; seven SDLC chips fit better than hiding critical scope behind
-  // "+N".
-  const stageTagsLabel = stageTagsLabelFor(stageTags, isActivityRisk, locale, t);
+}: RiskCardStateInput): RiskCardState {
   // A locked card (read-only section or foreign row) offers no edit
   // affordance, so the stage nudge — which implies an action — stays hidden.
   const locked = readOnly || risk.foreign === true;
-  // Warn when the linked product is at-risk/blocked but no explicit stage is
-  // selected for this risk row.
-  const needsStage =
-    !locked &&
-    !isActivityRisk &&
-    (linkedProductStatus === "at-risk" || linkedProductStatus === "blocked") &&
-    stageTags.length === 0;
   return {
     isBlocked: risk.severity === "blocked",
-    isActivityRisk,
-    stageTags,
-    stageTagsLabel,
-    needsStage,
+    // An activity-parented risk is legitimately stage-less (activities carry no
+    // SDLC stage) — no warning chip, no stage nudge.
+    isActivityRisk: risk.activityId != null,
+    stageTags: risk.stageNames,
+    stageTagsLabel: stageTagsLabelFor(risk, locale, t),
+    needsStage: needsStageNudge(risk, locked, linkedProductStatus),
     locked,
   };
 }
@@ -138,46 +145,17 @@ function RiskCardHeader({
   );
 }
 
-export function RiskCard({
+function RiskCardNotes({
   risk,
-  readOnly,
-  sectionAuthorName,
-  linkedProductStatus,
-  onEdit,
-  onDelete,
-  onToggleSeverity,
-}: RiskCardProps): JSX.Element {
+  needsStage,
+}: {
+  readonly risk: RiskEntry;
+  readonly needsStage: boolean;
+}) {
   const t = useTranslations("leadRecords");
   const locale = useAppLocale();
-  const state = deriveRiskCardState({
-    risk,
-    readOnly,
-    linkedProductStatus,
-    locale,
-    t,
-  });
-
   return (
-    <div
-      data-testid="risk-card"
-      id={reviewRecordAnchor("risk", risk.id)}
-      tabIndex={-1}
-      className="rounded-xl p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
-      style={{
-        background: state.isBlocked ? BLOCKED_CARD_BG : AT_RISK_CARD_BG,
-        border: `1px solid ${state.isBlocked ? BLOCKED_CARD_BORDER : AT_RISK_CARD_BORDER}`,
-      }}
-    >
-      <RiskCardHeader
-        risk={risk}
-        isBlocked={state.isBlocked}
-        locked={state.locked}
-        sectionAuthorName={sectionAuthorName}
-        onEdit={onEdit}
-        onDelete={onDelete}
-        onToggleSeverity={onToggleSeverity}
-      />
-      <RiskCardSummary risk={risk} />
+    <>
       {!hasCompleteRiskDetails(risk) && (
         <p
           data-testid="risk-unfinished-note"
@@ -188,19 +166,68 @@ export function RiskCard({
           })}
         </p>
       )}
-      {state.needsStage && (
+      {needsStage && (
         <p className="mt-2 text-compact font-semibold text-[var(--color-status-at-risk-fg)]">
           {t("review.riskCard.selectStage")}
         </p>
       )}
-      <MetaRow
-        authorName={risk.authorName ?? sectionAuthorName}
-        stageTags={state.stageTags}
-        {...(state.stageTagsLabel
-          ? { ariaLabel: t("review.riskCard.stagesAria", { stages: state.stageTagsLabel }) }
-          : {})}
-        foreign={risk.foreign === true}
+    </>
+  );
+}
+
+interface RiskCardMetaProps {
+  readonly risk: RiskEntry;
+  readonly sectionAuthorName: string | undefined;
+  readonly state: RiskCardState;
+}
+
+function RiskCardMeta({ risk, sectionAuthorName, state }: RiskCardMetaProps) {
+  const t = useTranslations("leadRecords");
+  return (
+    <MetaRow
+      authorName={risk.authorName ?? sectionAuthorName}
+      stageTags={state.stageTags}
+      {...(state.stageTagsLabel
+        ? { ariaLabel: t("review.riskCard.stagesAria", { stages: state.stageTagsLabel }) }
+        : {})}
+      foreign={risk.foreign === true}
+    />
+  );
+}
+
+function riskCardStyle(isBlocked: boolean) {
+  return {
+    background: isBlocked ? BLOCKED_CARD_BG : AT_RISK_CARD_BG,
+    border: `1px solid ${isBlocked ? BLOCKED_CARD_BORDER : AT_RISK_CARD_BORDER}`,
+  };
+}
+
+export function RiskCard(props: RiskCardProps): JSX.Element {
+  const t = useTranslations("leadRecords");
+  const locale = useAppLocale();
+  const { risk, readOnly, sectionAuthorName, linkedProductStatus } = props;
+  const state = deriveRiskCardState({ risk, readOnly, linkedProductStatus, locale, t });
+
+  return (
+    <div
+      data-testid="risk-card"
+      id={reviewRecordAnchor("risk", risk.id)}
+      tabIndex={-1}
+      className="rounded-xl p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+      style={riskCardStyle(state.isBlocked)}
+    >
+      <RiskCardHeader
+        risk={risk}
+        isBlocked={state.isBlocked}
+        locked={state.locked}
+        sectionAuthorName={sectionAuthorName}
+        onEdit={props.onEdit}
+        onDelete={props.onDelete}
+        onToggleSeverity={props.onToggleSeverity}
       />
+      <RiskCardSummary risk={risk} />
+      <RiskCardNotes risk={risk} needsStage={state.needsStage} />
+      <RiskCardMeta risk={risk} sectionAuthorName={sectionAuthorName} state={state} />
     </div>
   );
 }

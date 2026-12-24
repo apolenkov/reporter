@@ -63,10 +63,37 @@ function useWeeklyReportForPublish(reportId: string) {
   return query;
 }
 
+interface LoadedPublishLockProps {
+  readonly data: Exclude<Parameters<typeof mapWeeklyReport>[0], { status: "no-period" }>;
+  readonly mutations: ReturnType<typeof usePeriodReportMutations>;
+}
+
+function LoadedPublishLock({ data, mutations }: LoadedPublishLockProps) {
+  const locale = useAppLocale();
+  const view = mapWeeklyReport(data, locale);
+  const { reportId: periodReportId, periodStatus, weekLabel, dateRange } = view.period;
+
+  return (
+    <PublishLockButton
+      pendingCount={Math.max(0, view.totalLeads - view.submissionCount)}
+      totalLeads={view.totalLeads}
+      periodStatus={periodStatus}
+      periodLabel={joinPeriodLabel(weekLabel, dateRange, locale)}
+      onPublish={(onSuccess) => mutations.publish(periodReportId, onSuccess)}
+      onReopen={(onSuccess) => mutations.reopen(periodReportId, onSuccess)}
+      isPending={mutations.isPublishOrReopenPending}
+      failure={mutations.failure}
+      onClearFailure={mutations.clearFailure}
+      canPublish={view.submissionCount > 0}
+      readiness={data.publicationReadiness}
+      omittedRecordsNote={publishOmissionNote(data.publicationOmissions, locale)}
+    />
+  );
+}
+
 export function HeadPublishLockAction({
   reportId,
 }: HeadPublishLockActionProps): JSX.Element | null {
-  const locale = useAppLocale();
   const sessionState = useContext(SessionContext);
   const currentRole = sessionState?.user?.role ?? null;
   const canMutatePeriod = isHeadLike(currentRole);
@@ -91,23 +118,5 @@ export function HeadPublishLockAction({
   }
   if (!weeklyQ.data || weeklyQ.data.status === "no-period") return null;
 
-  const view = mapWeeklyReport(weeklyQ.data, locale);
-  const { reportId: periodReportId, periodStatus, weekLabel, dateRange } = view.period;
-
-  return (
-    <PublishLockButton
-      pendingCount={Math.max(0, view.totalLeads - view.submissionCount)}
-      totalLeads={view.totalLeads}
-      periodStatus={periodStatus}
-      periodLabel={joinPeriodLabel(weekLabel, dateRange, locale)}
-      onPublish={(onSuccess) => mutations.publish(periodReportId, onSuccess)}
-      onReopen={(onSuccess) => mutations.reopen(periodReportId, onSuccess)}
-      isPending={mutations.isPublishOrReopenPending}
-      failure={mutations.failure}
-      onClearFailure={mutations.clearFailure}
-      canPublish={view.submissionCount > 0}
-      readiness={weeklyQ.data.publicationReadiness}
-      omittedRecordsNote={publishOmissionNote(weeklyQ.data.publicationOmissions, locale)}
-    />
-  );
+  return <LoadedPublishLock data={weeklyQ.data} mutations={mutations} />;
 }

@@ -54,6 +54,57 @@ interface RiskCardActionsProps {
   readonly onToggleSeverity?: ((risk: RiskEntry) => void) | undefined;
 }
 
+type RiskButtonProps = Pick<RiskCardActionsProps, "risk" | "onEdit">;
+
+function EditRiskButton({ risk, onEdit }: RiskButtonProps) {
+  const t = useTranslations("leadRecords");
+  const locale = useAppLocale();
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="icon-sm"
+      id={
+        risk.impact.trim() && risk.mitigation.trim()
+          ? undefined
+          : `finish-risk:${risk.stableId ?? risk.id}`
+      }
+      data-completion-field={risk.impact.trim() ? "-risk-mitigation" : "-risk-impact"}
+      onClick={() => onEdit(risk)}
+      aria-label={t("review.riskCard.edit", { name: riskDisplayName(risk, locale) })}
+    >
+      <EditIcon />
+    </Button>
+  );
+}
+
+function DeleteRiskButton({ risk, onDelete }: Pick<RiskCardActionsProps, "risk" | "onDelete">) {
+  const t = useTranslations("leadRecords");
+  const locale = useAppLocale();
+  return (
+    <Button
+      type="button"
+      variant="destructive-outline"
+      size="icon-sm"
+      onClick={() => onDelete(risk.id)}
+      aria-label={t("review.riskCard.delete", { name: riskDisplayName(risk, locale) })}
+    >
+      <DeleteIcon />
+    </Button>
+  );
+}
+
+function ForeignRiskBadge({
+  risk,
+  sectionAuthorName,
+}: Pick<RiskCardActionsProps, "risk" | "sectionAuthorName">) {
+  return risk.foreign === true ? (
+    <div className="ml-auto flex gap-1">
+      <LockBadge authorName={risk.authorName ?? sectionAuthorName} />
+    </div>
+  ) : null;
+}
+
 export function RiskCardActions({
   risk,
   sectionAuthorName,
@@ -63,15 +114,7 @@ export function RiskCardActions({
   onDelete,
   onToggleSeverity,
 }: RiskCardActionsProps): JSX.Element | null {
-  const t = useTranslations("leadRecords");
-  const locale = useAppLocale();
-  if (locked) {
-    return risk.foreign === true ? (
-      <div className="ml-auto flex gap-1">
-        <LockBadge authorName={risk.authorName ?? sectionAuthorName} />
-      </div>
-    ) : null;
-  }
+  if (locked) return <ForeignRiskBadge risk={risk} sectionAuthorName={sectionAuthorName} />;
   return (
     <div className="ml-auto flex gap-1">
       {onToggleSeverity && (
@@ -81,36 +124,25 @@ export function RiskCardActions({
           onToggleSeverity={onToggleSeverity}
         />
       )}
-      <Button
-        type="button"
-        variant="outline"
-        size="icon-sm"
-        id={
-          risk.impact.trim() && risk.mitigation.trim()
-            ? undefined
-            : `finish-risk:${risk.stableId ?? risk.id}`
-        }
-        data-completion-field={risk.impact.trim() ? "-risk-mitigation" : "-risk-impact"}
-        onClick={() => onEdit(risk)}
-        aria-label={t("review.riskCard.edit", { name: riskDisplayName(risk, locale) })}
-      >
-        <EditIcon />
-      </Button>
-      <Button
-        type="button"
-        variant="destructive-outline"
-        size="icon-sm"
-        onClick={() => onDelete(risk.id)}
-        aria-label={t("review.riskCard.delete", { name: riskDisplayName(risk, locale) })}
-      >
-        <DeleteIcon />
-      </Button>
+      <EditRiskButton risk={risk} onEdit={onEdit} />
+      <DeleteRiskButton risk={risk} onDelete={onDelete} />
     </div>
   );
 }
 
 interface RiskCardSummaryProps {
   readonly risk: RiskEntry;
+}
+
+function RiskDetail({ label, value }: { readonly label: string; readonly value: string }) {
+  return (
+    <div>
+      <span className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--color-muted-foreground)]">
+        {label}
+      </span>
+      <div className="mt-0.5 break-words text-[var(--color-muted-foreground)]">{value || "—"}</div>
+    </div>
+  );
 }
 
 // Risk prose and stage assignments are edited through the dialog.
@@ -129,22 +161,8 @@ export function RiskCardSummary({ risk }: RiskCardSummaryProps): JSX.Element {
         </div>
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
-        <div>
-          <span className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--color-muted-foreground)]">
-            {t("review.riskCard.impact")}
-          </span>
-          <div className="mt-0.5 break-words text-[var(--color-muted-foreground)]">
-            {risk.impact || "—"}
-          </div>
-        </div>
-        <div>
-          <span className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--color-muted-foreground)]">
-            {t("review.riskCard.mitigation")}
-          </span>
-          <div className="mt-0.5 break-words text-[var(--color-muted-foreground)]">
-            {risk.mitigation || "—"}
-          </div>
-        </div>
+        <RiskDetail label={t("review.riskCard.impact")} value={risk.impact} />
+        <RiskDetail label={t("review.riskCard.mitigation")} value={risk.mitigation} />
       </div>
     </div>
   );
