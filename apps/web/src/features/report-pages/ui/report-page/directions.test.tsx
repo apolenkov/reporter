@@ -95,6 +95,31 @@ describe("DirectionsCard", () => {
     expect(screen.getAllByText("Handled the night pages").length).toBeGreaterThan(0);
   });
 
+  it("hyphenates the author name on a narrow row instead of cutting it by letters", () => {
+    const section = sectionWith({
+      authorName: "Платёжникова",
+      activities: [{ activityId: ACTIVITY_ID, activityName: "Incident duty", status: "green" }],
+      items: [
+        {
+          id: "33333333-3333-4333-8333-333333333333",
+          activityId: ACTIVITY_ID,
+          type: "current",
+          text: "Closed the incident",
+          tag: "delivery",
+          workflowStatus: "in_progress",
+          carriedOver: false,
+        },
+      ],
+      risks: [],
+      decisions: [],
+    });
+    render(<DirectionsCard sections={[section]} review={undefined} />);
+
+    const name = screen.getByText("Платёжникова");
+    expect(name).toHaveClass("[overflow-wrap:anywhere]", "hyphens-auto");
+    expect(name).not.toHaveClass("truncate");
+  });
+
   it("draws no arrow for a direction without records", () => {
     render(directions("red"));
     fireEvent.click(screen.getByRole("button", { name: /reason not stated.*Incident duty/ }));
