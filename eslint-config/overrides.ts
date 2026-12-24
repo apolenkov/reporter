@@ -15,7 +15,6 @@ const reflectRestriction = {
 // Long test scenarios keep setup, actions and assertions together.
 const scenarioRules: Linter.RulesRecord = {
   "max-lines": "off",
-  "max-lines-per-function": "off",
   // Fixtures assert literal dates, counts and boundary values.
   "@typescript-eslint/no-magic-numbers": "off",
 };
@@ -169,15 +168,6 @@ export const overrideConfig: Linter.Config[] = [
     ],
     rules: { "max-lines": "off" },
   },
-  // Fixture factories assemble whole scenarios in one call.
-  {
-    files: [
-      "apps/web/src/features/report-pages/ui/lead/chrome/lead-form-toolbar-layout/lead-form.fill-from-toolbar.fixtures.tsx",
-      "apps/web/src/features/report-pages/ui/lead/shell/lead-form-load-test-harness.tsx",
-      "apps/web/src/test-utils/query-state.ts",
-    ],
-    rules: { "max-lines-per-function": "off" },
-  },
   // Test factories mirror multi-argument application callbacks.
   {
     files: [
@@ -203,14 +193,6 @@ export const overrideConfig: Linter.Config[] = [
       "scripts/ui-crawl/pairwise/report-statistics.test.ts",
     ],
     rules: { "weeklyreport/max-params": "off" },
-  },
-  // Test orchestration models multiple conditional outcomes.
-  {
-    files: [
-      "apps/web/src/features/product-feedback/agentation-sync.contract.test.tsx",
-      "apps/web/src/features/report-pages/ui/lead/shell/tests/lead-status-overview.fixtures.tsx",
-    ],
-    rules: { "sonarjs/cognitive-complexity": "off" },
   },
   // Transaction proxy tests intercept callbacks inside nested mocks.
   {

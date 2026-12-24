@@ -77,15 +77,6 @@ export const immutabilityConfig: Linter.Config[] = [
       ],
     },
   },
-  // `no-param-reassign` is globally `props:false`; the session hydration
-  // chokepoint is stricter because mutating a caller-owned UserSession can leak
-  // authz scope across the request pipeline.
-  {
-    files: ["apps/api/src/infrastructure/trpc/trpc-2/trpc.session-hydration.ts"],
-    rules: {
-      "no-param-reassign": ["error", { props: true }],
-    },
-  },
   // Functional immutability applies to pure source layers. Infrastructure,
   // UI, Prisma builders and React refs keep their local mutation idioms.
   {
