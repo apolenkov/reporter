@@ -45,6 +45,12 @@ Typed report text MUST NOT be stored or restored for this.
 - **WHEN** a person presses sign-out and later asks for a protected page
 - **THEN** the sign-in page names no ended session
 
+#### Scenario: Sign-out pressed before the page script is ready
+
+- **WHEN** the browser itself posts the sign-out form and opens the sign-in address without a
+  return address, and the session check answers that there is no session
+- **THEN** a later request for a protected page names no ended session
+
 #### Scenario: Another tab after sign-out
 
 - **WHEN** a person signs out in one tab and a request of a page open in another tab is refused

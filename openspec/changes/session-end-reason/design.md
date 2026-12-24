@@ -7,7 +7,12 @@ The sign-in page takes it from two places:
 1. `?reason=session-ended`, set when a request of an open page is refused. It is the only
    accepted value; any other is ignored.
 2. A mark in `localStorage`. The session provider writes it for a signed-in person, and a
-   sign-out that the server accepted removes it.
+   sign-out that the server accepted removes it (for the plain form see below).
+
+Sign-out is a form the browser can post by itself before the page script is ready, so no
+script runs at that moment. The server answers with the sign-in address without `next`; an
+ended session always arrives with `next`, so a plain visit that finds no session drops the
+mark. The price: after an ended session, a visit to the plain address drops it too.
 
 The mark counts only after `auth.me` has answered without a session. Until then, after an
 error and with a live session the sentence stays neutral. With the developer sign-in

@@ -95,3 +95,18 @@ describe("The reason for sign-in in a browser that was signed in", () => {
     expect(await renderNotice({ data: undefined, isLoading: true })).toHaveTextContent(ENDED);
   });
 });
+
+describe("A sign-out posted by the browser before the page script was ready", () => {
+  it.each([
+    ["forgets the mark on the plain address without a session", "", { data: null }, null],
+    ["keeps the mark with a return address", "next=%2Freports%2Fone", { data: null }, "1"],
+    ["keeps the mark with a live session", "", { data: { role: "head" } }, "1"],
+    ["keeps the mark until the session check answers", "", { data: undefined }, "1"],
+  ])("%s", async (_name, query, session, mark) => {
+    useSearchParamsMock.mockReturnValue(new URLSearchParams(query));
+    sessionAnswerMock.mockReturnValue(session);
+    const { LoginPageClient } = await import("./login-page.client");
+    render(<LoginPageClient initialOrg={STUB_ORG} />);
+    expect(window.localStorage.getItem("weeklyreport:signedIn")).toBe(mark);
+  });
+});

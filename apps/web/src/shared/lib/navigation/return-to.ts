@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 const RETURN_TO_STORAGE_KEY = "weeklyreport:returnTo";
 const SIGNED_IN_STORAGE_KEY = "weeklyreport:signedIn";
@@ -53,4 +53,15 @@ const subscribeToNothing = () => () => undefined;
 /** Whether this browser was signed in and nobody has pressed sign-out since. */
 export function useWasSignedIn(): boolean {
   return useSyncExternalStore(subscribeToNothing, readSignedIn, () => false);
+}
+
+/**
+ * A sign-out pressed before the page script is ready is posted by the browser itself and lands
+ * on the plain sign-in address, where the mark is dropped. An ended session keeps its return
+ * address, so it never arrives this way.
+ */
+export function useForgetSignedIn(signedOutOnPlainVisit: boolean): void {
+  useEffect(() => {
+    if (signedOutOnPlainVisit) rememberSignedIn(false);
+  }, [signedOutOnPlainVisit]);
 }

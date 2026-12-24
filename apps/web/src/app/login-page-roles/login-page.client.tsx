@@ -9,7 +9,11 @@ import { type JSX, type ReactNode, Suspense, useEffect, useReducer } from "react
 import { PulseBackground, PulseMark, Tagline } from "../../features/landing";
 import { useTranslations } from "../../i18n/provider";
 import { type LastRoleRecord, readLastRole } from "../../shared/lib/auth/last-role";
-import { rememberReturnTo, takeReturnTo } from "../../shared/lib/navigation/return-to";
+import {
+  rememberReturnTo,
+  takeReturnTo,
+  useForgetSignedIn,
+} from "../../shared/lib/navigation/return-to";
 import { sanitizeNext } from "../../shared/lib/navigation/safe-next";
 import { getScalarSearchParam } from "../../shared/lib/navigation/scalar-search-param";
 import { webEnv } from "../../shared/lib/runtime/web-env";
@@ -253,6 +257,7 @@ function LoginPageBody({ initialOrg }: LoginPageClientProps) {
     homePath: defaultRedirectFor(sessionRole),
     stayOnLanding,
   });
+  useForgetSignedIn(signedOut && requestedPath === null);
 
   const ssoHref =
     requestedPath === null
