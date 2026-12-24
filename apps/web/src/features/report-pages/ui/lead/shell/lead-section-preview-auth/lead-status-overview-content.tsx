@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@weeklyreport/ui/components/ui/button";
 import { useSearchParams } from "next/navigation";
 import type { JSX, ReactNode, RefObject } from "react";
 
@@ -14,7 +13,10 @@ import {
 } from "../../../../../report-sections";
 import { LeadFormDialogsLazy } from "../../chrome/lazy/lead-form-dialogs-lazy";
 import { LeadCompletionLayout } from "../../chrome/lead-completion-layout";
-import { EditorAvailabilityNotice } from "../lead-editor-availability-notice";
+import {
+  EditorAvailabilityNotice,
+  OverviewRefreshWarning,
+} from "../lead-editor-availability-notice";
 import {
   LeadOverviewDetails,
   OverviewReadiness,
@@ -49,28 +51,6 @@ interface OverviewDialogSlice {
   readonly restoreDetailsFocus: () => void;
   readonly requestCloseRef: RefObject<(() => void) | null>;
 }
-function OverviewRefreshWarning({
-  failed,
-  onRetry,
-}: {
-  readonly failed: boolean;
-  readonly onRetry: () => void;
-}) {
-  const t = useTranslations("leadHeader");
-  if (!failed) return null;
-  return (
-    <div
-      role="alert"
-      className="space-y-2 border-l-2 border-[var(--color-status-at-risk-border)] pl-3 text-sm"
-    >
-      <p>{t("page.refreshWarning")}</p>
-      <Button variant="link" size="sm" type="button" onClick={onRetry}>
-        {t("page.retryOverview")}
-      </Button>
-    </div>
-  );
-}
-
 function itemEditorTitleKey(
   dialog: OverviewItemDialogState,
 ): "header.itemEditorEdit" | "header.itemEditorAddNext" | "header.itemEditorAddCurrent" {
@@ -181,15 +161,11 @@ function OverviewStatusBanners({
   editor,
   refreshError,
   onRefresh,
-  hasUnansweredPlans,
-  guidedActive,
 }: {
   readonly controller: OverviewControllerResult;
   readonly editor: AvailableEditor;
   readonly refreshError: boolean;
   readonly onRefresh: () => void;
-  readonly hasUnansweredPlans: boolean;
-  readonly guidedActive: boolean;
 }) {
   const { readyEditor, model, dialog, itemSlot } = controller;
   return (
@@ -212,15 +188,26 @@ function OverviewStatusBanners({
           itemEditor={controller.itemEditor}
         />
       )}
-      {(!guidedActive || controller.guided.step !== "preview") && (
-        <OverviewReadiness
-          hasUnansweredPlans={hasUnansweredPlans}
-          readiness={controller.readiness}
-          editor={readyEditor}
-          pendingInput={controller.pendingInput}
-        />
-      )}
     </>
+  );
+}
+
+// Review carries its own readiness summary.
+function ReadinessBelowCards({
+  controller,
+  hasUnansweredPlans,
+}: {
+  readonly controller: OverviewControllerResult;
+  readonly hasUnansweredPlans: boolean;
+}) {
+  if (controller.canEdit && controller.guided.step === "preview") return null;
+  return (
+    <OverviewReadiness
+      hasUnansweredPlans={hasUnansweredPlans}
+      readiness={controller.readiness}
+      editor={controller.readyEditor}
+      pendingInput={controller.pendingInput}
+    />
   );
 }
 
@@ -274,8 +261,6 @@ export function LeadStatusOverviewContent({
               editor={editor}
               refreshError={refreshError}
               onRefresh={onRefresh}
-              hasUnansweredPlans={hasUnansweredPlans}
-              guidedActive={guidedActive}
             />
             <GuidedWeeklyShell
               active={guidedActive}
@@ -299,6 +284,7 @@ export function LeadStatusOverviewContent({
                 />
               }
             />
+            <ReadinessBelowCards controller={controller} hasUnansweredPlans={hasUnansweredPlans} />
           </div>
         </LeadCompletionLayout>
         <OverviewPlacementConfirmation

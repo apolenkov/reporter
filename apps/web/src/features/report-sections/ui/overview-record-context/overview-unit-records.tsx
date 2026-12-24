@@ -7,6 +7,7 @@ import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
 import type { StatusOverviewUnit } from "../../model/status-overview-next-step/status-overview";
 import type { ItemHandlers } from "../status-overview-inline-item-editor/status-overview-item-handlers";
+import { useOverviewLayout } from "../week-page/overview-layout-context";
 import { OverviewRecordContext } from "./overview-record-context";
 
 type UnitRecord = NonNullable<StatusOverviewUnit["records"]>[number];
@@ -16,6 +17,9 @@ type LeadOverviewT = AppTranslator<"leadOverview">;
 function kindLabel(record: UnitRecord, t: LeadOverviewT): string {
   return record.kind === "decision" ? t("sv.dk") : t("sv.rk");
 }
+
+const QUIET_START =
+  "min-h-11 rounded-[var(--radius-sm)] px-2 text-sm font-semibold text-[var(--color-primary)] underline-offset-4 hover:underline";
 
 export function OverviewUnitRecords({
   unit,
@@ -27,9 +31,13 @@ export function OverviewUnitRecords({
   readonly onAddRecord: ItemHandlers["onAddRecord"];
 }): JSX.Element | null {
   const t = useTranslations("leadOverview");
+  const quiet = useOverviewLayout() === "week-page";
   const canShowStart = !unit.historical && (editable === true || onAddRecord !== undefined);
   const records = unit.records ?? [];
-  if (!canShowStart && records.length === 0) return null;
+  // The week page counts the records on its own toggle.
+  if (!canShowStart && (quiet || records.length === 0)) return null;
+  const variant = quiet ? "bare" : "outline";
+  const startClass = quiet ? QUIET_START : undefined;
   const risks = records.filter((row) => row.kind === "risk").length;
   const decisions = records.length - risks;
   return (
@@ -38,8 +46,9 @@ export function OverviewUnitRecords({
         <>
           <Button
             type="button"
-            variant="outline"
+            variant={variant}
             size="sm"
+            className={startClass}
             disabled={!onAddRecord}
             data-overview-focus={`add-risk:${unit.key}`}
             onClick={() =>
@@ -54,8 +63,9 @@ export function OverviewUnitRecords({
           </Button>
           <Button
             type="button"
-            variant="outline"
+            variant={variant}
             size="sm"
+            className={startClass}
             disabled={!onAddRecord}
             data-overview-focus={`add-decision:${unit.key}`}
             onClick={() =>
@@ -116,6 +126,10 @@ function recordInlineDetails(
     deadline && deadline !== t("sh.no") ? t("sv.dl", { text: deadline }) : null,
   ].filter(Boolean);
   return { summary: parts.join(" · "), incomplete: !impact };
+}
+
+export function hasIncompleteRecord(records: readonly UnitRecord[], t: LeadOverviewT): boolean {
+  return records.some((record) => recordInlineDetails(record, t).incomplete);
 }
 
 function SavedRecordActions({

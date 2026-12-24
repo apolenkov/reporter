@@ -113,47 +113,63 @@ function ContextToolbarSkeleton({ isSlidesMode = false } = {}) {
   );
 }
 
+// Mirrors the week page header: title with arrows, actions and one state line.
+function WeekHeaderSkeleton() {
+  return (
+    <header
+      data-testid="lead-skeleton-header"
+      data-layout-key="lead-report-header"
+      data-layout-stability="position-size"
+      className="lead-week-header flex min-w-0 flex-col gap-0.5 pb-2 md:pt-2"
+    >
+      <div className="flex min-h-[var(--touch-target-min)] min-w-0 items-center justify-between gap-x-3">
+        <Skeleton className="h-7 w-64 max-w-full" />
+        <Skeleton className="hidden h-[var(--touch-target-min)] w-56 md:block" />
+      </div>
+      <Skeleton className="h-5 w-72 max-w-full" />
+    </header>
+  );
+}
+
+function WeekStepsSkeleton() {
+  return (
+    <div
+      data-testid="lead-skeleton-steps"
+      className="flex min-h-[var(--touch-target-min)] items-center gap-5 border-b border-[var(--color-border)]"
+    >
+      <Skeleton className="h-4 w-24" />
+      <Skeleton className="h-4 w-28" />
+      <Skeleton className="h-4 w-16" />
+    </div>
+  );
+}
+
 const OVERVIEW_RECORD_ROWS = 3;
 
-// Mirrors the loaded status overview: its heading block, health/steps rows and
-// the records section with one 44px `.overview-record` row per placeholder.
+// Mirrors one product card of the week page with 44px `.overview-record` rows.
 function OverviewRecordsSkeleton() {
   return (
     <section
       data-testid="lead-skeleton-records"
       data-layout-key="report-overview-records"
       data-layout-stability="position-width"
-      className="min-w-0 max-w-full"
+      className="min-w-0 max-w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-4"
     >
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3 md:mb-6 md:border-b md:border-[var(--color-border-subtle)] md:pb-4">
-        <div>
-          <Skeleton className="h-7 w-48 max-w-[70vw]" />
-          <Skeleton className="mt-2 h-4 w-72 max-w-full" />
-        </div>
+      <Skeleton className="mb-3 h-6 w-48 max-w-full" />
+      <Skeleton className="mb-2 h-4 w-24" />
+      <div className="space-y-1">
+        {Array.from({ length: OVERVIEW_RECORD_ROWS }, (_, index) => (
+          <div
+            key={index}
+            data-testid="lead-skeleton-record-row"
+            className="overview-record flex min-h-[var(--touch-target-min)] min-w-0 items-center gap-2 rounded-md px-1.5"
+          >
+            <Skeleton className="h-4 w-4 shrink-0 rounded-full" />
+            <Skeleton className="h-4 min-w-0 flex-1 max-w-[18rem]" />
+          </div>
+        ))}
       </div>
-      <Skeleton className="mb-3 h-11 w-full rounded-md" />
-      <Skeleton className="mb-3 h-10 w-full rounded-md" />
-      <Skeleton className="mb-3 h-6 w-36" />
-      <div className="rounded-lg bg-[var(--color-surface-muted)] p-2 md:p-3">
-        <div className="mb-2 flex items-center gap-3 px-1">
-          <Skeleton className="h-4 w-24" />
-          <Skeleton className="h-4 w-24" />
-          <Skeleton className="h-4 w-20" />
-        </div>
-        <div className="space-y-1 rounded-md bg-[var(--color-card)] p-2">
-          {Array.from({ length: OVERVIEW_RECORD_ROWS }, (_, index) => (
-            <div
-              key={index}
-              data-testid="lead-skeleton-record-row"
-              className="overview-record flex min-h-[var(--touch-target-min)] min-w-0 items-center gap-2 rounded-md px-1.5"
-            >
-              <Skeleton className="h-4 w-4 shrink-0 rounded-full" />
-              <Skeleton className="h-4 min-w-0 flex-1 max-w-[18rem]" />
-              <Skeleton className="h-5 w-16 shrink-0 rounded-[var(--radius-pill)]" />
-            </div>
-          ))}
-        </div>
-      </div>
+      <Skeleton className="mt-3 h-[var(--touch-target-min)] w-full rounded-md" />
     </section>
   );
 }
@@ -197,8 +213,8 @@ export function LeadFormSkeleton({
           data-layout-stability="position-width"
           className="min-w-0 space-y-5 pb-6 md:pb-0"
         >
-          <HeaderSkeleton isSlidesMode={false} />
-          <ContextToolbarSkeleton />
+          <WeekHeaderSkeleton />
+          <WeekStepsSkeleton />
           <OverviewRecordsSkeleton />
         </div>
       </LeadCompletionLayout>

@@ -9,7 +9,7 @@ import {
   RETAINED_COPY_FIXTURE,
 } from "../../setup/lane/retained-copy.js";
 import { openLeadReport } from "../access.js";
-import { command, findRole, getAttr, refsByRole, reload, waitText } from "../browser.js";
+import { command, findRole, getAttr, refsByRole, reload, snapshot, waitText } from "../browser.js";
 import { registerE2eHooks } from "../fixtures.js";
 import {
   continueToWriteStep,
@@ -20,6 +20,7 @@ import {
   waitScope,
   waitSnapshot,
 } from "../helpers.js";
+import { openWeekMore } from "../week-page.js";
 
 registerE2eHooks();
 const SAVE_ROUTE = "**/trpc/*reports.saveDraft*";
@@ -39,10 +40,11 @@ async function clickMatching(role: string, name: RegExp): Promise<void> {
 }
 
 async function openRetainedCopy(kind: RetainedKind, text: string): Promise<void> {
-  // The main menu also has a History link on a wide screen.
-  const breadcrumb = 'nav[aria-label="Breadcrumb"] a';
-  await command(["wait", breadcrumb]);
-  await command(["click", breadcrumb]);
+  // The week page has no breadcrumb: the main menu leads to History, on a phone behind its button.
+  if (refsByRole(await snapshot(), "link", "History").length === 0) {
+    await clickMatching("button", /^Open navigation menu$/u);
+  }
+  await clickMatching("link", /^History$/u);
   await clickMatching("checkbox", /^Show archived reports/);
   await clickMatching("button", /^2 unfinished drafts kept · View: /);
   await waitScope({ role: "dialog", name: "Unfinished drafts" });
@@ -143,6 +145,7 @@ void test("Fill from links to both retained drafts without replacing the target"
   assert.ok(period);
   await openLeadReport();
   await continueToWriteStep();
+  await openWeekMore();
   await findRole("switch", "Show closed (archived) report periods", "click");
   await findRole("button", "Choose past report to fill from", "click");
   const picker = { role: "region", name: "Past reports" };

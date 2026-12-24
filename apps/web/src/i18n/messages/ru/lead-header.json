@@ -102,7 +102,7 @@
     "overviewSaving": "Сохранение…",
     "overviewSomeUnsaved": "Часть изменений не сохранена",
     "overviewUnsaved": "{count, plural, one {# несохранённое изменение} few {# несохранённых изменения} many {# несохранённых изменений} other {# несохранённых изменений}}",
-    "overviewAllSaved": "Все изменения сохранены"
+    "overviewAllSaved": "Черновик сохранён"
   },
   "readiness": {
     "title": "Перед отправкой",
@@ -183,7 +183,6 @@
     "revokePending": "Возвращаем в черновик…"
   },
   "toolbar": {
-    "viewOptions": "Параметры просмотра",
     "collapseAll": "Свернуть все разделы",
     "expandAll": "Развернуть все разделы",
     "visibility": "Видимость записей",

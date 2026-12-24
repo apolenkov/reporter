@@ -31,7 +31,6 @@ import {
   record,
   requestOverwrite,
   requests,
-  revealViewOptions,
   SOURCE_PRODUCT_COUNT,
   SUBMIT_BLOCKED,
   valueOf,
@@ -57,6 +56,7 @@ import {
   waitScope,
   waitSnapshot,
 } from "./helpers.js";
+import { openReviewStep, openWeekMore } from "./week-page.js";
 
 registerE2eHooks();
 
@@ -119,7 +119,7 @@ void test("completion guidance jumps to missing work", async () => {
   await command(["click", expandDecisions]);
   await findRole("region", "Risks & Blockers", "text");
   await findRole("region", "Decisions", "text");
-  await findRole("button", "Continue to Step 3: Review & submit", "click");
+  await openReviewStep();
   await waitScope({ role: "region", name: "Section preview before submission" });
   const submit = oneRef(await snapshot(), "button", SUBMIT_BLOCKED);
   assert.equal(await getAttr(submit, "aria-disabled"), "true");
@@ -150,7 +150,7 @@ void test("confirming suggested continuations clears the review counter and its 
   const readiness = await roleText("region", "Before you submit");
   assert.doesNotMatch(readiness, /to review/u);
   assert.match(readiness, /Complete the items below before submitting\./u);
-  await findRole("button", "Continue to Step 3: Review & submit", "click");
+  await openReviewStep();
   await waitScope({ role: "region", name: "Section preview before submission" });
   const submit = oneRef(await snapshot(), "button", SUBMIT_BLOCKED);
   assert.equal(await getAttr(submit, "aria-disabled"), "true");
@@ -178,9 +178,7 @@ void test("Fill from previous handles cancel and persists canonical replacement"
   assert.doesNotMatch(data.snapshot, /E2E fill replacement marker/u);
   assert.doesNotMatch(data.snapshot, /E2E own reviewer record feedback/u);
   await findRole("button", `${LEAD_FORM_FIXTURE.previousText}: Edit text, This week`, "text");
-  // The view mode toggle sits in the collapsed "View options" panel.
-  await revealViewOptions();
-  await clickScoped({ role: "group", name: "View mode" }, "link", "Slides");
+  await findRole("link", "Slides", "click");
   await waitText("Document");
   await findRole("button", "Document", "click");
   const slide = await snapshot();
@@ -376,6 +374,7 @@ void test("past-report picker searches and restores focus without changing the d
   await openLeadReport();
   await continueToWriteStep();
   await clearRequests();
+  await openWeekMore();
   await findRole("switch", "Show closed (archived) report periods", "click");
   await findRole("button", "Choose past report to fill from", "click");
   await waitScope({ role: "region", name: "Past reports" });
@@ -418,9 +417,11 @@ void test("past-report picker searches and restores focus without changing the d
   await findRole("button", "Choose past report to fill from", "click");
   await waitScope({ role: "region", name: "Past reports" });
   await fill("Search reports", "no matching E2E period");
-  await findRole("heading", "My Report", "click");
+  // A press outside closes both the list and "⋯".
+  await command(["click", "[data-report-heading]"]);
   await waitClosed({ role: "region", name: "Past reports" });
   assert.equal(scopeCount(await snapshot(), "region", "Past reports"), 0);
+  await openWeekMore();
   await findRole("button", "Choose past report to fill from", "click");
   await waitScope({ role: "region", name: "Past reports" });
   assert.equal(await valueOf("textbox", "Search reports"), "");

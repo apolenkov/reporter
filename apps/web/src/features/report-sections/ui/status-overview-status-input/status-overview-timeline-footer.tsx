@@ -7,12 +7,13 @@ import type {
   StatusOverviewRecordTarget,
   StatusOverviewUnit,
 } from "../../model/status-overview-next-step/status-overview";
-import { entryPlaceholder, overviewEntryLabel } from "../item-inline-editor/overview-entry-line";
+import { overviewEntryLabel, useEntryPlaceholder } from "../item-inline-editor/overview-entry-line";
 import type {
   StatusOverviewEditorSlot,
   StatusOverviewRecordSlot,
 } from "../status-overview-activity-draft/status-overview-editor-slot";
 import { TIMELINE_GRID } from "../status-overview-item-metadata/status-overview-layout";
+import { useOverviewLayout } from "../week-page/overview-layout-context";
 
 function splitMultilinePaste(text: string): {
   readonly lines: readonly string[];
@@ -43,6 +44,7 @@ export function UnitEntryInput({
   readonly readOnly?: boolean;
 }): JSX.Element | null {
   const locale = useAppLocale();
+  const placeholder = useEntryPlaceholder(source);
   if (unit.historical) return null;
   const target: StatusOverviewCreateTarget = { source, unitKind: unit.kind, unitId: unit.id };
   const begin = (text: string) => {
@@ -52,7 +54,7 @@ export function UnitEntryInput({
     <GrowingTextarea
       aria-label={overviewEntryLabel(unit.name, source, locale)}
       aria-describedby={describedBy}
-      placeholder={entryPlaceholder(source, locale)}
+      placeholder={placeholder}
       data-overview-focus={source === "current" ? `add:${unit.key}` : `add:${unit.key}:next`}
       readOnly={readOnly}
       onPaste={(event) => {
@@ -92,6 +94,7 @@ export function TimelineEntryLane({
     | undefined;
 }): JSX.Element {
   const t = useTranslations("leadOverview");
+  const quiet = useOverviewLayout() === "week-page";
   const isEditingHere =
     editorSlot?.mode === "create" &&
     editorSlot.unitKey === unit.key &&
@@ -103,7 +106,10 @@ export function TimelineEntryLane({
     unit.columns.currentWeek.items.length === 0;
   const requiredHintId = needsCurrentItem ? `${unit.key}-required-current-hint` : undefined;
   return (
-    <div data-overview-create-lane={source} className="min-w-0 px-4 pt-1.5 pb-3">
+    <div
+      data-overview-create-lane={source}
+      className={quiet ? "min-w-0 pt-1.5" : "min-w-0 px-4 pt-1.5 pb-3"}
+    >
       {isEditingHere ? (
         editorSlot.content
       ) : (

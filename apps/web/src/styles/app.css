@@ -4,6 +4,8 @@
 /* Landing hero styling — «Weekly Report» wordmark + static column */
 @import "./pulse.css";
 @import "./print.css";
+@import "./lead-week.css";
+@import "./notifications.css";
 
 @source "../";
 @source "../../../../packages/ui/src";
@@ -499,22 +501,6 @@ body:has([data-slot="dialog-content"][data-state="open"])
 @media (width < 48rem) and (pointer: coarse) {
   .overview-record-trigger[data-editable="true"] {
     flex: 1 1 calc(100% - 4rem);
-  }
-}
-
-@media (width < 48rem) {
-  .overview-submit {
-    position: fixed;
-    z-index: var(--layer-sticky);
-    right: 1rem;
-    bottom: max(0.75rem, env(safe-area-inset-bottom));
-    min-height: 44px;
-    box-shadow: 0 2px 8px var(--color-border-strong);
-  }
-
-  .lead-completion-scrollport:has(.overview-submit) {
-    padding-bottom: 4.5rem;
-    scroll-padding-bottom: 4.5rem;
   }
 }
 

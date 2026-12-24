@@ -1,0 +1,136 @@
+"use client";
+
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { type JSX, useId } from "react";
+
+import { type AppTranslator, useTranslations } from "../../../../../i18n/provider";
+import type { GuidedWeeklyStep } from "../shell/guided-weekly-flow/guided-weekly-model";
+import { carryStepBadge } from "../shell/guided-weekly-state/guided-weekly-carry-support";
+
+export interface LeadWeekStepsProps {
+  readonly activeStep: GuidedWeeklyStep;
+  readonly openCarryCount: number;
+  readonly carriedCount: number;
+  readonly currentCount: number;
+  readonly nextCount: number;
+  readonly blockerCount: number;
+  readonly disabled: boolean;
+  readonly onSelectStep: (step: GuidedWeeklyStep) => void;
+}
+
+interface StepDefinition {
+  readonly id: GuidedWeeklyStep;
+  readonly title: string;
+  readonly shortTitle?: string | undefined;
+  readonly description: string;
+  readonly count: number; // shown beside the title when above zero
+}
+
+function buildSteps(
+  t: AppTranslator<"guided">,
+  counts: LeadWeekStepsProps,
+): readonly StepDefinition[] {
+  const { openCarryCount, carriedCount, currentCount, nextCount, blockerCount } = counts;
+  const readiness =
+    blockerCount > 0 ? t("stepper.step3.toFix", { count: blockerCount }) : t("stepper.step3.ready");
+  return [
+    {
+      id: "carry",
+      title: t("stepper.step1.title"),
+      shortTitle: t("stepper.step1.short"),
+      description: `${t("stepper.step1.description")}. ${carryStepBadge(t, openCarryCount, carriedCount)}`,
+      count: openCarryCount,
+    },
+    {
+      id: "write",
+      title: t("stepper.step2.title"),
+      description: `${t("stepper.step2.description")}. ${t("stepper.step2.badge", { current: currentCount, next: nextCount })}`,
+      count: 0,
+    },
+    {
+      id: "preview",
+      title: t("stepper.step3.title"),
+      description: `${t("stepper.step3.description")}. ${readiness}`,
+      count: blockerCount,
+    },
+  ];
+}
+
+function StepTitle({ step }: { readonly step: StepDefinition }): JSX.Element {
+  if (!step.shortTitle) return <span>{step.title}</span>;
+  return (
+    <>
+      <span aria-hidden="true" className="md:hidden">
+        {step.shortTitle}
+      </span>
+      <span className="max-md:sr-only">{step.title}</span>
+    </>
+  );
+}
+
+function StepTab({
+  step,
+  active,
+  disabled,
+  onSelectStep,
+}: {
+  readonly step: StepDefinition;
+  readonly active: boolean;
+  readonly disabled: boolean;
+  readonly onSelectStep: (step: GuidedWeeklyStep) => void;
+}): JSX.Element {
+  const descriptionId = useId();
+  return (
+    <li className="min-w-0">
+      <Button
+        variant="bare"
+        type="button"
+        disabled={disabled && !active}
+        aria-current={active ? "step" : undefined}
+        aria-describedby={descriptionId}
+        data-guided-step={step.id}
+        onClick={() => onSelectStep(step.id)}
+        className={`-mb-px inline-flex min-h-[var(--touch-target-min)] min-w-[var(--touch-target-min)] max-w-full items-center gap-1.5 border-b-2 text-left text-sm ${
+          active
+            ? "border-[var(--color-brand-accent)] font-semibold text-[var(--color-foreground)]"
+            : "border-transparent text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"
+        }`}
+      >
+        <StepTitle step={step} />
+        {step.count > 0 ? (
+          <span
+            aria-hidden="true"
+            className="rounded-[var(--radius-pill)] bg-[var(--color-status-at-risk-bg)] px-1.5 text-xs font-semibold text-[var(--color-status-at-risk-fg)]"
+          >
+            {step.count}
+          </span>
+        ) : null}
+      </Button>
+      <span id={descriptionId} hidden>
+        {step.description}
+      </span>
+    </li>
+  );
+}
+
+export function LeadWeekSteps(props: LeadWeekStepsProps): JSX.Element {
+  const t = useTranslations("guided");
+  return (
+    <nav aria-label={t("stepper.navLabel")} className="min-w-0">
+      <ol
+        aria-label={t("stepper.listLabel")}
+        className="flex min-w-0 flex-wrap gap-x-5 border-b border-[var(--color-border)]"
+      >
+        {buildSteps(t, props).map((step) => (
+          <StepTab
+            key={step.id}
+            step={step}
+            active={step.id === props.activeStep}
+            disabled={props.disabled}
+            onSelectStep={props.onSelectStep}
+          />
+        ))}
+      </ol>
+    </nav>
+  );
+}

@@ -66,7 +66,8 @@
     "filterLeadAria": "Filter by reporter",
     "filterAria": "Filter products by name",
     "stagesUnassigned": "{count, plural, one {Not assigned: # stage} other {Not assigned: # stages}}",
-    "stagesAllAssigned": "All stages assigned"
+    "stagesAllAssigned": "All stages assigned",
+    "archiving": "Archiving…"
   },
   "activities": {
     "title": "Activities",
@@ -120,6 +121,8 @@
     "toastUpdateFailed": "Failed to update activity",
     "countActive": "{activeCount} active",
     "countArchived": "{archivedCount} archived",
-    "noLead": "No reporter"
+    "noLead": "No reporter",
+    "archiving": "Archiving…",
+    "toastArchiveFailed": "Failed to archive activity"
   }
 }

@@ -101,6 +101,22 @@ describe("one product status on every screen", () => {
     ).toEqual(expected);
   });
 
+  it("a co-owner raises the status on slides and never on the lead's overview", () => {
+    const foreignHealth = expected.map(({ id }) => ({
+      projectId: id,
+      stages: [{ status: "red" as const }, { status: "green" as const }],
+    }));
+    const slides = buildSectionSlideModel(own, { foreignHealth }).productSlides.map(slideAnswer);
+
+    expect(byId(slides)).toEqual(
+      expected.map((answer) => ({ ...answer, status: "blocked" as const })),
+    );
+    const calmer = expected.map(({ id }) => ({ projectId: id, stages: [] }));
+    expect(
+      byId(buildSectionSlideModel(own, { foreignHealth: calmer }).productSlides.map(slideAnswer)),
+    ).toEqual(expected);
+  });
+
   it("report and preview, by product and by lead", () => {
     const { products, portfolio } = mapWeeklyReport(report);
 

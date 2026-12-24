@@ -91,7 +91,7 @@ it("preserves exact paste order for three lines on Step 2, Step 3 preview, and a
   }
 
   // Step 3 preview: items must keep exact paste order.
-  await user.click(screen.getByRole("button", { name: "Continue to Step 3: Review & submit" }));
+  await user.click(screen.getByRole("button", { name: "Review" }));
   const preview = await screen.findByTestId("guided-preview-step");
   expect(visibleOrderOf(expected, preview)).toEqual(expected);
 
@@ -208,11 +208,11 @@ it("keeps carried items from Step 1 in deterministic durable identity order acro
     ...openWork.map((entry) => entry.item.stableId),
   ]);
 
-  await user.click(screen.getByRole("button", { name: "Continue to Step 2: Write & plan" }));
+  await user.click(screen.getByRole("button", { name: "Continue to this and next week" }));
   expect(await screen.findByText("Third carried paused item")).toBeVisible();
   expect(visibleOrderOf(expected, container)).toEqual(expected);
 
-  await user.click(screen.getByRole("button", { name: "Continue to Step 3: Review & submit" }));
+  await user.click(screen.getByRole("button", { name: "Review" }));
   const preview = await screen.findByTestId("guided-preview-step");
   expect(visibleOrderOf(expected, preview)).toEqual(expected);
 });
@@ -238,7 +238,7 @@ it("does not offer a predecessor whose stableId is already resolved in this week
     </Wrapper>,
   );
   await screen.findByRole("navigation", { name: "Weekly report steps" });
-  await user.click(screen.getByRole("button", { name: /1\. Review last week/ }));
+  await user.click(screen.getByRole("button", { name: /^Last week/ }));
   const carryStep = await screen.findByTestId("guided-carry-step");
   expect(within(carryStep).queryByText(CARRY_ITEM.text)).toBeNull();
   expect(within(carryStep).queryByRole("button", { name: "Apply" })).toBeNull();
@@ -395,8 +395,8 @@ function overviewWithPlans(items: readonly ReportSectionReadModel["items"][numbe
   );
 }
 const currentStep = () =>
-  screen
-    .getAllByRole("button", { name: /^\d\. / })
+  within(screen.getByRole("navigation", { name: "Weekly report steps" }))
+    .getAllByRole("button")
     .filter((step) => step.getAttribute("aria-current") === "step")
     .map((step) => step.dataset.guidedStep);
 

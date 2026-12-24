@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import type { ComponentProps } from "react";
 import type { JSX } from "react";
 import { toast } from "sonner";
 
@@ -9,16 +8,21 @@ import type { AppLocale } from "../../../../../../i18n/config";
 import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../../../i18n/translate";
 import { leadPeriodLabel } from "../../../../../report-sections";
-import { LeadFormHeaderActions } from "../../chrome/lead-form-dialogs/lead-form-header-actions";
-import { LeadOverviewToolbarControls } from "../../chrome/lead-form-dialogs/lead-form-toolbar-controls";
+import type { LeadCompletionActionContract } from "../../chrome/lead-completion-actions";
+import { SubmittedSectionAction } from "../../chrome/lead-form-dialogs/lead-form-header-actions";
 import { LeadOverviewReviewFeedback } from "../../chrome/lead-form-toolbar-layout/lead-overview-review-feedback";
+import { LeadWeekPageHeader } from "../../week-page/lead-week-page-header";
 import type { GuidedWeeklyStep } from "../guided-weekly-flow/guided-weekly-model";
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
 import type { LatestOverviewUndo } from "../use-overview-record-editor/use-overview-undo";
 
 type ReadyEditor = Extract<LeadFormEditorHandle, { status: "ready" }>;
 
-function OverviewToolbarSubmit({
+const PRIMARY_CLASS =
+  "min-h-[var(--touch-target-min)] max-w-full rounded-[var(--radius-md)] whitespace-normal";
+
+// One Submit on every tab: before Review it opens Review, there it asks to confirm.
+function OverviewSubmit({
   guidedStep,
   pendingInput,
   blockers,
@@ -28,96 +32,73 @@ function OverviewToolbarSubmit({
   readonly guidedStep: GuidedWeeklyStep | undefined;
   readonly pendingInput: boolean;
   readonly blockers: number;
-  readonly completionActions: ComponentProps<typeof LeadFormHeaderActions>["completionActions"];
+  readonly completionActions: LeadCompletionActionContract;
   readonly onOpenPreview: (() => void) | undefined;
 }) {
   const t = useTranslations("leadHeader");
   const locale = useAppLocale();
-  const label = blockers > 0 ? t("header.submitWithFix", { count: blockers }) : t("header.submit");
-  if (guidedStep !== undefined && guidedStep !== "preview") {
-    return (
-      <Button
-        type="button"
-        variant="outline"
-        className="hidden md:inline-flex"
-        data-testid="lead-completion-submit"
-        aria-disabled={pendingInput}
-        onUnavailable={() => focusBlockers(blockers, locale)}
-        onClick={() => {
-          if (onOpenPreview) onOpenPreview();
-          else focusBlockers(blockers, locale);
-        }}
-      >
-        {label}
-      </Button>
-    );
-  }
+  const opensPreview = guidedStep !== undefined && guidedStep !== "preview";
   return (
     <Button
       type="button"
-      variant={guidedStep === "preview" ? "outline" : "default"}
-      className={guidedStep === "preview" ? "hidden md:inline-flex" : "overview-submit"}
+      className={PRIMARY_CLASS}
       data-testid="lead-completion-submit"
-      aria-disabled={!!blockers || completionActions.submitDisabled}
+      aria-disabled={opensPreview ? pendingInput : !!blockers || completionActions.submitDisabled}
       onUnavailable={() => focusBlockers(blockers, locale)}
-      onClick={completionActions.onSubmit}
+      onClick={() => {
+        if (!opensPreview) completionActions.onSubmit();
+        else if (onOpenPreview) onOpenPreview();
+        else focusBlockers(blockers, locale);
+      }}
     >
-      {label}
+      {blockers > 0 ? t("header.submitWithFix", { count: blockers }) : t("header.submit")}
     </Button>
   );
 }
 
-function OverviewToolbarCompletion({
+// The way back from a submitted report takes the place of Submit.
+function ReopenAction({
   editor,
   pendingInput,
-  saveStatus,
-  blockers,
-  latestUndo,
-  guidedStep,
-  onOpenPreview,
-  completionActions,
 }: {
   readonly editor: ReadyEditor;
   readonly pendingInput: boolean;
-  readonly saveStatus: string | undefined;
-  readonly blockers: number;
-  readonly latestUndo: LatestOverviewUndo | null | undefined;
-  readonly guidedStep: GuidedWeeklyStep | undefined;
-  readonly onOpenPreview: (() => void) | undefined;
-  readonly completionActions: ComponentProps<typeof LeadFormHeaderActions>["completionActions"];
 }) {
   const t = useTranslations("leadHeader");
+  const { viewModel, writeActions, isSubmitted, data } = editor.view;
+  if (!isSubmitted || data.isForeignSlidesDeck) return null;
   return (
-    <div className="flex items-center gap-2">
-      {!editor.view.isSubmitted && (
-        <span data-testid="overview-save-state" role="status" className="text-sm">
-          {saveStatus}
-        </span>
-      )}
-      {!editor.view.viewModel.isReadOnly && latestUndo ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          data-testid="overview-undo-btn"
-          title={t("header.undoTitle", { label: latestUndo.label })}
-          aria-label={t("header.undoAria", { label: latestUndo.label })}
-          onClick={latestUndo.trigger}
-        >
-          {t("header.undo")}
-        </Button>
+    <fieldset disabled={pendingInput} className="min-w-0 border-0 p-0">
+      <legend className="sr-only">{t("header.actionsLegend")}</legend>
+      <SubmittedSectionAction
+        authorRole={viewModel.currentUser.authorRole}
+        canRequestReopen={viewModel.canRequestReopen}
+        hasPendingReopen={viewModel.hasPendingReopen}
+        writeActions={writeActions}
+      />
+      {pendingInput ? (
+        <p className="text-compact text-[var(--color-muted-foreground)]">
+          {t("header.pendingInputHint")}
+        </p>
       ) : null}
-      {!editor.view.viewModel.isReadOnly && (
-        <OverviewToolbarSubmit
-          guidedStep={guidedStep}
-          pendingInput={pendingInput}
-          blockers={blockers}
-          completionActions={completionActions}
-          onOpenPreview={onOpenPreview}
-        />
-      )}
-      <RetryOverviewSave editor={editor} pendingInput={pendingInput} />
-    </div>
+    </fieldset>
+  );
+}
+
+function UndoAction({ latestUndo }: { readonly latestUndo: LatestOverviewUndo }) {
+  const t = useTranslations("leadHeader");
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      data-testid="overview-undo-btn"
+      title={t("header.undoTitle", { label: latestUndo.label })}
+      aria-label={t("header.undoAria", { label: latestUndo.label })}
+      onClick={latestUndo.trigger}
+    >
+      {t("header.undo")}
+    </Button>
   );
 }
 
@@ -140,53 +121,37 @@ export function ReadyOverviewHeader({
   readonly guidedStep?: GuidedWeeklyStep | undefined;
   readonly onOpenPreview?: (() => void) | undefined;
   readonly editor: ReadyEditor;
-  readonly completionActions: ComponentProps<typeof LeadFormHeaderActions>["completionActions"];
+  readonly completionActions: LeadCompletionActionContract;
 }): JSX.Element {
-  const periodLabel = leadPeriodLabel(
-    editor.view.viewModel,
-    editor.view.data.byPeriodData?.section.reportId,
-  );
+  const { viewModel, data } = editor.view;
+  const periodLabel = leadPeriodLabel(viewModel, data.byPeriodData?.section.reportId);
   return (
     <>
-      <LeadFormHeaderActions
-        overview
+      <LeadWeekPageHeader
+        view={editor.view}
         pendingInput={pendingInput}
-        viewModel={editor.view.viewModel}
-        writeActions={editor.view.writeActions}
-        periodLabel={periodLabel ?? fallbackPeriodLabel}
-        completionActions={completionActions}
-        isSlidesMode={false}
-        isForeignSlidesDeck={editor.view.data.isForeignSlidesDeck}
-        isSubmitted={editor.view.isSubmitted}
-        announceAutosave={false}
-      />
-      <LeadOverviewToolbarControls
-        completion={
-          <OverviewToolbarCompletion
-            editor={editor}
-            pendingInput={pendingInput}
-            saveStatus={saveStatus}
-            blockers={blockers}
-            latestUndo={latestUndo}
-            guidedStep={guidedStep}
-            onOpenPreview={onOpenPreview}
-            completionActions={completionActions}
-          />
-        }
+        saveStatus={saveStatus}
         fallbackPeriodLabel={periodLabel ?? fallbackPeriodLabel}
-        viewModel={editor.view.viewModel}
-        leadSubmittedAt={editor.view.data.byPeriodData?.section.submittedAt ?? null}
-        showArchivePeriods={editor.view.showArchivePeriods}
-        onShowArchivePeriodsChange={editor.view.onShowArchivePeriodsChange}
-        toolbarVisibility={editor.view.data.toolbarVisibility}
-        onVisibilityChange={editor.view.data.onRecordVisibilityChange}
-        targetReportId={editor.view.data.targetReportId}
+        showPasteHint={guidedStep === "write"}
+        undo={!viewModel.isReadOnly && latestUndo ? <UndoAction latestUndo={latestUndo} /> : null}
+        retry={<RetryOverviewSave editor={editor} pendingInput={pendingInput} />}
+        primary={
+          <>
+            <ReopenAction editor={editor} pendingInput={pendingInput} />
+            {viewModel.isReadOnly ? null : (
+              <OverviewSubmit
+                guidedStep={guidedStep}
+                pendingInput={pendingInput}
+                blockers={blockers}
+                completionActions={completionActions}
+                onOpenPreview={onOpenPreview}
+              />
+            )}
+          </>
+        }
       />
-      {editor.view.data.byPeriodData?.section ? (
-        <LeadOverviewReviewFeedback
-          section={editor.view.data.byPeriodData.section}
-          placement="priority"
-        />
+      {data.byPeriodData?.section ? (
+        <LeadOverviewReviewFeedback section={data.byPeriodData.section} placement="priority" />
       ) : null}
     </>
   );

@@ -29,6 +29,13 @@ const pastPeriod: ReportPeriod = makePeriod({
 });
 
 describe("FillFromButton", () => {
+  it("spells both actions out as menu lines that ask before they fill", () => {
+    render(<FillFromButton asMenuLines periods={[pastPeriod]} onFillFrom={vi.fn()} />);
+    expect(screen.getByText("Choose past report to fill from")).toBeVisible();
+    fireEvent.click(screen.getByText("Fill from most recent submitted period"));
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("Week 16");
+  });
+
   it("renders period list when past submitted periods exist", () => {
     const periods: ReportPeriod[] = [
       makePeriod({
@@ -121,6 +128,19 @@ describe("FillFromButton", () => {
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(trigger).not.toHaveAttribute("aria-controls");
     expect(screen.queryByRole("region")).not.toBeInTheDocument();
+  });
+
+  it("closes the picker on Escape and marks the key as handled for the menu around it", () => {
+    render(<FillFromButton periods={[pastPeriod]} />);
+    const trigger = screen.getByRole("button", { name: "Choose past report to fill from" });
+    fireEvent.click(trigger);
+    expect(screen.getByRole("region", { name: "Past reports" })).toBeInTheDocument();
+
+    const unhandled = fireEvent.keyDown(trigger, { key: "Escape" });
+
+    expect(unhandled).toBe(false);
+    expect(screen.queryByRole("region")).not.toBeInTheDocument();
+    expect(fireEvent.keyDown(trigger, { key: "Escape" })).toBe(true);
   });
 
   it("uses the most recent submitted period when input order is unsorted", () => {

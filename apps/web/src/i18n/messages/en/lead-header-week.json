@@ -1,0 +1,9 @@
+{
+  "week": {
+    "title": "Week of {range}",
+    "dueShort": "Due {weekday, select, mon {Monday} tue {Tuesday} wed {Wednesday} thu {Thursday} fri {Friday} sat {Saturday} other {Sunday}}, {time}",
+    "savedShort": "Saved",
+    "more": "More report actions",
+    "chooseWeek": "Choose week"
+  }
+}

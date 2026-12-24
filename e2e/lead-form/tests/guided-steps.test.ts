@@ -18,6 +18,7 @@ import {
   waitScope,
   waitSnapshot,
 } from "../helpers.js";
+import { openReviewStep, WEEK_HEADING } from "../week-page.js";
 import { saveActivityUpdate } from "./lifecycle/draft-persistence.js";
 import { clickIn, startActivityUpdate } from "./lifecycle/entry-controls.js";
 import { assertSubmitted, prepareSubmission, withTallViewport } from "./lifecycle/submission.js";
@@ -38,10 +39,7 @@ void test("three-step guided flow carries, adds an entry, previews, and submits"
   assert.equal(scopeCount(step1, GUIDED_NAV.role, GUIDED_NAV.name), 1);
   assert.equal(scopeCount(step1, "region", "Status overview"), 0);
   const step1Nav = scopeSnapshot(step1, GUIDED_NAV.role, GUIDED_NAV.name);
-  assert.equal(
-    await getAttr(oneRef(step1Nav, "button", /^1\. Review last week/u), "aria-current"),
-    "step",
-  );
+  assert.equal(await getAttr(oneRef(step1Nav, "button", "Last week"), "aria-current"), "step");
   assert.ok(
     scopeSnapshot(step1, CARRY_STEP.role, CARRY_STEP.name).snapshot.includes(
       LEAD_FORM_FIXTURE.previousText,
@@ -68,13 +66,10 @@ void test("three-step guided flow carries, adds an entry, previews, and submits"
   );
   await waitDraftSaved();
 
-  // Step 2: Write & plan — add a new entry and resolve remaining blockers.
+  // Step 2: This and next — add a new entry and resolve remaining blockers.
   await continueToWriteStep();
   const step2Nav = scopeSnapshot(await snapshot(), GUIDED_NAV.role, GUIDED_NAV.name);
-  assert.equal(
-    await getAttr(oneRef(step2Nav, "button", /^2\. Write & plan/u), "aria-current"),
-    "step",
-  );
+  assert.equal(await getAttr(oneRef(step2Nav, "button", "This and next"), "aria-current"), "step");
   assert.ok(
     (await roleText("article", `Product ${LEAD_FORM_FIXTURE.productName}`)).includes(
       LEAD_FORM_FIXTURE.previousText,
@@ -85,15 +80,12 @@ void test("three-step guided flow carries, adds an entry, previews, and submits"
   await saveDraft();
   await prepareSubmission();
 
-  // Step 3: Review & submit — verify read-only preview and confirm submission.
-  await findRole("button", "Continue to Step 3: Review & submit", "click");
+  // Step 3: Review — verify read-only preview and confirm submission.
+  await openReviewStep();
   const step3 = await waitScope(PREVIEW_STEP);
   assert.equal(scopeCount(step3, "region", "Status overview"), 0);
   const step3Nav = scopeSnapshot(step3, GUIDED_NAV.role, GUIDED_NAV.name);
-  assert.equal(
-    await getAttr(oneRef(step3Nav, "button", /^3\. Review & submit/u), "aria-current"),
-    "step",
-  );
+  assert.equal(await getAttr(oneRef(step3Nav, "button", "Review"), "aria-current"), "step");
   const previewText = await roleText(PREVIEW_STEP.role, PREVIEW_STEP.name);
   assert.ok(previewText.includes(LEAD_FORM_FIXTURE.previousText));
   assert.ok(previewText.includes(addedText));
@@ -126,7 +118,7 @@ void test("three-step guided flow carries, adds an entry, previews, and submits"
 
   // State after reload stays submitted and read-only without the stepper.
   await reload();
-  await waitScope({ role: "heading", name: "My Report" });
+  await waitScope(WEEK_HEADING);
   await waitScope({ role: "region", name: "Status overview" });
   await waitText("Submitted");
   await assertSubmitted();

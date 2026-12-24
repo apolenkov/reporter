@@ -18,6 +18,7 @@ import {
   isEmptyOnPaper,
   StatusOverviewUnitRow,
 } from "../status-overview-outcome-audit/status-overview-row";
+import { useOverviewLayout } from "../week-page/overview-layout-context";
 
 export const UNIT_GROUPS: readonly {
   readonly kind: StatusOverviewUnitKind;
@@ -90,11 +91,27 @@ function UnitGroupHeader({
   groupId,
   label,
   count,
+  titled,
 }: {
   readonly groupId: string;
   readonly label: string;
   readonly count: number;
+  /** The week page shows a title only where it tells two groups apart. */
+  readonly titled: boolean;
 }) {
+  if (useOverviewLayout() === "week-page")
+    return (
+      <h3
+        id={groupId}
+        className={
+          titled
+            ? "py-2 text-sm font-semibold text-[var(--color-foreground)]"
+            : "sr-only print:not-sr-only"
+        }
+      >
+        {label}
+      </h3>
+    );
   return (
     <div className="flex items-center justify-between gap-3 bg-[var(--color-surface-muted)] px-4 py-2">
       <h3
@@ -131,9 +148,14 @@ export function UnitGroup({
     <section
       aria-labelledby={groupId}
       data-print-empty={printEmpty ? "true" : undefined}
-      className="border-t border-[var(--color-border-subtle)] first:border-t-0"
+      className="border-t border-[var(--color-border-subtle)] first:border-t-0 [[data-overview-variant]_&]:border-t-0"
     >
-      <UnitGroupHeader groupId={groupId} label={t(group.labelKey)} count={units.length} />
+      <UnitGroupHeader
+        groupId={groupId}
+        label={t(group.labelKey)}
+        count={units.length}
+        titled={group.kind === "activity" && units.length < model.units.length}
+      />
       {units.map((unit, index) => (
         <div key={unit.key} className="min-w-0">
           <StatusOverviewUnitRow

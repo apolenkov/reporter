@@ -1,13 +1,16 @@
 "use client";
 
 import { useQueries } from "@tanstack/react-query";
+import { usePathname, useSearchParams } from "next/navigation";
 import type { JSX } from "react";
 
 import { useHydratedClient } from "../../../hooks/browser/use-hydrated-client";
 import { useSession } from "../../../lib/auth/session-provider";
+import { getScalarSearchParam } from "../../../lib/navigation/scalar-search-param";
 import { useTRPC } from "../../../lib/trpc/trpc-context";
 import { NavBar } from "../nav-bar";
 import { leadReportNoticeFromSection } from "../nav-bar-model";
+import { isQuietLeadPage } from "./quiet-nav";
 
 // The only existing read that carries the lead's section verdicts. It is
 // shared with the lead pages, refreshes on review invalidation, and is never
@@ -24,5 +27,12 @@ export function LeadReportNavBar(): JSX.Element {
     queries: readers.map(() => ({ ...trpc.reports.getActive.queryOptions(), staleTime: 30_000 })),
   });
   const notice = leadReportNoticeFromSection(activeQuery?.data);
-  return <NavBar leadReportNotice={notice} />;
+  // The look reads the session at once, the same on the server and in the browser,
+  // so the header does not change shape after hydration.
+  const quiet = isQuietLeadPage({
+    role: user?.role,
+    pathname: usePathname(),
+    mode: getScalarSearchParam(useSearchParams(), "mode"),
+  });
+  return <NavBar leadReportNotice={notice} appearance={quiet ? "quiet" : "default"} />;
 }

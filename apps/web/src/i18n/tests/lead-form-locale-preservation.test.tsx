@@ -30,7 +30,7 @@ it("switches the lead weekly form language without losing unsaved input", async 
       </Wrapper>
     </I18nProvider>,
   );
-  expect(await screen.findByText("1. Разобрать прошлую неделю")).toBeVisible();
+  expect(await screen.findByRole("button", { name: "Прошлая неделя" })).toBeVisible();
   const entry = await screen.findByRole("textbox", {
     name: "На этой неделе: добавить, что сделано\u00A0— Payments",
   });
@@ -41,7 +41,7 @@ it("switches the lead weekly form language without losing unsaved input", async 
     }),
   ).toHaveValue("Черновик этой недели");
   await user.click(screen.getByRole("button", { name: "English" }));
-  expect(await screen.findByText("1. Review last week")).toBeVisible();
+  expect(await screen.findByRole("button", { name: "Last week" })).toBeVisible();
   expect(
     screen.getByRole("textbox", {
       name: "Add what happened — Payments, This week",
@@ -51,12 +51,12 @@ it("switches the lead weekly form language without losing unsaved input", async 
 });
 
 it("uses matching step meanings in English and Russian", () => {
-  expect(ruGuided.stepper.step1.title).toBe("1. Разобрать прошлую неделю");
-  expect(enGuided.stepper.step1.title).toBe("1. Review last week");
-  expect(ruGuided.stepper.step2.title).toBe("2. Записать и запланировать");
-  expect(enGuided.stepper.step2.title).toBe("2. Write & plan");
-  expect(ruGuided.stepper.step3.title).toBe("3. Проверить и отправить");
-  expect(enGuided.stepper.step3.title).toBe("3. Review & submit");
+  expect(ruGuided.stepper.step1.title).toBe("Прошлая неделя");
+  expect(enGuided.stepper.step1.title).toBe("Last week");
+  expect(ruGuided.stepper.step2.title).toBe("Эта и следующая");
+  expect(enGuided.stepper.step2.title).toBe("This and next");
+  expect(ruGuided.stepper.step3.title).toBe("Проверка");
+  expect(enGuided.stepper.step3.title).toBe("Review");
 });
 
 it("keeps non-breaking spaces in the Russian carried-list labels", () => {

@@ -38,6 +38,20 @@ it("lands an editable report with the first This week entry line focused and uni
   expect(screen.queryAllByRole("button", { name: /^Expand / })).toHaveLength(0);
 });
 
+it("keeps the page at its top when the first entry line is below the screen", async () => {
+  const rect = vi
+    .spyOn(HTMLTextAreaElement.prototype, "getBoundingClientRect")
+    .mockReturnValue(new DOMRect(0, window.innerHeight, 300, 44));
+  render(
+    <Wrapper>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  await screen.findAllByRole("textbox", { name: THIS_WEEK_ENTRY });
+  await pollUntil(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
+  rect.mockRestore();
+});
+
 it("keeps focus on the page heading and the read-only reason available without a visible duplicate in a submitted report", async () => {
   render(
     <Wrapper submitted>
@@ -47,7 +61,7 @@ it("keeps focus on the page heading and the read-only reason available without a
   expect(await screen.findByTestId("lead-report-status-line")).toHaveTextContent("Submitted");
   expectReadOnlyReasonWithoutVisibleDuplicate();
   expect(screen.queryByRole("textbox", { name: THIS_WEEK_ENTRY })).toBeNull();
-  await pollUntil(() => expect(screen.getByRole("heading", { name: "My Report" })).toHaveFocus());
+  await pollUntil(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
 });
 
 it("does not take focus from a control the user already focused", async () => {

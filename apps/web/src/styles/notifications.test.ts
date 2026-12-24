@@ -1,0 +1,26 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+import postcss from "postcss";
+import { expect, it } from "vitest";
+
+const read = (file: string): string =>
+  readFileSync(resolve(process.cwd(), "src/styles", file), "utf8");
+
+it("raises notices above the buttons of an open dialog and of the pinned week bar", () => {
+  const raised = new Map<string, string>();
+  const screens = new Map<string, string>();
+  postcss.parse(read("notifications.css")).walkRules((rule) => {
+    raised.set(rule.selector, rule.toString());
+    if (rule.parent instanceof postcss.AtRule) screens.set(rule.selector, rule.parent.params);
+  });
+
+  expect(read("app.css")).toContain('@import "./notifications.css";');
+  const besideDialog = ':root:has([role="dialog"], [role="alertdialog"]) [data-sonner-toaster]';
+  expect(raised.get(besideDialog)).toContain("margin-bottom: 6rem");
+  // On a wide screen the raised notice would cover the buttons of a centered dialog.
+  expect(screens.get(besideDialog)).toBe("screen and (width < 48rem)");
+  expect(raised.get(":root:has(.lead-week-actions) [data-sonner-toaster]")).toContain(
+    "margin-bottom: 4.5rem",
+  );
+});

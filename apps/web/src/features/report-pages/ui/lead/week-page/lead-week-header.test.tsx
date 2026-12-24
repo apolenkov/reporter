@@ -1,0 +1,195 @@
+// @vitest-environment jsdom
+
+import "@testing-library/jest-dom/vitest";
+
+import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { PeriodNavigator } from "../../../../period";
+import type { LeadFormLoadedViewModel } from "../../../../report-sections";
+import { LeadWeekActions } from "./lead-week-actions";
+import { LeadWeekHeader } from "./lead-week-header";
+import { LeadWeekStateLine, type LeadWeekStateLineProps } from "./lead-week-state-line";
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push, replace: vi.fn() }),
+  usePathname: () => "/reporter/report",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+const DEADLINE = new Date("2026-12-25T18:00:00.000Z");
+const PERIODS = [21, 14].map((day) => ({
+  id: `week-${day}`,
+  periodStart: new Date(`2026-12-${day}T00:00:00.000Z`),
+  weekLabel: `Week of ${day}`,
+  dateRange: `Dec ${day}`,
+  isCurrent: day === 21,
+}));
+
+function viewModel(overrides: Partial<LeadFormLoadedViewModel> = {}): LeadFormLoadedViewModel {
+  return {
+    isReadOnly: false,
+    hasPendingReopen: false,
+    reportStatus: "draft",
+    reopened: false,
+    publishedAt: null,
+    submittedAt: null,
+    reportDeadline: DEADLINE,
+    organizationTimeZone: "UTC",
+    ...overrides,
+  } as LeadFormLoadedViewModel;
+}
+
+function renderLine(props: Partial<LeadWeekStateLineProps> = {}) {
+  return render(
+    <LeadWeekStateLine
+      viewModel={viewModel()}
+      isSubmitted={false}
+      saveStatus="All changes saved"
+      pendingInput={false}
+      undo={null}
+      retry={null}
+      {...props}
+    />,
+  );
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-22T09:00:00.000Z"));
+});
+afterEach(() => {
+  vi.useRealTimers();
+  push.mockClear();
+});
+
+describe("lead week state line", () => {
+  it("shows the save status and a short due day in a draft", () => {
+    renderLine();
+
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(screen.getByTestId("overview-save-state")).toHaveTextContent("All changes saved");
+    expect(screen.getByText("Due Friday, 6:00 PM")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByTestId("lead-report-deadline")).toHaveTextContent("3 days left");
+    expect(screen.getByTestId("lead-report-status-line").parentElement).toHaveClass("sr-only");
+  });
+
+  it("says how to release Submit while an entry is open", () => {
+    renderLine({ saveStatus: "1 unsaved change", pendingInput: true });
+
+    expect(
+      screen.getByText("Save or discard the open change before using report actions."),
+    ).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("1 unsaved change");
+    expect(screen.queryByTestId("lead-report-deadline")).not.toBeInTheDocument();
+  });
+
+  it.each(["Saving…", "Offline. Your text stays on this page"])("keeps %s whole", (status) => {
+    renderLine({ saveStatus: status, retry: <button type="button">Retry saving</button> });
+
+    expect(screen.getByRole("status")).toHaveTextContent(status);
+    expect(screen.getByRole("button", { name: "Retry saving" })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["2026-12-25T09:00:00.000Z", "less than a day left"],
+    ["2026-12-26T09:00:00.000Z", "Deadline passed"],
+  ])("shows the full copy at %s", (now, copy) => {
+    vi.setSystemTime(new Date(now));
+    renderLine();
+
+    expect(screen.getByTestId("lead-report-deadline")).toHaveTextContent(copy);
+    expect(screen.queryByText("Due Friday, 6:00 PM")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["returned", { reopened: true }, "Draft"],
+    ["archived", { isReadOnly: true }, "read-only"],
+    ["published", { reportStatus: "published", isReadOnly: true } as const, "Published"],
+  ])("keeps the status line visible when %s", (_state, overrides, copy) => {
+    renderLine({ viewModel: viewModel(overrides) });
+
+    const line = screen.getByTestId("lead-report-status-line");
+    expect(line).toHaveTextContent(copy);
+    expect(line.parentElement).not.toHaveClass("sr-only");
+  });
+
+  it("states a submitted report without a save status or deadline", () => {
+    renderLine({ isSubmitted: true });
+
+    expect(screen.getByTestId("lead-report-status-line")).toHaveTextContent("Submitted");
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("lead-report-deadline")).not.toBeInTheDocument();
+  });
+});
+
+describe("lead week header", () => {
+  it("keeps the focusable heading and one action group", () => {
+    render(
+      <LeadWeekHeader
+        title="Week of December 21–27"
+        titleHint="Week 52"
+        arrows={null}
+        stateLine={null}
+        actions={
+          <LeadWeekActions
+            saveStatusShort="Saved"
+            slidesHref="/reporter/report?mode=slides"
+            more={null}
+            primary={<button type="button">Submit</button>}
+          />
+        }
+      />,
+    );
+
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading).toHaveAttribute("tabindex", "-1");
+    expect(heading).toHaveAttribute("data-report-heading");
+    expect(heading).toHaveAttribute("title", "Week 52");
+    expect(screen.getByText("Saved")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByRole("link", { name: "Slides" })).toHaveAttribute(
+      "href",
+      "/reporter/report?mode=slides",
+    );
+    expect(screen.getByTestId("lead-week-actions")).toHaveAttribute("data-print-hide", "true");
+  });
+});
+
+describe("period navigator parts", () => {
+  it("renders the arrows without the week list and explains the latest week", () => {
+    render(<PeriodNavigator parts="arrows" explainLatest periods={PERIODS} />);
+
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next period" })).toHaveAccessibleDescription(
+      /latest week/u,
+    );
+    expect(screen.getByRole("button", { name: "Previous period" })).toHaveAttribute(
+      "data-size",
+      "icon-touch",
+    );
+  });
+
+  it("renders the week list without arrows", () => {
+    render(<PeriodNavigator parts="picker" periods={PERIODS} />);
+
+    expect(screen.getByRole("combobox")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Next period" })).not.toBeInTheDocument();
+  });
+
+  it("moves one week for one swipe when both parts are mounted", () => {
+    render(
+      <>
+        <PeriodNavigator parts="arrows" periods={PERIODS} />
+        <PeriodNavigator parts="picker" periods={PERIODS} />
+      </>,
+    );
+
+    for (const group of screen.getAllByRole("group")) {
+      fireEvent.touchStart(group, { touches: [{ clientX: 0, clientY: 0 }] });
+      fireEvent.touchEnd(group, { changedTouches: [{ clientX: 200, clientY: 0 }] });
+    }
+
+    expect(push).toHaveBeenCalledTimes(1);
+  });
+});

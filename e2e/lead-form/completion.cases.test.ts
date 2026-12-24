@@ -17,7 +17,6 @@ import {
   RECOVERIES,
   refFor,
   revealAndWaitButton,
-  revealViewOptions,
   signOutToLogin,
   SINGLE_AVAILABILITY_ROUTE,
   SOURCE_NAME,
@@ -27,6 +26,7 @@ import {
 } from "./completion.fixtures.js";
 import { registerE2eHooks } from "./fixtures.js";
 import { LEAD_FORM_FIXTURE, scopeCount, waitButton, waitClosed, waitScope } from "./helpers.js";
+import { openWeekMore, WEEK_HEADING } from "./week-page.js";
 
 registerE2eHooks();
 
@@ -49,12 +49,12 @@ for (const identity of [ROLE_LABEL.lead, ROLE_LABEL.head]) {
       await signOutToLogin();
       await findRole("link", ROLE_LABEL.lead, "click");
     }
-    await waitText("My Report");
+    await waitScope(WEEK_HEADING);
     await revealAndWaitButton("Retry report chat availability check");
     await findRole("button", "Retry report chat availability check", "text");
     await command(["network", "unroute", AVAILABILITY_ROUTE]);
     await stubAvailability("available");
-    await revealViewOptions();
+    await openWeekMore();
     await findRole("button", "Open report chat", "click");
     await waitScope({ role: "dialog", name: "Report chat" });
     assert.equal(await valueOf("textbox", QUESTION_FIELD), "");

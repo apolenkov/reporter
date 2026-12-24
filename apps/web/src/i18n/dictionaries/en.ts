@@ -19,6 +19,7 @@ import enLeadBoard from "../messages/en/lead-board.json";
 import enLeadErrors from "../messages/en/lead-errors.json";
 import enLeadErrorsOverview from "../messages/en/lead-errors-overview.json";
 import enLeadHeader from "../messages/en/lead-header.json";
+import enLeadHeaderWeek from "../messages/en/lead-header-week.json";
 import enLeadOverview from "../messages/en/lead-overview.json";
 import enLeadOverviewEditor from "../messages/en/lead-overview-editor.json";
 import enLeadPeriod from "../messages/en/lead-period.json";
@@ -48,7 +49,7 @@ export const messages: MessageShape<Messages> = {
   leadBoard: enLeadBoard,
   nav: enNav,
   serverErrors: enServerErrors,
-  leadHeader: enLeadHeader,
+  leadHeader: { ...enLeadHeader, ...enLeadHeaderWeek },
   leadOverview: { ...enLeadOverview, ...enLeadOverviewEditor },
   leadRecords: { ...enLeadRecords, ...enLeadRecordsReview },
   leadErrors: { ...enLeadErrors, ...enLeadErrorsOverview },

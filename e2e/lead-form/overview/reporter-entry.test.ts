@@ -6,6 +6,7 @@ import { ROLE_HOME_PATH, ROLE_LABEL } from "@weeklyreport/shared";
 import { command, getUrl, open, refsByRole, reload, waitText } from "../browser.js";
 import { registerE2eHooks } from "../fixtures.js";
 import { continueToWriteStep, waitScope, waitSnapshot } from "../helpers.js";
+import { WEEK_HEADING } from "../week-page.js";
 
 registerE2eHooks();
 
@@ -45,7 +46,7 @@ for (const [width, height] of [
       async () => new URL(await getUrl()).pathname.startsWith(`${home}/`),
       `Expected the Reporter report under ${home}/`,
     );
-    await waitScope({ role: "heading", name: "My Report" });
+    await waitScope(WEEK_HEADING);
     await continueToWriteStep(undefined, click);
     await command(["wait", "--fn", `(${THIS_WEEK_ENTRY.toString()}).test(${ACTIVE_NAME})`]);
     // The first This week entry line in document order is the landing target.

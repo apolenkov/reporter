@@ -35,6 +35,7 @@ import { StatusInput } from "../status-overview-status-input/status-overview-sta
 import { VerdictRail } from "../status-overview-status-input/status-overview-verdict-controls";
 import { useOverviewStatusInput } from "../use-item-reply-composer/use-overview-status-input";
 import { WeekChangesLine } from "../week-changes/week-changes-line";
+import { PlannedMark, UnansweredMark } from "../week-page/planned-mark";
 import { ResolutionNote } from "./status-overview-item-metadata";
 import { EditItemDetailsAction, StatusOverviewItemTitle } from "./status-overview-item-title";
 
@@ -103,20 +104,11 @@ function useRecordLine(props: ActionProps): RecordLineState {
 type LineProps = ActionProps & { line: RecordLineState };
 
 function RecordStatus(props: LineProps) {
-  const t = useTranslations("leadOverview");
   const { item, line, onSetStatus } = props;
   const flow = useOverviewStatusInput(item, onSetStatus);
-  if (item.source === "next") return null;
+  if (item.source === "next") return <PlannedMark />;
   if (item.source === "previous" && item.verdict === "pending") {
-    if (!props.onVerdict)
-      return (
-        <span>
-          <span role="img" aria-label={t("mt.no")}>
-            ?
-          </span>{" "}
-          {t("mt.na")}
-        </span>
-      );
+    if (!props.onVerdict) return <UnansweredMark />;
     return (
       <VerdictRail
         item={item}

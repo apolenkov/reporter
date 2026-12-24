@@ -11,6 +11,7 @@ import {
   type StatusOverviewItem,
   type StatusOverviewModel,
   StatusOverviewUnitRow,
+  WeekPageCards,
 } from "../../../../../report-sections";
 import { LeadSubmitReadinessSummary } from "../../chrome/lead-form-toolbar-layout/lead-submit-readiness-summary";
 import { focusCompletionIssue } from "../../chrome/overview-completion-focus/overview-completion-focus";
@@ -52,6 +53,9 @@ function PreviewReadinessPanel({
 }) {
   return (
     <div
+      id="overview-readiness"
+      tabIndex={-1}
+      className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
       onClickCapture={(event) => {
         if (!(event.target instanceof Element)) return;
         const link = event.target.closest<HTMLAnchorElement>('a[href^="#"]');
@@ -74,28 +78,12 @@ function PreviewReadinessPanel({
   );
 }
 
-function PreviewCardHeader({
-  periodHeading,
-  onBackToEdit,
-}: {
-  readonly periodHeading: string;
-  readonly onBackToEdit: () => void;
-}) {
+function PreviewHeading(): JSX.Element {
   const t = useTranslations("guided");
   return (
-    <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-[var(--color-border-subtle)] pb-3">
-      <div>
-        <p className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--color-muted-foreground)]">
-          {t("preview.eyebrow")}
-        </p>
-        <h2 className="mt-0.5 text-lg font-semibold text-[var(--color-primary)]">
-          {periodHeading}
-        </h2>
-        <p className="mt-0.5 text-sm text-[var(--color-muted-foreground)]">{t("preview.hint")}</p>
-      </div>
-      <Button type="button" variant="outline" onClick={onBackToEdit}>
-        {t("preview.backToEdit")}
-      </Button>
+    <div className="mb-3 flex flex-wrap items-baseline gap-x-2 text-compact text-[var(--color-muted-foreground)]">
+      <h2 className="font-semibold text-[var(--color-foreground)]">{t("preview.title")}</h2>
+      <p>{t("preview.hint")}</p>
     </div>
   );
 }
@@ -115,10 +103,6 @@ export function GuidedPreviewStep({
   const activeUnits = model.units.filter((unit) => !unit.historical);
   const lineage = buildStatusOverviewLineage(activeUnits);
   const blockers = readiness.blockingIssues.length;
-  const periodHeading =
-    model.periods.currentWeek.trim().length > 0
-      ? model.periods.currentWeek
-      : t("preview.periodFallback");
 
   return (
     <section
@@ -126,14 +110,13 @@ export function GuidedPreviewStep({
       data-testid="guided-preview-step"
       className="space-y-4"
     >
-      <div className="card-surface rounded-[var(--radius)] border border-[var(--color-border-strong)] bg-[var(--color-card)] p-5">
-        <PreviewCardHeader periodHeading={periodHeading} onBackToEdit={onBackToEdit} />
+      <div>
+        <PreviewHeading />
         <StatusOverviewColumnHeadings periods={model.periods} />
-
         {activeUnits.length === 0 ? (
           <p className="text-sm text-[var(--color-muted-foreground)]">{t("preview.empty")}</p>
         ) : (
-          <div className="space-y-4">
+          <WeekPageCards>
             {activeUnits.map((unit, index) => (
               <StatusOverviewUnitRow
                 key={unit.key}
@@ -149,7 +132,7 @@ export function GuidedPreviewStep({
                 onClarify={(item) => clarifyRecord(item, onBackToEdit, onClarifyRecord)}
               />
             ))}
-          </div>
+          </WeekPageCards>
         )}
       </div>
 

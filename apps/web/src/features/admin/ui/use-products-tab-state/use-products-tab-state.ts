@@ -15,6 +15,7 @@ import { toAdminProjectInput, UnresolvedProjectLeadError } from "../../model/adm
 import type { AdminProductView, AdminUserView } from "../../model/admin-types/admin-types";
 import type { ProductFormData } from "../../model/admin-types/product-form";
 import { useProductMutations } from "../../model/admin-types/products-tab-mutations";
+import { closeWhenSettled } from "../../model/mutation-reasons/close-when-settled";
 import {
   dialogActionsWithReset,
   useFreshAdminRecord,
@@ -159,6 +160,7 @@ interface ProductsTabState {
   reloadKey: number;
   showLatest: () => Promise<void>;
   isArchiving: boolean;
+  archiveFailure: string | undefined;
   handleSave: () => void;
   handleRestore: (product: AdminProductView) => void;
   pendingArchive: AdminProductView | null;
@@ -206,6 +208,19 @@ function retainedOwnerFor(
     : undefined;
 }
 
+// Advisory count of active products owned by the lead picked in the dialog.
+// Counted from the FULL `products` prop — never the filtered list — so a name
+// filter or deep-link search cannot undercount.
+function useLeadProductCount(
+  products: UseProductsTabStateArgs["products"],
+  leadId: string,
+): number {
+  return useMemo(
+    () => products.filter((p) => p.leadOwnerId === leadId && p.status === "active").length,
+    [products, leadId],
+  );
+}
+
 export function useProductsTabState({
   products,
   users,
@@ -227,12 +242,14 @@ export function useProductsTabState({
     productFilter,
   });
   const { saveProjectMut, deleteProjectMut, refusal } = useProductMutations(dialog.closeDialog);
-  const archive = useProductArchive((product) =>
-    deleteProjectMut.mutate({
-      projectId: product.id,
-      ...expectedUpdatedAtField(product.updatedAt),
-    }),
-  );
+  const archive = useProductArchive({
+    archiveProduct: (product, close) =>
+      deleteProjectMut.mutate(
+        { projectId: product.id, ...expectedUpdatedAtField(product.updatedAt) },
+        closeWhenSettled(close),
+      ),
+    resetArchive: deleteProjectMut.reset,
+  });
   const showLatest = useFreshAdminRecord({
     select: (snapshot) => snapshot.products,
     recordId: dialog.editingProduct?.id,
@@ -241,14 +258,7 @@ export function useProductsTabState({
   });
   const dialogActions = dialogActionsWithReset(dialog, () => saveProjectMut.reset());
 
-  // Advisory count of active products owned by the lead picked in the dialog.
-  // Counted from the FULL `products` prop — never the filtered list — so a name
-  // filter or deep-link search cannot undercount.
-  const leadProductCount = useMemo(
-    () =>
-      products.filter((p) => p.leadOwnerId === dialog.form.leadId && p.status === "active").length,
-    [products, dialog.form.leadId],
-  );
+  const leadProductCount = useLeadProductCount(products, dialog.form.leadId);
 
   // A product still owned by a deactivated lead keeps that owner as a retained
   // disabled option; active-only `leads` are the replacement choices.
@@ -293,5 +303,6 @@ export function useProductsTabState({
     recordChanged: isRecordChangedError(saveProjectMut.error),
     showLatest,
     isArchiving: deleteProjectMut.isPending,
+    archiveFailure: mutationFailure(deleteProjectMut.error, t("products.toastArchiveFailed")),
   };
 }

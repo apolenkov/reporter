@@ -44,9 +44,6 @@ interface LeadFormHeaderActionsProps {
   readonly isForeignSlidesDeck: boolean;
   readonly isSubmitted: boolean;
   readonly periodLabel?: string | undefined;
-  // False where the page already announces autosave in its own live region.
-  readonly overview?: boolean;
-  readonly announceAutosave?: boolean | undefined;
 }
 
 type HeaderAutosave = LeadCompletionActionContract["autosave"];
@@ -58,13 +55,7 @@ const AUTOSAVE_ICON: Partial<Record<HeaderAutosave["state"], LucideIcon>> = {
   error: TriangleAlert,
 };
 
-function AutosaveBadge({
-  autosave,
-  announce,
-}: {
-  readonly autosave: HeaderAutosave;
-  readonly announce: boolean;
-}) {
+function AutosaveBadge({ autosave }: { readonly autosave: HeaderAutosave }) {
   const locale = useAppLocale();
   const timeZone = useOrganizationTimeZone();
   const toneClassName =
@@ -76,7 +67,7 @@ function AutosaveBadge({
 
   return (
     <span
-      role={announce ? "status" : undefined}
+      role="status"
       className={`inline-flex items-center gap-1 rounded-[var(--radius-pill)] px-2.5 py-1 text-xs font-semibold ${toneClassName}`}
     >
       {Icon ? <Icon aria-hidden="true" className="size-3" /> : null}
@@ -112,19 +103,17 @@ function ToolbarSecondaryButton({
 
 // A lead can only ask the Head to unlock; head/admin revoke directly. Both
 // gates are server-computed — the client never rebuilds the policy.
-function SubmittedSectionAction({
+export function SubmittedSectionAction({
   authorRole,
   canRequestReopen,
   hasPendingReopen,
   writeActions,
-  overview,
 }: {
   readonly authorRole: LeadFormLoadedViewModel["currentUser"]["authorRole"];
   readonly canRequestReopen: boolean;
   readonly hasPendingReopen: boolean;
   readonly writeActions: LeadFormHeaderWriteActions;
-  readonly overview?: boolean | undefined;
-}) {
+}): JSX.Element | null {
   const t = useTranslations("leadHeader");
   if (!isLead(authorRole)) {
     return (
@@ -137,8 +126,6 @@ function SubmittedSectionAction({
     );
   }
   if (hasPendingReopen) {
-    // The overview states the pending reopen in its single status line.
-    if (overview) return null;
     // Status pill, not a disabled action: icon + status role keep it from
     // reading as the third repetition of the header's Submitted badge (R30).
     return (
@@ -167,16 +154,13 @@ function HeaderStatusBadge({
   isReadOnly,
   autosave,
   pendingInput,
-  announceAutosave,
 }: {
   readonly pendingInput?: boolean | undefined;
-  readonly announceAutosave: boolean;
   readonly isSubmitted: boolean;
   readonly isReadOnly: boolean;
   readonly autosave: HeaderAutosave;
 }) {
   const t = useTranslations("leadHeader");
-  if (!announceAutosave && !isSubmitted && !isReadOnly) return null;
   // Light-teal success badge reads as progress, not a locked signal.
   if (isSubmitted) {
     return (
@@ -201,7 +185,7 @@ function HeaderStatusBadge({
       </span>
     );
   }
-  return <AutosaveBadge autosave={autosave} announce={announceAutosave} />;
+  return <AutosaveBadge autosave={autosave} />;
 }
 
 // Mutating actions hide on read-only; green stays the sole forward primary.
@@ -211,7 +195,6 @@ function HeaderActionToolbar({
   completionActions,
   isForeignSlidesDeck,
   isSubmitted,
-  overview,
 }: Omit<LeadFormHeaderActionsProps, "isSlidesMode">) {
   const t = useTranslations("leadHeader");
   const {
@@ -243,10 +226,9 @@ function HeaderActionToolbar({
           canRequestReopen={canRequestReopen}
           hasPendingReopen={hasPendingReopen}
           writeActions={writeActions}
-          overview={overview}
         />
       )}
-      {canEditDraft && !overview && (
+      {canEditDraft && (
         <LeadCompletionActions {...completionActions} label={t("header.completionActionsLabel")} />
       )}
     </DocumentActionGroup>
@@ -270,18 +252,16 @@ export function LeadFormHeaderActions({
           isReadOnly={header.viewModel.isReadOnly}
           viewModel={header.viewModel}
           isSubmitted={header.isSubmitted}
-          overview={header.overview}
         />
-        {!isSlidesMode && (header.announceAutosave ?? true) && (
+        {!isSlidesMode && (
           <OfflineSaveNotice saving={header.completionActions.autosave.isInFlight} />
         )}
-        {!isSlidesMode && !header.overview && (
+        {!isSlidesMode && (
           <HeaderStatusBadge
             isSubmitted={header.isSubmitted}
             isReadOnly={header.viewModel.isReadOnly}
             autosave={header.completionActions.autosave}
             pendingInput={header.pendingInput}
-            announceAutosave={header.announceAutosave ?? true}
           />
         )}
       </div>

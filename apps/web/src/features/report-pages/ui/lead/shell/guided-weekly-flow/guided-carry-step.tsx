@@ -7,7 +7,7 @@ import { type AppTranslator, useAppLocale, useTranslations } from "../../../../.
 import { stageDisplayList } from "../../../../../../shared/lib/format/stage-label";
 import type { StatusOverviewItem, VerdictHandler } from "../../../../../report-sections";
 import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register-model";
-import { CandidateRow } from "./guided-carry-parts";
+import { CandidateRow, CarryStepFooter } from "./guided-carry-parts";
 import { type CarryApplyResult, destinationChoice } from "./guided-weekly-actions";
 import type {
   CarriedSummaryItem,
@@ -37,30 +37,20 @@ interface GuidedCarryStepProps {
   readonly onContinue: () => void;
 }
 
-function CarryStepHeader({ onContinue }: { readonly onContinue: () => void }): JSX.Element {
-  const t = useTranslations("guided");
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface-hover)] px-4 py-3">
-      <div>
-        <h2 className="text-base font-semibold text-[var(--color-foreground)]">
-          {t("carry.title")}
-        </h2>
-        <p className="text-compact text-[var(--color-muted-foreground)]">{t("carry.hint")}</p>
-      </div>
-      <Button type="button" onClick={onContinue}>
-        {t("carry.continue")}
-      </Button>
-    </div>
-  );
-}
-
-function CarryTallyLine({ tally }: { readonly tally: CarryTally }): JSX.Element {
+// Zeros say nothing: the line shows once a choice waits to be applied.
+function CarryTallyLine({
+  tally,
+  visible,
+}: {
+  readonly tally: CarryTally;
+  readonly visible: boolean;
+}): JSX.Element {
   const t = useTranslations("guided");
   return (
     <p
       role="status"
       data-testid="guided-carry-tally"
-      className="text-sm font-medium text-[var(--color-foreground)]"
+      className={visible ? "text-sm font-medium text-[var(--color-foreground)]" : "sr-only"}
     >
       {t("carry.tallyLabel")}:{" "}
       {t("carry.tally", {
@@ -75,9 +65,7 @@ function CarryTallyLine({ tally }: { readonly tally: CarryTally }): JSX.Element 
 function CarryWarning(): JSX.Element {
   const t = useTranslations("guided");
   return (
-    <p className="max-w-3xl text-compact text-[var(--color-muted-foreground)]">
-      {t("carry.warning")}
-    </p>
+    <span className="text-compact text-[var(--color-muted-foreground)]">{t("carry.warning")}</span>
   );
 }
 
@@ -116,9 +104,11 @@ function CarryActionBar({
   const t = useTranslations("guided");
   const disabled = busy || actionsDisabled;
   return (
-    <div className="space-y-2 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-muted)] px-4 py-3">
+    <div className="grid gap-2 border-b border-[var(--color-border-subtle)] px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-[var(--color-foreground)]">{t("carry.selectedHint")}</p>
+        <p className="min-w-0 flex-[1_1_20rem] text-compact text-[var(--color-muted-foreground)]">
+          {t("carry.hint")} <CarryWarning />
+        </p>
         <div className="flex flex-wrap items-center gap-2">
           {hasUndecided && (
             <Button
@@ -142,8 +132,7 @@ function CarryActionBar({
           </Button>
         </div>
       </div>
-      <CarryTallyLine tally={tally} />
-      <CarryWarning />
+      <CarryTallyLine tally={tally} visible={pendingCount > 0} />
     </div>
   );
 }
@@ -230,6 +219,11 @@ function useApplyResultFocus(onApply: () => Promise<CarryApplyResult>) {
   return { listRef, summaryRef, apply };
 }
 
+function awaitsDestination(candidate: CarryCandidate): boolean {
+  const { source, batchEligible, storedDestination } = candidate;
+  return source !== "prior-plan" && batchEligible && storedDestination === null;
+}
+
 export function GuidedCarryStep({
   candidates,
   carriedItems,
@@ -256,19 +250,13 @@ export function GuidedCarryStep({
   const disabled = busy || actionsDisabled;
   // Rows leave the list before the server confirms them: nothing is done until then.
   const settled = !busy && !failureMessage;
-  const hasUndecided = candidates.some(
-    (candidate) =>
-      candidate.source !== "prior-plan" &&
-      candidate.batchEligible &&
-      candidate.storedDestination === null,
-  );
   return (
     <section
       aria-label={t("carry.sectionLabel")}
       data-testid="guided-carry-step"
-      className="card-surface overflow-hidden rounded-[var(--radius)] border border-[var(--color-border-strong)] bg-[var(--color-card)]"
+      className="card-surface overflow-hidden rounded-[var(--radius)] border border-[var(--color-border-subtle)] bg-[var(--color-card)]"
     >
-      <CarryStepHeader onContinue={onContinue} />
+      <h2 className="sr-only">{t("carry.title")}</h2>
       <CarryFailures message={failureMessage} />
       {candidates.length === 0 ? (
         // With no rows left the write may still be running: its warning stays until it ends.
@@ -282,7 +270,7 @@ export function GuidedCarryStep({
           <CarryActionBar
             tally={tally}
             pendingCount={pendingCount}
-            hasUndecided={hasUndecided}
+            hasUndecided={candidates.some(awaitsDestination)}
             busy={busy}
             actionsDisabled={actionsDisabled}
             applyRef={applyRef}
@@ -309,6 +297,7 @@ export function GuidedCarryStep({
         </>
       )}
       <CarriedItemsList items={carriedItems} summaryRef={summaryRef} />
+      <CarryStepFooter onContinue={onContinue} primary={candidates.length === 0} />
     </section>
   );
 }

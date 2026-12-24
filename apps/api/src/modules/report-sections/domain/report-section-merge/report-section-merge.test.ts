@@ -1,7 +1,7 @@
 import { type DraftSaveInput, type ReportSectionReadModel } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
-import { mergeSection } from "./report-section-merge/report-section-merge";
+import { mergeSection } from "./report-section-merge";
 
 const SECTION_ID = "11111111-1111-4111-8111-111111111111";
 const REPORT_ID = "22222222-2222-4222-8222-222222222222";

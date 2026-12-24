@@ -126,6 +126,8 @@ interface ActivitiesTabDialogsProps {
   readonly archiveTriggerRef: RefObject<HTMLElement | null>;
   readonly closeArchive: () => void;
   readonly confirmArchive: () => void;
+  readonly isArchiving: boolean;
+  readonly archiveFailure: string | undefined;
 }
 
 function ActivitiesTabDialogs({
@@ -147,6 +149,8 @@ function ActivitiesTabDialogs({
   archiveTriggerRef,
   closeArchive,
   confirmArchive,
+  isArchiving,
+  archiveFailure,
 }: ActivitiesTabDialogsProps) {
   const t = useTranslations("adminCore");
   return (
@@ -176,6 +180,9 @@ function ActivitiesTabDialogs({
         subtitle={t("activities.archiveSubtitle")}
         consequence={t("activities.archiveConsequence")}
         confirmLabel={t("activities.archive")}
+        pendingLabel={t("activities.archiving")}
+        isPending={isArchiving}
+        failure={archiveFailure}
         tone="primary"
         reversible
         triggerRef={archiveTriggerRef}

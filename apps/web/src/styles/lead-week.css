@@ -1,0 +1,96 @@
+/* The page where a lead fills the week. These rules stay outside the layers
+   because they must win over the unlayered shell rules in app.css. */
+
+/* A plain canvas: no paper grid and no colour spots. */
+body:has(.lead-overview-route),
+.operational-paper-shell:has(.lead-overview-route),
+main.lead-overview-route {
+  background-color: var(--color-surface-muted);
+  background-image: none;
+}
+
+/* The status icon and the last control line up with the column edges. */
+[data-overview-variant="week-page"] .overview-record {
+  margin-inline: calc((1.25rem - var(--touch-target-min)) / 2);
+}
+
+/* Nothing to press on the right: the priority ends at the column edge. */
+[data-overview-variant="week-page"]
+  .overview-record:not(:has(.overview-record-detail-action, [data-review-discussion])) {
+  margin-inline-end: 0;
+}
+
+/* The text field takes the whole row, up to the column edge. */
+[data-overview-variant="week-page"] .overview-record:has([data-overview-inline-editor]) {
+  margin-inline-end: 0;
+}
+
+[data-overview-variant="week-page"]
+  .overview-record:has([data-overview-inline-editor])
+  .overview-record-detail-action {
+  display: none;
+}
+
+/* Last week reads like the other weeks: no band of its own. */
+[data-overview-variant="week-page"] .overview-table [data-overview-lineage-lane="previous"] {
+  background-color: transparent;
+}
+
+/* A note under a record starts where its text starts, past the status icon. */
+[data-overview-variant="week-page"] .overview-record > p {
+  padding-inline: calc(var(--touch-target-min) + 0.25rem) 0.75rem;
+}
+
+/* The details control stays on the text line: a row of its own costs a screen. */
+@media (width < 48rem) and (pointer: coarse) {
+  [data-overview-variant="week-page"]
+    .overview-record:not(:has([data-review-discussion]))
+    .overview-record-trigger[data-editable="true"] {
+    flex: 1 1 0;
+  }
+}
+
+.overview-week-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@container overview (width >= 44rem) {
+  .overview-week-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+}
+
+@media (width >= 48rem) {
+  :root:has(.lead-week-header) {
+    --sticky-toolbar-offset: 6rem;
+    --sticky-toolbar-height: 6rem;
+  }
+
+  /* No transform or filter here: they would break stickiness and portals. */
+  .lead-week-header {
+    position: sticky;
+    top: calc(0rem - var(--scrollport-inset, 0rem));
+    z-index: var(--layer-sticky);
+    background-color: var(--color-surface-muted);
+  }
+}
+
+/* Phones pin the actions to the bottom; a short viewport keeps them in flow. */
+@media screen and (width < 48rem) and (height >= 32rem) {
+  .lead-week-actions {
+    position: fixed;
+    z-index: var(--layer-sticky);
+    inset: auto 0 0;
+    padding: 0.5rem 1rem max(0.5rem, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--color-border);
+    background-color: var(--color-card);
+  }
+
+  .lead-completion-scrollport:has(.lead-week-actions) {
+    padding-bottom: 5rem;
+    scroll-padding-bottom: 5rem;
+  }
+}

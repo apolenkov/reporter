@@ -39,12 +39,14 @@ import {
   statusButtonCount,
   statusButtonName,
   TERMINAL_SUMMARY,
+  VERDICT_BUTTONS,
   waitStatus,
   weekBlock,
   weekControl,
   weekGroup,
   weekGroups,
 } from "../overview/overview.fixtures.js";
+import { openReviewStep } from "../week-page.js";
 import {
   addActivity,
   addInProgress,
@@ -388,14 +390,12 @@ void test("Previous remains read-only", async () => {
     /(?:button|menuitem) "(?:[^"]*: (?:Edit|View) text, |Choose outcome: |Move to (?:this|next) week|Restore")/u,
   );
   assert.equal(
-    buttonNames(previous).filter(
-      (name) => !/^(?:Done|In progress|Next week|Paused…|Won’t do…)$/u.test(name),
-    ).length,
+    buttonNames(previous).filter((name) => !VERDICT_BUTTONS.includes(name)).length,
     0,
     `Previous buttons: ${buttonNames(previous).join(" | ")}`,
   );
   // Step 2 hides Last week; Step 3 preview shows the read-only Last week section.
-  await findRole("button", "Continue to Step 3: Review & submit", "click");
+  await openReviewStep();
   await waitScope({ role: "region", name: "Section preview before submission" });
   const lastWeek = columnBlocks(await namedBlock("article", `Product ${PRODUCT}`), "Last week");
   assert.ok(lastWeek.length > 0);
@@ -405,13 +405,12 @@ void test("Previous remains read-only", async () => {
   assert.equal(await writeCount(), before);
 });
 
-void test("Previously planned offers five individual verdicts on the row", async () => {
+void test("Previously planned offers every verdict on the row", async () => {
   await openLeadReport();
   await continueToWriteStep();
   const previous = await weekGroup("Planned last week", PREVIOUS_TEXT, PRODUCT);
   const rail = scopeSnapshot(previous, "group", `How did it go? ${PREVIOUS_TEXT}`);
-  for (const verdict of ["Done", "In progress", "Next week", "Paused…", "Won’t do…"])
-    assert.equal(scopeCount(rail, "button", verdict), 1);
+  for (const verdict of VERDICT_BUTTONS) assert.equal(scopeCount(rail, "button", verdict), 1);
 });
 
 for (const [verdict, column, status] of [

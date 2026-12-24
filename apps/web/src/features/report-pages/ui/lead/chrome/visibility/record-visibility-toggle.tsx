@@ -26,6 +26,7 @@ export function RecordVisibilityToggle({
   onChange,
   disabled = false,
   desktopLabels = false,
+  labels = "auto",
 }: {
   readonly value: RecordVisibility;
   readonly onChange: (next: RecordVisibility) => void;
@@ -34,9 +35,12 @@ export function RecordVisibilityToggle({
   // Icon-only on narrow screens; desktopLabels restores "Mine only"/"Everyone"
   // at lg so the toggle reads as a segmented control, not a filled button.
   readonly desktopLabels?: boolean;
+  // "always" shows the words instead of the icons, for a menu with room for them.
+  readonly labels?: "auto" | "always";
 }): JSX.Element {
   const t = useTranslations("leadHeader");
-  const labelClassName = desktopLabels ? "sr-only lg:not-sr-only" : "sr-only";
+  const spelled = labels === "always";
+  const autoLabelClassName = desktopLabels ? "sr-only lg:not-sr-only" : "sr-only";
   return (
     <SegmentedToggle ariaLabel={t("toolbar.visibility")}>
       {RECORD_VISIBILITY_OPTIONS.map((option) => {
@@ -51,12 +55,12 @@ export function RecordVisibilityToggle({
               disabled={disabled}
               onClick={() => onChange(option.key)}
               className={segmentClassName(value === option.key, {
-                iconOnly: true,
+                iconOnly: !spelled,
                 desktopLabels,
               })}
             >
-              <option.Icon className="h-4 w-4" aria-hidden="true" />
-              <span className={labelClassName}>{label}</span>
+              {spelled ? null : <option.Icon className="h-4 w-4" aria-hidden="true" />}
+              <span className={spelled ? "whitespace-nowrap" : autoLabelClassName}>{label}</span>
             </Button>
           </HintTooltip>
         );

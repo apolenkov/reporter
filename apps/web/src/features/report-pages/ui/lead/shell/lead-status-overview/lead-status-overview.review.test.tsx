@@ -262,7 +262,7 @@ it(
       </Wrapper>,
     );
     const input = await screen.findByRole("textbox", { name: currentEntry });
-    expect(input).toHaveAttribute("placeholder", "+ What happened this week");
+    expect(input).toHaveAttribute("placeholder", "What got done?");
     expect(screen.queryByRole("button", { name: currentEntry })).toBeNull();
     await user.type(input, "Review the draft{Enter}");
     await pollUntil(() => expect(saveDraft).toHaveBeenCalledOnce());

@@ -98,7 +98,7 @@ function HeadHistoryNavigation({
     return (
       <HistoryFallbackRow>
         <span
-          className="text-xs font-medium text-[var(--color-destructive)]"
+          className="text-compact font-medium text-[var(--color-destructive)]"
           role="alert"
           data-testid="head-history-error"
         >
