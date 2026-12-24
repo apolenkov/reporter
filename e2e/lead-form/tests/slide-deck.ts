@@ -12,6 +12,16 @@ async function evaluate(script: string): Promise<unknown> {
   return (await command(["eval", script])).result;
 }
 
+async function centerTarget(selector: string): Promise<void> {
+  const target = JSON.stringify(selector);
+  await evaluate(`(() => {
+    const element = document.querySelector(${target});
+    if (element === null) throw new Error("Missing element " + ${target});
+    element.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+    return true;
+  })()`);
+}
+
 export async function waitSlides(): Promise<void> {
   await command(["wait", "--fn", `document.querySelector('${SLIDE}') !== null`]);
 }
@@ -27,7 +37,25 @@ export async function counter(): Promise<{ current: number; total: number }> {
 }
 
 export async function selectSlide(number: number): Promise<void> {
-  await command(["click", `[data-testid="slide-card-${String(number - 1)}"]`]);
+  const selector = `[data-testid="slide-card-${String(number - 1)}"]`;
+  await centerTarget(selector);
+  await command(["click", selector]);
+}
+
+/** Opens the first slide that shows a record; false when the deck has none. */
+export async function openSlideWithRecords(): Promise<boolean> {
+  await waitSlides();
+  const { total } = await counter();
+  for (let number = 1; number <= total; number += 1) {
+    await selectSlide(number);
+    if ((await command(["get", "count", "[data-record-id]"])).count !== 0) return true;
+  }
+  return false;
+}
+
+export async function dblclickRecord(selector: string): Promise<void> {
+  await centerTarget(selector);
+  await command(["dblclick", selector]);
 }
 
 async function slideText(): Promise<string> {

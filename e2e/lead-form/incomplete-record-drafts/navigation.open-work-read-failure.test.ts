@@ -28,6 +28,7 @@ import {
 } from "../helpers.js";
 import {
   counter,
+  dblclickRecord,
   editName,
   goToSlideWith,
   readSlides,
@@ -242,7 +243,7 @@ void test("Slides show records without writing and canonical edit stays explicit
   const baseline = await counter();
   assert.ok(baseline.total > 1, "Typing guard needs a navigable deck");
   const ownName = await editName(LEAD_FORM_FIXTURE.currentText);
-  await command(["dblclick", row]);
+  await dblclickRecord(row);
   await waitText(`Edit item — ${LEAD_FORM_FIXTURE.productName}`);
   await assertScope("dialog", `Edit item — ${LEAD_FORM_FIXTURE.productName}`);
   const description = await roleRef("textbox", "Description *");

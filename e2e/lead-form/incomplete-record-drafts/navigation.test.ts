@@ -30,11 +30,12 @@ import {
   waitScope,
 } from "../helpers.js";
 import {
+  dblclickRecord,
   editNames,
   goToSlideWith,
+  openSlideWithRecords,
   readSlides,
   recordRow,
-  waitSlides,
 } from "../tests/slide-deck.js";
 import { WEEK_HEADING } from "../week-page.js";
 import { addRecoveryRisk, assertOwnSavePayload } from "./navigation.deck.fixtures.js";
@@ -259,8 +260,7 @@ void test("period listbox touch swipes move between Current and read-only histor
     `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}?mode=slides`,
   ]);
   await waitText("Viewing past period. This section is read-only.");
-  await waitSlides();
-  assert.ok((await command(["get", "count", "[data-record-id]"])).count !== 0);
+  assert.ok(await openSlideWithRecords(), "A read-only history slide must show a record");
   assert.equal(
     namedRefs(await snapshot(), "button", (name) =>
       /^(?:Save draft now|Retry saving draft|Submit(?: report| · \d+ to fix)?$|Add item to |\+ Add |Edit |Delete )/.test(
@@ -313,7 +313,7 @@ void test("Everyone preserves foreign record read-only boundaries", async () => 
     assert.equal(slides.includes(privateText), false);
   }
   await goToSlideWith(LEAD_FORM_FIXTURE.foreignText);
-  await command(["dblclick", row]);
+  await dblclickRecord(row);
   await assertNoEditors();
   await reload();
   await goToSlideWith(LEAD_FORM_FIXTURE.foreignText);

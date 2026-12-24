@@ -38,6 +38,18 @@ async function assertReadOnly() {
   assert.equal(refsByRole(data, "textbox", /^Add a review comment/).length, 0);
 }
 
+async function waitEnabledButton(name: string, session: string): Promise<void> {
+  await waitSnapshot(
+    async (data) => {
+      const [target] = refsByRole(data, "button", name);
+      if (target === undefined) return false;
+      return (await command(["is", "enabled", target], session)).enabled === true;
+    },
+    `Expected enabled button ${name}`,
+    session,
+  );
+}
+
 void test("Head queue Review preserves Activity anchors and one section verdict", async () => {
   const fixture = await prepareHeadClarity();
   const session = headSession();
@@ -153,6 +165,7 @@ void test("Head Read history, Slides, draft opt-in and period changes follow URL
   await loginAsHead(session);
   await open(`/head/report/${fixture.reportId}?authorId=${fixture.authorId}&scope=lead`, session);
   await waitButton("Review", { session });
+  await waitEnabledButton("Review", session);
   await findRole("button", "Review", "click", { session });
   await waitButton(`Approve ${fixture.authorName}`, { session });
   await waitSnapshot(

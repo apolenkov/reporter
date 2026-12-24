@@ -18,12 +18,11 @@ import {
   waitSnapshot,
 } from "../helpers.js";
 import {
-  counter,
+  dblclickRecord,
   editNames,
   goToSlideWith,
+  openSlideWithRecords,
   readSlides,
-  selectSlide,
-  waitSlides,
 } from "../tests/slide-deck.js";
 import { closeWeekMore, openWeekMore } from "../week-page.js";
 
@@ -258,13 +257,8 @@ export async function assertReadOnlySlide(): Promise<void> {
     0,
   );
   // A past week may open on a slide without records.
-  await waitSlides();
-  const { total } = await counter();
-  for (let number = 1; number <= total; number += 1) {
-    await selectSlide(number);
-    if ((await command(["get", "count", RECORD_ROW])).count !== 0) break;
-  }
-  await command(["dblclick", RECORD_ROW]);
+  assert.ok(await openSlideWithRecords(), "History must contain a real readable record");
+  await dblclickRecord(RECORD_ROW);
   await assertNoEditors();
   const opened = await snapshot();
   assert.equal(namedRefs(opened, "button", (name) => name.startsWith("Edit ")).length, 0);
