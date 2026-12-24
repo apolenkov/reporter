@@ -1,7 +1,7 @@
 // The administration texts are a chunk of their own that the screens of /admin wait for.
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { Component, type JSX, type ReactNode, Suspense, useState } from "react";
+import { type JSX, Suspense, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const realm = globalThis as { weeklyreportDictionaries?: unknown };
@@ -16,21 +16,11 @@ async function freshPage() {
   };
 }
 
-class Boundary extends Component<{ readonly children: ReactNode }, { failed: boolean }> {
-  static getDerivedStateFromError(): { failed: boolean } {
-    return { failed: true };
-  }
-
-  override state = { failed: false };
-
-  override render(): ReactNode {
-    return this.state.failed ? <p>failed</p> : this.props.children;
-  }
-}
-
 async function renderAdmin() {
   const { registry, provider } = await freshPage();
   const { AdminTextsProvider, I18nProvider, useSetAppLocale, useTranslations } = provider;
+  // Imported after the module reset so the boundary reads the very provider instance under test.
+  const { QueryErrorBoundary } = await import("../../shared/ui/auth-runtime/error-boundary");
   const rendered: string[] = [];
   function Screen(): JSX.Element {
     const admin = useTranslations("adminCore");
@@ -46,15 +36,15 @@ async function renderAdmin() {
   // The provider suspends, so the render needs an awaited act scope.
   await act(() => {
     render(
-      <Boundary>
-        <Suspense fallback={null}>
-          <I18nProvider initialLocale="ru">
+      <Suspense fallback={null}>
+        <I18nProvider initialLocale="ru">
+          <QueryErrorBoundary fallback={<p>failed</p>}>
             <AdminTextsProvider>
               <Screen />
             </AdminTextsProvider>
-          </I18nProvider>
-        </Suspense>
-      </Boundary>,
+          </QueryErrorBoundary>
+        </I18nProvider>
+      </Suspense>,
     );
     return Promise.resolve();
   });

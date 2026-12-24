@@ -12,6 +12,7 @@ import { overrideConfig } from "./eslint-config/overrides.ts";
 import { designConfig, rawDesignValueConfig } from "./eslint-config/rules/design.ts";
 import { sonarjsConfig } from "./eslint-config/sonarjs.ts";
 import { standardConfig, syntaxConfig, withColorBan } from "./eslint-config/standard.ts";
+import { standardExceptionsConfig } from "./eslint-config/standard-exceptions.ts";
 import { layoutTrees } from "./project-structure.config.ts";
 import { layoutConfig } from "./standards/layout.ts";
 
@@ -31,6 +32,7 @@ export default defineConfig(
   ...withColorBan(immutabilityConfig),
   ...withColorBan(overrideConfig),
   ...standardConfig,
+  ...standardExceptionsConfig,
   ...syntaxConfig,
   ...budgetConfig,
   // The folders of the profile; layoutTrees name every folder that the repository has.

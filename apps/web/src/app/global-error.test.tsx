@@ -77,7 +77,14 @@ describe("GlobalError — global-error.tsx", () => {
     }));
     const { I18nProvider } = await import("../i18n/provider");
     const { default: Screen } = await import("./global-error");
-    /** The global error boundary of the App Router in small. */
+    /**
+     * The global error boundary of the App Router in small. It stays a class on purpose:
+     * React reports render failures only to getDerivedStateFromError on a class, and this
+     * boundary must sit above I18nProvider, because the failing dictionary `use` lives in
+     * that provider. The app's QueryErrorBoundary cannot take this place — it renders its
+     * own Alert through the translations of the provider that just failed, and its static
+     * fallback gets neither the caught error nor a reset that clears the boundary.
+     */
     class Boundary extends Component<{ readonly children: JSX.Element }, { error: Error | null }> {
       static getDerivedStateFromError(error: Error): { error: Error } {
         return { error };

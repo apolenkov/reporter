@@ -236,6 +236,12 @@ Once per wave, on the assembled commit, on the workstation. The target is 10 min
 its two parts run at the same time, in two checkouts of the same commit. Coverage, the whole browser suite, the PDF
 export, the release images and the speed check wait for the [full run before a release](#full-run-before-a-release).
 
+Three rules hold for every full run:
+
+- A browser scenario changes in the same edit as the screen it covers.
+- The run log is read from its beginning, not from its tail.
+- A run without a saved log does not count.
+
 Part one needs no services: static checks, every test without a browser or a database, and the build. Use a shell
 without the variables of the next section. The unit tests take most of the time, and `VITEST_MAX_WORKERS` lets each
 package use 4 workers instead of 2, because the static checks have finished by then:

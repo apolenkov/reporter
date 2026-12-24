@@ -1,12 +1,4 @@
 {
-  "apps/web/src/app/global-error.test.tsx": {
-    "functional/no-classes": {
-      "count": 1
-    },
-    "functional/no-this-expressions": {
-      "count": 3
-    }
-  },
   "apps/web/src/app/login-page-controls.tsx": {
     "max-lines-per-function": {
       "count": 2
@@ -20,14 +12,6 @@
       "count": 2
     }
   },
-  "apps/web/src/i18n/dictionaries/admin-texts.test.tsx": {
-    "functional/no-classes": {
-      "count": 1
-    },
-    "functional/no-this-expressions": {
-      "count": 2
-    }
-  },
   "apps/web/src/shared/lib/auth/logout-then-redirect.ts": {
     "max-lines-per-function": {
       "count": 1
@@ -36,14 +20,6 @@
   "apps/web/src/shared/lib/auth/session-provider.tsx": {
     "max-lines-per-function": {
       "count": 2
-    }
-  },
-  "apps/web/src/shared/ui/auth-runtime/error-boundary.tsx": {
-    "functional/no-classes": {
-      "count": 1
-    },
-    "functional/no-this-expressions": {
-      "count": 7
     }
   }
 }
