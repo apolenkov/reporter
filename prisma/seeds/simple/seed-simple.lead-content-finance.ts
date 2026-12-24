@@ -45,12 +45,12 @@ export const FINANCE_LEAD_CONTENT: Record<string, LeadContent> = {
     },
     decisions: [
       {
-        text: "Решение: раскатать 3DS v2 на 100% трафика после стабилизации",
+        text: "Раскатать 3DS v2 на 100% трафика после стабилизации",
         impact: "Закрывает требование PSD2 для платёжного шлюза",
         deadline: plusDaysUTC(ACTIVE_MONDAY, THREE_DS_ROLLOUT_DAYS),
       },
       {
-        text: "Решение: согласовать UX-сценарий восстановления при отмене 3DS",
+        text: "Согласовать UX-сценарий восстановления при отмене 3DS",
         impact: "Снижает abandonment-rate на чекауте",
       },
     ],
@@ -90,11 +90,11 @@ export const FINANCE_LEAD_CONTENT: Record<string, LeadContent> = {
     ],
     decisions: [
       {
-        text: "Решение: выделить slot на интеграцию с корпоративным SSO для HR",
+        text: "Выделить slot на интеграцию с корпоративным SSO для HR",
         impact: "Снижает onboarding-трение для новых сотрудников",
       },
       {
-        text: "Решение: согласовать архитектуру модуля 360-feedback",
+        text: "Согласовать архитектуру модуля 360-feedback",
         impact: "Закрывает roadmap-цель Q3 по HR-аналитике",
       },
     ],

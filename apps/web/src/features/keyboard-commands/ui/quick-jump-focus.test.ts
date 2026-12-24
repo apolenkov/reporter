@@ -4,8 +4,8 @@ import { awaitJumpTarget, focusJumpTarget } from "./quick-jump-focus";
 
 const CARD = "product:p1";
 
-function card(body: string, head = ""): void {
-  document.body.innerHTML = `<div class="overview-table">
+function card(body: string, head = "", narrow = true): void {
+  document.body.innerHTML = `<div class="overview-table" data-narrow="${String(narrow)}">
     ${head}
     <article id="${CARD}" tabindex="-1">${body}</article>
   </div>`;
@@ -96,6 +96,19 @@ describe("focusJumpTarget", () => {
     document.querySelector("[data-overview-week-tab]")?.addEventListener("focus", selected);
     await jump("next");
     expect(selected).toHaveBeenCalledOnce();
+    expect(focusedMark()).toBe(`add:${CARD}:next`);
+  });
+
+  it("leaves the hidden week tabs of a wide table alone", async () => {
+    card(
+      field(`add:${CARD}:next`),
+      '<button data-overview-week-tab="next" aria-selected="false">Next</button>',
+      false,
+    );
+    const selected = vi.fn();
+    document.querySelector("[data-overview-week-tab]")?.addEventListener("focus", selected);
+    await jump("next");
+    expect(selected).not.toHaveBeenCalled();
     expect(focusedMark()).toBe(`add:${CARD}:next`);
   });
 

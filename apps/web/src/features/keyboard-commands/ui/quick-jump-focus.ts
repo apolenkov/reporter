@@ -21,14 +21,15 @@ function newRecordField(target: HTMLElement, { id, week }: JumpFocus): HTMLEleme
 }
 
 // A narrow week table shows one week: focusing its tab selects it. A wide table
-// hides the tabs, so the browser leaves the focus where it is.
+// shows every week and hides the tabs.
 function showWeek(target: HTMLElement, week: JumpFocus["week"]): void {
-  target
-    .closest(".overview-table")
-    ?.querySelector<HTMLElement>(
+  const table = target.closest<HTMLElement>(".overview-table");
+  if (table?.dataset.narrow !== "true") return;
+  table
+    .querySelector<HTMLElement>(
       `[data-overview-week-tab="${CSS.escape(week)}"][aria-selected="false"]`,
     )
-    ?.focus();
+    ?.focus({ preventScroll: true });
 }
 
 export function hasNewRecordField(jump: JumpFocus): boolean {
