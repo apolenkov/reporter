@@ -341,7 +341,7 @@ describe("UsersTab — delete modal focus management", () => {
       "aria-label",
       "More actions for Ivanova Alice",
     );
-    await user.click(screen.getByRole("menuitem", { name: /delete user/i }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
     return trigger;
   }
 

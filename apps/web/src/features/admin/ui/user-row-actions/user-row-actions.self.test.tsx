@@ -66,10 +66,10 @@ describe("UserRowActions self-protection", () => {
     );
   });
 
-  it("disables Delete user in the overflow menu on the own row", async () => {
+  it("disables Delete in the overflow menu on the own row", async () => {
     renderRow(ADMIN, "admin-1");
     await userEvent.click(screen.getByRole("button", { name: /^More actions for Petrov/ }));
-    expect(await screen.findByRole("menuitem", { name: /Delete user/ })).toHaveAttribute(
+    expect(await screen.findByRole("menuitem", { name: "Delete" })).toHaveAttribute(
       "aria-disabled",
       "true",
     );

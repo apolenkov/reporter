@@ -91,7 +91,7 @@ describe("UsersTable responsive rows", () => {
     await user.click(screen.getByRole("menuitem", { name: "Activate Ivanova Alice" }));
     expect(onActivate).toHaveBeenCalledWith(USER);
     await user.click(record.getByRole("button", { name: "More actions for Ivanova Alice" }));
-    await user.click(screen.getByRole("menuitem", { name: "Delete user" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
     expect(onDelete).toHaveBeenCalledWith(USER, expect.any(HTMLButtonElement));
   });
 

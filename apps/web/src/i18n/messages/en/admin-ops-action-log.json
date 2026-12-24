@@ -7,7 +7,7 @@
     "loadedCountMore": "{count} loaded · more available",
     "matchesCount": "{matches} matches · {loaded}",
     "searchPlaceholder": "Search actions…",
-    "searchAria": "Search action log",
+    "searchAria": "Search actions",
     "scrollHint": "Scroll horizontally to see status and details.",
     "tableAria": "Action log table",
     "caption": "Action log with time, user and operation",

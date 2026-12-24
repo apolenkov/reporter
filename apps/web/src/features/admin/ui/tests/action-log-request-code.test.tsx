@@ -110,10 +110,7 @@ describe("Action Log request code", () => {
     const user = userEvent.setup();
 
     await screen.findByText("Saved user");
-    await user.type(
-      screen.getByRole("searchbox", { name: "Search action log" }),
-      EVENT.correlationId,
-    );
+    await user.type(screen.getByRole("searchbox", { name: "Search actions" }), EVENT.correlationId);
 
     await waitFor(
       () => {
