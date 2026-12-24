@@ -15,7 +15,7 @@ interface RemindLeadButtonProps {
   readonly leadId: string;
   readonly leadName: string;
   readonly onMutated: () => void;
-  // Under the row's arrow the button matches the other actions there.
+  // In the row the button reads as the other rows' links; under the arrow it matches the actions there.
   readonly inDetail?: boolean | undefined;
 }
 
@@ -204,9 +204,11 @@ export function RemindLeadButton({
     <>
       <Button
         type="button"
-        variant="outline"
-        size={inDetail ? "touch" : "xs"}
-        className={inDetail ? "rounded-[var(--radius)]" : undefined}
+        variant={inDetail ? "outline" : "link"}
+        size="touch"
+        className={
+          inDetail ? "rounded-[var(--radius)]" : "justify-start px-0 text-left text-brand-accent"
+        }
         onClick={send}
         busy={busy}
         disabled={SETTLED_CONFIRM_STATES.has(confirm)}
@@ -214,7 +216,7 @@ export function RemindLeadButton({
         aria-label={fullLabel}
         data-testid="remind-lead-button"
       >
-        {!busy && <ConfirmIcon confirm={confirm} />}
+        {inDetail && !busy ? <ConfirmIcon confirm={confirm} /> : null}
         <span>{label}</span>
       </Button>
       <span aria-live="polite" className="sr-only">

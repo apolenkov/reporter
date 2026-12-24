@@ -25,7 +25,6 @@
     "reviewStalled": "Review data is taking longer than expected.",
     "loadingAria": {
       "kpi": "Loading kpi data",
-      "alert": "Loading alert data",
       "blocked": "Loading blocked data",
       "leads": "Loading reporters data"
     }

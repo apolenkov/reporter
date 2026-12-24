@@ -61,7 +61,14 @@ describe("isQuietLeadPage", () => {
     expect(isQuietLeadPage({ role: "lead", pathname: path, mode: null })).toBe(true);
   });
 
+  it.each(["head", "admin"] as const)("steps back for the %s on the dashboard", (role) => {
+    expect(isQuietLeadPage({ role, pathname: "/head/dashboard", mode: null })).toBe(true);
+  });
+
   it.each([
+    ["head", "/head/report", null],
+    ["viewer", "/head/dashboard", null],
+    ["lead", "/head/dashboard", null],
     ["lead", "/reporter/report", "slides"],
     ["lead", "/reports", null],
     ["lead", "/reports/trends", null],

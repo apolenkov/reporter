@@ -56,8 +56,8 @@ describe("KpiCards — figures", () => {
       "/head/dashboard?risks=1",
       "/head/dashboard?risks=1",
     ]);
-    expect(links[1]).toHaveTextContent("2blockers");
-    expect(links[2]).toHaveTextContent("1risk");
+    expect(links[1]).toHaveTextContent("2 blockers");
+    expect(links[2]).toHaveTextContent("1 risk");
     for (const link of links) expect(link).toHaveClass("h-full", "focus-visible:ring-2");
     for (const icon of document.querySelectorAll("svg")) {
       expect(icon).toHaveAttribute("aria-hidden", "true");
@@ -78,7 +78,7 @@ describe("KpiCards — figures", () => {
     const items = [item("alpha", "first"), item("alpha", "second"), item("beta", "third")];
     render(<KpiCards data={{ ...baseData, blockedCount: 3, atRiskCount: 0 }} items={items} />);
 
-    expect(screen.getByRole("link", { name: /blockers/ })).toHaveTextContent("3blockers");
+    expect(screen.getByRole("link", { name: /blockers/ })).toHaveTextContent("3 blockers");
     expect(screen.getByRole("link", { name: /blockers/ })).toHaveTextContent("in 2 products");
   });
 

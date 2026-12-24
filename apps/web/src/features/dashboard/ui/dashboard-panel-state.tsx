@@ -9,13 +9,8 @@ import {
 } from "./dashboard-source-slot/lead-row-format";
 import { KPI_CARD_CLASS, KPI_GRID_CLASS } from "./week-page/kpi-tile";
 
-const PANEL_HEIGHT_CLASS = {
-  alert: "h-12",
-  blocked: "h-40",
-} as const;
-
 // "kpi" renders the loaded four-tile grid; "leads" renders structured rows.
-export type DashboardPanelKind = "kpi" | keyof typeof PANEL_HEIGHT_CLASS | "leads";
+export type DashboardPanelKind = "kpi" | "blocked" | "leads";
 
 const QUEUE_SKELETON_ROW_KEYS = ["r1", "r2", "r3", "r4"] as const;
 const KPI_SKELETON_KEYS = ["submissions", "blocked", "risks", "returns"] as const;
@@ -60,7 +55,6 @@ function LeadsQueueSkeleton() {
 
 const LOADING_ARIA_KEY = {
   kpi: "panels.loadingAria.kpi",
-  alert: "panels.loadingAria.alert",
   blocked: "panels.loadingAria.blocked",
   leads: "panels.loadingAria.leads",
 } as const satisfies Record<DashboardPanelKind, string>;
@@ -83,13 +77,13 @@ export function DashboardPanelLoading({
       data-testid={`dashboard-${kind}-loading`}
       role="status"
       aria-label={t(LOADING_ARIA_KEY[kind])}
-      className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-4"
+      className={
+        kind === "leads"
+          ? "rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-4"
+          : "pb-3"
+      }
     >
-      {kind === "leads" ? (
-        <LeadsQueueSkeleton />
-      ) : (
-        <Skeleton className={`w-full ${PANEL_HEIGHT_CLASS[kind]}`} />
-      )}
+      {kind === "leads" ? <LeadsQueueSkeleton /> : <Skeleton className="h-40 w-full" />}
     </div>
   );
 }
@@ -97,6 +91,8 @@ export function DashboardPanelLoading({
 interface DashboardPanelIssueProps {
   readonly kind: DashboardPanelKind;
   readonly testId?: string;
+  /** Inside a card that has its own frame and title. */
+  readonly nested?: boolean;
   readonly title: string;
   readonly description: string;
   readonly onRetry: () => void;
@@ -105,6 +101,7 @@ interface DashboardPanelIssueProps {
 export function DashboardPanelIssue({
   kind,
   testId,
+  nested = false,
   title,
   description,
   onRetry,
@@ -112,7 +109,8 @@ export function DashboardPanelIssue({
   return (
     <ErrorState
       data-testid={testId ?? `dashboard-${kind}-error`}
-      heading="h2"
+      heading={nested ? "h3" : "h2"}
+      className={nested ? "rounded-none border-0 bg-transparent px-0 pt-1" : undefined}
       title={title}
       description={description}
       onRetry={onRetry}

@@ -197,7 +197,9 @@ describe("head week page", () => {
     for (const word of ["blockers", "risks", "returns"]) {
       expect(screen.getByText(word).closest("a")).toBeNull();
     }
-    expect(screen.queryByRole("region", { name: "Urgent" })).toBeNull();
+    const card = screen.getByRole("heading", { name: "Urgent" }).parentElement?.parentElement;
+    expect(card).toHaveClass("not-has-[li,[role=status],[role=alert]]:hidden");
+    expect(card?.querySelector("li, [role=status], [role=alert]")).toBeNull();
   });
 
   it("shows every block as loading until the week arrives", () => {

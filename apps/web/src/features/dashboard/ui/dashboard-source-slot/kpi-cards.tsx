@@ -53,6 +53,7 @@ function SubmissionsTile({
     <section className={KPI_CARD_CLASS} aria-label={ariaLabel}>
       <Link
         href={href}
+        scroll={false}
         aria-current={queueFiltered ? "true" : undefined}
         className="flex h-full min-w-0 flex-col rounded-[var(--radius)] px-3 py-3 hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] md:px-4"
       >

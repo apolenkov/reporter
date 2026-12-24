@@ -35,12 +35,8 @@ export function reviewHref(reportId: string, leadId: string): string {
 const TEXT_LINK_CLASS =
   "inline-flex min-h-[var(--touch-target-min)] items-center text-sm font-semibold text-[var(--color-brand-accent)] underline-offset-4 hover:underline";
 
-function pillLinkClass(isReview: boolean): string {
-  const paint = isReview
-    ? "bg-[var(--color-brand-accent)] text-[var(--color-primary-foreground)] hover:bg-[var(--color-primary)]"
-    : "bg-[var(--color-card)] text-[var(--color-brand-accent)] hover:bg-[var(--color-success)]";
-  return `inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius)] border border-[var(--color-brand-accent)] px-4 py-2 text-sm font-semibold transition-colors ${paint}`;
-}
+const PILL_LINK_CLASS =
+  "inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius)] border border-[var(--color-brand-accent)] bg-[var(--color-card)] px-4 py-2 text-sm font-semibold text-[var(--color-brand-accent)] transition-colors hover:bg-[var(--color-success)]";
 
 function QueueLink({
   href,
@@ -64,7 +60,7 @@ function QueueLink({
     <a
       href={href}
       aria-label={ariaLabel}
-      className={appearance === "text" ? TEXT_LINK_CLASS : pillLinkClass(isReview)}
+      className={appearance === "text" ? TEXT_LINK_CLASS : PILL_LINK_CLASS}
     >
       {label}
     </a>
@@ -75,10 +71,7 @@ export function LeadPrimaryAction({
   lead,
   reportId,
   onMutated,
-  appearance,
-}: LeadQueueActionsProps & {
-  readonly appearance?: "pill" | "text" | undefined;
-}): JSX.Element {
+}: LeadQueueActionsProps): JSX.Element {
   const t = useTranslations("headDashboard");
   const action = primaryAction(lead);
   if (action === "review" || action === "open") {
@@ -87,7 +80,7 @@ export function LeadPrimaryAction({
         href={action === "review" ? reviewHref(reportId, lead.id) : reportHref(reportId, lead.id)}
         action={action}
         leadName={lead.name}
-        appearance={appearance}
+        appearance="text"
       />
     );
   }

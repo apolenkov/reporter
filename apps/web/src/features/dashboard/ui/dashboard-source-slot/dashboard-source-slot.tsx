@@ -54,6 +54,7 @@ export function DashboardSourceSlot({
     return (
       <DashboardPanelIssue
         kind={kind}
+        nested={kind === "blocked"}
         title={t("panels.unavailable", { title })}
         description={sourceIssueDescription(
           source,

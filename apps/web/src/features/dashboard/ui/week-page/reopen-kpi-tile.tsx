@@ -8,6 +8,7 @@ import type { JSX } from "react";
 import { useTranslations } from "../../../../i18n/provider";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { KpiTile } from "./kpi-tile";
+import { unbrokenName } from "./unbroken-name";
 
 /** The block of return requests inside the urgent card. */
 export const REOPEN_BLOCK_ID = "reopen-requests-block";
@@ -30,11 +31,14 @@ export function ReopenKpiTile(): JSX.Element {
       { getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined },
     ),
   );
-  const count = countQuery.data?.count;
-  const first = listQuery.data?.pages[0]?.items[0];
+  const loaded = listQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  const first = loaded[0];
+  // The loaded rows stand in for a count that did not arrive.
+  const count = countQuery.data?.count ?? (listQuery.data ? loaded.length : undefined);
+  const partial = countQuery.data === undefined && listQuery.hasNextPage;
   const note = useRequestNote(
     count ?? 0,
-    first ? shortNameFromName(first.requestedBy.name) : undefined,
+    first ? unbrokenName(shortNameFromName(first.requestedBy.name)) : undefined,
   );
 
   if (count === undefined || count === 0) {
@@ -49,12 +53,13 @@ export function ReopenKpiTile(): JSX.Element {
   }
   return (
     <KpiTile
-      value={count}
+      value={partial ? `${count}+` : count}
       word={t("kpi.returnWord", { count })}
       note={note}
       tone="return"
       icon={<Undo2 aria-hidden="true" className="size-7 shrink-0" />}
-      href={`#${REOPEN_BLOCK_ID}`}
+      // Without the rows there is no block to lead to.
+      href={first ? `#${REOPEN_BLOCK_ID}` : undefined}
     />
   );
 }

@@ -98,12 +98,7 @@ function RowSummary({
       <span
         className={`flex min-h-[var(--touch-target-min)] items-center @max-[60rem]:order-6 @max-[60rem]:ml-auto ${QUEUE_ROW_CELL_CLASS.action}`}
       >
-        <LeadPrimaryAction
-          lead={lead}
-          reportId={reportId}
-          onMutated={onMutated}
-          appearance="text"
-        />
+        <LeadPrimaryAction lead={lead} reportId={reportId} onMutated={onMutated} />
       </span>
       {children}
     </div>

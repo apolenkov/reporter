@@ -120,6 +120,7 @@ function ReopenRequestsIssue({
     <div>
       <DashboardPanelIssue
         kind="leads"
+        nested
         testId="reopen-requests-error"
         title={t("reopen.unavailableTitle")}
         description={mutationErrorMessage(error, t("reopen.unavailableFallback"))}

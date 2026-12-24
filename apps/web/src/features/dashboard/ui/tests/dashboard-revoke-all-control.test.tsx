@@ -32,6 +32,25 @@ async function openConfirmation(onRevokeAll: ControlProps["onRevokeAll"]) {
 const confirm = () => userEvent.click(screen.getByRole("button", { name: "Revoke 3 submissions" }));
 
 describe("DashboardRevokeAllControl", () => {
+  it("closes the menu on Escape and returns focus to its button", async () => {
+    render(
+      <DashboardRevokeAllControl
+        pending={false}
+        report={report}
+        submittedCount={3}
+        onRevokeAll={vi.fn()}
+      />,
+    );
+    const trigger = screen.getByRole("button", { expanded: false });
+    await userEvent.click(trigger);
+    expect(screen.getByTestId("revoke-all-button")).toBeVisible();
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.queryByTestId("revoke-all-button")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+
   it("sends nothing when the confirmation is cancelled", async () => {
     const onRevokeAll = vi.fn();
     await openConfirmation(onRevokeAll);

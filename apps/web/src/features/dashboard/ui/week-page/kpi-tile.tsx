@@ -33,7 +33,12 @@ export function KpiTileBody({ value, word, note, tone, icon }: KpiTileProps): JS
       <span className={`flex flex-wrap items-center gap-x-2 ${TONE_CLASS[tone]}`}>
         {icon}
         <span className="text-2xl font-semibold">{value}</span>
-        {word ? <span className="text-compact font-semibold">{word}</span> : null}
+        {word ? (
+          <>
+            {" "}
+            <span className="text-compact font-semibold">{word}</span>
+          </>
+        ) : null}
       </span>
       <span className="text-compact text-[var(--color-muted-foreground)]">{note}</span>
     </>

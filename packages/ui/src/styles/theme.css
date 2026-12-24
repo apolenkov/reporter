@@ -42,7 +42,6 @@
   --color-toggle-active: light-dark(#3f4a44, #a3b0a9);
   --toolbar-control-h: 2rem;
   --dashboard-action-h: var(--touch-target-min);
-  --dashboard-summary-action-w: 6.75rem;
   --dashboard-detail-action-w: 14rem;
   --color-skeleton: light-dark(#d8ddd4, #2e3432);
   --color-success: light-dark(#d8ece4, #1f3029);
