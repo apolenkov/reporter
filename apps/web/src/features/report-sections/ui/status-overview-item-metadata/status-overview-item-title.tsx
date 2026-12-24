@@ -6,6 +6,7 @@ import { type JSX, type RefObject, useEffect, useLayoutEffect, useRef, useState 
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
+import { useFocusAtEnd } from "../item-inline-editor/overview-entry-line";
 import type { ActiveRecordEditor } from "../overview-record-context/overview-record-context";
 import { StageIcon } from "../overview-record-context/overview-stages";
 import type { ActionProps } from "../status-overview-inline-item-editor/status-overview-item-actions";
@@ -190,9 +191,9 @@ function InlineDescriptionEditor({
   const t = useTranslations("leadOverview");
   const [text, setText] = useState(item.text);
   const field = useRef<HTMLTextAreaElement>(null);
+  useFocusAtEnd(field);
   const skipBlurCommit = useRef(false);
   const finishAfterPress = usePressAwareFinish();
-  useEffect(() => field.current?.focus(), []);
   // Grow with the text, and with the window when its width rewraps the text,
   // so a long description is never clipped; CSS caps the height and scrolls.
   useLayoutEffect(() => {
