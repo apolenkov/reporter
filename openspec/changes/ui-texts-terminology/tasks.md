@@ -12,5 +12,5 @@
 
 ## 3. Counts, dashes and leftover names
 
-- [x] 3.1 Agree nouns with numbers, tie dashes, align server refusal names, name the next step in empty weeks.
+- [x] 3.1 Agree nouns with numbers, tie dashes, align server refusal names, name the next step (ask an admin for an assignment) in empty weeks.
 - [ ] 3.2 Run the dictionary and error message tests.

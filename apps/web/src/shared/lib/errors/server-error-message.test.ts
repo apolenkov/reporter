@@ -32,7 +32,7 @@ describe("localizeServerMessage", () => {
     ],
     [
       "Reopening published periods is disabled in Settings (allowReopenAfterPublish=false).",
-      "Открытие заново опубликованных периодов отключено в настройках.",
+      "Открывать опубликованные периоды заново запрещено в настройках.",
     ],
     [
       "Detach all leads before moving the activity to another group.",

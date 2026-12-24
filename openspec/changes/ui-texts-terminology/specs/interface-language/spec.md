@@ -19,10 +19,11 @@ PDF download and opening a period again with the same words as the screens.
 
 ### Requirement: An empty week names the next step
 
-The editable empty state of this week and of next week MUST say that the Add item
-action creates the first item.
+A lead with no assigned product or activity cannot add an item. The editable
+empty state of this week and of next week MUST then say to ask an admin for an
+assignment.
 
-#### Scenario: A lead opens an empty editable week
+#### Scenario: A lead without assignments opens an empty editable week
 
-- **WHEN** a week has no items and can be edited
-- **THEN** its empty state names the Add item action
+- **WHEN** a lead has no products and no activities and an editable week has no items
+- **THEN** its empty state says to ask an admin to assign a product or activity

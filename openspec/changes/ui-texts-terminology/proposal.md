@@ -10,7 +10,7 @@ The interface used several words for the same thing: a unit was both a product a
 - The report and table labels in the affected specifications follow the updated visible copy: the review queue, summary report, status history, publish action, report section wording and item text.
 - Russian copy uses non-breaking spaces before dashes, between numbers and units, and after short prepositions in headings and controls.
 
-Counts and limits agree with their number, every dash is tied to the word before it, server refusals use the names the screens use, and an empty editable week names the Add item action.
+Counts and limits agree with their number, every dash is tied to the word before it, server refusals use the names the screens use, and an empty editable week of a lead without assignments says to ask an admin for one.
 
 ## Impact
 
