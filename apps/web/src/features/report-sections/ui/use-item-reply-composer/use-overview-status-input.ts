@@ -84,7 +84,7 @@ async function sendStatus(
   handler: NonNullable<ActionProps["onSetStatus"]>,
   { item, status, focusKey, input }: StatusWrite,
 ): Promise<unknown> {
-  return handler(item, status, { focusKey, input });
+  return handler(item, status, input === undefined ? { focusKey } : { focusKey, input });
 }
 
 type StatusLockAsking = "paused" | "done" | null;

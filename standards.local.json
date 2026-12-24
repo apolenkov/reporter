@@ -5,12 +5,8 @@
     "@typescript-eslint/ban-ts-comment:apps/web/**": "The repository is stricter: ts-check comments are banned too.",
     "@typescript-eslint/ban-ts-comment:packages/ui/**": "The repository is stricter: ts-check comments are banned too.",
     "@typescript-eslint/consistent-type-imports:apps/web/**": "17 value imports that carry only types; fixed with the screen redesign.",
-    "@typescript-eslint/consistent-type-imports:packages/ui/src/components/ui/dialog-focus.ts": "1 import carries only types; the file belongs to the screens and changes with their redesign.",
-    "@typescript-eslint/consistent-type-imports:packages/ui/src/components/ui/dialog.tsx": "1 import carries only types; the file belongs to the screens and changes with their redesign.",
     "@typescript-eslint/naming-convention:apps/web/**": "17 wrapper components with a PascalCase name declared inside test support; renamed with the screen redesign.",
     "@typescript-eslint/no-confusing-void-expression:apps/web/**": "2075 arrow shorthands that return void, allowed by the repository option; braces come with the screen redesign.",
-    "@typescript-eslint/no-confusing-void-expression:packages/ui/src/components/ui/dialog.tsx": "1 arrow shorthand event handler; the file belongs to the screens and changes with their redesign.",
-    "@typescript-eslint/no-confusing-void-expression:packages/ui/src/components/ui/sheet/segmented-choice.tsx": "1 arrow shorthand event handler; the file belongs to the screens and changes with their redesign.",
     "@typescript-eslint/no-floating-promises:apps/web/**": "The repository is stricter: no call is exempt, node:test included.",
     "@typescript-eslint/no-floating-promises:packages/ui/**": "The repository is stricter: no call is exempt, node:test included.",
     "@typescript-eslint/no-magic-numbers:apps/api/src/infrastructure/bullmq/email-reminder.processor.fixtures.ts": "2 literal sample values in test support; stay as data until the fixtures are rebuilt.",
@@ -74,8 +70,7 @@
     "no-restricted-syntax:prisma/migration.config.ts": "1 default export required by the loading tool until it accepts a named one.",
     "no-restricted-syntax:vitest.base.config.ts": "1 default export required by the loading tool until it accepts a named one.",
     "no-restricted-syntax:vitest.prisma.config.ts": "1 default export required by the loading tool until it accepts a named one.",
-    "sonarjs/cognitive-complexity:apps/web/**": "69 functions above 5; the limit stays 10 until the screens are redesigned, except the test files in eslint-config/overrides.ts.",
-    "sonarjs/no-duplicate-string:apps/api/src/modules/admin/tests/focused-admin-harness.ts": "1 repeated sample string of a test harness; leaves when the harness is split."
+    "sonarjs/cognitive-complexity:apps/web/**": "69 functions above 5; the limit stays 10 until the screens are redesigned, except the test files in eslint-config/overrides.ts."
   },
   "tsconfig": {
     "skipLibCheck": "With false, 2 errors, both in declarations of other packages: 1 in eslint-import-context 0.1.9, 1 in eslint-plugin-project-structure 3.14.7. Leaves when they ship correct types."

@@ -31,14 +31,13 @@ and the work required to verify the fix.
 - Keep credentials in untracked local environment files or managed deployment
   secrets. Commit placeholders in examples. If a credential leaks, revoke or
   rotate it at its provider, then verify that the old credential fails.
-- The [CI workflow](.github/workflows/ci.yml) runs on manual dispatch
-  (`gh workflow run ci.yml`) a blocking dependency audit and a redacted Gitleaks
-  scan of the committed tree and reachable history. The scan traverses every
-  parent and checks merge diffs against the first parent. The full local check
-  set (`pnpm check:full`, run before a merge) runs the same checks; every push
-  scans its new commits for secrets. The [CodeQL](.github/workflows/codeql.yml)
-  workflow for JavaScript and TypeScript is switched off in GitHub. The manual
-  [OpenSSF Scorecard](.github/workflows/scorecard.yml) workflow
+- The full local check set (`pnpm check:full`, run before a merge) runs a
+  blocking dependency audit and a redacted Gitleaks scan of the committed tree
+  and reachable history. The scan traverses every parent and checks merge diffs
+  against the first parent. Every push scans its new commits for secrets. The
+  [CI workflow](.github/workflows/ci.yml) does not repeat these checks. The
+  [CodeQL](.github/workflows/codeql.yml) workflow for JavaScript and TypeScript
+  is switched off in GitHub. The manual [OpenSSF Scorecard](.github/workflows/scorecard.yml) workflow
   (`gh workflow run scorecard.yml`) publishes repository security checks.
 
 ## Incident response

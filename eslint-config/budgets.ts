@@ -52,15 +52,6 @@ export const LITERAL_NUMBER_FILES = [
   "scripts/ui-crawl/browser.fixture.ts",
 ];
 
-/** Test support with repeated sample strings. */
-const REPEATED_STRING_FILES = ["apps/api/src/modules/admin/tests/focused-admin-harness.ts"];
-
-/** Value imports that carry only types. */
-const INLINE_TYPE_IMPORT_FILES = [
-  "packages/ui/src/components/ui/dialog-focus.ts",
-  "packages/ui/src/components/ui/dialog.tsx",
-];
-
 /** Tools load these configs and entry points by the default export. */
 export const DEFAULT_EXPORT_FILES = [
   "apps/api/vitest.config.ts",
@@ -76,27 +67,10 @@ export const DEFAULT_EXPORT_FILES = [
   "vitest.prisma.config.ts",
 ];
 
-/** Event handlers written as arrow shorthands. */
-const SHORTHAND_HANDLER_FILES = [
-  "packages/ui/src/components/ui/dialog.tsx",
-  "packages/ui/src/components/ui/sheet/segmented-choice.tsx",
-];
-
 export const budgetConfig: Linter.Config[] = [
   { files: LONG_TEST_HELPER_FILES, rules: { "max-lines-per-function": "off" } },
   // weeklyreport/max-params stays on here: no limit for a NestJS injection constructor, 4 for the rest.
   { files: MANY_PARAMETER_FILES, rules: { "max-params": "off" } },
   // The standard leaves both literal rules out of an exempt file; repeated strings stay checked.
   { files: LITERAL_NUMBER_FILES, rules: { "sonarjs/no-duplicate-string": "error" } },
-  { files: REPEATED_STRING_FILES, rules: { "sonarjs/no-duplicate-string": "off" } },
-  {
-    files: SHORTHAND_HANDLER_FILES,
-    rules: {
-      "@typescript-eslint/no-confusing-void-expression": ["error", { ignoreArrowShorthand: true }],
-    },
-  },
-  {
-    files: INLINE_TYPE_IMPORT_FILES,
-    rules: { "@typescript-eslint/consistent-type-imports": "off" },
-  },
 ];
