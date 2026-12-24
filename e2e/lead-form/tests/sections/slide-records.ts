@@ -12,6 +12,7 @@ import {
   scopeSnapshot,
   waitScope,
 } from "../../helpers.js";
+import { editName, goToSlideWith, readSlides } from "../slide-deck.js";
 import {
   assertModal,
   click,
@@ -104,25 +105,10 @@ async function activeName(): Promise<unknown> {
 }
 
 export async function openSlideRecord(record: SlideRecord): Promise<void> {
-  const data = await snapshot();
-  const candidates = Object.entries(data.refs).filter(
-    ([, entry]) =>
-      entry.role === "button" &&
-      (entry.name ?? "").startsWith(`${record.text}: `) &&
-      /: (?:expand|collapse) full details for /.test(entry.name ?? ""),
-  );
-  assert.equal(candidates.length, 1, `Expected one row for ${record.text}`);
-  const candidate = candidates.at(0);
-  assert.ok(candidate);
-  const [id, entry] = candidate;
-  const rowName = entry.name;
-  assert.ok(rowName);
-  const hoverLabel = rowName.replace(/^.*: (?:expand|collapse) full details for /u, "");
-  if (rowName.includes(": expand full details for ")) await command(["click", `@${id}`]);
-  const editName = `Edit ${hoverLabel}: ${record.text}`;
-  const edit = await ref("button", editName);
+  const name = await editName(record.text);
+  const edit = await ref("button", name);
   await command(["focus", edit]);
-  assert.equal(await activeName(), editName);
+  assert.equal(await activeName(), name);
   await command(["press", "Enter"]);
   await assertModal(
     record.kind === "Decision"
@@ -148,7 +134,6 @@ export async function deleteSlideRecord(record: SlideRecord, title: string): Pro
   assert.equal(scopeCount(await snapshot(), "dialog"), 0);
   await scopedClick({ role: "alertdialog", name: title }, "Cancel");
   await waitNoModals();
-  await waitText(record.text);
   await openSlideRecord(record);
   await click("Delete");
   await waitModal(title, "alertdialog");
@@ -157,8 +142,8 @@ export async function deleteSlideRecord(record: SlideRecord, title: string): Pro
   await waitText("Slide record deleted");
   await reload();
   await waitText("My Report");
-  await waitText(LEAD_FORM_FIXTURE.currentText);
-  assert.equal((await snapshot()).snapshot.includes(record.text), false);
+  assert.equal((await readSlides()).includes(record.text), false);
+  await goToSlideWith(LEAD_FORM_FIXTURE.currentText);
 }
 
 export async function saveRequestCount(): Promise<number> {

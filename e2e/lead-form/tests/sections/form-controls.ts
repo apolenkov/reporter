@@ -4,7 +4,6 @@ import { openLeadReport } from "../../access.js";
 import {
   command,
   fill as fillField,
-  getAttr,
   refsByRole,
   reload,
   snapshot,
@@ -21,6 +20,7 @@ import {
   SERVER_UNREACHABLE,
   waitScope,
 } from "../../helpers.js";
+import { goToSlideWith, waitSlides } from "../slide-deck.js";
 
 export type Week = "Current" | "Next";
 
@@ -188,8 +188,7 @@ export async function waitNoModals(session?: string): Promise<void> {
 
 export async function openSlides(): Promise<void> {
   await openLeadReport("slides");
-  await click("Document");
-  assert.equal(await getAttr(await ref("button", "Document"), "aria-pressed"), "true");
+  await waitSlides();
 }
 
 export async function waitForOverviewParent(parent: ParentCase): Promise<void> {
@@ -212,8 +211,7 @@ export async function persistedReload(text: string, parent?: ParentCase): Promis
   await reload();
   await waitText("My Report");
   if (parent) await waitForOverviewParent(parent);
-  await waitText(text);
-  assert.ok((await snapshot()).snapshot.includes(text));
+  await goToSlideWith(text);
 }
 
 export async function selectProductStages(): Promise<void> {

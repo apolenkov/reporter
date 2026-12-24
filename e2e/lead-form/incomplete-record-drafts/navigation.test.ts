@@ -29,6 +29,13 @@ import {
   waitDraftSaved,
   waitScope,
 } from "../helpers.js";
+import {
+  editNames,
+  goToSlideWith,
+  readSlides,
+  recordRow,
+  waitSlides,
+} from "../tests/slide-deck.js";
 import { WEEK_HEADING } from "../week-page.js";
 import { addRecoveryRisk, assertOwnSavePayload } from "./navigation.deck.fixtures.js";
 import {
@@ -52,7 +59,6 @@ import {
   OVERVIEW_WRITE_CONTROL,
   PREVIOUS_PERIOD_DATE_RANGE,
   roleRef,
-  rowName,
   SELECT_REPORTING_PERIOD,
   submitRef,
   supportEditingNames,
@@ -99,11 +105,11 @@ void test("Report and Slides preserve the selected period and record visibility"
   const overview = await roleText("region", "Status overview");
   assert.equal(overview.includes(LEAD_FORM_FIXTURE.foreignText), false);
   await clickViewMode("Slides");
-  await waitText(LEAD_FORM_FIXTURE.foreignText);
+  await goToSlideWith(LEAD_FORM_FIXTURE.foreignText);
   await assertAttribute("link", "Slides", { attribute: "aria-current", value: "page" });
   assert.equal(new URL(await getUrl()).pathname, `/reporter/report/${LEAD_FORM_FIXTURE.reportId}`);
   await reload();
-  await waitText(LEAD_FORM_FIXTURE.foreignText);
+  await goToSlideWith(LEAD_FORM_FIXTURE.foreignText);
   await assertVisibility("Everyone");
   await chooseVisibility("Mine only");
   await assertVisibility("Mine only");
@@ -208,7 +214,7 @@ void test("period navigation and archive filters open read-only history", async 
   await command(["press", "Home"]);
   await command(["press", "Enter"]);
   await command(["wait", "--url", `**/reporter/report/${LEAD_FORM_FIXTURE.reportId}?mode=slides`]);
-  await waitText(LEAD_FORM_FIXTURE.currentText);
+  await goToSlideWith(LEAD_FORM_FIXTURE.currentText);
   await assertAttribute("button", "Next period", { attribute: "aria-disabled", value: "true" });
   await openPeriodPicker();
   await command(["press", "ArrowDown"]);
@@ -253,12 +259,10 @@ void test("period listbox touch swipes move between Current and read-only histor
     `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}?mode=slides`,
   ]);
   await waitText("Viewing past period. This section is read-only.");
-  const history = await snapshot();
-  assert.ok(
-    namedRefs(history, "button", (name) => name.includes(": expand full details for ")).length > 0,
-  );
+  await waitSlides();
+  assert.ok((await command(["get", "count", "[data-record-id]"])).count !== 0);
   assert.equal(
-    namedRefs(history, "button", (name) =>
+    namedRefs(await snapshot(), "button", (name) =>
       /^(?:Save draft now|Retry saving draft|Submit(?: report| · \d+ to fix)?$|Add item to |\+ Add |Edit |Delete )/.test(
         name,
       ),
@@ -287,14 +291,14 @@ void test("period listbox touch swipes move between Current and read-only histor
   assert.equal(await getAttr(previousOption.ref, "aria-selected"), "true");
   await swipeOpenPeriodListbox("left");
   await command(["wait", "--url", `**/reporter/report/${LEAD_FORM_FIXTURE.reportId}?mode=slides`]);
-  await waitText(LEAD_FORM_FIXTURE.currentText);
+  await goToSlideWith(LEAD_FORM_FIXTURE.currentText);
   await assertAttribute("button", "Next period", { attribute: "aria-disabled", value: "true" });
   await command(["press", "Escape"]);
   await openPeriodPicker();
   await assertAttribute("option", current.name, { attribute: "aria-selected", value: "true" });
   await command(["press", "Escape"]);
   await reload();
-  await waitText(LEAD_FORM_FIXTURE.currentText);
+  await goToSlideWith(LEAD_FORM_FIXTURE.currentText);
   await assertAttribute("button", "Next period", { attribute: "aria-disabled", value: "true" });
   await assertNoReportWrites();
 });
@@ -302,29 +306,17 @@ void test("period listbox touch swipes move between Current and read-only histor
 void test("Everyone preserves foreign record read-only boundaries", async () => {
   await openReadOnlyReport("slides");
   await chooseVisibility("Everyone");
-  await waitText(LEAD_FORM_FIXTURE.foreignText);
-  const name = await rowName(LEAD_FORM_FIXTURE.foreignText);
-  await findRole("button", name, "click");
-  const collapse = name.replace(": expand full details for ", ": collapse full details for ");
-  await assertAttribute("button", collapse, { attribute: "aria-expanded", value: "true" });
-  const expanded = await snapshot();
-  assert.equal(
-    namedRefs(
-      expanded,
-      "button",
-      (candidate) =>
-        candidate.startsWith("Edit ") &&
-        candidate.includes(LEAD_FORM_FIXTURE.foreignText.slice(0, 40)),
-    ).length,
-    0,
-  );
+  const row = await recordRow(LEAD_FORM_FIXTURE.foreignText);
+  assert.deepEqual(await editNames(LEAD_FORM_FIXTURE.foreignText), []);
+  const slides = await readSlides();
   for (const privateText of Object.values(LEAD_FORM_FIXTURE.privateStrings)) {
-    assert.equal(expanded.snapshot.includes(privateText), false);
+    assert.equal(slides.includes(privateText), false);
   }
-  await command(["dblclick", await roleRef("button", collapse)]);
+  await goToSlideWith(LEAD_FORM_FIXTURE.foreignText);
+  await command(["dblclick", row]);
   await assertNoEditors();
   await reload();
-  await waitText(LEAD_FORM_FIXTURE.foreignText);
+  await goToSlideWith(LEAD_FORM_FIXTURE.foreignText);
   await assertVisibility("Everyone");
   await assertNoReportWrites();
 });
@@ -369,7 +361,7 @@ void test("Everyone saves only the Lead records and preserves foreign content", 
   await assertForeignSupport(ownEditing);
   await clickViewMode("Slides");
   await assertForeignSlides();
-  assert.ok((await snapshot()).snapshot.includes(marker));
+  await goToSlideWith(marker);
 });
 
 void test("Status overview initial read failure recovers through Try again", async () => {
@@ -457,6 +449,6 @@ void test("Overview refresh failure keeps the form editable and recovers through
   await continueToWriteStep();
   await waitText(LEAD_FORM_FIXTURE.currentText);
   await clickViewMode("Slides");
-  await waitText(risk);
+  await goToSlideWith(risk);
   await assertNoReportWrites();
 });

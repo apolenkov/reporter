@@ -17,6 +17,14 @@ import {
   waitScope,
   waitSnapshot,
 } from "../helpers.js";
+import {
+  counter,
+  editNames,
+  goToSlideWith,
+  readSlides,
+  selectSlide,
+  waitSlides,
+} from "../tests/slide-deck.js";
 import { closeWeekMore, openWeekMore } from "../week-page.js";
 
 export const SELECT_REPORTING_PERIOD = /: select reporting period$/u;
@@ -24,6 +32,8 @@ const ARIA_EXPANDED = "aria-expanded";
 const EXPANDED: AttributeExpectation = { attribute: ARIA_EXPANDED, value: "true" };
 
 export const DECK_NAME = "Status slide deck (use arrow keys to navigate slides)";
+
+const RECORD_ROW = '[data-testid="meeting-slide"] [data-record-id]';
 
 export const ARCHIVE_NAME = "Show closed (archived) report periods";
 
@@ -140,27 +150,8 @@ export async function openReadOnlyReport(mode: "overview" | "slides" = "overview
   await command(["network", "requests"]);
   await openLeadReport(mode);
   if (mode === "overview") await continueToWriteStep();
-  await waitText(LEAD_FORM_FIXTURE.currentText);
-}
-
-export async function counter(): Promise<{ current: number; total: number }> {
-  const text = await roleText("group", "Slide carousel controls");
-  const match = /\b(\d+)\s*\/\s*(\d+)\b/.exec(text);
-  assert.ok(match, `Missing carousel counter: ${text}`);
-  const current = Number(match[1]);
-  const total = Number(match[2]);
-  assert.ok(current > 0 && current <= total && total <= 100);
-  return { current, total };
-}
-
-export async function rowName(text: string): Promise<string> {
-  const rows = namedRefs(await snapshot(), "button", (name) =>
-    name.startsWith(`${text}: expand full details for `),
-  );
-  assert.equal(rows.length, 1, `A unique slide disclosure must show ${text}`);
-  const row = rows.at(0);
-  assert.ok(row);
-  return row.name;
+  if (mode === "slides") await goToSlideWith(LEAD_FORM_FIXTURE.currentText);
+  else await waitText(LEAD_FORM_FIXTURE.currentText);
 }
 
 export async function assertNoEditors(): Promise<void> {
@@ -266,13 +257,17 @@ export async function assertReadOnlySlide(): Promise<void> {
     ).length,
     0,
   );
-  const rows = namedRefs(data, "button", (name) => name.includes(": expand full details for "));
-  const row = rows.at(0);
-  assert.ok(row, "History must contain a real readable record");
-  await command(["dblclick", row.ref]);
+  // A past week may open on a slide without records.
+  await waitSlides();
+  const { total } = await counter();
+  for (let number = 1; number <= total; number += 1) {
+    await selectSlide(number);
+    if ((await command(["get", "count", RECORD_ROW])).count !== 0) break;
+  }
+  await command(["dblclick", RECORD_ROW]);
   await assertNoEditors();
-  const expanded = await snapshot();
-  assert.equal(namedRefs(expanded, "button", (name) => name.startsWith("Edit ")).length, 0);
+  const opened = await snapshot();
+  assert.equal(namedRefs(opened, "button", (name) => name.startsWith("Edit ")).length, 0);
 }
 
 // Each support section is a heading button named "<title> ( <count> )".
@@ -335,22 +330,12 @@ export async function assertForeignSupport(ownEditing: readonly string[]): Promi
 export async function assertForeignSlides(): Promise<void> {
   const texts = [LEAD_FORM_FIXTURE.foreignText, FOREIGN_SUPPORT.risk, FOREIGN_SUPPORT.decision];
   for (const text of texts) {
-    await waitText(text);
-    assert.ok(await rowName(text));
+    await goToSlideWith(text);
+    assert.deepEqual(await editNames(text), []);
   }
-  const data = await snapshot();
-  for (const text of texts) {
-    assert.equal(
-      namedRefs(
-        data,
-        "button",
-        (name) => name.startsWith("Edit ") && name.includes(text.slice(0, 40)),
-      ).length,
-      0,
-    );
-  }
+  const slides = await readSlides();
   for (const privateText of Object.values(LEAD_FORM_FIXTURE.privateStrings)) {
-    assert.equal(data.snapshot.includes(privateText), false);
+    assert.equal(slides.includes(privateText), false);
   }
   await assertNoEditors();
 }

@@ -18,12 +18,12 @@
 
 ## 3. Lead, paper and cleanup
 
-- [ ] 3.1 Move the lead deck to the new layout with double-click and Edit button.
-- [ ] 3.2 Add the paper version and the shared printing hook; test paper against source.
-- [ ] 3.3 Test that the printed report holds all records, authors, priorities and stages.
-- [ ] 3.4 Remove density from the lead form, the toolbar and the skeletons.
-- [ ] 3.5 Delete the old article, deck, marks, overlay, page split, tokens and texts.
-- [ ] 3.6 Update browser scenarios and their coverage pages to the new names.
+- [x] 3.1 Move the lead deck to the new layout with double-click and Edit button.
+- [x] 3.2 Add the paper version and the shared printing hook; test paper against source.
+- [x] 3.3 Test that the printed report holds all records, authors, priorities and stages.
+- [x] 3.4 Remove density from the lead form, the toolbar and the skeletons.
+- [x] 3.5 Delete the old article, deck, marks, overlay, page split, tokens and texts.
+- [x] 3.6 Update browser scenarios and their coverage pages to the new names.
 
 ## 4. Verification
 

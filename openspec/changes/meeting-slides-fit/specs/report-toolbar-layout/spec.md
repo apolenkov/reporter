@@ -2,7 +2,7 @@
 
 ### Requirement: Document actions render on the page header line; the toolbar holds the context-control bar
 
-Report document actions MUST occupy the header action group and context controls one bordered toolbar row, except on the lead week page, which has no context toolbar: the week arrows sit beside the heading and the other context controls live in `More report actions`. Lead completion actions MUST render only in the header action group; there is no bottom rail or other second completion surface. Completion actions MUST use Retry-only autosave recovery, not a permanent Save/Add cluster. The context toolbar MUST NOT become a second document-action surface. Head form view MUST be labeled Report, independently of its Read/Review interaction mode.
+Report document actions MUST occupy the header action group and context controls one bordered toolbar row, except on the lead week page, which has no context toolbar: the week arrows sit beside the heading and the other context controls live in `More report actions`. Lead completion actions MUST render only in the header action group; there is no bottom rail or other second completion surface.
 
 #### Scenario: the lead surface splits across the header and the toolbar
 
@@ -85,3 +85,16 @@ the toolbar and the strip.
 **Reason**: It described only the slide format toggle, which is removed.
 
 **Migration**: None; the other groups keep the shared track.
+
+## ADDED Requirements
+
+### Requirement: The context toolbar is not a second document action surface
+
+Completion actions MUST use Retry-only autosave recovery, not a permanent Save/Add
+cluster. The context toolbar MUST NOT become a second document-action surface. Head
+form view MUST be labeled Report, independently of its Read/Review interaction mode.
+
+#### Scenario: a head opens the report view
+
+- **WHEN** a head opens a report in Read or Review mode
+- **THEN** the form view is labeled Report

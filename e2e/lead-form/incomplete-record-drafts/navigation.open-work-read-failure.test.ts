@@ -27,24 +27,27 @@ import {
   waitSnapshot,
 } from "../helpers.js";
 import {
+  counter,
+  editName,
+  goToSlideWith,
+  readSlides,
+  recordRow,
+  selectSlide,
+} from "../tests/slide-deck.js";
+import {
   assertFullscreenPreservesPage,
   checkExplicitEdit,
-  checkRowDisclosure,
-  focusDeckArrowControl,
-  goToSlideWith,
+  focusDeck,
 } from "./navigation.deck.fixtures.js";
 import {
-  assertAttribute,
   assertNoEditors,
   assertNoReportWrites,
   assertScope,
   clickViewMode,
-  counter,
   EARLIER_OPEN_WORK_LINE,
   namedRefs,
   openReadOnlyReport,
   roleRef,
-  rowName,
   trackedRequests,
 } from "./navigation.fixtures.js";
 
@@ -206,61 +209,40 @@ void test("empty report states explain why authoring is unavailable", async () =
   await assertNoReportWrites();
 });
 
-void test("Slides density, pagination and fullscreen controls work", async () => {
+void test("Slides strip, paging and full screen work", async () => {
   await openReadOnlyReport("slides");
-  assert.deepEqual(await counter(), { current: 1, total: 1 });
-  await assertAttribute("button", "Document", { attribute: "aria-pressed", value: "true" });
-  await assertAttribute("button", "Previous slide", { attribute: "disabled", value: "" });
-  await assertAttribute("button", "Next slide", { attribute: "disabled", value: "" });
-  await findRole("button", "Presentation", "click");
-  await assertAttribute("button", "Presentation", { attribute: "aria-pressed", value: "true" });
+  await selectSlide(1);
   const start = await counter();
   assert.ok(start.total > 1);
-  await findRole("button", "Next slide", "click");
+  await selectSlide(2);
   assert.deepEqual(await counter(), { current: 2, total: start.total });
-  await focusDeckArrowControl();
+  await focusDeck();
   await command(["press", "ArrowLeft"]);
   assert.equal((await counter()).current, 1);
-  await focusDeckArrowControl();
+  await focusDeck();
   await command(["press", "ArrowLeft"]);
   assert.equal((await counter()).current, 1);
-  await command(["press", "ArrowRight"]);
-  assert.equal((await counter()).current, 2);
-  for (let page = 2; page < start.total; page += 1) {
-    await findRole("button", "Next slide", "click");
-    assert.equal((await counter()).current, page + 1);
+  for (let page = 2; page <= start.total; page += 1) {
+    await focusDeck();
+    await command(["press", "ArrowRight"]);
+    assert.equal((await counter()).current, page);
   }
-  await assertAttribute("button", "Next slide", { attribute: "disabled", value: "" });
-  await focusDeckArrowControl();
+  await focusDeck();
   await command(["press", "ArrowRight"]);
   assert.equal((await counter()).current, start.total);
   await assertFullscreenPreservesPage(start.total);
-  await findRole("button", "Document", "click");
-  assert.deepEqual(await counter(), { current: 1, total: 1 });
-  await waitText(LEAD_FORM_FIXTURE.currentText);
   await assertNoReportWrites();
 });
 
-void test("Slides details disclose without writing and canonical edit stays explicit", async () => {
+void test("Slides show records without writing and canonical edit stays explicit", async () => {
   await openReadOnlyReport("slides");
-  await checkRowDisclosure(await rowName(LEAD_FORM_FIXTURE.currentText));
-  await checkRowDisclosure(await rowName(LEAD_FORM_FIXTURE.nextText));
-  const risk = namedRefs(await snapshot(), "button", (name) =>
-    /^.+: expand full details for (?:At risk|Blocked)$/u.test(name),
-  ).at(0);
-  const decision = namedRefs(await snapshot(), "button", (name) =>
-    /^.+: expand full details for Decision$/u.test(name),
-  ).at(0);
-  assert.ok(risk);
-  assert.ok(decision);
-  await checkRowDisclosure(risk.name, ["Impact:", "Mitigation:"]);
-  await checkRowDisclosure(decision.name, ["Impact:"]);
-  await findRole("button", "Presentation", "click");
-  await goToSlideWith(LEAD_FORM_FIXTURE.currentText);
+  await goToSlideWith(LEAD_FORM_FIXTURE.nextText);
+  assert.ok((await readSlides()).includes("Impact:"), "A risk shows its impact on the slide");
+  const row = await recordRow(LEAD_FORM_FIXTURE.currentText);
   const baseline = await counter();
   assert.ok(baseline.total > 1, "Typing guard needs a navigable deck");
-  const ownName = await rowName(LEAD_FORM_FIXTURE.currentText);
-  await command(["dblclick", await roleRef("button", ownName)]);
+  const ownName = await editName(LEAD_FORM_FIXTURE.currentText);
+  await command(["dblclick", row]);
   await waitText(`Edit item — ${LEAD_FORM_FIXTURE.productName}`);
   await assertScope("dialog", `Edit item — ${LEAD_FORM_FIXTURE.productName}`);
   const description = await roleRef("textbox", "Description *");
@@ -270,13 +252,13 @@ void test("Slides details disclose without writing and canonical edit stays expl
   await command(["press", "f"]);
   const typed = await command(["get", "value", await roleRef("textbox", "Description *")]);
   assert.ok(typeof typed.value === "string" && typed.value.includes("f"));
-  assert.equal(refsByRole(await snapshot(), "button", "Exit fullscreen").length, 0);
+  assert.equal(refsByRole(await snapshot(), "button", "Exit slide show (Esc)").length, 0);
   await command(["fill", await roleRef("textbox", "Description *"), LEAD_FORM_FIXTURE.currentText]);
   await findRole("button", "Cancel", "click");
   await assertNoEditors();
   await checkExplicitEdit(ownName, "Enter");
   await checkExplicitEdit(ownName, "Space");
   await reload();
-  await waitText(LEAD_FORM_FIXTURE.currentText);
+  await goToSlideWith(LEAD_FORM_FIXTURE.currentText);
   await assertNoReportWrites();
 });

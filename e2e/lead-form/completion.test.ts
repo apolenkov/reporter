@@ -56,6 +56,7 @@ import {
   waitScope,
   waitSnapshot,
 } from "./helpers.js";
+import { editName } from "./tests/slide-deck.js";
 import { openReviewStep, openWeekMore } from "./week-page.js";
 
 registerE2eHooks();
@@ -179,27 +180,9 @@ void test("Fill from previous handles cancel and persists canonical replacement"
   assert.doesNotMatch(data.snapshot, /E2E own reviewer record feedback/u);
   await findRole("button", `${LEAD_FORM_FIXTURE.previousText}: Edit text, This week`, "text");
   await findRole("link", "Slides", "click");
-  await waitText("Document");
-  await findRole("button", "Document", "click");
-  const slide = await snapshot();
-  const expanded = refsByRole(
-    slide,
-    "button",
-    /^Закрыли спринтовые цели команды [^:]+: expand full details for Done$/u,
-  );
-  assert.equal(expanded.length, 1);
-  const expand = expanded.at(0);
-  assert(expand);
-  await command(["click", expand]);
-  const editRefs = refsByRole(
-    await snapshot(),
-    "button",
-    /^Edit Done: Закрыли спринтовые цели команды/u,
-  );
-  assert.equal(editRefs.length, 1);
-  const edit = editRefs.at(0);
-  assert(edit);
-  await command(["click", edit]);
+  const name = await editName("Закрыли спринтовые цели команды");
+  assert.match(name, /^Edit Done: /u);
+  await findRole("button", name, "click");
   await waitScope({ role: "dialog", name: /^Edit item — /u });
   assert.equal(
     await valueOf("combobox", "Priority rank (optional — leave blank if not a priority)"),

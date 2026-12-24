@@ -59,10 +59,6 @@ The slide MUST order its content as blockers and risks, current work, next plans
 decisions, in the document and visually. A blocker or risk MUST show its kind in
 words, its author, its text and its impact when there is one. Directions that are
 blocked or at risk MUST follow the risks as lines with their name, status and note.
-Current work MUST show the state by icon and hidden text. A ranked record MUST show
-its rank as P1, P2 and so on, and ranked records MUST come first. The author MUST
-follow the text. The slide MUST NOT show priority tiles, stages, legends, empty
-columns or dashes; the remaining columns MUST take the free width.
 
 #### Scenario: A product with all kinds of records
 
@@ -76,6 +72,13 @@ columns or dashes; the remaining columns MUST take the free width.
 - **WHEN** a product has only current work and decisions
 - **THEN** two columns share the whole width
 - **AND** no risk column, dash or placeholder is shown
+
+### Requirement: Slide records show state, rank and author
+
+Current work MUST show the state by icon and hidden text. A ranked record MUST show
+its rank as P1, P2 and so on, and ranked records MUST come first. The author MUST
+follow the text. The slide MUST NOT show priority tiles, stages, legends, empty
+columns or dashes; the remaining columns MUST take the free width.
 
 #### Scenario: A co-owner's private rank
 
