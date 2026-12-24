@@ -14,20 +14,25 @@ export interface EditableListHandlers<T extends { readonly id: string }> {
   readonly handleDialogCancel: () => void;
 }
 
-export function createEditableListHandlers<T extends { readonly id: string }>(
-  props: EditableListHandlerProps<T>,
+function createDialogSave<T extends { readonly id: string }>(
+  { items, readOnly, onItemsChange }: EditableListHandlerProps<T>,
   dialog: UseEditableListDialogResult<T>,
-): EditableListHandlers<T> {
-  const { items, readOnly = false, onItemsChange } = props;
-
-  function handleDialogSave(next: T): void {
+): (next: T) => void {
+  return (next) => {
     if (readOnly) return;
     const isCreate = dialog.dialogState.open && dialog.dialogState.mode === "create";
     onItemsChange?.(
       isCreate ? [...items, next] : items.map((item) => (item.id === next.id ? next : item)),
     );
     dialog.close();
-  }
+  };
+}
+
+export function createEditableListHandlers<T extends { readonly id: string }>(
+  props: EditableListHandlerProps<T>,
+  dialog: UseEditableListDialogResult<T>,
+): EditableListHandlers<T> {
+  const { items, readOnly = false, onItemsChange } = props;
 
   return {
     handleEdit: (id: string): void => {
@@ -47,7 +52,7 @@ export function createEditableListHandlers<T extends { readonly id: string }>(
       onItemsChange?.(items.filter((item) => item.id !== target.id));
       dialog.clearPendingDelete();
     },
-    handleDialogSave,
+    handleDialogSave: createDialogSave({ items, readOnly, onItemsChange }, dialog),
     handleDialogCancel: dialog.close,
   };
 }

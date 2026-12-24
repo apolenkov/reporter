@@ -103,8 +103,8 @@ describe("useOverviewEditOpeners while an outcome command runs", () => {
   it("applies an inline pause without opening the full editor", async () => {
     const { hook, apply, setDialog } = setup(false);
     await act(() =>
-      hook.result.current.setItemStatus(item, "paused", undefined, {
-        pausedReason: "Waiting",
+      hook.result.current.setItemStatus(item, "paused", {
+        input: { pausedReason: "Waiting" },
       }),
     );
     expect(apply.mock.calls[0]?.[0]).toMatchObject({

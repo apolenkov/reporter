@@ -8,11 +8,18 @@ import { OrganizationService } from "../../organization/index.js";
 import type {
   DueDeadlineRule,
   DueEscalationRule,
+  ReminderExecutionPayload,
   ReminderExecutionResult,
 } from "../reminders-3/reminders.types";
 import { toReminderCycleDate } from "../reminders-dedupe-key.js";
 import { RemindersPrismaRepository } from "./reminders.prisma-repository";
 import { RemindersService } from "./reminders.service";
+
+interface DispatchTarget {
+  readonly ruleId: string;
+  readonly email: string;
+  readonly userId: string;
+}
 
 interface ReminderRecipientFailure {
   readonly recipientUserId: string;
@@ -124,12 +131,24 @@ export class RemindersScheduler {
       escalationOutcomes.push(await this.dispatchEscalation(rule, organization));
     }
 
-    const outcomes = [...deadlineOutcomes, ...escalationOutcomes];
-    return {
-      requested: outcomes.reduce((total, outcome) => total + outcome.requested, 0),
-      failed: outcomes.reduce((total, outcome) => total + outcome.failed, 0),
-      failures: outcomes.flatMap((outcome) => outcome.failures),
-    };
+    return summarizeOutcomes([...deadlineOutcomes, ...escalationOutcomes]);
+  }
+
+  private async requestForRecipient(
+    tally: RuleDispatchOutcome,
+    target: DispatchTarget,
+    buildPayload: () => ReminderExecutionPayload,
+  ): Promise<RuleDispatchOutcome> {
+    try {
+      const result = await this.service.requestReminderExecutionWithOutcome(
+        target.ruleId,
+        target.email,
+        { payload: buildPayload() },
+      );
+      return this.recordDispatchOutcome(tally, result, target.userId);
+    } catch (error: unknown) {
+      return this.recordDispatchFailure(tally, target.userId, error);
+    }
   }
 
   private async dispatchRule(
@@ -139,6 +158,7 @@ export class RemindersScheduler {
     const cycleDate = toReminderCycleDate(rule.fireAt);
     const sectionUrl = buildSectionUrl(this.env.APP_BASE_URL, rule.reportId);
     const deadlineIso = rule.deadline.toISOString();
+    const shared = { cycleDate, reportPeriod: rule.reportPeriodLabel, organization };
     // Folded sequentially — enqueue order stays deterministic and one
     // recipient's failure (counted, logged) never aborts the remaining ones.
     return rule.recipients.reduce<Promise<RuleDispatchOutcome>>(
@@ -148,24 +168,14 @@ export class RemindersScheduler {
         if (recipient.notificationOptOut) {
           return tally;
         }
-        try {
-          const result = await this.service.requestReminderExecutionWithOutcome(
-            rule.id,
-            recipient.email,
-            {
-              kind: "deadline",
-              cycleDate,
-              leadName: recipient.name,
-              reportPeriod: rule.reportPeriodLabel,
-              deadlineIso,
-              sectionUrl,
-              organization,
-            },
-          );
-          return this.recordDispatchOutcome(tally, result, recipient.userId);
-        } catch (error: unknown) {
-          return this.recordDispatchFailure(tally, recipient.userId, error);
-        }
+        const target = { ruleId: rule.id, email: recipient.email, userId: recipient.userId };
+        return this.requestForRecipient(tally, target, () => ({
+          ...shared,
+          kind: "deadline",
+          leadName: recipient.name,
+          deadlineIso,
+          sectionUrl,
+        }));
       },
       Promise.resolve({ requested: 0, failed: 0, failures: [] }),
     );
@@ -180,37 +190,43 @@ export class RemindersScheduler {
     const cycleDate = toReminderCycleDate(rule.fireAt);
     const baseUrl = this.env.APP_BASE_URL;
     const dashboardUrl = buildHeadDashboardUrl(baseUrl);
+    const shared = { cycleDate, reportPeriod: rule.reportPeriodLabel, organization };
     return rule.groups.reduce<Promise<RuleDispatchOutcome>>(
       async (pending, group) => {
         const tally = await pending;
-        try {
-          const lateLeads = group.lateLeads.map((lead) => ({
-            leadName: lead.leadName,
-            sectionTitle: lead.sectionTitle,
-            deadlineIso: lead.deadlineIso,
-            sectionUrl: buildHeadSectionUrl(baseUrl, rule.reportId, lead.leadId),
-          }));
-          const result = await this.service.requestReminderExecutionWithOutcome(
-            rule.id,
-            group.head.email,
-            {
-              kind: "escalation",
-              cycleDate,
-              headName: group.head.name,
-              reportPeriod: rule.reportPeriodLabel,
-              dashboardUrl,
-              lateLeads,
-              organization,
-            },
-          );
-          return this.recordDispatchOutcome(tally, result, group.head.userId);
-        } catch (error: unknown) {
-          return this.recordDispatchFailure(tally, group.head.userId, error);
-        }
+        const target = { ruleId: rule.id, email: group.head.email, userId: group.head.userId };
+        return this.requestForRecipient(tally, target, () => ({
+          ...shared,
+          kind: "escalation",
+          headName: group.head.name,
+          dashboardUrl,
+          lateLeads: buildLateLeads(group.lateLeads, baseUrl, rule.reportId),
+        }));
       },
       Promise.resolve({ requested: 0, failed: 0, failures: [] }),
     );
   }
+}
+
+function summarizeOutcomes(outcomes: readonly RuleDispatchOutcome[]): RemindersSchedulerResult {
+  return {
+    requested: outcomes.reduce((total, outcome) => total + outcome.requested, 0),
+    failed: outcomes.reduce((total, outcome) => total + outcome.failed, 0),
+    failures: outcomes.flatMap((outcome) => outcome.failures),
+  };
+}
+
+function buildLateLeads(
+  leads: DueEscalationRule["groups"][number]["lateLeads"],
+  baseUrl: string,
+  reportId: string,
+) {
+  return leads.map((lead) => ({
+    leadName: lead.leadName,
+    sectionTitle: lead.sectionTitle,
+    deadlineIso: lead.deadlineIso,
+    sectionUrl: buildHeadSectionUrl(baseUrl, reportId, lead.leadId),
+  }));
 }
 
 function buildSectionUrl(baseUrl: string, reportId: string): string {

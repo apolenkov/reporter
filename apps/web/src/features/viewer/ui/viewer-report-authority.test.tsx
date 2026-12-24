@@ -134,6 +134,7 @@ vi.mock("../../pdf-export", () => ({
 vi.mock("../../slides", () => ({
   HeadSlidesClient: () => <div>Slides deck</div>,
   SlideSkeleton: () => <div>Loading slides</div>,
+  useSlidesPreload: () => undefined,
 }));
 
 vi.mock("../../report-pages", async () => ({

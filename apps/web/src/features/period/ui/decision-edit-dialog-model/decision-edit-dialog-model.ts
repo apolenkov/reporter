@@ -79,8 +79,7 @@ export function initialDecisionParent(args: UseDecisionEditDialogArgs): RecordPa
     args.defaultActivityId
       ? { activityId: args.defaultActivityId }
       : { productId: args.defaultProductId || args.products?.[0]?.id },
-    args.activities,
-    args.products ?? [],
+    { activities: args.activities, products: args.products ?? [] },
   );
 }
 

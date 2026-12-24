@@ -12,7 +12,8 @@ import {
 const PANEL_WIDTH_PX = 340;
 
 const fillPanelPosition = (rect: DOMRect) =>
-  rightAlignedClampedPosition(rect, window.innerWidth, PANEL_WIDTH_PX, {
+  rightAlignedClampedPosition(rect, window.innerWidth, {
+    preferredWidth: PANEL_WIDTH_PX,
     viewportHeight: window.innerHeight,
   });
 
@@ -26,7 +27,9 @@ function useCloseOnEscape(open: boolean, close: () => void) {
       close();
     }
     if (open) document.addEventListener("keydown", handleKeyDown, true);
-    return () => document.removeEventListener("keydown", handleKeyDown, true);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown, true);
+    };
   }, [open, close]);
 }
 
@@ -42,13 +45,35 @@ interface FillFromDropdownState {
   readonly toggle: () => void;
 }
 
-export function useFillFromDropdown(): FillFromDropdownState {
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
+interface DropdownRefs {
+  readonly wrapRef: RefObject<HTMLDivElement | null>;
+  readonly triggerRef: RefObject<HTMLButtonElement | null>;
+  readonly panelRef: RefObject<HTMLDivElement | null>;
+}
+
+function useDropdownRefs(): DropdownRefs {
   const wrapRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const pos = useAnchoredPanelPosition(open, triggerRef, fillPanelPosition);
+  return { wrapRef, triggerRef, panelRef };
+}
+
+// The panel is portalled out of the trigger's subtree, so it contributes its
+// own ref alongside the wrapper.
+function useDismissDropdown(open: boolean, { wrapRef, panelRef }: DropdownRefs, close: () => void) {
+  useDismissOnOutsidePointer({
+    open,
+    refs: [wrapRef, panelRef],
+    onDismiss: close,
+  });
+  useCloseOnEscape(open, close);
+}
+
+export function useFillFromDropdown(): FillFromDropdownState {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const refs = useDropdownRefs();
+  const pos = useAnchoredPanelPosition(open, refs.triggerRef, fillPanelPosition);
 
   // Every close path clears the leftover query too, so reopening always starts
   // unfiltered rather than pre-filtered by whatever was typed before.
@@ -57,24 +82,19 @@ export function useFillFromDropdown(): FillFromDropdownState {
     setSearch("");
   }, []);
 
-  // The panel is portalled out of the trigger's subtree, so it contributes its
-  // own ref alongside the wrapper.
-  useDismissOnOutsidePointer({
-    open,
-    refs: [wrapRef, panelRef],
-    onDismiss: close,
-  });
-  useCloseOnEscape(open, close);
+  useDismissDropdown(open, refs, close);
 
   return {
     open,
     search,
     setSearch,
     pos,
-    wrapRef,
-    triggerRef,
-    panelRef,
+    ...refs,
     close,
-    toggle: () => (open ? close() : setOpen(true)),
+    toggle: open
+      ? close
+      : () => {
+          setOpen(true);
+        },
   };
 }

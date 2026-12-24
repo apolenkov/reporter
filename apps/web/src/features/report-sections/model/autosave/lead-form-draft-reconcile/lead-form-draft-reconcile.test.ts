@@ -103,12 +103,14 @@ function makeItem(
 
 describe("classifyReseed", () => {
   it("maps each server payload to its reseed trigger", () => {
-    expect(classifyReseed("k", "k", false, false)).toBe("unchanged");
-    expect(classifyReseed("new", "old", false, true)).toBe("save-echo");
-    expect(classifyReseed("new", "old", true, false)).toBe("external-dirty");
-    expect(classifyReseed("new", "old", false, false)).toBe("external-clean");
+    expect(classifyReseed("k", "k", { dirty: false, isSaveEcho: false })).toBe("unchanged");
+    expect(classifyReseed("new", "old", { dirty: false, isSaveEcho: true })).toBe("save-echo");
+    expect(classifyReseed("new", "old", { dirty: true, isSaveEcho: false })).toBe("external-dirty");
+    expect(classifyReseed("new", "old", { dirty: false, isSaveEcho: false })).toBe(
+      "external-clean",
+    );
     // A save-echo classification wins over the dirty/clean branch.
-    expect(classifyReseed("new", "old", true, true)).toBe("save-echo");
+    expect(classifyReseed("new", "old", { dirty: true, isSaveEcho: true })).toBe("save-echo");
   });
 });
 

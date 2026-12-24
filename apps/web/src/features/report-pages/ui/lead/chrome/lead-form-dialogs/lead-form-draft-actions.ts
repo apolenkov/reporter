@@ -28,15 +28,21 @@ export interface LeadFormDraftHandle {
 
 function buildCollectionActions(draft: LeadFormDraftHandle) {
   return {
-    onProductsChange: (next: Extract<DraftPatch, { readonly kind: "products" }>["products"]) =>
-      draft.apply({ kind: "products", products: next }),
-    onRisksChange: (next: readonly RiskEntry[]) => draft.apply({ kind: "risks", risks: next }),
-    onDecisionsChange: (next: readonly DecisionEntry[]) =>
-      draft.apply({ kind: "decisions", decisions: next }),
-    onCurrentWeekItemsChange: (items: readonly KanbanItem[]) =>
-      draft.apply({ kind: "week-items", week: "current", items }),
-    onNextWeekItemsChange: (items: readonly KanbanItem[]) =>
-      draft.apply({ kind: "week-items", week: "next", items }),
+    onProductsChange: (next: Extract<DraftPatch, { readonly kind: "products" }>["products"]) => {
+      draft.apply({ kind: "products", products: next });
+    },
+    onRisksChange: (next: readonly RiskEntry[]) => {
+      draft.apply({ kind: "risks", risks: next });
+    },
+    onDecisionsChange: (next: readonly DecisionEntry[]) => {
+      draft.apply({ kind: "decisions", decisions: next });
+    },
+    onCurrentWeekItemsChange: (items: readonly KanbanItem[]) => {
+      draft.apply({ kind: "week-items", week: "current", items });
+    },
+    onNextWeekItemsChange: (items: readonly KanbanItem[]) => {
+      draft.apply({ kind: "week-items", week: "next", items });
+    },
   };
 }
 
@@ -46,10 +52,10 @@ function buildItemPatchActions(
   locale: AppLocale,
 ) {
   const alreadyPlannedMessage = createTranslatorFor(locale, "leadHeader")("toasts.alreadyPlanned");
-  const patchItem = (itemId: string, patch: Partial<ReportSectionReadModel["items"][number]>) =>
-    draft.apply({ kind: "item-patch", itemId, patch });
   return {
-    onMarkComplete: (itemId: string) => draft.apply({ kind: "complete-item", itemId }),
+    onMarkComplete: (itemId: string) => {
+      draft.apply({ kind: "complete-item", itemId });
+    },
     onMoveToNextWeek: (itemId: string) => {
       // The toast follows the exact patch the command applies, so a refused move
       // never claims that a plan was acknowledged.
@@ -57,35 +63,42 @@ function buildItemPatchActions(
       draft.apply({ kind: "move-item", itemId, target: "next" });
       if (acknowledgement !== null) toast.success(alreadyPlannedMessage);
     },
-    onMoveToCurrentWeek: (itemId: string) =>
-      draft.apply({ kind: "move-item", itemId, target: "current" }),
-    onPauseItem: (itemId: string, reason: string) =>
-      draft.apply({ kind: "pause-item", itemId, reason }),
-    onPromoteContinuation: (itemId: string, nextText: string) =>
-      patchItem(itemId, promoteContinuationPatch(nextText)),
+    onMoveToCurrentWeek: (itemId: string) => {
+      draft.apply({ kind: "move-item", itemId, target: "current" });
+    },
+    onPauseItem: (itemId: string, reason: string) => {
+      draft.apply({ kind: "pause-item", itemId, reason });
+    },
+    onPromoteContinuation: (itemId: string, nextText: string) => {
+      draft.apply({ kind: "item-patch", itemId, patch: promoteContinuationPatch(nextText) });
+    },
   };
 }
 
 function buildActivityActions(draft: LeadFormDraftHandle) {
   const ACTIVITY_STATUS_PATCH = "activity-status" as const;
   return {
-    onActivityStatusChange: (activityId: string, status: TrafficLightStatus) =>
-      draft.apply({ kind: ACTIVITY_STATUS_PATCH, activityId, status }),
-    onActivityTitleChange: (activityId: string, titleOverride: string | null) =>
+    onActivityStatusChange: (activityId: string, status: TrafficLightStatus) => {
+      draft.apply({ kind: ACTIVITY_STATUS_PATCH, activityId, status });
+    },
+    onActivityTitleChange: (activityId: string, titleOverride: string | null) => {
       draft.apply({
         kind: ACTIVITY_STATUS_PATCH,
         activityId,
         titleOverride,
-      }),
-    onActivityDescriptionChange: (activityId: string, note: string | null) =>
-      draft.apply({ kind: ACTIVITY_STATUS_PATCH, activityId, note }),
-    onActivityRaiseRequiresRisk: (activityId: string, severity: "at-risk" | "blocked") =>
+      });
+    },
+    onActivityDescriptionChange: (activityId: string, note: string | null) => {
+      draft.apply({ kind: ACTIVITY_STATUS_PATCH, activityId, note });
+    },
+    onActivityRaiseRequiresRisk: (activityId: string, severity: "at-risk" | "blocked") => {
       draft.routeToBlocker({
         productId: "",
         stageNames: [],
         severity,
         activityId,
-      }),
+      });
+    },
   };
 }
 
@@ -95,8 +108,12 @@ function buildQuickAddHandler(
   products: readonly Product[],
 ): (kind: QuickAddKind) => void {
   const byKind: Record<QuickAddKind, () => void> = {
-    "current-item": () => draft.quickAdd("current"),
-    "next-item": () => draft.quickAdd("next"),
+    "current-item": () => {
+      draft.quickAdd("current");
+    },
+    "next-item": () => {
+      draft.quickAdd("next");
+    },
     blocker: () => {
       const productId = products[0]?.id;
       // This shortcut prefills a product; activity blockers use the activity
@@ -111,7 +128,9 @@ function buildQuickAddHandler(
     risk: addSignals.addRisk,
     decision: addSignals.addDecision,
   };
-  return (kind) => byKind[kind]();
+  return (kind) => {
+    byKind[kind]();
+  };
 }
 
 export type LeadFormDraftActions = LeadFormEditSectionsActions &
@@ -125,11 +144,15 @@ interface DraftActionsViewModel {
   readonly locale?: AppLocale | undefined;
 }
 
+interface BuildDraftActionsOptions {
+  readonly viewModel: DraftActionsViewModel;
+  readonly section: ReportSectionReadModel;
+}
+
 export function buildDraftActions(
   draft: LeadFormDraftHandle,
   addSignals: LeadFormAddSignals,
-  viewModel: DraftActionsViewModel,
-  section: ReportSectionReadModel,
+  { viewModel, section }: BuildDraftActionsOptions,
 ): LeadFormDraftActions {
   const locale = viewModel.locale ?? "en";
   return {
@@ -139,8 +162,9 @@ export function buildDraftActions(
     onQuickAdd: buildQuickAddHandler(draft, addSignals, viewModel.products),
     quickAddItem: draft.pendingQuickAdd,
     onQuickAddSave: draft.quickAddSave,
-    onQuickAddSaveAndAddAnother: (item: KanbanItem) =>
-      draft.quickAddSave(item, { addAnother: true }),
+    onQuickAddSaveAndAddAnother: (item: KanbanItem) => {
+      draft.quickAddSave(item, { addAnother: true });
+    },
     onQuickAddCancel: draft.clearQuickAdd,
     riskPrefill: draft.pendingRiskPrefill,
     ...addSignals,

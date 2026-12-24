@@ -77,6 +77,16 @@ const footerHtml = ({ shortName, fullName }: OrganizationBrand, locale: EmailLoc
 const footerText = ({ shortName, fullName }: OrganizationBrand, locale: EmailLocale): string =>
   `— ${shortName} (${EMAIL_COPY[locale].footer(fullName)})`;
 
+interface DeadlineTextParts {
+  readonly greeting: string;
+  readonly body: string;
+  readonly link: string;
+  readonly footer: string;
+}
+
+const deadlineText = ({ greeting, body, link, footer }: DeadlineTextParts): string =>
+  [greeting, "", body, "", link, "", footer].join("\n");
+
 function renderDeadline(props: DeadlineEmailProps, options: EmailRenderOptions): RenderedEmail {
   const { leadName, deadlineIso, sectionUrl, organization } = props;
   const { locale } = options;
@@ -97,15 +107,12 @@ function renderDeadline(props: DeadlineEmailProps, options: EmailRenderOptions):
       footerHtml(organization, locale),
     ].join(""),
   });
-  const text = [
-    copy.greeting(leadName),
-    "",
+  const text = deadlineText({
+    greeting: copy.greeting(leadName),
     body,
-    "",
-    `${copy.link}: ${sectionUrl}`,
-    "",
-    footerText(organization, locale),
-  ].join("\n");
+    link: `${copy.link}: ${sectionUrl}`,
+    footer: footerText(organization, locale),
+  });
   // Subject prefixes the org `shortName` so the recipient's inbox folder
   // rules can grep on the brand without parsing the long-form name.
   return { subject: `[${organization.shortName}] ${copy.subject(reportPeriod)}`, html, text };
@@ -140,14 +147,36 @@ function escalationLeadText(
   return sectionUrl === undefined ? line : `${line}: ${sectionUrl}`;
 }
 
+const withFormattedDeadlines = (
+  lateLeads: EscalationEmailProps["lateLeads"],
+  options: EmailRenderOptions,
+) => lateLeads.map((lead) => ({ ...lead, deadline: formatDeadline(lead.deadlineIso, options) }));
+
+interface EscalationTextParts {
+  readonly greeting: string;
+  readonly body: string;
+  readonly leadLines: readonly string[];
+  readonly dashboardLines: readonly string[];
+  readonly footer: string;
+}
+
+const escalationText = (parts: EscalationTextParts): string =>
+  [
+    parts.greeting,
+    "",
+    parts.body,
+    "",
+    ...parts.leadLines,
+    "",
+    ...parts.dashboardLines,
+    parts.footer,
+  ].join("\n");
+
 function renderEscalation(props: EscalationEmailProps, options: EmailRenderOptions): RenderedEmail {
   const { headName, organization, dashboardUrl } = props;
   const { locale } = options;
   const reportPeriod = formatDays(props.reportPeriod, locale);
-  const lateLeads = props.lateLeads.map((lead) => ({
-    ...lead,
-    deadline: formatDeadline(lead.deadlineIso, options),
-  }));
+  const lateLeads = withFormattedDeadlines(props.lateLeads, options);
   const copy = EMAIL_COPY[locale].escalation;
   const copyProps = { headName, reportPeriod, count: lateLeads.length };
   const body = copy.body(copyProps);
@@ -164,16 +193,13 @@ function renderEscalation(props: EscalationEmailProps, options: EmailRenderOptio
       footerHtml(organization, locale),
     ].join(""),
   });
-  const text = [
-    copy.greeting(headName),
-    "",
+  const text = escalationText({
+    greeting: copy.greeting(headName),
     body,
-    "",
-    ...lateLeads.map((lead) => escalationLeadText(lead, copy.item(lead.deadline))),
-    "",
-    ...(dashboardUrl === undefined ? [] : [`${copy.button}: ${dashboardUrl}`, ""]),
-    footerText(organization, locale),
-  ].join("\n");
+    leadLines: lateLeads.map((lead) => escalationLeadText(lead, copy.item(lead.deadline))),
+    dashboardLines: dashboardUrl === undefined ? [] : [`${copy.button}: ${dashboardUrl}`, ""],
+    footer: footerText(organization, locale),
+  });
   return { subject: `[${organization.shortName}] ${copy.subject(copyProps)}`, html, text };
 }
 

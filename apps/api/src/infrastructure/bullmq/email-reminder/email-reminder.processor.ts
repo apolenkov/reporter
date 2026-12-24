@@ -112,32 +112,47 @@ export class EmailReminderProcessor extends RawBullMqProcessor<EmailReminderJobD
       return;
     }
 
+    await this.dispatchClaimed(job, executionId, durableData);
+
+    // Outside the dispatch try/catch on purpose: if this throws after SMTP, leave the
+    // row `sending`. The reaper later records an explicit unknown-delivery
+    // terminal failure; automatic ticks never revive it.
+    await this.remindersService.markReminderSent(executionId);
+  };
+
+  private async dispatchClaimed(
+    job: Job<EmailReminderJobData>,
+    executionId: string,
+    durableData: EmailReminderJobData,
+  ): Promise<void> {
     try {
       // Redis only identifies the execution. Recipient and renderer fields are
       // read atomically from the claimed DB row, so retrying an old failed job
       // after manual revival cannot send its stale payload.
       await this.dispatchEmail(durableData);
     } catch (error: unknown) {
-      // Dispatch rejected, so the row must not stay `sending`. On the last
-      // attempt `failed` is terminal; earlier, release the claim back to the
-      // pre-claim status the retry's CAS matches, or the retry cannot send.
-      const message = errorMessage(error);
-      const maxAttempts = job.opts.attempts ?? 1;
-      // This catch runs before BullMQ's moveToFailed increments attemptsMade,
-      // so the counter still excludes the attempt that just failed — hence +1.
-      if (job.attemptsMade + 1 >= maxAttempts) {
-        await this.remindersService.markReminderFailed(executionId, message);
-      } else {
-        await this.remindersService.releaseExecutionClaim(executionId);
-      }
+      await this.settleFailedDispatch(job, executionId, errorMessage(error));
       throw error;
     }
+  }
 
-    // Outside the try/catch on purpose: if this throws after SMTP, leave the
-    // row `sending`. The reaper later records an explicit unknown-delivery
-    // terminal failure; automatic ticks never revive it.
-    await this.remindersService.markReminderSent(executionId);
-  };
+  // Dispatch rejected, so the row must not stay `sending`. On the last
+  // attempt `failed` is terminal; earlier, release the claim back to the
+  // pre-claim status the retry's CAS matches, or the retry cannot send.
+  private async settleFailedDispatch(
+    job: Job<EmailReminderJobData>,
+    executionId: string,
+    message: string,
+  ): Promise<void> {
+    const maxAttempts = job.opts.attempts ?? 1;
+    // This runs before BullMQ's moveToFailed increments attemptsMade, so the
+    // counter still excludes the attempt that just failed — hence +1.
+    if (job.attemptsMade + 1 >= maxAttempts) {
+      await this.remindersService.markReminderFailed(executionId, message);
+    } else {
+      await this.remindersService.releaseExecutionClaim(executionId);
+    }
+  }
 
   private async dispatchEmail(data: EmailReminderJobData): Promise<void> {
     const { notificationFromEmail, defaultTimezone } =

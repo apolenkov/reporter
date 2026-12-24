@@ -158,14 +158,21 @@ describe("WeeklyReportPage author highlighting — 2", () => {
   });
   it("drops a stale overview target when the author focus changes while mounted", async () => {
     const user = userEvent.setup();
-    const sectionFor = (
-      reportSectionId: string,
-      authorId: string,
-      authorName: string,
-      productId: string,
-      productName: string,
-      itemId: string,
-    ) => ({
+    const sectionFor = ({
+      reportSectionId,
+      authorId,
+      authorName,
+      productId,
+      productName,
+      itemId,
+    }: {
+      readonly reportSectionId: string;
+      readonly authorId: string;
+      readonly authorName: string;
+      readonly productId: string;
+      readonly productName: string;
+      readonly itemId: string;
+    }) => ({
       reportSectionId,
       reportId: REPORT_ID,
       authorId,
@@ -222,30 +229,30 @@ describe("WeeklyReportPage author highlighting — 2", () => {
         },
       ],
       leadSections: [
-        sectionFor(
-          "22222222-2222-4222-8222-aaaaaaaaaaa1",
-          AUTHOR_ID_A,
-          "Alice",
-          PRODUCT_ID_A,
-          "Product Alpha",
-          "33333333-3333-4333-8333-aaaaaaaaaa01",
-        ),
-        sectionFor(
-          "22222222-2222-4222-8222-bbbbbbbbbbb1",
-          AUTHOR_ID_B,
-          "Bob",
-          PRODUCT_ID_B,
-          "Product Beta",
-          "33333333-3333-4333-8333-bbbbbbbbbb01",
-        ),
-        sectionFor(
-          "22222222-2222-4222-8222-ccccccccccc1",
-          AUTHOR_ID_C,
-          "Carol",
-          PRODUCT_ID_C,
-          "Product Gamma",
-          "33333333-3333-4333-8333-cccccccccc01",
-        ),
+        sectionFor({
+          reportSectionId: "22222222-2222-4222-8222-aaaaaaaaaaa1",
+          authorId: AUTHOR_ID_A,
+          authorName: "Alice",
+          productId: PRODUCT_ID_A,
+          productName: "Product Alpha",
+          itemId: "33333333-3333-4333-8333-aaaaaaaaaa01",
+        }),
+        sectionFor({
+          reportSectionId: "22222222-2222-4222-8222-bbbbbbbbbbb1",
+          authorId: AUTHOR_ID_B,
+          authorName: "Bob",
+          productId: PRODUCT_ID_B,
+          productName: "Product Beta",
+          itemId: "33333333-3333-4333-8333-bbbbbbbbbb01",
+        }),
+        sectionFor({
+          reportSectionId: "22222222-2222-4222-8222-ccccccccccc1",
+          authorId: AUTHOR_ID_C,
+          authorName: "Carol",
+          productId: PRODUCT_ID_C,
+          productName: "Product Gamma",
+          itemId: "33333333-3333-4333-8333-cccccccccc01",
+        }),
       ],
     });
 

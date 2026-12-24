@@ -13,6 +13,7 @@ import {
   UnsavedEditsPanel,
   UnsavedEditsScopeProvider,
 } from "../../../../../report-sections";
+import { useSlidesPreload } from "../../../../../slides";
 import {
   LeadFormLoadError,
   LeadFormSharedContentError,
@@ -60,41 +61,64 @@ function LeadFormReadyBody({
   );
 }
 
-function LeadFormEditorBody({
+function NoActiveBody({
+  stale,
+  behindOverview,
+}: {
+  readonly stale: Extract<LeadFormEditorHandle, { status: "no-active" }>["stale"];
+  readonly behindOverview: boolean;
+}) {
+  return (
+    <>
+      <LeadFormStaleNotice stale={behindOverview ? null : stale} />
+      <NoPeriodState />
+    </>
+  );
+}
+
+function UnavailableBody({ isActiveReport }: { readonly isActiveReport: boolean }) {
+  return isActiveReport ? <LeadFormUnavailable /> : <ReportNotFoundState />;
+}
+
+function LeadFormErrorBody({
   editor,
   mode,
   reportId,
-  behindOverview,
-  onSlidesEditorOpenChange,
 }: {
+  readonly editor: Extract<LeadFormEditorHandle, { status: "error" }>;
+  readonly mode: "edit" | "slides";
+  readonly reportId: string | undefined;
+}) {
+  if (mode === "slides") {
+    return (
+      <LeadSlidesLoadError
+        reportId={reportId}
+        isRetrying={editor.isRetrying}
+        onRetry={editor.retry}
+      />
+    );
+  }
+  return <LeadFormLoadError isRetrying={editor.isRetrying} onRetry={editor.retry} />;
+}
+
+interface LeadFormEditorBodyProps {
   readonly editor: LeadFormEditorHandle;
   readonly mode: "edit" | "slides";
   readonly reportId?: string | undefined;
   readonly behindOverview: boolean;
   readonly onSlidesEditorOpenChange: (open: boolean) => void;
-}) {
+}
+
+function LeadFormEditorBody(props: LeadFormEditorBodyProps) {
+  const { editor, mode, behindOverview } = props;
   if (editor.status === "no-active") {
-    return (
-      <>
-        <LeadFormStaleNotice stale={behindOverview ? null : editor.stale} />
-        <NoPeriodState />
-      </>
-    );
+    return <NoActiveBody stale={editor.stale} behindOverview={behindOverview} />;
   }
   if (editor.status === "unavailable") {
-    return editor.isActiveReport ? <LeadFormUnavailable /> : <ReportNotFoundState />;
+    return <UnavailableBody isActiveReport={editor.isActiveReport} />;
   }
   if (editor.status === "error") {
-    if (mode === "slides") {
-      return (
-        <LeadSlidesLoadError
-          reportId={reportId}
-          isRetrying={editor.isRetrying}
-          onRetry={editor.retry}
-        />
-      );
-    }
-    return <LeadFormLoadError isRetrying={editor.isRetrying} onRetry={editor.retry} />;
+    return <LeadFormErrorBody editor={editor} mode={mode} reportId={props.reportId} />;
   }
   if (editor.status === "loading") {
     return <LeadFormSkeleton mode={mode} />;
@@ -103,7 +127,7 @@ function LeadFormEditorBody({
     <LeadFormReadyBody
       editor={editor}
       behindOverview={behindOverview}
-      onSlidesEditorOpenChange={onSlidesEditorOpenChange}
+      onSlidesEditorOpenChange={props.onSlidesEditorOpenChange}
     />
   );
 }
@@ -152,6 +176,8 @@ export function LeadForm({ mode = "edit", ...props }: LeadFormProps): JSX.Elemen
   const [slidesEditorOpen, setSlidesEditorOpen] = useState(false);
   const overview = mode === "overview";
   const hydrated = useHydratedClient();
+  // Here and not in the editor: the overview, where a reporter starts, does not mount the editor.
+  useSlidesPreload("lead");
   return (
     <UnsavedEditsScopeProvider>
       <DraftStageMemoryScopeProvider key={props.reportId ?? "current-report"}>

@@ -1,13 +1,7 @@
 import type { ReportSectionReadModel, WeeklyReportReadModel } from "@weeklyreport/shared";
 import { aggregateTrafficLight } from "@weeklyreport/shared";
 
-import type {
-  WeeklyProductStatus,
-  WeeklyReportDecision,
-  WeeklyReportItem,
-  WeeklyReportRisk,
-} from "../../../features/report-sections";
-import { workflowToItemStatus } from "../../../features/report-sections/model/item-status/item-status";
+import type { WeeklyProductStatus } from "../../../features/report-sections";
 import {
   initialsFromName,
   trafficToProductStatus,
@@ -15,8 +9,17 @@ import {
 import type { AppLocale } from "../../../i18n/config";
 import { createTranslatorFor } from "../../../i18n/translate";
 import { activityDisplayTitle } from "../../../shared/lib/activity/activity-display";
+import {
+  mapDecision,
+  mapItem,
+  mapRisk,
+  type PrintActivityAuthorIdentity,
+  type PrintActivityDecision,
+  type PrintActivityItem,
+  type PrintActivityRisk,
+  type Section,
+} from "./print-report-sections/print-activity-records";
 
-type Section = WeeklyReportReadModel["leadSections"][number];
 type ActivityStatus = ReportSectionReadModel["activities"][number]["status"];
 
 interface PrintActivityContributor {
@@ -24,15 +27,6 @@ interface PrintActivityContributor {
   readonly name: string;
   readonly initials: string;
 }
-
-interface PrintActivityAuthorIdentity {
-  readonly authorId: string;
-  readonly authorName: string;
-}
-
-type PrintActivityItem = WeeklyReportItem & PrintActivityAuthorIdentity;
-type PrintActivityRisk = WeeklyReportRisk & PrintActivityAuthorIdentity;
-type PrintActivityDecision = WeeklyReportDecision & PrintActivityAuthorIdentity;
 
 /** Frozen title/description pair contributed by one report section author. */
 interface PrintActivityPresentation extends PrintActivityAuthorIdentity {
@@ -63,18 +57,6 @@ interface ActivityAccumulator {
   readonly nextWeek: readonly PrintActivityItem[];
   readonly risks: readonly PrintActivityRisk[];
   readonly decisions: readonly PrintActivityDecision[];
-}
-
-function requireId(record: { readonly id?: string | undefined }): string {
-  if (record.id) return record.id;
-  throw new Error("Activity print record is missing id");
-}
-
-function authorIdentity(section: Section) {
-  return {
-    authorId: section.authorId,
-    authorName: section.authorName,
-  } as const;
 }
 
 function addContributor(accumulator: ActivityAccumulator, section: Section): ActivityAccumulator {
@@ -110,8 +92,7 @@ function createAccumulator(id: string): ActivityAccumulator {
 function addPresentation(
   accumulator: ActivityAccumulator,
   section: Section,
-  activityId: string,
-  fallbackActivityName: string,
+  { activityId, fallbackActivityName }: ActivityNaming,
 ): ActivityAccumulator {
   if (
     accumulator.presentations.some(
@@ -136,110 +117,55 @@ function addPresentation(
   };
 }
 
-function mapItem(
-  section: Section,
-  activityName: string,
-  item: Section["items"][number],
-): PrintActivityItem {
-  const initials = initialsFromName(section.authorName);
-  return {
-    id: requireId(item),
-    stageLead: `${activityName} · ${initials}`,
-    stage: activityName,
-    owner: initials,
-    text: item.text,
-    status: workflowToItemStatus(item.workflowStatus),
-    priorityRank: item.priorityRank ?? null,
-    comments: item.comments ?? [],
-    canReview: section.canReview ?? false,
-    ...authorIdentity(section),
-    ...(item.nextStepText ? { nextStepText: item.nextStepText } : {}),
-    ...(item.resolution ? { resolution: item.resolution } : {}),
-    ...(item.outcomeHistory?.length ? { outcomeHistory: item.outcomeHistory } : {}),
-  };
+interface ActivityNaming {
+  readonly activityId: string;
+  readonly fallbackActivityName: string;
 }
 
-function mapRisk(
-  section: Section,
-  activityName: string,
-  risk: Section["risks"][number],
-  locale: AppLocale,
-): PrintActivityRisk {
-  const t = createTranslatorFor(locale, "sitePrint");
-  const owner = initialsFromName(section.authorName);
-  return {
-    id: requireId(risk),
-    badge: `${activityName} · ${owner}`,
-    stage: activityName,
-    owner,
-    severity: risk.severity,
-    text: t("activity.riskSummary", {
-      risk: risk.risk,
-      impact: risk.impact,
-      mitigation: risk.mitigation,
-    }),
-    problem: risk.risk,
-    impact: risk.impact,
-    mitigation: risk.mitigation,
-    comments: risk.comments ?? [],
-    canReview: section.canReview ?? false,
-    ...authorIdentity(section),
-  };
+interface SectionScope {
+  readonly section: Section;
+  readonly locale: AppLocale;
+  readonly title: (activityId: string) => string;
+  readonly update: (
+    activityId: string,
+    apply: (current: ActivityAccumulator) => ActivityAccumulator,
+  ) => void;
 }
 
-function mapDecision(
-  section: Section,
-  activityName: string,
-  decision: Section["decisions"][number],
-  index: number,
-): PrintActivityDecision {
-  const owner = initialsFromName(section.authorName);
-  return {
-    id: decision.id ?? `decision-${section.reportSectionId}-${String(index)}`,
-    badge: `${activityName} · ${owner}`,
-    owner,
-    text: decision.text,
-    comments: decision.comments ?? [],
-    canReview: section.canReview ?? false,
-    ...authorIdentity(section),
-  };
-}
-
-function accumulateSection(
-  activities: ReadonlyMap<string, ActivityAccumulator>,
+function createSectionScope(
+  result: Map<string, ActivityAccumulator>,
   section: Section,
   locale: AppLocale,
-): ReadonlyMap<string, ActivityAccumulator> {
-  const t = createTranslatorFor(locale, "sitePrint");
-  const fallbackActivityName = t("activity.fallbackName");
-  const result = new Map(activities);
+): SectionScope {
+  const fallbackActivityName = createTranslatorFor(locale, "sitePrint")("activity.fallbackName");
   const activityById = new Map(
     section.activities.map((activity) => [activity.activityId, activity]),
   );
-  const activityTitle = (activityId: string): string => {
-    const activity = activityById.get(activityId);
-    return activity ? activityDisplayTitle(activity) : fallbackActivityName;
+  return {
+    section,
+    locale,
+    title: (activityId) => {
+      const activity = activityById.get(activityId);
+      return activity ? activityDisplayTitle(activity) : fallbackActivityName;
+    },
+    update: (activityId, apply) => {
+      const current = result.get(activityId) ?? createAccumulator(activityId);
+      const presented = addPresentation(current, section, { activityId, fallbackActivityName });
+      result.set(activityId, addContributor(apply(presented), section));
+    },
   };
-  const update = (
-    activityId: string,
-    apply: (current: ActivityAccumulator) => ActivityAccumulator,
-  ) => {
-    const current = result.get(activityId) ?? createAccumulator(activityId);
-    result.set(
-      activityId,
-      addContributor(
-        apply(addPresentation(current, section, activityId, fallbackActivityName)),
-        section,
-      ),
-    );
-  };
+}
 
+function accumulateStatuses({ section, update }: SectionScope): void {
   section.activities.forEach((activity) => {
     update(activity.activityId, (current) => ({
       ...current,
       status: aggregateTrafficLight([current.status, activity.derivedStatus ?? activity.status]),
     }));
   });
+}
+
+function accumulateItems({ section, title, update }: SectionScope): void {
   section.items.forEach((item) => {
     const activityId = item.activityId;
     if (activityId == null) return;
@@ -247,18 +173,24 @@ function accumulateSection(
       const field = item.type === "current" ? "currentWeek" : "nextWeek";
       return {
         ...current,
-        [field]: [...current[field], mapItem(section, activityTitle(activityId), item)],
+        [field]: [...current[field], mapItem(section, title(activityId), item)],
       };
     });
   });
+}
+
+function accumulateRisks({ section, locale, title, update }: SectionScope): void {
   section.risks.forEach((risk) => {
     const activityId = risk.activityId;
     if (activityId == null) return;
     update(activityId, (current) => ({
       ...current,
-      risks: [...current.risks, mapRisk(section, activityTitle(activityId), risk, locale)],
+      risks: [...current.risks, mapRisk(section, title(activityId), { risk, locale })],
     }));
   });
+}
+
+function accumulateDecisions({ section, title, update }: SectionScope): void {
   section.decisions.forEach((decision, index) => {
     const activityId = decision.activityId;
     if (activityId == null) return;
@@ -266,10 +198,23 @@ function accumulateSection(
       ...current,
       decisions: [
         ...current.decisions,
-        mapDecision(section, activityTitle(activityId), decision, index),
+        mapDecision(section, title(activityId), { decision, index }),
       ],
     }));
   });
+}
+
+function accumulateSection(
+  activities: ReadonlyMap<string, ActivityAccumulator>,
+  section: Section,
+  locale: AppLocale,
+): ReadonlyMap<string, ActivityAccumulator> {
+  const result = new Map(activities);
+  const scope = createSectionScope(result, section, locale);
+  accumulateStatuses(scope);
+  accumulateItems(scope);
+  accumulateRisks(scope);
+  accumulateDecisions(scope);
   return result;
 }
 

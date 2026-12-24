@@ -60,28 +60,31 @@ export function carryFailureMessage(
   return t("guided.applyFailures", { details });
 }
 
-export async function executeCarryApply({
-  editor,
-  placements,
-  commitBatch,
-  onRecordCarried,
-  t,
-  locale = "en",
-}: {
+interface CarryApplyRequest {
   readonly editor: ReadyEditor;
   readonly placements: readonly CarryPlacement[];
   readonly commitBatch: (change: OverviewCommitChange) => Promise<boolean>;
   readonly onRecordCarried: (ids: readonly string[]) => void;
   readonly t: AppTranslator<"leadPeriod">;
   readonly locale?: "en" | "ru" | undefined;
-}): Promise<CarryApplyResult> {
-  const built = buildCarryApplyPatches(editor, placements, locale);
+}
+
+// The outcome of an apply that has nothing to write; null when there is a write.
+function unwrittenResult(
+  built: ReturnType<typeof buildCarryApplyPatches>,
+): CarryApplyResult | null {
   if (built.missingReasonId !== null)
     return { status: "missing-reason", stableId: built.missingReasonId };
-  if (built.appliedCount === 0 || built.patches.length === 0) {
-    if (built.failures.length > 0) return { status: "unapplied", failures: built.failures };
-    return { status: "nothing" };
-  }
+  if (built.appliedCount > 0 && built.patches.length > 0) return null;
+  if (built.failures.length > 0) return { status: "unapplied", failures: built.failures };
+  return { status: "nothing" };
+}
+
+export async function executeCarryApply(request: CarryApplyRequest): Promise<CarryApplyResult> {
+  const { editor, placements, commitBatch, onRecordCarried, t, locale = "en" } = request;
+  const built = buildCarryApplyPatches(editor, placements, locale);
+  const unwritten = unwrittenResult(built);
+  if (unwritten) return unwritten;
   const saved = await commitBatch({
     section: editor.draft.section,
     target: { kind: "batch", stableId: "carry:apply" },
@@ -169,17 +172,43 @@ function pasteSummaryMessage(
   return `${t("guided.pasteSummary", { raw: rawCount, count: addedCount })}${skippedNote}`;
 }
 
-export function runPasteLines({
-  editor,
-  target,
-  lines,
-  rawCount,
-  pendingInput,
-  writeWithUndo,
-  onStatus,
-  t,
-  locale,
-}: {
+interface PasteReversal {
+  readonly source: StatusOverviewCreateTarget["source"];
+  readonly addedStableIds: readonly string[];
+  readonly clearStatus: () => void;
+}
+
+// Removes exactly the pasted rows, unless one of them is already published.
+function pasteReversal({
+  source,
+  addedStableIds,
+  clearStatus,
+}: PasteReversal): OverviewUndoWrite["reverse"] {
+  const addedSet = new Set(addedStableIds);
+  return (ready) => {
+    const latestItems =
+      source === "current"
+        ? ready.view.viewModel.ownCurrentWeekItems
+        : ready.view.viewModel.ownNextWeekItems;
+    const locked = ready.view.viewModel.publishedLockedItemIds;
+    const matched = latestItems.filter(
+      (entry) => entry.stableId !== undefined && addedSet.has(entry.stableId),
+    );
+    if (matched.length === 0 || matched.some((entry) => entry.id && locked.has(entry.id))) {
+      return null;
+    }
+    clearStatus();
+    return {
+      kind: WEEK_ITEMS_PATCH_KIND,
+      week: source,
+      items: latestItems.filter(
+        (entry) => !(entry.stableId !== undefined && addedSet.has(entry.stableId)),
+      ),
+    };
+  };
+}
+
+interface PasteRequest {
   readonly editor: ReadyEditor | null;
   readonly target: StatusOverviewCreateTarget;
   readonly lines: readonly string[];
@@ -189,17 +218,16 @@ export function runPasteLines({
   readonly onStatus: (key: string, message: string | null) => void;
   readonly t: AppTranslator<"leadPeriod">;
   readonly locale: "en" | "ru";
-}): void {
-  if (!editor || pendingInput) return;
-  const built = buildPastedWeekItems(editor, target, lines, locale);
-  const key = `${target.unitKind}:${target.unitId}:${target.source}`;
-  if (built.error) {
-    toast.error(built.error);
-    onStatus(key, built.error);
-    return;
-  }
-  const addedSet = new Set(built.addedStableIds);
-  void writeWithUndo({
+}
+
+interface PasteWrite extends PasteRequest {
+  readonly editor: ReadyEditor;
+  readonly key: string;
+  readonly built: ReturnType<typeof buildPastedWeekItems>;
+}
+
+function pasteChange({ editor, target, key, built, onStatus, t }: PasteWrite): OverviewUndoWrite {
+  return {
     section: editor.draft.section,
     target: {
       kind: "batch",
@@ -209,28 +237,27 @@ export function runPasteLines({
     },
     patch: { kind: WEEK_ITEMS_PATCH_KIND, week: target.source, items: built.nextItems },
     message: t("guided.addedFromPaste", { count: built.addedCount }),
-    reverse: (ready) => {
-      const latestItems =
-        target.source === "current"
-          ? ready.view.viewModel.ownCurrentWeekItems
-          : ready.view.viewModel.ownNextWeekItems;
-      const locked = ready.view.viewModel.publishedLockedItemIds;
-      const matched = latestItems.filter(
-        (entry) => entry.stableId !== undefined && addedSet.has(entry.stableId),
-      );
-      if (matched.length === 0 || matched.some((entry) => entry.id && locked.has(entry.id))) {
-        return null;
-      }
-      onStatus(key, null);
-      return {
-        kind: WEEK_ITEMS_PATCH_KIND,
-        week: target.source,
-        items: latestItems.filter(
-          (entry) => !(entry.stableId !== undefined && addedSet.has(entry.stableId)),
-        ),
-      };
-    },
-  }).then((saved) => {
+    reverse: pasteReversal({
+      source: target.source,
+      addedStableIds: built.addedStableIds,
+      clearStatus: () => {
+        onStatus(key, null);
+      },
+    }),
+  };
+}
+
+export function runPasteLines(request: PasteRequest): void {
+  const { editor, target, lines, rawCount, onStatus, t, locale } = request;
+  if (!editor || request.pendingInput) return;
+  const built = buildPastedWeekItems(editor, target, { lines, locale });
+  const key = `${target.unitKind}:${target.unitId}:${target.source}`;
+  if (built.error) {
+    toast.error(built.error);
+    onStatus(key, built.error);
+    return;
+  }
+  void request.writeWithUndo(pasteChange({ ...request, editor, key, built })).then((saved) => {
     onStatus(
       key,
       saved ? pasteSummaryMessage(rawCount, built.addedCount, t) : t("guided.pasteSaveFailed"),
@@ -257,8 +284,7 @@ export function applyPasteStatus(
   message: string | null,
 ): Readonly<Record<string, string>> {
   if (message === null) {
-    const { [key]: _removed, ...rest } = prev;
-    return rest;
+    return Object.fromEntries(Object.entries(prev).filter(([name]) => name !== key));
   }
   return { ...prev, [key]: message };
 }

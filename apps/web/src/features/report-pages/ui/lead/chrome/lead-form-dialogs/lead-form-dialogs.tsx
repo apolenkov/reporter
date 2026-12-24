@@ -78,17 +78,12 @@ interface LeadFormDialogsProps {
   readonly signalCursors?: LeadFormDialogsSignalCursors | undefined;
 }
 
+type QuickAddDialogProps = Pick<LeadFormDialogsProps, "viewModel" | "quickAdd" | "draftSection">;
+type SlidesDialogProps = QuickAddDialogProps & Pick<LeadFormDialogsProps, "signalCursors">;
+
 // Current and Next share this form-level host in both public views. Overview
 // sections own the support dialogs; Slides mounts their form-level counterparts.
-function QuickAddItemDialog({
-  viewModel,
-  quickAdd,
-  draftSection,
-}: {
-  readonly viewModel: LeadFormLoadedViewModel;
-  readonly quickAdd: LeadFormDialogsQuickAdd;
-  readonly draftSection: ReportSectionReadModel;
-}) {
+function QuickAddItemDialog({ viewModel, quickAdd, draftSection }: QuickAddDialogProps) {
   const stagesForProduct: StagesForProduct = (productId) =>
     ownedStagesForProject(draftSection, productId);
   const { activityOptions, currentUser, ownPeriodRanks, products, risks } = viewModel;
@@ -112,47 +107,59 @@ function QuickAddItemDialog({
   );
 }
 
-function SlidesQuickAddRiskDialog({
-  viewModel,
-  quickAdd,
-  draftSection,
-  signalCursors,
-}: {
-  readonly viewModel: LeadFormLoadedViewModel;
-  readonly quickAdd: LeadFormDialogsQuickAdd;
-  readonly draftSection: ReportSectionReadModel;
-  readonly signalCursors?: LeadFormDialogsSignalCursors | undefined;
-}) {
-  const dialog = useEditableListDialog<RiskEntry>({
-    readOnly: viewModel.isReadOnly,
-    addSignal: quickAdd.risksAddSignal,
-    seedProductId: viewModel.products[0]?.id,
-    handledSignalRef: signalCursors?.risks,
-  });
-  const { openCreate } = dialog;
-  const localLastPrefillSignal = useRef(quickAdd.riskPrefill?.signal ?? 0);
-  const lastPrefillSignal = signalCursors?.riskPrefill ?? localLastPrefillSignal;
+interface RiskPrefillInput {
+  readonly riskPrefill: RiskPrefillRequest | null;
+  readonly isReadOnly: boolean;
+  readonly handledSignal: { current: number } | undefined;
+  readonly openCreate: (seed?: { productId?: string; activityId?: string }) => void;
+}
+
+function useRiskPrefill({ riskPrefill, isReadOnly, handledSignal, openCreate }: RiskPrefillInput) {
+  const localLastPrefillSignal = useRef(riskPrefill?.signal ?? 0);
+  const lastPrefillSignal = handledSignal ?? localLastPrefillSignal;
   const [activePrefill, setActivePrefill] = useReducer(
     (_current: RiskPrefillRequest | null, next: RiskPrefillRequest | null) => next,
     null,
   );
 
   useEffect(() => {
-    const prefill = quickAdd.riskPrefill;
+    const prefill = riskPrefill;
     if (!prefill || prefill.signal <= lastPrefillSignal.current) return;
     lastPrefillSignal.current = prefill.signal;
-    if (viewModel.isReadOnly) return;
+    if (isReadOnly) return;
     setActivePrefill(prefill);
     openCreate({
       ...(prefill.productId ? { productId: prefill.productId } : {}),
       ...(prefill.activityId ? { activityId: prefill.activityId } : {}),
     });
-  }, [lastPrefillSignal, quickAdd.riskPrefill, openCreate, viewModel.isReadOnly]);
+  }, [lastPrefillSignal, riskPrefill, openCreate, isReadOnly]);
 
+  return { activePrefill, setActivePrefill };
+}
+
+function useSlidesRiskDialog({ viewModel, quickAdd, signalCursors }: SlidesDialogProps) {
+  const dialog = useEditableListDialog<RiskEntry>({
+    readOnly: viewModel.isReadOnly,
+    addSignal: quickAdd.risksAddSignal,
+    seedProductId: viewModel.products[0]?.id,
+    handledSignalRef: signalCursors?.risks,
+  });
+  const { activePrefill, setActivePrefill } = useRiskPrefill({
+    riskPrefill: quickAdd.riskPrefill,
+    isReadOnly: viewModel.isReadOnly,
+    handledSignal: signalCursors?.riskPrefill,
+    openCreate: dialog.openCreate,
+  });
   const close = () => {
     setActivePrefill(null);
     dialog.close();
   };
+  return { dialog, activePrefill, close };
+}
+
+function SlidesQuickAddRiskDialog(props: SlidesDialogProps) {
+  const { viewModel, quickAdd, draftSection } = props;
+  const { dialog, activePrefill, close } = useSlidesRiskDialog(props);
   const state = dialog.dialogState;
   const createState = state.open && state.mode === "create" ? state : null;
 
@@ -178,17 +185,8 @@ function SlidesQuickAddRiskDialog({
   );
 }
 
-function SlidesQuickAddDecisionDialog({
-  viewModel,
-  quickAdd,
-  draftSection,
-  signalCursors,
-}: {
-  readonly viewModel: LeadFormLoadedViewModel;
-  readonly quickAdd: LeadFormDialogsQuickAdd;
-  readonly draftSection: ReportSectionReadModel;
-  readonly signalCursors?: LeadFormDialogsSignalCursors | undefined;
-}) {
+function SlidesQuickAddDecisionDialog(props: SlidesDialogProps) {
+  const { viewModel, quickAdd, draftSection, signalCursors } = props;
   const dialog = useEditableListDialog<DecisionEntry>({
     readOnly: viewModel.isReadOnly,
     addSignal: quickAdd.decisionsAddSignal,
@@ -215,66 +213,44 @@ function SlidesQuickAddDecisionDialog({
   );
 }
 
-function SlidesQuickAddDialogs({
-  viewModel,
-  quickAdd,
-  draftSection,
-  signalCursors,
-}: {
-  readonly viewModel: LeadFormLoadedViewModel;
-  readonly quickAdd: LeadFormDialogsQuickAdd;
-  readonly draftSection: ReportSectionReadModel;
-  readonly signalCursors?: LeadFormDialogsSignalCursors | undefined;
-}) {
+function SlidesQuickAddDialogs(props: SlidesDialogProps) {
   return (
     <>
-      <SlidesQuickAddRiskDialog
-        viewModel={viewModel}
-        quickAdd={quickAdd}
-        draftSection={draftSection}
-        signalCursors={signalCursors}
-      />
-      <SlidesQuickAddDecisionDialog
-        viewModel={viewModel}
-        quickAdd={quickAdd}
-        draftSection={draftSection}
-        signalCursors={signalCursors}
-      />
+      <SlidesQuickAddRiskDialog {...props} />
+      <SlidesQuickAddDecisionDialog {...props} />
     </>
   );
 }
 
-export function LeadFormDialogs({
-  viewModel,
-  quickAdd,
-  writeActions,
-  unsetOwnStageCount,
-  promotions,
-  draftSection,
-  isSlidesMode,
-  signalCursors,
-}: LeadFormDialogsProps): JSX.Element {
+interface WriteActionDialogProps {
+  readonly writeActions: LeadFormDialogsWriteActions;
+  readonly userName: string;
+}
+
+function RevokeSectionDialog({ writeActions, userName }: WriteActionDialogProps) {
+  const t = useTranslations("leadHeader");
+  return (
+    <ConfirmDeleteDialog
+      open={writeActions.showRevokeDialog}
+      title={t("dialogs.revokeTitle")}
+      preview={userName}
+      subtitle={t("dialogs.revokeSubtitle")}
+      consequence={t("dialogs.revokeConsequence")}
+      confirmLabel={t("dialogs.revokeLabel")}
+      showReversibility={false}
+      pendingLabel={t("dialogs.revokePending")}
+      isPending={writeActions.revokePending}
+      failure={writeActions.revokeFailure ?? undefined}
+      onConfirm={writeActions.confirmRevoke}
+      onCancel={writeActions.cancelRevoke}
+    />
+  );
+}
+
+function WriteActionDialogs({ writeActions, userName }: WriteActionDialogProps) {
   const t = useTranslations("leadHeader");
   return (
     <>
-      <SubmitConfirmDialogHost
-        viewModel={viewModel}
-        writeActions={writeActions}
-        unsetOwnStageCount={unsetOwnStageCount}
-        promotions={promotions}
-      />
-
-      <QuickAddItemDialog viewModel={viewModel} quickAdd={quickAdd} draftSection={draftSection} />
-
-      {isSlidesMode && (
-        <SlidesQuickAddDialogs
-          viewModel={viewModel}
-          quickAdd={quickAdd}
-          draftSection={draftSection}
-          signalCursors={signalCursors}
-        />
-      )}
-
       <RequestReopenDialog
         open={writeActions.showReopenDialog}
         pending={writeActions.reopenPending}
@@ -282,22 +258,7 @@ export function LeadFormDialogs({
         onConfirm={writeActions.handleRequestReopen}
         onCancel={writeActions.closeReopenDialog}
       />
-
-      <ConfirmDeleteDialog
-        open={writeActions.showRevokeDialog}
-        title={t("dialogs.revokeTitle")}
-        preview={viewModel.currentUser.name}
-        subtitle={t("dialogs.revokeSubtitle")}
-        consequence={t("dialogs.revokeConsequence")}
-        confirmLabel={t("dialogs.revokeLabel")}
-        showReversibility={false}
-        pendingLabel={t("dialogs.revokePending")}
-        isPending={writeActions.revokePending}
-        failure={writeActions.revokeFailure ?? undefined}
-        onConfirm={writeActions.confirmRevoke}
-        onCancel={writeActions.cancelRevoke}
-      />
-
+      <RevokeSectionDialog writeActions={writeActions} userName={userName} />
       <ConfirmationDialog
         open={writeActions.pendingFillFrom}
         title={t("dialogs.overwriteTitle")}
@@ -308,6 +269,31 @@ export function LeadFormDialogs({
         onConfirm={writeActions.confirmPendingFillFrom}
         onClose={writeActions.cancelPendingFillFrom}
       />
+    </>
+  );
+}
+
+export function LeadFormDialogs(props: LeadFormDialogsProps): JSX.Element {
+  const { viewModel, quickAdd, writeActions, draftSection } = props;
+  return (
+    <>
+      <SubmitConfirmDialogHost
+        viewModel={viewModel}
+        writeActions={writeActions}
+        unsetOwnStageCount={props.unsetOwnStageCount}
+        promotions={props.promotions}
+      />
+      <QuickAddItemDialog viewModel={viewModel} quickAdd={quickAdd} draftSection={draftSection} />
+
+      {props.isSlidesMode && (
+        <SlidesQuickAddDialogs
+          viewModel={viewModel}
+          quickAdd={quickAdd}
+          draftSection={draftSection}
+          signalCursors={props.signalCursors}
+        />
+      )}
+      <WriteActionDialogs writeActions={writeActions} userName={viewModel.currentUser.name} />
     </>
   );
 }

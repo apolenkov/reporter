@@ -11,6 +11,14 @@ import { publicationFacts, PublishConfirmDialog } from "./publish-confirm-dialog
 
 type PublishConfirmDialogProps = ComponentProps<typeof PublishConfirmDialog>;
 
+function freshData<T>(query: {
+  readonly isFetchedAfterMount: boolean;
+  readonly isError: boolean;
+  readonly data: T;
+}): T | undefined {
+  return query.isFetchedAfterMount && !query.isError ? query.data : undefined;
+}
+
 // The list row carries no approvals or return requests, so the dialog reads
 // the same report model as the report page, and reads it again on every open:
 // an admin must not confirm yesterday's counts.
@@ -30,7 +38,7 @@ function usePublicationFacts(reportId: string): PublishConfirmDialogProps["state
   // Only a load that succeeded in this open counts. Offline, or while a failed
   // load is repeated, the cache may still hold the counts of an earlier open.
   const isPaused = query.fetchStatus === "paused";
-  const report = query.isFetchedAfterMount && !query.isError ? query.data : undefined;
+  const report = freshData(query);
 
   if (query.isError && !query.isFetching) {
     return { status: "error", onReload: () => void query.refetch() };

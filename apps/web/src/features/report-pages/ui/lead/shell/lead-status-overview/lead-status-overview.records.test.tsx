@@ -25,12 +25,37 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
+type SaveDraft = (
+  input: unknown,
+  current: ReportSectionReadModel,
+) => Promise<AuthorReportSectionReadModel>;
+
+const KIND_LABELS = {
+  risk: { field: "Risk", add: "+ Risk", ownerKey: "projectId" },
+  decision: { field: "Decision", add: "+ Decision", ownerKey: "productId" },
+} as const;
+
+function expectedRecord(kind: "risk" | "decision", parent: string) {
+  const product = parent === "Payments";
+  return {
+    ...KIND_LABELS[kind],
+    article: `${product ? "Product" : "Activity"} ${parent}`,
+    activityId: parent === "Operational duty" ? ACTIVITY_ID : null,
+    stageNames: product ? ["Development"] : [],
+    ownerId: product ? PROJECT_ID : null,
+  };
+}
+
+function rowsOf(request: LeadFormDraftSaveInput, kind: "risk" | "decision") {
+  return kind === "risk" ? request.risks : request.decisions;
+}
+
 describe.each(["risk", "decision"] as const)("Overview inline %s", (kind) => {
   it("persists explicit cancellation and retries its lost response with the same deletion intent", async () => {
     const original = Promise.withResolvers<AuthorReportSectionReadModel>();
     const cancelled = Promise.withResolvers<AuthorReportSectionReadModel>();
     let attempts = 0;
-    const saveDraft = vi.fn((_input: unknown, _current: ReportSectionReadModel) => {
+    const saveDraft = vi.fn<SaveDraft>(() => {
       attempts += 1;
       if (attempts === 1) return original.promise;
       if (attempts === 2) return Promise.reject(new Error("Cancellation response lost"));
@@ -51,7 +76,9 @@ describe.each(["risk", "decision"] as const)("Overview inline %s", (kind) => {
     });
     await user.type(primary, "Cancelled contextual draft");
     fireEvent.submit(form);
-    await waitFor(() => expect(saveDraft).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      expect(saveDraft).toHaveBeenCalledTimes(1);
+    });
     await user.click(within(form).getByRole("button", { name: "Cancel" }));
     expect(form).toBeInTheDocument();
     expect(saveDraft).toHaveBeenCalledTimes(1);
@@ -62,7 +89,9 @@ describe.each(["risk", "decision"] as const)("Overview inline %s", (kind) => {
       original.resolve(echoRecordRequest(firstRequest, first[1]));
       await original.promise;
     });
-    await waitFor(() => expect(saveDraft).toHaveBeenCalledTimes(2));
+    await waitFor(() => {
+      expect(saveDraft).toHaveBeenCalledTimes(2);
+    });
     const second = saveDraft.mock.calls[1];
     if (!second) throw new Error("Expected cancellation request");
     const secondRequest = second[0] as LeadFormDraftSaveInput;
@@ -72,17 +101,21 @@ describe.each(["risk", "decision"] as const)("Overview inline %s", (kind) => {
     ]);
     expect(secondRequest.version).toBe(firstRequest.version + 1);
     expect(primary).toHaveValue("Cancelled contextual draft");
-    await waitFor(() =>
-      expect(within(form).getByRole("button", { name: `Save ${kind}` })).toBeEnabled(),
-    );
+    await waitFor(() => {
+      expect(within(form).getByRole("button", { name: `Save ${kind}` })).toBeEnabled();
+    });
     fireEvent.submit(form);
-    await waitFor(() => expect(saveDraft).toHaveBeenCalledTimes(3));
+    await waitFor(() => {
+      expect(saveDraft).toHaveBeenCalledTimes(3);
+    });
     expect(saveDraft.mock.calls[2]?.[0]).toEqual(secondRequest);
     await act(async () => {
       cancelled.resolve(echoRecordRequest(secondRequest, second[1]));
       await cancelled.promise;
     });
-    await waitFor(() => expect(form).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(form).not.toBeInTheDocument();
+    });
     expect(toast.success).not.toHaveBeenCalled();
   });
 
@@ -90,9 +123,8 @@ describe.each(["risk", "decision"] as const)("Overview inline %s", (kind) => {
     "saves minimal input beneath %s and confirms only after the server replies",
     async (parent) => {
       const response = Promise.withResolvers<AuthorReportSectionReadModel>();
-      const saveDraft = vi.fn(
-        (_input: unknown, _current: ReportSectionReadModel) => response.promise,
-      );
+      const saveDraft = vi.fn<SaveDraft>(() => response.promise);
+      const expected = expectedRecord(kind, parent);
       const user = userEvent.setup();
       render(
         <Wrapper withActivity inputProvider saveDraft={saveDraft}>
@@ -104,19 +136,17 @@ describe.each(["risk", "decision"] as const)("Overview inline %s", (kind) => {
         name: `Add ${kind} to ${parent}`,
       });
       expect(form.closest("[data-overview-create-lane]")).toBeNull();
-      expect(form.closest("article")).toHaveAccessibleName(
-        `${parent === "Payments" ? "Product" : "Activity"} ${parent}`,
-      );
-      const primary = within(form).getByRole("textbox", {
-        name: kind === "risk" ? "Risk" : "Decision",
-      });
+      expect(form.closest("article")).toHaveAccessibleName(expected.article);
+      const primary = within(form).getByRole("textbox", { name: expected.field });
       expect(primary).toHaveFocus();
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(saveDraft).not.toHaveBeenCalled();
       await user.type(primary, "Minimum contextual draft");
       const savedBefore = vi.mocked(toast.success).mock.calls.length;
       fireEvent.submit(form);
-      await pollUntil(() => expect(saveDraft).toHaveBeenCalledTimes(1));
+      await pollUntil(() => {
+        expect(saveDraft).toHaveBeenCalledTimes(1);
+      });
       expect(primary).toBeDisabled();
       expect(within(form).getByRole("button", { name: "Cancel" })).toBeEnabled();
       expect(vi.mocked(toast.success).mock.calls).toHaveLength(savedBefore);
@@ -124,27 +154,26 @@ describe.each(["risk", "decision"] as const)("Overview inline %s", (kind) => {
       expect(call).toBeDefined();
       if (!call) throw new Error("Expected dispatched draft");
       const request = call[0] as LeadFormDraftSaveInput;
-      const rows = kind === "risk" ? request.risks : request.decisions;
+      const rows = rowsOf(request, kind);
       expect(rows).toHaveLength(1);
       expect(rows[0]?.stableId).toEqual(expect.any(String));
       expect(rows[0]).toMatchObject({
         impact: null,
-        activityId: parent === "Operational duty" ? ACTIVITY_ID : null,
-        stageNames: parent === "Payments" ? ["Development"] : [],
+        activityId: expected.activityId,
+        stageNames: expected.stageNames,
       });
-      expect(rows[0]).toHaveProperty(
-        kind === "risk" ? "projectId" : "productId",
-        parent === "Payments" ? PROJECT_ID : null,
-      );
+      expect(rows[0]).toHaveProperty(expected.ownerKey, expected.ownerId);
       await act(async () => {
         response.resolve(echoRecordRequest(request, call[1]));
         await response.promise;
       });
-      await pollUntil(() => expect(form).not.toBeInTheDocument());
+      await pollUntil(() => {
+        expect(form).not.toBeInTheDocument();
+      });
       expect(toast.success).toHaveBeenLastCalledWith("Saved draft — needs details");
       expect(
         within(screen.getByRole("article", { name: new RegExp(parent) })).getByRole("button", {
-          name: kind === "risk" ? "+ Risk" : "+ Decision",
+          name: expected.add,
         }),
       ).toHaveFocus();
     },
@@ -204,7 +233,9 @@ it("exposes Impact and Mitigation immediately beneath the header, displays saved
     "Raise circuit threshold",
   );
   await user.click(within(form).getByRole("button", { name: "Save risk" }));
-  await pollUntil(() => expect(saved).toHaveLength(1));
+  await pollUntil(() => {
+    expect(saved).toHaveLength(1);
+  });
 
   const list = await within(unit).findByRole("list", { name: "Risks and decisions for Payments" });
   expect(within(list).getByText("Gateway timeout spike")).toBeVisible();
@@ -218,6 +249,8 @@ it("exposes Impact and Mitigation immediately beneath the header, displays saved
   await user.clear(riskField);
   await user.type(riskField, "Gateway timeout resolved");
   await user.click(within(editForm).getByRole("button", { name: "Save risk" }));
-  await pollUntil(() => expect(saved).toHaveLength(2));
+  await pollUntil(() => {
+    expect(saved).toHaveLength(2);
+  });
   expect(await within(list).findByText("Gateway timeout resolved")).toBeVisible();
 });

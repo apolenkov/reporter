@@ -45,8 +45,7 @@ export function computePreCheckedStages(
     }));
 }
 
-// Stage required only for a product parent; activities own no stage.
-export function collectRiskErrors(args: {
+interface RiskProseInput {
   readonly text: string;
   readonly impact: string;
   readonly mitigation: string;
@@ -56,14 +55,22 @@ export function collectRiskErrors(args: {
   // is then no error, while a written one is still checked.
   readonly detailsOptional?: boolean | undefined;
   readonly locale?: AppLocale | undefined;
-}): RiskFieldErrors {
+}
+
+// Only the failing fields get a key, so `Object.keys(...).length === 0`
+// still reads as "valid".
+// Stage required only for a product parent; activities own no stage.
+export function collectRiskErrors(args: RiskProseInput): RiskFieldErrors {
   const optional = args.detailsOptional === true;
   const locale = args.locale ?? "en";
   const t = createTranslatorFor(locale, "leadErrors");
-  // Only the failing fields get a key, so `Object.keys(...).length === 0`
-  // still reads as "valid".
   return {
-    ...proseError(t("validation.riskDescription"), args.text, "text", locale),
+    ...proseError({
+      label: t("validation.riskDescription"),
+      value: args.text,
+      field: "text",
+      locale,
+    }),
     ...detailError({
       label: t("validation.impact"),
       value: args.impact,
@@ -84,13 +91,21 @@ export function collectRiskErrors(args: {
   };
 }
 
-function proseError(
-  label: string,
-  value: string,
-  field: "text" | "impact" | "mitigation",
-  locale: AppLocale,
-): RiskFieldErrors {
-  const error = getRequiredProseError(value, label, SAFE_TEXT_MAX_LENGTH, locale);
+function proseError({
+  label,
+  value,
+  field,
+  locale,
+}: {
+  readonly label: string;
+  readonly value: string;
+  readonly field: "text" | "impact" | "mitigation";
+  readonly locale: AppLocale;
+}): RiskFieldErrors {
+  const error = getRequiredProseError(value, label, {
+    maximumLength: SAFE_TEXT_MAX_LENGTH,
+    locale,
+  });
   return error ? { [field]: error } : {};
 }
 
@@ -108,7 +123,7 @@ function detailError({
   readonly locale: AppLocale;
 }): RiskFieldErrors {
   if (optional && value.trim().length === 0) return {};
-  return proseError(label, value, field, locale);
+  return proseError({ label, value, field, locale });
 }
 
 export function resolveRiskParentName(args: {
@@ -193,12 +208,7 @@ export function buildProductRiskEntry(args: {
   };
 }
 
-// Map dialog-lifecycle + chip-raise prefill onto RiskEditDialog seed props
-// so the section wires the dialog with one spread instead of mode ternaries.
-export function deriveRiskDialogSeedProps(
-  dialogState: RiskDialogState,
-  createPrefill: RiskDialogCreatePrefill | null,
-):
+type RiskDialogSeedProps =
   | {
       risk: RiskSaveEntry;
       defaultProductId: undefined;
@@ -212,27 +222,27 @@ export function deriveRiskDialogSeedProps(
       defaultActivityId: string | undefined;
       initialStageNames: readonly string[] | undefined;
       initialSeverity: RiskSeverity | undefined;
-    } {
-  if (!dialogState.open) {
-    return {
-      risk: null,
-      defaultProductId: undefined,
-      defaultActivityId: undefined,
-      initialStageNames: undefined,
-      initialSeverity: undefined,
     };
-  }
 
-  if (dialogState.mode === "edit") {
-    return {
-      risk: dialogState.entity,
-      defaultProductId: undefined,
-      defaultActivityId: undefined,
-      initialStageNames: undefined,
-      initialSeverity: undefined,
-    };
-  }
+// Closed and edit dialogs carry no create seed.
+function unseededProps<T extends RiskSaveEntry | null>(risk: T) {
+  return {
+    risk,
+    defaultProductId: undefined,
+    defaultActivityId: undefined,
+    initialStageNames: undefined,
+    initialSeverity: undefined,
+  };
+}
 
+// Map dialog-lifecycle + chip-raise prefill onto RiskEditDialog seed props
+// so the section wires the dialog with one spread instead of mode ternaries.
+export function deriveRiskDialogSeedProps(
+  dialogState: RiskDialogState,
+  createPrefill: RiskDialogCreatePrefill | null,
+): RiskDialogSeedProps {
+  if (!dialogState.open) return unseededProps(null);
+  if (dialogState.mode === "edit") return unseededProps(dialogState.entity);
   return {
     risk: null,
     defaultProductId: dialogState.seedProductId,

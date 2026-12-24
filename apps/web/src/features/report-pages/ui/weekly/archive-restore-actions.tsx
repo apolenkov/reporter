@@ -30,60 +30,67 @@ interface ArchiveRestoreActionsProps {
 function lifecycleAriaLabel(
   archived: boolean,
   isLifecyclePending: boolean,
-  restoreAria: string,
-  archiveAria: string,
+  labels: { readonly restore: string; readonly archive: string },
 ): string | undefined {
   if (isLifecyclePending) return undefined;
-  return archived ? restoreAria : archiveAria;
+  return archived ? labels.restore : labels.archive;
+}
+
+function LifecycleButton({
+  archived,
+  mutationState,
+  onClick,
+}: {
+  readonly archived: boolean;
+  readonly mutationState: ArchivalMutationState;
+  readonly onClick: () => void;
+}) {
+  const t = useTranslations("headReports");
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      onClick={onClick}
+      disabled={mutationState.isLifecyclePending}
+      aria-label={lifecycleAriaLabel(archived, mutationState.isLifecyclePending, {
+        restore: t("shell.restoreAria"),
+        archive: t("shell.archiveAria"),
+      })}
+    >
+      {archived ? mutationState.restoreLabel : mutationState.archiveLabel}
+    </Button>
+  );
 }
 
 // Archiving leaves the period published, so the two states are told apart by
 // `archived` alone — offering Archive on an archived report would only 409.
 // Both states share one button element, so focus survives the flip.
-export function ArchiveRestoreActions({
-  archived,
-  periodStatus,
-  periodLabel,
-  onArchive,
-  onRestore,
-  onClearFailure,
-  mutationState,
-}: ArchiveRestoreActionsProps): JSX.Element | null {
-  const t = useTranslations("headReports");
+export function ArchiveRestoreActions(props: ArchiveRestoreActionsProps): JSX.Element | null {
+  const { archived, mutationState, periodStatus } = props;
   const [confirming, setConfirming] = useState(false);
 
   if (!archived && periodStatus !== "published") {
     return null;
   }
-
   function requestArchive() {
-    onClearFailure();
+    props.onClearFailure();
     setConfirming(true);
   }
 
   return (
     <>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={archived ? onRestore : requestArchive}
-        disabled={mutationState.isLifecyclePending}
-        aria-label={lifecycleAriaLabel(
-          archived,
-          mutationState.isLifecyclePending,
-          t("shell.restoreAria"),
-          t("shell.archiveAria"),
-        )}
-      >
-        {archived ? mutationState.restoreLabel : mutationState.archiveLabel}
-      </Button>
+      <LifecycleButton
+        archived={archived}
+        mutationState={mutationState}
+        onClick={archived ? props.onRestore : requestArchive}
+      />
       <ArchivePeriodDialog
         open={confirming}
-        periodLabel={periodLabel}
+        periodLabel={props.periodLabel}
         isPending={mutationState.isLifecyclePending}
         failure={mutationState.archiveFailure}
-        onConfirm={() => onArchive(() => setConfirming(false))}
+        onConfirm={() => props.onArchive(() => setConfirming(false))}
         onCancel={() => setConfirming(false)}
       />
     </>

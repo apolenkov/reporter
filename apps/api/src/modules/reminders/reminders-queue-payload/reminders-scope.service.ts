@@ -32,16 +32,21 @@ export interface DispatchPendingRemindersTarget {
   readonly leadId?: string | undefined;
 }
 
+/** One manual reminder to request for a section author. */
+export interface ScopedReminderRequest {
+  readonly ruleId: string;
+  readonly recipientEmail: string;
+  readonly deadline: Date;
+  readonly leadName?: string | undefined;
+}
+
 // Scope-authorization + dispatch for the reminders namespace. requestReminderExecution
 // is a callback so counters classify on the atomic insert outcome.
 export class RemindersScopeService {
   constructor(
     private readonly repository: RemindersScopeRepository,
     private readonly requestReminderExecution: (
-      ruleId: string,
-      recipientEmail: string,
-      deadline: Date,
-      leadName?: string,
+      request: ScopedReminderRequest,
     ) => Promise<ReminderExecutionResult>,
     private readonly logger: AppLogger,
   ) {}
@@ -117,12 +122,12 @@ export class RemindersScopeService {
     section: { email: string; name?: string; notificationOptOut: boolean },
   ): Promise<SectionDispatchOutcome> {
     if (section.notificationOptOut) return "skipped";
-    const { outcome } = await this.requestReminderExecution(
-      rule.id,
-      section.email,
-      rule.deadline,
-      section.name,
-    );
+    const { outcome } = await this.requestReminderExecution({
+      ruleId: rule.id,
+      recipientEmail: section.email,
+      deadline: rule.deadline,
+      leadName: section.name,
+    });
     if (outcome === "skipped") return "skipped";
     if (outcome === "failed") return "failed";
     return outcome === "deduplicated" ? "alreadyRequested" : "queued";

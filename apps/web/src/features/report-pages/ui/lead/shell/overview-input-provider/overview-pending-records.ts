@@ -27,38 +27,62 @@ const PENDING_KIND_KEYS = {
 
 type PendingRecordKind = keyof typeof PENDING_KIND_KEYS;
 
+interface PendingSource {
+  readonly kind: PendingRecordKind;
+  readonly row: {
+    stableId?: string | null | undefined;
+    activityId?: string | null | undefined;
+    id?: string | undefined;
+  };
+  readonly text: string;
+  readonly product: string | null | undefined;
+}
+
+function addPendingRecord(
+  indexed: Map<string, PendingRecord>,
+  t: ReturnType<typeof createTranslatorFor<"leadErrors">>,
+  { kind, row, text, product }: PendingSource,
+) {
+  const { stableId, activityId: activity } = row;
+  const id = `unsaved:${kind}:${stableId ?? indexed.size}`;
+  const overviewFocus = pendingOverviewFocus(product, activity);
+  const old = indexed.get(id);
+  const kindLabel = t(PENDING_KIND_KEYS[kind]);
+  indexed.set(id, {
+    id,
+    overviewFocus,
+    label: t("overview.unsaved", { kind: kindLabel, text }),
+    fields: (old?.fields ?? "") + JSON.stringify({ ...row, id: undefined }),
+  });
+}
+
 function records(
   section: ReportSectionReadModel,
   t: ReturnType<typeof createTranslatorFor<"leadErrors">>,
 ) {
   const payload = sectionToDraftPayload(section);
   const indexed = new Map<string, PendingRecord>();
-  function add(
-    kind: PendingRecordKind,
-    row: {
-      stableId?: string | null | undefined;
-      activityId?: string | null | undefined;
-      id?: string | undefined;
-    },
-    text: string,
-    product: string | null | undefined,
-  ) {
-    const { stableId, activityId: activity } = row;
-    const id = `unsaved:${kind}:${stableId ?? indexed.size}`;
-    const overviewFocus = pendingOverviewFocus(product, activity);
-    const old = indexed.get(id);
-    const kindLabel = t(PENDING_KIND_KEYS[kind]);
-    indexed.set(id, {
-      id,
-      overviewFocus,
-      label: t("overview.unsaved", { kind: kindLabel, text }),
-      fields: (old?.fields ?? "") + JSON.stringify({ ...row, id: undefined }),
+  for (const item of payload.items)
+    addPendingRecord(indexed, t, {
+      kind: "item",
+      row: item,
+      text: item.text,
+      product: item.projectId,
     });
-  }
-  for (const item of payload.items) add("item", item, item.text, item.projectId);
-  for (const risk of payload.risks) add("risk", risk, risk.risk, risk.projectId);
+  for (const risk of payload.risks)
+    addPendingRecord(indexed, t, {
+      kind: "risk",
+      row: risk,
+      text: risk.risk,
+      product: risk.projectId,
+    });
   for (const decision of payload.decisions)
-    add("decision", decision, decision.text, decision.productId);
+    addPendingRecord(indexed, t, {
+      kind: "decision",
+      row: decision,
+      text: decision.text,
+      product: decision.productId,
+    });
   return indexed;
 }
 

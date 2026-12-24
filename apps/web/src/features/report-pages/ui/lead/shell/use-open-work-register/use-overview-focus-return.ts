@@ -48,6 +48,61 @@ function findCreatedControl(buttons: readonly FocusControl[], created: OverviewC
   return buttons.find((element) => element.dataset.overviewFocus?.endsWith(suffix));
 }
 
+interface FocusOrigin {
+  readonly key: string | null;
+  readonly fallback: string | null;
+  readonly created: OverviewCreatedFocus | null;
+}
+
+function findOrigin(buttons: readonly FocusControl[], { key, fallback, created }: FocusOrigin) {
+  // After a create save the opener key ends in a week, not an item identity,
+  // so the lineage match would pick another unit's Add: exact opener only.
+  const lineageIdentity = created === null ? key?.slice(key.lastIndexOf(":") + 1) : undefined;
+  return (
+    findFocusTarget(buttons, key) ??
+    findFocusTarget(buttons, fallback) ??
+    (lineageIdentity === undefined
+      ? undefined
+      : buttons.find((button) => button.dataset.overviewFocus?.endsWith(`:${lineageIdentity}`)))
+  );
+}
+
+function revealCreated(control: FocusControl): void {
+  control.focus({ preventScroll: true });
+  (control.closest<HTMLElement>("[data-overview-item-preview]") ?? control).scrollIntoView({
+    block: "nearest",
+  });
+}
+
+function returnFocus(from: FocusOrigin): void {
+  const buttons = [...document.querySelectorAll<FocusControl>("[data-overview-focus]")].filter(
+    isVisibleAction,
+  );
+  const createdControl =
+    from.created === null ? undefined : findCreatedControl(buttons, from.created);
+  const origin = findOrigin(buttons, from);
+  if (createdControl) {
+    revealCreated(createdControl);
+    return;
+  }
+  const destination =
+    origin ?? document.querySelector<HTMLElement>("[data-overview-focus-heading]");
+  destination?.focus();
+}
+
+function readOpenerKeys(explicitOriginKey?: string): Pick<FocusOrigin, "key" | "fallback"> {
+  const origin = document.activeElement;
+  return {
+    key:
+      explicitOriginKey ??
+      (origin instanceof HTMLElement ? (origin.dataset.overviewFocus ?? null) : null),
+    fallback:
+      explicitOriginKey === undefined && origin instanceof HTMLElement
+        ? (origin.dataset.overviewFocusFallback ?? null)
+        : null,
+  };
+}
+
 export function useOverviewFocusReturn(
   open: boolean,
   createdFocusRef?: { current: OverviewCreatedFocus | null },
@@ -65,46 +120,16 @@ export function useOverviewFocusReturn(
       return;
     }
     const key = originKey.current;
-    const identity = key?.slice(key.lastIndexOf(":") + 1);
     const fallback = fallbackKey.current;
-    const createdTarget = createdFocusRef?.current ?? null;
+    const created = createdFocusRef?.current ?? null;
     originKey.current = null;
     if (createdFocusRef) createdFocusRef.current = null;
-    const buttons = [...document.querySelectorAll<FocusControl>("[data-overview-focus]")].filter(
-      isVisibleAction,
-    );
-    const createdControl =
-      createdTarget === null ? undefined : findCreatedControl(buttons, createdTarget);
-    // After a create save the opener key ends in a week, not an item identity,
-    // so the lineage match would pick another unit's Add: exact opener only.
-    const lineageIdentity = createdTarget === null ? identity : undefined;
-    const origin =
-      findFocusTarget(buttons, key) ??
-      findFocusTarget(buttons, fallback) ??
-      (lineageIdentity === undefined
-        ? undefined
-        : buttons.find((button) => button.dataset.overviewFocus?.endsWith(`:${lineageIdentity}`)));
     fallbackKey.current = null;
-    if (createdControl) {
-      createdControl.focus({ preventScroll: true });
-      (
-        createdControl.closest<HTMLElement>("[data-overview-item-preview]") ?? createdControl
-      ).scrollIntoView({ block: "nearest" });
-      return;
-    }
-    const destination =
-      origin ?? document.querySelector<HTMLElement>("[data-overview-focus-heading]");
-    destination?.focus();
+    returnFocus({ key, fallback, created });
   }, [open, createdFocusRef, keepOutsideFocusRef]);
-
   return (explicitOriginKey?: string) => {
-    const origin = document.activeElement;
-    originKey.current =
-      explicitOriginKey ??
-      (origin instanceof HTMLElement ? (origin.dataset.overviewFocus ?? null) : null);
-    fallbackKey.current =
-      explicitOriginKey === undefined && origin instanceof HTMLElement
-        ? (origin.dataset.overviewFocusFallback ?? null)
-        : null;
+    const opener = readOpenerKeys(explicitOriginKey);
+    originKey.current = opener.key;
+    fallbackKey.current = opener.fallback;
   };
 }

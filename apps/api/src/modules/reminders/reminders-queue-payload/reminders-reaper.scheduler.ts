@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
+import type { AdminReminderExecution } from "@weeklyreport/shared";
 
 import { RemindersPrismaRepository } from "../reminders-2/reminders.prisma-repository";
 import { RemindersService } from "../reminders-2/reminders.service";
@@ -35,18 +36,22 @@ export class RemindersReaperScheduler {
     const olderThan = new Date(now.getTime() - STUCK_QUEUED_TIMEOUT_MS);
     const stuck = await this.repository.listStuckQueuedExecutions(olderThan);
     for (const execution of stuck) {
-      // Per-execution isolation: one re-enqueue failure never aborts the rest.
-      try {
-        await this.service.reEnqueueStuckExecution(execution);
-      } catch (error: unknown) {
-        this.logger.error("reaper failed to re-enqueue stuck execution", {
-          executionId: execution.id,
-          error: error instanceof Error ? error.message : String(error),
-        });
-      }
+      await this.reEnqueueIsolated(execution);
     }
 
     const sendingCutoff = new Date(now.getTime() - STUCK_SENDING_TIMEOUT_MS);
     await this.service.reconcileStuckSendingExecutions(sendingCutoff);
+  }
+
+  // Per-execution isolation: one re-enqueue failure never aborts the rest.
+  private async reEnqueueIsolated(execution: AdminReminderExecution): Promise<void> {
+    try {
+      await this.service.reEnqueueStuckExecution(execution);
+    } catch (error: unknown) {
+      this.logger.error("reaper failed to re-enqueue stuck execution", {
+        executionId: execution.id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
 }

@@ -3,7 +3,7 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { toast } from "sonner";
 
-import { useTranslations } from "../../../../../../i18n/provider";
+import { type AppTranslator, useTranslations } from "../../../../../../i18n/provider";
 import { useLeadFormFillFrom, useLeadFormReopenRequest } from "../../../../../period/client";
 import type { LeadSubmitReadiness } from "../../../../../report-sections";
 import type { LeadFormGeneration, SubmitOutcome } from "../../../../../report-sections";
@@ -28,32 +28,29 @@ interface UseLeadFormWriteActionsArgs {
   readonly writePort: LeadFormWritePort;
 }
 
+function surfaceReadinessBlocker(
+  submitReadiness: LeadSubmitReadiness,
+  t: AppTranslator<"leadHeader">,
+): void {
+  const issue = submitReadiness.blockingIssues.at(0);
+  if (!issue) return;
+  const message = issue.id.startsWith("risk-stage:") ? t("toasts.specifyRiskStages") : issue.label;
+  toast.error(message);
+}
+
+type SubmitConfirmationArgs = Pick<
+  UseLeadFormWriteActionsArgs,
+  "generation" | "submitReadiness" | "submit"
+>;
+
 // Readiness is re-checked when the dialog is confirmed, not only when it
 // opens: the draft can go stale while the confirmation sits on screen.
-function useSubmitConfirmation({
-  generation,
-  submitReadiness,
-  submit,
-}: {
-  readonly generation: LeadFormGeneration | null;
-  readonly submitReadiness: LeadSubmitReadiness;
-  readonly submit: () => Promise<SubmitOutcome>;
-}) {
+function useSubmitConfirmation({ generation, submitReadiness, submit }: SubmitConfirmationArgs) {
   const t = useTranslations("leadHeader");
   const [showSubmitConfirm, setShowSubmitConfirm] = useGenerationState(generation, false);
-
-  const surfaceReadinessBlocker = () => {
-    const issue = submitReadiness.blockingIssues.at(0);
-    if (!issue) return;
-    const message = issue.id.startsWith("risk-stage:")
-      ? t("toasts.specifyRiskStages")
-      : issue.label;
-    toast.error(message);
-  };
-
   const handleSubmit = () => {
     if (!submitReadiness.canOpenConfirmation) {
-      surfaceReadinessBlocker();
+      surfaceReadinessBlocker(submitReadiness, t);
       return;
     }
     setShowSubmitConfirm(true);
@@ -62,7 +59,7 @@ function useSubmitConfirmation({
   const handleConfirmSubmit = () => {
     if (!submitReadiness.canOpenConfirmation) {
       setShowSubmitConfirm(false);
-      surfaceReadinessBlocker();
+      surfaceReadinessBlocker(submitReadiness, t);
       return;
     }
     void submit().then((outcome) => {
@@ -73,58 +70,32 @@ function useSubmitConfirmation({
     });
   };
 
-  return {
-    showSubmitConfirm,
-    cancelSubmit: () => setShowSubmitConfirm(false),
-    handleSubmit,
-    handleConfirmSubmit,
+  const cancelSubmit = () => {
+    setShowSubmitConfirm(false);
   };
+  return { showSubmitConfirm, cancelSubmit, handleSubmit, handleConfirmSubmit };
 }
 
 // Dialog lifecycle (submit confirm, revoke, reopen, fill-from); draft owns state.
-export function useLeadFormWriteActions({
-  generation,
-  sectionIdForActions,
-  autosaveDirty,
-  submitReadiness,
-  submit,
-  version,
-  onRevoked,
-  onConflict,
-  adoptServerSection,
-  writePort,
-}: UseLeadFormWriteActionsArgs): LeadFormWriteActions {
-  const revoke = useLeadFormRevoke({
-    generation,
-    sectionIdForActions,
-    onRevoked,
-    writePort,
-  });
-  const reopen = useLeadFormReopenRequest({
-    generation,
-    sectionIdForActions,
-    writePort,
-  });
+export function useLeadFormWriteActions(args: UseLeadFormWriteActionsArgs): LeadFormWriteActions {
+  const { generation, sectionIdForActions, writePort } = args;
+  const target = { generation, sectionIdForActions, writePort };
+  const revoke = useLeadFormRevoke({ ...target, onRevoked: args.onRevoked });
+  const reopen = useLeadFormReopenRequest(target);
   const fillFrom = useLeadFormFillFrom({
-    generation,
-    sectionIdForActions,
-    autosaveDirty,
-    version,
-    onConflict,
-    onFilled: adoptServerSection,
-    writePort,
+    ...target,
+    autosaveDirty: args.autosaveDirty,
+    version: args.version,
+    onConflict: args.onConflict,
+    onFilled: args.adoptServerSection,
   });
-  const submitConfirmation = useSubmitConfirmation({
-    generation,
-    submitReadiness,
-    submit,
-  });
+  const submitConfirmation = useSubmitConfirmation(args);
 
   return {
     ...revoke,
     ...reopen,
     ...fillFrom,
     ...submitConfirmation,
-    submitPending: submitReadiness.submitPending,
+    submitPending: args.submitReadiness.submitPending,
   };
 }

@@ -2,7 +2,7 @@
 
 import { FileText, LayoutGrid, ListTree, Pencil } from "lucide-react";
 import Link from "next/link";
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { segmentClassName, SegmentedToggle } from "./segmented-toggle";
@@ -17,65 +17,53 @@ interface ViewModeToggleProps {
   readonly desktopLabels?: boolean;
 }
 
-export function ViewModeToggle({
-  overviewHref,
-  editHref,
-  slidesHref,
-  mode = "edit",
-  readOnly = false,
-  desktopLabels = false,
-}: ViewModeToggleProps): JSX.Element {
+interface ViewSegmentProps {
+  readonly href: string;
+  readonly label: string;
+  readonly current: boolean;
+  readonly desktopLabels: boolean;
+  readonly children: ReactNode;
+}
+
+// <Link> segments keep middle-click / open-in-new-tab; slides is its own route.
+function ViewSegment({ href, label, current, desktopLabels, children }: ViewSegmentProps) {
+  return (
+    <Link
+      href={href}
+      scroll={false}
+      title={label}
+      aria-current={current ? "page" : undefined}
+      className={segmentClassName(current, {
+        iconOnly: true,
+        desktopLabels,
+      })}
+    >
+      {children}
+      <span className={desktopLabels ? "sr-only lg:not-sr-only" : "sr-only"}>{label}</span>
+    </Link>
+  );
+}
+
+export function ViewModeToggle(props: ViewModeToggleProps): JSX.Element {
+  const { overviewHref, editHref, slidesHref } = props;
+  const { mode = "edit", readOnly = false, desktopLabels = false } = props;
   const t = useTranslations("common");
-  // <Link> segments keep middle-click / open-in-new-tab; slides is its own route.
   const reportLabel = readOnly ? t("viewMode.report") : t("viewMode.edit");
-  const labelClassName = desktopLabels ? "sr-only lg:not-sr-only" : "sr-only";
+  const ReportIcon = readOnly ? FileText : Pencil;
+  const segment = (view: typeof mode) => ({ current: mode === view, desktopLabels });
   return (
     <SegmentedToggle ariaLabel={t("viewMode.label")}>
       {overviewHref ? (
-        <Link
-          href={overviewHref}
-          scroll={false}
-          title={t("viewMode.overview")}
-          aria-current={mode === "overview" ? "page" : undefined}
-          className={segmentClassName(mode === "overview", {
-            iconOnly: true,
-            desktopLabels,
-          })}
-        >
+        <ViewSegment href={overviewHref} label={t("viewMode.overview")} {...segment("overview")}>
           <ListTree className="h-4 w-4" aria-hidden="true" />
-          <span className={labelClassName}>{t("viewMode.overview")}</span>
-        </Link>
+        </ViewSegment>
       ) : null}
-      <Link
-        href={editHref}
-        scroll={false}
-        title={reportLabel}
-        aria-current={mode === "edit" ? "page" : undefined}
-        className={segmentClassName(mode === "edit", {
-          iconOnly: true,
-          desktopLabels,
-        })}
-      >
-        {readOnly ? (
-          <FileText className="h-4 w-4" aria-hidden="true" />
-        ) : (
-          <Pencil className="h-4 w-4" aria-hidden="true" />
-        )}
-        <span className={labelClassName}>{reportLabel}</span>
-      </Link>
-      <Link
-        href={slidesHref}
-        scroll={false}
-        title={t("viewMode.slides")}
-        aria-current={mode === "slides" ? "page" : undefined}
-        className={segmentClassName(mode === "slides", {
-          iconOnly: true,
-          desktopLabels,
-        })}
-      >
+      <ViewSegment href={editHref} label={reportLabel} {...segment("edit")}>
+        <ReportIcon className="h-4 w-4" aria-hidden="true" />
+      </ViewSegment>
+      <ViewSegment href={slidesHref} label={t("viewMode.slides")} {...segment("slides")}>
         <LayoutGrid className="h-4 w-4" aria-hidden="true" />
-        <span className={labelClassName}>{t("viewMode.slides")}</span>
-      </Link>
+      </ViewSegment>
     </SegmentedToggle>
   );
 }

@@ -30,17 +30,17 @@ export function foreignOwnersForProduct(
   );
 }
 
+function ownedStageLine(stageName: string, owner: string, status: StageStatus): string {
+  return status === "empty"
+    ? `${stageName} — ${owner} (no status set)`
+    : `${stageName} — ${owner}: ${status}`;
+}
+
 function hiddenStageLine(s: StageAssignment, foreignOwners: Map<string, ForeignOwner>): string {
   const foreign = foreignOwners.get(s.stageName);
-  if (foreign) {
-    return foreign.status === "empty"
-      ? `${s.stageName} — ${foreign.owner} (no status set)`
-      : `${s.stageName} — ${foreign.owner}: ${foreign.status}`;
-  }
+  if (foreign) return ownedStageLine(s.stageName, foreign.owner, foreign.status);
   if (s.ownership === "locked" && s.assignee) {
-    return s.status === "empty"
-      ? `${s.stageName} — ${s.assignee} (no status set)`
-      : `${s.stageName} — ${s.assignee}: ${s.status}`;
+    return ownedStageLine(s.stageName, s.assignee, s.status);
   }
   return `${s.stageName} — another reporter`;
 }

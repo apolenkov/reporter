@@ -8,6 +8,22 @@ import type { LeadFormLoadedViewModel } from "../../../../../report-sections";
 import { LeadReportDeadlineLine } from "./lead-report-deadline";
 import { deriveLeadReportLifecycle } from "./lead-report-status-line";
 
+function DraftDeadline({
+  viewModel,
+  isSubmitted,
+}: {
+  readonly viewModel: LeadFormLoadedViewModel;
+  readonly isSubmitted: boolean;
+}) {
+  const lifecycle = deriveLeadReportLifecycle(viewModel, isSubmitted);
+  return lifecycle.kind === "draft" && viewModel.reportDeadline ? (
+    <LeadReportDeadlineLine
+      deadline={viewModel.reportDeadline}
+      timeZone={viewModel.organizationTimeZone}
+    />
+  ) : null;
+}
+
 export function LeadReportTitleBlock({
   periodLabel,
   isReadOnly,
@@ -20,7 +36,6 @@ export function LeadReportTitleBlock({
   readonly isSubmitted: boolean;
 }): JSX.Element {
   const t = useTranslations("leadHeader");
-  const lifecycle = deriveLeadReportLifecycle(viewModel, isSubmitted);
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <ReportBreadcrumb label={periodLabel ?? t("header.myReport")} />
@@ -34,12 +49,7 @@ export function LeadReportTitleBlock({
       <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
         {isReadOnly ? t("header.subtitleReadOnly") : t("header.subtitleEditable")}
       </p>
-      {lifecycle.kind === "draft" && viewModel.reportDeadline ? (
-        <LeadReportDeadlineLine
-          deadline={viewModel.reportDeadline}
-          timeZone={viewModel.organizationTimeZone}
-        />
-      ) : null}
+      <DraftDeadline viewModel={viewModel} isSubmitted={isSubmitted} />
     </div>
   );
 }

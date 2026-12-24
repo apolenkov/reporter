@@ -85,15 +85,29 @@ function failedReadNeedsErrorState(input: {
   return input.retryingMissingData || input.staleReads.length < input.failedReads.length;
 }
 
+function retryAttemptOf(
+  scope: string | null,
+  sectionUnavailable: boolean,
+  failedReads: readonly RequiredRead[],
+): RetryAttempt {
+  return {
+    scope,
+    supporting: sectionUnavailable,
+    missingData: failedReads.some((query) => query.data === undefined),
+  };
+}
+
+interface RequiredReadsRetry {
+  readonly retrying: boolean;
+  readonly retryAttempt: RetryAttempt | null;
+  readonly retry: () => Promise<unknown>;
+}
+
 function useRequiredReadsRetry(
   scope: string | null,
   sectionUnavailable: boolean,
   failedReads: readonly RequiredRead[],
-): {
-  readonly retrying: boolean;
-  readonly retryAttempt: RetryAttempt | null;
-  readonly retry: () => Promise<unknown>;
-} {
+): RequiredReadsRetry {
   const [retryAttempt, setRetryAttempt] = useState<RetryAttempt | null>(null);
   const inFlight = useRef<{
     readonly attempt: RetryAttempt;
@@ -102,11 +116,7 @@ function useRequiredReadsRetry(
   const retrying = retryAttempt?.scope === scope;
   const retry = () => {
     if (inFlight.current?.attempt.scope === scope) return inFlight.current.promise;
-    const attempt = {
-      scope,
-      supporting: sectionUnavailable,
-      missingData: failedReads.some((query) => query.data === undefined),
-    };
+    const attempt = retryAttemptOf(scope, sectionUnavailable, failedReads);
     setRetryAttempt(attempt);
     const promise = Promise.all(
       failedReads.map((query) => query.refetch({ cancelRefetch: false })),
@@ -120,16 +130,7 @@ function useRequiredReadsRetry(
   return { retrying, retryAttempt, retry };
 }
 
-export function useLeadFormRequiredReads({
-  scope,
-  enabled,
-  activeData,
-  sectionUnavailable,
-  active,
-  section,
-  history,
-  companions,
-}: {
+interface LeadFormRequiredReadsInput {
   readonly scope: string | null;
   readonly enabled: boolean;
   readonly activeData: ReportSectionReadModel | null | undefined;
@@ -139,28 +140,41 @@ export function useLeadFormRequiredReads({
   readonly history: RequiredRead;
   // Read-only inputs to the form: a failed one must not fall back to a default.
   readonly companions: readonly RequiredRead[];
-}): LeadFormRequiredReadState {
-  const failedReads = failedRequiredReads({
-    sectionUnavailable,
-    active,
-    section,
-    history,
-    companions,
-  });
-  const { retrying, retryAttempt, retry } = useRequiredReadsRetry(
-    scope,
-    sectionUnavailable,
-    failedReads,
-  );
+}
 
-  if (!enabled) return { status: "loading" };
-  // Without an answer about the open week the screen cannot tell a missing section
-  // from a missing report.
-  if (
-    sectionUnavailable &&
-    !missingSectionNeedsRecovery(failedReads, retrying ? retryAttempt : null)
-  )
-    return missingSectionState(active);
+type RequiredReadsProgress = RequiredReadsRetry & {
+  readonly failedReads: readonly RequiredRead[];
+};
+
+function staleNotice(
+  staleReads: readonly RequiredRead[],
+  { retrying, retry }: RequiredReadsProgress,
+): LeadFormStaleReads | null {
+  if (staleReads.length === 0) return null;
+  return {
+    updatedAt: Math.min(...staleReads.map((query) => query.dataUpdatedAt)),
+    isRetrying: retrying || staleReads.some((query) => query.isFetching),
+    retry,
+  };
+}
+
+function settledReadState(
+  { activeData, active, section, history }: LeadFormRequiredReadsInput,
+  stale: LeadFormStaleReads | null,
+): LeadFormRequiredReadState {
+  if (activeData === null) return { status: "no-active", stale };
+  if ([active, section, history].some((query) => query.isPending)) {
+    return { status: "loading" };
+  }
+  return { status: "ready", stale };
+}
+
+function answeredReadState(
+  input: LeadFormRequiredReadsInput,
+  progress: RequiredReadsProgress,
+): LeadFormRequiredReadState {
+  const { sectionUnavailable, activeData } = input;
+  const { failedReads, retrying, retryAttempt, retry } = progress;
   const staleReads = failedReads.filter((query) => query.data !== undefined);
   const retryingMissingData = retryAttempt !== null && retrying && retryAttempt.missingData;
   if (
@@ -178,17 +192,27 @@ export function useLeadFormRequiredReads({
       retry,
     };
   }
-  const stale =
-    staleReads.length === 0
-      ? null
-      : {
-          updatedAt: Math.min(...staleReads.map((query) => query.dataUpdatedAt)),
-          isRetrying: retrying || staleReads.some((query) => query.isFetching),
-          retry,
-        };
-  if (activeData === null) return { status: "no-active", stale };
-  if ([active, section, history].some((query) => query.isPending)) {
-    return { status: "loading" };
-  }
-  return { status: "ready", stale };
+  return settledReadState(input, staleNotice(staleReads, progress));
+}
+
+export function useLeadFormRequiredReads(
+  input: LeadFormRequiredReadsInput,
+): LeadFormRequiredReadState {
+  const { scope, enabled, sectionUnavailable, active } = input;
+  const failedReads = failedRequiredReads(input);
+  const { retrying, retryAttempt, retry } = useRequiredReadsRetry(
+    scope,
+    sectionUnavailable,
+    failedReads,
+  );
+
+  if (!enabled) return { status: "loading" };
+  // Without an answer about the open week the screen cannot tell a missing section
+  // from a missing report.
+  if (
+    sectionUnavailable &&
+    !missingSectionNeedsRecovery(failedReads, retrying ? retryAttempt : null)
+  )
+    return missingSectionState(active);
+  return answeredReadState(input, { failedReads, retrying, retryAttempt, retry });
 }

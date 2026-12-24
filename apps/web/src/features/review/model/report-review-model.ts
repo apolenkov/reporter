@@ -34,6 +34,17 @@ export function isReviewEnabled(role: CurrentRole, periodStatus: PeriodStatus): 
   return periodStatus !== "published";
 }
 
+function checkedGroupLabel(
+  groupId: string,
+  { groupName }: WeeklyReportReadModel["leadSections"][number],
+  priorLabel: string | undefined,
+): string {
+  if (!groupName) throw new Error(`Live review group ${groupId} has no label`);
+  if (priorLabel && priorLabel !== groupName)
+    throw new Error(`Live review group ${groupId} has conflicting labels`);
+  return groupName;
+}
+
 export function distinctReviewGroups(
   sections: WeeklyReportReadModel["leadSections"],
 ): { groupId: string; label: string }[] {
@@ -41,11 +52,7 @@ export function distinctReviewGroups(
   for (const section of sections) {
     const groupId = section.groupId;
     if (groupId) {
-      const label = section.groupName;
-      if (!label) throw new Error(`Live review group ${groupId} has no label`);
-      const priorLabel = labelsByGroupId.get(groupId);
-      if (priorLabel && priorLabel !== label)
-        throw new Error(`Live review group ${groupId} has conflicting labels`);
+      const label = checkedGroupLabel(groupId, section, labelsByGroupId.get(groupId));
       labelsByGroupId.set(groupId, label);
     }
   }

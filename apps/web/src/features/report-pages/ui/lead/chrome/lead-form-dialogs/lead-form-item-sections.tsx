@@ -40,25 +40,35 @@ type WeekSectionProps = Omit<LeadFormItemSectionsProps, "unifiedView">;
 
 const ITEMS_COUNT_KEY = "header.itemsCount" as const;
 
-function UnifiedActivityAccordion({
-  viewModel,
-  actions,
-  groupExpanded,
-  stagesForProduct,
-}: WeekSectionProps) {
+type WeekListProps = Omit<WeekSectionProps, "groupExpanded">;
+
+function UnifiedActivityList({ viewModel, actions, stagesForProduct }: WeekListProps) {
+  return (
+    <UnifiedActivitySection
+      entries={viewModel.unifiedEntries}
+      risks={viewModel.risks}
+      readOnly={viewModel.isReadOnly}
+      onWeekItemsChange={(week, items) => {
+        if (week === "current") actions.onCurrentWeekItemsChange(items);
+        else actions.onNextWeekItemsChange(items);
+      }}
+      currentUserName={viewModel.currentUser.name}
+      products={viewModel.products}
+      activities={viewModel.activityOptions}
+      stagesForProduct={stagesForProduct}
+      ownPeriodRanks={viewModel.ownPeriodRanks}
+      addSignal={actions.currentWeekAddSignal}
+      publishedLockedIds={viewModel.publishedLockedItemIds}
+      onMarkComplete={actions.onMarkComplete}
+      onMoveToNextWeek={actions.onMoveToNextWeek}
+    />
+  );
+}
+
+function UnifiedActivityAccordion(props: WeekSectionProps) {
+  const { viewModel, actions, groupExpanded } = props;
   const t = useTranslations("leadHeader");
-  const {
-    activityOptions,
-    currentUser,
-    currentWeekItems,
-    nextWeekItems,
-    isReadOnly,
-    ownPeriodRanks,
-    products,
-    publishedLockedItemIds,
-    risks,
-    unifiedEntries,
-  } = viewModel;
+  const { activityOptions, currentWeekItems, nextWeekItems, isReadOnly, products } = viewModel;
   return (
     <AccordionSection
       groupExpanded={groupExpanded}
@@ -71,48 +81,41 @@ function UnifiedActivityAccordion({
           ? t("header.sectionActivitySubtitleReadOnly")
           : t("header.sectionActivitySubtitleEditable")
       }
-      actions={addItemAction(isReadOnly, actions.addCurrentWeekItem, products, activityOptions)}
+      actions={addItemAction(isReadOnly, actions.addCurrentWeekItem, {
+        products,
+        activities: activityOptions,
+      })}
     >
-      <UnifiedActivitySection
-        entries={unifiedEntries}
-        risks={risks}
-        readOnly={isReadOnly}
-        onWeekItemsChange={(week, items) =>
-          week === "current"
-            ? actions.onCurrentWeekItemsChange(items)
-            : actions.onNextWeekItemsChange(items)
-        }
-        currentUserName={currentUser.name}
-        products={products}
-        activities={activityOptions}
-        stagesForProduct={stagesForProduct}
-        ownPeriodRanks={ownPeriodRanks}
-        addSignal={actions.currentWeekAddSignal}
-        publishedLockedIds={publishedLockedItemIds}
-        onMarkComplete={actions.onMarkComplete}
-        onMoveToNextWeek={actions.onMoveToNextWeek}
-      />
+      <UnifiedActivityList {...props} />
     </AccordionSection>
   );
 }
 
-function CurrentWeekAccordion({
-  viewModel,
-  actions,
-  groupExpanded,
-  stagesForProduct,
-}: WeekSectionProps) {
+function CurrentWeekList({ viewModel, actions, stagesForProduct }: WeekListProps) {
+  return (
+    <CurrentWeekSection
+      items={viewModel.currentWeekItems}
+      risks={viewModel.risks}
+      readOnly={viewModel.isReadOnly}
+      onItemsChange={actions.onCurrentWeekItemsChange}
+      currentUserName={viewModel.currentUser.name}
+      products={viewModel.products}
+      activities={viewModel.activityOptions}
+      stagesForProduct={stagesForProduct}
+      ownPeriodRanks={viewModel.ownPeriodRanks}
+      addSignal={actions.currentWeekAddSignal}
+      publishedLockedIds={viewModel.publishedLockedItemIds}
+      onMarkComplete={actions.onMarkComplete}
+      onMoveToNextWeek={actions.onMoveToNextWeek}
+      onPauseItem={actions.onPauseItem}
+    />
+  );
+}
+
+function CurrentWeekAccordion(props: WeekSectionProps) {
+  const { viewModel, actions, groupExpanded } = props;
   const t = useTranslations("leadHeader");
-  const {
-    activityOptions,
-    currentUser,
-    currentWeekItems,
-    isReadOnly,
-    ownPeriodRanks,
-    products,
-    publishedLockedItemIds,
-    risks,
-  } = viewModel;
+  const { activityOptions, currentWeekItems, isReadOnly, products } = viewModel;
   return (
     <AccordionSection
       groupExpanded={groupExpanded}
@@ -121,45 +124,39 @@ function CurrentWeekAccordion({
       title={t("header.sectionCurrentWeekTitle")}
       badge={t(ITEMS_COUNT_KEY, { count: currentWeekItems.length })}
       subtitle={t("header.sectionCurrentWeekSubtitle")}
-      actions={addItemAction(isReadOnly, actions.addCurrentWeekItem, products, activityOptions)}
+      actions={addItemAction(isReadOnly, actions.addCurrentWeekItem, {
+        products,
+        activities: activityOptions,
+      })}
     >
-      <CurrentWeekSection
-        items={currentWeekItems}
-        risks={risks}
-        readOnly={isReadOnly}
-        onItemsChange={actions.onCurrentWeekItemsChange}
-        currentUserName={currentUser.name}
-        products={products}
-        activities={activityOptions}
-        stagesForProduct={stagesForProduct}
-        ownPeriodRanks={ownPeriodRanks}
-        addSignal={actions.currentWeekAddSignal}
-        publishedLockedIds={publishedLockedItemIds}
-        onMarkComplete={actions.onMarkComplete}
-        onMoveToNextWeek={actions.onMoveToNextWeek}
-        onPauseItem={actions.onPauseItem}
-      />
+      <CurrentWeekList {...props} />
     </AccordionSection>
   );
 }
 
-function NextWeekAccordion({
-  viewModel,
-  actions,
-  groupExpanded,
-  stagesForProduct,
-}: WeekSectionProps) {
+function NextWeekList({ viewModel, actions, stagesForProduct }: WeekListProps) {
+  return (
+    <NextWeekSection
+      items={viewModel.nextWeekItems}
+      risks={viewModel.risks}
+      readOnly={viewModel.isReadOnly}
+      onItemsChange={actions.onNextWeekItemsChange}
+      currentUserName={viewModel.currentUser.name}
+      products={viewModel.products}
+      activities={viewModel.activityOptions}
+      stagesForProduct={stagesForProduct}
+      ownPeriodRanks={viewModel.ownPeriodRanks}
+      addSignal={actions.nextWeekAddSignal}
+      publishedLockedIds={viewModel.publishedLockedItemIds}
+      onMoveToCurrentWeek={actions.onMoveToCurrentWeek}
+    />
+  );
+}
+
+function NextWeekAccordion(props: WeekSectionProps) {
+  const { viewModel, actions, groupExpanded } = props;
   const t = useTranslations("leadHeader");
-  const {
-    activityOptions,
-    currentUser,
-    nextWeekItems,
-    isReadOnly,
-    ownPeriodRanks,
-    products,
-    publishedLockedItemIds,
-    risks,
-  } = viewModel;
+  const { activityOptions, nextWeekItems, isReadOnly, products } = viewModel;
   return (
     <AccordionSection
       groupExpanded={groupExpanded}
@@ -168,22 +165,12 @@ function NextWeekAccordion({
       title={t("header.sectionNextWeekTitle")}
       badge={t(ITEMS_COUNT_KEY, { count: nextWeekItems.length })}
       subtitle={t("header.sectionNextWeekSubtitle")}
-      actions={addItemAction(isReadOnly, actions.addNextWeekItem, products, activityOptions)}
+      actions={addItemAction(isReadOnly, actions.addNextWeekItem, {
+        products,
+        activities: activityOptions,
+      })}
     >
-      <NextWeekSection
-        items={nextWeekItems}
-        risks={risks}
-        readOnly={isReadOnly}
-        onItemsChange={actions.onNextWeekItemsChange}
-        currentUserName={currentUser.name}
-        products={products}
-        activities={activityOptions}
-        stagesForProduct={stagesForProduct}
-        ownPeriodRanks={ownPeriodRanks}
-        addSignal={actions.nextWeekAddSignal}
-        publishedLockedIds={publishedLockedItemIds}
-        onMoveToCurrentWeek={actions.onMoveToCurrentWeek}
-      />
+      <NextWeekList {...props} />
     </AccordionSection>
   );
 }

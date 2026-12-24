@@ -100,7 +100,9 @@ describe("buildUserSession active workspace lifecycle filter", () => {
         role,
       };
 
-      const session = await buildUserSession(prisma, profile, failIfProvisioned);
+      const session = await buildUserSession(prisma, profile, {
+        provisionLeadWorkspace: failIfProvisioned,
+      });
 
       expect(reportSectionFindFirst.mock.calls[0]?.[0]).toMatchObject({
         where: { authorId: USER_ID, report: LIVE_REPORT_PREDICATE },

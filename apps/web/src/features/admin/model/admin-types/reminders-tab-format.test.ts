@@ -162,7 +162,7 @@ describe("nextSendDate", () => {
         fireAt: new Date("2026-09-21T11:00:00Z"),
       },
     ];
-    expect(nextSendDate(rules, now, "Europe/Moscow")).toBeNull();
+    expect(nextSendDate(rules, now, { timeZone: "Europe/Moscow" })).toBeNull();
   });
 
   it("returns the earliest active future rule regardless of input order", () => {
@@ -183,6 +183,8 @@ describe("nextSendDate", () => {
         fireAt: new Date("2026-09-20T11:00:00Z"),
       },
     ];
-    expect(nextSendDate(rules, now, "Europe/Moscow", "ru")).toBe("пн, 21 сент., 14:00 МСК");
+    expect(nextSendDate(rules, now, { timeZone: "Europe/Moscow", locale: "ru" })).toBe(
+      "пн, 21 сент., 14:00 МСК",
+    );
   });
 });

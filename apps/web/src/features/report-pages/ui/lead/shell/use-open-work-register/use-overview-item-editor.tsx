@@ -1,26 +1,17 @@
 import type { ItemWorkflowStatus, LeadStatusOverviewOutput } from "@weeklyreport/shared";
-import {
-  type Dispatch,
-  type JSX,
-  type RefObject,
-  type SetStateAction,
-  useRef,
-  useState,
-} from "react";
+import { type Dispatch, type RefObject, type SetStateAction, useRef, useState } from "react";
 
+import type { AppLocale } from "../../../../../../i18n/config";
 import { useAppLocale } from "../../../../../../i18n/provider";
 import {
-  type ItemStatusInput,
   type KanbanItem,
+  type SetStatusOptions,
   type StatusOverviewCreateTarget,
   type StatusOverviewEditTarget,
   type StatusOverviewItem,
   type StatusOverviewModel,
 } from "../../../../../report-sections";
-import {
-  OverviewEditorDialog,
-  type OverviewItemDialogState,
-} from "../lead-section-preview-auth/lead-status-overview-item-editor";
+import { type OverviewItemDialogState } from "../lead-section-preview-auth/lead-status-overview-item-editor";
 import { overviewEditorRecoveryReason } from "../overview-active-record/overview-editor-recovery";
 import { useRetainedOverviewState } from "../overview-input-provider/overview-input-provider";
 import { saveOverviewItem } from "../overview-input-provider/overview-item-save";
@@ -57,8 +48,7 @@ export interface OverviewItemEditorResult {
   readonly setItemStatus: (
     item: StatusOverviewItem,
     status: ItemWorkflowStatus,
-    focusKey?: string,
-    input?: ItemStatusInput,
+    options?: SetStatusOptions,
   ) => Promise<string | null>;
   readonly setItemStages: (
     item: StatusOverviewItem,
@@ -73,88 +63,169 @@ export interface OverviewItemEditorResult {
   readonly close: () => void;
 }
 
-export function useOverviewItemEditor(
+interface OverviewItemSource {
+  readonly reportId: string;
+  readonly output?: LeadStatusOverviewOutput | undefined;
+}
+
+// What the running save attempt and promotion have already started.
+function useAttemptRefs() {
+  const startedAttempt = useRef<number | null>(null);
+  const promotionAttempt = useRef<string | null>(null);
+  const resetAttempt = () => {
+    startedAttempt.current = null;
+  };
+  const resetAllAttempts = () => {
+    resetAttempt();
+    promotionAttempt.current = null;
+  };
+  return { startedAttempt, promotionAttempt, resetAttempt, resetAllAttempts };
+}
+
+interface ItemDialog {
+  readonly editor: ReadyEditor | null;
+  readonly dialog: OverviewItemDialogState | null;
+  readonly recoveryReason: string | null;
+  readonly setDialog: Dispatch<SetStateAction<OverviewItemDialogState | null>>;
+  readonly locale: AppLocale;
+  readonly isReadOnly: boolean;
+  readonly error: string | null;
+  readonly setError: Dispatch<SetStateAction<string | null>>;
+  readonly startedAttempt: RefObject<number | null>;
+  readonly promotionAttempt: RefObject<string | null>;
+  readonly resetAttempt: () => void;
+  readonly resetAllAttempts: () => void;
+  readonly requestCloseRef: RefObject<(() => void) | null>;
+  readonly keepFocus: () => void;
+  readonly rememberFocus: (explicitOriginKey?: string) => void;
+  readonly focusMoved: (identity: string | null) => void;
+}
+
+// The dialog with its attempt bookkeeping and the submission driver.
+function useItemDialog(
   editor: ReadyEditor | null,
   model: StatusOverviewModel,
   reportId: string,
-  output?: LeadStatusOverviewOutput,
-): OverviewItemEditorResult {
+): ItemDialog {
   const locale = useAppLocale();
   const isReadOnly = editor?.view.viewModel.isReadOnly ?? true;
   const [dialog, setDialog] = useRetainedOverviewState("item", reportId);
   const [error, setError] = useState<string | null>(null);
-  const recoveryReason = overviewEditorRecoveryReason(editor, dialog, model, locale);
-  const startedAttempt = useRef<number | null>(null);
-  const promotionAttempt = useRef<string | null>(null);
-  const { createdFocus, requestCloseRef, keepFocus, rememberFocus } = useEditorFocus(
-    dialog !== null,
-  );
+  const recoveryReason = overviewEditorRecoveryReason(editor, dialog, { model, locale });
+  const attempts = useAttemptRefs();
+  const { createdFocus, ...focus } = useEditorFocus(dialog !== null);
   const focusMoved = useOverviewMovedFocus();
   const submissionCtx = { editor, dialog, recoveryReason, setDialog, locale };
+  const { startedAttempt } = attempts;
   useOverviewSubmissionDriver({ ...submissionCtx, startedAttempt, createdFocus });
-  const shared = { editor, dialog, isReadOnly, setDialog };
+  return {
+    ...submissionCtx,
+    isReadOnly,
+    error,
+    setError,
+    ...attempts,
+    ...focus,
+    focusMoved,
+  };
+}
+
+function useItemOpeners(
+  state: ItemDialog,
+  model: StatusOverviewModel,
+  output: LeadStatusOverviewOutput | undefined,
+) {
+  const { editor, dialog, isReadOnly, setDialog, rememberFocus, focusMoved } = state;
   const openers = {
-    ...shared,
+    editor,
+    dialog,
+    isReadOnly,
+    setDialog,
     model,
     output,
     rememberFocus,
     focusMoved,
-    resetAttempt: () => {
-      startedAttempt.current = null;
-    },
+    resetAttempt: state.resetAttempt,
   };
   const editOpeners = useOverviewEditOpeners(openers);
   const { addItem, planItem, changeWeek } = useOverviewCreateOpeners(openers);
+  return { ...editOpeners, addItem, planItem, changeWeek };
+}
+
+function itemSaveActions(state: ItemDialog) {
+  const { editor, dialog, isReadOnly, setDialog, recoveryReason, setError, locale } = state;
   const saveContext = {
-    ...shared,
+    editor,
+    dialog,
+    isReadOnly,
+    setDialog,
     recoveryReason,
     setError,
-    startedAttempt,
-    promotionAttempt,
+    startedAttempt: state.startedAttempt,
+    promotionAttempt: state.promotionAttempt,
     locale,
   };
   const saveAndAddAnother =
     dialog?.mode === "create"
-      ? (updatedItem: KanbanItem): void =>
-          saveOverviewItem(saveContext, updatedItem, { addAnother: true })
+      ? (updatedItem: KanbanItem): void => {
+          saveOverviewItem(saveContext, updatedItem, { addAnother: true });
+        }
       : undefined;
-  const close = () => {
-    closeOverviewDialog(submissionCtx);
-    startedAttempt.current = null;
-    promotionAttempt.current = null;
-    setError(null);
-  };
-  const details = useOverviewDetails(dialog, setDialog, close);
   return {
-    dialog,
-    requestCloseRef,
-    restoreDialog: (saved: OverviewItemDialogState) => setDialog((current) => current ?? saved),
-    ...details,
-    error: error ?? overviewSaveFailure(editor, dialog, locale),
-    recoveryReason,
-    ...editOpeners,
-    addItem,
-    planItem,
-    changeWeek,
-    save: (updatedItem: KanbanItem) => saveOverviewItem(saveContext, updatedItem),
-    saveAndAddAnother,
-    leave: () => {
-      if (dialog?.draftStore.isDirty() || dialog?.submission) return;
-      keepFocus();
-      setDialog(null);
-      setError(null);
+    save: (updatedItem: KanbanItem) => {
+      saveOverviewItem(saveContext, updatedItem);
     },
-    close,
+    saveAndAddAnother,
   };
 }
 
-function useOverviewDetails(
+function itemCloseActions(state: ItemDialog) {
+  const { dialog, setDialog, setError } = state;
+  return {
+    leave: () => {
+      if (dialog?.draftStore.isDirty() || dialog?.submission) return;
+      state.keepFocus();
+      setDialog(null);
+      setError(null);
+    },
+    close: () => {
+      closeOverviewDialog(state);
+      state.resetAllAttempts();
+      setError(null);
+    },
+  };
+}
+
+export function useOverviewItemEditor(
+  editor: ReadyEditor | null,
+  model: StatusOverviewModel,
+  { reportId, output }: OverviewItemSource,
+): OverviewItemEditorResult {
+  const state = useItemDialog(editor, model, reportId);
+  const { dialog, setDialog } = state;
+  const openers = useItemOpeners(state, model, output);
+  const closing = itemCloseActions(state);
+  const details = useOverviewDetails(dialog, setDialog, closing.close);
+  return {
+    dialog,
+    requestCloseRef: state.requestCloseRef,
+    restoreDialog: (saved: OverviewItemDialogState) => {
+      setDialog((current) => current ?? saved);
+    },
+    ...details,
+    error: state.error ?? overviewSaveFailure(editor, dialog, state.locale),
+    recoveryReason: state.recoveryReason,
+    ...openers,
+    ...itemSaveActions(state),
+    ...closing,
+  };
+}
+
+function detailsDismissal(
   dialog: OverviewItemDialogState | null,
   setDialog: Dispatch<SetStateAction<OverviewItemDialogState | null>>,
   close: () => void,
 ) {
-  const detailsOrigin = useRef<HTMLElement | null>(null);
-  const dismissDetails = () => {
+  return () => {
     if (!dialog?.detailsBaseline || dialog.submission) {
       close();
       return;
@@ -167,6 +238,14 @@ function useOverviewDetails(
         : current,
     );
   };
+}
+
+function useOverviewDetails(
+  dialog: OverviewItemDialogState | null,
+  setDialog: Dispatch<SetStateAction<OverviewItemDialogState | null>>,
+  close: () => void,
+) {
+  const detailsOrigin = useRef<HTMLElement | null>(null);
   return {
     showDetails: (origin: HTMLElement) => {
       if (!dialog || dialog.detailsOpen) return;
@@ -180,61 +259,13 @@ function useOverviewDetails(
         current === dialog ? { ...current, detailsOpen: true, detailsBaseline } : current,
       );
     },
-    dismissDetails,
+    dismissDetails: detailsDismissal(dialog, setDialog, close),
     restoreDetailsFocus: () => {
       const origin = detailsOrigin.current;
       detailsOrigin.current = null;
       if (origin?.isConnected) origin.focus();
     },
   };
-}
-
-export function buildOverviewEditor(
-  editor: ReadyEditor | null,
-  editing: OverviewItemDialogState | null,
-  {
-    onSave,
-    onSaveAndAddAnother,
-    onCancel,
-    onWeekChange,
-    requestCloseRef,
-  }: {
-    onSave: (item: KanbanItem) => void;
-    onSaveAndAddAnother?: ((item: KanbanItem) => void) | undefined;
-    onCancel: () => void;
-    onWeekChange: (week: "current" | "next") => void;
-    requestCloseRef: RefObject<(() => void) | null>;
-  },
-): JSX.Element | undefined {
-  if (!editor || !editing || editor.view.viewModel.isReadOnly) return undefined;
-  if (editing.generation !== editor.generation) return undefined;
-  const parent =
-    editing.mode === "create"
-      ? { kind: editing.target.unitKind, id: editing.target.unitId }
-      : (editing.submission?.item.parent ?? editing.item.parent);
-  if (parent.kind === "unresolved") return undefined;
-  return (
-    <OverviewEditorDialog
-      editor={editor}
-      dialog={editing}
-      isReadOnly={false}
-      saveDisabled={
-        editing.submission?.discard != null ||
-        (editing.mode === "edit" && editing.promotion?.pending === true) ||
-        (editing.submission !== null &&
-          editor.draft.autosave.state !== "error" &&
-          (editor.draft.autosave.dirty ||
-            editor.draft.autosave.isInFlight ||
-            editor.draft.autosave.state === "pending" ||
-            editor.draft.autosave.state === "saving"))
-      }
-      onSave={onSave}
-      onSaveAndAddAnother={onSaveAndAddAnother}
-      onCancel={onCancel}
-      onWeekChange={editing.mode === "create" ? undefined : onWeekChange}
-      requestCloseRef={requestCloseRef}
-    />
-  );
 }
 
 function useEditorFocus(open: boolean) {

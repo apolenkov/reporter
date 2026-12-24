@@ -129,8 +129,9 @@ describe.each(["risk", "decision"] as const)("contextual %s scope", (kind) => {
     expect(result.current.record.state?.value.text).toBe("Retain after permission change");
     expect(harness.calls).toHaveLength(1);
     render(
-      overviewRecordPresentation(result.current.editor, result.current.model, result.current.record)
-        .recovery,
+      overviewRecordPresentation(result.current.editor, result.current.model, {
+        record: result.current.record,
+      }).recovery,
     );
     expect(screen.getByRole("button", { name: "Close editor" })).toBeDefined();
     act(() => result.current.record.close());

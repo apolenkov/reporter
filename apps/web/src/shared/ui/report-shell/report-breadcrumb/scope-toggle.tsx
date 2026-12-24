@@ -33,6 +33,63 @@ function scopeLabelKey(scope: ScopeValue): ScopeLabelKey {
   return SCOPE_LABEL_KEYS[scope];
 }
 
+// WAI-ARIA radiogroup keyboard model: arrow keys move focus to the adjacent
+// radio AND select it (wrapping at the ends). Roving tabindex keeps only the
+// checked radio in the tab order.
+function useRadioArrowKeys<T>(options: readonly T[], onChange: (next: T) => void) {
+  const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  function handleKeyDown(event: React.KeyboardEvent<HTMLButtonElement>, index: number): void {
+    const isNext = event.key === "ArrowRight" || event.key === "ArrowDown";
+    const isPrev = event.key === "ArrowLeft" || event.key === "ArrowUp";
+    if (!isNext && !isPrev) return;
+
+    event.preventDefault();
+    const delta = isNext ? 1 : -1;
+    const nextIndex = (index + delta + options.length) % options.length;
+    const nextOption = options[nextIndex];
+    if (nextOption === undefined) return;
+    onChange(nextOption);
+    buttonRefs.current[nextIndex]?.focus();
+  }
+
+  return { buttonRefs, handleKeyDown };
+}
+
+interface ScopeOptionProps {
+  readonly checked: boolean;
+  readonly tabbable: boolean;
+  readonly label: string;
+  readonly buttonRef: (element: HTMLButtonElement | null) => void;
+  readonly onClick: () => void;
+  readonly onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => void;
+}
+
+function ScopeOption({
+  checked,
+  tabbable,
+  label,
+  buttonRef,
+  onClick,
+  onKeyDown,
+}: ScopeOptionProps) {
+  return (
+    <Button
+      variant="bare"
+      ref={buttonRef}
+      type="button"
+      role="radio"
+      aria-checked={checked}
+      tabIndex={tabbable ? 0 : -1}
+      onClick={onClick}
+      onKeyDown={onKeyDown}
+      className={segmentClassName(checked)}
+    >
+      {label}
+    </Button>
+  );
+}
+
 export function ScopeToggle<T extends ScopeValue>({
   value,
   onChange,
@@ -41,46 +98,24 @@ export function ScopeToggle<T extends ScopeValue>({
   ariaLabel,
 }: ScopeToggleProps<T>): JSX.Element {
   const t = useTranslations("common");
-  const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const { buttonRefs, handleKeyDown } = useRadioArrowKeys(allowedScopes, onChange);
   const resolvedAriaLabel = ariaLabel ?? t("scopeToggle.defaultAria");
-
-  // WAI-ARIA radiogroup keyboard model: arrow keys move focus to the adjacent
-  // radio AND select it (wrapping at the ends). Roving tabindex keeps only the
-  // checked radio in the tab order.
-  function handleKeyDown(event: React.KeyboardEvent<HTMLButtonElement>, index: number): void {
-    const isNext = event.key === "ArrowRight" || event.key === "ArrowDown";
-    const isPrev = event.key === "ArrowLeft" || event.key === "ArrowUp";
-    if (!isNext && !isPrev) return;
-
-    event.preventDefault();
-    const delta = isNext ? 1 : -1;
-    const nextIndex = (index + delta + allowedScopes.length) % allowedScopes.length;
-    const nextScope = allowedScopes[nextIndex];
-    if (nextScope === undefined) return;
-    onChange(nextScope);
-    buttonRefs.current[nextIndex]?.focus();
-  }
 
   const activeIndex = allowedScopes.indexOf(value);
   return (
     <SegmentedToggle role="radiogroup" ariaLabel={resolvedAriaLabel} size={size}>
       {allowedScopes.map((s, index) => (
-        <Button
+        <ScopeOption
           key={s}
-          variant="bare"
-          ref={(el) => {
+          checked={value === s}
+          tabbable={activeIndex === -1 ? index === 0 : index === activeIndex}
+          label={t(scopeLabelKey(s))}
+          buttonRef={(el) => {
             buttonRefs.current[index] = el;
           }}
-          type="button"
-          role="radio"
-          aria-checked={value === s}
-          tabIndex={(activeIndex === -1 ? index === 0 : index === activeIndex) ? 0 : -1}
           onClick={() => onChange(s)}
           onKeyDown={(event) => handleKeyDown(event, index)}
-          className={segmentClassName(value === s)}
-        >
-          {t(scopeLabelKey(s))}
-        </Button>
+        />
       ))}
     </SegmentedToggle>
   );

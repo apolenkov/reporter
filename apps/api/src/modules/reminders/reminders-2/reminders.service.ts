@@ -32,9 +32,10 @@ import type {
 import {
   buildExecutionCandidate,
   type EnqueueContext,
-  enqueueOrMarkFailed,
+  enqueueRecorded,
   recordExecutionOnConflict,
   reEnqueueStuck,
+  toDispatchResult,
 } from "../reminders-editable-report/reminders-enqueue.js";
 import { paginateReminderExecutions } from "../reminders-editable-report/reminders-execution-pagination.js";
 import {
@@ -50,10 +51,9 @@ const ISO_DATE_LENGTH = 10;
 
 export { ReminderDomainError, ReminderScopeError };
 
-function toDispatchResult(record: ReminderExecutionRecordResult): ReminderExecutionResult {
-  return record.execution.status === "failed"
-    ? { execution: record.execution, outcome: "failed" }
-    : record;
+interface RequestReminderExecutionWithOutcomeOptions {
+  readonly payload: ReminderExecutionPayload;
+  readonly dispatchSource?: "automatic" | "manual" | undefined;
 }
 
 @Injectable()
@@ -79,13 +79,11 @@ export class RemindersService {
     this.emailQueue = emailQueue ?? null;
     this.scope = new RemindersScopeService(
       repository,
-      async (ruleId, email, deadline, leadName) =>
-        this.requestReminderExecutionWithOutcome(
-          ruleId,
-          email,
-          await this.buildManualPayload(ruleId, deadline, leadName),
-          "manual",
-        ),
+      async ({ ruleId, recipientEmail, deadline, leadName }) =>
+        this.requestReminderExecutionWithOutcome(ruleId, recipientEmail, {
+          payload: await this.buildManualPayload(ruleId, deadline, leadName),
+          dispatchSource: "manual",
+        }),
       this.logger,
     );
   }
@@ -123,11 +121,9 @@ export class RemindersService {
     recipientEmail: string,
     payload: ReminderExecutionPayload,
   ): Promise<AdminReminderExecution> {
-    const { execution } = await this.requestReminderExecutionWithOutcome(
-      ruleId,
-      recipientEmail,
+    const { execution } = await this.requestReminderExecutionWithOutcome(ruleId, recipientEmail, {
       payload,
-    );
+    });
     if (!execution) {
       throw new ReminderDomainError(
         "Reminder execution requires an editable report and active rule.",
@@ -140,31 +136,19 @@ export class RemindersService {
   async requestReminderExecutionWithOutcome(
     ruleId: string,
     recipientEmail: string,
-    payload: ReminderExecutionPayload,
-    dispatchSource: "automatic" | "manual" = "automatic",
+    { payload, dispatchSource = "automatic" }: RequestReminderExecutionWithOutcomeOptions,
   ): Promise<ReminderExecutionResult> {
     const rule = await this.loadActiveRule(ruleId);
     const queuePayload = buildPersistedQueuePayload(payload);
-    const recorded = await recordExecutionOnConflict(
-      this.repository,
-      buildExecutionCandidate(rule, recipientEmail, payload),
-      queuePayload,
-      dispatchSource === "manual" && this.emailQueue !== null,
-    ).catch((error: unknown) => {
-      if (!(error instanceof ReminderExecutionIneligibleError)) throw error;
-      this.logger.debug("skipped stale reminder execution", { ruleId });
-      return null;
+    const recorded = await this.recordExecution(ruleId, {
+      candidate: buildExecutionCandidate(rule, recipientEmail, payload),
+      payload: queuePayload,
+      allowFailedRevival: dispatchSource === "manual" && this.emailQueue !== null,
     });
     if (!recorded) return { execution: null, outcome: "skipped" };
     const { execution, outcome } = recorded;
     if (outcome === "deduplicated") {
-      if (dispatchSource === "manual" && execution.status === "failed" && !this.emailQueue) {
-        throw new ReminderDomainError(
-          "Cannot revive a failed reminder execution: no email queue is wired.",
-        );
-      }
-      this.logger.debug("deduplicated reminder execution", { ruleId });
-      return toDispatchResult(recorded);
+      return this.settleDeduplicated(recorded, ruleId, dispatchSource === "manual");
     }
 
     this.logger.info(`${outcome} reminder execution`, { ruleId });
@@ -172,18 +156,36 @@ export class RemindersService {
     // Enqueue only after the transaction commits and only for the caller that
     // created or revived the row, so a redundant concurrent tick enqueues nothing.
     if (!this.emailQueue) {
-      return {
-        execution: adminReminderExecutionSchema.parse(execution),
-        outcome,
-      };
+      return { execution: adminReminderExecutionSchema.parse(execution), outcome };
     }
-    const enqueued = await enqueueOrMarkFailed(
-      this.enqueueContext(this.emailQueue),
-      execution,
-      { recipientEmail, payload: queuePayload },
-      outcome === "revived" ? `${execution.id}:revive:${crypto.randomUUID()}` : undefined,
-    );
-    return toDispatchResult({ execution: enqueued, outcome });
+    const context = this.enqueueContext(this.emailQueue);
+    return enqueueRecorded(context, recorded, { recipientEmail, payload: queuePayload });
+  }
+
+  // Null when the report or rule stopped being editable before the write.
+  private recordExecution(
+    ruleId: string,
+    record: Parameters<typeof recordExecutionOnConflict>[1],
+  ): Promise<ReminderExecutionRecordResult | null> {
+    return recordExecutionOnConflict(this.repository, record).catch((error: unknown) => {
+      if (!(error instanceof ReminderExecutionIneligibleError)) throw error;
+      this.logger.debug("skipped stale reminder execution", { ruleId });
+      return null;
+    });
+  }
+
+  private settleDeduplicated(
+    recorded: ReminderExecutionRecordResult,
+    ruleId: string,
+    isManual: boolean,
+  ): ReminderExecutionResult {
+    if (isManual && recorded.execution.status === "failed" && !this.emailQueue) {
+      throw new ReminderDomainError(
+        "Cannot revive a failed reminder execution: no email queue is wired.",
+      );
+    }
+    this.logger.debug("deduplicated reminder execution", { ruleId });
+    return toDispatchResult(recorded);
   }
 
   private async loadActiveRule(ruleId: string) {

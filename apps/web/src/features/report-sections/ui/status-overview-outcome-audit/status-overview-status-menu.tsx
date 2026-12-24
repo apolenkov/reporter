@@ -103,7 +103,7 @@ export function chooseStatus({
   }
   if (item.statusRiskText || lockReason) return;
   onInlineChoice(statusInputKind(item, status) !== null);
-  void onSetStatus?.(item, status, focusKey);
+  void onSetStatus?.(item, status, { focusKey });
 }
 
 type ResolvePlanProps = Pick<ActionProps, "item" | "onResolvePlan"> & {

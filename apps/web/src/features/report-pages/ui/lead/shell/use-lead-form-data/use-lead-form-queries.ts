@@ -17,7 +17,7 @@ import {
   deriveActiveIds,
   deriveTargetReportId,
 } from "../retained-record-copy-form/use-lead-form-data-helpers";
-import { useLeadFormRequiredReads } from "./use-lead-form-required-reads";
+import { type RequiredRead, useLeadFormRequiredReads } from "./use-lead-form-required-reads";
 
 // The error-relevant slice of a query result, so no whole-hook type crosses a seam.
 interface QueryErrorSource {
@@ -40,23 +40,23 @@ export interface LeadFormErrorSources {
   readonly crossAuthorsQ: QueryErrorSource;
 }
 
-// Log only: a first load that fails has its own block with a retry, and a failed
-// refresh keeps the loaded form under its stale-data notice. Registered by the
-// caller, after the navigation effects.
-export function useLeadFormLoadErrors({
-  activeQ,
-  byPeriodQ,
-  historyQ,
-  viewSettingsQ,
-  crossAuthorsQ,
-  pinnedReportId,
-  targetReportId,
-  sessionRole,
-}: LeadFormErrorSources & {
+// An empty id names no report in the log context.
+const loggedReportId = (reportId: string | null) => (reportId === "" ? null : reportId);
+
+type LeadFormLoadErrorScope = LeadFormErrorSources & {
   readonly pinnedReportId: string | undefined;
   readonly targetReportId: string | null;
   readonly sessionRole: SessionUser["role"] | null;
-}): void {
+};
+
+function useLeadFormReportLoadErrors({
+  activeQ,
+  byPeriodQ,
+  historyQ,
+  pinnedReportId,
+  targetReportId,
+  sessionRole,
+}: LeadFormLoadErrorScope): void {
   useQueryErrorHandler(activeQ, {
     event: "leadForm.activeReport.load_failed",
     component: "LeadForm",
@@ -68,7 +68,7 @@ export function useLeadFormLoadErrors({
     event: "leadForm.byPeriod.load_failed",
     component: "LeadForm",
     procedure: "leadForm.byPeriod",
-    context: { reportId: targetReportId || null, role: sessionRole },
+    context: { reportId: loggedReportId(targetReportId), role: sessionRole },
   });
 
   useQueryErrorHandler(historyQ, {
@@ -76,34 +76,31 @@ export function useLeadFormLoadErrors({
     component: "LeadForm",
     procedure: "reports.myHistory",
   });
+}
 
-  useQueryErrorHandler(viewSettingsQ, {
+// Log only: a first load that fails has its own block with a retry, and a failed
+// refresh keeps the loaded form under its stale-data notice. Registered by the
+// caller, after the navigation effects.
+export function useLeadFormLoadErrors(scope: LeadFormLoadErrorScope): void {
+  useLeadFormReportLoadErrors(scope);
+
+  useQueryErrorHandler(scope.viewSettingsQ, {
     event: "leadForm.viewSettings.load_failed",
     component: "LeadForm",
     procedure: "leadForm.viewSettings",
-    context: { reportId: targetReportId || null },
+    context: { reportId: loggedReportId(scope.targetReportId) },
   });
 
-  useQueryErrorHandler(crossAuthorsQ, {
+  useQueryErrorHandler(scope.crossAuthorsQ, {
     event: "leadForm.crossAuthors.load_failed",
     component: "LeadForm",
     procedure: "leadForm.crossAuthors",
-    context: { reportId: targetReportId || null },
+    context: { reportId: loggedReportId(scope.targetReportId) },
   });
 }
 
-function useLeadFormReportQueries({
-  pinnedReportId,
-  sectionFetchEnabled,
-}: {
-  readonly pinnedReportId: string | undefined;
-  readonly sectionFetchEnabled: boolean;
-}) {
+function useByPeriodRead(targetReportId: string | null, sectionFetchEnabled: boolean) {
   const trpc = useTRPC();
-  const activeQ = useQuery(trpc.reports.getActive.queryOptions());
-  const { activeReportId, activeSectionId } = deriveActiveIds(activeQ.data);
-  const targetReportId = deriveTargetReportId(pinnedReportId, activeReportId);
-
   // With no resolvable report the query stays disabled; the reportId inside
   // the options is inert then (never sent), so it is only ever a cache key.
   const byPeriodQ = useQuery({
@@ -118,6 +115,11 @@ function useLeadFormReportQueries({
   });
   const refetchSection = () =>
     byPeriodQ.refetch({ throwOnError: true }).then((result) => result.data?.section.version);
+  return { byPeriodQ, refetchSection };
+}
+
+function useCompanionReads(targetReportId: string | null, sectionFetchEnabled: boolean) {
+  const trpc = useTRPC();
   const historyQ = useQuery(trpc.reports.myHistory.queryOptions({ limit: 50 }));
   const viewSettingsQ = useQuery({
     ...trpc.leadForm.viewSettings.queryOptions(),
@@ -129,18 +131,26 @@ function useLeadFormReportQueries({
     }),
     enabled: targetReportId !== null && sectionFetchEnabled,
   });
-  const sectionUnavailable = byPeriodQ.isError && isLeadFormUnavailableError(byPeriodQ.error);
-  const readState = useLeadFormRequiredReads({
-    scope: targetReportId,
-    enabled: sectionFetchEnabled,
-    activeData: activeQ.data,
-    sectionUnavailable,
-    active: activeQ,
-    section: byPeriodQ,
-    history: historyQ,
-    companions: [viewSettingsQ, crossAuthorsQ],
-  });
+  return { historyQ, viewSettingsQ, crossAuthorsQ };
+}
 
+function useLeadFormReportQueries({
+  pinnedReportId,
+  sectionFetchEnabled,
+}: {
+  readonly pinnedReportId: string | undefined;
+  readonly sectionFetchEnabled: boolean;
+}) {
+  const trpc = useTRPC();
+  const activeQ = useQuery(trpc.reports.getActive.queryOptions());
+  const { activeReportId, activeSectionId } = deriveActiveIds(activeQ.data);
+  const targetReportId = deriveTargetReportId(pinnedReportId, activeReportId);
+  const { byPeriodQ, refetchSection } = useByPeriodRead(targetReportId, sectionFetchEnabled);
+  const { historyQ, viewSettingsQ, crossAuthorsQ } = useCompanionReads(
+    targetReportId,
+    sectionFetchEnabled,
+  );
+  const sectionUnavailable = byPeriodQ.isError && isLeadFormUnavailableError(byPeriodQ.error);
   return {
     activeQ,
     activeReportId,
@@ -148,7 +158,6 @@ function useLeadFormReportQueries({
     targetReportId,
     byPeriodQ,
     refetchSection,
-    readState,
     historyQ,
     viewSettingsQ,
     crossAuthorsQ,
@@ -178,33 +187,64 @@ export interface LeadFormReportsResult {
   >;
 }
 
+interface ReportReadSources {
+  readonly targetReportId: string | null;
+  readonly sectionUnavailable: boolean;
+  readonly activeQ: RequiredRead & { readonly data: ReportSectionReadModel | null | undefined };
+  readonly byPeriodQ: RequiredRead;
+  readonly historyQ: RequiredRead;
+  readonly viewSettingsQ: RequiredRead;
+  readonly crossAuthorsQ: RequiredRead;
+}
+
+function useReportReadState(queries: ReportReadSources, sectionFetchEnabled: boolean) {
+  return useLeadFormRequiredReads({
+    scope: queries.targetReportId,
+    enabled: sectionFetchEnabled,
+    activeData: queries.activeQ.data,
+    sectionUnavailable: queries.sectionUnavailable,
+    active: queries.activeQ,
+    section: queries.byPeriodQ,
+    history: queries.historyQ,
+    companions: [queries.viewSettingsQ, queries.crossAuthorsQ],
+  });
+}
+
+function leadFormErrorSources(
+  queries: LeadFormErrorSources & { readonly sectionUnavailable: boolean },
+): LeadFormErrorSources {
+  const { activeQ, byPeriodQ, historyQ, viewSettingsQ, crossAuthorsQ } = queries;
+  return {
+    activeQ,
+    byPeriodQ: {
+      isSuccess: byPeriodQ.isSuccess,
+      isError: byPeriodQ.isError && !queries.sectionUnavailable,
+      error: byPeriodQ.error,
+      data: byPeriodQ.data,
+    },
+    historyQ,
+    viewSettingsQ,
+    crossAuthorsQ,
+  };
+}
+
 // Owns every report-scoped read and exposes only plain view/error slices.
 export function useLeadFormReports(input: {
   readonly pinnedReportId: string | undefined;
   readonly sectionFetchEnabled: boolean;
 }): LeadFormReportsResult {
   const queries = useLeadFormReportQueries(input);
+  const readState = useReportReadState(queries, input.sectionFetchEnabled);
   const { activeQ, byPeriodQ, historyQ, viewSettingsQ, crossAuthorsQ } = queries;
   return {
-    errorSources: {
-      activeQ,
-      byPeriodQ: {
-        isSuccess: byPeriodQ.isSuccess,
-        isError: byPeriodQ.isError && !queries.sectionUnavailable,
-        error: byPeriodQ.error,
-        data: byPeriodQ.data,
-      },
-      historyQ,
-      viewSettingsQ,
-      crossAuthorsQ,
-    },
+    errorSources: leadFormErrorSources(queries),
     view: buildLeadFormReportsView({
       activeData: activeQ.data,
       activeReportId: queries.activeReportId,
       activeSectionId: queries.activeSectionId,
       targetReportId: queries.targetReportId,
       byPeriodData: byPeriodQ.data,
-      readState: queries.readState,
+      readState,
       refetchSection: queries.refetchSection,
       historyData: historyQ.data?.items,
       organizationTimeZone: historyQ.data?.organizationTimeZone,

@@ -50,10 +50,14 @@ function repeatedCursor(
   return next !== null && next !== undefined && pageParams?.includes(next) === true;
 }
 
+interface OpenWorkFailure {
+  readonly cursorLoop: boolean;
+  readonly pageFailed: boolean;
+  readonly queryError: unknown;
+}
+
 function openWorkError(
-  cursorLoop: boolean,
-  pageFailed: boolean,
-  queryError: unknown,
+  { cursorLoop, pageFailed, queryError }: OpenWorkFailure,
   locale: "en" | "ru",
 ): string | null {
   const t = createTranslatorFor(locale, "leadErrors");
@@ -62,14 +66,9 @@ function openWorkError(
   return mutationErrorMessage(queryError, t("overview.openWorkLoadFailed"));
 }
 
-/** Automatically exhausts report-keyset pages so gaps never truncate the register. */
-export function useOpenWorkRegister(
-  reportId: string,
-  currentItems: readonly CurrentItem[],
-): OpenWorkRegisterQuery {
-  const locale = useAppLocale();
+function useOpenWorkQuery(reportId: string) {
   const trpc = useTRPC();
-  const query = useInfiniteQuery(
+  return useInfiniteQuery(
     trpc.leadForm.openWork.infiniteQueryOptions(
       { reportId, limit: OPEN_WORK_PAGE_SIZE },
       {
@@ -77,6 +76,10 @@ export function useOpenWorkRegister(
       },
     ),
   );
+}
+
+// Reads every page: the next one is requested as soon as the previous one lands.
+function useOpenWorkPages(reportId: string) {
   const {
     data,
     error: queryError,
@@ -87,7 +90,7 @@ export function useOpenWorkRegister(
     isFetchNextPageError,
     isLoading,
     refetch,
-  } = query;
+  } = useOpenWorkQuery(reportId);
   const cursorLoop = repeatedCursor(data?.pages, data?.pageParams);
   const pageFailed = isError || isFetchNextPageError;
 
@@ -97,12 +100,23 @@ export function useOpenWorkRegister(
     }
   }, [cursorLoop, fetchNextPage, hasNextPage, isFetchingNextPage, pageFailed]);
 
+  return {
+    pages: data?.pages,
+    failure: { cursorLoop, pageFailed, queryError },
+    isLoading: isLoading || isFetchingNextPage,
+    refetch,
+  };
+}
+
+function useRegisterProjection(
+  pages: readonly LeadOpenWorkHistoryOutput[] | undefined,
+  currentItems: readonly CurrentItem[],
+  locale: AppLocale,
+) {
   const occurrences = useMemo(
     () =>
-      (data?.pages ?? []).flatMap(
-        (page): readonly LeadOpenWorkHistoryOccurrence[] => page.occurrences,
-      ),
-    [data?.pages],
+      (pages ?? []).flatMap((page): readonly LeadOpenWorkHistoryOccurrence[] => page.occurrences),
+    [pages],
   );
   const register = useMemo(
     () => projectOpenWorkRegister(occurrences, currentItems, locale),
@@ -117,13 +131,24 @@ export function useOpenWorkRegister(
       ),
     [locale, occurrences],
   );
-  const error = openWorkError(cursorLoop, pageFailed, queryError, locale);
+  return { register, priorOpenStableIds };
+}
+
+/** Automatically exhausts report-keyset pages so gaps never truncate the register. */
+export function useOpenWorkRegister(
+  reportId: string,
+  currentItems: readonly CurrentItem[],
+): OpenWorkRegisterQuery {
+  const locale = useAppLocale();
+  const { pages, failure, isLoading, refetch } = useOpenWorkPages(reportId);
+  const { register, priorOpenStableIds } = useRegisterProjection(pages, currentItems, locale);
+  const error = openWorkError(failure, locale);
 
   return {
     openItems: register.openItems,
     terminalItems: register.terminalItems,
     priorOpenStableIds,
-    isLoading: isLoading || isFetchingNextPage,
+    isLoading,
     error,
     retry: () => {
       void refetch();
@@ -158,15 +183,7 @@ export function usePendingActivityIds(): {
   return { pendingActivityIds, onActivityFieldsPendingChange };
 }
 
-export function useOverviewFlow({
-  targetReportId,
-  readyEditor,
-  model,
-  output,
-  editing,
-  undo,
-  initialStep,
-}: {
+interface OverviewFlowInput {
   readonly targetReportId: string;
   readonly readyEditor: ReadyEditor | null;
   readonly model: StatusOverviewModel;
@@ -177,7 +194,15 @@ export function useOverviewFlow({
     readonly commit: (change: OverviewCommitChange) => Promise<boolean>;
   };
   readonly initialStep?: "preview" | undefined;
-}): { readonly openWork: OpenWorkRegisterQuery; readonly guided: GuidedWeeklyFlowHandle } {
+}
+
+export interface OverviewFlowResult {
+  readonly openWork: OpenWorkRegisterQuery;
+  readonly guided: GuidedWeeklyFlowHandle;
+}
+
+export function useOverviewFlow(input: OverviewFlowInput): OverviewFlowResult {
+  const { targetReportId, readyEditor, output, editing, undo } = input;
   const openWork = useOpenWorkRegister(
     targetReportId,
     readyEditor?.draft.section.items ?? output.current.section.items,
@@ -185,14 +210,14 @@ export function useOverviewFlow({
   const guided = useGuidedWeeklyFlow({
     reportId: targetReportId,
     editor: readyEditor,
-    model,
+    model: input.model,
     openWorkItems: openWork.openItems,
     priorOpenStableIds: openWork.priorOpenStableIds,
     pendingInput: editing.pendingInput,
     writeFormOpen: editing.writeFormOpen,
     writeWithUndo: undo.write,
     commitBatch: undo.commit,
-    initialStep,
+    initialStep: input.initialStep,
   });
   return { openWork, guided };
 }

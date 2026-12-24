@@ -14,6 +14,22 @@ interface UseLeadFormForeignContentPurgeInput {
   readonly sessionRole: SessionUser["role"] | null;
 }
 
+function belongsToAnotherViewer(
+  scope: unknown,
+  trusted: { readonly userId: string; readonly role: SessionUser["role"] },
+): boolean {
+  if (typeof scope !== "object" || scope === null || !("clientViewer" in scope)) return true;
+  const viewer = scope.clientViewer;
+  return (
+    typeof viewer !== "object" ||
+    viewer === null ||
+    !("userId" in viewer) ||
+    !("role" in viewer) ||
+    viewer.userId !== trusted.userId ||
+    viewer.role !== trusted.role
+  );
+}
+
 export function useLeadFormForeignContentPurge({
   isEveryone,
   visibilityHydrated,
@@ -32,21 +48,10 @@ export function useLeadFormForeignContentPurge({
       qc.removeQueries({ queryKey });
       return;
     }
+    const viewer = { userId: currentUserId, role: sessionRole };
     qc.removeQueries({
       queryKey,
-      predicate: (query) => {
-        const scope = query.queryKey[1];
-        if (typeof scope !== "object" || scope === null || !("clientViewer" in scope)) return true;
-        const viewer = scope.clientViewer;
-        return (
-          typeof viewer !== "object" ||
-          viewer === null ||
-          !("userId" in viewer) ||
-          !("role" in viewer) ||
-          viewer.userId !== currentUserId ||
-          viewer.role !== sessionRole
-        );
-      },
+      predicate: (query) => belongsToAnotherViewer(query.queryKey[1], viewer),
     });
   }, [isEveryone, visibilityHydrated, targetReportId, currentUserId, sessionRole, qc, trpc]);
 }

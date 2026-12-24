@@ -61,6 +61,48 @@ function HeaderSkeleton({ isSlidesMode }: { readonly isSlidesMode: boolean }) {
   );
 }
 
+function PeriodSlotSkeleton() {
+  return (
+    <div className={LEAD_TOOLBAR_PERIOD_SLOT_CLASS}>
+      <div data-testid="lead-skeleton-period-cluster" className={LEAD_TOOLBAR_PERIOD_CLUSTER_CLASS}>
+        <div
+          data-testid="lead-skeleton-period-grid"
+          className="grid min-w-0 flex-1 grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-1.5 md:flex md:flex-none"
+        >
+          <Skeleton className="col-start-1 row-start-2 h-[var(--toolbar-control-h)] w-10 rounded-[var(--radius-pill)] md:col-auto md:row-auto md:w-[5.75rem]" />
+          <Skeleton className="col-span-full row-start-1 h-[var(--toolbar-control-h)] min-w-0 flex-1 rounded-lg md:col-auto md:row-auto md:w-[15.5rem] md:flex-none" />
+          <Skeleton className="col-start-2 row-start-2 h-[var(--toolbar-control-h)] w-10 rounded-[var(--radius-pill)] md:col-auto md:row-auto md:w-[4.5rem]" />
+          <span className="col-start-3 row-start-2 inline-flex items-center gap-1.5 md:col-auto md:row-auto">
+            <Skeleton className="h-5 w-px" />
+            <Skeleton className="h-[var(--toolbar-control-h)] w-[var(--toolbar-control-h)] rounded-[var(--radius-pill)]" />
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ControlsSlotSkeleton({ isSlidesMode }: { readonly isSlidesMode: boolean }) {
+  return (
+    <div className={LEAD_TOOLBAR_CONTROLS_SLOT_CLASS}>
+      <Skeleton className="h-[var(--toolbar-control-h)] w-[var(--toolbar-control-h)] rounded-[var(--radius-pill)]" />
+      <div data-testid="lead-skeleton-view-cluster" className="contents">
+        <Skeleton className="h-[var(--toolbar-control-h)] w-16 rounded-[var(--radius-pill)] lg:w-48" />
+        <Skeleton className="h-[var(--toolbar-control-h)] w-16 rounded-[var(--radius-pill)] lg:w-40" />
+      </div>
+      {isSlidesMode ? (
+        <div
+          data-testid="lead-skeleton-density-control"
+          className="inline-flex rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] p-0.5"
+        >
+          <Skeleton className="h-[var(--toolbar-control-h)] w-44 rounded-[var(--radius-pill)]" />
+        </div>
+      ) : null}
+      <Skeleton className="h-[var(--toolbar-control-h)] w-[var(--toolbar-control-h)] rounded-[var(--radius-pill)]" />
+    </div>
+  );
+}
+
 // Same frame, row and cluster classes as the loaded ReportToolbar, so the
 // period and controls clusters wrap at the same widths as the loaded page.
 // Placeholder widths follow the loaded controls (desktop labels from lg up).
@@ -73,41 +115,8 @@ function ContextToolbarSkeleton({ isSlidesMode = false } = {}) {
       className={`${REPORT_TOOLBAR_FRAME_STICKY_CLASS} ${REPORT_TOOLBAR_ROW_CLASS} justify-start`}
     >
       <div className={LEAD_TOOLBAR_ROW_CLASS}>
-        <div className={LEAD_TOOLBAR_PERIOD_SLOT_CLASS}>
-          <div
-            data-testid="lead-skeleton-period-cluster"
-            className={LEAD_TOOLBAR_PERIOD_CLUSTER_CLASS}
-          >
-            <div
-              data-testid="lead-skeleton-period-grid"
-              className="grid min-w-0 flex-1 grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-1.5 md:flex md:flex-none"
-            >
-              <Skeleton className="col-start-1 row-start-2 h-[var(--toolbar-control-h)] w-10 rounded-[var(--radius-pill)] md:col-auto md:row-auto md:w-[5.75rem]" />
-              <Skeleton className="col-span-full row-start-1 h-[var(--toolbar-control-h)] min-w-0 flex-1 rounded-lg md:col-auto md:row-auto md:w-[15.5rem] md:flex-none" />
-              <Skeleton className="col-start-2 row-start-2 h-[var(--toolbar-control-h)] w-10 rounded-[var(--radius-pill)] md:col-auto md:row-auto md:w-[4.5rem]" />
-              <span className="col-start-3 row-start-2 inline-flex items-center gap-1.5 md:col-auto md:row-auto">
-                <Skeleton className="h-5 w-px" />
-                <Skeleton className="h-[var(--toolbar-control-h)] w-[var(--toolbar-control-h)] rounded-[var(--radius-pill)]" />
-              </span>
-            </div>
-          </div>
-        </div>
-        <div className={LEAD_TOOLBAR_CONTROLS_SLOT_CLASS}>
-          <Skeleton className="h-[var(--toolbar-control-h)] w-[var(--toolbar-control-h)] rounded-[var(--radius-pill)]" />
-          <div data-testid="lead-skeleton-view-cluster" className="contents">
-            <Skeleton className="h-[var(--toolbar-control-h)] w-16 rounded-[var(--radius-pill)] lg:w-48" />
-            <Skeleton className="h-[var(--toolbar-control-h)] w-16 rounded-[var(--radius-pill)] lg:w-40" />
-          </div>
-          {isSlidesMode ? (
-            <div
-              data-testid="lead-skeleton-density-control"
-              className="inline-flex rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] p-0.5"
-            >
-              <Skeleton className="h-[var(--toolbar-control-h)] w-44 rounded-[var(--radius-pill)]" />
-            </div>
-          ) : null}
-          <Skeleton className="h-[var(--toolbar-control-h)] w-[var(--toolbar-control-h)] rounded-[var(--radius-pill)]" />
-        </div>
+        <PeriodSlotSkeleton />
+        <ControlsSlotSkeleton isSlidesMode={isSlidesMode} />
       </div>
     </div>
   );
@@ -194,6 +203,41 @@ function EditSectionSkeleton({ id, rows }: { readonly id: string; readonly rows:
   );
 }
 
+function OverviewLoadingSkeleton({ label }: { readonly label: string }) {
+  return (
+    <LeadCompletionLayout>
+      <div
+        role="status"
+        aria-busy="true"
+        aria-label={label}
+        data-testid="lead-form-skeleton"
+        data-layout-key="report-page"
+        data-layout-stability="position-width"
+        className="min-w-0 space-y-5 pb-6 md:pb-0"
+      >
+        <WeekHeaderSkeleton />
+        <WeekStepsSkeleton />
+        <OverviewRecordsSkeleton />
+      </div>
+    </LeadCompletionLayout>
+  );
+}
+
+function EditBodySkeleton() {
+  return (
+    <div
+      data-testid="lead-skeleton-body"
+      data-layout-key="lead-report-body"
+      data-layout-stability="position-width"
+      className="space-y-6"
+    >
+      {EDIT_SECTION_PLACEHOLDERS.map((placeholder) => (
+        <EditSectionSkeleton key={placeholder.id} {...placeholder} />
+      ))}
+    </div>
+  );
+}
+
 export function LeadFormSkeleton({
   mode = "edit",
 }: {
@@ -201,25 +245,7 @@ export function LeadFormSkeleton({
 }): JSX.Element {
   const t = useTranslations("leadHeader");
   const isSlidesMode = mode === "slides";
-  if (mode === "overview") {
-    return (
-      <LeadCompletionLayout>
-        <div
-          role="status"
-          aria-busy="true"
-          aria-label={t("page.loadingOverview")}
-          data-testid="lead-form-skeleton"
-          data-layout-key="report-page"
-          data-layout-stability="position-width"
-          className="min-w-0 space-y-5 pb-6 md:pb-0"
-        >
-          <WeekHeaderSkeleton />
-          <WeekStepsSkeleton />
-          <OverviewRecordsSkeleton />
-        </div>
-      </LeadCompletionLayout>
-    );
-  }
+  if (mode === "overview") return <OverviewLoadingSkeleton label={t("page.loadingOverview")} />;
   return (
     <div
       role="status"
@@ -235,16 +261,7 @@ export function LeadFormSkeleton({
       {isSlidesMode ? (
         <SlideSkeleton mode="lead" announce={false} toolbar="none" />
       ) : (
-        <div
-          data-testid="lead-skeleton-body"
-          data-layout-key="lead-report-body"
-          data-layout-stability="position-width"
-          className="space-y-6"
-        >
-          {EDIT_SECTION_PLACEHOLDERS.map((placeholder) => (
-            <EditSectionSkeleton key={placeholder.id} {...placeholder} />
-          ))}
-        </div>
+        <EditBodySkeleton />
       )}
     </div>
   );

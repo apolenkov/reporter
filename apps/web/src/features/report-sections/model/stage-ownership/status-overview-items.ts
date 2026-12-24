@@ -105,8 +105,7 @@ function historicalColumn(
 }
 
 export function buildStatusOverviewColumns(
-  kind: StatusOverviewUnitKind,
-  id: string,
+  unit: UnitRef,
   input: StatusOverviewProjectionSource,
   previous: StatusOverviewSection | null,
 ): StatusOverviewUnit["columns"] {
@@ -116,7 +115,6 @@ export function buildStatusOverviewColumns(
     currentByStableId: indexCurrentByStableId(input.currentSection.items),
     previous,
   };
-  const unit = { kind, id };
   const ordered = sortByPriorityRank(input.currentSection.items);
   const project = (items: readonly SectionItem[], source: StatusOverviewItem["source"]) =>
     items.map((item, index) => toOverviewItem(item, { source, index }, context));

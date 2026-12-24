@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { type ReadonlyURLSearchParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 
 import {
@@ -32,19 +32,23 @@ function headReportDestination({
   return "/head/dashboard";
 }
 
-export function useLeadFormRedirects({
+type RedirectNavigation = UseLeadFormRedirectsInput & {
+  readonly router: { readonly replace: (href: string) => void };
+  readonly searchParams: ReadonlyURLSearchParams;
+};
+
+// Resolve the unpinned entry route once the active reportId is known; skip
+// if already pinned or no active period is available yet.
+function useCanonicalEntryRedirect({
   pinnedReportId,
   redirectToCanonical,
   isSlidesMode,
   canonicalMode,
   activeReportId,
   shouldRouteHeadLikeAwayFromLeadForm,
-}: UseLeadFormRedirectsInput): void {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-
-  // Resolve the unpinned entry route once the active reportId is known; skip
-  // if already pinned or no active period is available yet.
+  router,
+  searchParams,
+}: RedirectNavigation): void {
   useEffect(() => {
     if (!redirectToCanonical) return;
     if (pinnedReportId) return;
@@ -62,7 +66,14 @@ export function useLeadFormRedirects({
     shouldRouteHeadLikeAwayFromLeadForm,
     router,
   ]);
+}
 
+function useHeadLikeRedirect({
+  pinnedReportId,
+  shouldRouteHeadLikeAwayFromLeadForm,
+  router,
+  searchParams,
+}: RedirectNavigation): void {
   useEffect(() => {
     if (!shouldRouteHeadLikeAwayFromLeadForm) return;
     const next = feedbackSearchParams(searchParams);
@@ -73,4 +84,12 @@ export function useLeadFormRedirects({
     const destination = headReportDestination({ pinnedReportId, query, querySuffix });
     router.replace(destination);
   }, [pinnedReportId, router, searchParams, shouldRouteHeadLikeAwayFromLeadForm]);
+}
+
+export function useLeadFormRedirects(input: UseLeadFormRedirectsInput): void {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const navigation = { ...input, router, searchParams };
+  useCanonicalEntryRedirect(navigation);
+  useHeadLikeRedirect(navigation);
 }

@@ -156,11 +156,15 @@ async function reviveFailedExecution(
   return revived.count === 1;
 }
 
+interface InsertExecutionOnConflictOptions {
+  readonly queuePayload: ReminderQueuePayload;
+  readonly allowFailedRevival?: boolean | undefined;
+}
+
 export async function insertExecutionOnConflict(
   prisma: PrismaService,
   execution: AdminReminderExecution,
-  queuePayload: ReminderQueuePayload,
-  allowFailedRevival = false,
+  { queuePayload, allowFailedRevival = false }: InsertExecutionOnConflictOptions,
 ): Promise<ReminderExecutionRecordResult> {
   return prisma.$transaction(async (tx) => {
     await lockEligibleRuleAndReport(tx, execution, queuePayload);

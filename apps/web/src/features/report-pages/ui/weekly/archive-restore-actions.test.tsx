@@ -26,12 +26,24 @@ const noop = () => undefined;
 
 describe("ArchiveRestoreActions lifecycle guard", () => {
   it.each([
-    ["archive", "a publish/reopen write", { publishOrReopen: true }, false, "Archive"],
-    ["restore", "a publish/reopen write", { publishOrReopen: true }, true, "Restore"],
-    ["restore", "an archive write", { archive: true }, true, "Restore"],
+    [
+      "archive",
+      "a publish/reopen write",
+      { pending: { publishOrReopen: true }, archived: false, label: "Archive" },
+    ],
+    [
+      "restore",
+      "a publish/reopen write",
+      { pending: { publishOrReopen: true }, archived: true, label: "Restore" },
+    ],
+    [
+      "restore",
+      "an archive write",
+      { pending: { archive: true }, archived: true, label: "Restore" },
+    ],
   ] as const)(
     "disables %s while %s is in flight",
-    (_control, _pendingWrite, pending, archived, label) => {
+    (_control, _pendingWrite, { pending, archived, label }) => {
       render(
         <ArchiveRestoreActions
           archived={archived}

@@ -1,13 +1,13 @@
 import type { LeadStatusOverviewOutput } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import type { AppLocale } from "../../../../../../i18n/config";
 import { useAppLocale } from "../../../../../../i18n/provider";
 import {
   type ActiveRecordEditor,
   buildStatusOverviewLineage,
   type LeadSubmitReadiness,
   ownedStagesForProject,
-  type PlanVerdict,
   projectReportHealthPulse,
   projectStatusOverview,
   type StatusOverviewEditorSlot,
@@ -20,12 +20,13 @@ import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-
 import { openWorkDisabledReason } from "../lead-status-overview-2/open-work-register-model";
 import type { ActivityWeeklyFieldsChange } from "../overview-active-record/overview-activity-fields";
 import { buildActivityFieldsChange } from "../overview-active-record/overview-activity-fields";
-import { overviewInlineItemSlot } from "../overview-active-record/overview-inline-item-slot";
-import type { OccupiedWeek } from "../overview-placement-confirmation/overview-placement-confirmation";
+import {
+  overviewEditor,
+  overviewInlineItemSlot,
+} from "../overview-active-record/overview-inline-item-slot";
 import { overviewPlanPresentation } from "../overview-placement-confirmation/overview-plan-presentation";
 import { overviewRecordPresentation } from "../overview-placement-confirmation/overview-record-presentation";
 import type { CompletionPresentation } from "../presentation/use-completion-presentation";
-import { useCompletionPresentation } from "../presentation/use-completion-presentation";
 import { useEntryUndo } from "../retained-record-copy-form/use-entry-undo";
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
 import {
@@ -33,48 +34,35 @@ import {
   useOverviewRecordEditor,
 } from "../use-overview-record-editor/use-overview-record-editor";
 import type { LatestOverviewUndo } from "../use-overview-record-editor/use-overview-undo";
-import { useOverviewUndo } from "../use-overview-record-editor/use-overview-undo";
-import { useOverviewVerdictActions } from "../use-overview-record-editor/use-overview-verdict-actions";
+import {
+  useOverviewUndo,
+  type UseOverviewUndoResult,
+} from "../use-overview-record-editor/use-overview-undo";
+import {
+  type OverviewVerdictActions,
+  useOverviewVerdictActions,
+} from "../use-overview-record-editor/use-overview-verdict-actions";
 import type { OpenWorkRegisterQuery } from "./use-open-work-register";
 import {
   buildOverviewActionBindings,
+  type OverviewFlowResult,
   useOverviewFlow,
   usePendingActivityIds,
 } from "./use-open-work-register";
-import {
-  buildOverviewEditor,
-  type OverviewItemEditorResult,
-  useOverviewItemEditor,
-} from "./use-overview-item-editor";
+import { type OverviewItemEditorResult, useOverviewItemEditor } from "./use-overview-item-editor";
 import {
   type OverviewPlanActionsResult,
   useOverviewPlanActions,
 } from "./use-overview-plan-actions";
-import { FALLBACK_READINESS, useOverviewReadiness } from "./use-overview-readiness";
+import {
+  type OverviewReadinessSlice,
+  type ReasonIssue,
+  useOverviewCompletion,
+  useOverviewReadiness,
+} from "./use-overview-readiness";
 
 export type AvailableEditor = LeadFormEditorHandle;
 export type ReadyEditor = Extract<AvailableEditor, { status: "ready" }>;
-
-interface OverviewVerdictState {
-  readonly placement: {
-    readonly ask: (week: OccupiedWeek) => Promise<boolean>;
-    readonly week: OccupiedWeek | null;
-    readonly choose: (accept: boolean) => void;
-  };
-  readonly onVerdict: (
-    item: StatusOverviewItem,
-    verdict: PlanVerdict,
-    reason?: string,
-  ) => Promise<string | null>;
-  readonly onConfirmAll: () => void;
-  readonly pendingReviewCount: number;
-  readonly onAddRecord: (target: StatusOverviewRecordTarget) => void;
-}
-
-interface OverviewReasonIssue {
-  readonly label: string;
-  readonly overviewFocus: string;
-}
 
 export interface OverviewEditingResult {
   readonly dialog: OverviewItemEditorResult;
@@ -104,33 +92,17 @@ export interface OverviewControllerResult extends OverviewEditingResult {
   readonly latestUndo: LatestOverviewUndo | null;
   readonly guided: GuidedWeeklyFlowHandle;
   readonly health: ReturnType<typeof projectReportHealthPulse>;
-  readonly verdict: OverviewVerdictState;
+  readonly verdict: OverviewVerdictActions & {
+    readonly onAddRecord: (target: StatusOverviewRecordTarget) => void;
+  };
   readonly saveStatus: string | undefined;
   readonly readiness: LeadSubmitReadiness;
-  readonly onReasonDraft: (id: string, issue: OverviewReasonIssue | null) => void;
+  readonly onReasonDraft: (id: string, issue: ReasonIssue | null) => void;
   readonly openWork: OpenWorkRegisterQuery;
   readonly openWorkBlocker: string | null;
   readonly onActivityFieldsChange:
     ((activityId: string, next: ActivityWeeklyFieldsChange) => void) | undefined;
   readonly onActivityFieldsPendingChange: (activityId: string, pending: boolean) => void;
-}
-
-const FALLBACK_AUTOSAVE = {
-  state: "idle" as const,
-  lastSavedAt: null,
-  dirty: false,
-  currentPayloadMatchesSavedBaseline: false,
-  isInFlight: false,
-  forceSave: () => Promise.resolve(),
-};
-function useOverviewCompletion(editor: ReadyEditor | null, isReadOnly: boolean) {
-  return useCompletionPresentation({
-    autosave: editor?.view.autosave ?? FALLBACK_AUTOSAVE,
-    handleSubmit: editor?.view.writeActions.handleSubmit ?? (() => undefined),
-    readiness: editor?.view.submitReadiness ?? FALLBACK_READINESS,
-    isSlidesMode: false,
-    isReadOnly,
-  });
 }
 
 function editorAccess(editor: AvailableEditor) {
@@ -139,20 +111,30 @@ function editorAccess(editor: AvailableEditor) {
   return { readyEditor, isReadOnly, canEdit: readyEditor !== null && !isReadOnly };
 }
 
-export function useOverviewController({
-  targetReportId,
-  output,
-  editor,
-  initialStep,
-}: {
+interface OverviewControllerInput {
   readonly targetReportId: string;
   readonly output: LeadStatusOverviewOutput;
   readonly editor: AvailableEditor;
   readonly initialStep?: "preview" | undefined;
-}): OverviewControllerResult {
+}
+
+interface OverviewModelView {
+  readonly locale: AppLocale;
+  readonly pendingActivityIds: ReadonlySet<string>;
+  readonly onActivityFieldsPendingChange: (activityId: string, pending: boolean) => void;
+  readonly readyEditor: ReadyEditor | null;
+  readonly isReadOnly: boolean;
+  readonly canEdit: boolean;
+  readonly ownSection: ReadyEditor["draft"]["section"];
+  readonly completion: CompletionPresentation;
+  readonly model: StatusOverviewModel;
+}
+
+function useOverviewModel({ output, editor }: OverviewControllerInput): OverviewModelView {
   const locale = useAppLocale();
   const { pendingActivityIds, onActivityFieldsPendingChange } = usePendingActivityIds();
-  const { readyEditor, isReadOnly, canEdit } = editorAccess(editor);
+  const access = editorAccess(editor);
+  const { readyEditor, isReadOnly, canEdit } = access;
   const ownSection = readyEditor?.draft.section ?? output.current.section;
   const completion = useOverviewCompletion(readyEditor, isReadOnly);
   const model = projectStatusOverview(output, {
@@ -160,38 +142,29 @@ export function useOverviewController({
     currentItemsEditable: canEdit,
     locale,
   });
-  const editing = useOverviewEditing({
-    readyEditor,
-    model,
-    targetReportId,
-    output,
-    activityPending: pendingActivityIds.size > 0,
-  });
-  const { plan, record, pendingInput } = editing;
-  const readinessSlice = useOverviewReadiness(readyEditor, editing, pendingActivityIds);
-  const { undo, verdict } = useOverviewHistory(
-    readyEditor,
-    editing.dialog.dialog,
-    pendingInput || readinessSlice.hasReasonDraft,
-    output,
-  );
-  const { openWork, guided } = useOverviewFlow({
-    targetReportId,
-    readyEditor,
-    model,
-    output,
-    editing,
-    undo,
-    initialStep,
-  });
-  const bindings = buildOverviewActionBindings({
-    readyEditor,
-    dialog: editing.dialog,
-    model,
-    undo,
-    pendingInput,
+  return {
     locale,
-  });
+    pendingActivityIds,
+    onActivityFieldsPendingChange,
+    ...access,
+    ownSection,
+    completion,
+    model,
+  };
+}
+
+interface OverviewControllerParts {
+  readonly view: OverviewModelView;
+  readonly editing: OverviewEditingResult;
+  readonly readinessSlice: OverviewReadinessSlice;
+  readonly history: OverviewHistory;
+  readonly flow: OverviewFlowResult;
+}
+
+// What the screen derives from the model and the editor's access.
+function controllerViewFields({ view, editing }: OverviewControllerParts) {
+  const { readyEditor, canEdit, model, locale } = view;
+  const { plan, pendingInput } = editing;
   return {
     readyEditor,
     ownedStageStartsForProduct:
@@ -200,52 +173,110 @@ export function useOverviewController({
         : undefined,
     canEdit,
     canStartAction: canEdit && !pendingInput,
-    completion,
+    completion: view.completion,
     model,
     lineage: buildStatusOverviewLineage(model.units),
+    health: projectReportHealthPulse(model.units, view.ownSection),
+    openWorkBlocker: openWorkDisabledReason(canEdit, pendingInput, {
+      outcomeBlockedReason: plan.blockedReason,
+      locale,
+    }),
+    onActivityFieldsChange: buildActivityFieldsChange(readyEditor),
+    onActivityFieldsPendingChange: view.onActivityFieldsPendingChange,
+  };
+}
+
+function controllerResult(parts: OverviewControllerParts): OverviewControllerResult {
+  const { view, editing, readinessSlice, history, flow } = parts;
+  const { undo, verdict } = history;
+  const bindings = buildOverviewActionBindings({
+    readyEditor: view.readyEditor,
+    dialog: editing.dialog,
+    model: view.model,
+    undo,
+    pendingInput: editing.pendingInput,
+    locale: view.locale,
+  });
+  return {
+    ...controllerViewFields(parts),
     ...editing,
     activeRecord: bindings.activeRecord,
     ...bindings.reversible,
     latestUndo: undo.latestUndo,
-    guided,
-    health: projectReportHealthPulse(model.units, ownSection),
-    verdict: { ...verdict, onAddRecord: record.open },
+    guided: flow.guided,
+    verdict: { ...verdict, onAddRecord: editing.record.open },
     saveStatus: readinessSlice.saveStatus,
     readiness: readinessSlice.readiness,
     onReasonDraft: readinessSlice.onReasonDraft,
-    openWork,
-    openWorkBlocker: openWorkDisabledReason(canEdit, pendingInput, plan.blockedReason, locale),
-    onActivityFieldsChange: buildActivityFieldsChange(readyEditor),
-    onActivityFieldsPendingChange,
+    openWork: flow.openWork,
   };
 }
 
-function useOverviewEditing({
-  readyEditor,
-  model,
-  targetReportId,
-  output,
-  activityPending,
-}: {
+export function useOverviewController(input: OverviewControllerInput): OverviewControllerResult {
+  const { targetReportId, output, initialStep } = input;
+  const view = useOverviewModel(input);
+  const { readyEditor, model, pendingActivityIds } = view;
+  const editing = useOverviewEditing({
+    readyEditor,
+    model,
+    targetReportId,
+    output,
+    activityPending: pendingActivityIds.size > 0,
+  });
+  const readinessSlice = useOverviewReadiness(readyEditor, editing, pendingActivityIds);
+  const history = useOverviewHistory(readyEditor, {
+    dialog: editing.dialog.dialog,
+    pendingInput: editing.pendingInput || readinessSlice.hasReasonDraft,
+    output,
+  });
+  const flow = useOverviewFlow({
+    targetReportId,
+    readyEditor,
+    model,
+    output,
+    editing,
+    undo: history.undo,
+    initialStep,
+  });
+  return controllerResult({ view, editing, readinessSlice, history, flow });
+}
+
+interface OverviewEditingInput {
   readonly readyEditor: ReadyEditor | null;
   readonly model: StatusOverviewModel;
   readonly targetReportId: string;
   readonly output: LeadStatusOverviewOutput;
   readonly activityPending: boolean;
-}): OverviewEditingResult {
+}
+
+// The three input forms of the screen; an open one blocks the record form.
+function useOverviewForms({
+  readyEditor,
+  model,
+  targetReportId,
+  output,
+  activityPending,
+}: OverviewEditingInput) {
+  const dialog = useOverviewItemEditor(readyEditor, model, { reportId: targetReportId, output });
+  const plan = useOverviewPlanActions(readyEditor, output, {
+    model,
+    otherInputOpen: dialog.dialog !== null,
+  });
+  const record = useOverviewRecordEditor(readyEditor, model, {
+    reportId: targetReportId,
+    blocked: dialog.dialog !== null || plan.dialog !== null || activityPending,
+  });
+  return { dialog, plan, record };
+}
+
+function useOverviewEditing(input: OverviewEditingInput): OverviewEditingResult {
+  const { readyEditor, model, activityPending } = input;
   const locale = useAppLocale();
-  const dialog = useOverviewItemEditor(readyEditor, model, targetReportId, output);
-  const plan = useOverviewPlanActions(readyEditor, output, model, dialog.dialog !== null);
+  const { dialog, plan, record } = useOverviewForms(input);
   const planPresentation = overviewPlanPresentation(plan, model);
   const itemSlot = overviewInlineItemSlot(readyEditor, model, dialog);
   const itemEditor = overviewEditor(readyEditor, dialog);
-  const record = useOverviewRecordEditor(
-    readyEditor,
-    model,
-    targetReportId,
-    dialog.dialog !== null || plan.dialog !== null || activityPending,
-  );
-  const recordPresentation = overviewRecordPresentation(readyEditor, model, record, locale);
+  const recordPresentation = overviewRecordPresentation(readyEditor, model, { record, locale });
   const pendingInput =
     record.state !== null || dialog.dialog !== null || plan.dialog !== null || activityPending;
   return {
@@ -261,30 +292,28 @@ function useOverviewEditing({
   };
 }
 
-function overviewEditor(
-  editor: ReadyEditor | null,
-  dialog: Parameters<typeof overviewInlineItemSlot>[2] & {
-    readonly changeWeek: (week: "current" | "next") => void;
-    readonly dismissDetails: () => void;
-  },
-) {
-  return buildOverviewEditor(editor, dialog.recoveryReason ? null : dialog.dialog, {
-    onSave: dialog.save,
-    onSaveAndAddAnother: dialog.saveAndAddAnother,
-    onCancel: dialog.dialog?.detailsOpen ? dialog.dismissDetails : dialog.close,
-    onWeekChange: dialog.changeWeek,
-    requestCloseRef: dialog.requestCloseRef,
-  });
+interface OverviewHistory {
+  readonly undo: UseOverviewUndoResult;
+  readonly verdict: OverviewVerdictActions;
 }
 
 function useOverviewHistory(
   readyEditor: ReadyEditor | null,
-  dialog: OverviewItemDialogState | null,
-  pendingInput: boolean,
-  output: LeadStatusOverviewOutput,
-) {
+  {
+    dialog,
+    pendingInput,
+    output,
+  }: {
+    readonly dialog: OverviewItemDialogState | null;
+    readonly pendingInput: boolean;
+    readonly output: LeadStatusOverviewOutput;
+  },
+): OverviewHistory {
   const undo = useOverviewUndo(readyEditor, pendingInput, dialog?.stableId ?? null);
   useEntryUndo(readyEditor, dialog, undo.announce);
-  const verdict = useOverviewVerdictActions(readyEditor, output, undo.write, undo.announce);
+  const verdict = useOverviewVerdictActions(readyEditor, output, {
+    guardedWrite: undo.write,
+    announce: undo.announce,
+  });
   return { undo, verdict };
 }

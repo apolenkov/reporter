@@ -93,46 +93,62 @@ export async function resolveDevLoginIdentity(
   return { email, role, displayName: dbUser.name, samlId: dbUser.samlId };
 }
 
+function rejectDevLogin(res: Response, status: number, error: string): void {
+  loginAttemptsTotal.inc({ method: "dev-login", outcome: "fail" });
+  res.status(status).json({ error });
+}
+
+interface DevSignIn {
+  identity: SamlProfile;
+  role: DbRole;
+  redirect: unknown;
+}
+
+async function signInDevUser(res: Response, deps: DevLoginDeps, signIn: DevSignIn) {
+  // resyncExisting: dev-login updates the live row on a ?role= switch,
+  // unlike create-only SAML (auth-module-layering).
+  const session = await buildUserSession(deps.prisma, signIn.identity, {
+    provisionLeadWorkspace: deps.provisionLeadWorkspace,
+    resyncExisting: true,
+  });
+
+  const { setCookieHeader } = deps.authController.issueSessionCookie(session);
+  res.setHeader("Set-Cookie", setCookieHeader);
+  loginAttemptsTotal.inc({ method: "dev-login", outcome: "success" });
+
+  res.redirect(
+    resolveDevLoginRedirectUrl(
+      readQueryParam(signIn.redirect),
+      ROLE_HOME_PATH[signIn.role],
+      deps.frontendUrl,
+    ),
+  );
+}
+
+async function handleDevLogin(req: Request, res: Response, deps: DevLoginDeps): Promise<void> {
+  const requestedRole = readQueryParam(req.query.role) ?? DEV_LOGIN_DEFAULT_ROLE;
+  const parsedRole = roleSchema.safeParse(requestedRole);
+  if (!parsedRole.success) {
+    const error = `Invalid role: ${requestedRole}. Must be one of: ${roleSchema.options.join(", ")}`;
+    rejectDevLogin(res, HTTP_BAD_REQUEST, error);
+    return;
+  }
+  const validRole = parsedRole.data;
+
+  const identity = await resolveDevLoginIdentity(deps.prisma, validRole, req.query);
+  if (!identity) {
+    const error = `No dev-login user found (role=${validRole}). Seed the database, or pass ?email= of an existing user.`;
+    rejectDevLogin(res, HTTP_NOT_FOUND, error);
+    return;
+  }
+
+  await signInDevUser(res, deps, { identity, role: validRole, redirect: req.query.redirect });
+}
+
 function createDevLoginHandler(deps: DevLoginDeps): RequestHandler {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const requestedRole = readQueryParam(req.query.role) ?? DEV_LOGIN_DEFAULT_ROLE;
-      const parsedRole = roleSchema.safeParse(requestedRole);
-      if (!parsedRole.success) {
-        loginAttemptsTotal.inc({ method: "dev-login", outcome: "fail" });
-        res.status(HTTP_BAD_REQUEST).json({
-          error: `Invalid role: ${requestedRole}. Must be one of: ${roleSchema.options.join(", ")}`,
-        });
-        return;
-      }
-      const validRole = parsedRole.data;
-
-      const identity = await resolveDevLoginIdentity(deps.prisma, validRole, req.query);
-      if (!identity) {
-        loginAttemptsTotal.inc({ method: "dev-login", outcome: "fail" });
-        res.status(HTTP_NOT_FOUND).json({
-          error: `No dev-login user found (role=${validRole}). Seed the database, or pass ?email= of an existing user.`,
-        });
-        return;
-      }
-
-      // resyncExisting: dev-login updates the live row on a ?role= switch,
-      // unlike create-only SAML (auth-module-layering).
-      const session = await buildUserSession(deps.prisma, identity, deps.provisionLeadWorkspace, {
-        resyncExisting: true,
-      });
-
-      const { setCookieHeader } = deps.authController.issueSessionCookie(session);
-      res.setHeader("Set-Cookie", setCookieHeader);
-      loginAttemptsTotal.inc({ method: "dev-login", outcome: "success" });
-
-      res.redirect(
-        resolveDevLoginRedirectUrl(
-          readQueryParam(req.query.redirect),
-          ROLE_HOME_PATH[validRole],
-          deps.frontendUrl,
-        ),
-      );
+      await handleDevLogin(req, res, deps);
     } catch (error) {
       loginAttemptsTotal.inc({ method: "dev-login", outcome: "fail" });
       next(error);

@@ -35,7 +35,6 @@ export function ToolbarTrailingSlot({
   groupExpanded,
   setGroupExpanded,
 }: ToolbarTrailingSlotProps): JSX.Element {
-  const t = useTranslations("leadHeader");
   if (isSlidesMode) {
     return (
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -49,6 +48,14 @@ export function ToolbarTrailingSlot({
     );
   }
 
+  return <CollapseAllButton groupExpanded={groupExpanded} setGroupExpanded={setGroupExpanded} />;
+}
+
+function CollapseAllButton({
+  groupExpanded,
+  setGroupExpanded,
+}: Pick<ToolbarTrailingSlotProps, "groupExpanded" | "setGroupExpanded">) {
+  const t = useTranslations("leadHeader");
   const collapseAllLabel = groupExpanded ? t("toolbar.collapseAll") : t("toolbar.expandAll");
 
   return (
@@ -56,7 +63,9 @@ export function ToolbarTrailingSlot({
       type="button"
       variant="outline"
       size="icon-sm"
-      onClick={() => setGroupExpanded((prev) => !prev)}
+      onClick={() => {
+        setGroupExpanded((prev) => !prev);
+      }}
       aria-label={collapseAllLabel}
       title={collapseAllLabel}
     >

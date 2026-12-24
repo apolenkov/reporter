@@ -37,7 +37,7 @@ function StatusInputHarness({ onSetStatus }: { readonly onSetStatus: () => Promi
       <button
         type="button"
         onClick={() => {
-          flow.choose(ITEM, "paused", "focus");
+          flow.choose(ITEM, "paused", { focusKey: "focus" });
         }}
       >
         Open status input

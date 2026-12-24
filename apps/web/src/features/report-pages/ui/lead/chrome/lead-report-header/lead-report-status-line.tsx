@@ -28,20 +28,22 @@ export function deriveLeadReportLifecycle(
   return { kind: "draft", date: null };
 }
 
+const DATED_COPY = {
+  published: { dated: "status.publishedOn", plain: "status.published" },
+  submitted: { dated: "status.submittedOn", plain: "status.submitted" },
+} as const;
+
 function stateCopy(
   lifecycle: LeadReportLifecycle,
-  locale: AppLocale,
-  timeZone: string,
+  format: { readonly locale: AppLocale; readonly timeZone: string },
   t: AppTranslator<"leadHeader">,
 ): string {
-  const date = lifecycle.date ? formatOrganizationDate(lifecycle.date, timeZone, locale) : null;
-  if (lifecycle.kind === "published") {
-    return date ? t("status.publishedOn", { date }) : t("status.published");
-  }
-  if (lifecycle.kind === "submitted") {
-    return date ? t("status.submittedOn", { date }) : t("status.submitted");
-  }
-  return t("status.draft");
+  if (lifecycle.kind === "draft") return t("status.draft");
+  const date = lifecycle.date
+    ? formatOrganizationDate(lifecycle.date, format.timeZone, format.locale)
+    : null;
+  const copy = DATED_COPY[lifecycle.kind];
+  return date ? t(copy.dated, { date }) : t(copy.plain);
 }
 
 export function LeadReportStatusLine({
@@ -54,7 +56,7 @@ export function LeadReportStatusLine({
   const t = useTranslations("leadHeader");
   const locale = useAppLocale();
   const lifecycle = deriveLeadReportLifecycle(viewModel, isSubmitted);
-  const parts = [stateCopy(lifecycle, locale, viewModel.organizationTimeZone, t)];
+  const parts = [stateCopy(lifecycle, { locale, timeZone: viewModel.organizationTimeZone }, t)];
   if (viewModel.hasPendingReopen) parts.push(t("status.reopenRequested"));
   const readOnly = viewModel.isReadOnly || isSubmitted;
   if (readOnly) parts.push(t("status.readOnly"));

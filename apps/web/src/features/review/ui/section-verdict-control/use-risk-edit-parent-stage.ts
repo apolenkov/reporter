@@ -63,41 +63,49 @@ interface RiskEditSeeds {
   readonly setStageError: Dispatch<SetStateAction<string | undefined>>;
 }
 
-// All four seeds are computed once on mount and stay sticky: re-deriving them
-// from the current parent would overwrite what the user has already typed.
-function useRiskEditSeeds(args: UseRiskEditParentStageArgs): RiskEditSeeds {
-  const { risk, isCreate, products, activities, stagesForProduct } = args;
-  const seedProduct = isCreate
-    ? createSeedProduct(products, args.defaultProductId)
-    : products.find((p) => p.id === risk?.productId);
-
-  // Chip-raise initialSeverity wins over the severity derived from the
-  // product's pre-flagged stages.
-  const [severity, setSeverity] = useState<RiskSeverity>(() => {
-    if (risk?.severity) return risk.severity;
+// Chip-raise initialSeverity wins over the severity derived from the
+// product's pre-flagged stages.
+function useSeveritySeed(args: UseRiskEditParentStageArgs, seedProduct: Product | undefined) {
+  return useState<RiskSeverity>(() => {
+    if (args.risk?.severity) return args.risk.severity;
     if (args.initialSeverity) return args.initialSeverity;
-    const ownedStages = stagesForProduct?.(seedProduct?.id ?? "") ?? [];
+    const ownedStages = args.stagesForProduct?.(seedProduct?.id ?? "") ?? [];
     return deriveFromPreChecked(seedProduct, ownedStages);
   });
+}
 
-  // Product XOR activity; pill-raise activity beats default product seed.
-  const seedParent = resolveRecordParent(
+// An empty default id means no default, as a missing one does.
+function seededProductId(explicit: string | undefined, fallback: string | undefined) {
+  if (explicit) return explicit;
+  return fallback;
+}
+
+// Product XOR activity; pill-raise activity beats default product seed.
+function seedRecordParent(
+  args: UseRiskEditParentStageArgs,
+  seedProduct: Product | undefined,
+): RecordParent {
+  const { risk, isCreate, products, activities } = args;
+  return resolveRecordParent(
     risk ?? {},
     {
-      productId: isCreate ? args.defaultProductId || seedProduct?.id : seedProduct?.id,
+      productId: isCreate
+        ? seededProductId(args.defaultProductId, seedProduct?.id)
+        : seedProduct?.id,
       activityId: isCreate ? args.defaultActivityId : undefined,
     },
-    activities,
-    products,
+    { activities, products },
   );
-  const [parent, setParent] = useState<RecordParent>(seedParent);
+}
 
-  // Edit restores saved stages; create starts from an explicit chip-raise
-  // prefill, the open draft's remembered stage for this product, or the sole
-  // owned stage. preCheckedStages stays info only.
+// Edit restores saved stages; create starts from an explicit chip-raise
+// prefill, the open draft's remembered stage for this product, or the sole
+// owned stage. preCheckedStages stays info only.
+function useStageNamesSeed(args: UseRiskEditParentStageArgs, seedParent: RecordParent) {
+  const { risk, isCreate, stagesForProduct } = args;
   const stageMemory = useDraftStageMemory();
   const seedProductId = seedParent.kind === "product" ? seedParent.id : undefined;
-  const [stageNames, setStageNames] = useState<string[]>(() => [
+  return useState<string[]>(() => [
     ...resolveInitialStageNames({
       isCreate,
       storedStageNames: risk?.stageNames,
@@ -107,6 +115,19 @@ function useRiskEditSeeds(args: UseRiskEditParentStageArgs): RiskEditSeeds {
       availableStages: seedProductId === undefined ? [] : (stagesForProduct?.(seedProductId) ?? []),
     }),
   ]);
+}
+
+// All four seeds are computed once on mount and stay sticky: re-deriving them
+// from the current parent would overwrite what the user has already typed.
+function useRiskEditSeeds(args: UseRiskEditParentStageArgs): RiskEditSeeds {
+  const { risk, isCreate, products } = args;
+  const seedProduct = isCreate
+    ? createSeedProduct(products, args.defaultProductId)
+    : products.find((p) => p.id === risk?.productId);
+  const [severity, setSeverity] = useSeveritySeed(args, seedProduct);
+  const seedParent = seedRecordParent(args, seedProduct);
+  const [parent, setParent] = useState<RecordParent>(seedParent);
+  const [stageNames, setStageNames] = useStageNamesSeed(args, seedParent);
   const [parentError, setParentError] = useState<string | undefined>(undefined);
   const [stageError, setStageError] = useState<string | undefined>(undefined);
 
@@ -143,24 +164,26 @@ interface RiskParentDerivations {
   readonly parentName: string;
 }
 
-// Tracks the selected parent (not the mount-time seed) so the stage strip and
-// the header name follow the user's current choice.
-function useRiskParentDerivations({
-  parent,
-  isActivityParent,
-  products,
-  activities,
-  stageNames,
-  risk,
-  stagesForProduct,
-}: RiskParentDerivationArgs): RiskParentDerivations {
-  const parentId = parent.kind === "unresolved" ? undefined : parent.id;
-  const parentProduct = parentId ? products.find((p) => p.id === parentId) : undefined;
-  const preCheckedStages = useMemo(
+function usePreCheckedStages(
+  parentProduct: Product | undefined,
+  parentId: string | undefined,
+  stagesForProduct: RiskParentDerivationArgs["stagesForProduct"],
+) {
+  return useMemo(
     () =>
       computePreCheckedStages(parentProduct, parentId ? (stagesForProduct?.(parentId) ?? []) : []),
     [parentProduct, parentId, stagesForProduct],
   );
+}
+
+// Tracks the selected parent (not the mount-time seed) so the stage strip and
+// the header name follow the user's current choice.
+function useRiskParentDerivations(args: RiskParentDerivationArgs): RiskParentDerivations {
+  const { parent, isActivityParent, products, activities } = args;
+  const { stageNames, risk, stagesForProduct } = args;
+  const parentId = parent.kind === "unresolved" ? undefined : parent.id;
+  const parentProduct = parentId ? products.find((p) => p.id === parentId) : undefined;
+  const preCheckedStages = usePreCheckedStages(parentProduct, parentId, stagesForProduct);
 
   // Activities own no SDLC stage — no stages and no dead-end.
   const availableStages = productAvailableStages(isActivityParent, parentId, stagesForProduct);
@@ -211,45 +234,39 @@ export interface RiskEditParentStage {
   readonly setParentAndStages: (nextParent: RecordParent) => void;
 }
 
+function stageHandlers(state: RiskEditSeeds) {
+  return {
+    handleStageChange: (nextStageNames: string[]) => {
+      state.setStageNames(nextStageNames);
+      if (nextStageNames.length > 0) state.setStageError(undefined);
+    },
+    setParentAndStages: (nextParent: RecordParent) => {
+      state.setParent(nextParent);
+      state.setParentError(undefined);
+      // Stage selection and its validation belong to the selected parent.
+      state.setStageNames([]);
+      state.setStageError(undefined);
+    },
+  };
+}
+
 export function useRiskEditParentStage(args: UseRiskEditParentStageArgs): RiskEditParentStage {
-  const { risk, products, activities, stagesForProduct } = args;
   const state = useRiskEditSeeds(args);
-  const isActivityParent = state.parent.kind === "activity";
-  const derived = useRiskParentDerivations({
-    parent: state.parent,
-    isActivityParent,
-    products,
-    activities,
-    stageNames: state.stageNames,
-    risk,
-    stagesForProduct,
-  });
-
-  const handleStageChange = (nextStageNames: string[]) => {
-    state.setStageNames(nextStageNames);
-    if (nextStageNames.length > 0) state.setStageError(undefined);
-  };
-
-  const setParentAndStages = (nextParent: RecordParent) => {
-    state.setParent(nextParent);
-    state.setParentError(undefined);
-    // Stage selection and its validation belong to the selected parent.
-    state.setStageNames([]);
-    state.setStageError(undefined);
-  };
+  const { parent, stageNames } = state;
+  const isActivityParent = parent.kind === "activity";
+  const derived = useRiskParentDerivations({ ...args, parent, isActivityParent, stageNames });
 
   return {
     severity: state.severity,
     setSeverity: state.setSeverity,
-    parent: state.parent,
-    stageNames: state.stageNames,
+    parent,
+    stageNames,
     parentError: state.parentError,
     setParentError: state.setParentError,
     stageError: state.stageError,
     setStageError: state.setStageError,
     isActivityParent,
-    handleStageChange,
-    setParentAndStages,
+    ...stageHandlers(state),
     ...derived,
   };
 }

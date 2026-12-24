@@ -65,18 +65,7 @@ function ProductStatusAccordion({
   );
 }
 
-// Stage-less units beside products. Attachment is admin-provisioned, so the
-// section offers no add control.
-function ProjectActivitiesAccordion({
-  groupExpanded,
-  activities,
-  attachedCount,
-  readOnly,
-  onStatusChange,
-  onRaiseRequiresRisk,
-  onTitleChange,
-  onDescriptionChange,
-}: {
+interface ProjectActivitiesAccordionProps {
   readonly groupExpanded: boolean;
   readonly activities: LeadActivityCard[];
   readonly attachedCount: number;
@@ -85,7 +74,15 @@ function ProjectActivitiesAccordion({
   readonly onRaiseRequiresRisk: (activityId: string, severity: "at-risk" | "blocked") => void;
   readonly onTitleChange: (activityId: string, titleOverride: string | null) => void;
   readonly onDescriptionChange: (activityId: string, note: string | null) => void;
-}) {
+}
+
+// Stage-less units beside products. Attachment is admin-provisioned, so the
+// section offers no add control.
+function ProjectActivitiesAccordion({
+  groupExpanded,
+  attachedCount,
+  ...section
+}: ProjectActivitiesAccordionProps) {
   const t = useTranslations("leadOverview");
   return (
     <AccordionSection
@@ -96,15 +93,40 @@ function ProjectActivitiesAccordion({
       badge={t("br.aa", { count: attachedCount })}
       subtitle={t("br.as")}
     >
-      <ActivityStatusSection
-        activities={activities}
-        readOnly={readOnly}
-        onStatusChange={onStatusChange}
-        onRaiseRequiresRisk={onRaiseRequiresRisk}
-        onTitleChange={onTitleChange}
-        onDescriptionChange={onDescriptionChange}
-      />
+      <ActivityStatusSection {...section} />
     </AccordionSection>
+  );
+}
+
+const RISK_BADGE_STYLE = {
+  background: "var(--color-status-blocked-bg)",
+  color: "var(--color-destructive)",
+};
+
+interface RiskAddProps {
+  readonly productCount: number;
+  readonly activityCount: number;
+  readonly readOnly: boolean;
+  readonly onAddRisk: () => void;
+}
+
+interface RisksAccordionProps extends RiskAddProps {
+  readonly groupExpanded: boolean;
+  readonly summaryOnly?: boolean | undefined;
+  readonly openSignal?: AccordionOpenSignal;
+  readonly riskCount: number;
+}
+
+function AddRiskButton({ productCount, activityCount, onAddRisk }: Omit<RiskAddProps, "readOnly">) {
+  const t = useTranslations("leadOverview");
+  return (
+    <LeadFormAddButton
+      onClick={onAddRisk}
+      disabled={productCount + activityCount === 0}
+      title={productCount + activityCount > 0 ? undefined : t("br.np")}
+    >
+      {t("br.ar")}
+    </LeadFormAddButton>
   );
 }
 
@@ -113,20 +135,8 @@ export function RisksAccordion({
   summaryOnly,
   openSignal,
   riskCount,
-  productCount,
-  activityCount,
-  readOnly,
-  onAddRisk,
-}: {
-  readonly groupExpanded: boolean;
-  readonly summaryOnly?: boolean | undefined;
-  readonly openSignal?: AccordionOpenSignal;
-  readonly riskCount: number;
-  readonly productCount: number;
-  readonly activityCount: number;
-  readonly readOnly: boolean;
-  readonly onAddRisk: () => void;
-}): JSX.Element {
+  ...add
+}: RisksAccordionProps): JSX.Element {
   const t = useTranslations("leadOverview");
   return (
     <AccordionSection
@@ -137,26 +147,9 @@ export function RisksAccordion({
       title={t("sh.rb")}
       titleColor="var(--color-destructive)"
       badge={`${riskCount}`}
-      badgeStyle={
-        riskCount > 0
-          ? {
-              background: "var(--color-status-blocked-bg)",
-              color: "var(--color-destructive)",
-            }
-          : undefined
-      }
+      badgeStyle={riskCount > 0 ? RISK_BADGE_STYLE : undefined}
       subtitle={t("br.rs")}
-      actions={
-        !readOnly && !summaryOnly ? (
-          <LeadFormAddButton
-            onClick={onAddRisk}
-            disabled={productCount + activityCount === 0}
-            title={productCount + activityCount > 0 ? undefined : t("br.np")}
-          >
-            {t("br.ar")}
-          </LeadFormAddButton>
-        ) : null
-      }
+      actions={!add.readOnly && !summaryOnly ? <AddRiskButton {...add} /> : null}
     >
       <LeadFormSyncBridge.Risks summaryOnly={summaryOnly} />
     </AccordionSection>
@@ -173,16 +166,13 @@ interface LeadFormBridgeAccordionsProps {
   readonly stagesForProduct: StagesForProduct;
 }
 
-export function LeadFormBridgeAccordions({
+function BridgeStatusSections({
   viewModel,
   actions,
   draftSection,
   groupExpanded,
-  risksOpenSignal,
-  unifiedView,
-  stagesForProduct,
-}: LeadFormBridgeAccordionsProps): JSX.Element {
-  const { activityCards, isReadOnly, products, risks } = viewModel;
+}: LeadFormBridgeAccordionsProps) {
+  const { activityCards, isReadOnly, products } = viewModel;
   return (
     <>
       <ProductStatusAccordion groupExpanded={groupExpanded} productCount={products.length} />
@@ -198,6 +188,29 @@ export function LeadFormBridgeAccordions({
           onDescriptionChange={actions.onActivityDescriptionChange}
         />
       )}
+    </>
+  );
+}
+
+function riskCounts({ activityOptions, isReadOnly, products, risks }: LeadFormLoadedViewModel) {
+  return {
+    riskCount: risks.length,
+    productCount: products.length,
+    activityCount: activityOptions.length,
+    readOnly: isReadOnly,
+  };
+}
+
+function BridgeRecordSections({
+  viewModel,
+  actions,
+  groupExpanded,
+  risksOpenSignal,
+  unifiedView,
+  stagesForProduct,
+}: LeadFormBridgeAccordionsProps) {
+  return (
+    <>
       {/* Classic Current/Next two-section format by default; the opt-in
           unified by-state view when the org flag is on (a pure projection —
           physical Item.type is untouched). */}
@@ -211,12 +224,18 @@ export function LeadFormBridgeAccordions({
       <RisksAccordion
         groupExpanded={groupExpanded}
         openSignal={risksOpenSignal}
-        riskCount={risks.length}
-        productCount={products.length}
-        activityCount={viewModel.activityOptions.length}
-        readOnly={isReadOnly}
+        {...riskCounts(viewModel)}
         onAddRisk={actions.addRisk}
       />
+    </>
+  );
+}
+
+export function LeadFormBridgeAccordions(props: LeadFormBridgeAccordionsProps): JSX.Element {
+  return (
+    <>
+      <BridgeStatusSections {...props} />
+      <BridgeRecordSections {...props} />
     </>
   );
 }

@@ -118,11 +118,15 @@ export function queryActiveRuleForDispatch(
     .then(toDispatchableRule);
 }
 
+interface QueryDraftSectionsForDispatchOptions {
+  readonly reportId: string;
+  readonly leadId?: string | undefined;
+}
+
 export async function queryDraftSectionsForDispatch(
   prisma: PrismaService,
   session: UserSession,
-  reportId: string,
-  leadId?: string,
+  { reportId, leadId }: QueryDraftSectionsForDispatchOptions,
 ): Promise<{ email: string; name: string; notificationOptOut: boolean }[]> {
   const sections = await prisma.reportSection.findMany({
     where: {

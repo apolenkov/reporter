@@ -1,5 +1,5 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { type JSX, useRef } from "react";
+import { type JSX, type RefObject, useRef } from "react";
 
 import { useTranslations } from "../../../../../../i18n/provider";
 import {
@@ -64,26 +64,90 @@ interface SubmitPromotion {
   readonly kind: "product" | "activity" | "stage";
 }
 
-function SubmitConfirmDialog({
-  counts,
-  unsetOwnStageCount,
-  promotions,
-  submitPending,
-  onConfirm,
-  onCancel,
-}: {
+// Opens the status editor and returns the element that should get focus back.
+function openStatusEditor(): HTMLElement | null {
+  // The guided screen mounts the editor on another step.
+  requestJumpTarget(STATUS_EDITOR_TARGET);
+  const panel = document.getElementById(STATUS_EDITOR_TARGET);
+  if (panel instanceof HTMLDetailsElement) {
+    panel.open = true;
+    return panel.querySelector("summary");
+  }
+  const heading = document.querySelector<HTMLButtonElement>(
+    '[data-testid="lead-section-product-status"] h2 button',
+  );
+  if (heading?.getAttribute("aria-expanded") === "false") heading.click();
+  return heading;
+}
+
+interface PromotionListProps {
+  readonly promotions: readonly SubmitPromotion[];
+  readonly buttonRef: RefObject<HTMLButtonElement | null>;
+  readonly disabled: boolean;
+  readonly onSetStatuses: () => void;
+}
+
+function PromotionList({ promotions, buttonRef, disabled, onSetStatuses }: PromotionListProps) {
+  const t = useTranslations("leadHeader");
+  return (
+    <div className="mt-3 space-y-2 text-sm">
+      <p>{t("confirmDialog.promotionsHint")}</p>
+      <ul className="list-disc pl-5">
+        {promotions.map((status) => (
+          <li key={status.id}>{status.label}</li>
+        ))}
+      </ul>
+      <Button
+        ref={buttonRef}
+        type="button"
+        size="touch"
+        disabled={disabled}
+        onClick={onSetStatuses}
+      >
+        {t("confirmDialog.setStatusesFirst")}
+      </Button>
+    </div>
+  );
+}
+
+interface SubmitConfirmDialogProps {
   readonly counts: SubmitConfirmCounts;
   readonly unsetOwnStageCount: number;
   readonly promotions?: readonly SubmitPromotion[] | undefined;
   readonly submitPending: boolean;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
-}) {
+}
+
+function SubmitDetails({
+  promotions,
+  unsetOwnStageCount,
+  submitPending,
+  buttonRef,
+  onSetStatuses,
+}: SubmitConfirmDialogProps & Pick<PromotionListProps, "buttonRef" | "onSetStatuses">) {
+  if (!promotions?.length) return <UnsetStageWarning count={unsetOwnStageCount} />;
+  return (
+    <PromotionList
+      promotions={promotions}
+      buttonRef={buttonRef}
+      disabled={submitPending}
+      onSetStatuses={onSetStatuses}
+    />
+  );
+}
+
+function SubmitConfirmDialog(props: SubmitConfirmDialogProps) {
+  const { promotions, submitPending, onCancel } = props;
   const t = useTranslations("leadHeader");
   const statusTarget = useRef<HTMLElement | null>(null);
   const setStatusesRef = useRef<HTMLButtonElement>(null);
   // Every promotion is an unset status, an own stage as much as a product.
   const hasUnsetStatuses = Boolean(promotions?.length);
+  const setStatuses = () => {
+    statusTarget.current = openStatusEditor();
+    onCancel();
+  };
   return (
     <ConfirmationDialog
       restoreFocusRef={statusTarget}
@@ -91,52 +155,15 @@ function SubmitConfirmDialog({
       confirmVariant={hasUnsetStatuses ? "outline" : undefined}
       open
       onClose={onCancel}
-      onConfirm={onConfirm}
+      onConfirm={props.onConfirm}
       title={t("confirmDialog.title")}
       description={t("confirmDialog.description")}
-      confirmLabel={
-        promotions?.length ? t("confirmDialog.confirmPromote") : t("confirmDialog.confirm")
-      }
+      confirmLabel={t(hasUnsetStatuses ? "confirmDialog.confirmPromote" : "confirmDialog.confirm")}
       pendingLabel={t("confirmDialog.pending")}
       isPending={submitPending}
     >
-      <SubmitCountList counts={counts} />
-      {promotions?.length ? (
-        <div className="mt-3 space-y-2 text-sm">
-          <p>{t("confirmDialog.promotionsHint")}</p>
-          <ul className="list-disc pl-5">
-            {promotions.map((status) => (
-              <li key={status.id}>{status.label}</li>
-            ))}
-          </ul>
-          <Button
-            ref={setStatusesRef}
-            type="button"
-            size="touch"
-            disabled={submitPending}
-            onClick={() => {
-              // The guided screen mounts the editor on another step.
-              requestJumpTarget(STATUS_EDITOR_TARGET);
-              const panel = document.getElementById(STATUS_EDITOR_TARGET);
-              if (panel instanceof HTMLDetailsElement) {
-                panel.open = true;
-                statusTarget.current = panel.querySelector("summary");
-              } else {
-                const heading = document.querySelector<HTMLButtonElement>(
-                  '[data-testid="lead-section-product-status"] h2 button',
-                );
-                if (heading?.getAttribute("aria-expanded") === "false") heading.click();
-                statusTarget.current = heading;
-              }
-              onCancel();
-            }}
-          >
-            {t("confirmDialog.setStatusesFirst")}
-          </Button>
-        </div>
-      ) : (
-        <UnsetStageWarning count={unsetOwnStageCount} />
-      )}
+      <SubmitCountList counts={props.counts} />
+      <SubmitDetails {...props} buttonRef={setStatusesRef} onSetStatuses={setStatuses} />
     </ConfirmationDialog>
   );
 }

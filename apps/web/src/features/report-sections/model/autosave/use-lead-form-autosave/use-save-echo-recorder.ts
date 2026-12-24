@@ -138,8 +138,7 @@ export function useSaveEchoRecorder(args: SaveEchoRecorderArgs): SaveEchoRecorde
     (
       savedSection: ReportSectionReadModel,
       persistedPayload: DraftSaveContent,
-      queuedPayload: DraftSaveContent | null,
-      attempt?: SaveAttemptIdentity,
+      { queuedPayload, attempt }: Parameters<SaveEchoRecorder>[2],
     ) => {
       onSectionWritten?.(savedSection);
       const savedPayload = sectionToDraftPayload(savedSection);

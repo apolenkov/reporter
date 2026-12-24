@@ -37,6 +37,11 @@ function seededProduct(
   return { kind: "product", id: productId };
 }
 
+interface ResolveRecordParentOptions {
+  readonly activities: readonly ParentActivityOption[];
+  readonly products: readonly { readonly id: string }[];
+}
+
 // Branch order is not permutable: the seed activity is checked BEFORE the row's
 // product because the item dialog bakes its seed product into the bound row, and
 // an activity-lane create must still win over that baked default. An explicit
@@ -50,8 +55,7 @@ export function resolveRecordParent(
     readonly productId?: string | null | undefined;
   },
   seed: RecordParentSeed,
-  activities: readonly ParentActivityOption[],
-  products: readonly { readonly id: string }[],
+  { activities, products }: ResolveRecordParentOptions,
 ): RecordParent {
   if (seed.activityId) return { kind: "activity", id: seed.activityId };
   const owned = rowParent(row);

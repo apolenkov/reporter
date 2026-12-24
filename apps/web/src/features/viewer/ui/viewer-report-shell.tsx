@@ -20,7 +20,7 @@ import {
 import { useReportShellUrlState } from "../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
 import { ExportPdfButton } from "../../pdf-export";
 import { type ReportPublication, useReportPublication, WeeklyReportPage } from "../../report-pages";
-import { HeadSlidesClient } from "../../slides";
+import { HeadSlidesClient, useSlidesPreload } from "../../slides";
 import { deriveViewerPeriods } from "./derive-viewer-periods";
 import { useStatusEntryRecovery, VIEWER_STRIP_PARAMS } from "./use-status-entry-recovery";
 import { deriveViewerAuthority, ViewerAuthorityLabel } from "./viewer-authority-label";
@@ -201,6 +201,7 @@ export function ViewerReportShell({
   const locale = useAppLocale();
   const trpc = useTRPC();
   const session = useSession();
+  useSlidesPreload("head");
 
   // Status recovery markers belong only to the entry URL. Strip them from every
   // in-shell navigation so a later failure cannot be mistaken for that race.

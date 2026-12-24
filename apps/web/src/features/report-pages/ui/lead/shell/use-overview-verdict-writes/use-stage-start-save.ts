@@ -19,12 +19,14 @@ export function stageStartStillEligible(
   return stages.length > 0 && stages.every((stage) => owned.includes(stage));
 }
 
+export type StageStartSave = (item: KanbanItem, action: (item: KanbanItem) => void) => void;
+
 export function useStageStartSave(
   editor: ReadyEditor,
   target: StatusOverviewCreateTarget | null,
 ): {
   stageError: string | null;
-  save: (item: KanbanItem, action: (item: KanbanItem) => void) => void;
+  save: StageStartSave;
 } {
   const t = useTranslations("leadErrors");
   const [stageError, setStageError] = useState<string | null>(null);

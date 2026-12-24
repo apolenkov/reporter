@@ -87,13 +87,17 @@ function productColumnsFor(
   return [...assignedColumns, ...orphanColumns];
 }
 
+interface SplitItemBoardOptions {
+  readonly activities?: readonly LaneActivity[] | undefined;
+  readonly locale?: AppLocale | undefined;
+}
+
 // Product columns in the shared grid; activity lanes in a lighter block below
 // (activities are their own row, never peer product columns).
 export function splitItemBoard(
   products: readonly Product[],
   items: readonly KanbanItem[],
-  activities: readonly LaneActivity[] = [],
-  locale: AppLocale = "en",
+  { activities = [], locale = "en" }: SplitItemBoardOptions = {},
 ): { productColumns: ItemColumn[]; activityLanes: ItemColumn[] } {
   const productRows = items.filter((it): it is ProductKanbanItem => it.parent.kind === "product");
   const activityRows = items.filter(

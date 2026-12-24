@@ -41,17 +41,19 @@ function ResolvingStatus() {
   );
 }
 
+interface ReportsLatestBodyProps {
+  readonly isResolving: boolean;
+  readonly isError: boolean;
+  readonly isRetrying: boolean;
+  readonly onRetry: () => void;
+}
+
 function ReportsLatestBody({
   isResolving,
   isError,
   isRetrying,
   onRetry,
-}: {
-  readonly isResolving: boolean;
-  readonly isError: boolean;
-  readonly isRetrying: boolean;
-  readonly onRetry: () => void;
-}): JSX.Element {
+}: ReportsLatestBodyProps): JSX.Element {
   const t = useTranslations("headReports");
   const tSite = useTranslations("site");
   if (isResolving) {
@@ -75,7 +77,7 @@ function ReportsLatestBody({
   );
 }
 
-function ReportsLatestContent() {
+function useLatestReportRedirect() {
   const trpc = useTRPC();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -98,6 +100,11 @@ function ReportsLatestContent() {
     }
   }, [reportId, router, recovery]);
 
+  return { latestQ, reportId };
+}
+
+function ReportsLatestContent() {
+  const { latestQ, reportId } = useLatestReportRedirect();
   const isResolving = latestQ.isLoading || reportId !== null;
 
   return (

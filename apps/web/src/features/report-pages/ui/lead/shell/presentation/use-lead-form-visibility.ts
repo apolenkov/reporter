@@ -56,24 +56,25 @@ export function useDeckVisibility({
   };
 }
 
-// Full-content only after hydrated Everyone; foreign slides never fetch.
-export function useCrossAuthorContent({
-  currentUserId,
-  sessionRole,
-  targetReportId,
-  visibilityHydrated,
-  isEveryone,
-  isForeignSlidesDeck,
-}: {
+interface CrossAuthorContentInput {
   readonly targetReportId: string | null;
   readonly visibilityHydrated: boolean;
   readonly isEveryone: boolean;
   readonly isForeignSlidesDeck: boolean;
   readonly currentUserId: string | null;
   readonly sessionRole: SessionUser["role"] | null;
-}): CrossAuthorContentResult {
-  const trpc = useTRPC();
-  const enabled =
+}
+
+// Full-content only after hydrated Everyone; foreign slides never fetch.
+function crossAuthorReadEnabled({
+  currentUserId,
+  sessionRole,
+  targetReportId,
+  visibilityHydrated,
+  isEveryone,
+  isForeignSlidesDeck,
+}: CrossAuthorContentInput): boolean {
+  return (
     currentUserId !== null &&
     sessionRole !== null &&
     crossAuthorContentFetchEnabled({
@@ -81,7 +82,15 @@ export function useCrossAuthorContent({
       visibilityHydrated,
       isEveryone,
       isOwnDeck: !isForeignSlidesDeck,
-    });
+    })
+  );
+}
+
+function useViewerContentQuery(
+  { targetReportId, currentUserId, sessionRole }: CrossAuthorContentInput,
+  enabled: boolean,
+) {
+  const trpc = useTRPC();
   const options = trpc.leadForm.crossAuthorContent.queryOptions({
     reportId: targetReportId ?? "",
   });
@@ -94,13 +103,19 @@ export function useCrossAuthorContent({
     options.queryKey[0],
     viewerKey,
   ];
-  const query = useQuery({ ...options, queryKey, enabled });
+  return useQuery({ ...options, queryKey, enabled });
+}
+
+export function useCrossAuthorContent(input: CrossAuthorContentInput): CrossAuthorContentResult {
+  const { targetReportId } = input;
+  const enabled = crossAuthorReadEnabled(input);
+  const query = useViewerContentQuery(input, enabled);
   // Log only: the form shows the failure in its notice or in an error block.
   useQueryErrorHandler(query, {
     event: "leadForm.crossAuthorContent.load_failed",
     component: "LeadForm",
     procedure: "leadForm.crossAuthorContent",
-    context: { reportId: targetReportId || null },
+    context: { reportId: targetReportId === "" ? null : targetReportId },
   });
   return {
     data: enabled ? query.data : undefined,

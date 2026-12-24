@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   type RecordCommentView,
   REVIEW_COMMENT_MAX_LENGTH,
@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { type AppTranslator, useTranslations } from "../../../../../i18n/provider";
 import { mutationErrorMessage } from "../../../../../shared/lib/errors/mutation-error-message";
 import { invalidateReview } from "../../../../../shared/lib/query/cache-keys";
+import type { TRPCProxy } from "../../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../../shared/lib/trpc/trpc-context";
 import { useRecordCommentDraft } from "../record-comment-drafts";
 import type { CommentFeedback } from "../record-comment-feedback";
@@ -110,20 +111,16 @@ interface RecordCommentMutationCallbacks {
   readonly onDeleteError: (err: unknown) => void;
 }
 
-function useRecordCommentMutations(
-  anchor: RecordCommentAnchor,
-  {
-    onCommentAdded,
-    onMutated,
-    onCommentError,
-    onDeleteSuccess,
-    onDeleteError,
-  }: RecordCommentMutationCallbacks,
-) {
-  const trpc = useTRPC();
-  const qc = useQueryClient();
+interface ReviewClient {
+  readonly trpc: TRPCProxy;
+  readonly qc: QueryClient;
+}
 
-  const commentMut = useMutation(
+function useAddCommentMutation(
+  { trpc, qc }: ReviewClient,
+  { onCommentAdded, onMutated, onCommentError }: RecordCommentMutationCallbacks,
+) {
+  return useMutation(
     trpc.review.comment.mutationOptions({
       onSuccess: () => {
         onCommentAdded();
@@ -135,8 +132,13 @@ function useRecordCommentMutations(
       },
     }),
   );
+}
 
-  const deleteMut = useMutation(
+function useDeleteCommentMutation(
+  { trpc, qc }: ReviewClient,
+  { onMutated, onDeleteSuccess, onDeleteError }: RecordCommentMutationCallbacks,
+) {
+  return useMutation(
     trpc.review.deleteComment.mutationOptions({
       onSuccess: () => {
         invalidateReview(qc, trpc);
@@ -148,23 +150,38 @@ function useRecordCommentMutations(
       },
     }),
   );
+}
+
+function useRecordCommentMutations(
+  anchor: RecordCommentAnchor,
+  callbacks: RecordCommentMutationCallbacks,
+) {
+  const trpc = useTRPC();
+  const qc = useQueryClient();
+  const commentMut = useAddCommentMutation({ trpc, qc }, callbacks);
+  const deleteMut = useDeleteCommentMutation({ trpc, qc }, callbacks);
 
   return {
     submitComment: (text: string, finish: (success: boolean) => void) => {
       commentMut.mutateAsync({ ...anchor, text }).then(
-        () => finish(true),
-        () => finish(false),
+        () => {
+          finish(true);
+        },
+        () => {
+          finish(false);
+        },
       );
     },
-    deleteComment: (commentId: string) => deleteMut.mutate({ commentId }),
+    deleteComment: (commentId: string) => {
+      deleteMut.mutate({ commentId });
+    },
     isDeletePending: deleteMut.isPending,
   };
 }
 
 function deriveCommentValidation(
   anchor: RecordCommentAnchor,
-  draft: string,
-  validationAttempted: boolean,
+  { draft, validationAttempted }: { readonly draft: string; readonly validationAttempted: boolean },
   t: CommentErrorsT,
 ) {
   const submittedText = draft.trim();
@@ -186,6 +203,91 @@ function deriveCommentValidation(
   };
 }
 
+interface SettleContext {
+  readonly t: CommentErrorsT;
+  readonly onMutated: () => void;
+  readonly setValidationAttempted: (value: boolean) => void;
+  readonly setFeedback: (feedback: CommentFeedback | null) => void;
+  readonly setDeleteCandidate: (candidate: RecordCommentView | null) => void;
+}
+
+function settleCallbacks(context: SettleContext): RecordCommentMutationCallbacks {
+  const { t, setFeedback } = context;
+  const fail = (message: string) => {
+    setFeedback({ message, tone: "error" });
+    toast.error(message);
+  };
+  return {
+    onCommentAdded: () => {
+      context.setValidationAttempted(false);
+      setFeedback({ message: t("comments.added"), tone: "success" });
+    },
+    onMutated: context.onMutated,
+    onCommentError: (err) => {
+      fail(addCommentErrorMessage(err, t));
+    },
+    onDeleteSuccess: () => {
+      context.setDeleteCandidate(null);
+      setFeedback({ message: t("comments.deleted"), tone: "success" });
+    },
+    onDeleteError: (err) => {
+      fail(mutationErrorMessage(err, t("comments.deleteFailed")));
+    },
+  };
+}
+
+// The panel's own state and the mutations that settle it.
+function useRecordCommentFeedback(
+  anchor: RecordCommentAnchor,
+  onMutated: () => void,
+  t: CommentErrorsT,
+) {
+  const [validationAttempted, setValidationAttempted] = useState(false);
+  const [feedback, setFeedback] = useState<CommentFeedback | null>(null);
+  const [deleteCandidate, setDeleteCandidate] = useState<RecordCommentView | null>(null);
+  const setters = { setValidationAttempted, setFeedback, setDeleteCandidate };
+  const { submitComment, deleteComment, isDeletePending } = useRecordCommentMutations(
+    anchor,
+    settleCallbacks({ t, onMutated, ...setters }),
+  );
+  return {
+    validationAttempted,
+    view: { feedback, deleteCandidate, setDeleteCandidate, deleteComment, isDeletePending },
+    form: { setValidationAttempted, setFeedback, submitComment },
+  };
+}
+
+interface DraftActionContext {
+  readonly anchor: RecordCommentAnchor;
+  readonly submittedText: string;
+  readonly isCommentPending: boolean;
+  readonly setDraft: (value: string) => void;
+  readonly beginSubmission: () => ((success: boolean) => void) | null;
+  readonly setValidationAttempted: (value: boolean) => void;
+  readonly setFeedback: (feedback: CommentFeedback | null) => void;
+  readonly submitComment: (text: string, finish: (success: boolean) => void) => void;
+}
+
+function createDraftActions(context: DraftActionContext) {
+  return {
+    changeDraft: (value: string) => {
+      context.setDraft(value);
+      context.setValidationAttempted(false);
+      context.setFeedback(null);
+    },
+    submitDraft: () => {
+      context.setValidationAttempted(true);
+      const currentResult = reviewCommentInputSchema.safeParse({
+        ...context.anchor,
+        text: context.submittedText,
+      });
+      if (!currentResult.success || context.isCommentPending) return;
+      const finish = context.beginSubmission();
+      if (finish) context.submitComment(currentResult.data.text, finish);
+    },
+  };
+}
+
 export function useRecordCommentState(
   anchor: RecordCommentAnchor,
   currentUserId: string,
@@ -196,68 +298,15 @@ export function useRecordCommentState(
     anchor,
     currentUserId,
   );
-  const [validationAttempted, setValidationAttempted] = useState(false);
-  const [feedback, setFeedback] = useState<CommentFeedback | null>(null);
-  const [deleteCandidate, setDeleteCandidate] = useState<RecordCommentView | null>(null);
+  const { validationAttempted, view, form } = useRecordCommentFeedback(anchor, onMutated, t);
   const id = anchorId(anchor);
   const feedbackId = `record-comment-feedback-${id ?? "unknown"}`;
-  const { submitComment, deleteComment, isDeletePending } = useRecordCommentMutations(anchor, {
-    onCommentAdded: () => {
-      setValidationAttempted(false);
-      setFeedback({ message: t("comments.added"), tone: "success" });
-    },
-    onMutated,
-    onCommentError: (err) => {
-      const message = addCommentErrorMessage(err, t);
-      setFeedback({ message, tone: "error" });
-      toast.error(message);
-    },
-    onDeleteSuccess: () => {
-      setDeleteCandidate(null);
-      setFeedback({ message: t("comments.deleted"), tone: "success" });
-    },
-    onDeleteError: (err) => {
-      const message = mutationErrorMessage(err, t("comments.deleteFailed"));
-      setFeedback({ message, tone: "error" });
-      toast.error(message);
-    },
-  });
-  const { submittedText, isValid, validationError } = deriveCommentValidation(
-    anchor,
-    draft,
-    validationAttempted,
-    t,
-  );
+  const validation = deriveCommentValidation(anchor, { draft, validationAttempted }, t);
+  const { submittedText, isValid, validationError } = validation;
   const submitDisabled = !isValid || isCommentPending;
-  const submitDraft = () => {
-    setValidationAttempted(true);
-    const currentResult = reviewCommentInputSchema.safeParse({
-      ...anchor,
-      text: submittedText,
-    });
-    if (!currentResult.success || isCommentPending) return;
-    const finish = beginSubmission();
-    if (finish) submitComment(currentResult.data.text, finish);
-  };
-  const changeDraft = (value: string) => {
-    setDraft(value);
-    setValidationAttempted(false);
-    setFeedback(null);
-  };
-  return {
-    draft,
-    characterCount: Array.from(submittedText).length,
-    changeDraft,
-    submitDraft,
-    submitDisabled,
-    validationError,
-    feedback,
-    deleteCandidate,
-    setDeleteCandidate,
-    id,
-    feedbackId,
-    isCommentPending,
-    deleteComment,
-    isDeletePending,
-  };
+  const draftContext = { anchor, submittedText, isCommentPending, setDraft, beginSubmission };
+  const actions = createDraftActions({ ...draftContext, ...form });
+  const characterCount = Array.from(submittedText).length;
+  const state = { draft, characterCount, ...actions, submitDisabled, validationError };
+  return { ...state, ...view, id, feedbackId, isCommentPending };
 }

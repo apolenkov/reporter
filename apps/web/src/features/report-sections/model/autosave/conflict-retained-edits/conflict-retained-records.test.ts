@@ -74,7 +74,7 @@ describe("unfinished conflict context", () => {
   ])("keeps one valid parent and its stages for $name", ({ local, server }) => {
     const base = sectionAt(initialContext);
     const current = sectionToDraftPayload(sectionAt(local));
-    const retained = captureUnfinishedRecords(current, base, current);
+    const retained = captureUnfinishedRecords(current, base, { attemptedPayload: current });
     const recovered = overlayUnfinishedRecords(sectionAt(server, 3), retained);
     const payload = { ...sectionToDraftPayload(recovered), version: 3 };
     expect(incompleteDraftSaveSchema.safeParse(payload).success).toBe(true);
@@ -108,7 +108,7 @@ describe("unfinished conflict context", () => {
     const server = sectionAt({ product: null, activity: ACTIVITY_A, stages: [] }, 3);
     const recovered = overlayUnfinishedRecords(
       server,
-      captureUnfinishedRecords(current, base, current),
+      captureUnfinishedRecords(current, base, { attemptedPayload: current }),
     );
     expect(recovered.risks).toEqual([
       expect.objectContaining({

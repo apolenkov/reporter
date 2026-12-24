@@ -80,7 +80,7 @@ describe("leadFormViewModelInput pending reopen", () => {
       },
       serverSection,
     );
-    return leadFormViewModelInput(data, expectDefined(bundle), presentation);
+    return leadFormViewModelInput(data, expectDefined(bundle), { presentation });
   };
 
   it("flags a pending request only for the pending_request_exists reason", () => {

@@ -22,12 +22,12 @@ vi.mock("sonner", () => ({
 // Mutable so a test can drive the addressed-route path (`/reporter/report/<id>`),
 // which makes LeadSlidesClient resolve inReportMode=true. Vitest allows
 // `mock`-prefixed outer vars inside a hoisted vi.mock factory.
-let mockPathname = "/reporter/report";
+const mockRoute = { pathname: "/reporter/report" };
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
-  usePathname: () => mockPathname,
+  usePathname: () => mockRoute.pathname,
 }));
 
 beforeEach(() => {
@@ -39,7 +39,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
-  mockPathname = "/reporter/report";
+  mockRoute.pathname = "/reporter/report";
 });
 
 describe("LeadForm mutation wiring — fill-from, toolbar & reopen", () => {
@@ -73,9 +73,9 @@ describe("LeadForm mutation wiring — fill-from, toolbar & reopen", () => {
     act(() => {
       within(dialog).getByRole("button", { name: "Replace & fill" }).click();
     });
-    await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith("Section filled from the selected period"),
-    );
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledWith("Section filled from the selected period");
+    });
     // invalidateLeadForm covers reports.getActive + leadForm.byPeriod.
     expect(invalidateSpy.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
@@ -112,9 +112,9 @@ describe("LeadForm mutation wiring — fill-from, toolbar & reopen", () => {
       within(dialog).getByRole("button", { name: "Replace & fill" }).click();
     });
 
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("changed elsewhere")),
-    );
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("changed elsewhere"));
+    });
   });
 
   it("fillFrom sends the current target version after an autosave bump", async () => {
@@ -208,7 +208,9 @@ describe("LeadForm mutation wiring — fill-from, toolbar & reopen", () => {
       within(dialog).getByRole("button", { name: "Replace & fill" }).click();
     });
 
-    await waitFor(() => expect(fillFromEntry.mutationFn).toHaveBeenCalled());
+    await waitFor(() => {
+      expect(fillFromEntry.mutationFn).toHaveBeenCalled();
+    });
     expect(fillFromEntry.mutationFn.mock.calls.at(0)?.[0]).toEqual({
       targetSectionId: SECTION_ID,
       sourceSectionId,
@@ -245,13 +247,18 @@ describe("LeadForm mutation wiring — fill-from, toolbar & reopen", () => {
 
   it("keeps every Lead Slides toolbar target in reading order as clusters reflow", async () => {
     const user = userEvent.setup();
-    mockPathname = `/reporter/report/${REPORT_ID}`;
-    const historyEntry = (
-      reportId: string,
-      sectionId: string,
-      periodStart: string,
+    mockRoute.pathname = `/reporter/report/${REPORT_ID}`;
+    const historyEntry = ({
+      reportId,
+      sectionId,
+      periodStart,
       archived = false,
-    ) => ({
+    }: {
+      readonly reportId: string;
+      readonly sectionId: string;
+      readonly periodStart: string;
+      readonly archived?: boolean;
+    }) => ({
       sectionId,
       reportId,
       periodStart: new Date(periodStart),
@@ -264,18 +271,22 @@ describe("LeadForm mutation wiring — fill-from, toolbar & reopen", () => {
     });
     const { Wrapper } = buildHarness({
       myHistory: [
-        historyEntry(
-          "99999999-9999-4999-8999-999999999991",
-          "99999999-9999-4999-8999-999999999981",
-          "2026-06-22T00:00:00Z",
-        ),
-        historyEntry(REPORT_ID, SECTION_ID, "2026-06-15T00:00:00Z"),
-        historyEntry(
-          "99999999-9999-4999-8999-999999999990",
-          "99999999-9999-4999-8999-999999999980",
-          "2026-06-08T00:00:00Z",
-          true,
-        ),
+        historyEntry({
+          reportId: "99999999-9999-4999-8999-999999999991",
+          sectionId: "99999999-9999-4999-8999-999999999981",
+          periodStart: "2026-06-22T00:00:00Z",
+        }),
+        historyEntry({
+          reportId: REPORT_ID,
+          sectionId: SECTION_ID,
+          periodStart: "2026-06-15T00:00:00Z",
+        }),
+        historyEntry({
+          reportId: "99999999-9999-4999-8999-999999999990",
+          sectionId: "99999999-9999-4999-8999-999999999980",
+          periodStart: "2026-06-08T00:00:00Z",
+          archived: true,
+        }),
       ],
     });
     render(
@@ -322,7 +333,7 @@ describe("LeadForm mutation wiring — fill-from, toolbar & reopen", () => {
 
   it("explains the unavailable next period in Slides mode", async () => {
     const user = userEvent.setup();
-    mockPathname = `/reporter/report/${REPORT_ID}`;
+    mockRoute.pathname = `/reporter/report/${REPORT_ID}`;
     const { Wrapper } = buildHarness({
       myHistory: [
         {
@@ -418,7 +429,9 @@ describe("LeadForm mutation wiring — fill-from, toolbar & reopen", () => {
       within(dialog).getByRole("button", { name: "Send request" }).click();
     });
 
-    await waitFor(() => expect(requestReopenEntry.mutationFn).toHaveBeenCalled());
+    await waitFor(() => {
+      expect(requestReopenEntry.mutationFn).toHaveBeenCalled();
+    });
     expect(requestReopenEntry.mutationFn.mock.calls.at(0)?.[0]).toEqual({
       reportSectionId: SECTION_ID,
       reason: "Need to add a carry-over",
@@ -430,11 +443,13 @@ describe("LeadForm mutation wiring — fill-from, toolbar & reopen", () => {
     act(() => {
       within(dialog).getByRole("button", { name: "Send request" }).click();
     });
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Reopen request sent to Head"));
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledWith("Reopen request sent to Head");
+    });
     expect(invalidateSpy.mock.calls.length).toBeGreaterThanOrEqual(2);
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Request reopen" })).toBeNull(),
-    );
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Request reopen" })).toBeNull();
+    });
     expect(screen.queryByText(refusal)).toBeNull();
   });
 

@@ -85,7 +85,7 @@ describe("next-step overview projection", () => {
         section: previous,
       },
     } as const;
-    const columns = buildStatusOverviewColumns("product", PROJECT, source, previous);
+    const columns = buildStatusOverviewColumns({ kind: "product", id: PROJECT }, source, previous);
     expect(columns.priorCommitments.items[0]).toMatchObject({
       text: "Run integration tests",
       editTarget: null,
@@ -105,8 +105,7 @@ describe("next-step overview projection", () => {
       })),
     };
     const columns = buildStatusOverviewColumns(
-      "product",
-      PROJECT,
+      { kind: "product", id: PROJECT },
       { ...initial, currentSection },
       null,
     );

@@ -287,7 +287,7 @@ export function projectStatusOverview(
     input.previousPlan.availability === "available" ? input.previousPlan.section : null;
   const units = (["product", "activity"] as const).flatMap((kind) =>
     collectOrderedStatusOverviewUnitIds(input.currentSection, previousSection, kind).map((id) =>
-      buildStatusOverviewUnit(kind, id, input, previousSection),
+      buildStatusOverviewUnit(kind, id, { input, previous: previousSection }),
     ),
   );
   return {

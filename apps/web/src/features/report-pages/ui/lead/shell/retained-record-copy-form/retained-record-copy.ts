@@ -27,37 +27,29 @@ function uniqueRecord<T extends { readonly stableId: string }>(
   return matching.length === 1 ? matching[0] : undefined;
 }
 
-// This is source text, not target eligibility. The normal create owner chooses
-// a current parent, validates stages and mints its own identity on explicit open.
-export function readRetainedRecordCopy(
-  data: RetainedIncompleteRecordsOutput,
-  source: RetainedDraftCopySource,
-): RetainedRecordCopy | null {
-  if (
-    data.status !== "available" ||
-    data.reportId !== source.reportId ||
-    data.reportSectionId !== source.reportSectionId
-  )
-    return null;
-  if (source.kind === "risk") {
-    const risk = uniqueRecord(data.risks, source.stableId);
-    if (!risk) return null;
-    const parent = sourceParent(risk.projectId, risk.activityId);
-    return parent
-      ? {
-          kind: "risk",
-          sourceParent: parent,
-          input: {
-            text: risk.risk,
-            impact: risk.impact,
-            mitigation: risk.mitigation,
-            severity: risk.severity,
-            stageNames: [...risk.stageNames],
-          },
-        }
-      : null;
-  }
-  const decision = uniqueRecord(data.decisions, source.stableId);
+type AvailableRecords = Extract<RetainedIncompleteRecordsOutput, { status: "available" }>;
+
+function readRiskCopy(data: AvailableRecords, stableId: string): RetainedRecordCopy | null {
+  const risk = uniqueRecord(data.risks, stableId);
+  if (!risk) return null;
+  const parent = sourceParent(risk.projectId, risk.activityId);
+  return parent
+    ? {
+        kind: "risk",
+        sourceParent: parent,
+        input: {
+          text: risk.risk,
+          impact: risk.impact,
+          mitigation: risk.mitigation,
+          severity: risk.severity,
+          stageNames: [...risk.stageNames],
+        },
+      }
+    : null;
+}
+
+function readDecisionCopy(data: AvailableRecords, stableId: string): RetainedRecordCopy | null {
+  const decision = uniqueRecord(data.decisions, stableId);
   if (!decision) return null;
   const parent = sourceParent(decision.productId, decision.activityId);
   return parent
@@ -72,4 +64,21 @@ export function readRetainedRecordCopy(
         },
       }
     : null;
+}
+
+// This is source text, not target eligibility. The normal create owner chooses
+// a current parent, validates stages and mints its own identity on explicit open.
+export function readRetainedRecordCopy(
+  data: RetainedIncompleteRecordsOutput,
+  source: RetainedDraftCopySource,
+): RetainedRecordCopy | null {
+  if (
+    data.status !== "available" ||
+    data.reportId !== source.reportId ||
+    data.reportSectionId !== source.reportSectionId
+  )
+    return null;
+  return source.kind === "risk"
+    ? readRiskCopy(data, source.stableId)
+    : readDecisionCopy(data, source.stableId);
 }

@@ -15,6 +15,24 @@ interface Offer {
   message: string;
 }
 
+type CreatedEntry = NonNullable<ReturnType<typeof overviewAcknowledgedItem>>;
+
+// Undo removes exactly the created row, and only while it is still in its week.
+function createdEntryReversal(created: CreatedEntry): Offer["reverse"] {
+  return (ready) => {
+    const items =
+      created.week === "current"
+        ? ready.view.viewModel.ownCurrentWeekItems
+        : ready.view.viewModel.ownNextWeekItems;
+    if (!items.some((row) => row.stableId === created.stableId)) return null;
+    return {
+      kind: "week-items",
+      week: created.week,
+      items: items.filter((row) => row.stableId !== created.stableId),
+    };
+  };
+}
+
 export function useEntryUndo(
   editor: ReadyEditor | null,
   dialog: OverviewItemDialogState | null,
@@ -40,18 +58,7 @@ export function useEntryUndo(
       scope: editor.draft.receiptScope,
       signature: workSignature(editor.draft.section, target),
       message: t("overview.entrySaved"),
-      reverse: (ready) => {
-        const items =
-          created.week === "current"
-            ? ready.view.viewModel.ownCurrentWeekItems
-            : ready.view.viewModel.ownNextWeekItems;
-        if (!items.some((row) => row.stableId === created.stableId)) return null;
-        return {
-          kind: "week-items",
-          week: created.week,
-          items: items.filter((row) => row.stableId !== created.stableId),
-        };
-      },
+      reverse: createdEntryReversal(created),
     });
   }, [editor, dialog, announce, locale, t]);
 }

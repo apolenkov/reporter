@@ -36,113 +36,122 @@ interface GuidedWeeklyShellProps {
   readonly writeBody: JSX.Element;
 }
 
-function GuidedCarryPanels({
-  guided,
-  openWork,
-  canStartAction,
-  onVerdict,
-  onOpenWork,
-  onContinue,
-}: {
-  readonly guided: GuidedWeeklyFlowHandle;
-  readonly openWork: GuidedWeeklyShellProps["openWork"];
+interface GuidedCarryProps extends Pick<
+  GuidedWeeklyShellProps,
+  "guided" | "onVerdict" | "onOpenWork"
+> {
   readonly canStartAction: boolean;
-  readonly onVerdict: VerdictHandler;
-  readonly onOpenWork: (target: OpenWorkRegisterItem) => void;
   readonly onContinue: () => void;
-}): JSX.Element {
+}
+
+function GuidedCarryForm({ guided, canStartAction, ...handlers }: GuidedCarryProps): JSX.Element {
+  return (
+    <GuidedCarryStep
+      key={guided.reportId}
+      candidates={guided.candidates}
+      carriedItems={guided.carriedItems}
+      choices={guided.choices}
+      pauseReasons={guided.pauseReasons}
+      pauseReasonsChecked={guided.pauseReasonsChecked}
+      failureMessage={guided.applyFailureMessage}
+      tally={guided.tally}
+      pendingCount={guided.pendingCount}
+      busy={guided.carryBusy}
+      actionsDisabled={!canStartAction}
+      onChoose={guided.choose}
+      onPauseReason={guided.setPauseReason}
+      onChooseAllThisWeek={guided.chooseAllThisWeek}
+      onApply={guided.applyDestinations}
+      onKeptNext={guided.markKeptNext}
+      {...handlers}
+    />
+  );
+}
+
+function GuidedCarryPanels({
+  openWork,
+  ...carry
+}: GuidedCarryProps & { readonly openWork: GuidedWeeklyShellProps["openWork"] }): JSX.Element {
   return (
     <>
       <OpenWorkRegister
         query={{ ...openWork, openItems: [], terminalItems: [] }}
         actionsDisabled={false}
         disabledReason={null}
-        onOpen={onOpenWork}
+        onOpen={carry.onOpenWork}
       />
-      <GuidedCarryStep
-        key={guided.reportId}
-        candidates={guided.candidates}
-        carriedItems={guided.carriedItems}
-        choices={guided.choices}
-        pauseReasons={guided.pauseReasons}
-        pauseReasonsChecked={guided.pauseReasonsChecked}
-        failureMessage={guided.applyFailureMessage}
-        tally={guided.tally}
-        pendingCount={guided.pendingCount}
-        busy={guided.carryBusy}
-        actionsDisabled={!canStartAction}
-        onChoose={guided.choose}
-        onPauseReason={guided.setPauseReason}
-        onChooseAllThisWeek={guided.chooseAllThisWeek}
-        onApply={guided.applyDestinations}
-        onVerdict={onVerdict}
-        onKeptNext={guided.markKeptNext}
-        onOpenWork={onOpenWork}
-        onContinue={onContinue}
-      />
+      <GuidedCarryForm {...carry} />
     </>
   );
 }
 
-export function GuidedWeeklyShell({
-  active,
+function GuidedSteps({
   guided,
   model,
   readiness,
-  hasUnansweredPlans,
   pendingInput,
-  canStartAction,
-  submitDisabled,
-  onVerdict,
-  onOpenWork,
-  onClarifyRecord,
-  onRequestSubmit,
-  openWork,
-  writeBody,
-}: GuidedWeeklyShellProps): JSX.Element {
-  useProductJump(guided.reportId, pendingInput, guided.setStep);
-  const chooseStep = useStepStart(guided.step, guided.setStep);
-  if (!active) return writeBody;
+  onSelectStep,
+}: Pick<GuidedWeeklyShellProps, "guided" | "model" | "readiness" | "pendingInput"> & {
+  readonly onSelectStep: (step: GuidedWeeklyFlowHandle["step"]) => void;
+}): JSX.Element {
   const currentCount = model.units.reduce(
     (sum, unit) => sum + unit.columns.currentWeek.items.length,
     0,
   );
   const nextCount = model.units.reduce((sum, unit) => sum + unit.columns.nextWeek.items.length, 0);
   return (
+    <LeadWeekSteps
+      activeStep={guided.step}
+      openCarryCount={guided.pendingCarryCount}
+      carriedCount={guided.placedCarryCount}
+      currentCount={currentCount}
+      nextCount={nextCount}
+      blockerCount={readiness.blockingIssues.length}
+      disabled={pendingInput}
+      onSelectStep={onSelectStep}
+    />
+  );
+}
+
+function GuidedPreview(props: GuidedWeeklyShellProps): JSX.Element {
+  return (
+    <GuidedPreviewStep
+      model={props.model}
+      readiness={props.readiness}
+      hasUnansweredPlans={props.hasUnansweredPlans}
+      pendingInput={props.pendingInput}
+      submitDisabled={props.submitDisabled}
+      onBackToEdit={() => {
+        props.guided.setStep("write");
+      }}
+      onClarifyRecord={props.onClarifyRecord}
+      onRequestSubmit={props.onRequestSubmit}
+    />
+  );
+}
+
+export function GuidedWeeklyShell(props: GuidedWeeklyShellProps): JSX.Element {
+  const { guided, pendingInput, writeBody } = props;
+  useProductJump(guided.reportId, pendingInput, guided.setStep);
+  const chooseStep = useStepStart(guided.step, guided.setStep);
+  if (!props.active) return writeBody;
+  return (
     <>
-      <LeadWeekSteps
-        activeStep={guided.step}
-        openCarryCount={guided.pendingCarryCount}
-        carriedCount={guided.placedCarryCount}
-        currentCount={currentCount}
-        nextCount={nextCount}
-        blockerCount={readiness.blockingIssues.length}
-        disabled={pendingInput}
-        onSelectStep={chooseStep}
-      />
+      <GuidedSteps {...props} onSelectStep={chooseStep} />
       {guided.step === "carry" && (
         <GuidedCarryPanels
           guided={guided}
-          openWork={openWork}
-          canStartAction={canStartAction}
-          onVerdict={onVerdict}
-          onOpenWork={onOpenWork}
-          onContinue={() => chooseStep("write")}
+          openWork={props.openWork}
+          canStartAction={props.canStartAction}
+          onVerdict={props.onVerdict}
+          onOpenWork={props.onOpenWork}
+          onContinue={() => {
+            chooseStep("write");
+          }}
         />
       )}
       {guided.step === "write" && writeBody}
-      {guided.step === "preview" && (
-        <GuidedPreviewStep
-          model={model}
-          readiness={readiness}
-          hasUnansweredPlans={hasUnansweredPlans}
-          pendingInput={pendingInput}
-          submitDisabled={submitDisabled}
-          onBackToEdit={() => guided.setStep("write")}
-          onClarifyRecord={onClarifyRecord}
-          onRequestSubmit={onRequestSubmit}
-        />
-      )}
+      {guided.step === "preview" && <GuidedPreview {...props} />}
     </>
   );
 }

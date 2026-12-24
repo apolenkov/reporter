@@ -41,6 +41,17 @@ interface TestHarnessSection {
   activities: never[];
 }
 
+function testProject(): TestHarnessSection["projects"][number] {
+  return {
+    projectId: PROJECT_ID,
+    projectName: "Test Product",
+    ownerGroupId: null,
+    trafficLight: "green" as const,
+    ownedStages: [{ stageId: STAGE_ID, stageName: "Development", sortOrder: 1 }],
+    stageSet: [{ stageId: STAGE_ID, stageName: "Development", sortOrder: 1 }],
+  };
+}
+
 export function makeSection(
   version = 1,
   status: "draft" | "submitted" = "draft",
@@ -57,16 +68,7 @@ export function makeSection(
     late: false,
     reviews: [],
     referencedProjects: [],
-    projects: [
-      {
-        projectId: PROJECT_ID,
-        projectName: "Test Product",
-        ownerGroupId: null,
-        trafficLight: "green" as const,
-        ownedStages: [{ stageId: STAGE_ID, stageName: "Development", sortOrder: 1 }],
-        stageSet: [{ stageId: STAGE_ID, stageName: "Development", sortOrder: 1 }],
-      },
-    ],
+    projects: [testProject()],
     items: [],
     risks: [],
     decisions: [],
@@ -75,24 +77,23 @@ export function makeSection(
   };
 }
 
-export function buildWrapper(
-  options: {
-    client?: QueryClient;
-    viewer?: { current: UserSession };
-    section?: () => ReportSectionReadModel;
-  } = {},
-) {
-  const { proxy } = createMockTRPC([
+interface WrapperOptions {
+  client?: QueryClient;
+  viewer?: { current: UserSession };
+  section?: () => ReportSectionReadModel;
+}
+
+const ACTIVE_REPORT = {
+  reportId: REPORT_ID,
+  reportSectionId: SECTION_ID,
+  authorName: "Test Lead",
+  authorRole: "lead" as const,
+};
+
+function editorProcedures(options: WrapperOptions): Parameters<typeof createMockTRPC>[0] {
+  return [
     { path: ["auth", "me"], query: () => options.viewer?.current ?? null },
-    {
-      path: ["reports", "getActive"],
-      query: {
-        reportId: REPORT_ID,
-        reportSectionId: SECTION_ID,
-        authorName: "Test Lead",
-        authorRole: "lead" as const,
-      },
-    },
+    { path: ["reports", "getActive"], query: ACTIVE_REPORT },
     { path: ["reports", "myHistory"], query: { items: [] } },
     { path: ["leadForm", "retainedIncompleteRecords"] },
     { path: ["leadForm", "statusOverview"] },
@@ -105,14 +106,45 @@ export function buildWrapper(
         publishedLineage: { itemStableIds: [], decisionStableIds: [] },
       }),
     },
-    {
-      path: ["leadForm", "viewSettings"],
-      query: { unifiedActivityView: false },
-    },
+    { path: ["leadForm", "viewSettings"], query: { unifiedActivityView: false } },
     { path: ["leadForm", "assistant"], mutation: true },
     { path: ["leadForm", "crossAuthors"], query: [] },
     { path: ["leadForm", "crossAuthorContent"], query: [] },
-  ]);
+  ];
+}
+
+function HarnessSession({
+  signedInViewer,
+  children,
+}: {
+  readonly signedInViewer: boolean;
+  readonly children: ReactNode;
+}) {
+  const store = <LeadReportAssistantStore>{children}</LeadReportAssistantStore>;
+  if (signedInViewer) return <SessionProvider>{store}</SessionProvider>;
+  return (
+    <SessionContext.Provider
+      value={{
+        user: {
+          id: AUTHOR_ID,
+          name: "Test Lead",
+          email: "lead@example.com",
+          role: "lead",
+        },
+        organization: null,
+        isLoading: false,
+        isAuthenticated: true,
+      }}
+    >
+      {store}
+    </SessionContext.Provider>
+  );
+}
+
+export function buildWrapper(
+  options: WrapperOptions = {},
+): (props: { readonly children: ReactNode }) => JSX.Element {
+  const { proxy } = createMockTRPC(editorProcedures(options));
   const queryClient =
     options.client ??
     new QueryClient({
@@ -121,33 +153,11 @@ export function buildWrapper(
         mutations: { retry: false },
       },
     });
-  return function Wrapper({ children }: { readonly children: ReactNode }): JSX.Element {
-    return (
-      <QueryClientProvider client={queryClient}>
-        <TRPCProxyContext.Provider value={proxy}>
-          {options.viewer ? (
-            <SessionProvider>
-              <LeadReportAssistantStore>{children}</LeadReportAssistantStore>
-            </SessionProvider>
-          ) : (
-            <SessionContext.Provider
-              value={{
-                user: {
-                  id: AUTHOR_ID,
-                  name: "Test Lead",
-                  email: "lead@example.com",
-                  role: "lead",
-                },
-                organization: null,
-                isLoading: false,
-                isAuthenticated: true,
-              }}
-            >
-              <LeadReportAssistantStore>{children}</LeadReportAssistantStore>
-            </SessionContext.Provider>
-          )}
-        </TRPCProxyContext.Provider>
-      </QueryClientProvider>
-    );
-  };
+  return ({ children }) => (
+    <QueryClientProvider client={queryClient}>
+      <TRPCProxyContext.Provider value={proxy}>
+        <HarnessSession signedInViewer={options.viewer !== undefined}>{children}</HarnessSession>
+      </TRPCProxyContext.Provider>
+    </QueryClientProvider>
+  );
 }

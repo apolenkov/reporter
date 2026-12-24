@@ -43,6 +43,43 @@ function organizationNameForPrint(org: OrganizationPublic): string | undefined {
   return placeholder ? undefined : org.fullName;
 }
 
+type PrintRouteContext = Awaited<ReturnType<typeof getPrintRouteContext>>;
+
+// The job id of a worker request for exactly this report, otherwise null.
+function workerJobId(
+  ctx: PrintRouteContext,
+  reportId: string,
+  jobId: string | string[] | undefined,
+): string | null {
+  return ctx.isPdfExport &&
+    ctx.pdfReportId === reportId &&
+    typeof jobId === "string" &&
+    ctx.pdfJobId === jobId
+    ? jobId
+    : null;
+}
+
+// The render read happens on the server so the ready marker lands in SSR
+// markup — the renderer's wait must not rely on client hydration. A null
+// read renders the error shell, which keeps the wait falsy until the
+// renderer's own bounded timeout fails the attempt.
+async function renderPdfExport(jobId: string, reportId: string): Promise<JSX.Element> {
+  const [data, locale, organization] = await Promise.all([
+    getPdfExportRender(jobId, reportId),
+    getLocale().then(resolveLocale),
+    getOrgPublic(),
+  ]);
+  return data === null ? (
+    <ErrorShell reportId={reportId} locale={locale} />
+  ) : (
+    <PrintReportTemplate
+      data={data}
+      locale={locale}
+      organizationName={organizationNameForPrint(organization)}
+    />
+  );
+}
+
 export default async function PrintReportPage({
   params,
   searchParams,
@@ -55,31 +92,8 @@ export default async function PrintReportPage({
 
   // Worker check must come first: a worker token otherwise looks like a human
   // session. These redirects are UX only; pdfExportGuard is the data boundary.
-  if (
-    ctx.isPdfExport &&
-    ctx.pdfReportId === reportId &&
-    typeof jobId === "string" &&
-    ctx.pdfJobId === jobId
-  ) {
-    // The render read happens on the server so the ready marker lands in SSR
-    // markup — the renderer's wait must not rely on client hydration. A null
-    // read renders the error shell, which keeps the wait falsy until the
-    // renderer's own bounded timeout fails the attempt.
-    const [data, locale, organization] = await Promise.all([
-      getPdfExportRender(jobId, reportId),
-      getLocale().then(resolveLocale),
-      getOrgPublic(),
-    ]);
-    return data === null ? (
-      <ErrorShell reportId={reportId} locale={locale} />
-    ) : (
-      <PrintReportTemplate
-        data={data}
-        locale={locale}
-        organizationName={organizationNameForPrint(organization)}
-      />
-    );
-  }
+  const renderJobId = workerJobId(ctx, reportId, jobId);
+  if (renderJobId !== null) return renderPdfExport(renderJobId, reportId);
 
   // Destination varies by session role, so this must stay a temporary (307)
   // redirect — a permanent one lets a shared cache serve one role's target

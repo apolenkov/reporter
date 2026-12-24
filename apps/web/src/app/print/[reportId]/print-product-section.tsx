@@ -49,54 +49,51 @@ const PRODUCT_INITIALS_STYLE: CSSProperties = {
   fontWeight: 600,
 };
 
+const PRODUCT_NAME_STYLE: CSSProperties = {
+  margin: 0,
+  fontSize: "14px",
+  fontWeight: 600,
+  color: PRODUCT_BRAND_GREEN,
+  minWidth: 0,
+  overflowWrap: "anywhere",
+};
+const PRODUCT_STATUS_STYLE: CSSProperties = {
+  display: "inline-block",
+  padding: "1px 8px",
+  borderRadius: "50px",
+  fontSize: "10px",
+  fontWeight: 600,
+  flexShrink: 0,
+  whiteSpace: "nowrap",
+  color: ON_BRAND_TEXT,
+};
+const PRODUCT_UNBACKED_STYLE: CSSProperties = {
+  fontSize: "10px",
+  fontWeight: 600,
+  overflowWrap: "anywhere",
+};
+const PRODUCT_LEADS_STYLE: CSSProperties = {
+  minWidth: 0,
+  marginLeft: "auto",
+  overflowWrap: "anywhere",
+  textAlign: "right",
+  fontSize: "11px",
+  color: TEXT_SECONDARY,
+};
+
 function PrintProductHeader({ report, locale = "en" }: PrintProductSectionProps) {
+  const backgroundColor = printStatusColor(report.status);
   return (
     <div className="print-entity-header" style={PRODUCT_HEADER_STYLE}>
       <span style={PRODUCT_INITIALS_STYLE}>{report.initials}</span>
-      <h3
-        style={{
-          margin: 0,
-          fontSize: "14px",
-          fontWeight: 600,
-          color: PRODUCT_BRAND_GREEN,
-          minWidth: 0,
-          overflowWrap: "anywhere",
-        }}
-      >
-        {report.name}
-      </h3>
-      <span
-        style={{
-          display: "inline-block",
-          padding: "1px 8px",
-          borderRadius: "50px",
-          fontSize: "10px",
-          fontWeight: 600,
-          flexShrink: 0,
-          whiteSpace: "nowrap",
-          color: ON_BRAND_TEXT,
-          backgroundColor: printStatusColor(report.status),
-        }}
-      >
+      <h3 style={PRODUCT_NAME_STYLE}>{report.name}</h3>
+      <span style={{ ...PRODUCT_STATUS_STYLE, backgroundColor }}>
         {statusLabel(report.status, "print", locale)}
       </span>
       {report.unbackedMark ? (
-        <span style={{ fontSize: "10px", fontWeight: 600, overflowWrap: "anywhere" }}>
-          {unbackedMarkText(report.unbackedMark, locale)}
-        </span>
+        <span style={PRODUCT_UNBACKED_STYLE}>{unbackedMarkText(report.unbackedMark, locale)}</span>
       ) : null}
-      <span
-        style={{
-          minWidth: 0,
-          marginLeft: "auto",
-          overflowWrap: "anywhere",
-          textAlign: "right",
-          fontSize: "11px",
-          color: TEXT_SECONDARY,
-        }}
-      >
-        {report.leads}
-      </span>
+      <span style={PRODUCT_LEADS_STYLE}>{report.leads}</span>
     </div>
   );
 }

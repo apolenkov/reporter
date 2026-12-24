@@ -107,7 +107,10 @@ describe("manual dispatch queries require an editable report", () => {
       },
     };
 
-    await queryDraftSectionsForDispatch(asNever(prisma), headSession, REPORT_ID, LEAD_ID);
+    await queryDraftSectionsForDispatch(asNever(prisma), headSession, {
+      reportId: REPORT_ID,
+      leadId: LEAD_ID,
+    });
 
     expect(prisma.reportSection.findMany.mock.calls).toMatchObject([
       [
@@ -130,7 +133,7 @@ describe("manual dispatch queries require an editable report", () => {
       reportSection: { findMany },
     };
 
-    await queryDraftSectionsForDispatch(asNever(prisma), headSession, REPORT_ID);
+    await queryDraftSectionsForDispatch(asNever(prisma), headSession, { reportId: REPORT_ID });
 
     expect(findMany.mock.calls[0]?.[0]).toMatchObject({
       where: {

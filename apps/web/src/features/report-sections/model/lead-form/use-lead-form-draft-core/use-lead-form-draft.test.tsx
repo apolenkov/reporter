@@ -73,7 +73,10 @@ function renderDraft(loaded: LeadFormLoadedContext = LOADED, section = makeSecti
     const signals = useLeadFormAddSignals();
     return {
       ...handle,
-      actions: buildDraftActions(handle, signals, loaded, handle.draft ?? section),
+      actions: buildDraftActions(handle, signals, {
+        viewModel: loaded,
+        section: handle.draft ?? section,
+      }),
     };
   });
   return rendered;

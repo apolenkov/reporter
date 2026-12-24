@@ -11,16 +11,7 @@ import { WeekStatusMark } from "./week-status-mark";
 export const REVEAL_ON_DEMAND =
   "opacity-0 group-hover/unit:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 [@media(hover:none)]:opacity-100";
 
-export function WeekUnitHeader({
-  unit,
-  health,
-  healthExpanded,
-  healthPanelId,
-  onInspect,
-  headerAction,
-  readOnly = false,
-  controls,
-}: {
+interface WeekUnitHeaderProps {
   readonly unit: StatusOverviewUnit;
   readonly health?: ReportHealthUnit | undefined;
   readonly healthExpanded: boolean;
@@ -31,31 +22,35 @@ export function WeekUnitHeader({
   readonly readOnly?: boolean | undefined;
   /** The records count, the record starts and the collapse control. */
   readonly controls: ReactNode;
-}): JSX.Element {
-  const t = useTranslations("leadOverview");
+}
+
+function UnitTitle({
+  unit,
+  health,
+  healthExpanded,
+  healthPanelId,
+  onInspect,
+  headerAction,
+}: WeekUnitHeaderProps) {
+  return (
+    <div className="flex min-h-[var(--touch-target-min)] min-w-0 items-center gap-2">
+      <UnitName
+        quiet
+        unit={unit}
+        health={health}
+        healthExpanded={healthExpanded}
+        healthPanelId={healthPanelId}
+        onInspect={onInspect}
+      />
+      {headerAction ? <span className={REVEAL_ON_DEMAND}>{headerAction}</span> : null}
+    </div>
+  );
+}
+
+function UnitDetails({ unit, health, healthExpanded }: WeekUnitHeaderProps) {
   const description = unit.activityFields?.description;
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-3 px-4 md:pt-2">
-      <div className="flex min-h-[var(--touch-target-min)] min-w-0 items-center gap-2">
-        <UnitName
-          quiet
-          unit={unit}
-          health={health}
-          healthExpanded={healthExpanded}
-          healthPanelId={healthPanelId}
-          onInspect={onInspect}
-        />
-        {headerAction ? <span className={REVEAL_ON_DEMAND}>{headerAction}</span> : null}
-      </div>
-      <div className={readOnly ? "max-md:order-1 max-md:basis-full" : "contents"}>
-        <WeekStatusMark status={health?.status ?? unit.status} unbackedMark={unit.unbackedMark} />
-      </div>
-      {unit.historical ? (
-        <span className="text-xs font-semibold text-muted-foreground">{t("sh.hi")}</span>
-      ) : null}
-      <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-1">
-        {controls}
-      </div>
+    <>
       {/* What the lead wrote stays in sight; the other facts open behind the name. */}
       {description && health && !healthExpanded ? (
         <p className="order-1 basis-full pb-1 text-sm break-words whitespace-pre-wrap text-foreground">
@@ -67,6 +62,26 @@ export function WeekUnitHeader({
           <UnitFacts unit={unit} health={health} />
         </div>
       ) : null}
+    </>
+  );
+}
+
+export function WeekUnitHeader(props: WeekUnitHeaderProps): JSX.Element {
+  const { unit, health, readOnly = false, controls } = props;
+  const t = useTranslations("leadOverview");
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 px-4 md:pt-2">
+      <UnitTitle {...props} />
+      <div className={readOnly ? "max-md:order-1 max-md:basis-full" : "contents"}>
+        <WeekStatusMark status={health?.status ?? unit.status} unbackedMark={unit.unbackedMark} />
+      </div>
+      {unit.historical ? (
+        <span className="text-xs font-semibold text-muted-foreground">{t("sh.hi")}</span>
+      ) : null}
+      <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-1">
+        {controls}
+      </div>
+      <UnitDetails {...props} />
     </div>
   );
 }

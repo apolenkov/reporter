@@ -160,12 +160,12 @@ describe("same-origin Sentry tunnel route", () => {
   });
 
   it("keeps quotas independent and bounded by client bucket count", () => {
-    const quota = new SentryTunnelQuota(
-      SENTRY_TUNNEL_WINDOW_MS,
-      SENTRY_TUNNEL_MAX_REQUESTS_PER_WINDOW,
-      SENTRY_TUNNEL_MAX_CLIENT_BUCKETS,
-      128,
-    );
+    const quota = new SentryTunnelQuota({
+      windowMs: SENTRY_TUNNEL_WINDOW_MS,
+      maxRequests: SENTRY_TUNNEL_MAX_REQUESTS_PER_WINDOW,
+      maxClients: SENTRY_TUNNEL_MAX_CLIENT_BUCKETS,
+      maxKeyLength: 128,
+    });
     const now = 1000;
     for (let index = 0; index < SENTRY_TUNNEL_MAX_CLIENT_BUCKETS; index += 1) {
       expect(quota.consume(`client-${index}`, now)).toBe(true);
@@ -175,12 +175,12 @@ describe("same-origin Sentry tunnel route", () => {
   });
 
   it("expires a client bucket after its fixed window", () => {
-    const quota = new SentryTunnelQuota(
-      SENTRY_TUNNEL_WINDOW_MS,
-      SENTRY_TUNNEL_MAX_REQUESTS_PER_WINDOW,
-      SENTRY_TUNNEL_MAX_CLIENT_BUCKETS,
-      128,
-    );
+    const quota = new SentryTunnelQuota({
+      windowMs: SENTRY_TUNNEL_WINDOW_MS,
+      maxRequests: SENTRY_TUNNEL_MAX_REQUESTS_PER_WINDOW,
+      maxClients: SENTRY_TUNNEL_MAX_CLIENT_BUCKETS,
+      maxKeyLength: 128,
+    });
     const now = 1000;
     for (let index = 0; index < SENTRY_TUNNEL_MAX_REQUESTS_PER_WINDOW; index += 1) {
       expect(quota.consume("expiring-client", now)).toBe(true);
@@ -191,12 +191,12 @@ describe("same-origin Sentry tunnel route", () => {
   });
 
   it("measures quota windows on the monotonic clock, not wall time", () => {
-    const quota = new SentryTunnelQuota(
-      SENTRY_TUNNEL_WINDOW_MS,
-      SENTRY_TUNNEL_MAX_REQUESTS_PER_WINDOW,
-      SENTRY_TUNNEL_MAX_CLIENT_BUCKETS,
-      128,
-    );
+    const quota = new SentryTunnelQuota({
+      windowMs: SENTRY_TUNNEL_WINDOW_MS,
+      maxRequests: SENTRY_TUNNEL_MAX_REQUESTS_PER_WINDOW,
+      maxClients: SENTRY_TUNNEL_MAX_CLIENT_BUCKETS,
+      maxKeyLength: 128,
+    });
     const perfNow = vi.spyOn(performance, "now").mockReturnValue(0);
     vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000);
     try {

@@ -127,7 +127,7 @@ export function CurrentWeekSection(props: CurrentWeekSectionProps): JSX.Element 
   const locale = useAppLocale();
   // One column per assigned product (including empty) so `+ Add` stays visible.
   // Activity lanes sit below the grid, never as peer product columns.
-  const board = splitItemBoard(products, items, activities, locale);
+  const board = splitItemBoard(products, items, { activities, locale });
   const dialogProps = buildItemDialogProps({
     section: props,
     dialog,

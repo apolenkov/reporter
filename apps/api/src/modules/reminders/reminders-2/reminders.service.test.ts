@@ -317,7 +317,9 @@ describe("requestReminderExecution — enqueue gated on record outcome", () => {
     const service = new RemindersService(repository, createNullLogger(), queue);
 
     await expect(
-      service.requestReminderExecutionWithOutcome(activeRule.id, "lead@test.local", testPayload),
+      service.requestReminderExecutionWithOutcome(activeRule.id, "lead@test.local", {
+        payload: testPayload,
+      }),
     ).resolves.toEqual({ execution: null, outcome: "skipped" });
     expect(queue.enqueue).not.toHaveBeenCalled();
   });

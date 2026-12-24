@@ -1,22 +1,13 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import type { JSX, ReactNode, RefObject } from "react";
+import type { JSX } from "react";
 
-import { useTranslations } from "../../../../../../i18n/provider";
 import { SdlcTooltipProvider } from "../../../../../../shared/ui/feedback/sdlc-tooltip";
 import { StickyWeekTabsProvider } from "../../../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
-import {
-  countPendingPlans,
-  type projectStatusOverview,
-  UnsavedEditsPanel,
-} from "../../../../../report-sections";
+import { countPendingPlans, type projectStatusOverview } from "../../../../../report-sections";
 import { LeadFormDialogsLazy } from "../../chrome/lazy/lead-form-dialogs-lazy";
 import { LeadCompletionLayout } from "../../chrome/lead-completion-layout";
-import {
-  EditorAvailabilityNotice,
-  OverviewRefreshWarning,
-} from "../lead-editor-availability-notice";
 import {
   LeadOverviewDetails,
   OverviewReadiness,
@@ -27,8 +18,6 @@ import { GuidedWeeklyShell } from "../guided-weekly-flow/guided-weekly-shell";
 import { OverviewGrid } from "../lead-form-unfinished-save/lead-overview-grid";
 import { OpenWorkRegister } from "../lead-status-overview-2/open-work-register";
 import { openWorkOutsideTimeline } from "../lead-status-overview-2/open-work-register-model";
-import { OverviewItemDialogSurface } from "../overview-input-provider/overview-item-dialog-surface";
-import { RetainedRecordCopyRequest } from "../retained-record-copy-form/retained-record-copy-request";
 import { useLandingEntryFocus } from "../retained-record-copy-form/use-landing-entry-focus";
 import {
   type AvailableEditor,
@@ -38,65 +27,7 @@ import {
 } from "../use-open-work-register/use-overview-controller";
 import { buildStatusOverviewDetailsHref } from "./lead-status-overview-content-helpers";
 import { ReadyOverviewHeader } from "./lead-status-overview-header";
-import {
-  OverviewInputRecovery,
-  type OverviewItemDialogState,
-} from "./lead-status-overview-item-editor";
-
-interface OverviewDialogSlice {
-  readonly dialog: OverviewItemDialogState | null;
-  readonly recoveryReason: string | null;
-  readonly close: () => void;
-  readonly dismissDetails: () => void;
-  readonly restoreDetailsFocus: () => void;
-  readonly requestCloseRef: RefObject<(() => void) | null>;
-}
-function itemEditorTitleKey(
-  dialog: OverviewItemDialogState,
-): "header.itemEditorEdit" | "header.itemEditorAddNext" | "header.itemEditorAddCurrent" {
-  if (dialog.mode === "edit") return "header.itemEditorEdit";
-  return dialog.week === "next" ? "header.itemEditorAddNext" : "header.itemEditorAddCurrent";
-}
-
-function OverviewEditorNotices({
-  dialog,
-  error,
-  itemEditor,
-}: {
-  readonly dialog: OverviewDialogSlice;
-  readonly error: string | null;
-  readonly itemEditor: ReactNode;
-}) {
-  const t = useTranslations("leadHeader");
-  if (!dialog.dialog) return null;
-  const nestedDetails = dialog.dialog.detailsOpen && !dialog.recoveryReason;
-  return (
-    <OverviewItemDialogSurface
-      title={
-        dialog.recoveryReason ? t("header.unsavedRecovery") : t(itemEditorTitleKey(dialog.dialog))
-      }
-      onCancel={nestedDetails ? dialog.dismissDetails : dialog.close}
-      restoreFocus={nestedDetails ? dialog.restoreDetailsFocus : undefined}
-      requestCloseRef={dialog.requestCloseRef}
-    >
-      {dialog.recoveryReason ? (
-        <OverviewInputRecovery
-          dialog={dialog.dialog}
-          reason={dialog.recoveryReason}
-          onCancel={dialog.close}
-          requestCloseRef={dialog.requestCloseRef}
-        />
-      ) : (
-        itemEditor
-      )}
-      {error ? (
-        <p role="alert" className="text-sm text-[var(--color-destructive)]">
-          {error}
-        </p>
-      ) : null}
-    </OverviewItemDialogSurface>
-  );
-}
+import { OverviewStatusBanners } from "./lead-status-overview-notices";
 
 function OverviewDialogs({ editor }: { readonly editor: ReadyEditor | null }) {
   if (!editor) return null;
@@ -113,10 +44,42 @@ function OverviewDialogs({ editor }: { readonly editor: ReadyEditor | null }) {
   );
 }
 
+function OverviewOverlays({
+  placement,
+  editor,
+}: {
+  readonly placement: OverviewControllerResult["verdict"]["placement"];
+  readonly editor: ReadyEditor | null;
+}) {
+  return (
+    <>
+      <OverviewPlacementConfirmation week={placement.week} choose={placement.choose} />
+      <OverviewDialogs editor={editor} />
+    </>
+  );
+}
+
 function useOverviewDetailsHref(readyEditor: ReadyEditor | null, targetReportId: string) {
   const searchParams = useSearchParams();
   // Inline details need no duplicate jump link; retain the unavailable-editor route.
   return readyEditor ? undefined : buildStatusOverviewDetailsHref(targetReportId, searchParams);
+}
+
+function OverviewOpenWork({ controller }: { readonly controller: OverviewControllerResult }) {
+  return (
+    <OpenWorkRegister
+      query={{
+        ...controller.openWork,
+        openItems: openWorkOutsideTimeline(
+          controller.openWork.openItems,
+          controller.model.units.flatMap((unit) => unit.columns.priorCommitments.items),
+        ),
+      }}
+      actionsDisabled={controller.openWorkBlocker !== null}
+      disabledReason={controller.openWorkBlocker}
+      onOpen={controller.plan.openWork}
+    />
+  );
 }
 
 function OverviewWriteBody({
@@ -139,55 +102,8 @@ function OverviewWriteBody({
         keptNextStableIds={controller.guided.keptNextStableIds}
         detailsHref={detailsHref}
       />
-      <OpenWorkRegister
-        query={{
-          ...controller.openWork,
-          openItems: openWorkOutsideTimeline(
-            controller.openWork.openItems,
-            controller.model.units.flatMap((unit) => unit.columns.priorCommitments.items),
-          ),
-        }}
-        actionsDisabled={controller.openWorkBlocker !== null}
-        disabledReason={controller.openWorkBlocker}
-        onOpen={controller.plan.openWork}
-      />
+      <OverviewOpenWork controller={controller} />
       <LeadOverviewDetails editor={controller.readyEditor} pendingInput={controller.pendingInput} />
-    </>
-  );
-}
-
-function OverviewStatusBanners({
-  controller,
-  editor,
-  refreshError,
-  onRefresh,
-}: {
-  readonly controller: OverviewControllerResult;
-  readonly editor: AvailableEditor;
-  readonly refreshError: boolean;
-  readonly onRefresh: () => void;
-}) {
-  const { readyEditor, model, dialog, itemSlot } = controller;
-  return (
-    <>
-      <EditorAvailabilityNotice editor={editor} />
-      {editor.unsavedEdits && <UnsavedEditsPanel unsaved={editor.unsavedEdits} />}
-      <OverviewRefreshWarning failed={refreshError} onRetry={onRefresh} />
-      <RetainedRecordCopyRequest
-        editor={readyEditor}
-        model={model}
-        pendingInput={controller.pendingInput}
-        onOpen={controller.record.openCopy}
-      />
-      {controller.planPresentation.recovery}
-      {controller.recordPresentation.recovery}
-      {(dialog.dialog?.detailsOpen === true || (!itemSlot && !controller.activeRecord)) && (
-        <OverviewEditorNotices
-          dialog={dialog}
-          error={dialog.error}
-          itemEditor={controller.itemEditor}
-        />
-      )}
     </>
   );
 }
@@ -211,12 +127,94 @@ function ReadinessBelowCards({
   );
 }
 
+function OverviewPageHeader({ controller }: { readonly controller: OverviewControllerResult }) {
+  const { readyEditor, model, guided } = controller;
+  if (!readyEditor) return null;
+  return (
+    <ReadyOverviewHeader
+      editor={readyEditor}
+      pendingInput={controller.pendingInput}
+      completionActions={controller.completion.completionActions}
+      saveStatus={controller.saveStatus}
+      blockers={controller.readiness.blockingIssues.length}
+      latestUndo={controller.latestUndo}
+      fallbackPeriodLabel={model.periods.currentWeek}
+      guidedStep={controller.canEdit ? guided.step : undefined}
+      onOpenPreview={() => {
+        guided.setStep("preview");
+      }}
+    />
+  );
+}
+
+interface OverviewGuidedProps {
+  readonly controller: OverviewControllerResult;
+  readonly detailsHref: string | undefined;
+  readonly hasUnansweredPlans: boolean;
+}
+
+function OverviewGuided(props: OverviewGuidedProps) {
+  const { controller, detailsHref, hasUnansweredPlans } = props;
+  const { model, plan, verdict, guided, canEdit: guidedActive } = controller;
+  return (
+    <GuidedWeeklyShell
+      active={guidedActive}
+      guided={guided}
+      model={model}
+      readiness={controller.readiness}
+      hasUnansweredPlans={hasUnansweredPlans}
+      pendingInput={controller.pendingInput}
+      canStartAction={controller.canStartAction}
+      submitDisabled={controller.completion.completionActions.submitDisabled}
+      onVerdict={verdict.onVerdict}
+      onOpenWork={plan.openWork}
+      onClarifyRecord={controller.dialog.editRecord}
+      onRequestSubmit={controller.completion.completionActions.onSubmit}
+      openWork={controller.openWork}
+      writeBody={
+        <OverviewWriteBody
+          controller={controller}
+          guidedActive={guidedActive}
+          detailsHref={detailsHref}
+        />
+      }
+    />
+  );
+}
+
 interface LeadStatusOverviewContentProps {
   readonly targetReportId: string;
   readonly output: Parameters<typeof projectStatusOverview>[0];
   readonly editor: AvailableEditor;
   readonly refreshError: boolean;
   readonly onRefresh: () => void;
+}
+
+type OverviewPageProps = Omit<LeadStatusOverviewContentProps, "targetReportId" | "output"> & {
+  readonly controller: OverviewControllerResult;
+  readonly detailsHref: string | undefined;
+};
+
+function OverviewPage(props: OverviewPageProps) {
+  const { controller, detailsHref } = props;
+  const hasUnansweredPlans = countPendingPlans(controller.lineage) > 0;
+  return (
+    <div
+      className="min-w-0 space-y-3 pb-6 md:pb-0"
+      data-testid="lead-status-overview-page"
+      data-layout-key="report-page"
+      data-layout-stability="position-width"
+    >
+      <OverviewPageHeader controller={controller} />
+      <OverviewStatusBanners {...props} />
+      <OverviewGuided
+        controller={controller}
+        detailsHref={detailsHref}
+        hasUnansweredPlans={hasUnansweredPlans}
+      />
+      <ReadinessBelowCards controller={controller} hasUnansweredPlans={hasUnansweredPlans} />
+    </div>
+  );
 }
 
 export function LeadStatusOverviewContent({
@@ -228,70 +226,22 @@ export function LeadStatusOverviewContent({
 }: LeadStatusOverviewContentProps): JSX.Element {
   const initialStep = useSearchParams().get("step") === "preview" ? "preview" : undefined;
   const controller = useOverviewController({ targetReportId, output, editor, initialStep });
-  const { readyEditor, model, plan, verdict, guided } = controller;
+  const { readyEditor, verdict, guided } = controller;
   const detailsHref = useOverviewDetailsHref(readyEditor, targetReportId);
-  const guidedActive = controller.canEdit;
-  const hasUnansweredPlans = countPendingPlans(controller.lineage) > 0;
-  useLandingEntryFocus(readyEditor !== null && (!guidedActive || guided.step === "write"));
+  useLandingEntryFocus(readyEditor !== null && (!controller.canEdit || guided.step === "write"));
   return (
     <SdlcTooltipProvider>
       <StickyWeekTabsProvider>
         <LeadCompletionLayout>
-          <div
-            className="min-w-0 space-y-3 pb-6 md:pb-0"
-            data-testid="lead-status-overview-page"
-            data-layout-key="report-page"
-            data-layout-stability="position-width"
-          >
-            {readyEditor && (
-              <ReadyOverviewHeader
-                editor={readyEditor}
-                pendingInput={controller.pendingInput}
-                completionActions={controller.completion.completionActions}
-                saveStatus={controller.saveStatus}
-                blockers={controller.readiness.blockingIssues.length}
-                latestUndo={controller.latestUndo}
-                fallbackPeriodLabel={model.periods.currentWeek}
-                guidedStep={guidedActive ? guided.step : undefined}
-                onOpenPreview={() => guided.setStep("preview")}
-              />
-            )}
-            <OverviewStatusBanners
-              controller={controller}
-              editor={editor}
-              refreshError={refreshError}
-              onRefresh={onRefresh}
-            />
-            <GuidedWeeklyShell
-              active={guidedActive}
-              guided={guided}
-              model={model}
-              readiness={controller.readiness}
-              hasUnansweredPlans={hasUnansweredPlans}
-              pendingInput={controller.pendingInput}
-              canStartAction={controller.canStartAction}
-              submitDisabled={controller.completion.completionActions.submitDisabled}
-              onVerdict={verdict.onVerdict}
-              onOpenWork={plan.openWork}
-              onClarifyRecord={controller.dialog.editRecord}
-              onRequestSubmit={controller.completion.completionActions.onSubmit}
-              openWork={controller.openWork}
-              writeBody={
-                <OverviewWriteBody
-                  controller={controller}
-                  guidedActive={guidedActive}
-                  detailsHref={detailsHref}
-                />
-              }
-            />
-            <ReadinessBelowCards controller={controller} hasUnansweredPlans={hasUnansweredPlans} />
-          </div>
+          <OverviewPage
+            controller={controller}
+            editor={editor}
+            refreshError={refreshError}
+            onRefresh={onRefresh}
+            detailsHref={detailsHref}
+          />
         </LeadCompletionLayout>
-        <OverviewPlacementConfirmation
-          week={verdict.placement.week}
-          choose={verdict.placement.choose}
-        />
-        <OverviewDialogs editor={readyEditor} />
+        <OverviewOverlays placement={verdict.placement} editor={readyEditor} />
       </StickyWeekTabsProvider>
     </SdlcTooltipProvider>
   );

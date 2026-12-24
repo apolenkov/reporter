@@ -29,7 +29,7 @@ export function saveOverviewStatus(
     return Promise.resolve(t("overview.updateNoLongerAvailable"));
   const risk = itemStatusRiskText(editor.draft.section, source);
   if (risk) return Promise.resolve(t("overview.setByRisk", { risk }));
-  const patch = buildSetItemStatusPatch(editor.draft.section, source.id, status, input);
+  const patch = buildSetItemStatusPatch(editor.draft.section, source.id, { status, input });
   if (!patch) return Promise.resolve(t("overview.addStatusInput"));
   editor.draft.apply(patch);
   return Promise.resolve(null);

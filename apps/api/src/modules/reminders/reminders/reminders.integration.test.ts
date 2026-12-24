@@ -186,7 +186,7 @@ describe("RemindersPrismaRepository (integration)", () => {
             recipientEmail: "timezone-edge@example.test",
             errorMessage: null,
           },
-          edgePayload,
+          { queuePayload: edgePayload },
         );
       });
 
@@ -223,11 +223,9 @@ describe("RemindersPrismaRepository (integration)", () => {
     const queue = { enqueue: vi.fn().mockResolvedValue(undefined) };
     const service = new RemindersService(repo, createNullLogger(), queue);
     await expect(
-      service.requestReminderExecutionWithOutcome(
-        TEST_IDS.reminderRule,
-        testData.lead.email,
-        executionPayload,
-      ),
+      service.requestReminderExecutionWithOutcome(TEST_IDS.reminderRule, testData.lead.email, {
+        payload: executionPayload,
+      }),
     ).resolves.toEqual({ execution: null, outcome: "skipped" });
     expect(queue.enqueue).not.toHaveBeenCalled();
     expect(await prisma.reminderExecution.count()).toBe(0);
@@ -244,7 +242,7 @@ describe("RemindersPrismaRepository (integration)", () => {
     const reopened = await service.requestReminderExecutionWithOutcome(
       TEST_IDS.reminderRule,
       testData.lead.email,
-      executionPayload,
+      { payload: executionPayload },
     );
     expect(reopened.outcome).toBe("created");
     expect(reopened.execution).not.toBeNull();
@@ -270,11 +268,9 @@ describe("RemindersPrismaRepository (integration)", () => {
     const queue = { enqueue: vi.fn().mockResolvedValue(undefined) };
     const service = new RemindersService(repo, createNullLogger(), queue);
     await expect(
-      service.requestReminderExecutionWithOutcome(
-        TEST_IDS.reminderRule,
-        testData.lead.email,
-        executionPayload,
-      ),
+      service.requestReminderExecutionWithOutcome(TEST_IDS.reminderRule, testData.lead.email, {
+        payload: executionPayload,
+      }),
     ).rejects.toThrow("Reminder execution requires an active rule.");
     expect(queue.enqueue).not.toHaveBeenCalled();
     expect(await prisma.reminderExecution.count()).toBe(0);
@@ -292,11 +288,9 @@ describe("RemindersPrismaRepository (integration)", () => {
     const queue = { enqueue: vi.fn().mockResolvedValue(undefined) };
     const service = new RemindersService(repo, createNullLogger(), queue);
     await expect(
-      service.requestReminderExecutionWithOutcome(
-        TEST_IDS.reminderRule,
-        testData.lead.email,
-        executionPayload,
-      ),
+      service.requestReminderExecutionWithOutcome(TEST_IDS.reminderRule, testData.lead.email, {
+        payload: executionPayload,
+      }),
     ).resolves.toEqual({ execution: null, outcome: "skipped" });
     expect(queue.enqueue).not.toHaveBeenCalled();
     expect(await prisma.reminderExecution.count()).toBe(0);
@@ -343,12 +337,10 @@ describe("RemindersPrismaRepository (integration)", () => {
 
     try {
       await expect(
-        service.requestReminderExecutionWithOutcome(
-          TEST_IDS.reminderRule,
-          testData.lead.email,
-          executionPayload,
-          "manual",
-        ),
+        service.requestReminderExecutionWithOutcome(TEST_IDS.reminderRule, testData.lead.email, {
+          payload: executionPayload,
+          dispatchSource: "manual",
+        }),
       ).resolves.toEqual({ execution: null, outcome: "skipped" });
     } finally {
       lookup.mockRestore();

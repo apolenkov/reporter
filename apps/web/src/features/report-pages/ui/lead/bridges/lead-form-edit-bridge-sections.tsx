@@ -36,37 +36,40 @@ interface LeadFormEditBridgeSectionsProps {
   readonly stagesForProduct: StagesForProduct;
 }
 
-// The accordions stay inside the Provider so `.Pipeline` / `.Risks` keep context.
-export function LeadFormEditBridgeSections({
+function bridgeProviderProps({
   viewModel,
   actions,
   draftSection,
-  groupExpanded,
-  unifiedView,
   recordVisibility,
   visibilityHydrated,
   crossAuthorEntries,
   stagesForProduct,
-}: LeadFormEditBridgeSectionsProps): JSX.Element {
+}: LeadFormEditBridgeSectionsProps): Omit<SyncBridgeProviderProps, "children"> {
   const { activityOptions, isReadOnly, ownRisks, products, risks } = viewModel;
+  return {
+    products,
+    activities: activityOptions,
+    risks: ownRisks,
+    onProductsChange: actions.onProductsChange,
+    onRisksChange: actions.onRisksChange,
+    readOnly: isReadOnly,
+    stagesForProduct,
+    ...(draftSection.authorName ? { sectionAuthorName: draftSection.authorName } : {}),
+    risksAddSignal: actions.risksAddSignal,
+    crossAuthors: crossAuthorEntries,
+    // Pre-hydration: full grid avoids a flash that hides foreign chips.
+    visibilityMode: visibilityHydrated ? recordVisibility : "everyone",
+    displayRisks: risks,
+    externalRiskPrefill: actions.riskPrefill,
+  };
+}
+
+// The accordions stay inside the Provider so `.Pipeline` / `.Risks` keep context.
+export function LeadFormEditBridgeSections(props: LeadFormEditBridgeSectionsProps): JSX.Element {
+  const { viewModel, actions, draftSection, groupExpanded, unifiedView, stagesForProduct } = props;
   const risksSectionOpenSignal = risksOpenSignal(actions);
   return (
-    <LeadFormSyncBridge.Provider
-      products={products}
-      activities={activityOptions}
-      risks={ownRisks}
-      onProductsChange={actions.onProductsChange}
-      onRisksChange={actions.onRisksChange}
-      readOnly={isReadOnly}
-      stagesForProduct={stagesForProduct}
-      {...(draftSection.authorName ? { sectionAuthorName: draftSection.authorName } : {})}
-      risksAddSignal={actions.risksAddSignal}
-      crossAuthors={crossAuthorEntries}
-      // Pre-hydration: full grid avoids a flash that hides foreign chips.
-      visibilityMode={visibilityHydrated ? recordVisibility : "everyone"}
-      displayRisks={risks}
-      externalRiskPrefill={actions.riskPrefill}
-    >
+    <LeadFormSyncBridge.Provider {...bridgeProviderProps(props)}>
       <LeadFormBridgeAccordions
         viewModel={viewModel}
         actions={actions}

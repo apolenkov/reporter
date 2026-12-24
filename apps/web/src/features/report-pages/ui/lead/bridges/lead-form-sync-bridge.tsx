@@ -87,15 +87,17 @@ function useExternalRiskPrefill(
 
 type BridgeHandlers = Pick<BridgeContextValue, "handleStageStatusChange" | "handleRisksChange">;
 
-function useBridgeHandlers(props: LeadFormSyncBridgeProviderProps): BridgeHandlers {
+function useStageStatusChange(
+  props: LeadFormSyncBridgeProviderProps,
+): BridgeHandlers["handleStageStatusChange"] {
   const t = useTranslations("leadOverview");
-  const { risks, displayRisks, readOnly = false, onProductsChange, onRisksChange } = props;
+  const { risks, displayRisks, readOnly = false, onProductsChange } = props;
 
   const sync = useStatusRiskSync({
     onProductsChange,
   });
 
-  const handleStageStatusChange = useCallback(
+  return useCallback(
     (productId: string, stageName: string, newStatus: StageStatus) => {
       if (readOnly) return;
       // Floored chips point at Risks; only own covering risks block the toggle.
@@ -112,6 +114,11 @@ function useBridgeHandlers(props: LeadFormSyncBridgeProviderProps): BridgeHandle
     },
     [readOnly, sync, risks, displayRisks, t],
   );
+}
+
+function useBridgeHandlers(props: LeadFormSyncBridgeProviderProps): BridgeHandlers {
+  const { readOnly = false, onRisksChange } = props;
+  const handleStageStatusChange = useStageStatusChange(props);
 
   const handleRisksChange = useCallback(
     (next: readonly RiskEntry[]) => {
@@ -129,57 +136,79 @@ function useBridgeHandlers(props: LeadFormSyncBridgeProviderProps): BridgeHandle
   return { handleStageStatusChange, handleRisksChange };
 }
 
+type SourceFields = Pick<
+  BridgeContextValue,
+  "activities" | "stagesForProduct" | "sectionAuthorName" | "risksAddSignal"
+>;
+type ViewFields = Pick<BridgeContextValue, "crossAuthors" | "visibilityMode" | "displayRisks">;
+
 // Include optional context fields only when they have values, matching the
 // context's exact optional-property types.
+function sourceFields({
+  activities,
+  stagesForProduct,
+  sectionAuthorName,
+  risksAddSignal,
+}: Pick<LeadFormSyncBridgeProviderProps, keyof SourceFields>): SourceFields {
+  return {
+    ...(activities !== undefined ? { activities } : {}),
+    ...(stagesForProduct !== undefined ? { stagesForProduct } : {}),
+    ...(sectionAuthorName !== undefined ? { sectionAuthorName } : {}),
+    ...(risksAddSignal !== undefined ? { risksAddSignal } : {}),
+  };
+}
+
+function viewFields({
+  crossAuthors,
+  visibilityMode,
+  displayRisks,
+}: Pick<LeadFormSyncBridgeProviderProps, keyof ViewFields>): ViewFields {
+  return {
+    ...(crossAuthors !== undefined ? { crossAuthors } : {}),
+    ...(visibilityMode !== undefined ? { visibilityMode } : {}),
+    ...(displayRisks !== undefined ? { displayRisks } : {}),
+  };
+}
+
+function useOptionalContextFields({
+  activities,
+  stagesForProduct,
+  sectionAuthorName,
+  risksAddSignal,
+  crossAuthors,
+  visibilityMode,
+  displayRisks,
+}: LeadFormSyncBridgeProviderProps): SourceFields & ViewFields {
+  const source = useMemo(
+    () => sourceFields({ activities, stagesForProduct, sectionAuthorName, risksAddSignal }),
+    [activities, stagesForProduct, sectionAuthorName, risksAddSignal],
+  );
+  const view = useMemo(
+    () => viewFields({ crossAuthors, visibilityMode, displayRisks }),
+    [crossAuthors, visibilityMode, displayRisks],
+  );
+  return useMemo(() => ({ ...source, ...view }), [source, view]);
+}
+
 function useBridgeContextValue(
   props: LeadFormSyncBridgeProviderProps,
   riskPrefill: RiskPrefillRequest | null,
   { handleStageStatusChange, handleRisksChange }: BridgeHandlers,
 ): BridgeContextValue {
-  const {
-    products,
-    risks,
-    readOnly = false,
-    activities,
-    stagesForProduct,
-    sectionAuthorName,
-    risksAddSignal,
-    crossAuthors,
-    visibilityMode,
-    displayRisks,
-  } = props;
+  const { products, risks, readOnly = false } = props;
+  const optional = useOptionalContextFields(props);
 
   return useMemo<BridgeContextValue>(
     () => ({
       products,
       risks,
       readOnly,
-      ...(activities !== undefined ? { activities } : {}),
-      ...(stagesForProduct !== undefined ? { stagesForProduct } : {}),
-      ...(sectionAuthorName !== undefined ? { sectionAuthorName } : {}),
-      ...(risksAddSignal !== undefined ? { risksAddSignal } : {}),
-      ...(crossAuthors !== undefined ? { crossAuthors } : {}),
-      ...(visibilityMode !== undefined ? { visibilityMode } : {}),
-      ...(displayRisks !== undefined ? { displayRisks } : {}),
+      ...optional,
       riskPrefill,
       handleStageStatusChange,
       handleRisksChange,
     }),
-    [
-      products,
-      risks,
-      readOnly,
-      activities,
-      stagesForProduct,
-      sectionAuthorName,
-      risksAddSignal,
-      crossAuthors,
-      visibilityMode,
-      displayRisks,
-      riskPrefill,
-      handleStageStatusChange,
-      handleRisksChange,
-    ],
+    [products, risks, readOnly, optional, riskPrefill, handleStageStatusChange, handleRisksChange],
   );
 }
 

@@ -50,45 +50,45 @@ export interface RiskEditFields {
   readonly focusFirstInvalid: (fieldErrors: RiskEditProseErrors) => boolean;
 }
 
-export function useRiskEditFields({
-  initialText,
-  initialImpact,
-  initialMitigation,
-}: UseRiskEditFieldsArgs): RiskEditFields {
-  const [text, setText] = useState(initialText ?? "");
-  const [impact, setImpact] = useState(initialImpact ?? "");
-  const [mitigation, setMitigation] = useState(initialMitigation ?? "");
+function useProseErrors() {
   const [errors, setErrors] = useState<RiskEditProseErrors>({});
 
-  // a11y: focus first invalid prose field after a failed save.
-  const textRef = useRef<HTMLTextAreaElement>(null);
-  const impactRef = useRef<HTMLTextAreaElement>(null);
-  const mitigationRef = useRef<HTMLTextAreaElement>(null);
-
   // Typing in a field clears only that field's error.
-  const clearError = (field: keyof RiskEditProseErrors) =>
-    setErrors((prev) => ({ ...prev, [field]: undefined }));
+  const changing =
+    (field: keyof RiskEditProseErrors, setValue: (v: string) => void) => (v: string) => {
+      setValue(v);
+      setErrors((prev) => ({ ...prev, [field]: undefined }));
+    };
+
+  return { errors, setErrors, changing };
+}
+
+function useProseFieldRefs(): ProseFieldRefs {
+  const text = useRef<HTMLTextAreaElement>(null);
+  const impact = useRef<HTMLTextAreaElement>(null);
+  const mitigation = useRef<HTMLTextAreaElement>(null);
+  return { text, impact, mitigation };
+}
+
+export function useRiskEditFields(args: UseRiskEditFieldsArgs): RiskEditFields {
+  const [text, setText] = useState(args.initialText ?? "");
+  const [impact, setImpact] = useState(args.initialImpact ?? "");
+  const [mitigation, setMitigation] = useState(args.initialMitigation ?? "");
+  const { errors, setErrors, changing } = useProseErrors();
+  // a11y: focus first invalid prose field after a failed save.
+  const { text: textRef, impact: impactRef, mitigation: mitigationRef } = useProseFieldRefs();
 
   return {
     text,
-    onTextChange: (v: string) => {
-      setText(v);
-      clearError("text");
-    },
+    onTextChange: changing("text", setText),
     textError: errors.text,
     textRef,
     impact,
-    onImpactChange: (v: string) => {
-      setImpact(v);
-      clearError("impact");
-    },
+    onImpactChange: changing("impact", setImpact),
     impactError: errors.impact,
     impactRef,
     mitigation,
-    onMitigationChange: (v: string) => {
-      setMitigation(v);
-      clearError("mitigation");
-    },
+    onMitigationChange: changing("mitigation", setMitigation),
     mitigationError: errors.mitigation,
     mitigationRef,
     setFieldErrors: setErrors,

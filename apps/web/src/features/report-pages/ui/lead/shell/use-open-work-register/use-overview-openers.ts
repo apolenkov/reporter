@@ -1,25 +1,29 @@
 import type { ItemWorkflowStatus, LeadStatusOverviewOutput } from "@weeklyreport/shared";
 import type { SetStateAction } from "react";
 
+import type { AppLocale } from "../../../../../../i18n/config";
 import { useAppLocale } from "../../../../../../i18n/provider";
 import {
   defaultCreateStatus,
-  type ItemStatusInput,
   type KanbanItem,
+  type SetStatusOptions,
   type StatusOverviewCreateTarget,
   type StatusOverviewEditTarget,
   type StatusOverviewItem,
   type StatusOverviewModel,
 } from "../../../../../report-sections";
-import { buildConfirmCarriedItemPatch } from "../../../../../report-sections";
 import {
-  buildStatusOverviewItemPatch,
   createOverviewComposerState,
   findEditableItem,
   type OverviewItemDialogState,
 } from "../lead-section-preview-auth/lead-status-overview-item-editor";
 import { buildPriorPlanSeed } from "../overview-active-record/overview-editor-recovery";
-import { moveWithoutEditor, type WhenIdle } from "../overview-active-record/overview-in-place-move";
+import {
+  applyCarriedConfirmation,
+  applyItemTextEdit,
+  moveWithoutEditor,
+  type WhenIdle,
+} from "../overview-active-record/overview-in-place-move";
 import { overviewMoveEditorItem } from "../overview-input-provider/overview-item-save";
 import { useEditorSettle } from "../retained-record-copy-form/use-editor-settle";
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
@@ -36,21 +40,8 @@ interface UseOverviewEditOpenersResult {
   confirmItem: (item: StatusOverviewItem) => void;
   setItemStatus: (
     item: StatusOverviewItem,
-    status: Parameters<
-      (
-        item: StatusOverviewItem,
-        status: ItemWorkflowStatus,
-        input?: ItemStatusInput,
-      ) => Promise<string | null>
-    >[1],
-    _focusKey?: string,
-    input?: Parameters<
-      (
-        item: StatusOverviewItem,
-        status: ItemWorkflowStatus,
-        input?: ItemStatusInput,
-      ) => Promise<string | null>
-    >[2],
+    status: ItemWorkflowStatus,
+    options?: SetStatusOptions,
   ) => Promise<string | null>;
   setItemStages: (
     item: StatusOverviewItem,
@@ -78,22 +69,16 @@ interface OpenersArgs {
   readonly resetAttempt: () => void;
 }
 
-function editDialogState(
-  editor: ReadyEditor,
-  {
-    target,
-    week,
-    item,
-    dialogItem,
-    promotionTarget,
-  }: {
-    readonly target: StatusOverviewEditTarget;
-    readonly week: "current" | "next";
-    readonly item: KanbanItem;
-    readonly dialogItem: KanbanItem;
-    readonly promotionTarget: "current" | undefined;
-  },
-): OverviewItemDialogState {
+interface EditDialogInput {
+  readonly target: StatusOverviewEditTarget;
+  readonly week: "current" | "next";
+  readonly item: KanbanItem;
+  readonly dialogItem: KanbanItem;
+  readonly promotionTarget: "current" | undefined;
+}
+
+function editDialogState(editor: ReadyEditor, input: EditDialogInput): OverviewItemDialogState {
+  const { target, week, item, dialogItem, promotionTarget } = input;
   const sourceRecord = editor.draft.section.items.find((row) => row.id === item.id);
   const sourceItem = sourceRecord
     ? { ...item, nextStepText: sourceRecord.nextStepText ?? null }
@@ -118,49 +103,12 @@ function editDialogState(
   };
 }
 
-// The inline text editor commits only the description: the week-items patch
-// rebuilds the item with its stored progress, placement and stableId, and —
-// like a canonical dialog save of the same item — clears the carry marker of
-// a still-unconfirmed Current item. A no-op or blank commit writes nothing.
-function applyItemTextEdit(
-  whenIdle: WhenIdle,
-  target: StatusOverviewEditTarget,
-  text: string,
-): void {
-  if (target.focusNextStep === true) return;
-  whenIdle((ready) => {
-    const draftItem = findEditableItem(ready, target);
-    if (!draftItem) return;
-    const { viewModel } = ready.view;
-    const patch = buildStatusOverviewItemPatch(
-      target,
-      viewModel.ownCurrentWeekItems,
-      viewModel.ownNextWeekItems,
-      { ...draftItem, text },
-    );
-    if (draftItem.text !== text && patch) ready.draft.apply(patch);
-    const confirm = buildConfirmCarriedItemPatch(ready.draft.section, draftItem.id);
-    if (confirm) ready.draft.apply(confirm);
-  });
-}
-
-// A running outcome command locks the draft: apply right after it.
-function applyCarriedConfirmation(whenIdle: WhenIdle, item: StatusOverviewItem): void {
-  const recordId = item.recordId;
-  if (!recordId) return;
-  whenIdle((ready) => {
-    const patch = buildConfirmCarriedItemPatch(ready.draft.section, recordId);
-    if (patch) ready.draft.apply(patch);
-  });
-}
-
 // The canonical editor path for a move: the move may swap the visible item
 // (a promoted next step) and always carries the focus-return key.
 function moveEditorOptions(
   editor: ReadyEditor,
   item: Parameters<typeof overviewMoveEditorItem>[1],
-  target: "current" | "next",
-  focusKey: string | undefined,
+  { target, focusKey }: { target: "current" | "next"; focusKey: string | undefined },
 ) {
   const move = overviewMoveEditorItem(editor, item, target);
   return {
@@ -170,58 +118,66 @@ function moveEditorOptions(
   };
 }
 
-export function useOverviewEditOpeners({
+interface OpenEditOptions {
+  record?: boolean;
+  visibleItem?: KanbanItem | undefined;
+  promotionTarget?: "current" | undefined;
+  focusKey?: string | undefined;
+}
+
+function editItemOpener({
   editor,
   dialog,
   isReadOnly,
   setDialog,
   rememberFocus,
-  focusMoved,
   resetAttempt,
-}: OpenersArgs): UseOverviewEditOpenersResult {
-  const locale = useAppLocale();
-  const { whenIdle } = useEditorSettle(editor);
-  const setItemStatus = useSetItemStatus(editor, isReadOnly, dialog);
-  const setItemStages = useSetItemStages(editor, isReadOnly, dialog);
-  const openEditItem = (
+}: OpenersArgs) {
+  return (
     target: StatusOverviewEditTarget,
     week: "current" | "next",
-    options: {
-      record?: boolean;
-      visibleItem?: KanbanItem | undefined;
-      promotionTarget?: "current" | undefined;
-      focusKey?: string | undefined;
-    } = {},
+    options: OpenEditOptions = {},
   ): void => {
-    const { visibleItem, promotionTarget, focusKey } = options;
+    const { visibleItem, promotionTarget, record } = options;
     if (!editor || isReadOnly || dialog) return;
     const item = findEditableItem(editor, target);
     if (!item) return;
-    rememberFocus(focusKey);
+    rememberFocus(options.focusKey);
     resetAttempt();
+    const dialogItem = visibleItem ?? item;
     setDialog({
-      ...editDialogState(editor, {
-        target,
-        week,
-        item,
-        dialogItem: visibleItem ?? item,
-        promotionTarget,
-      }),
-      ...(options.record ? { surface: "record" as const } : {}),
+      ...editDialogState(editor, { target, week, item, dialogItem, promotionTarget }),
+      ...(record ? { surface: "record" as const } : {}),
     });
   };
-  const moveItem = (
-    item: StatusOverviewItem,
-    target: "current" | "next",
-    focusKey?: string,
-  ): void => {
+}
+
+interface DraftOpenerContext {
+  readonly args: OpenersArgs;
+  readonly whenIdle: WhenIdle;
+  readonly locale: AppLocale;
+}
+
+function itemMover(
+  { args, whenIdle, locale }: DraftOpenerContext,
+  openEditItem: ReturnType<typeof editItemOpener>,
+) {
+  const { editor, dialog, isReadOnly, focusMoved } = args;
+  return (item: StatusOverviewItem, target: "current" | "next", focusKey?: string): void => {
     const { editTarget } = item;
     if (!editor || isReadOnly || dialog || !editTarget) return;
     const section = editor.draft.section;
     if (moveWithoutEditor({ whenIdle, focusMoved, section, item, target, locale })) return;
     const move = { text: item.text, editTarget };
-    openEditItem(editTarget, target, moveEditorOptions(editor, move, target, focusKey));
+    openEditItem(editTarget, target, moveEditorOptions(editor, move, { target, focusKey }));
   };
+}
+
+// Openers that may write to the draft without opening a dialog.
+function draftOpeners(context: DraftOpenerContext) {
+  const { args, whenIdle } = context;
+  const { editor, dialog, isReadOnly } = args;
+  const openEditItem = editItemOpener(args);
   const confirmItem = (item: StatusOverviewItem): void => {
     if (!editor || isReadOnly || dialog) return;
     applyCarriedConfirmation(whenIdle, item);
@@ -232,29 +188,41 @@ export function useOverviewEditOpeners({
     applyItemTextEdit(whenIdle, target, text);
   };
   return {
-    editItem: (target: StatusOverviewEditTarget) => openEditItem(target, target.source),
-    editRecord: (target: StatusOverviewEditTarget) =>
-      openEditItem(target, target.source, { record: true }),
+    editItem: (target: StatusOverviewEditTarget) => {
+      openEditItem(target, target.source);
+    },
+    editRecord: (target: StatusOverviewEditTarget) => {
+      openEditItem(target, target.source, { record: true });
+    },
     editItemText,
-    moveItem,
+    moveItem: itemMover(context, openEditItem),
     confirmItem,
+  };
+}
+
+export function useOverviewEditOpeners(args: OpenersArgs): UseOverviewEditOpenersResult {
+  const { editor, dialog, isReadOnly } = args;
+  const locale = useAppLocale();
+  const { whenIdle } = useEditorSettle(editor);
+  const setItemStatus = useSetItemStatus(editor, isReadOnly, dialog);
+  const setItemStages = useSetItemStages(editor, isReadOnly, dialog);
+  return {
+    ...draftOpeners({ args, whenIdle, locale }),
     setItemStatus,
     setItemStages,
   };
 }
 
-export function useOverviewCreateOpeners({
+function itemAdder({
   editor,
   model,
-  output,
   dialog,
   isReadOnly,
   setDialog,
   rememberFocus,
   resetAttempt,
-}: OpenersArgs): UseOverviewCreateOpenersResult {
-  const locale = useAppLocale();
-  const addItem = (target: StatusOverviewCreateTarget, text: string): void => {
+}: OpenersArgs) {
+  return (target: StatusOverviewCreateTarget, text: string): void => {
     if (!editor || isReadOnly || dialog) return;
     const unit = model.units.find(
       (candidate) => candidate.kind === target.unitKind && candidate.id === target.unitId,
@@ -271,7 +239,11 @@ export function useOverviewCreateOpeners({
       target,
     });
   };
-  const planItem = (item: StatusOverviewItem): void => {
+}
+
+function itemPlanner(args: OpenersArgs, locale: AppLocale) {
+  const { editor, model, output, dialog, isReadOnly } = args;
+  return (item: StatusOverviewItem): void => {
     if (!editor || isReadOnly || dialog || !item.canResolve || item.source !== "previous") return;
     const planned = buildPriorPlanSeed({
       output,
@@ -281,17 +253,20 @@ export function useOverviewCreateOpeners({
       locale,
     });
     if (!planned) return;
-    rememberFocus();
-    resetAttempt();
-    setDialog({
+    args.rememberFocus();
+    args.resetAttempt();
+    args.setDialog({
       ...createOverviewComposerState(editor, planned.target, planned.seed),
       mode: "create",
       target: planned.target,
     });
   };
-  // A new item follows the chosen week's starting progress (Next starts
-  // Planned) until the lead picks a progress of their own.
-  const changeWeek = (week: "current" | "next"): void => {
+}
+
+// A new item follows the chosen week's starting progress (Next starts
+// Planned) until the lead picks a progress of their own.
+function weekChanger({ dialog, setDialog }: OpenersArgs) {
+  return (week: "current" | "next"): void => {
     if (dialog?.mode === "create" && dialog.submission === null) {
       const { draftStore } = dialog;
       if (
@@ -302,5 +277,13 @@ export function useOverviewCreateOpeners({
     }
     setDialog((current) => (current?.submission === null ? { ...current, week } : current));
   };
-  return { addItem, planItem, changeWeek };
+}
+
+export function useOverviewCreateOpeners(args: OpenersArgs): UseOverviewCreateOpenersResult {
+  const locale = useAppLocale();
+  return {
+    addItem: itemAdder(args),
+    planItem: itemPlanner(args, locale),
+    changeWeek: weekChanger(args),
+  };
 }

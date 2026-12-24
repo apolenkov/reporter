@@ -1,5 +1,5 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { type JSX, useState } from "react";
+import { type ComponentProps, type Dispatch, type JSX, type SetStateAction, useState } from "react";
 
 import type { Product, RiskEntry } from "../../../../report-sections";
 import { LeadFormSyncBridge, type RiskPrefillRequest } from "./lead-form-sync-bridge";
@@ -45,14 +45,22 @@ export interface HarnessProps {
   onRisksChangeSpy?: (next: readonly RiskEntry[]) => void;
 }
 
-export function Harness({
-  initialProducts,
-  initialRisks,
-  readOnly,
-  displayRisks,
-  onProductsChangeSpy,
-  onRisksChangeSpy,
-}: HarnessProps): JSX.Element {
+type ValueState<T> = [T, Dispatch<SetStateAction<T>>];
+
+interface HarnessState {
+  readonly products: Product[];
+  readonly setProducts: ValueState<Product[]>[1];
+  readonly risks: RiskEntry[];
+  readonly setRisks: ValueState<RiskEntry[]>[1];
+  readonly risksAddSignal: number;
+  readonly setRisksAddSignal: ValueState<number>[1];
+  readonly blockerPrefill: RiskPrefillRequest | null;
+  readonly setBlockerPrefill: ValueState<RiskPrefillRequest | null>[1];
+  readonly bridgeKey: number;
+  readonly setBridgeKey: ValueState<number>[1];
+}
+
+function useHarnessState({ initialProducts, initialRisks }: HarnessProps): HarnessState {
   const [products, setProducts] = useState(initialProducts);
   const [risks, setRisks] = useState(initialRisks);
   const [risksAddSignal, setRisksAddSignal] = useState(0);
@@ -61,68 +69,121 @@ export function Harness({
   // parent while `bridgeKey` can remount the Provider (the slides<->edit toggle).
   const [blockerPrefill, setBlockerPrefill] = useState<RiskPrefillRequest | null>(null);
   const [bridgeKey, setBridgeKey] = useState(0);
+  return {
+    ...{ products, setProducts, risks, setRisks, risksAddSignal, setRisksAddSignal },
+    ...{ blockerPrefill, setBlockerPrefill, bridgeKey, setBridgeKey },
+  };
+}
 
-  // Mirror what lead-form.tsx does: derive owned stages per product so the
-  // RiskEditDialog stage selector is populated in integration tests.
-  function stagesForProduct(productId: string): readonly string[] {
-    const product = products.find((p) => p.id === productId);
-    return (product?.stages ?? []).filter((s) => s.ownership === "mine").map((s) => s.stageName);
-  }
-
+function HarnessButton({
+  label,
+  onClick,
+}: {
+  readonly label: string;
+  readonly onClick: () => void;
+}) {
   return (
-    <LeadFormSyncBridge.Provider
-      key={bridgeKey}
-      products={products}
-      risks={risks}
-      readOnly={readOnly}
-      {...(displayRisks ? { displayRisks } : {})}
-      risksAddSignal={risksAddSignal}
-      externalRiskPrefill={blockerPrefill}
-      stagesForProduct={stagesForProduct}
-      onProductsChange={(next) => {
-        setProducts((previous) => {
-          const resolved = typeof next === "function" ? next(previous) : next;
-          onProductsChangeSpy?.(resolved);
-          return [...resolved];
-        });
-      }}
-      onRisksChange={(next) => {
-        setRisks([...next]);
-        onRisksChangeSpy?.(next);
-      }}
-    >
+    <Button type="button" variant="outline" onClick={onClick}>
+      {label}
+    </Button>
+  );
+}
+
+function RiskButtons({ state }: { readonly state: HarnessState }) {
+  return (
+    <>
+      <HarnessButton
+        label="+ Add risk"
+        onClick={() => {
+          state.setRisksAddSignal((v) => v + 1);
+        }}
+      />
+      <HarnessButton
+        label="Quick-add Blocker"
+        onClick={() => {
+          state.setBlockerPrefill((prev) => ({
+            signal: (prev?.signal ?? 0) + 1,
+            productId: state.products[0]?.id ?? "",
+            stageNames: [],
+            severity: "blocked",
+          }));
+        }}
+      />
+    </>
+  );
+}
+
+function HarnessSections({
+  state,
+  readOnly,
+}: {
+  readonly state: HarnessState;
+  readonly readOnly: boolean | undefined;
+}) {
+  return (
+    <>
       <section>
         <h2>SDLC</h2>
         <LeadFormSyncBridge.Pipeline />
       </section>
       <section>
         <h2>Risks</h2>
-        {!readOnly && (
-          <Button type="button" variant="outline" onClick={() => setRisksAddSignal((v) => v + 1)}>
-            + Add risk
-          </Button>
-        )}
-        {!readOnly && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() =>
-              setBlockerPrefill((prev) => ({
-                signal: (prev?.signal ?? 0) + 1,
-                productId: products[0]?.id ?? "",
-                stageNames: [],
-                severity: "blocked",
-              }))
-            }
-          >
-            Quick-add Blocker
-          </Button>
-        )}
-        <Button type="button" variant="outline" onClick={() => setBridgeKey((k) => k + 1)}>
-          Remount bridge
-        </Button>
+        {!readOnly && <RiskButtons state={state} />}
+        <HarnessButton
+          label="Remount bridge"
+          onClick={() => {
+            state.setBridgeKey((k) => k + 1);
+          }}
+        />
         <LeadFormSyncBridge.Risks />
       </section>
+    </>
+  );
+}
+
+function changeHandlers(
+  state: HarnessState,
+  { onProductsChangeSpy, onRisksChangeSpy }: HarnessProps,
+): Pick<ComponentProps<typeof LeadFormSyncBridge.Provider>, "onProductsChange" | "onRisksChange"> {
+  return {
+    onProductsChange: (next) => {
+      state.setProducts((previous) => {
+        const resolved = typeof next === "function" ? next(previous) : next;
+        onProductsChangeSpy?.(resolved);
+        return [...resolved];
+      });
+    },
+    onRisksChange: (next) => {
+      state.setRisks([...next]);
+      onRisksChangeSpy?.(next);
+    },
+  };
+}
+
+export function Harness(props: HarnessProps): JSX.Element {
+  const { readOnly, displayRisks } = props;
+  const state = useHarnessState(props);
+
+  // Mirror what lead-form.tsx does: derive owned stages per product so the
+  // RiskEditDialog stage selector is populated in integration tests.
+  function stagesForProduct(productId: string): readonly string[] {
+    const product = state.products.find((p) => p.id === productId);
+    return (product?.stages ?? []).filter((s) => s.ownership === "mine").map((s) => s.stageName);
+  }
+
+  return (
+    <LeadFormSyncBridge.Provider
+      key={state.bridgeKey}
+      products={state.products}
+      risks={state.risks}
+      readOnly={readOnly}
+      {...(displayRisks ? { displayRisks } : {})}
+      risksAddSignal={state.risksAddSignal}
+      externalRiskPrefill={state.blockerPrefill}
+      stagesForProduct={stagesForProduct}
+      {...changeHandlers(state, props)}
+    >
+      <HarnessSections state={state} readOnly={readOnly} />
     </LeadFormSyncBridge.Provider>
   );
 }

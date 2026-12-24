@@ -33,23 +33,17 @@ function createMemory() {
 
 const MemoryContext = createContext<ReturnType<typeof createMemory> | null>(null);
 
-function SessionInputMemory({ children }: { readonly children: ReactNode }) {
-  const [memory] = useState(createMemory);
-  const itemPending = useSyncExternalStore(
-    memory.item.subscribe,
-    memory.item.hasInput,
-    () => false,
-  );
-  const planPending = useSyncExternalStore(
-    memory.plan.subscribe,
-    memory.plan.hasInput,
-    () => false,
-  );
-  const recordPending = useSyncExternalStore(
-    memory.record.subscribe,
-    memory.record.hasInput,
-    () => false,
-  );
+function usePendingInput(store: {
+  readonly subscribe: (listener: () => void) => () => void;
+  readonly hasInput: () => boolean;
+}) {
+  return useSyncExternalStore(store.subscribe, store.hasInput, () => false);
+}
+
+function useUnsavedInputGuard(memory: ReturnType<typeof createMemory>) {
+  const itemPending = usePendingInput(memory.item);
+  const planPending = usePendingInput(memory.plan);
+  const recordPending = usePendingInput(memory.record);
   useEffect(() => {
     if (!itemPending && !planPending && !recordPending) return;
     // Retained input that still equals what its composer opened with has
@@ -65,8 +59,15 @@ function SessionInputMemory({ children }: { readonly children: ReactNode }) {
       }
     };
     window.addEventListener("beforeunload", preventUnload);
-    return () => window.removeEventListener("beforeunload", preventUnload);
+    return () => {
+      window.removeEventListener("beforeunload", preventUnload);
+    };
   }, [itemPending, planPending, recordPending, memory]);
+}
+
+function SessionInputMemory({ children }: { readonly children: ReactNode }) {
+  const [memory] = useState(createMemory);
+  useUnsavedInputGuard(memory);
   return <MemoryContext.Provider value={memory}>{children}</MemoryContext.Provider>;
 }
 
@@ -115,6 +116,8 @@ export function useRetainedOverviewState<Kind extends "item" | "plan" | "record"
   );
   return [
     value,
-    (action: React.SetStateAction<Value | null>) => typed.write(reportId, action),
+    (action: React.SetStateAction<Value | null>) => {
+      typed.write(reportId, action);
+    },
   ] as const;
 }

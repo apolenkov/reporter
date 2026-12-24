@@ -37,62 +37,88 @@ function readinessStatusCopy(readiness: LeadSubmitReadiness, locale: AppLocale):
   return translate("readiness.ready");
 }
 
+interface ReadinessTextProps {
+  readonly readiness: LeadSubmitReadiness;
+  readonly showAutosaveStatus: boolean;
+}
+
+function ReadinessText({ readiness, showAutosaveStatus }: ReadinessTextProps) {
+  const t = useTranslations("leadHeader");
+  const locale = useAppLocale();
+  // The same onlineManager signal useSaveStatus uses, so the paragraph cannot
+  // claim a save is in flight while the status line reports it paused.
+  const online = useIsOnline();
+  return (
+    <div>
+      <h2
+        id="lead-submit-readiness-title"
+        className="text-lg font-semibold text-[var(--color-foreground)]"
+      >
+        {t("readiness.title")}
+      </h2>
+      <p className="mt-1 text-sm font-semibold" role="status">
+        {readinessStatusCopy(readiness, locale)}
+      </p>
+      {showAutosaveStatus ? (
+        <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
+          {autosaveReadinessCopy(readiness.autosaveState, online, locale)}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function DisabledReason({ id, reason }: { readonly id: string; readonly reason: string }) {
+  return (
+    <p
+      id={id}
+      data-testid="lead-summary-disabled-reason"
+      className="mt-2 break-words text-sm text-[var(--color-muted-foreground)]"
+    >
+      {reason}
+    </p>
+  );
+}
+
+interface ReadinessSubmitProps {
+  readonly readiness: LeadSubmitReadiness;
+  readonly onSubmit: () => void;
+}
+
+function ReadinessSubmit({ readiness, onSubmit }: ReadinessSubmitProps) {
+  const t = useTranslations("leadHeader");
+  const reasonId = useId();
+  const reason = readiness.submitPending
+    ? t("readiness.submitting")
+    : readiness.blockingIssues[0]?.label;
+  const blockedReason = readiness.canOpenConfirmation ? undefined : reason;
+  return (
+    <div className="min-w-0 max-w-full sm:max-w-sm">
+      <Button
+        type="button"
+        size="default"
+        aria-label={t("readiness.submitReport")}
+        onClick={onSubmit}
+        disabled={!readiness.canOpenConfirmation}
+        aria-describedby={blockedReason ? reasonId : undefined}
+      >
+        {t("readiness.submit")}
+      </Button>
+      {blockedReason ? <DisabledReason id={reasonId} reason={blockedReason} /> : null}
+    </div>
+  );
+}
+
 function ReadinessHeader({
   readiness,
   onSubmit,
   showSubmitAction,
   showAutosaveStatus = true,
 }: LeadSubmitReadinessSummaryProps) {
-  const t = useTranslations("leadHeader");
-  const locale = useAppLocale();
-  // The same onlineManager signal useSaveStatus uses, so the paragraph cannot
-  // claim a save is in flight while the status line reports it paused.
-  const online = useIsOnline();
-  const reasonId = useId();
-  const reason = readiness.submitPending
-    ? t("readiness.submitting")
-    : readiness.blockingIssues[0]?.label;
   return (
     <div className="flex flex-wrap items-start justify-between gap-4">
-      <div>
-        <h2
-          id="lead-submit-readiness-title"
-          className="text-lg font-semibold text-[var(--color-foreground)]"
-        >
-          {t("readiness.title")}
-        </h2>
-        <p className="mt-1 text-sm font-semibold" role="status">
-          {readinessStatusCopy(readiness, locale)}
-        </p>
-        {showAutosaveStatus ? (
-          <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
-            {autosaveReadinessCopy(readiness.autosaveState, online, locale)}
-          </p>
-        ) : null}
-      </div>
-      {showSubmitAction ? (
-        <div className="min-w-0 max-w-full sm:max-w-sm">
-          <Button
-            type="button"
-            size="default"
-            aria-label={t("readiness.submitReport")}
-            onClick={onSubmit}
-            disabled={!readiness.canOpenConfirmation}
-            aria-describedby={!readiness.canOpenConfirmation && reason ? reasonId : undefined}
-          >
-            {t("readiness.submit")}
-          </Button>
-          {!readiness.canOpenConfirmation && reason ? (
-            <p
-              id={reasonId}
-              data-testid="lead-summary-disabled-reason"
-              className="mt-2 break-words text-sm text-[var(--color-muted-foreground)]"
-            >
-              {reason}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
+      <ReadinessText readiness={readiness} showAutosaveStatus={showAutosaveStatus} />
+      {showSubmitAction ? <ReadinessSubmit readiness={readiness} onSubmit={onSubmit} /> : null}
     </div>
   );
 }
@@ -119,6 +145,26 @@ function PromotionGroup({
   );
 }
 
+function PromotionGroups({ items }: { readonly items: LeadSubmitReadiness["willAutoPromote"] }) {
+  const t = useTranslations("leadHeader");
+  const groupTitle = {
+    product: t("readiness.products"),
+    activity: t("readiness.activities"),
+    stage: t("readiness.stages"),
+  } as const;
+  return (
+    <div className="grid max-h-64 gap-4 overflow-y-auto border-t border-[var(--color-border-subtle)] px-4 py-3 md:grid-cols-3">
+      {PROMOTION_GROUPS.map((group) => (
+        <PromotionGroup
+          key={group.kind}
+          title={groupTitle[group.kind]}
+          items={items.filter((item) => item.kind === group.kind)}
+        />
+      ))}
+    </div>
+  );
+}
+
 function AutomaticStatusChanges({
   items,
 }: {
@@ -127,15 +173,12 @@ function AutomaticStatusChanges({
   const t = useTranslations("leadHeader");
   const [open, setOpen] = useState(false);
   if (items.length === 0) return null;
-  const groupTitle = {
-    product: t("readiness.products"),
-    activity: t("readiness.activities"),
-    stage: t("readiness.stages"),
-  } as const;
   return (
     <details
       open={open}
-      onToggle={(event) => setOpen(event.currentTarget.open)}
+      onToggle={(event) => {
+        setOpen(event.currentTarget.open);
+      }}
       className="mt-2 rounded-[var(--radius)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-hover)]/40"
       data-testid="lead-submit-automatic-statuses"
     >
@@ -147,16 +190,39 @@ function AutomaticStatusChanges({
           {t("readiness.autoPromote", { count: items.length })}
         </span>
       </summary>
-      <div className="grid max-h-64 gap-4 overflow-y-auto border-t border-[var(--color-border-subtle)] px-4 py-3 md:grid-cols-3">
-        {PROMOTION_GROUPS.map((group) => (
-          <PromotionGroup
-            key={group.kind}
-            title={groupTitle[group.kind]}
-            items={items.filter((item) => item.kind === group.kind)}
-          />
-        ))}
-      </div>
+      <PromotionGroups items={items} />
     </details>
+  );
+}
+
+function BlockingIssue({
+  item,
+  pendingInput,
+}: {
+  readonly item: LeadSubmitReadiness["blockingIssues"][number];
+  readonly pendingInput: boolean;
+}) {
+  const focus =
+    pendingInput && item.id.startsWith("submit-validation:") ? undefined : item.overviewFocus;
+  return (
+    <li>
+      {focus ? (
+        <a
+          href={`#${focus}`}
+          onClick={(event) => {
+            if (isModifiedNavigation(event)) return;
+            // The editor owns focus after a completion link opens its dialog.
+            if (document.getElementById(focus)?.dataset.completionField) event.preventDefault();
+            focusCompletionIssue(focus);
+          }}
+          className="block min-h-11 content-center rounded-[var(--radius-sm)] font-semibold text-[var(--color-primary)] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+        >
+          {item.label}
+        </a>
+      ) : (
+        item.label
+      )}
+    </li>
   );
 }
 
@@ -176,33 +242,9 @@ function BlockingIssues({
       </h3>
       {pendingInput && <p>{t("readiness.saveOrCancelOpen")}</p>}
       <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-[var(--color-foreground)]">
-        {items.map((item) => {
-          const focus =
-            pendingInput && item.id.startsWith("submit-validation:")
-              ? undefined
-              : item.overviewFocus;
-          return (
-            <li key={item.id}>
-              {focus ? (
-                <a
-                  href={`#${focus}`}
-                  onClick={(event) => {
-                    if (isModifiedNavigation(event)) return;
-                    // The editor owns focus after a completion link opens its dialog.
-                    if (document.getElementById(focus)?.dataset.completionField)
-                      event.preventDefault();
-                    focusCompletionIssue(focus);
-                  }}
-                  className="block min-h-11 content-center rounded-[var(--radius-sm)] font-semibold text-[var(--color-primary)] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
-                >
-                  {item.label}
-                </a>
-              ) : (
-                item.label
-              )}
-            </li>
-          );
-        })}
+        {items.map((item) => (
+          <BlockingIssue key={item.id} item={item} pendingInput={pendingInput} />
+        ))}
       </ul>
     </div>
   );

@@ -22,18 +22,11 @@ interface CommentDraft {
 
 const EMPTY_DRAFT: CommentDraft = { text: "", submission: null };
 
-function createCommentDraftStore() {
-  const drafts = new Map<string, CommentDraft>();
-  const listeners = new Set<() => void>();
-  const read = (key: string) => drafts.get(key) ?? EMPTY_DRAFT;
-  const write = (key: string, value: CommentDraft) => {
-    if (value.text === "" && !value.submission) drafts.delete(key);
-    else drafts.set(key, value);
-    listeners.forEach((listener) => listener());
-  };
+type ReadDraft = (key: string) => CommentDraft;
+type WriteDraft = (key: string, value: CommentDraft) => void;
+
+function createSubmissionActions(read: ReadDraft, write: WriteDraft) {
   return {
-    read,
-    write: (key: string, text: string) => write(key, { ...read(key), text }),
     beginSubmission: (key: string) => {
       const current = read(key);
       if (current.submission) return null;
@@ -47,6 +40,26 @@ function createCommentDraftStore() {
       const text = success && current.text === submission.draft ? "" : current.text;
       write(key, { text, submission: null });
     },
+  };
+}
+
+function createCommentDraftStore() {
+  const drafts = new Map<string, CommentDraft>();
+  const listeners = new Set<() => void>();
+  const read = (key: string) => drafts.get(key) ?? EMPTY_DRAFT;
+  const write = (key: string, value: CommentDraft) => {
+    if (value.text === "" && !value.submission) drafts.delete(key);
+    else drafts.set(key, value);
+    listeners.forEach((listener) => {
+      listener();
+    });
+  };
+  return {
+    read,
+    write: (key: string, text: string) => {
+      write(key, { ...read(key), text });
+    },
+    ...createSubmissionActions(read, write),
     subscribe: (listener: () => void) => {
       listeners.add(listener);
       return () => {
@@ -80,21 +93,42 @@ export function RecordCommentDraftProvider({
   );
 }
 
-export function useRecordCommentDraft(
-  anchor: RecordCommentAnchor,
-  currentUserId: string,
-): {
+interface RecordCommentDraft {
   draft: string;
   isCommentPending: boolean;
   setDraft: (value: string) => void;
   beginSubmission: () => ((success: boolean) => void) | null;
+}
+
+function useCommentDraftStore(): {
+  reportId: string | undefined;
+  store: CommentDraftScope["store"];
 } {
   const scope = useContext(CommentDraftContext);
   // A standalone thread owns its store; report threads share the page owner.
   const [localStore] = useState(createCommentDraftStore);
-  const store = scope?.store ?? localStore;
+  return { reportId: scope?.reportId, store: scope?.store ?? localStore };
+}
+
+function beginDraftSubmission(
+  store: CommentDraftScope["store"],
+  key: string,
+): ((success: boolean) => void) | null {
+  const submission = store.beginSubmission(key);
+  return submission
+    ? (success: boolean) => {
+        store.finishSubmission(key, submission, success);
+      }
+    : null;
+}
+
+export function useRecordCommentDraft(
+  anchor: RecordCommentAnchor,
+  currentUserId: string,
+): RecordCommentDraft {
+  const { reportId, store } = useCommentDraftStore();
   const key = JSON.stringify([
-    scope?.reportId,
+    reportId,
     currentUserId,
     anchor.itemId,
     anchor.riskId,
@@ -108,12 +142,9 @@ export function useRecordCommentDraft(
   return {
     draft: state.text,
     isCommentPending: state.submission !== null,
-    setDraft: (value: string) => store.write(key, value),
-    beginSubmission: () => {
-      const submission = store.beginSubmission(key);
-      return submission
-        ? (success: boolean) => store.finishSubmission(key, submission, success)
-        : null;
+    setDraft: (value: string) => {
+      store.write(key, value);
     },
+    beginSubmission: () => beginDraftSubmission(store, key),
   };
 }

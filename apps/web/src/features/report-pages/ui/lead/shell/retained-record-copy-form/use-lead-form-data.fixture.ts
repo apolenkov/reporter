@@ -26,28 +26,30 @@ export interface BuildTRPCResult {
   readonly contentSpy: Mock;
 }
 
-export function buildTRPC(
-  active: unknown = {
-    reportId: REPORT_ID,
-    reportSectionId: SECTION_ID,
-    authorName: "Test Lead",
-  },
-  failures: { viewSettings?: boolean; crossAuthors?: boolean } = {},
-  byPeriodQueryFn?: (input: unknown) => unknown,
-  authQueryFn?: () => UserSession | null,
-  contentQueryFn?: () =>
-    readonly CrossAuthorContentRow[] | Promise<readonly CrossAuthorContentRow[]>,
-): BuildTRPCResult {
-  const byPeriodSpy = vi.fn();
-  const contentSpy = vi.fn();
-  const { proxy } = createMockTRPC([
-    { path: ["auth", "me"], query: authQueryFn ?? (() => null) },
+type Route = Parameters<typeof createMockTRPC>[0][number];
+
+interface QueryFailures {
+  viewSettings?: boolean;
+  crossAuthors?: boolean;
+}
+
+function defaultActive(): unknown {
+  return { reportId: REPORT_ID, reportSectionId: SECTION_ID, authorName: "Test Lead" };
+}
+
+function commandRoutes(): Route[] {
+  return [
     { path: ["leadForm", "retainedIncompleteRecords"] },
     { path: ["leadForm", "statusOverview"] },
     { path: ["leadForm", "assistant"], mutation: true },
     { path: ["leadForm", "resolvePlan"], mutation: true },
     { path: ["leadForm", "restorePlan"], mutation: true },
     { path: ["leadForm", "promotePlan"], mutation: true },
+  ];
+}
+
+function reportRoutes(active: unknown, failures: QueryFailures): Route[] {
+  return [
     { path: ["reports", "getActive"], query: active },
     { path: ["reports", "myHistory"], query: { items: [] } },
     {
@@ -56,19 +58,34 @@ export function buildTRPC(
         ? Promise.reject(new Error("view settings failed"))
         : { unifiedActivityView: false },
     },
-    {
-      path: ["leadForm", "byPeriod"],
-      queryByInput: (input) => {
-        byPeriodSpy(input);
-        if (byPeriodQueryFn) return byPeriodQueryFn(input);
-        return {
-          section: makeSection(),
-          readOnly: false,
-          canRequestReopen: false,
-          publishedLineage: { itemStableIds: [], decisionStableIds: [] },
-        };
-      },
+  ];
+}
+
+function byPeriodRoute(spy: Mock, queryFn: ((input: unknown) => unknown) | undefined): Route {
+  return {
+    path: ["leadForm", "byPeriod"],
+    queryByInput: (input: unknown) => {
+      spy(input);
+      if (queryFn) return queryFn(input);
+      return {
+        section: makeSection(),
+        readOnly: false,
+        canRequestReopen: false,
+        publishedLineage: { itemStableIds: [], decisionStableIds: [] },
+      };
     },
+  };
+}
+
+type ContentQuery = () =>
+  readonly CrossAuthorContentRow[] | Promise<readonly CrossAuthorContentRow[]>;
+
+function crossAuthorRoutes(
+  spy: Mock,
+  failures: QueryFailures,
+  queryFn: ContentQuery | undefined,
+): Route[] {
+  return [
     {
       path: ["leadForm", "crossAuthors"],
       queryByInput: () =>
@@ -76,11 +93,33 @@ export function buildTRPC(
     },
     {
       path: ["leadForm", "crossAuthorContent"],
-      queryByInput: (input) => {
-        contentSpy(input);
-        return contentQueryFn ? contentQueryFn() : [];
+      queryByInput: (input: unknown) => {
+        spy(input);
+        return queryFn ? queryFn() : [];
       },
     },
+  ];
+}
+
+interface BuildTRPCOptions {
+  readonly byPeriodQueryFn?: ((input: unknown) => unknown) | undefined;
+  readonly authQueryFn?: (() => UserSession | null) | undefined;
+  readonly contentQueryFn?: ContentQuery | undefined;
+}
+
+export function buildTRPC(
+  active: unknown = defaultActive(),
+  failures: QueryFailures = {},
+  { byPeriodQueryFn, authQueryFn, contentQueryFn }: BuildTRPCOptions = {},
+): BuildTRPCResult {
+  const byPeriodSpy = vi.fn();
+  const contentSpy = vi.fn();
+  const { proxy } = createMockTRPC([
+    { path: ["auth", "me"], query: authQueryFn ?? (() => null) },
+    ...commandRoutes(),
+    ...reportRoutes(active, failures),
+    byPeriodRoute(byPeriodSpy, byPeriodQueryFn),
+    ...crossAuthorRoutes(contentSpy, failures, contentQueryFn),
   ]);
   return { proxy, byPeriodSpy, contentSpy };
 }

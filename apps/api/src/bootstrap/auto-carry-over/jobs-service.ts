@@ -8,73 +8,95 @@ import type { AppLogger } from "../../lib/logger/logger";
 import { JobsService } from "../../modules/admin/index.js";
 import type { PdfExportService } from "../../modules/pdf-export/index.js";
 
-// Builds the admin DLQ registry from the BullMQ handles owned by Nest.
-// Stays out of the NestJS DI graph (see the raw-Worker note in
-// raw-bullmq-processor.ts).
-export function createBootstrapJobsService(deps: {
+interface BootstrapJobsDeps {
   queueRegistry: { get: (name: (typeof QUEUE_NAMES)[number]) => Queue };
   prisma: PrismaService;
   logger: AppLogger;
   pdfExportService: Pick<PdfExportService, "retryExportGeneration">;
-}): JobsService {
-  const { queueRegistry, prisma, logger, pdfExportService } = deps;
+}
+
+function createAdminQueueLookup(
+  queueRegistry: BootstrapJobsDeps["queueRegistry"],
+): ConstructorParameters<typeof JobsService>[0] {
   const queues = new Map(
     QUEUE_NAMES.map(
       (name) => [name, new AdminBullmqJobsQueue(name, queueRegistry.get(name))] as const,
     ),
   );
+  return {
+    names: QUEUE_NAMES,
+    get: (name) => {
+      const queue = queues.get(name);
+      if (!queue) throw new Error(`No admin queue for '${name}'`);
+      return queue;
+    },
+  };
+}
+
+type JobsPorts = ConstructorParameters<typeof JobsService>[1];
+
+function createReminderExecutionPorts(
+  prisma: PrismaService,
+): Pick<JobsPorts, "reminderExecutionExists" | "reviveFailedReminderExecution"> {
+  return {
+    reminderExecutionExists: async (executionId) => {
+      const execution = await prisma.reminderExecution.findUnique({
+        where: { id: executionId },
+        select: { id: true },
+      });
+      return execution !== null;
+    },
+    reviveFailedReminderExecution: async (executionId) => {
+      // Only a terminal failure is revived; sent/pending rows are left alone,
+      // and the worker's pending-only CAS keeps a re-sent row idempotent.
+      await prisma.reminderExecution.updateMany({
+        where: { id: executionId, status: "failed" },
+        data: { status: "pending", error: null },
+      });
+    },
+  };
+}
+
+function createJobsPorts({ prisma, pdfExportService }: BootstrapJobsDeps): JobsPorts {
+  return {
+    ...createReminderExecutionPorts(prisma),
+    retryPdfExportGeneration: (input) => pdfExportService.retryExportGeneration(input),
+    // Terminal rows are durable state: their generation's queue job may
+    // already be pruned or removed, so the list is read from Postgres,
+    // never Redis. Terminally `failed` rows are listed too — otherwise a
+    // removed failed queue job would leave the row with no Head retry
+    // surface even though retryExportGeneration accepts it.
+    listPdfRecoveryJobs: (page) => listPdfRecoveryPage(prisma, page),
+    getOrganizationTimeZone: async () => {
+      const settings = await prisma.appSettings.findUniqueOrThrow({
+        where: { id: "singleton" },
+        select: { defaultTimezone: true },
+      });
+      return settings.defaultTimezone;
+    },
+  };
+}
+
+// Builds the admin DLQ registry from the BullMQ handles owned by Nest.
+// Stays out of the NestJS DI graph (see the raw-Worker note in
+// raw-bullmq-processor.ts).
+export function createBootstrapJobsService(deps: BootstrapJobsDeps): JobsService {
   return new JobsService(
-    {
-      names: QUEUE_NAMES,
-      get: (name) => {
-        const queue = queues.get(name);
-        if (!queue) throw new Error(`No admin queue for '${name}'`);
-        return queue;
-      },
-    },
-    {
-      reminderExecutionExists: async (executionId) => {
-        const execution = await prisma.reminderExecution.findUnique({
-          where: { id: executionId },
-          select: { id: true },
-        });
-        return execution !== null;
-      },
-      reviveFailedReminderExecution: async (executionId) => {
-        // Only a terminal failure is revived; sent/pending rows are left alone,
-        // and the worker's pending-only CAS keeps a re-sent row idempotent.
-        await prisma.reminderExecution.updateMany({
-          where: { id: executionId, status: "failed" },
-          data: { status: "pending", error: null },
-        });
-      },
-      retryPdfExportGeneration: (input) => pdfExportService.retryExportGeneration(input),
-      // Terminal rows are durable state: their generation's queue job may
-      // already be pruned or removed, so the list is read from Postgres,
-      // never Redis. Terminally `failed` rows are listed too — otherwise a
-      // removed failed queue job would leave the row with no Head retry
-      // surface even though retryExportGeneration accepts it.
-      listPdfRecoveryJobs: (page) => listPdfRecoveryPage(prisma, page),
-      getOrganizationTimeZone: async () => {
-        const settings = await prisma.appSettings.findUniqueOrThrow({
-          where: { id: "singleton" },
-          select: { defaultTimezone: true },
-        });
-        return settings.defaultTimezone;
-      },
-    },
-    logger,
+    createAdminQueueLookup(deps.queueRegistry),
+    createJobsPorts(deps),
+    deps.logger,
   );
 }
 
-// Keyset page: strictly after the cursor row, so a retried row leaving the set
-// does not shift later pages. Exported so the DB integration suite reads the
-// exact production query.
-export async function listPdfRecoveryPage(
-  prisma: Pick<PrismaService, "pdfExportJob" | "user">,
-  { cursor, take }: { cursor?: PdfRecoveryCursor; take: number },
-): Promise<PdfRecoveryJob[]> {
-  const rows = await prisma.pdfExportJob.findMany({
+type RecoveryPrisma = Pick<PrismaService, "pdfExportJob" | "user">;
+
+interface RecoveryPageRequest {
+  cursor?: PdfRecoveryCursor;
+  take: number;
+}
+
+function findRecoveryRows(prisma: RecoveryPrisma, { cursor, take }: RecoveryPageRequest) {
+  return prisma.pdfExportJob.findMany({
     where: {
       status: { in: ["failed", "recovery_required"] },
       ...(cursor
@@ -98,7 +120,12 @@ export async function listPdfRecoveryPage(
       createdAt: true,
     },
   });
-  const requesterIds = [...new Set(rows.map((row) => row.requestedBy))];
+}
+
+async function findRequesterNames(
+  prisma: RecoveryPrisma,
+  requesterIds: string[],
+): Promise<Map<string, string>> {
   const requesters =
     requesterIds.length === 0
       ? []
@@ -106,7 +133,19 @@ export async function listPdfRecoveryPage(
           where: { id: { in: requesterIds } },
           select: { id: true, name: true },
         });
-  const names = new Map(requesters.map((requester) => [requester.id, requester.name]));
+  return new Map(requesters.map((requester) => [requester.id, requester.name]));
+}
+
+// Keyset page: strictly after the cursor row, so a retried row leaving the set
+// does not shift later pages. Exported so the DB integration suite reads the
+// exact production query.
+export async function listPdfRecoveryPage(
+  prisma: RecoveryPrisma,
+  page: RecoveryPageRequest,
+): Promise<PdfRecoveryJob[]> {
+  const rows = await findRecoveryRows(prisma, page);
+  const requesterIds = [...new Set(rows.map((row) => row.requestedBy))];
+  const names = await findRequesterNames(prisma, requesterIds);
   return rows.map((row) => ({
     jobId: row.id,
     reportId: row.reportId,

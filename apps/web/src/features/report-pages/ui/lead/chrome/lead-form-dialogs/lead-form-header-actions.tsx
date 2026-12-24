@@ -1,28 +1,20 @@
 "use client";
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import {
-  Circle,
-  CircleCheck,
-  Clock,
-  type LucideIcon,
-  RefreshCw,
-  TriangleAlert,
-} from "lucide-react";
+import { Clock } from "lucide-react";
 import type { JSX } from "react";
 
-import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
+import { useTranslations } from "../../../../../../i18n/provider";
 import { isLead } from "../../../../../../shared/lib/auth/role-predicates";
-import { useOrganizationTimeZone } from "../../../../../../shared/lib/auth/session-provider";
 import { DocumentActionGroup } from "../../../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
 import { FillFromButton } from "../../../../../period";
 import type { LeadFormLoadedViewModel } from "../../../../../report-sections";
-import { formatAutosaveLabel } from "../format-autosave-label";
 import {
   type LeadCompletionActionContract,
   LeadCompletionActions,
 } from "../lead-completion-actions";
 import { OfflineSaveNotice } from "../lead-form-toolbar-layout/offline-save-notice";
+import { HeaderStatusBadge } from "../lead-report-header/lead-header-status-badge";
 import { LeadReportTitleBlock } from "../lead-report-header/lead-report-title-block";
 import { LEAD_HEADER_ROW_CLASS, LEAD_HEADER_TITLE_CLASS } from "./lead-form-header-layout";
 
@@ -44,36 +36,6 @@ interface LeadFormHeaderActionsProps {
   readonly isForeignSlidesDeck: boolean;
   readonly isSubmitted: boolean;
   readonly periodLabel?: string | undefined;
-}
-
-type HeaderAutosave = LeadCompletionActionContract["autosave"];
-
-// Decorative state icons are aria-hidden so screen readers get the words only.
-const AUTOSAVE_ICON: Partial<Record<HeaderAutosave["state"], LucideIcon>> = {
-  saving: RefreshCw,
-  pending: Circle,
-  error: TriangleAlert,
-};
-
-function AutosaveBadge({ autosave }: { readonly autosave: HeaderAutosave }) {
-  const locale = useAppLocale();
-  const timeZone = useOrganizationTimeZone();
-  const toneClassName =
-    autosave.state === "error"
-      ? "bg-[var(--color-status-blocked-bg)] text-[var(--color-destructive)]"
-      : "bg-[var(--color-success)] text-[var(--color-primary)]";
-
-  const Icon = AUTOSAVE_ICON[autosave.state];
-
-  return (
-    <span
-      role="status"
-      className={`inline-flex items-center gap-1 rounded-[var(--radius-pill)] px-2.5 py-1 text-xs font-semibold ${toneClassName}`}
-    >
-      {Icon ? <Icon aria-hidden="true" className="size-3" /> : null}
-      {formatAutosaveLabel(autosave, locale, timeZone)}
-    </span>
-  );
 }
 
 function ToolbarSecondaryButton({
@@ -101,6 +63,37 @@ function ToolbarSecondaryButton({
   );
 }
 
+function RevokeSectionButton({
+  writeActions,
+}: {
+  readonly writeActions: LeadFormHeaderWriteActions;
+}) {
+  const t = useTranslations("leadHeader");
+  return (
+    <ToolbarSecondaryButton
+      label={t("header.revoke")}
+      title={t("header.revokeTitle")}
+      onClick={writeActions.handleRevoke}
+      disabled={writeActions.revokePending}
+    />
+  );
+}
+
+// Status pill, not a disabled action: icon + status role keep it from
+// reading as the third repetition of the header's Submitted badge (R30).
+function ReopenRequestedPill() {
+  const t = useTranslations("leadHeader");
+  return (
+    <span
+      role="status"
+      className="inline-flex h-[var(--toolbar-control-h)] items-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-4 text-sm font-semibold text-[var(--color-muted-foreground)]"
+    >
+      <Clock aria-hidden="true" className="size-3.5" />
+      {t("header.reopenRequested")}
+    </span>
+  );
+}
+
 // A lead can only ask the Head to unlock; head/admin revoke directly. Both
 // gates are server-computed — the client never rebuilds the policy.
 export function SubmittedSectionAction({
@@ -115,29 +108,8 @@ export function SubmittedSectionAction({
   readonly writeActions: LeadFormHeaderWriteActions;
 }): JSX.Element | null {
   const t = useTranslations("leadHeader");
-  if (!isLead(authorRole)) {
-    return (
-      <ToolbarSecondaryButton
-        label={t("header.revoke")}
-        title={t("header.revokeTitle")}
-        onClick={writeActions.handleRevoke}
-        disabled={writeActions.revokePending}
-      />
-    );
-  }
-  if (hasPendingReopen) {
-    // Status pill, not a disabled action: icon + status role keep it from
-    // reading as the third repetition of the header's Submitted badge (R30).
-    return (
-      <span
-        role="status"
-        className="inline-flex h-[var(--toolbar-control-h)] items-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-4 text-sm font-semibold text-[var(--color-muted-foreground)]"
-      >
-        <Clock aria-hidden="true" className="size-3.5" />
-        {t("header.reopenRequested")}
-      </span>
-    );
-  }
+  if (!isLead(authorRole)) return <RevokeSectionButton writeActions={writeActions} />;
+  if (hasPendingReopen) return <ReopenRequestedPill />;
   if (!canRequestReopen) return null;
   return (
     <ToolbarSecondaryButton
@@ -149,82 +121,38 @@ export function SubmittedSectionAction({
   );
 }
 
-function HeaderStatusBadge({
-  isSubmitted,
-  isReadOnly,
-  autosave,
-  pendingInput,
-}: {
-  readonly pendingInput?: boolean | undefined;
-  readonly isSubmitted: boolean;
-  readonly isReadOnly: boolean;
-  readonly autosave: HeaderAutosave;
-}) {
+type HeaderToolbarProps = Omit<LeadFormHeaderActionsProps, "isSlidesMode">;
+
+function DraftFillFromButton({
+  viewModel,
+  writeActions,
+}: Pick<HeaderToolbarProps, "viewModel" | "writeActions">) {
   const t = useTranslations("leadHeader");
-  // Light-teal success badge reads as progress, not a locked signal.
-  if (isSubmitted) {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-success)] px-2.5 py-1 text-xs font-semibold text-[var(--color-brand-accent)]">
-        <CircleCheck aria-hidden="true" className="size-3" />
-        {t("header.submitted")}
-      </span>
-    );
-  }
-  if (isReadOnly) {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-muted)] px-2.5 py-1 text-xs font-semibold text-[var(--color-muted-foreground)]">
-        {t("header.readOnly")}
-      </span>
-    );
-  }
-  // A locked section outranks an open update: its badge must not read as editable.
-  if (pendingInput) {
-    return (
-      <span className="text-xs font-medium text-[var(--color-muted-foreground)]">
-        {t("header.unsavedUpdate")}
-      </span>
-    );
-  }
-  return <AutosaveBadge autosave={autosave} />;
+  return (
+    <FillFromButton
+      periods={viewModel.visiblePeriods}
+      archivedHidden={viewModel.archivedHidden}
+      disabled={writeActions.fillFromPending}
+      lockedReason={viewModel.fillFromLocked ? t("header.fillFromLocked") : undefined}
+      onFillFrom={writeActions.handleFillFrom}
+    />
+  );
 }
 
 // Mutating actions hide on read-only; green stays the sole forward primary.
-function HeaderActionToolbar({
-  viewModel,
-  writeActions,
-  completionActions,
-  isForeignSlidesDeck,
-  isSubmitted,
-}: Omit<LeadFormHeaderActionsProps, "isSlidesMode">) {
+function HeaderActionToolbar(props: HeaderToolbarProps) {
+  const { viewModel, writeActions, completionActions, isForeignSlidesDeck } = props;
   const t = useTranslations("leadHeader");
-  const {
-    canRequestReopen,
-    hasPendingReopen,
-    currentUser,
-    archivedHidden,
-    fillFromLocked,
-    isReadOnly,
-    visiblePeriods,
-  } = viewModel;
-  const canEditDraft = !isReadOnly && !isForeignSlidesDeck;
-  const canMutateSubmittedSection = isSubmitted && !isForeignSlidesDeck;
-
+  const canEditDraft = !viewModel.isReadOnly && !isForeignSlidesDeck;
+  const canMutateSubmittedSection = props.isSubmitted && !isForeignSlidesDeck;
   return (
     <DocumentActionGroup>
-      {canEditDraft && (
-        <FillFromButton
-          periods={visiblePeriods}
-          archivedHidden={archivedHidden}
-          disabled={writeActions.fillFromPending}
-          lockedReason={fillFromLocked ? t("header.fillFromLocked") : undefined}
-          onFillFrom={writeActions.handleFillFrom}
-        />
-      )}
+      {canEditDraft && <DraftFillFromButton viewModel={viewModel} writeActions={writeActions} />}
       {canMutateSubmittedSection && (
         <SubmittedSectionAction
-          authorRole={currentUser.authorRole}
-          canRequestReopen={canRequestReopen}
-          hasPendingReopen={hasPendingReopen}
+          authorRole={viewModel.currentUser.authorRole}
+          canRequestReopen={viewModel.canRequestReopen}
+          hasPendingReopen={viewModel.hasPendingReopen}
           writeActions={writeActions}
         />
       )}
@@ -235,10 +163,29 @@ function HeaderActionToolbar({
   );
 }
 
-export function LeadFormHeaderActions({
-  isSlidesMode,
-  ...header
-}: LeadFormHeaderActionsProps): JSX.Element {
+function HeaderTitleRow({ isSlidesMode, ...header }: LeadFormHeaderActionsProps) {
+  return (
+    <div className={LEAD_HEADER_TITLE_CLASS}>
+      <LeadReportTitleBlock
+        periodLabel={header.periodLabel}
+        isReadOnly={header.viewModel.isReadOnly}
+        viewModel={header.viewModel}
+        isSubmitted={header.isSubmitted}
+      />
+      {!isSlidesMode && <OfflineSaveNotice saving={header.completionActions.autosave.isInFlight} />}
+      {!isSlidesMode && (
+        <HeaderStatusBadge
+          isSubmitted={header.isSubmitted}
+          isReadOnly={header.viewModel.isReadOnly}
+          autosave={header.completionActions.autosave}
+          pendingInput={header.pendingInput}
+        />
+      )}
+    </div>
+  );
+}
+
+export function LeadFormHeaderActions(props: LeadFormHeaderActionsProps): JSX.Element {
   const t = useTranslations("leadHeader");
   return (
     <header
@@ -246,29 +193,11 @@ export function LeadFormHeaderActions({
       data-layout-stability="position-size"
       className={LEAD_HEADER_ROW_CLASS}
     >
-      <div className={LEAD_HEADER_TITLE_CLASS}>
-        <LeadReportTitleBlock
-          periodLabel={header.periodLabel}
-          isReadOnly={header.viewModel.isReadOnly}
-          viewModel={header.viewModel}
-          isSubmitted={header.isSubmitted}
-        />
-        {!isSlidesMode && (
-          <OfflineSaveNotice saving={header.completionActions.autosave.isInFlight} />
-        )}
-        {!isSlidesMode && (
-          <HeaderStatusBadge
-            isSubmitted={header.isSubmitted}
-            isReadOnly={header.viewModel.isReadOnly}
-            autosave={header.completionActions.autosave}
-            pendingInput={header.pendingInput}
-          />
-        )}
-      </div>
-      <fieldset disabled={header.pendingInput} className="min-w-0 border-0 p-0">
+      <HeaderTitleRow {...props} />
+      <fieldset disabled={props.pendingInput} className="min-w-0 border-0 p-0">
         <legend className="sr-only">{t("header.actionsLegend")}</legend>
-        <HeaderActionToolbar {...header} />
-        {header.pendingInput ? (
+        <HeaderActionToolbar {...props} />
+        {props.pendingInput ? (
           <p className="mt-1 text-compact text-[var(--color-muted-foreground)]">
             {t("header.pendingInputHint")}
           </p>

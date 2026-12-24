@@ -5,12 +5,19 @@ import { type ReactNode, useState } from "react";
 import { useTranslations } from "../../../i18n/provider";
 import { ConfirmationDialog } from "./confirmation-dialog";
 
-function requestCloseHandler(
-  isPending: boolean,
-  isDirty: boolean,
-  onDiscard: () => void,
-  onAskToDiscard: () => void,
-): () => void {
+interface DismissalState {
+  readonly isPending: boolean;
+  readonly isDirty: boolean;
+  readonly onDiscard: () => void;
+  readonly onAskToDiscard: () => void;
+}
+
+function requestCloseHandler({
+  isPending,
+  isDirty,
+  onDiscard,
+  onAskToDiscard,
+}: DismissalState): () => void {
   if (isPending) return () => undefined;
   if (isDirty) return onAskToDiscard;
   return onDiscard;
@@ -27,7 +34,12 @@ export function useDiscardGuard(
   const [isAsking, setIsAsking] = useState(false);
   const t = useTranslations("leadRecords");
   return {
-    requestClose: requestCloseHandler(isPending, isDirty, onDiscard, () => setIsAsking(true)),
+    requestClose: requestCloseHandler({
+      isPending,
+      isDirty,
+      onDiscard,
+      onAskToDiscard: () => setIsAsking(true),
+    }),
     discardDialog: (
       <ConfirmationDialog
         open={isAsking}

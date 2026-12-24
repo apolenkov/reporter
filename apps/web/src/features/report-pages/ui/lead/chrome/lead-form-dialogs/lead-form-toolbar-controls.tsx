@@ -59,25 +59,33 @@ function ToolbarClusterRow({ children }: { readonly children: ReactNode }) {
   return <div className={LEAD_TOOLBAR_ROW_CLASS}>{children}</div>;
 }
 
-export function LeadFormToolbarControls({
-  viewModel,
-  leadSubmittedAt,
-  showArchivePeriods,
-  onShowArchivePeriodsChange,
-  toolbarVisibility,
-  onVisibilityChange,
-  isForeignSlidesDeck,
-  isSlidesMode,
-  targetReportId,
-  density,
-  onDensityChange,
-  slidesFullscreen,
-  fullscreenToggleRef,
-  groupExpanded,
-  setGroupExpanded,
-}: LeadFormToolbarControlsProps): JSX.Element {
+function ToolbarControlsSlot(props: LeadFormToolbarControlsProps) {
   const { user } = useSession();
+  return (
+    <div className={LEAD_TOOLBAR_CONTROLS_SLOT_CLASS}>
+      {canShowLeadReportAssistant(user?.role) && <LeadReportAssistantLazy />}
+      <ToolbarViewCluster
+        toolbarVisibility={props.toolbarVisibility}
+        onVisibilityChange={props.onVisibilityChange}
+        isForeignSlidesDeck={props.isForeignSlidesDeck}
+        isSlidesMode={props.isSlidesMode}
+        targetReportId={props.targetReportId}
+        desktopLabels
+      />
+      <ToolbarTrailingSlot
+        isSlidesMode={props.isSlidesMode}
+        density={props.density}
+        onDensityChange={props.onDensityChange}
+        slidesFullscreen={props.slidesFullscreen}
+        fullscreenToggleRef={props.fullscreenToggleRef}
+        groupExpanded={props.groupExpanded}
+        setGroupExpanded={props.setGroupExpanded}
+      />
+    </div>
+  );
+}
 
+export function LeadFormToolbarControls(props: LeadFormToolbarControlsProps): JSX.Element {
   return (
     <ReportToolbar
       sticky
@@ -87,32 +95,13 @@ export function LeadFormToolbarControls({
           <div className={LEAD_TOOLBAR_PERIOD_SLOT_CLASS}>
             <ToolbarPeriodCluster
               explainLatest
-              viewModel={viewModel}
-              leadSubmittedAt={leadSubmittedAt}
-              showArchivePeriods={showArchivePeriods}
-              onShowArchivePeriodsChange={onShowArchivePeriodsChange}
+              viewModel={props.viewModel}
+              leadSubmittedAt={props.leadSubmittedAt}
+              showArchivePeriods={props.showArchivePeriods}
+              onShowArchivePeriodsChange={props.onShowArchivePeriodsChange}
             />
           </div>
-          <div className={LEAD_TOOLBAR_CONTROLS_SLOT_CLASS}>
-            {canShowLeadReportAssistant(user?.role) && <LeadReportAssistantLazy />}
-            <ToolbarViewCluster
-              toolbarVisibility={toolbarVisibility}
-              onVisibilityChange={onVisibilityChange}
-              isForeignSlidesDeck={isForeignSlidesDeck}
-              isSlidesMode={isSlidesMode}
-              targetReportId={targetReportId}
-              desktopLabels
-            />
-            <ToolbarTrailingSlot
-              isSlidesMode={isSlidesMode}
-              density={density}
-              onDensityChange={onDensityChange}
-              slidesFullscreen={slidesFullscreen}
-              fullscreenToggleRef={fullscreenToggleRef}
-              groupExpanded={groupExpanded}
-              setGroupExpanded={setGroupExpanded}
-            />
-          </div>
+          <ToolbarControlsSlot {...props} />
         </ToolbarClusterRow>
       }
     />

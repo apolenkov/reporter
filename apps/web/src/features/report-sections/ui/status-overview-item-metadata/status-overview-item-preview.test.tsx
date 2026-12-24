@@ -164,11 +164,9 @@ describe("StatusOverviewItemPreview status menu", () => {
     );
 
     await user.click(screen.getByRole("menuitem", { name: "Done" }));
-    expect(onSetStatus).toHaveBeenCalledWith(
-      expect.objectContaining({ key: "item-1" }),
-      "done",
-      "edit:current:stable-1",
-    );
+    expect(onSetStatus).toHaveBeenCalledWith(expect.objectContaining({ key: "item-1" }), "done", {
+      focusKey: "edit:current:stable-1",
+    });
     expect(onEditItem).not.toHaveBeenCalled();
   });
 
@@ -236,7 +234,7 @@ describe("StatusOverviewItemPreview status menu", () => {
     expect(onSetStatus).toHaveBeenCalledWith(
       expect.objectContaining({ key: "item-1" }),
       "in_progress",
-      "confirm:current:stable-1",
+      { focusKey: "confirm:current:stable-1" },
     );
   });
 
