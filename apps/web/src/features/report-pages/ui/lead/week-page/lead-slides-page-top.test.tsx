@@ -18,6 +18,14 @@ import type { LeadFormLoadedData } from "../shell/lead-form-loaded-inputs/lead-f
 import type { CompletionPresentation } from "../shell/presentation/use-completion-presentation";
 import { LeadSlidesPageTop } from "./lead-slides-page-top";
 
+// The week header mounts PeriodNavigator, which navigates through the app
+// router; stable stubs let the real header mount in jsdom.
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => "/reporter/report",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 const AUTOSAVE = {
   state: "saved" as const,
   lastSavedAt: null,
@@ -70,6 +78,7 @@ function makeView(options: ViewOptions = {}): LeadFormLoadedProps {
         history,
         serverReadOnly: readOnly || submitted,
         isSubmitted: submitted,
+        canRequestReopen: true,
         hasPendingReopen: options.pendingReopen === true,
         organizationTimeZone: "UTC",
       }),

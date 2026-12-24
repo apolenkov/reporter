@@ -34,7 +34,10 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-vi.mock("../../../lib/auth/session-provider", () => ({
+// The viewer shell reads the organization for the tab title through
+// SessionContext; a null-defaulted context keeps the tenant-neutral title.
+vi.mock("../../../lib/auth/session-provider", async () => ({
+  SessionContext: (await import("react")).createContext(null),
   useSession: () => ({ user: { role: "viewer" } }),
 }));
 
