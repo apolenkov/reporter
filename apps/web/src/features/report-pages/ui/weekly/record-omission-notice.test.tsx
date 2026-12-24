@@ -10,7 +10,10 @@ import {
   recordOmissionNoticeText,
 } from "../../../../shared/lib/format/record-omission-text";
 import { makeWeeklyReportData } from "./tests/weekly-report-page-harness";
-import { renderWeeklyReportPage } from "./weekly-report-content/weekly-report-page-test-harness";
+import {
+  renderWeeklyReportPage,
+  showAllSections,
+} from "./weekly-report-content/weekly-report-page-test-harness";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
@@ -77,16 +80,16 @@ describe("WeeklyReportPage — records not shown", () => {
 
       // Submitted sections hold no unfinished records, so the default
       // submitted-only view has nothing to disclose.
-      await screen.findByRole("heading", { name: "Summary report" });
+      await screen.findByTestId("report-page-status");
       expect(screen.queryByRole("note", { name: "Records not shown" })).not.toBeInTheDocument();
 
-      await userEvent.click(await screen.findByRole("button", { name: "All" }));
+      await showAllSections();
 
       expect(await screen.findByRole("note", { name: "Records not shown" })).toHaveTextContent(
         "The report is incomplete. Still being written: 2 unfinished risks and 1 unfinished decision.",
       );
       // The pending-section count keeps its own place in the header.
-      expect(screen.getByText(/4 of 6 reporters submitted/u)).toBeInTheDocument();
+      expect(screen.getByTestId("report-page-status")).toHaveTextContent("Submitted 4 of 6 leads");
     },
   );
 
@@ -111,7 +114,7 @@ describe("WeeklyReportPage — records not shown", () => {
   it("shows no notice when nothing is left out", async () => {
     renderWeeklyReportPage(makeWeeklyReportData("open"), { role: "head" });
 
-    await screen.findByRole("heading", { name: "Summary report" });
+    await screen.findByTestId("report-page-status");
     expect(screen.queryByRole("note", { name: "Records not shown" })).not.toBeInTheDocument();
   });
 });

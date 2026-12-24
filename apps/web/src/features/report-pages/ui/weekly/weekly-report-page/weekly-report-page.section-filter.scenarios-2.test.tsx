@@ -41,17 +41,17 @@ import {
   PRODUCT_ID_A,
   PRODUCT_ID_B,
 } from "../tests/weekly-report-page-harness";
-import { renderWeeklyReportPage } from "../weekly-report-content/weekly-report-page-test-harness";
+import {
+  renderWeeklyReportPage,
+  showAllSections,
+} from "../weekly-report-content/weekly-report-page-test-harness";
 import {
   AUTHOR_ID_B,
   draftSection,
   submittedSection,
   TWO_PRODUCT_OVERVIEW,
 } from "./weekly-report-page.section-filter.test-support";
-const markedHeaders = () =>
-  screen
-    .getAllByText("Blocked status without a blocker")
-    .filter((note) => note.closest("[data-product-accordion-toggle]") !== null);
+const markedSections = () => screen.getAllByText("Blocked status without a blocker");
 
 describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) — 1", () => {
   beforeEach(() => {
@@ -65,7 +65,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
   async function waitForReadyPage(): Promise<void> {
     await waitForElementToBeRemoved(() => screen.queryByTestId("weekly-report-skeleton"));
   }
-  it("scopes a submitted Product header while Portfolio keeps the full product link", async () => {
+  it("keeps the drafted status on the row and the submitted records in its section", async () => {
     const draft = {
       ...draftSection(),
       projects: [
@@ -94,20 +94,14 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
     renderWeeklyReportPage(fullReport, { scope: "product" });
     await waitForReadyPage();
 
-    const submittedProduct = expectDefined(accordionCard(PRODUCT_ID_A));
-    const submittedHeader = within(submittedProduct).getByRole("button", {
-      name: /Product Alpha/,
-    });
-    expect(submittedHeader).toHaveTextContent("On track");
-    expect(submittedHeader).toHaveTextContent("Alice");
-    expect(submittedHeader).not.toHaveTextContent("Bob");
-
-    const fullPortfolio = screen.getByTitle("Open Product Alpha details");
-    expect(fullPortfolio).toHaveTextContent("Product Alpha");
-    expect(fullPortfolio).toHaveTextContent("Blocked");
-    expect(fullPortfolio).toHaveTextContent("Submitted sections only: On track");
-    expect(fullPortfolio).not.toHaveTextContent("Alice");
-    expect(fullPortfolio).not.toHaveTextContent("Bob");
+    const product = expectDefined(accordionCard(PRODUCT_ID_A));
+    const header = within(product).getByRole("button", { name: /Product Alpha/ });
+    // The closed row says the drafted status and what submitted sections alone give.
+    expect(header).toHaveTextContent("Blocked");
+    expect(header).toHaveTextContent("from a draft; submitted only: on track");
+    // The opened section stays with the submitted author.
+    const panel = expectDefined(document.getElementById(`report-product-${PRODUCT_ID_A}-panel`));
+    for (const item of draft.items) expect(panel).not.toHaveTextContent(item.text);
   });
 });
 describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) — 2", () => {
@@ -194,17 +188,13 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
       await waitForReadyPage();
 
       expect(screen.queryByText("Draft co-owner work")).not.toBeInTheDocument();
-      expect(markedHeaders()).toHaveLength(1);
+      expect(markedSections()).toHaveLength(1);
 
-      await userEvent.click(
-        within(screen.getByRole("group", { name: "Section filter" })).getByRole("button", {
-          name: "All",
-        }),
-      );
+      await showAllSections();
 
       expect(screen.getAllByText("Draft co-owner work").length).toBeGreaterThan(0);
       // By lead, each co-owner's own section carries its own mark.
-      expect(markedHeaders()).toHaveLength(scope === "lead" ? 2 : 1);
+      expect(markedSections()).toHaveLength(scope === "lead" ? 2 : 1);
     },
   );
 });
@@ -220,7 +210,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
   async function waitForReadyPage(): Promise<void> {
     await waitForElementToBeRemoved(() => screen.queryByTestId("weekly-report-skeleton"));
   }
-  it("overview navigation reveals and opens a product hidden by submitted-only", async () => {
+  it("a draft row reveals and opens a product hidden by submitted-only", async () => {
     renderWeeklyReportPage(
       makeWeeklyReportData("open", {
         portfolioOverview: TWO_PRODUCT_OVERVIEW,
@@ -229,8 +219,6 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
     );
 
     await waitForReadyPage();
-    expect(accordionCard(PRODUCT_ID_B)).toBeNull();
-
     const draftCard = screen.getByRole("button", { name: /Product Beta/ });
     expect(draftCard).not.toHaveAttribute("aria-controls");
     await userEvent.click(draftCard);
@@ -245,10 +233,6 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
         }),
       ).toHaveAttribute("aria-expanded", "true");
     });
-    expect(
-      within(screen.getByRole("group", { name: "Section filter" })).getByRole("button", {
-        name: "All",
-      }),
-    ).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "All sections" })).toBeInTheDocument();
   });
 });

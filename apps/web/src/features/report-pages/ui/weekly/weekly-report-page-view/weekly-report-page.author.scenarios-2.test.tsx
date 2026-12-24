@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 
-import { screen, waitFor, within } from "@testing-library/react";
+import { waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import {
@@ -172,18 +172,5 @@ describe("WeeklyReportPage author highlighting — 1", () => {
     aliceToggle.focus();
     await user.keyboard("{Enter}");
     expect(aliceToggle).toHaveAttribute("aria-expanded", "true");
-
-    scrollIntoView.mockClear();
-    screen.getByTitle("Jump to Alice's section").focus();
-    await user.keyboard("{Enter}");
-    const aliceLeadSection = document.getElementById(`report-lead-${AUTHOR_ID_A}`);
-    if (!aliceLeadSection) throw new Error("Alice lead section was not rendered");
-    await waitFor(() => expect(aliceLeadSection).toHaveFocus());
-    const navigationScrollIds = scrollIntoView.mock.instances.map(
-      (instance) => (instance as HTMLElement).id,
-    );
-    expect(navigationScrollIds).toContain(aliceLeadSection.id);
-    expect(navigationScrollIds).not.toContain(aliceRootId);
-    expect(navigationScrollIds).not.toContain(bobRootId);
   });
 });

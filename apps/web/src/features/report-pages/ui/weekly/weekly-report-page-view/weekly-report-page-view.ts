@@ -11,6 +11,7 @@ import {
   reportHasContent,
   type ReportPeriod,
   type WeeklyPortfolioProduct,
+  type WeeklyProductReport,
 } from "../../../../report-sections";
 import {
   buildReviewModel,
@@ -40,6 +41,8 @@ export interface WeeklyReportPageView {
   readonly total: number;
   readonly pendingCount: number;
   readonly portfolio: WeeklyPortfolioProduct[];
+  /** Every product with drafts counted in, whatever the section filter shows. */
+  readonly allProducts: WeeklyProductReport[];
   readonly leadOverviewRows: LeadOverviewRow[];
   readonly reviewModel: ReviewModel;
   readonly accordion: AccordionModel;
@@ -211,6 +214,7 @@ export function buildWeeklyReportPageView(
     ...derivePeriodFacet(view.period, locale),
     ...progress,
     ...reviewSurface,
+    allProducts: view.products,
     portfolio: reviewSurface.reviewEnabled
       ? withDraftNotes(view.portfolio, reportData, locale)
       : view.portfolio,

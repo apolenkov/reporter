@@ -259,7 +259,7 @@ it("roster navigation reaches an Activity-only author after a Product overview s
       ]),
   });
   const { rerender } = renderWeeklyReportPage(data);
-  await userEvent.click(await screen.findByTitle("Open Product Alpha details"));
+  await userEvent.click(await screen.findByRole("button", { name: /Product Alpha/ }));
   rerender(
     <WeeklyReportPage authorId="11111111-1111-4111-8111-bbbbbbbbbbbb" scope="lead" reviewIntent />,
   );

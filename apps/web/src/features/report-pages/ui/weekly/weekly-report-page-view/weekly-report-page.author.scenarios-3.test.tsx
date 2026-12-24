@@ -267,9 +267,8 @@ describe("WeeklyReportPage author highlighting — 2", () => {
     };
     // Deep-link focus lands on Alice's product.
     await waitFor(() => expect(toggleFor(PRODUCT_ID_A)).toHaveAttribute("aria-expanded", "true"));
-    // Real production navigator: the overview card lifts its target into the
-    // page-level navigation state.
-    await user.click(screen.getByTitle("Open Product Gamma details"));
+    // The reader opens another product by its row before the author changes.
+    await user.click(screen.getByRole("button", { name: /Product Gamma/ }));
     await waitFor(() => expect(toggleFor(PRODUCT_ID_C)).toHaveAttribute("aria-expanded", "true"));
     // The author focus transitions while the page stays mounted (authorId is
     // not part of the weeklyReport.get query key): the fresh deep-link focus

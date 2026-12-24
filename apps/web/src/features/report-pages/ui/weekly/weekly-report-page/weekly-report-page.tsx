@@ -1,6 +1,6 @@
 "use client";
 
-import { type JSX, type ReactNode, useState } from "react";
+import { type JSX, useState } from "react";
 
 import { useTranslations } from "../../../../../i18n/provider";
 import { PageState } from "../../../../../shared/ui/feedback/page-state/page-state";
@@ -10,14 +10,8 @@ import {
 } from "../../../../../shared/ui/feedback/page-state/report-states";
 import { RecordOmissionNotice } from "../../../../../shared/ui/feedback/record-omission-notice";
 import { StaleDataNotice } from "../../../../../shared/ui/feedback/stale-data/stale-data-notice";
-import { ReportBreadcrumb } from "../../../../../shared/ui/report-shell/report-breadcrumb/report-breadcrumb";
-import {
-  DocumentActionGroup,
-  ReportToolbar,
-} from "../../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
-import { PeriodNavigator } from "../../../../period";
-import { ReportHeaderStatus } from "../../report-summary/report-header-status";
-import type { ReportPublication } from "../../report-summary/report-publication";
+import { ReportPageHeader } from "../../report-page/report-page-header";
+import { ReportPageTabs } from "../../report-page/report-page-tabs";
 import { useWeeklyReportPage } from "../use-weekly-report-page";
 import { PeriodLifecycleActions } from "../weekly-report-actions/period-lifecycle-actions";
 import { useReportJump } from "../weekly-report-actions/use-report-jump";
@@ -28,91 +22,36 @@ import type { ReadyWeeklyReportPage, WeeklyReportPageProps } from "./weekly-repo
 
 function WeeklyReportHeader({
   page,
-  documentActionsLeading,
-  headerContextLabel,
-  liveLabel,
+  controls,
+  exportAction,
   publication,
-}: {
+}: Pick<WeeklyReportPageProps, "controls" | "exportAction" | "publication"> & {
   readonly page: ReadyWeeklyReportPage;
-  readonly documentActionsLeading?: ReactNode;
-  readonly headerContextLabel?: ReactNode;
-  readonly liveLabel?: string | undefined;
-  readonly publication?: ReportPublication | undefined;
 }) {
   const t = useTranslations("headReports");
-  const showLeadingExport =
-    (documentActionsLeading !== undefined && documentActionsLeading !== null) ||
-    (documentActionsLeading === undefined &&
-      page.canExportPdf &&
-      page.periodStatus === "published");
-  const exportAction = showLeadingExport
-    ? (documentActionsLeading ?? (
-        <ToolbarExportControl
-          canExportPdf={page.canExportPdf}
-          reportId={page.reportId}
-          periodStatus={page.periodStatus}
-        />
-      ))
-    : undefined;
+  const ownExport =
+    exportAction === undefined && page.canExportPdf && page.periodStatus === "published" ? (
+      <ToolbarExportControl
+        canExportPdf={page.canExportPdf}
+        reportId={page.reportId}
+        periodStatus={page.periodStatus}
+      />
+    ) : undefined;
   return (
-    <header
-      data-layout-key="weekly-report-header"
-      data-layout-stability="position-size"
-      className="flex flex-col items-stretch gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between lg:grid lg:grid-cols-[minmax(0,1fr)_auto]"
-    >
-      <div className="flex min-w-0 flex-col gap-1">
-        <ReportBreadcrumb label={page.periodLabel} />
-        <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <h1 className="font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-primary)]">
-            {t("shell.statusReport")}
-          </h1>
-          <ReportHeaderStatus
-            periodStatus={page.periodStatus}
-            liveLabel={liveLabel}
-            archived={page.archived}
-            submitted={page.submitted}
-            total={page.total}
-            publicationReadiness={page.publicationReadiness}
-            publication={publication}
-          />
-          {page.showPublishHint && (
-            <span className="text-compact text-[var(--color-muted-foreground)]">
-              {t("shell.publishRequirementHint")}
-            </span>
-          )}
-          {headerContextLabel}
-        </div>
-      </div>
-      <DocumentActionGroup>
-        <PeriodLifecycleActions page={page} exportAction={exportAction} />
-      </DocumentActionGroup>
-    </header>
-  );
-}
-
-function WeeklyReportContextToolbar({
-  page,
-  contextControls,
-  contextControlsLeading,
-}: {
-  readonly page: ReadyWeeklyReportPage;
-  readonly contextControls?: ReactNode;
-  readonly contextControlsLeading?: ReactNode;
-}) {
-  return (
-    <ReportToolbar
-      layoutKey="report-context-toolbar"
-      contextControls={
-        contextControls ?? (
-          <>
-            {contextControlsLeading}
-            <PeriodNavigator
-              periods={page.periods}
-              urlBuilder={(periodId) => `/head/report/${encodeURIComponent(periodId)}`}
-            />
-          </>
-        )
-      }
+    <ReportPageHeader
+      periodStart={page.periods[0]?.periodStart}
+      periodLabel={page.periodLabel}
+      controls={controls}
+      status={{
+        periodStatus: page.periodStatus,
+        archived: page.archived,
+        submitted: page.submitted,
+        total: page.total,
+        publicationReadiness: page.publicationReadiness,
+        publication,
+      }}
+      hint={page.showPublishHint ? t("shell.publishRequirementHint") : undefined}
+      actions={<PeriodLifecycleActions page={page} exportAction={exportAction ?? ownExport} />}
     />
   );
 }
@@ -172,9 +111,7 @@ function WeeklyReportBody({
       reportId={page.reportId}
       accordion={page.accordion}
       reviewEnabled={page.reviewEnabled}
-      canReviewAny={page.canReviewAny}
       reviewMode={page.reviewMode}
-      onReviewModeChange={page.handlers.setReviewMode}
       submittedOnly={page.submittedOnly}
       submissionFilter={page.submissionFilter}
       onFilterChange={page.handlers.setSubmissionFilter}
@@ -192,6 +129,7 @@ function WeeklyReportBody({
       defaultOpenContentSections={page.archived || page.periodStatus === "published"}
       onNavigateOverview={navigateOverview}
       onNavigateAuthor={onNavigateAuthor}
+      allProducts={page.allProducts}
       reviewUnavailableNotice={page.reviewUnavailableNotice}
     />
   );
@@ -206,11 +144,8 @@ export function WeeklyReportPage({
   reviewIntent,
   onReviewModeChange,
   onNavigateAuthor,
-  documentActionsLeading,
-  contextControls,
-  contextControlsLeading,
-  headerContextLabel,
-  liveLabel,
+  exportAction,
+  controls,
   publication,
   loadingAudience = "head",
 }: WeeklyReportPageProps): JSX.Element | null {
@@ -245,18 +180,25 @@ export function WeeklyReportPage({
   }
 
   return (
-    <div className="space-y-4" data-layout-key="report-page" data-layout-stability="position-width">
+    // The dashboard's plain canvas: the head reads both as one tool.
+    <div
+      className="head-dashboard-route space-y-4"
+      data-layout-key="report-page"
+      data-layout-stability="position-width"
+    >
       <WeeklyReportHeader
         page={page}
-        documentActionsLeading={documentActionsLeading}
-        headerContextLabel={headerContextLabel}
-        liveLabel={liveLabel}
+        controls={controls}
+        exportAction={exportAction}
         publication={publication}
       />
-      <WeeklyReportContextToolbar
-        page={page}
-        contextControls={contextControls}
-        contextControlsLeading={contextControlsLeading}
+      <ReportPageTabs
+        controls={controls}
+        review={
+          page.reviewEnabled && page.canReviewAny
+            ? { value: page.reviewMode, onChange: page.handlers.setReviewMode }
+            : undefined
+        }
       />
       {page.stale ? (
         <StaleDataNotice

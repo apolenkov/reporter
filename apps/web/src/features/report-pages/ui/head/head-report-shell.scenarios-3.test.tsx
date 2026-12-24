@@ -14,40 +14,8 @@ vi.mock("../../../period", async (importOriginal) => {
     HeadPublishLockAction: () => <div data-testid="head-publish-lock-action-stub" />,
   };
 });
-vi.mock("../weekly/weekly-report-page/weekly-report-page", () => ({
-  // Synthesize header + Document/Context toolbar groups so routing is pinable.
-  WeeklyReportPage: ({
-    documentActionsLeading,
-    contextControls,
-    headerContextLabel,
-    reviewIntent,
-    authorId,
-  }: {
-    documentActionsLeading?: React.ReactNode;
-    contextControls?: React.ReactNode;
-    headerContextLabel?: React.ReactNode;
-    reviewIntent?: boolean;
-    authorId?: string;
-  }) => (
-    <div
-      data-testid="weekly-report-page-stub"
-      data-review-intent={String(reviewIntent)}
-      data-author-id={authorId}
-    >
-      <header className="flex flex-wrap items-center justify-between gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_auto]">
-        <h1>Summary report</h1>
-        <div data-testid="weekly-report-header-label">{headerContextLabel}</div>
-      </header>
-      <div data-testid="report-toolbar">
-        <div role="group" aria-label="Document actions">
-          {documentActionsLeading}
-        </div>
-        <div role="group" aria-label="Context controls">
-          {contextControls}
-        </div>
-      </div>
-    </div>
-  ),
+vi.mock("../weekly/weekly-report-page/weekly-report-page", async () => ({
+  WeeklyReportPage: (await import("./head-report-shell.test-support")).WeeklyReportPageStub,
 }));
 vi.mock("next/link", () => ({
   // Forward className + title so the active-segment styling on ViewModeToggle is
@@ -140,20 +108,20 @@ import {
 } from "./head-report-shell.test-support";
 
 describe("HeadReportShell — view-mode toggle reflects mode + URL view state — 1", () => {
-  const ACTIVE_VAR = "bg-[var(--color-toggle-active)]";
   afterEach(() => {
     // Reset the per-test URL override so later suites see an empty query.
     mockSearchParams.mockReturnValue(new URLSearchParams());
     mockReplace.mockReset();
   });
-  it("highlights the Edit segment as active in form mode", () => {
+  it("offers the slides from the report in form mode", () => {
     mockPathname.mockReturnValue("/head/report");
     render(<HeadReportShell reportId={TEST_REPORT_ID} mode="form" />);
 
-    const slides = screen.getByRole("link", { name: /slides/i });
-    const edit = screen.getByRole("link", { name: /^report$/i });
-    expect(edit.className).toContain(ACTIVE_VAR);
-    expect(slides.className).not.toContain(ACTIVE_VAR);
+    expect(screen.getByRole("link", { name: /slides/i })).toHaveAttribute(
+      "href",
+      expect.stringContaining("mode=slides"),
+    );
+    expect(screen.queryByRole("link", { name: /^report$/i })).not.toBeInTheDocument();
   });
 });
 describe("HeadReportShell — view-mode toggle reflects mode + URL view state — 2", () => {
@@ -167,14 +135,11 @@ describe("HeadReportShell — view-mode toggle reflects mode + URL view state �
     mockSearchParams.mockReturnValue(new URLSearchParams("scope=lead"));
     render(<HeadReportShell reportId={TEST_REPORT_ID} mode="form" />);
 
-    // The Slides link preserves scope and flips mode; the Edit link preserves
-    // scope and drops mode — so a shared link keeps the active scope.
+    // A shared link keeps the active scope.
     const slidesHref = screen.getByRole("link", { name: /slides/i }).getAttribute("href");
     expect(slidesHref).toContain("scope=lead");
     expect(slidesHref).toContain("mode=slides");
-    const editHref = screen.getByRole("link", { name: /^report$/i }).getAttribute("href");
-    expect(editHref).toContain("scope=lead");
-    expect(editHref).not.toContain("mode=");
+    expect(screen.getByRole("button", { name: "By lead" })).toHaveAttribute("aria-pressed", "true");
   });
 });
 describe("HeadReportShell — view-mode toggle reflects mode + URL view state — 3", () => {
@@ -188,6 +153,7 @@ describe("HeadReportShell — view-mode toggle reflects mode + URL view state �
     mockPathname.mockReturnValue("/head/report");
     render(<HeadReportShell reportId={TEST_REPORT_ID} mode="form" />);
 
+    await user.click(screen.getByRole("button", { name: "Periods and more actions" }));
     await user.click(screen.getByRole("switch", { name: /archive/i }));
     expect(mockReplace).toHaveBeenCalledWith(
       expect.stringContaining("archive=1"),
@@ -201,7 +167,7 @@ describe("HeadReportShell — view-mode toggle reflects mode + URL view state �
     mockSearchParams.mockReturnValue(new URLSearchParams());
     mockReplace.mockReset();
   });
-  it("restores the show-archived filter from the URL on load", () => {
+  it("restores the show-archived filter from the URL on load", async () => {
     // The spec's "refresh preserves the view state" scenario covers the archive
     // filter too: a shared `?archive=1` URL must restore the toggle as checked,
     // not just write it on click.
@@ -209,6 +175,7 @@ describe("HeadReportShell — view-mode toggle reflects mode + URL view state �
     mockSearchParams.mockReturnValue(new URLSearchParams("archive=1"));
     render(<HeadReportShell reportId={TEST_REPORT_ID} mode="form" />);
 
+    await userEvent.click(screen.getByRole("button", { name: "Periods and more actions" }));
     expect(screen.getByRole("switch", { name: /archive/i })).toHaveAttribute(
       "aria-checked",
       "true",

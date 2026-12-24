@@ -5,23 +5,16 @@ import { type JSX, useEffect, useRef } from "react";
 
 import { useTranslations } from "../../../../../i18n/provider";
 import { ExportPdfButton } from "../../../../pdf-export";
-import type {
-  LeadOverviewRow,
-  WeeklyPortfolioProduct,
-  WeeklyProductReport,
-} from "../../../../report-sections";
 import {
-  ActivityStatusStrip,
   buildHeadActivityRecords,
   hasActivityEvents,
-  PortfolioOverviewTable,
   reportHasContent,
 } from "../../../../report-sections";
 import type { ReviewMode, ReviewModel } from "../../../../review";
-import { ReviewAcknowledgeBar, ReviewedRow, ReviewVerdictBand } from "../../../../review";
+import { ReviewAcknowledgeBar, ReviewVerdictBand } from "../../../../review";
 import { SCROLL_INTO_VIEW_DELAY_MS } from "../../product/accordion-tokens";
-import { ProductAccordion } from "../../product/product-accordion/product-accordion";
-import { ProductNoUpdatesGroup } from "../../report-summary/no-updates-group";
+import { DirectionsCard } from "../../report-page/directions-card";
+import { REPORT_CARD_CLASS, ReportProducts } from "../../report-page/product-list-card";
 import type { LeadGroup } from "./weekly-report-page-helpers";
 
 function SectionVerdict({
@@ -49,11 +42,7 @@ function leadPrintsEmpty(group: LeadGroup, sections: readonly ReportSectionReadM
   const own = sections.filter((section) => section.authorId === group.id);
   return !hasActivityEvents(buildHeadActivityRecords(own));
 }
-interface ReportAccordionBodyProps {
-  readonly scope: "product" | "lead";
-  readonly products: WeeklyProductReport[];
-  // Full truth: a product without updates stays listed under any section filter.
-  readonly portfolio: readonly WeeklyPortfolioProduct[];
+interface ReportLeadBodyProps {
   readonly leadGroups: LeadGroup[];
   readonly focusedProductId: string | undefined;
   readonly scrollTargetProductId: string | undefined;
@@ -64,13 +53,9 @@ interface ReportAccordionBodyProps {
   readonly reviewModel?: ReviewModel;
   readonly activitySections?: readonly ReportSectionReadModel[];
   readonly defaultOpenContentSections?: boolean | undefined;
-  readonly includesDrafts: boolean;
 }
 
-export function ReportAccordionBody({
-  scope,
-  products,
-  portfolio,
+export function ReportLeadBody({
   leadGroups,
   focusedProductId,
   scrollTargetProductId,
@@ -81,33 +66,13 @@ export function ReportAccordionBody({
   reviewModel,
   activitySections = [],
   defaultOpenContentSections = false,
-  includesDrafts,
-}: ReportAccordionBodyProps): JSX.Element {
-  const renderAccordion = (report: WeeklyProductReport, leadId?: string) => {
-    const targetsInstance = leadId === undefined || focusedLeadId === leadId;
-    const targetsProduct = focusedProductId === report.id && targetsInstance;
-    const openByDefault =
-      targetsProduct || (defaultOpenContentSections && reportHasContent(report));
-    return (
-      <ProductAccordion
-        key={report.id}
-        report={report}
-        instanceRootId={
-          leadId === undefined ? undefined : `report-lead-${leadId}-product-${report.id}`
-        }
-        defaultOpen={openByDefault}
-        highlighted={targetsProduct}
-        scrollIntoViewOnHighlight={scrollTargetProductId === report.id && targetsInstance}
-        navigationEpoch={scope === "product" ? (overviewNavigationEpochs.get(report.id) ?? 0) : 0}
-        review={review}
-      />
-    );
-  };
-  if (scope === "lead") {
-    return (
-      <div className="space-y-6">
-        {leadGroups.map((group) => (
-          // Stable anchor so a by-lead overview card can scroll/focus this section.
+}: ReportLeadBodyProps): JSX.Element {
+  return (
+    <div className="space-y-4">
+      {leadGroups.map((group) => {
+        const sections = activitySections.filter((section) => section.authorId === group.id);
+        return (
+          // Stable anchor so a jump can scroll to and focus this card.
           <LeadSection
             key={group.id}
             groupId={group.id}
@@ -124,24 +89,22 @@ export function ReportAccordionBody({
               />
             }
           >
-            {group.products.map((report) => renderAccordion(report, group.id))}
-            <ActivityStatusStrip
-              Row={ReviewedRow}
-              sections={activitySections.filter((section) => section.authorId === group.id)}
+            <ReportProducts
+              reports={group.products}
+              rootPrefix={`report-lead-${group.id}-product-`}
+              focusedProductId={focusedLeadId === group.id ? focusedProductId : undefined}
+              scrollTargetProductId={focusedLeadId === group.id ? scrollTargetProductId : undefined}
+              openContent={defaultOpenContentSections}
               review={review}
             />
+            <DirectionsCard
+              sections={sections}
+              review={review}
+              lead={shortNameFromName(group.name)}
+            />
           </LeadSection>
-        ))}
-      </div>
-    );
-  }
-  return (
-    <div className="space-y-2">
-      {products.filter(reportHasContent).map((report) => renderAccordion(report))}
-      <ProductNoUpdatesGroup
-        products={portfolio.filter((product) => !product.hasContent)}
-        includesDrafts={includesDrafts}
-      />
+        );
+      })}
     </div>
   );
 }
@@ -186,10 +149,10 @@ function LeadSection({
       tabIndex={-1}
       aria-label={groupDisplayName}
       data-print-empty={printEmpty ? "true" : undefined}
-      className="space-y-2 scroll-mt-4 rounded-[var(--radius-sm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2"
+      className={`${REPORT_CARD_CLASS} scroll-mt-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2`}
     >
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-[var(--color-primary)]">{groupDisplayName}</h2>
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-2">
+        <h2 className="text-lg font-semibold">{groupDisplayName}</h2>
         {verdict}
       </div>
       {printEmpty ? (
@@ -197,44 +160,6 @@ function LeadSection({
       ) : null}
       {children}
     </section>
-  );
-}
-export function ReportOverviewBand({
-  scope,
-  portfolio,
-  leadOverviewRows,
-  mountedProductIds,
-  showSectionFilter,
-  includesDrafts,
-  onNavigate,
-}: {
-  readonly includesDrafts: boolean;
-  readonly scope: "product" | "lead";
-  readonly portfolio: WeeklyPortfolioProduct[];
-  readonly leadOverviewRows: LeadOverviewRow[];
-  readonly mountedProductIds: ReadonlySet<string>;
-  readonly showSectionFilter: boolean;
-  readonly onNavigate: (targetId: string) => void;
-}): JSX.Element {
-  if (scope === "lead") {
-    return (
-      <PortfolioOverviewTable
-        scope="lead"
-        leads={leadOverviewRows}
-        showSectionFilter={showSectionFilter}
-        includesDrafts={includesDrafts}
-        onNavigate={onNavigate}
-      />
-    );
-  }
-  return (
-    <PortfolioOverviewTable
-      products={portfolio}
-      mountedProductIds={mountedProductIds}
-      showSectionFilter={showSectionFilter}
-      includesDrafts={includesDrafts}
-      onNavigate={onNavigate}
-    />
   );
 }
 export function ToolbarExportControl({

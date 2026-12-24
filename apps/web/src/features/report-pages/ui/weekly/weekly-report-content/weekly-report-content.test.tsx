@@ -2,7 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { makeReportSectionFixture } from "../../../../../test-utils/report-section-fixtures";
 import type { WeeklyPortfolioProduct } from "../../../../report-sections";
@@ -51,9 +51,7 @@ const baseProps: ReportContentProps = {
     draftCount: 0,
   },
   reviewEnabled: false,
-  canReviewAny: false,
   reviewMode: "read",
-  onReviewModeChange: () => undefined,
   submittedOnly: false,
   submissionFilter: "all",
   onFilterChange: () => undefined,
@@ -88,6 +86,7 @@ describe("ReportContent — Sections heading", () => {
       <ReportContent
         {...baseProps}
         reviewEnabled
+        submissionFilter="all"
         accordion={{
           ...baseProps.accordion,
           leadGroups: [{ id: "ada", name: "Ada", products: [] }],
@@ -95,81 +94,16 @@ describe("ReportContent — Sections heading", () => {
       />,
     );
     const sections = screen.getByRole("region", { name: "Report sections" });
-    const button = screen.getByRole("button", { name: "All" });
+    const button = screen.getByRole("button", { name: "All sections" });
     act(() => button.focus());
     rerender(<ReportContent {...baseProps} hasAnyContent={false} />);
     expect(sections).toHaveFocus();
   });
-  it("keeps the Sections caption on a published report (no review toolbar)", () => {
+  it("offers no section filter or review mode on a published report", () => {
     render(<ReportContent {...baseProps} />);
 
-    expect(screen.getByText("Sections")).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Section filter" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Submitted only" })).not.toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Report mode" })).not.toBeInTheDocument();
-  });
-
-  it("keeps live region mounted before switching filter and populates text when switching to submittedOnly", () => {
-    const { rerender } = render(
-      <ReportContent
-        {...baseProps}
-        reviewEnabled
-        submittedOnly={false}
-        submissionFilter="all"
-        accordion={{
-          products: [],
-          leadGroups: [],
-          hasAnyContent: true,
-          draftCount: 2,
-        }}
-      />,
-    );
-
-    const liveRegion = screen.getByRole("status");
-    expect(liveRegion).toBeInTheDocument();
-    expect(liveRegion).toHaveAttribute("aria-live", "polite");
-    expect(liveRegion).toHaveTextContent("");
-
-    rerender(
-      <ReportContent
-        {...baseProps}
-        reviewEnabled
-        submittedOnly={true}
-        submissionFilter="submitted"
-        accordion={{
-          products: [],
-          leadGroups: [],
-          hasAnyContent: true,
-          draftCount: 2,
-        }}
-      />,
-    );
-
-    expect(screen.getByRole("status")).toBe(liveRegion);
-    expect(liveRegion).toHaveTextContent("2 sections in draft, hidden by the Submitted filter.");
-  });
-
-  it("keeps the two toolbar toggles in one non-wrapping row when review is enabled", () => {
-    render(
-      <ReportContent
-        {...baseProps}
-        reviewEnabled
-        canReviewAny
-        reviewModel={{
-          ...HEAD_REVIEW_MODEL,
-          context: {
-            currentUserId: "head-1",
-            isAdmin: false,
-            onMutated: vi.fn(),
-          },
-        }}
-      />,
-    );
-
-    const sectionFilter = screen.getByRole("group", { name: "Section filter" });
-    const controlsRow = sectionFilter.parentElement;
-    expect(controlsRow).toHaveClass("flex-nowrap");
-    expect(controlsRow).toHaveClass("overflow-x-auto");
-    expect(controlsRow).not.toHaveClass("flex-wrap");
   });
 });
 
@@ -198,11 +132,11 @@ describe("ReportContent — product sections order and no-updates fold", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "No updates: 2, submitted only" }));
+    fireEvent.click(screen.getByRole("button", { name: "No records: 2 — Quiet One, Quiet Two" }));
 
     expect(screen.getByText("Quiet One")).toBeVisible();
     expect(screen.getByText("Quiet Two")).toBeVisible();
-    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(1);
+    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(3);
   });
 
   it("gives the product essence line from its current-week work", () => {
@@ -252,40 +186,6 @@ describe("ReportContent — product sections order and no-updates fold", () => {
       product.compareDocumentPosition(directions) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
-
-  it("spaces product rows by 8 px in product and lead scopes", () => {
-    const products = [
-      makeReport({
-        id: "calm",
-        name: "Calm",
-        currentWeek: [makeItem({ id: "i1", text: "Week work" })],
-      }),
-      makeReport({
-        id: "other",
-        name: "Other",
-        currentWeek: [makeItem({ id: "i2", text: "Other work" })],
-      }),
-    ];
-    const { container, rerender } = render(
-      <ReportContent {...baseProps} accordion={{ ...baseProps.accordion, products }} />,
-    );
-    const productList = container.querySelector('[id="report-product-calm"]')?.parentElement;
-    expect(productList).toHaveClass("space-y-2");
-    expect(productList).not.toHaveClass("space-y-3");
-
-    rerender(
-      <ReportContent
-        {...baseProps}
-        scope="lead"
-        accordion={{
-          ...baseProps.accordion,
-          products: [],
-          leadGroups: [{ id: "ada", name: "Ada", products }],
-        }}
-      />,
-    );
-    expect(container.querySelector('[id="report-lead-ada"]')).toHaveClass("space-y-2");
-  });
 });
 
 describe("ReportContent — no-content empty state (C5019)", () => {
@@ -322,21 +222,21 @@ describe("ReportContent — no-content empty state (C5019)", () => {
   });
 
   it.each([
-    ["draft", "drafts included"],
-    ["submitted", "submitted only"],
-  ] as const)("says in the overview that a %s section counts as %s", (status, scope) => {
+    ["draft", "statuses with drafts"],
+    ["submitted", "statuses of submitted sections"],
+  ] as const)("says in the list heading that a %s section counts as %s", (status, scope) => {
     render(
       <ReportContent
         {...baseProps}
         activitySections={[makeReportSectionFixture({ status })]}
-        portfolio={[makePortfolioProduct({})]}
+        portfolio={[makePortfolioProduct({ hasContent: false })]}
       />,
     );
 
-    expect(screen.getByText(scope)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(`^${scope}`, "u"))).toBeInTheDocument();
   });
 
-  it("counts drafts in the no-updates line under the Submitted filter", () => {
+  it("names products without records under the Submitted filter", () => {
     render(
       <ReportContent
         {...baseProps}
@@ -349,11 +249,11 @@ describe("ReportContent — no-content empty state (C5019)", () => {
     );
 
     expect(
-      screen.getByRole("button", { name: "No updates: 1, drafts included" }),
+      screen.getByRole("button", { name: "No records: 1 — Product Alpha" }),
     ).toBeInTheDocument();
   });
 
-  it("keeps the Portfolio Overview when sections have content", () => {
+  it("shows no empty state when sections have content", () => {
     render(<ReportContent {...baseProps} />);
 
     expect(screen.queryByTestId("empty-report-state")).not.toBeInTheDocument();

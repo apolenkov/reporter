@@ -95,7 +95,9 @@ export function withDraftNotes(
     const draftNote =
       status === undefined
         ? t("portfolio.draftsOnly")
-        : t("portfolio.submittedStatus", { status: statusLabel(status, "screen", locale) });
+        : t("portfolio.submittedStatus", {
+            status: statusLabel(status, "screen", locale).toLocaleLowerCase(locale),
+          });
     return { ...product, draftNote };
   });
 }

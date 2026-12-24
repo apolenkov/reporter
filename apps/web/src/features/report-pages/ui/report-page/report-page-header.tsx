@@ -1,0 +1,100 @@
+"use client";
+
+import { type JSX, type ReactNode } from "react";
+
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { formatWeekRange } from "../../../../shared/lib/format/week-range";
+import { DocumentActionGroup } from "../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
+import { PeriodNavigationSkeleton, PeriodNavigator } from "../../../period";
+import type { ReportPageControls } from "./report-page-controls";
+import { ReportPageMenu, SlidesLink } from "./report-page-menu";
+import { ReportPageStatus, type ReportPageStatusProps } from "./report-page-status";
+
+interface ReportPageHeaderProps {
+  readonly periodStart: Date | undefined;
+  readonly periodLabel: string;
+  readonly controls: ReportPageControls | undefined;
+  readonly status: ReportPageStatusProps;
+  readonly hint: string | undefined;
+  /** Publish, export and archive: what the reader may do with the report. */
+  readonly actions: ReactNode;
+}
+
+function WeekArrows({ controls }: { readonly controls: ReportPageControls }) {
+  const t = useTranslations("headReports");
+  if (controls.historyError) {
+    return (
+      <span
+        role="alert"
+        data-testid={`${controls.audience}-history-error`}
+        className="text-compact font-medium text-[var(--color-destructive)]"
+      >
+        {t("viewer.historyUnavailable")}
+      </span>
+    );
+  }
+  if (controls.historyLoading) {
+    return <PeriodNavigationSkeleton testId={`${controls.audience}-period-navigation-skeleton`} />;
+  }
+  return (
+    <PeriodNavigator
+      parts="arrows"
+      periods={controls.periods}
+      currentPeriodId={controls.currentPeriodId}
+      urlBuilder={controls.urlBuilder}
+    />
+  );
+}
+
+/** The week as the title, its neighbours, and what can be done with the report. */
+export function ReportPageHeader(props: ReportPageHeaderProps): JSX.Element {
+  const t = useTranslations("headReports");
+  const locale = useAppLocale();
+  const { controls, periodStart } = props;
+  const range = periodStart ? formatWeekRange(periodStart, locale, new Date()) : "";
+  return (
+    <header
+      data-layout-key="weekly-report-header"
+      data-layout-stability="position-size"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1"
+    >
+      <h1 className="min-w-0 font-[family-name:var(--font-sans)] text-xl font-semibold tracking-tight md:text-2xl">
+        {range ? (
+          <>
+            {/* A phone has room for the dates only, with the menu beside them. */}
+            <span className="max-md:hidden">{t("page.weekWord")} </span>
+            {range}
+          </>
+        ) : (
+          props.periodLabel
+        )}
+      </h1>
+      {controls ? (
+        <div className="flex items-center" data-print-hide="true">
+          <WeekArrows controls={controls} />
+        </div>
+      ) : null}
+      <div className="ml-auto flex flex-wrap items-center gap-2 max-md:contents">
+        {controls ? (
+          <>
+            <SlidesLink href={controls.slidesHref} className="max-md:hidden" />
+            <span className="max-md:ml-auto">
+              <ReportPageMenu controls={controls} />
+            </span>
+          </>
+        ) : null}
+        <div className="max-md:order-1 max-md:basis-full">
+          <DocumentActionGroup>{props.actions}</DocumentActionGroup>
+        </div>
+      </div>
+      <div className="contents max-md:[&>*]:order-2">
+        <ReportPageStatus {...props.status} />
+      </div>
+      {props.hint === undefined ? null : (
+        <p className="basis-full text-compact text-[var(--color-muted-foreground)] max-md:order-2">
+          {props.hint}
+        </p>
+      )}
+    </header>
+  );
+}
