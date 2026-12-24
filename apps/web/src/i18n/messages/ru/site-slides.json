@@ -15,6 +15,25 @@
     "filledCount": "Заполнено {filled} из {total}",
     "loadingAria": "Загрузка слайдов"
   },
+  "meeting": {
+    "headings": {
+      "risks": "Блокеры и риски",
+      "current": "Текущая работа",
+      "next": "Планы далее",
+      "decisions": "Решения"
+    },
+    "continued": "{heading}, продолжение",
+    "part": "{part} из {total}",
+    "currentCount": "<num>{count}</num> {count, plural, one {текущая} few {текущие} many {текущих} other {текущих}}",
+    "riskCount": "<num>{count}</num> {count, plural, one {риск} few {риска} many {рисков} other {рисков}}",
+    "blockerCount": ", из них <num>{count}</num> {count, plural, one {блокер} few {блокера} many {блокеров} other {блокеров}}",
+    "kindBlocker": "Блокер",
+    "kindRisk": "Риск",
+    "empty": "За этот период нет записей",
+    "slideNumber": "Слайд {current} из {total}",
+    "exit": "Выйти из показа (Esc)",
+    "exitShort": "Выход"
+  },
   "density": {
     "format": "Формат",
     "ariaLabel": "Плотность слайдов",

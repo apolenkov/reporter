@@ -15,6 +15,25 @@
     "filledCount": "Filled {filled} of {total}",
     "loadingAria": "Loading slides"
   },
+  "meeting": {
+    "headings": {
+      "risks": "Blockers and risks",
+      "current": "Current work",
+      "next": "Next plans",
+      "decisions": "Decisions"
+    },
+    "continued": "{heading}, continued",
+    "part": "{part} of {total}",
+    "currentCount": "<num>{count}</num> current",
+    "riskCount": "<num>{count}</num> {count, plural, one {risk} other {risks}}",
+    "blockerCount": ", <num>{count}</num> of them {count, plural, one {blocker} other {blockers}}",
+    "kindBlocker": "Blocker",
+    "kindRisk": "Risk",
+    "empty": "No records for this period",
+    "slideNumber": "Slide {current} of {total}",
+    "exit": "Exit slide show (Esc)",
+    "exitShort": "Exit"
+  },
   "density": {
     "format": "Format",
     "ariaLabel": "Slide density",

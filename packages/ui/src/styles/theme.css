@@ -17,6 +17,9 @@
   /* The type scale is Tailwind's xs to 2xl plus one 13px step. A size class
      outside it produces no CSS. */
   --text-compact: 0.8125rem;
+
+  /* The root text of a meeting slide: 18 of the 1440 units of its width. */
+  --text-scene: 1.25cqw;
   --text-3xl: initial;
   --text-4xl: initial;
   --text-5xl: initial;
