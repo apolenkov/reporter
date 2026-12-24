@@ -6,6 +6,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { useQuery } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { makeQueryState } from "../../../test-utils/query-state";
@@ -31,39 +32,43 @@ vi.mock("../../slides", () => ({
   ),
 }));
 
-vi.mock("../../report-pages", async () => ({
-  useReportPublication: (
-    await import("../../report-pages/ui/report-summary/use-report-publication")
-  ).useReportPublication,
-  WeeklyReportPage: ({
-    documentActionsLeading,
-    contextControls,
-    publication,
-  }: {
-    documentActionsLeading?: React.ReactNode;
-    contextControls?: React.ReactNode;
-    publication?: { readonly publishedAt: Date; readonly publishedByName?: string };
-  }) => (
-    <div data-testid="weekly-report-page-stub">
-      <header>
-        <h1>Summary report</h1>
+vi.mock("../../report-pages", async () => {
+  const [{ ReportPageHeader }, { ReportPageTabs }, { useReportPublication }] = await Promise.all([
+    import("../../report-pages/ui/report-page/report-page-header"),
+    import("../../report-pages/ui/report-page/report-page-tabs"),
+    import("../../report-pages/ui/report-summary/use-report-publication"),
+  ]);
+  return {
+    useReportPublication,
+    // The page without its data: the real header and tabs over the shell's controls.
+    WeeklyReportPage: ({
+      exportAction,
+      controls,
+      publication,
+    }: {
+      exportAction?: React.ReactNode;
+      controls?: import("../../report-pages/ui/report-page/report-page-controls").ReportPageControls;
+      publication?: { readonly publishedAt: Date; readonly publishedByName?: string };
+    }) => (
+      <div data-testid="weekly-report-page-stub">
         <span data-testid="weekly-publication">
           {publication
             ? `${publication.publishedAt.toISOString()}|${publication.publishedByName ?? ""}`
             : "none"}
         </span>
-      </header>
-      <div data-testid="report-toolbar">
-        <div role="group" aria-label="Document actions">
-          {documentActionsLeading}
-        </div>
-        <div role="group" aria-label="Context controls">
-          {contextControls}
-        </div>
+        <ReportPageHeader
+          periodStart={undefined}
+          periodLabel="Summary report"
+          controls={controls}
+          status={{ periodStatus: "published", archived: false, submitted: 0, total: 0 }}
+          hint={undefined}
+          actions={exportAction}
+        />
+        <ReportPageTabs controls={controls} review={undefined} />
       </div>
-    </div>
-  ),
-}));
+    ),
+  };
+});
 
 vi.mock("next/link", () => ({
   default: ({
@@ -167,23 +172,27 @@ afterEach(() => {
 });
 
 describe("ViewerReportShell — read-only toolbar parity", () => {
-  it.each([true, false])("discloses the server history window when truncated=%s", (truncated) => {
-    const original = vi.mocked(useQuery).getMockImplementation();
-    if (!original) throw new Error("Query mock implementation is missing");
-    vi.mocked(useQuery).mockImplementation((options) =>
-      options.queryKey[0] === "reports.compiledHistory"
-        ? makeQueryState({
-            data: { entries: [], archiveCount: 101, truncated },
-          })
-        : original(options),
-    );
-    render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
-    if (truncated) {
-      expect(screen.getByRole("status")).toHaveTextContent("Showing the latest 100 periods.");
-    } else {
-      expect(screen.queryByText("Showing the latest 100 periods.")).not.toBeInTheDocument();
-    }
-  });
+  it.each([true, false])(
+    "discloses the server history window when truncated=%s",
+    async (truncated) => {
+      const original = vi.mocked(useQuery).getMockImplementation();
+      if (!original) throw new Error("Query mock implementation is missing");
+      vi.mocked(useQuery).mockImplementation((options) =>
+        options.queryKey[0] === "reports.compiledHistory"
+          ? makeQueryState({
+              data: { entries: [], archiveCount: 101, truncated },
+            })
+          : original(options),
+      );
+      render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
+      await userEvent.click(screen.getByRole("button", { name: "Periods and more actions" }));
+      if (truncated) {
+        expect(screen.getByRole("status")).toHaveTextContent("Showing the latest 100 periods.");
+      } else {
+        expect(screen.queryByText("Showing the latest 100 periods.")).not.toBeInTheDocument();
+      }
+    },
+  );
 
   it("surfaces a history-query failure instead of silently truncating period navigation", () => {
     const resultsByQuery = new Map<unknown, ReturnType<typeof useQuery>>([
@@ -236,18 +245,14 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
     );
   });
 
-  it("form mode renders the scope and view-mode toggles", () => {
+  it("form mode renders the scope tabs and the slides link", () => {
     render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
 
-    const contextControls = screen.getByRole("group", {
-      name: "Context controls",
-    });
-    expect(within(contextControls).getByRole("radiogroup")).toBeInTheDocument();
-    expect(within(contextControls).getByRole("link", { name: /slides/i })).toBeInTheDocument();
+    const scopeTabs = screen.getByRole("group", { name: "Record scope" });
+    expect(within(scopeTabs).getByRole("button", { name: "By lead" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /slides/i })).toBeInTheDocument();
     // The viewer navigates periods in place and must not expose an archive exit.
-    expect(
-      within(contextControls).queryByRole("link", { name: /back to archive/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /back to archive/i })).not.toBeInTheDocument();
   });
 
   it.each(["head", "admin", "viewer"] as const)(
@@ -309,7 +314,7 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
 
   // A read-only surface must not label its non-slides view as an edit action.
   it("labels the non-slides view-mode segment 'Report', not 'Edit'", () => {
-    render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
+    render(<ViewerReportShell reportId={REPORT_ID} mode="slides" />);
     expect(screen.getByRole("link", { name: "Report" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /edit/i })).not.toBeInTheDocument();
   });
@@ -317,7 +322,7 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
   // Same control, same presentation: the published surface must not degrade the
   // view-mode toggle to icon-only where the live report shows labels (≥lg).
   it("keeps desktop labels on the view-mode toggle like the live report", () => {
-    render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
+    render(<ViewerReportShell reportId={REPORT_ID} mode="slides" />);
     const reportLabel = within(screen.getByRole("link", { name: "Report" })).getByText("Report");
     expect(reportLabel).toHaveClass("lg:not-sr-only");
     const slidesLabel = within(screen.getByRole("link", { name: "Slides" })).getByText("Slides");
@@ -351,7 +356,7 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
     expect(slidesHref).toContain("scope=lead");
   });
 
-  it("selects the addressed older period instead of the newest history entry", () => {
+  it("selects the addressed older period instead of the newest history entry", async () => {
     const addressedReportId = "2026-W16";
     mockPathname.mockReturnValue(`/reports/${addressedReportId}`);
     const resultsByQuery = new Map<unknown, ReturnType<typeof useQuery>>([
@@ -399,6 +404,7 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
 
     render(<ViewerReportShell reportId={addressedReportId} mode="form" />);
 
+    await userEvent.click(screen.getByRole("button", { name: "Periods and more actions" }));
     const periodTrigger = screen.getByRole("combobox", {
       name: /select reporting period/i,
     });
