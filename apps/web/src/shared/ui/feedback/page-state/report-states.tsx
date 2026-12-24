@@ -46,7 +46,6 @@ export function ReportNotFoundState(): JSX.Element {
 // The Admin is sent to the first step still open; the period is the last one.
 function AdminNoPeriodState(): JSX.Element {
   const t = useTranslations("site");
-  const core = useTranslations("adminCore");
   const common = useTranslations("common");
   const { step, isUnknown, retry } = useOpenSetupStep();
   const history = { href: REPORTS_ROUTE, label: t(HISTORY_LABEL) };
@@ -61,7 +60,7 @@ function AdminNoPeriodState(): JSX.Element {
   }
   const next = step ?? "periods";
   const isLast = next === SETUP_STEPS.at(-1);
-  const label = isLast ? t("states.openPeriod") : core(`setup.steps.${next}`);
+  const label = isLast ? t("states.openPeriod") : common(`setupSteps.${next}`);
   return (
     <PageState
       title={t(NO_PERIOD_TITLE)}

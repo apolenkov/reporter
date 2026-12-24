@@ -22,12 +22,12 @@ interface SetupEmptyStateProps {
  * Neither is offered while the open step is unknown.
  */
 export function SetupEmptyState(props: SetupEmptyStateProps): JSX.Element {
-  const t = useTranslations("adminCore");
+  const common = useTranslations("common");
   const open = useContext(OpenSetupStepContext);
   const blocker = props.needs?.find((step) => step === open);
   const action = blocker ? (
     <Button asChild size="touch">
-      <Link href={setupStepHref(blocker)}>{t(`setup.steps.${blocker}`)}</Link>
+      <Link href={setupStepHref(blocker)}>{common(`setupSteps.${blocker}`)}</Link>
     </Button>
   ) : (
     <Button type="button" size="touch" onClick={props.onAdd}>
