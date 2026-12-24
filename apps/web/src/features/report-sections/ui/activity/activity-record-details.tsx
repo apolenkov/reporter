@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { ChevronDown } from "lucide-react";
 import {
   type ComponentProps,
   type ComponentType,
@@ -15,6 +14,7 @@ import { flushSync } from "react-dom";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { PAUSED_PROGRESS } from "../../../../shared/lib/status/item-progress-presentation";
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
+import { RowChevron } from "../../../../shared/ui/layout/folded-group";
 import type { AccordionReviewContext } from "../../../review/index";
 import type { ReviewedRow } from "../../../review/index";
 import { activityHasRecords, type HeadActivityRecords } from "../../model/head-activity-records";
@@ -202,9 +202,9 @@ export function ActivityRecordDetails({
   if (!hasRecords) return null;
 
   return (
-    // On a wide card the button sits beside the note and the open records take the
-    // full width below them, so the wrapper leaves both to the parent grid.
-    <div className="mt-2 min-w-0 md:contents">
+    // The arrow takes the row's last column and the open records the full width
+    // below, so the wrapper leaves both to the parent grid.
+    <div className="contents">
       <Button
         type="button"
         variant="bare"
@@ -216,17 +216,11 @@ export function ActivityRecordDetails({
         aria-expanded={showDetails}
         aria-controls={id}
         onClick={() => setExpanded(!expanded)}
-        className="inline-flex min-h-[var(--touch-target-min)] md:col-start-2 md:row-start-1 md:justify-self-end w-fit max-w-full items-center gap-1.5 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-1.5 text-left text-compact font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] [overflow-wrap:anywhere] hyphens-auto"
+        className="col-start-2 row-span-3 row-start-1 self-center rounded-[var(--radius-sm)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] md:col-start-4 md:row-span-1"
       >
-        {summary}
-        <ChevronDown
-          aria-hidden="true"
-          className={`h-4 w-4 shrink-0 transition-transform motion-reduce:transition-none ${
-            expanded ? "rotate-180" : ""
-          }`}
-        />
+        <RowChevron expanded={expanded} />
       </Button>
-      <div id={id} hidden={!showDetails} className="min-w-0 md:col-span-2 md:row-start-2">
+      <div id={id} hidden={!showDetails} className="col-span-full min-w-0">
         {showDetails ? <ActivityRecords card={card} review={review} Row={Row} /> : null}
       </div>
     </div>
