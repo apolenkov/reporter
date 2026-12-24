@@ -121,35 +121,31 @@ function Leads({ leads }: { readonly leads: string }): JSX.Element {
   );
 }
 
-function HeaderIdentity({
-  report,
-  expanded,
-  draftNote,
-  noteOnly,
-  cardLead,
-}: {
+interface HeaderIdentityProps {
   readonly cardLead: string | undefined;
   readonly noteOnly: boolean;
   readonly report: WeeklyProductReport;
   readonly expanded: boolean;
   readonly draftNote: string | undefined;
-}): JSX.Element {
+}
+
+function HeaderIdentity(props: HeaderIdentityProps) {
   return (
     <>
       <span className="col-start-1 flex min-w-0 md:row-start-1">
-        <StatusMark status={report.status} label={report.statusLabel} />
+        <StatusMark status={props.report.status} label={props.report.statusLabel} />
       </span>
       <span className="col-start-1 flex min-w-0 flex-col gap-0.5 md:col-start-2 md:row-start-1">
         <span
           data-part="title"
           className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere] hyphens-auto"
         >
-          {report.name}
+          {props.report.name}
         </span>
         <SummaryLine
-          essence={noteOnly ? null : productEssence(report)}
-          expanded={expanded}
-          draftNote={draftNote}
+          essence={props.noteOnly ? null : productEssence(props.report)}
+          expanded={props.expanded}
+          draftNote={props.draftNote}
         />
       </span>
       <span
@@ -157,24 +153,14 @@ function HeaderIdentity({
         className="col-start-1 min-w-0 text-compact text-[var(--color-muted-foreground)] [overflow-wrap:anywhere] hyphens-auto md:col-start-3 md:row-start-1 md:text-right print:text-left"
       >
         {/* The card heading shows this lead; the button still has to name them. */}
-        {cardLead === undefined ? null : <span className="sr-only">{cardLead} </span>}
-        <Leads leads={report.leads} />
+        {props.cardLead === undefined ? null : <span className="sr-only">{props.cardLead} </span>}
+        <Leads leads={props.report.leads} />
       </span>
     </>
   );
 }
 
-/** The closed line of a product: a button that opens its section. */
-export function AccordionHeader({
-  report,
-  expanded,
-  onToggle,
-  toggleId,
-  panelId,
-  draftNote,
-  noteOnly = false,
-  cardLead,
-}: {
+interface AccordionHeaderProps {
   /** The lead whose card holds the row and leaves the name out of its leads. */
   readonly cardLead?: string | undefined;
   readonly noteOnly?: boolean | undefined;
@@ -185,7 +171,10 @@ export function AccordionHeader({
   readonly toggleId: string;
   /** Absent for a row that has no section to control yet. */
   readonly panelId: string | undefined;
-}): JSX.Element {
+}
+
+/** The closed line of a product: a button that opens its section. */
+export function AccordionHeader(props: AccordionHeaderProps): JSX.Element {
   // Not pressable before the page script, but never dimmed: the row is the report's text.
   const hydrated = useHydratedClient();
   return (
@@ -193,23 +182,23 @@ export function AccordionHeader({
       disabled={!hydrated}
       variant="bare"
       type="button"
-      id={toggleId}
+      id={props.toggleId}
       data-print-content="true"
       className={`${REPORT_ROW_GRID} cursor-pointer py-2.5 text-left disabled:opacity-100 transition-[background-color,border-color,box-shadow] hover:bg-[var(--color-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-ring)] motion-reduce:transition-none max-md:min-h-[var(--touch-target-min)]`}
-      onClick={onToggle}
-      aria-expanded={expanded}
-      aria-controls={panelId}
+      onClick={props.onToggle}
+      aria-expanded={props.expanded}
+      aria-controls={props.panelId}
       data-product-accordion-toggle="true"
     >
       <HeaderIdentity
-        report={report}
-        expanded={expanded}
-        draftNote={draftNote}
-        noteOnly={noteOnly}
-        cardLead={cardLead}
+        report={props.report}
+        expanded={props.expanded}
+        draftNote={props.draftNote}
+        noteOnly={props.noteOnly ?? false}
+        cardLead={props.cardLead}
       />
       <span className="col-start-2 row-span-3 row-start-1 self-center md:col-start-4 md:row-span-1">
-        <RowChevron expanded={expanded} />
+        <RowChevron expanded={props.expanded} />
       </span>
     </Button>
   );

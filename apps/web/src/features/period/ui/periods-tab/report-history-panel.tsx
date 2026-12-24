@@ -4,7 +4,7 @@ import { COMPILED_HISTORY_LIMIT, type Role } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { EmptyState, ErrorState } from "@weeklyreport/ui/components/ui/data/states";
 import Link from "next/link";
-import { type JSX, useContext, useState } from "react";
+import { type JSX, type ReactNode, useContext, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { SessionContext } from "../../../../shared/lib/auth/session-provider";
@@ -124,65 +124,134 @@ function ShowAllButton({
   );
 }
 
-export function HistoryPanel({
-  entries,
-  streak,
-  includeArchive,
-  isLoading,
-  failure,
-  summaryTitle,
-  isLead,
-  truncated,
-}: HistoryPanelProps): JSX.Element | null {
-  const t = useTranslations("periodActions");
-  // "Show all" is paired with its archive scope. Switching scope collapses the
-  // list; switching back restores that scope's expansion without a reset effect.
-  const [showAllScope, setShowAllScope] = useState<boolean | null>(null);
-  const showAll = showAllScope === includeArchive;
+interface HistoryListColumnProps {
+  readonly entries: readonly HistoryEntry[];
+  readonly visibleEntries: readonly HistoryEntry[];
+  readonly includeArchive: boolean;
+  readonly hasMore: boolean;
+  readonly onShowAll: () => void;
+}
 
-  const visibleEntries = showAll ? entries : entries.slice(0, HISTORY_INITIAL_VISIBLE);
-  const hasMore = entries.length > HISTORY_INITIAL_VISIBLE && !showAll;
-
-  if (isLoading) return <LeadHistorySkeleton />;
-
-  const errorNotice = failure && (
-    <HistoryFailureNotice failure={failure} hasEntries={entries.length > 0} />
+function HistoryListColumn(props: HistoryListColumnProps) {
+  return (
+    <div data-testid="history-panel-list" className="flex min-h-0 flex-col gap-6">
+      {props.entries.length > 0 ? (
+        <LeadHistoryList entries={props.visibleEntries} />
+      ) : (
+        <HistoryEmptyState includeArchive={props.includeArchive} />
+      )}
+      {props.hasMore ? (
+        <ShowAllButton total={props.entries.length} onClick={props.onShowAll} />
+      ) : null}
+    </div>
   );
-  // Nothing loaded: the error stands alone. A loaded empty list stays under its notice.
-  if (failure?.staleSince === null && entries.length === 0) return errorNotice;
+}
 
+interface HistoryAsideColumnProps {
+  readonly entries: readonly HistoryEntry[];
+  readonly streak: number;
+  readonly summaryTitle: string;
+  readonly isLead: boolean;
+}
+
+function HistoryAsideColumn(props: HistoryAsideColumnProps) {
   return (
     <div className="space-y-4">
-      {errorNotice}
-      {truncated && (
+      <LeadHistorySidebar
+        entries={props.entries}
+        streak={props.streak}
+        summaryTitle={props.summaryTitle}
+        showStatus
+        viewerMode={!props.isLead}
+      />
+    </div>
+  );
+}
+
+interface HistoryPanelGridProps {
+  readonly errorNotice: ReactNode;
+  readonly entries: readonly HistoryEntry[];
+  readonly visibleEntries: readonly HistoryEntry[];
+  readonly streak: number;
+  readonly includeArchive: boolean;
+  readonly summaryTitle: string;
+  readonly isLead: boolean;
+  readonly hasMore: boolean;
+  readonly truncatedLabel: string | null;
+  readonly onShowAll: () => void;
+}
+
+function HistoryPanelGrid(props: HistoryPanelGridProps) {
+  return (
+    <div className="space-y-4">
+      {props.errorNotice}
+      {props.truncatedLabel === null ? null : (
         <p role="status" className="min-w-0 text-sm text-[var(--color-muted-foreground)]">
-          {t("history.truncated", { limit: COMPILED_HISTORY_LIMIT })}
+          {props.truncatedLabel}
         </p>
       )}
       <div
         data-testid="history-panel-grid"
         className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_17.5rem]"
       >
-        <div data-testid="history-panel-list" className="flex min-h-0 flex-col gap-6">
-          {entries.length > 0 ? (
-            <LeadHistoryList entries={visibleEntries} />
-          ) : (
-            <HistoryEmptyState includeArchive={includeArchive} />
-          )}
-          {hasMore && (
-            <ShowAllButton total={entries.length} onClick={() => setShowAllScope(includeArchive)} />
-          )}
-        </div>
-        <div className="space-y-4">
-          <LeadHistorySidebar
-            entries={entries}
-            streak={streak}
-            summaryTitle={summaryTitle}
-            showStatus
-            viewerMode={!isLead}
-          />
-        </div>
+        <HistoryListColumn
+          entries={props.entries}
+          visibleEntries={props.visibleEntries}
+          includeArchive={props.includeArchive}
+          hasMore={props.hasMore}
+          onShowAll={props.onShowAll}
+        />
+        <HistoryAsideColumn
+          entries={props.entries}
+          streak={props.streak}
+          summaryTitle={props.summaryTitle}
+          isLead={props.isLead}
+        />
       </div>
     </div>
+  );
+}
+
+function collapsedHistoryEntries(entries: readonly HistoryEntry[]) {
+  return entries.slice(0, HISTORY_INITIAL_VISIBLE);
+}
+
+function hasMoreHistory(entries: readonly HistoryEntry[], showAll: boolean) {
+  return entries.length > HISTORY_INITIAL_VISIBLE && !showAll;
+}
+
+function isStandaloneFailure(failure: HistoryView["failure"], entries: readonly HistoryEntry[]) {
+  return failure?.staleSince === null && entries.length === 0;
+}
+
+// "Show all" is paired with its archive scope. Switching scope collapses the
+// list; switching back restores that scope's expansion without a reset effect.
+// Nothing loaded: the error stands alone. A loaded empty list stays under its notice.
+export function HistoryPanel(props: HistoryPanelProps): JSX.Element | null {
+  const t = useTranslations("periodActions");
+  const [showAllScope, setShowAllScope] = useState<boolean | null>(null);
+  const showAll = showAllScope === props.includeArchive;
+  const visibleEntries = showAll ? props.entries : collapsedHistoryEntries(props.entries);
+  const hasMore = hasMoreHistory(props.entries, showAll);
+  if (props.isLoading) return <LeadHistorySkeleton />;
+  const errorNotice = props.failure ? (
+    <HistoryFailureNotice failure={props.failure} hasEntries={props.entries.length > 0} />
+  ) : null;
+  if (isStandaloneFailure(props.failure, props.entries)) return errorNotice;
+  return (
+    <HistoryPanelGrid
+      errorNotice={errorNotice}
+      entries={props.entries}
+      visibleEntries={visibleEntries}
+      streak={props.streak}
+      summaryTitle={props.summaryTitle}
+      isLead={props.isLead}
+      includeArchive={props.includeArchive}
+      hasMore={hasMore}
+      truncatedLabel={
+        props.truncated ? t("history.truncated", { limit: COMPILED_HISTORY_LIMIT }) : null
+      }
+      onShowAll={() => setShowAllScope(props.includeArchive)}
+    />
   );
 }

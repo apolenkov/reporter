@@ -15,6 +15,7 @@ import {
   usePeriodMutations,
 } from "../../model/use-lead-form-fill-from/use-period-mutations";
 import { type PeriodDialogState, usePeriodDialogState } from "../dialogs/use-period-dialog-state";
+import type { PeriodActionHandlers } from "../periods-action-icon-row/periods-action-icon-row";
 import { PeriodsActiveSection } from "../periods-action-icon-row/periods-active-section";
 import { PeriodsArchiveSection } from "../periods-action-icon-row/periods-archive-section";
 import { PeriodsTabDialogs } from "../periods-action-icon-row/periods-tab-dialogs";
@@ -39,45 +40,71 @@ function filterPeriodRows(
   );
 }
 
+function sortActiveRows(rows: readonly PeriodListItem[]) {
+  return [...rows].sort(
+    (left, right) => Number(right.periodState === "open") - Number(left.periodState === "open"),
+  );
+}
+
+interface ActiveQueryView {
+  readonly isLoading: boolean;
+  readonly isError: boolean;
+  readonly isFetching: boolean;
+  readonly data: unknown;
+  readonly dataUpdatedAt: number;
+  readonly refetch: () => Promise<unknown>;
+}
+
+interface ArchiveQueryView {
+  readonly isLoading: boolean;
+  readonly isError: boolean;
+  readonly hasNextPage: boolean;
+  readonly isFetchingNextPage: boolean;
+  readonly isFetchNextPageError: boolean;
+  readonly data: unknown;
+  readonly fetchNextPage: (options: { cancelRefetch: boolean }) => unknown;
+  readonly refetch: () => Promise<unknown>;
+}
+
+interface PeriodRowQueries {
+  readonly activeQuery: ActiveQueryView;
+  readonly archiveQuery: ArchiveQueryView;
+  readonly allActiveRows: readonly PeriodListItem[];
+  readonly activeRows: readonly PeriodListItem[];
+  readonly archiveRows: readonly PeriodListItem[];
+  readonly filteredArchiveRows: readonly PeriodListItem[];
+}
+
+// Archive section is collapsed by default. The query stays disabled until
+// the user opens the section (single round-trip for the active bucket).
+// Keyset-paged: the archive grows without bound.
 function usePeriodRows(search: string) {
   const trpc = useTRPC();
   const locale = useAppLocale();
 
   const activeQuery = useQuery(trpc.admin.listPeriodsByState.queryOptions({ bucket: "active" }));
-  // Archive section is collapsed by default. The query stays disabled until
-  // the user opens the section (single round-trip for the active bucket).
-  // Keyset-paged: the archive grows without bound (C0455).
-  const archiveQuery = useInfiniteQuery({
-    ...trpc.admin.listPeriodsByState.infiniteQueryOptions(
+  const archiveQuery = useInfiniteQuery(
+    trpc.admin.listPeriodsByState.infiniteQueryOptions(
       { bucket: "archive" },
       { getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined },
     ),
-  });
+  );
 
   const allActiveRows = useMemo(() => activeQuery.data?.periods ?? [], [activeQuery.data]);
   const archiveRows = useMemo(
     () => archiveQuery.data?.pages.flatMap((page) => page.periods) ?? [],
     [archiveQuery.data],
   );
-  const activeRows = useMemo(() => {
-    const rows = filterPeriodRows(allActiveRows, search, locale);
-    return [...rows].sort(
-      (left, right) => Number(right.periodState === "open") - Number(left.periodState === "open"),
-    );
-  }, [allActiveRows, search, locale]);
+  const activeRows = useMemo(
+    () => sortActiveRows(filterPeriodRows(allActiveRows, search, locale)),
+    [allActiveRows, search, locale],
+  );
   const filteredArchiveRows = useMemo(
     () => filterPeriodRows(archiveRows, search, locale),
     [archiveRows, search, locale],
   );
 
-  return {
-    activeQuery,
-    archiveQuery,
-    allActiveRows,
-    activeRows,
-    archiveRows,
-    filteredArchiveRows,
-  };
+  return { activeQuery, archiveQuery, allActiveRows, activeRows, archiveRows, filteredArchiveRows };
 }
 
 function buildRowActions(mutations: PeriodMutations, dialogs: PeriodDialogState) {
@@ -101,42 +128,58 @@ function buildRowActions(mutations: PeriodMutations, dialogs: PeriodDialogState)
   };
 }
 
-function PeriodsTabHeader({
-  activeCount,
-  search,
-  onSearchChange,
-  onNewPeriod,
-}: {
+interface PeriodsTabSearchProps {
+  readonly search: string;
+  readonly onSearchChange: (next: string) => void;
+}
+
+function PeriodsTabSearch(props: PeriodsTabSearchProps) {
+  const t = useTranslations("adminPeriod");
+  return (
+    <TabSearch
+      value={props.search}
+      onChange={props.onSearchChange}
+      placeholder={t("tab.searchPlaceholder")}
+      testId="periods-search"
+      ariaLabel={t("tab.searchAria")}
+    />
+  );
+}
+
+interface PeriodsTabNewButtonProps {
+  readonly onNewPeriod: () => void;
+}
+
+function PeriodsTabNewButton(props: PeriodsTabNewButtonProps) {
+  const t = useTranslations("adminPeriod");
+  return (
+    <TabPrimaryButton
+      label={t("tab.newPeriod")}
+      ariaLabel={t("tab.newPeriod")}
+      icon={<PlusIcon />}
+      onClick={props.onNewPeriod}
+      testId="periods-new-button"
+      className="max-lg:min-h-(--touch-target-min)"
+    />
+  );
+}
+
+interface PeriodsTabHeaderProps {
   readonly activeCount: number;
   readonly search: string;
   readonly onSearchChange: (next: string) => void;
   readonly onNewPeriod: () => void;
-}) {
+}
+
+function PeriodsTabHeader(props: PeriodsTabHeaderProps) {
   const t = useTranslations("adminPeriod");
   return (
     <TabHeader
       title={t("tab.title")}
       description={t("tab.description")}
-      count={t("tab.activeCount", { count: activeCount })}
-      search={
-        <TabSearch
-          value={search}
-          onChange={onSearchChange}
-          placeholder={t("tab.searchPlaceholder")}
-          testId="periods-search"
-          ariaLabel={t("tab.searchAria")}
-        />
-      }
-      actions={
-        <TabPrimaryButton
-          label={t("tab.newPeriod")}
-          ariaLabel={t("tab.newPeriod")}
-          icon={<PlusIcon />}
-          onClick={onNewPeriod}
-          testId="periods-new-button"
-          className="max-lg:min-h-(--touch-target-min)"
-        />
-      }
+      count={t("tab.activeCount", { count: props.activeCount })}
+      search={<PeriodsTabSearch search={props.search} onSearchChange={props.onSearchChange} />}
+      actions={<PeriodsTabNewButton onNewPeriod={props.onNewPeriod} />}
     />
   );
 }
@@ -146,15 +189,24 @@ interface PeriodsTabProps {
   readonly timeZone: string;
 }
 
-export function PeriodsTab({ timeZone }: PeriodsTabProps): JSX.Element {
+interface PeriodsTabModel {
+  readonly timeZone: string;
+  readonly showArchive: boolean;
+  readonly onToggleArchive: () => void;
+  readonly search: string;
+  readonly setSearch: (next: string) => void;
+  readonly dialogs: PeriodDialogState;
+  readonly mutations: PeriodMutations;
+  readonly rowActions: PeriodActionHandlers;
+  readonly rows: PeriodRowQueries;
+}
+
+function usePeriodsTab(timeZone: string) {
   const [showArchive, setShowArchive] = useState(false);
   const url = useUrlFilters([{ name: "search", param: "periodsSearch", fallback: "" }]);
   const search = url.values.search;
   const dialogs = usePeriodDialogState();
-
-  const { activeQuery, archiveQuery, allActiveRows, activeRows, archiveRows, filteredArchiveRows } =
-    usePeriodRows(search);
-
+  const rows = usePeriodRows(search);
   const mutations = usePeriodMutations({
     onCreateSuccess: dialogs.closeCreate,
     onEditSuccess: dialogs.closeEdit,
@@ -163,64 +215,112 @@ export function PeriodsTab({ timeZone }: PeriodsTabProps): JSX.Element {
     onArchiveSuccess: dialogs.closeArchive,
     onDeleteSuccess: dialogs.closeDelete,
   });
-
   const rowActions = buildRowActions(mutations, dialogs);
+  const onToggleArchive = () => setShowArchive((prev) => !prev);
+  return {
+    timeZone,
+    showArchive,
+    onToggleArchive,
+    search,
+    setSearch: (next: string) => url.setFilter("search", next),
+    dialogs,
+    mutations,
+    rowActions,
+    rows,
+  };
+}
 
+interface PeriodsTabPartProps {
+  readonly tab: PeriodsTabModel;
+}
+
+function PeriodsActiveBlock({ tab }: PeriodsTabPartProps) {
+  const query = tab.rows.activeQuery;
+  const stale =
+    query.isError && query.data !== undefined
+      ? { updatedAt: query.dataUpdatedAt, retrying: query.isFetching }
+      : undefined;
+  return (
+    <PeriodsActiveSection
+      isLoading={query.isLoading}
+      isError={query.isError && query.data === undefined}
+      stale={stale}
+      rows={tab.rows.activeRows}
+      timeZone={tab.timeZone}
+      onRetry={() => {
+        void query.refetch().catch(() => undefined);
+      }}
+      onPublish={tab.rowActions.onPublish}
+      onReopen={tab.rowActions.onReopen}
+      onArchive={tab.rowActions.onArchive}
+      onUnarchive={tab.rowActions.onUnarchive}
+      onDelete={tab.rowActions.onDelete}
+      onEdit={tab.rowActions.onEdit}
+      onAdd={tab.rows.allActiveRows.length === 0 ? tab.dialogs.openCreate : undefined}
+    />
+  );
+}
+
+function archivePaging(query: ArchiveQueryView) {
+  return {
+    hasLoadedRows: query.data !== undefined,
+    hasNextPage: query.hasNextPage,
+    isFetchingNextPage: query.isFetchingNextPage,
+    isFetchNextPageError: query.isFetchNextPageError,
+    // Keeps a post-mutation refetch alive so stale first pages are not kept.
+    onLoadMore: () => {
+      void query.fetchNextPage({ cancelRefetch: false });
+    },
+  };
+}
+
+function archiveCount(query: ArchiveQueryView, rows: readonly PeriodListItem[]) {
+  if (query.data === undefined || query.hasNextPage) return undefined;
+  return rows.length;
+}
+
+function PeriodsArchiveBlock({ tab }: PeriodsTabPartProps) {
+  const query = tab.rows.archiveQuery;
+  return (
+    <PeriodsArchiveSection
+      expanded={tab.showArchive}
+      onToggle={tab.onToggleArchive}
+      archiveCount={archiveCount(query, tab.rows.archiveRows)}
+      isLoading={query.isLoading}
+      isError={query.isError}
+      paging={archivePaging(query)}
+      rows={tab.rows.filteredArchiveRows}
+      timeZone={tab.timeZone}
+      onRetry={() => {
+        void query.refetch().catch(() => undefined);
+      }}
+      onPublish={tab.rowActions.onPublish}
+      onReopen={tab.rowActions.onReopen}
+      onArchive={tab.rowActions.onArchive}
+      onUnarchive={tab.rowActions.onUnarchive}
+      onDelete={tab.rowActions.onDelete}
+      onEdit={tab.rowActions.onEdit}
+    />
+  );
+}
+
+function PeriodsTabLayout({ tab }: PeriodsTabPartProps) {
   return (
     <div className="space-y-6">
       <PeriodsTabHeader
-        activeCount={allActiveRows.length}
-        search={search}
-        onSearchChange={(next) => url.setFilter("search", next)}
-        onNewPeriod={dialogs.openCreate}
+        activeCount={tab.rows.allActiveRows.length}
+        search={tab.search}
+        onSearchChange={tab.setSearch}
+        onNewPeriod={tab.dialogs.openCreate}
       />
-
-      <PeriodsActiveSection
-        isLoading={activeQuery.isLoading}
-        isError={activeQuery.isError && activeQuery.data === undefined}
-        stale={
-          activeQuery.isError && activeQuery.data !== undefined
-            ? { updatedAt: activeQuery.dataUpdatedAt, retrying: activeQuery.isFetching }
-            : undefined
-        }
-        rows={activeRows}
-        timeZone={timeZone}
-        onRetry={() => {
-          void activeQuery.refetch().catch(() => undefined);
-        }}
-        {...rowActions}
-        onAdd={allActiveRows.length === 0 ? dialogs.openCreate : undefined}
-      />
-
-      <PeriodsArchiveSection
-        expanded={showArchive}
-        onToggle={() => setShowArchive((prev) => !prev)}
-        archiveCount={
-          archiveQuery.data === undefined || archiveQuery.hasNextPage
-            ? undefined
-            : archiveRows.length
-        }
-        isLoading={archiveQuery.isLoading}
-        isError={archiveQuery.isError}
-        paging={{
-          hasLoadedRows: archiveQuery.data !== undefined,
-          hasNextPage: archiveQuery.hasNextPage,
-          isFetchingNextPage: archiveQuery.isFetchingNextPage,
-          isFetchNextPageError: archiveQuery.isFetchNextPageError,
-          // Keeps a post-mutation refetch alive so stale first pages are not kept.
-          onLoadMore: () => {
-            void archiveQuery.fetchNextPage({ cancelRefetch: false });
-          },
-        }}
-        rows={filteredArchiveRows}
-        timeZone={timeZone}
-        onRetry={() => {
-          void archiveQuery.refetch().catch(() => undefined);
-        }}
-        {...rowActions}
-      />
-
-      <PeriodsTabDialogs dialogs={dialogs} mutations={mutations} timeZone={timeZone} />
+      <PeriodsActiveBlock tab={tab} />
+      <PeriodsArchiveBlock tab={tab} />
+      <PeriodsTabDialogs dialogs={tab.dialogs} mutations={tab.mutations} timeZone={tab.timeZone} />
     </div>
   );
+}
+
+export function PeriodsTab({ timeZone }: PeriodsTabProps): JSX.Element {
+  const tab = usePeriodsTab(timeZone);
+  return <PeriodsTabLayout tab={tab} />;
 }

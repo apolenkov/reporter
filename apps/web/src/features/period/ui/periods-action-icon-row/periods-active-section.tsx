@@ -9,23 +9,41 @@ import { SetupEmptyState } from "../../../../shared/ui/feedback/admin-states/set
 import { StaleDataNotice } from "../../../../shared/ui/feedback/stale-data/stale-data-notice";
 import { PeriodTable, type PeriodTableProps } from "./periods-tab-table";
 
-function PeriodsActiveContent({
-  isLoading,
-  isError,
-  rows,
-  rowActions,
-  onRetry,
-  onAdd,
-}: {
+interface PeriodsActiveContentProps {
   readonly isLoading: boolean;
   readonly isError: boolean;
   readonly rows: readonly PeriodListItem[];
   readonly onAdd?: (() => void) | undefined;
   readonly rowActions: Omit<PeriodTableProps, "rows" | "testIdPrefix">;
   readonly onRetry?: (() => void) | undefined;
-}): JSX.Element {
+}
+
+interface ActivePeriodTableProps {
+  readonly rows: readonly PeriodListItem[];
+  readonly rowActions: Omit<PeriodTableProps, "rows" | "testIdPrefix">;
+}
+
+function ActivePeriodTable(props: ActivePeriodTableProps) {
+  const actions = props.rowActions;
+  return (
+    <PeriodTable
+      testIdPrefix="active"
+      rows={props.rows}
+      timeZone={actions.timeZone}
+      now={actions.now}
+      onPublish={actions.onPublish}
+      onReopen={actions.onReopen}
+      onArchive={actions.onArchive}
+      onUnarchive={actions.onUnarchive}
+      onDelete={actions.onDelete}
+      onEdit={actions.onEdit}
+    />
+  );
+}
+
+function PeriodsActiveContent(props: PeriodsActiveContentProps) {
   const t = useTranslations("adminPeriod");
-  if (isLoading) {
+  if (props.isLoading) {
     return (
       <AdminTabSkeleton
         variant="table"
@@ -34,17 +52,17 @@ function PeriodsActiveContent({
       />
     );
   }
-  if (isError) {
+  if (props.isError) {
     return (
       <div data-testid="periods-active-error">
-        <AdminQueryIssue description={t("active.error")} onRetry={onRetry} />
+        <AdminQueryIssue description={t("active.error")} onRetry={props.onRetry} />
       </div>
     );
   }
-  if (rows.length === 0) {
-    return <PeriodsEmpty title={t("active.empty")} onAdd={onAdd} />;
+  if (props.rows.length === 0) {
+    return <PeriodsEmpty title={t("active.empty")} onAdd={props.onAdd} />;
   }
-  return <PeriodTable testIdPrefix="active" rows={rows} {...rowActions} />;
+  return <ActivePeriodTable rows={props.rows} rowActions={props.rowActions} />;
 }
 
 // Without `onAdd` the list is only filtered out, so there is nothing to add.
@@ -62,24 +80,19 @@ function PeriodsEmpty({ title, onAdd }: { title: string; onAdd?: (() => void) | 
   );
 }
 
-// Always rendered (unlike the collapsed-by-default archive section).
-export function PeriodsActiveSection({
-  isLoading,
-  isError,
-  rows,
-  stale,
-  onRetry,
-  onAdd,
-  ...rowActions
-}: {
+interface PeriodsActiveSectionProps extends Omit<PeriodTableProps, "rows" | "testIdPrefix"> {
   readonly isLoading: boolean;
   readonly isError: boolean;
   readonly rows: readonly PeriodListItem[];
   readonly stale?: { readonly updatedAt: number; readonly retrying: boolean } | undefined;
   readonly onRetry?: (() => void) | undefined;
   readonly onAdd?: (() => void) | undefined;
-} & Omit<PeriodTableProps, "rows" | "testIdPrefix">): JSX.Element {
+}
+
+// Always rendered (unlike the collapsed-by-default archive section).
+export function PeriodsActiveSection(props: PeriodsActiveSectionProps): JSX.Element {
   const t = useTranslations("adminPeriod");
+  const { isLoading, isError, rows, stale, onRetry, onAdd, ...rowActions } = props;
   return (
     <section aria-labelledby="periods-active-heading" className="space-y-3">
       <header>

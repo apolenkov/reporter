@@ -38,6 +38,11 @@ interface RequestProps {
   readonly onOpen: (copy: RetainedRecordCopy, target: StatusOverviewRecordTarget) => boolean;
 }
 
+interface CopySourceRequestProps extends RequestProps {
+  readonly source: RetainedDraftCopySource;
+  readonly onDismiss: () => void;
+}
+
 function copyTargets(editor: ReadyEditor | null, model: StatusOverviewModel): readonly Parent[] {
   if (!editor || editor.view.viewModel.isReadOnly) return [];
   const section = editor.draft.section;
@@ -63,7 +68,7 @@ function copyBlockedReason(
     readonly pendingInput: boolean;
   },
   t: AppTranslator<"leadRecords">,
-): string | null {
+) {
   if (checking) return t("overview.retained.checking");
   if (readOnly) return t("overview.retained.notEditable");
   if (pendingInput) return t("overview.retained.finishInput");
@@ -90,14 +95,7 @@ function CopySourceLoading({
   );
 }
 
-function CopySourceRequest({
-  source,
-  onDismiss,
-  ...props
-}: RequestProps & {
-  readonly source: RetainedDraftCopySource;
-  readonly onDismiss: () => void;
-}) {
+function useRetainedSource(source: RetainedDraftCopySource) {
   const t = useTranslations(LEAD_RECORDS_NAMESPACE);
   const locale = useAppLocale();
   const trpc = useTRPC();
@@ -113,36 +111,55 @@ function CopySourceRequest({
     event: "lead_history.retained_copy.load_failed",
     procedure: "leadForm.retainedIncompleteRecords",
   });
-  // Do not prefill from cached private text until this activation's read settles.
-  if (query.isPending || !query.isFetchedAfterMount)
-    return <CopySourceLoading paused={query.fetchStatus === "paused"} onDismiss={onDismiss} />;
-  if (query.isError)
-    return (
-      <ErrorState
-        size="compact"
-        title={t("overview.retained.loadFailed")}
-        retryLabel={t("overview.retained.retrySource")}
-        onRetry={() => {
-          void query.refetch().catch(() => undefined);
-        }}
-        action={
-          <Button type="button" variant="outline" size="sm" onClick={onDismiss}>
-            {t(RETAINED_DISMISS)}
-          </Button>
-        }
-      />
-    );
-  const copy = readRetainedRecordCopy(query.data, source);
-  if (!copy || query.data.status !== "available")
-    return (
-      <div className="space-y-2 text-sm">
-        <p role="status">{t("overview.retained.unavailable")}</p>
-        <Button type="button" variant="outline" onClick={onDismiss}>
+  return { t, locale, query };
+}
+
+interface CopySourceErrorProps {
+  readonly refetch: () => Promise<unknown>;
+  readonly onDismiss: () => void;
+}
+
+function CopySourceError(props: CopySourceErrorProps) {
+  const t = useTranslations(LEAD_RECORDS_NAMESPACE);
+  return (
+    <ErrorState
+      size="compact"
+      title={t("overview.retained.loadFailed")}
+      retryLabel={t("overview.retained.retrySource")}
+      onRetry={() => {
+        void props.refetch().catch(() => undefined);
+      }}
+      action={
+        <Button type="button" variant="outline" size="sm" onClick={props.onDismiss}>
           {t(RETAINED_DISMISS)}
         </Button>
-      </div>
-    );
-  const blockedReason = copyBlockedReason(
+      }
+    />
+  );
+}
+
+interface CopySourceUnavailableProps {
+  readonly onDismiss: () => void;
+}
+
+function CopySourceUnavailable(props: CopySourceUnavailableProps) {
+  const t = useTranslations(LEAD_RECORDS_NAMESPACE);
+  return (
+    <div className="space-y-2 text-sm">
+      <p role="status">{t("overview.retained.unavailable")}</p>
+      <Button type="button" variant="outline" onClick={props.onDismiss}>
+        {t(RETAINED_DISMISS)}
+      </Button>
+    </div>
+  );
+}
+
+function sourceBlockedReason(
+  query: { readonly fetchStatus: string },
+  props: Pick<CopySourceRequestProps, "editor" | "pendingInput">,
+  t: AppTranslator<"leadRecords">,
+) {
+  return copyBlockedReason(
     {
       checking: query.fetchStatus !== "idle",
       readOnly: !props.editor || props.editor.view.viewModel.isReadOnly,
@@ -150,6 +167,23 @@ function CopySourceRequest({
     },
     t,
   );
+}
+
+function CopySourceRequest(props: CopySourceRequestProps) {
+  const { t, locale, query } = useRetainedSource(props.source);
+  if (query.isPending || !query.isFetchedAfterMount) {
+    return (
+      <CopySourceLoading paused={query.fetchStatus === "paused"} onDismiss={props.onDismiss} />
+    );
+  }
+  if (query.isError) {
+    return <CopySourceError refetch={query.refetch} onDismiss={props.onDismiss} />;
+  }
+  const copy = readRetainedRecordCopy(query.data, props.source);
+  if (!copy || query.data.status !== "available") {
+    return <CopySourceUnavailable onDismiss={props.onDismiss} />;
+  }
+  const blockedReason = sourceBlockedReason(query, props, t);
   return (
     <RetainedRecordCopyForm
       copy={copy}
@@ -158,15 +192,24 @@ function CopySourceRequest({
       targets={copyTargets(props.editor, props.model)}
       blockedReason={blockedReason}
       onOpen={props.onOpen}
-      onDismiss={onDismiss}
+      onDismiss={props.onDismiss}
     />
   );
 }
 
-function EntitledCopyRequest(props: Parameters<typeof CopySourceRequest>[0]) {
+function EntitledCopyRequest(props: CopySourceRequestProps) {
   const { user } = useSession();
   if (!user || !AUTHORING_ROLES.includes(user.role)) return null;
-  return <CopySourceRequest {...props} />;
+  return (
+    <CopySourceRequest
+      editor={props.editor}
+      model={props.model}
+      pendingInput={props.pendingInput}
+      onOpen={props.onOpen}
+      source={props.source}
+      onDismiss={props.onDismiss}
+    />
+  );
 }
 
 export function RetainedRecordCopyRequest(props: RequestProps): JSX.Element | null {
@@ -185,5 +228,15 @@ export function RetainedRecordCopyRequest(props: RequestProps): JSX.Element | nu
     const suffix = query ? `?${query}` : "";
     router.replace(`${pathname}${suffix}`, { scroll: false });
   };
-  return <EntitledCopyRequest key={key} {...props} source={source} onDismiss={dismiss} />;
+  return (
+    <EntitledCopyRequest
+      key={key}
+      editor={props.editor}
+      model={props.model}
+      pendingInput={props.pendingInput}
+      onOpen={props.onOpen}
+      source={source}
+      onDismiss={dismiss}
+    />
+  );
 }

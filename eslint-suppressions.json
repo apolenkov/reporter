@@ -20,87 +20,8 @@
       "count": 2
     }
   },
-  "apps/web/src/features/admin/ui/activities-tab.tsx": {
-    "max-lines-per-function": {
-      "count": 3
-    }
-  },
-  "apps/web/src/features/admin/ui/activities-table/activities-table.tsx": {
-    "max-lines-per-function": {
-      "count": 2
-    }
-  },
-  "apps/web/src/features/admin/ui/activities-table/admin-panel-content.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/admin/ui/activities-table/admin-panel.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/admin/ui/groups/groups-tab.tsx": {
-    "max-lines-per-function": {
-      "count": 4
-    }
-  },
-  "apps/web/src/features/admin/ui/jobs-tab/products-tab.fixtures.tsx": {
-    "@typescript-eslint/naming-convention": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/admin/ui/products-tab/products-tab.tsx": {
-    "max-lines-per-function": {
-      "count": 4
-    }
-  },
-  "apps/web/src/features/admin/ui/products-tab/products-table.tsx": {
-    "max-lines-per-function": {
-      "count": 2
-    }
-  },
   "apps/web/src/features/admin/ui/products-tab/settings-tab.fixtures.tsx": {
     "@typescript-eslint/naming-convention": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/admin/ui/reminders/reminders-tab/reminders-tab.test.tsx": {
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/admin/ui/use-products-tab-state/users-tab.tsx": {
-    "max-lines-per-function": {
-      "count": 2
-    }
-  },
-  "apps/web/src/features/dashboard/ui/dashboard-source-slot/lead-summary-table.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/dashboard/ui/reopen-requests-card/reopen-requests-card.tsx": {
-    "max-lines-per-function": {
-      "count": 3
-    }
-  },
-  "apps/web/src/features/dashboard/ui/reopen-requests-card/reopen-requests-paging.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/dashboard/ui/week-page/reopen-kpi-tile.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
       "count": 1
     }
   },
@@ -109,96 +30,8 @@
       "count": 1
     }
   },
-  "apps/web/src/features/period/model/use-lead-form-fill-from/use-report-history-data.test.tsx": {
-    "max-params": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/period/ui/periods-action-icon-row/periods-active-section.tsx": {
-    "max-lines-per-function": {
-      "count": 2
-    }
-  },
-  "apps/web/src/features/period/ui/periods-action-icon-row/periods-tab-dialog.tsx": {
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/period/ui/periods-tab/periods-tab.dialogs.test.tsx": {
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/period/ui/periods-tab/periods-tab.tsx": {
-    "max-lines-per-function": {
-      "count": 3
-    }
-  },
-  "apps/web/src/features/period/ui/periods-tab/report-history-panel.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
   "apps/web/src/features/report-pages/ui/head/head-report-shell.tsx": {
     "max-lines-per-function": {
-      "count": 2
-    }
-  },
-  "apps/web/src/features/report-pages/ui/lead/shell/lead-status-overview-2/open-work-register.tsx": {
-    "max-lines-per-function": {
-      "count": 3
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/report-pages/ui/lead/shell/retained-record-copy-form/retained-record-copy-request.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/report-pages/ui/product/accordion-header.tsx": {
-    "max-lines-per-function": {
-      "count": 2
-    }
-  },
-  "apps/web/src/features/report-pages/ui/weekly/weekly-report-content/weekly-report-page-content.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/report-pages/ui/weekly/weekly-report-content/weekly-report-page-helpers.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/report-pages/ui/weekly/weekly-report-content/weekly-report-page-test-harness.tsx": {
-    "@typescript-eslint/consistent-type-imports": {
-      "count": 1
-    },
-    "@typescript-eslint/naming-convention": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/report-pages/ui/weekly/weekly-report-page-view/weekly-report-page-view.ts": {
-    "max-lines-per-function": {
-      "count": 2
-    }
-  },
-  "apps/web/src/features/report-pages/ui/weekly/weekly-report-page/weekly-report-page.tsx": {
-    "max-lines-per-function": {
-      "count": 3
-    },
-    "sonarjs/cognitive-complexity": {
       "count": 2
     }
   },
@@ -244,14 +77,6 @@
   },
   "apps/web/src/features/report-sections/ui/week-page/week-records-toggle.tsx": {
     "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/review/ui/review-acknowledge-bar/review-acknowledge-bar.tsx": {
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "max-params": {
       "count": 1
     }
   },
