@@ -179,7 +179,7 @@ function useProductCatalog({ products, users, productFilter }: UseProductsTabSta
     countsLoading,
     owningGroupByProductId: ownership.owningGroupByProductId,
     ownershipLoading: ownership.ownershipLoading,
-    ownershipError: ownership.ownershipError,
+    ownershipError: ownership.ownershipUnavailable,
   };
 }
 

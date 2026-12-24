@@ -24,6 +24,7 @@ interface ProductOwnership {
   readonly owningGroupByProductId: Map<string, OwningGroup>;
   readonly ownershipLoading: boolean;
   readonly ownershipError: boolean;
+  readonly ownershipUnavailable: boolean;
 }
 
 export function useProductOwnership(activeProducts: readonly AdminProductView[]): ProductOwnership {
@@ -48,9 +49,11 @@ export function useProductOwnership(activeProducts: readonly AdminProductView[])
   return {
     owningGroupByProductId,
     ownershipLoading: ownershipQuery.isLoading,
+    ownershipError: ownershipQuery.isError,
     // An error with data still on screen is stale, not failed: the chips keep
-    // the loaded group and the panel notice offers the retry.
-    ownershipError: ownershipQuery.isError && ownershipQuery.data === undefined,
+    // the loaded group and the panel notice offers the retry. The group editor
+    // changes assignments, so it keeps the strict flag above.
+    ownershipUnavailable: ownershipQuery.isError && ownershipQuery.data === undefined,
   };
 }
 
