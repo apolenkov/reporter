@@ -15,11 +15,9 @@ In WeeklyReport, leads keep their sections of the weekly report. They record
 project status, plans, risks and decisions. The head reviews the sections,
 publishes the shared report and exports it to PDF.
 
-![A weekly report in WeeklyReport: a lead adds a project status, the head reviews and publishes the shared report, the status reaches the PDF](https://github.com/apolenkov/reporter/releases/download/readme-media/demo-en-20261208-3.gif)
+![Illustrated demo: a lead saves a project status, the head reviews and publishes the weekly report, then exports it as a PDF](assets/readme/demo-en.gif)
 
-The recording was made on the seeded demo data (`pnpm db:bootstrap:local demo`),
-which is in Russian.
-The file is an asset of the [readme-media release](https://github.com/apolenkov/reporter/releases/tag/readme-media).
+The illustration uses fictional data to show the workflow, not a recording of the application.
 
 Quick entry with a voiceover in Russian (synthetic voice, 70 seconds):
 [quick-entry-ru.mp4](https://github.com/apolenkov/reporter/releases/download/quick-entry-video/quick-entry-ru.mp4).
