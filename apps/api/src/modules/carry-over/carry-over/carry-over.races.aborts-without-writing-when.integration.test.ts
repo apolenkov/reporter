@@ -7,7 +7,7 @@ import {
   seedTestData,
   TEST_IDS,
 } from "../../../test-utils/prisma-test-helper/prisma-test-helper";
-import { applySaveSection } from "../../report-sections/test-seams/index.js";
+import { applySaveSection } from "../../report-sections/tests/index.js";
 import { CarryOverConflictError } from "../carry-over-2/carry-over.service";
 import { CarryOverPrismaRepository } from "./carry-over.prisma-repository";
 

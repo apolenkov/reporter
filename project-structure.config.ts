@@ -163,7 +163,7 @@ const folderTree: FolderTree = {
               tests: {},
               "traffic-light-status": {},
             },
-            "test-seams": {},
+            tests: {},
           },
           review: {
             application: {},

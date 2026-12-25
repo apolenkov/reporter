@@ -11,7 +11,7 @@ import {
   publishedSnapshotFixture,
 } from "../../test-utils/prisma-test-helper/prisma-test-helper";
 import { ensureLeadSection } from "../report-sections/index.js";
-import { ReportSectionsPrismaRepository } from "../report-sections/test-seams/index.js";
+import { ReportSectionsPrismaRepository } from "../report-sections/tests/index.js";
 import { ProjectActivityPrismaRepository } from "./project-activity.prisma-repository";
 import { ProjectActivityDomainError, ProjectActivityService } from "./project-activity.service";
 

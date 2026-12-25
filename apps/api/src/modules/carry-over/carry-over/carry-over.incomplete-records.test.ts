@@ -11,7 +11,7 @@ import {
   fullDecision,
   fullProjectStatus,
   OWNED_PROJECT,
-} from "../../report-sections/test-seams/index.js";
+} from "../../report-sections/tests/index.js";
 import { mergeCarriedIntoTargets, planCarriedEntries } from "../carry-over-plan";
 import { persistCarriedRowsForSection } from "../carry-over-row-writes";
 import { CarryOverPrismaRepository } from "./carry-over.prisma-repository";

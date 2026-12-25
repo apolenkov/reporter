@@ -17,7 +17,7 @@ import {
   disconnectTestPrisma,
   seedTestData,
 } from "../../../test-utils/prisma-test-helper/prisma-test-helper.js";
-import { ReportSectionsPrismaRepository } from "../../report-sections/test-seams/index.js";
+import { ReportSectionsPrismaRepository } from "../../report-sections/tests/index.js";
 import { ReviewNotFoundError } from "../application/review.service.js";
 import { ReviewActionsPrismaRepository } from "./review-actions.prisma-repository.js";
 

@@ -2,7 +2,7 @@ import type { CarryOverExecution } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import { publishedSnapshotFixture } from "../../../test-utils/prisma-test-helper/prisma-test-helper.js";
-import { baseRow } from "../../report-sections/test-seams/index.js";
+import { baseRow } from "../../report-sections/tests/index.js";
 import { CarryOverConflictError } from "../carry-over-2/carry-over.service";
 import { CarryOverPrismaRepository } from "./carry-over.prisma-repository";
 

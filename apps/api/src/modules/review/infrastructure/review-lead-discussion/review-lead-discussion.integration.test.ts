@@ -8,7 +8,7 @@ import {
   disconnectTestPrisma,
   seedTestData,
 } from "../../../../test-utils/prisma-test-helper/prisma-test-helper.js";
-import { ReportSectionsPrismaRepository } from "../../../report-sections/test-seams/index.js";
+import { ReportSectionsPrismaRepository } from "../../../report-sections/tests/index.js";
 import { ReviewActionsPrismaRepository } from "../review-actions.prisma-repository.js";
 
 const STABLE_ID = "83600000-0000-4000-8000-000000000101";

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { toastError, toastSuccess } from "./weekly-report-page.review-archive.test-support";
+import { toastError, toastSuccess } from "./weekly-report-page.review-archive.fixtures";
 vi.mock("../../../../../shared/lib/query/cache-keys", () => ({
   invalidateDashboard: vi.fn(),
   invalidateLeadForm: vi.fn(),
@@ -36,7 +36,7 @@ import {
   makeMixedReviewableData,
   makeReviewableData,
   REVIEW_COMMENT_TEXT,
-} from "./weekly-report-page.review-archive.test-support";
+} from "./weekly-report-page.review-archive.fixtures";
 describe("WeeklyReportPage — review-mode split (report-review-mode) — 1", () => {
   beforeEach(() => {
     vi.clearAllMocks();

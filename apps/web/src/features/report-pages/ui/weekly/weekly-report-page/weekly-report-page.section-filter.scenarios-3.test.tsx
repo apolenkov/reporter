@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { toastError, toastSuccess } from "./weekly-report-page.section-filter.test-support";
+import { toastError, toastSuccess } from "./weekly-report-page.section-filter.fixtures";
 vi.mock("../../../../../shared/lib/query/cache-keys", () => ({
   invalidateDashboard: vi.fn(),
   invalidateLeadForm: vi.fn(),
@@ -46,7 +46,7 @@ import {
   draftSection,
   submittedSection,
   TWO_PRODUCT_OVERVIEW,
-} from "./weekly-report-page.section-filter.test-support";
+} from "./weekly-report-page.section-filter.fixtures";
 describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) — 1", () => {
   beforeEach(() => {
     vi.clearAllMocks();

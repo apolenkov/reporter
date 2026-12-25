@@ -47,9 +47,6 @@
     "e2e": "Every folder is listed in project-structure.config.ts, so a new folder is an error until it is added; stricter than the profile.",
     "eslint-config": "Every folder is listed in project-structure.config.ts, so a new folder is an error until it is added; stricter than the profile."
   },
-  "layers": {
-    "code-without-tests": "6 imports from test helpers named *.test-support, *-test-harness or kept in test-utils and test-seams; the standard pattern does not know these names. Leaves when the helpers are renamed."
-  },
   "checks": {
     "spell": "The repository has no spelling tool yet; cspell with the shared list reports 4381 unknown words in 1130 files. Added when the word list is built.",
     "hooks": "A push stays under a minute (owner decision 2026-12-24): check:push checks the new commits and runs format and linters on the changed files; typecheck, layers, ls-lint, knip, copies, standards:verify and the whole-repository format and lint run in check:full (ADR 0032). Before a commit the staged files get format, ESLint and stylelint, plus ls-lint and the copy hash; typecheck takes 36 seconds (pnpm typecheck, no turbo cache) on this tree, above the 10 second limit, and runs in check:full. No spelling tool yet."
