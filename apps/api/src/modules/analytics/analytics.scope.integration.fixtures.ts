@@ -66,7 +66,7 @@ function snapshotProjects(section: AnalyticsSnapshotSection) {
   ];
 }
 
-/** Fabricated ids reuse the section id and replace its last three characters with the record kind. */
+/** Fabricated ids reuse the section id and replace its last four characters with the record kind. */
 const ID_KIND_REPLACED_CHARS = 4;
 /** Ordinals are three digits wide, as the generated ids are. */
 const ORDINAL_DIGITS = 3;

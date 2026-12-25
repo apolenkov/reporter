@@ -147,8 +147,6 @@ function useMeasuredPanelPosition({
   return panelPos;
 }
 
-// Everything the portaled listbox panel needs while it is open: anchored
-// position, Escape/focus restore, outside-pointer dismiss, highlight in view.
 // A close command pre-bound to the panel's open flag for the hook configs below.
 function panelCloser(setOpen: Dispatch<SetStateAction<boolean>>): () => void {
   return () => {
@@ -156,6 +154,8 @@ function panelCloser(setOpen: Dispatch<SetStateAction<boolean>>): () => void {
   };
 }
 
+// Everything the portaled listbox panel needs while it is open: anchored
+// position, Escape/focus restore, outside-pointer dismiss, highlight in view.
 export function useListboxPanelBehavior({
   open,
   setOpen,

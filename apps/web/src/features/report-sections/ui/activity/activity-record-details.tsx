@@ -158,17 +158,13 @@ function activitySummary(card: HeadActivityRecords, t: AppTranslator<"leadOvervi
     .join(" · ");
 }
 
-// The arrow takes the row's last column and the open records the full width
-// below, so the wrapper leaves both to the parent grid. Paper has no button to
-// open a record, so printing shows every one of them.
 interface ActivityRecordDetailsProps {
   readonly card: HeadActivityRecords;
   readonly review?: AccordionReviewContext | undefined;
   readonly Row?: ActivityReviewRow | undefined;
 }
 
-// Paper has no button to open a record, so printing shows every one of them.
-// Flips the disclosure from the value this render showed, as before.
+// Flips the disclosure from the value this render showed.
 function disclosureToggle(
   setExpanded: Dispatch<SetStateAction<boolean>>,
   expanded: boolean,

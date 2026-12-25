@@ -14,7 +14,9 @@ const BOT_ADDRESSES: ReadonlySet<string> = new Set(["noreply@anthropic.com", "no
 const GITHUB_ADDRESS = /^[^\s<>@]+@users\.noreply\.github\.com$/u;
 // GitHub commits merges and web edits under this address.
 const GITHUB_COMMITTER = "noreply@github.com";
-const CO_AUTHOR_LINE = /^co-authored-by:\s*/iu;
+// Any line of the message counts, not only the trailer block Git recognises.
+const CO_AUTHOR_LINE = /^co-authored-by\s*:\s*/iu;
+const ADDRESS_IN_BRACKETS = /^[^<>]*<([^<>]*)>$/u;
 const SCISSORS = /^\S+ -{24} >8 -{24}$/mu;
 const RECORD = "\u001E";
 const FIELD = "\0";
@@ -23,11 +25,10 @@ const ERROR_EXIT = 2;
 const SHORT_SHA = 9;
 
 // Lowercase %ae and %ce are the stored addresses, without mailmap.
-const LOG_FORMAT =
-  "%x1e%H%x00%ae%x00%ce%x00%(trailers:key=Co-authored-by,valueonly,unfold=true,separator=%x00)";
+const LOG_FORMAT = "%x1e%H%x00%ae%x00%ce%x00%B";
 
 const git = (args: readonly string[], input?: string): string => {
-  const result = spawnSync(GIT_BIN, ["-c", "trailer.separators=:", ...args], {
+  const result = spawnSync(GIT_BIN, args, {
     encoding: "utf8",
     input,
     maxBuffer: 67_108_864,
@@ -38,28 +39,26 @@ const git = (args: readonly string[], input?: string): string => {
 
 const emailOf = (value: string): string => {
   const trimmed = value.trim();
-  const open = trimmed.lastIndexOf("<");
-  return open !== -1 && trimmed.endsWith(">") ? trimmed.slice(open + 1, -1) : trimmed;
+  return ADDRESS_IN_BRACKETS.exec(trimmed)?.[1] ?? trimmed;
 };
 
-const coAuthorProblems = (values: readonly string[]): readonly string[] =>
-  values
-    .filter((value) => value.trim() !== "")
-    .map((value) => emailOf(value))
+const coAuthorProblems = (message: string): readonly string[] =>
+  message
+    .split("\n")
+    .filter((line) => CO_AUTHOR_LINE.test(line))
+    .map((line) => emailOf(line.replace(CO_AUTHOR_LINE, "")))
     .filter((email) => !BOT_ADDRESSES.has(email) && !GITHUB_ADDRESS.test(email))
     .map((email) => `co-author ${JSON.stringify(email)}`);
 
 const commitProblems = (record: string): readonly string[] => {
-  const [sha = "", author = "", committer = "", ...coAuthors] = record
-    .replace(/\n$/u, "")
-    .split(FIELD);
+  const [sha = "", author = "", committer = "", message = ""] = record.split(FIELD);
   if (!OBJECT_ID.test(sha)) throw new Error("git log returned an unreadable commit record");
   const problems = [
     ...(GITHUB_ADDRESS.test(author) ? [] : [`author ${JSON.stringify(author)}`]),
     ...(GITHUB_ADDRESS.test(committer) || committer === GITHUB_COMMITTER
       ? []
       : [`committer ${JSON.stringify(committer)}`]),
-    ...coAuthorProblems(coAuthors),
+    ...coAuthorProblems(message),
   ];
   return problems.map((problem) => `commit ${sha.slice(0, SHORT_SHA)}: ${problem}`);
 };
@@ -79,11 +78,7 @@ const rangeProblems = (revisions: readonly string[]): readonly string[] =>
 
 const messageProblems = (file: string): readonly string[] => {
   const [message = ""] = readFileSync(file, "utf8").split(SCISSORS);
-  const cleaned = git(["stripspace", "--strip-comments"], message);
-  const trailers = git(["interpret-trailers", "--parse", "--no-divider"], cleaned)
-    .split("\n")
-    .filter((line) => CO_AUTHOR_LINE.test(line));
-  return coAuthorProblems(trailers.map((line) => line.replace(CO_AUTHOR_LINE, "")));
+  return coAuthorProblems(git(["stripspace", "--strip-comments"], message));
 };
 
 const WITH_VALUE: Readonly<Record<string, ((value: string) => readonly string[]) | undefined>> = {

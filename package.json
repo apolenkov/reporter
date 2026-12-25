@@ -42,7 +42,7 @@
     "typecheck": "tsc6 --project tsconfig.prisma.json --noEmit && tsc6 --project tsconfig.scripts.json --noEmit && tsc6 --project tsconfig.k6.json --noEmit && tsc6 --project e2e/tsconfig.json --noEmit && turbo run typecheck",
     "test": "pnpm test:rest && pnpm test:web",
     "test:rest": "turbo run test --filter='!@weeklyreport/web' && TEST_MIN_EXECUTED=520 vitest run --config vitest.prisma.config.ts && pnpm test:cleanliness && pnpm test:operations && pnpm test:eslint-rules && pnpm test:e2e-setup && pnpm test:push-checks",
-    "test:web": "turbo run test --only --filter=@weeklyreport/web",
+    "test:web": "turbo run test --only --force --filter=@weeklyreport/web",
     "test:eslint-rules": "TEST_MIN_EXECUTED=15 TEST_MIN_WITH_FILTERS=1 vitest run --testTimeout=90000 scripts/gates/eslint-rules.test.ts scripts/gates/design-rules.test.ts",
     "test:push-checks": "TEST_MIN_EXECUTED=46 TEST_MIN_WITH_FILTERS=1 vitest run scripts/gates/push-checks",
     "test:cleanliness": "TEST_MIN_EXECUTED=13 TEST_MIN_WITH_FILTERS=1 vitest run scripts/gates/repository-cleanliness.test.ts",

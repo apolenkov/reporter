@@ -4,10 +4,11 @@
 
 The full run before a merge MUST run its checks as ordered named parts: every
 check that measures seconds runs first, then the slow type and lint checks, then
-the tests, then the build. Each part MUST print its name and elapsed time, a
+the tests without the web package, the web tests, then the build. Each part MUST print its name and elapsed time, a
 failed part MUST stop the parts after it, and no part may exceed 15 minutes. The
 full set MUST keep every check it had before the parts, and the run MUST accept
-one part selected by name. The checks a push selects MUST stay unchanged.
+one part selected by name. A push MUST run only the commit identity check, the secret scan of the new
+commits, and the format and linters of the changed files.
 
 #### Scenario: A seconds-long check fails
 
@@ -20,8 +21,8 @@ one part selected by name. The checks a push selects MUST stay unchanged.
 - **WHEN** a reader reruns a single part by its name
 - **THEN** exactly the checks of that part run, the same ones the full run uses
 
-#### Scenario: A push checks its affected packages
+#### Scenario: A push runs the short set
 
 - **WHEN** a branch is pushed
-- **THEN** the push runs exactly its static checks, the commit secret scan and the tests of the
-  affected packages and prints no part lines
+- **THEN** the push runs exactly the commit identity check, the commit secret scan, format and
+  linters of the changed files, and prints no part lines

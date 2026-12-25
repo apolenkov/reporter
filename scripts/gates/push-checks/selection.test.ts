@@ -166,7 +166,7 @@ describe("single full check composition", () => {
   test("the full test script keeps every test set", () => {
     expect(scripts.test).toBe("pnpm test:rest && pnpm test:web");
     // Together the two halves run every package once: all but web, then web alone.
-    expect(scripts["test:web"]).toBe("turbo run test --only --filter=@weeklyreport/web");
+    expect(scripts["test:web"]).toBe("turbo run test --only --force --filter=@weeklyreport/web");
     const sets = [
       "turbo run test --filter='!@weeklyreport/web'",
       "vitest run --config vitest.prisma.config.ts",

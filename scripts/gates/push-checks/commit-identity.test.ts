@@ -61,6 +61,17 @@ const checkMessage = (message: string) => {
 const withCoAuthor = (address: string): string =>
   `chore: change\n\nBody.\n\nCo-Authored-By: Agent <${address}>\n`;
 
+const STRANGER = "Co-Authored-By: Agent <noreply@deepseek.com>";
+const HIDDEN = [
+  ["above another paragraph", `chore: change\n\n${STRANGER}\n\nA note.\n`],
+  [
+    "above a listed trailer block",
+    `chore: change\n\n${STRANGER}\n\n${withCoAuthor("noreply@openai.com")}`,
+  ],
+  ["glued to the body", `chore: change\n\nBody.\n${STRANGER}\n`],
+  ["with a second address", withCoAuthor("noreply@deepseek.com> <noreply@anthropic.com")],
+] as const;
+
 beforeEach(() => {
   roots.push(mkdtempSync(join(tmpdir(), "commit-identity-")));
   git(["init", "-q", "-b", "main"]);
@@ -97,6 +108,12 @@ describe("the identity of new commits", { timeout: TIMEOUT_MS }, () => {
     const result = check("--commits", "base..HEAD");
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('co-author "noreply@deepseek.com"');
+  });
+
+  test.each(HIDDEN)("stops an unlisted co-author %s", (_label, message) => {
+    commit(message);
+    expect(check("--commits", "base..HEAD").status).toBe(1);
+    expect(checkMessage(message).status).toBe(1);
   });
 
   test("without a comparison branch checks what no remote has", () => {
