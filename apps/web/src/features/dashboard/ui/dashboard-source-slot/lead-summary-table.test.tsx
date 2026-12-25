@@ -319,7 +319,7 @@ describe("LeadSummaryTable action queue", () => {
     );
 
     const row = leadRow("Alice Lead");
-    const note = within(row).getByText("status without a risk: 2");
+    const note = within(row).getByText("status without a risk or blocker: 2");
     expect(note).toBeVisible();
     expect(note).toHaveAttribute("data-attention", "marked-products");
     expect(note.closest('[data-slot="badge"]')).toBeNull();
@@ -332,7 +332,7 @@ describe("LeadSummaryTable action queue", () => {
       />,
     );
     expect(
-      within(leadRow("Alice Lead")).queryByText("status without a risk: 2"),
+      within(leadRow("Alice Lead")).queryByText("status without a risk or blocker: 2"),
     ).not.toBeInTheDocument();
   });
 

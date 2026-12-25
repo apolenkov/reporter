@@ -102,7 +102,7 @@
     "noRecords": "No records: {count}",
     "noEvents": "No events: {count}",
     "noReason": "At risk, reason not stated: {count}",
-    "unbacked": "Product statuses without a risk record: {count} — marked inside the sections",
+    "unbacked": "Product statuses without a risk or blocker: {count} — marked inside the sections",
     "filterSubmitted": "Only submitted sections",
     "filterAll": "All sections",
     "filterAria": "Section filter",

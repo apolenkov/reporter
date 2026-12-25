@@ -128,7 +128,7 @@
     "row": {
       "submitted": "sent {time}",
       "edited": "edited {time}",
-      "marked": "status without a risk: {count}"
+      "marked": "status without a risk or blocker: {count}"
     }
   },
   "remind": {
@@ -249,6 +249,6 @@
   },
   "footer": {
     "decisions": "Decisions this week: {count}.",
-    "marked": "Product statuses with no risk recorded: {count}."
+    "marked": "Product statuses without a risk or blocker: {count}."
   }
 }
