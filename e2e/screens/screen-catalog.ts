@@ -158,12 +158,6 @@ export const APP_SCREENS: readonly Screen[] = [
  */
 export const EMPTY_SCREENS: readonly Screen[] = [
   {
-    id: "lead-empty",
-    session: "lead",
-    path: ROLE_HOME_PATH.lead,
-    ready: { text: "No open period" },
-  },
-  {
     id: "head-empty",
     session: "head",
     path: ROLE_HOME_PATH.head,
@@ -180,6 +174,14 @@ export const EMPTY_SCREENS: readonly Screen[] = [
     session: "viewer",
     path: ROLE_HOME_PATH.viewer,
     ready: { text: "No summary report yet" },
+  },
+  // Last on purpose: a Reporter's sign-in opens a period, which the others must not see.
+  // So the Reporter sees that fresh week, with no products and no records.
+  {
+    id: "lead-empty",
+    session: "lead",
+    path: ROLE_HOME_PATH.lead,
+    ready: { text: "No reporting units are available for this period." },
   },
 ];
 
@@ -199,6 +201,56 @@ export function screensFor(scope: ShotScope): readonly Screen[] {
 
 export function sessionsFor(screens: readonly Screen[]): readonly ShotSession[] {
   return [...new Set(screens.map((screen) => screen.session))];
+}
+
+/** The themes and widths one run shoots; a part keeps a long matrix inside a time limit. */
+export interface ShotPart {
+  readonly themes: readonly ShotTheme[];
+  readonly widths: readonly number[];
+}
+
+export const FULL_PART: ShotPart = { themes: SHOT_THEMES, widths: SHOT_WIDTHS };
+
+export const SHOT_THEME_ENV = "SHOT_THEME" as const;
+export const SHOT_WIDTHS_ENV = "SHOT_WIDTHS" as const;
+
+/** A comma list taken from `allowed`; unset means all of it, anything else fails closed. */
+function parseSubset<Value extends string | number>(
+  name: string,
+  raw: string | undefined,
+  allowed: readonly Value[],
+): readonly Value[] {
+  if (raw === undefined || raw === "") return allowed;
+  const parts = raw.split(",");
+  const picked = allowed.filter((value) => parts.includes(String(value)));
+  if (picked.length !== parts.length) {
+    throw new Error(
+      `[shot-part] ${name} must list distinct values of ${allowed.join(",")}: ${raw}`,
+    );
+  }
+  return picked;
+}
+
+export function parseShotPart(theme: string | undefined, widths: string | undefined): ShotPart {
+  return {
+    themes: parseSubset<ShotTheme>(SHOT_THEME_ENV, theme, SHOT_THEMES),
+    widths: parseSubset<number>(SHOT_WIDTHS_ENV, widths, SHOT_WIDTHS),
+  };
+}
+
+export const SHOT_AXE_ENV = "SHOT_AXE" as const;
+export type AxeMode = "strict" | "record";
+
+/** `record` is for shooting an old build: violations go to a file instead of failing. */
+export function parseAxeMode(raw: string | undefined): AxeMode {
+  if (raw === undefined || raw === "" || raw === "strict") return "strict";
+  if (raw === "record") return "record";
+  throw new Error(`[shot-axe] SHOT_AXE must be strict or record: ${raw}`);
+}
+
+/** Tells a violation report of the shared axe check from any other failure. */
+export function isAxeViolation(error: unknown, label: string): error is Error {
+  return error instanceof Error && error.message.startsWith(`${label}: axe-core violations:`);
 }
 
 export const SHOTS_DIR_ENV = "SHOTS_DIR" as const;
@@ -238,12 +290,7 @@ export function landingPath(session: Exclude<ShotSession, "public">): string {
   return `${ROLE_HOME_PATH[session]}/`;
 }
 
-/** The screenshots one session writes: its screens at every width in every theme. */
-export function sessionShotCount(screens: readonly Screen[]): number {
-  return screens.length * SHOT_WIDTHS.length * SHOT_THEMES.length;
-}
-
-/** Every screenshot a scope will write; the run asserts this exact count. */
-export function expectedShotCount(screens: readonly Screen[]): number {
-  return sessionShotCount(screens);
+/** Every screenshot a run will write for these screens; the run asserts this exact count. */
+export function expectedShotCount(screens: readonly Screen[], part: ShotPart = FULL_PART): number {
+  return screens.length * part.widths.length * part.themes.length;
 }

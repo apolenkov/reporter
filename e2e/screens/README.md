@@ -36,13 +36,23 @@ path and the web app answering at `E2E_BASE_URL`.
 SHOTS_DIR=/absolute/path/out E2E_BASE_URL=http://127.0.0.1:3470 pnpm exec node --import tsx --test --test-concurrency=1 e2e/screens/capture.test.ts
 ```
 
+Parts and modes (all optional; an unknown value fails the run):
+
+- `SHOT_THEME` — `light`, `dark` or both as a comma list;
+- `SHOT_WIDTHS` — a comma list of 320, 390, 768, 1440; one theme and one width
+  give 35 frames;
+- `SHOT_AXE=record` — write violations to `axe-*.txt` in `SHOTS_DIR` instead of
+  failing, to shoot an old build. The default is `strict`.
+
 The empty state of the four roles, after a guarded database reset without a
-data seed (users only, so each role can still sign in):
+data seed. Only a Viewer can sign in without a reporting group, so add the four
+dev-login users and one archived group for the other three. The Reporter is shot
+last: their sign-in opens a period.
 
 ```bash
 SHOT_SCOPE=empty SHOTS_DIR=/absolute/path/out-empty E2E_BASE_URL=http://127.0.0.1:3470 pnpm exec node --import tsx --test --test-concurrency=1 e2e/screens/capture.test.ts
 ```
 
 Before and after a change: run the same command twice with different
-`SHOTS_DIR` values; the axe assertion keeps both sets violation-free and the
-file names line up one to one.
+`SHOTS_DIR` values (an old build with `SHOT_AXE=record`); the file names line
+up one to one.
