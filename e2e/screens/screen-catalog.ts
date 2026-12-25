@@ -190,7 +190,7 @@ export const EMPTY_SCREENS: readonly Screen[] = [
     ready: {
       text: {
         en: "No reporting units are available for this period.",
-        ru: "Для этого периода нет продуктов или направлений.",
+        ru: "На этот период нет продуктов или направлений.",
       },
     },
   },
