@@ -88,7 +88,7 @@ describe("NavBar — one header box in both appearances", () => {
     const { container, unmount } = render(<NavBar appearance={appearance} />);
     const header = container.querySelector('[data-testid="nav-bar"]');
     const row = header?.querySelector(".app-header-row");
-    if (header === null || row === null) {
+    if (!header || !row) {
       throw new Error(`the ${appearance} header renders no app-header-row`);
     }
     return { header, row, unmount };
