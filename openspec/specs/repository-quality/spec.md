@@ -131,12 +131,15 @@ every shard.
 - **WHEN** one browser-e2e shard fails
 - **THEN** the other shards still finish and their results stay visible
 
-### Requirement: Dependabot proposes weekly dependency updates
+### Requirement: Dependabot proposes twice-monthly dependency updates
 
 The repository SHALL configure Dependabot version updates for workflow actions,
-container images and npm packages on a weekly schedule. Minor and patch updates SHALL arrive in
-one grouped pull request per ecosystem. Packages that must stay on their current
-line SHALL be ignored.
+container images and npm packages on a twice-monthly schedule, on the 1st and
+the 15th, with a cooldown of seven days before an update pull request opens.
+Workflow actions and npm updates SHALL arrive in one shared grouped pull
+request; minor and patch image updates SHALL arrive in one grouped pull request
+and major image updates in separate pull requests. Packages that must stay on
+their current line SHALL be ignored.
 
 #### Scenario: A held-back package publishes a release
 
