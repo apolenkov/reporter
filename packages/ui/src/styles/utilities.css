@@ -17,18 +17,18 @@ select {
   --card-surface-border: var(--color-input);
 }
 
-/* A long word breaks instead of pushing the page sideways when the reader's text is large.
-   Where hyphens are on, short words stay whole and no part is under four letters. */
+/* A long word breaks instead of pushing the page sideways when the reader's text is large. */
 body {
   overflow-wrap: break-word;
-  hyphenate-limit-chars: 8 4 4;
 }
 
-h1,
-h2,
-h3 {
+/* A word moves to the next line whole; syllables split only a word wider than its column. */
+.whole-word {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
   hyphens: auto;
-  hyphenate-limit-chars: 12 4 4;
+  hyphenate-limit-chars: 8 4 4;
 }
 
 :focus-visible {

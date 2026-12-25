@@ -56,7 +56,7 @@
     "noStatus": "Продукты без статуса",
     "risks": "Риски",
     "items": "Позиции",
-    "submittedOfTotal": "Отправлено недель: {submitted} из {total}",
+    "submittedOfTotal": "Отправлено недель: {submitted}\u00a0из\u00a0{total}",
     "streakSubmitted": "Отправлено подряд: {count, plural, one {# неделя} few {# недели} many {# недель} other {# недели}}.",
     "streakCompleted": "Завершено подряд: {count, plural, one {# неделя} few {# недели} many {# недель} other {# недели}}.",
     "streakWithArchive": "Архивные недели учтены.",

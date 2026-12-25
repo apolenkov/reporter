@@ -36,7 +36,7 @@
     "fieldReporter": "Reporter",
     "selectReporter": "Select reporter…",
     "unavailableReporter": "Unavailable reporter — reselect",
-    "leadProductCount": "{count} of {max} products",
+    "leadProductCount": "{count}\u00a0of\u00a0{max} products",
     "leadProductOvercap": "At or above the recommended {max}-product limit — you can still save.",
     "unresolvedLeadToast": "Reporter is no longer available — reselect the reporter and try again.",
     "toastSaved": "Product saved",

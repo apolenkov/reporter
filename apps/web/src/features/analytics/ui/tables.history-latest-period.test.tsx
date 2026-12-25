@@ -56,8 +56,8 @@ function expectStickyNames(table: HTMLElement): void {
       "bg-[var(--color-background)]",
       "whitespace-normal",
       "break-words",
-      "hyphens-auto",
     );
+    expect(name).not.toHaveClass("hyphens-auto");
     expect(name?.className).toMatch(/z-10|z-20/);
   }
 }
@@ -66,7 +66,7 @@ function expectStickyNames(table: HTMLElement): void {
 function expectUnwrappedStatuses(table: HTMLElement): void {
   for (const cell of table.querySelectorAll("tbody td")) {
     if (/On track|At risk|Blocked|No status|Submitted|Missing/.test(cell.textContent))
-      expect(cell).toHaveClass("sm:whitespace-nowrap", "max-sm:hyphens-auto");
+      expect(cell).toHaveClass("sm:whitespace-nowrap", "max-sm:break-words");
   }
 }
 
@@ -449,7 +449,7 @@ describe("Trends table layout", () => {
         rows={[row("Platform e-commerce", ["green", "red"])]}
       />,
     );
-    expect(screen.getByText("e-commerce")).toHaveClass("inline-block");
+    expect(screen.getByText("e-commerce")).toHaveClass("whole-word");
   });
 
   it("orders comparison rows by latest status severity, then name", () => {

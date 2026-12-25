@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
+import { WholeWords } from "../../../shared/ui/layout/whole-words";
 
 // Every Trends table shares one fixed grid: a sticky name column, equal data
 // columns and narrow gap columns. Below `sm` the table keeps its minimum width
@@ -19,10 +20,10 @@ const TABLE_CLASS = [
   "[&_tbody_tr:last-child]:border-b-0",
 ].join(" ");
 const STICKY =
-  "sticky left-0 whitespace-normal break-words hyphens-auto bg-[var(--color-background)] px-1.5 py-2 text-left sm:px-3 shadow-[0.0625rem_0_0_var(--color-border)]";
+  "sticky left-0 whitespace-normal break-words bg-[var(--color-background)] px-1.5 py-2 text-left sm:px-3 shadow-[0.0625rem_0_0_var(--color-border)]";
 
 /** Status words stay on one line, except on a phone, where they may wrap instead of being cut. */
-export const STATUS_CELL_CLASS = "max-sm:break-words max-sm:hyphens-auto sm:whitespace-nowrap";
+export const STATUS_CELL_CLASS = "max-sm:break-words sm:whitespace-nowrap";
 
 export type AnalyticsColumnKind = "data" | "gap";
 
@@ -222,25 +223,10 @@ export function StickyColumnHeader({ children }: { readonly children: ReactNode 
   );
 }
 
-// A hyphenated word stays on one line while it fits; the inline-block only
-// wraps inside itself, after the hyphen, when the cell is narrower than the
-// whole word. Other long words hyphenate by syllables.
-function keepHyphenatedWordsTogether(name: string): ReactNode[] {
-  return [...name.matchAll(/\S+|\s+/g)].map(({ 0: token, index }) =>
-    token.includes("-") ? (
-      <span key={index} className="inline-block max-w-full break-words">
-        {token}
-      </span>
-    ) : (
-      token
-    ),
-  );
-}
-
 export function StickyRowHeader({ children }: { readonly children: string }): JSX.Element {
   return (
     <th scope="row" className={`${STICKY} z-10 font-medium`}>
-      {keepHyphenatedWordsTogether(children)}
+      <WholeWords text={children} />
     </th>
   );
 }

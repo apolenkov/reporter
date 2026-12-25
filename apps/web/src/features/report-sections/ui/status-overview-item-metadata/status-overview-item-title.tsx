@@ -42,7 +42,7 @@ function itemTitleContent(props: TitleContentInput): JSX.Element {
   const priorityLabel = itemPriorityLabel(props.item, props.t);
   return (
     <>
-      <span className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] hyphens-auto">
+      <span className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">
         {props.item.text}
       </span>{" "}
       {/* The space keeps the text and the badge separate words when read aloud. */}

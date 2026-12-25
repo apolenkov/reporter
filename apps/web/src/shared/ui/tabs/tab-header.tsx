@@ -7,6 +7,7 @@ import { Field } from "@weeklyreport/ui/components/ui/forms/field";
 import { Fragment, type JSX, type ReactNode } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
+import { WholeWords } from "../layout/whole-words";
 import { HeaderFilters } from "./tab-header-filters";
 
 export interface TabHeaderProps {
@@ -64,8 +65,8 @@ function HeaderIdentity({ title, description, count, actions }: HeaderIdentityPr
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 sm:flex sm:flex-wrap sm:items-start sm:justify-between sm:gap-x-4">
       <div className="contents sm:flex sm:min-w-0 sm:flex-1 sm:flex-col sm:gap-1">
         <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-2">
-          <h2 className="section-title col-start-1 row-start-1 min-w-0 break-words hyphens-auto [hyphenate-limit-chars:8_4_4] sm:col-auto sm:row-auto">
-            {title}
+          <h2 className="section-title col-start-1 row-start-1 min-w-0 break-words sm:col-auto sm:row-auto">
+            <WholeWords text={title} />
           </h2>
           {count === undefined || count === null ? null : <CountBadge count={count} />}
         </div>

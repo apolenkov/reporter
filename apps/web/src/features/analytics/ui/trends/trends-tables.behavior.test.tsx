@@ -212,7 +212,7 @@ describe("Trends gap columns and weekly risks", () => {
       within(totalsRow)
         .getAllByRole("cell")
         .map((cell) => cell.textContent.trim()),
-    ).toEqual(["Submitted 1 of 2", "Submitted 2 of 2"]);
+    ).toEqual(["Submitted 1\u00A0of\u00A02", "Submitted 2\u00A0of\u00A02"]);
   });
 
   it("does not count a no-reports gap as a missed submission", () => {
@@ -232,7 +232,7 @@ describe("Trends gap columns and weekly risks", () => {
       />,
     );
 
-    expect(screen.getAllByRole("cell", { name: "Submitted 1 of 1" })).toHaveLength(2);
+    expect(screen.getAllByRole("cell", { name: "Submitted 1\u00A0of\u00A01" })).toHaveLength(2);
     const leadRow = screen.getByRole("rowheader", { name: "Alex" }).closest("tr");
     expect(within(expectDefined(leadRow)).getByRole("cell", { name: "No reports" })).toHaveClass(
       "analytics-gap-column",

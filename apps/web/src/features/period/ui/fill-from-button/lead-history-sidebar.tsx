@@ -97,7 +97,7 @@ function ComparisonList({ rows }: { readonly rows: ReturnType<typeof comparisonR
     <dl className="mt-3 space-y-1.5 text-compact">
       {rows.map(({ key, now, before }) => (
         <div key={key} className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <dt className="min-w-0 break-words hyphens-auto text-[var(--color-muted-foreground)]">
+          <dt className="min-w-0 break-words text-[var(--color-muted-foreground)]">
             {t(`historySidebar.${key}`)}
           </dt>
           <dd className="ml-auto whitespace-nowrap text-right">
@@ -124,7 +124,7 @@ function WeekComparison({
   const t = useTranslations("leadPeriod");
   return (
     <>
-      <p className="break-words hyphens-auto text-compact text-[var(--color-foreground)]">
+      <p className="break-words text-compact text-[var(--color-foreground)]">
         {previous
           ? t("historySidebar.comparedWeeks", {
               latest: latest.weekLabel,

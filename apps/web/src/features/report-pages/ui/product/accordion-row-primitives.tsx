@@ -38,7 +38,7 @@ export function Gutter({
   return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 pt-px sm:flex-col sm:items-start sm:gap-x-0">
       {stage ? (
-        <span className="text-compact font-semibold text-[var(--color-foreground)] [overflow-wrap:anywhere] hyphens-auto">
+        <span className="text-compact font-semibold text-[var(--color-foreground)] [overflow-wrap:anywhere]">
           {stage}
         </span>
       ) : null}

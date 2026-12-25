@@ -37,7 +37,7 @@
     "readinessSetup": "Требуется настройка",
     "readinessFailing": "Сбои",
     "readinessReady": "Готов",
-    "featuresReadyCount": "Готово: {ready} из {total}",
+    "featuresReadyCount": "Готово: {ready}\u00a0из\u00a0{total}",
     "retrying": "Повторяем…",
     "tabProvider": "Поставщик",
     "tabFeatures": "Функции",

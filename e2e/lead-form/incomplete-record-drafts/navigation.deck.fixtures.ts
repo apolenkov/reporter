@@ -135,7 +135,7 @@ async function assertShowClosed(page: number): Promise<void> {
 
 export async function assertFullscreenPreservesPage(page: number): Promise<void> {
   const { total } = await counter();
-  const position = `Slide ${String(page)} of ${String(total)}`;
+  const position = `Slide ${String(page)}\u00A0of\u00A0${String(total)}`;
   await findRole("button", ENTER_FULLSCREEN, { action: "click" });
   const exit = await fullscreenExitRef();
   await waitText(position);
