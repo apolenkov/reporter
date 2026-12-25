@@ -274,6 +274,25 @@ describe("LeadSummaryTable action queue", () => {
     expect(badge).not.toHaveAttribute("title");
   });
 
+  it("offers the awaiting-report filter directly beside the unfiltered queue", () => {
+    render(
+      <LeadSummaryTable
+        leads={[makeLead()]}
+        reportId="10000000-0000-4000-8000-000000000001"
+        onMutated={vi.fn()}
+        clearFilterHref="/head/dashboard?queue=pending&risks=1"
+      />,
+    );
+
+    const queue = screen.getByRole("region", { name: "Review queue" });
+    expect(within(queue).getByText("Showing all reporters: 1")).toBeVisible();
+    const filter = within(queue).getByRole("link", { name: "Show awaiting reports" });
+    expect(filter).toHaveAttribute("href", "/head/dashboard?queue=pending&risks=1");
+    expect(filter).toHaveAttribute("data-size", "touch");
+    fireEvent.click(filter);
+    expect(within(queue).getByRole("heading", { name: "Review queue" })).toHaveFocus();
+  });
+
   it("filters to awaiting reporters and shows how to clear the filter", () => {
     render(
       <LeadSummaryTable

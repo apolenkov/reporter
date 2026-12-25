@@ -114,6 +114,8 @@
     "emptyPending": "Все лиды группы отправили отчёт.",
     "groupCountLabel": "моя группа:",
     "orgCountLabel": "организация:",
+    "filterAll": "Показаны все авторы: {total}",
+    "showPending": "Показать ожидающих отчёта",
     "filterPending": "Показаны ожидающие отчёта: {listed} из {total}",
     "showAll": "Показать всех",
     "needsAttention": "Требует внимания",
