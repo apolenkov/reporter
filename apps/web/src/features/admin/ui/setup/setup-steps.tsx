@@ -28,7 +28,7 @@ function StepRow({ step, done, current }: StepRowProps): JSX.Element {
     );
   }
   return (
-    <Link href={setupStepHref(step)} className={`${ROW} underline-offset-4 hover:underline`}>
+    <Link href={setupStepHref(step)} className={`${ROW} underline underline-offset-4`}>
       <CircleDashed aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
       <span className={current ? "font-semibold" : undefined}>{common(`setupSteps.${step}`)}</span>
     </Link>
