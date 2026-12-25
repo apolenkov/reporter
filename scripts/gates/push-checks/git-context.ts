@@ -2,6 +2,8 @@ import { spawnSync } from "node:child_process";
 import { lstatSync } from "node:fs";
 import { join } from "node:path";
 
+import { compareTrackedContents } from "./worktree-content.ts";
+
 export interface GitResult {
   readonly ok: boolean;
   readonly stdout: string;
@@ -15,9 +17,13 @@ export interface ChangedFilesResult {
 }
 
 const GIT_BIN = "/usr/bin/git";
+const GIT_PATH_BUFFER = 16_777_216;
+const NO_REPLACE_OBJECTS = "--no-replace-objects";
 
 export const runGit = (root: string, args: readonly string[]): GitResult => {
-  const result = spawnSync(GIT_BIN, ["-C", root, ...args], { encoding: "utf8" });
+  const result = spawnSync(GIT_BIN, [NO_REPLACE_OBJECTS, "-C", root, ...args], {
+    encoding: "utf8",
+  });
   return {
     ok: result.status === 0,
     stdout: result.stdout.trim(),
@@ -31,10 +37,23 @@ export const findRoot = (): string => {
   return result.stdout.trim();
 };
 
-export const readChangedFiles = (root: string, baseRef: string): ChangedFilesResult => {
+export const readChangedFiles = (
+  root: string,
+  baseRef: string,
+  commit = "HEAD",
+): ChangedFilesResult => {
   const result = spawnSync(
     GIT_BIN,
-    ["-C", root, "diff", "--no-renames", "--name-only", "-z", `${baseRef}...HEAD`],
+    [
+      NO_REPLACE_OBJECTS,
+      "-C",
+      root,
+      "diff",
+      "--no-renames",
+      "--name-only",
+      "-z",
+      `${baseRef}...${commit}`,
+    ],
     { encoding: "utf8" },
   );
   if (result.status !== 0) {
@@ -51,3 +70,61 @@ export const resolveCommit = (root: string, revision: string): string | undefine
 /** Deleted files and symbolic links have nothing to format or lint. */
 export const presentFiles = (root: string, files: readonly string[]): readonly string[] =>
   files.filter((path) => lstatSync(join(root, path), { throwIfNoEntry: false })?.isFile() === true);
+
+// NUL-delimited paths cannot be trimmed: a trailing space may be part of the filename.
+const gitPaths = (root: string, args: readonly string[]): readonly string[] => {
+  const result = spawnSync(GIT_BIN, [NO_REPLACE_OBJECTS, "-C", root, ...args], {
+    encoding: "utf8",
+    maxBuffer: GIT_PATH_BUFFER,
+  });
+  if (result.status !== 0) throw new Error(result.stderr.trim() || "cannot inspect Git paths");
+  return result.stdout.split("\0").filter((entry) => entry.length > 0);
+};
+
+const rejectPaths = (paths: readonly string[], reason: string): void => {
+  if (paths.length > 0) throw new Error(`${reason}: ${paths.join(", ")}`);
+};
+
+const rejectUntrackedInputs = (root: string): void => {
+  rejectPaths(
+    gitPaths(root, ["ls-files", "--others", "--exclude-standard", "-z"]),
+    "untracked files differ from the outgoing commit",
+  );
+  // Local excludes can hide a source file that still affects the package checks.
+  const ignoredInputs = gitPaths(root, [
+    "ls-files",
+    "--others",
+    "--ignored",
+    "--exclude-standard",
+    "-z",
+    "--",
+    "apps/api/src",
+    "apps/web/src",
+    ":(glob)packages/*/src/**",
+    "prisma",
+    "e2e",
+  ]);
+  rejectPaths(ignoredInputs, "ignored source inputs differ from the outgoing commit");
+};
+
+/** Match the exact outgoing commit, not the index or Git's working-tree stat cache. */
+export const assertOutgoingWorktree = (root: string, commit: string): void => {
+  if (resolveCommit(root, "HEAD") !== commit) {
+    throw new Error("HEAD changed during the checks; retry the push");
+  }
+  // Lowercase tags mean assume-unchanged; S/s means skip-worktree.
+  const hidden = gitPaths(root, ["ls-files", "-v", "-z"])
+    .filter((entry) => /^[a-zS] /u.test(entry))
+    .map((entry) => entry.slice(2));
+  rejectPaths(hidden, "index has assume-unchanged or skip-worktree flags");
+  rejectPaths(
+    gitPaths(root, ["diff", "--cached", "--no-renames", "--name-only", "-z", commit, "--"]),
+    "index differs from the outgoing commit",
+  );
+  rejectUntrackedInputs(root);
+  const entries = gitPaths(root, ["ls-tree", "-r", "-z", commit]);
+  rejectPaths(
+    compareTrackedContents(root, entries),
+    "working files differ from the outgoing commit",
+  );
+};

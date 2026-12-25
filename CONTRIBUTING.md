@@ -2,7 +2,13 @@
 
 ## Setup
 
+Follow the [local quick start](README.md#quick-start) for Node.js, pnpm and OrbStack.
+Install Gitleaks (on macOS: `brew install gitleaks`) and confirm `gitleaks version`
+before running the local quality gates; the npm dependency installation does not install it.
+
 ```bash
+kubectl config use-context orbstack
+kubectl config current-context # must print orbstack
 pnpm install
 cp .env.example .env
 pnpm deps:up # Postgres, Redis, Mailpit, Gotenberg in the wr-dev namespace
@@ -48,8 +54,11 @@ Subject ≤ 100 chars. Body is free-form (multi-line line length unrestricted).
   commits and the format check, ESLint and Stylelint of the changed files.
   Types, tests and whole-repository checks run only in `pnpm check:full`.
   Without `origin/main` or a working comparison the full set runs; a pushed
-  commit different from the checked `HEAD` is rejected; a deletion-only push needs no
-  checks. Skipped when `CI` is set or with `WR_SKIP_PUSH_CHECKS=1`.
+  commit different from the checked `HEAD` is rejected. Before and after the checks, the outgoing
+  commit must match the index and all tracked file bytes and modes; untracked files (including
+  ignored source inputs) and hidden index flags (`assume-unchanged`, `skip-worktree`) block the push. Do not edit the checkout while
+  it is being checked. A deletion-only push needs no checks. Skipped when `CI` is set or with
+  `WR_SKIP_PUSH_CHECKS=1`.
 
 Hooks live in the common git directory and work in every worktree without a separate install.
 
