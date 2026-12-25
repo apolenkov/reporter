@@ -103,8 +103,7 @@ interface SortFilterProps {
   readonly onChange: (next: ProductSortOrder) => void;
 }
 
-// The list could not be ordered by name or by the number
-// of stages still waiting for an owner.
+// Orders the list by name or by the number of stages still waiting for an owner.
 function SortFilter({ value, onChange }: SortFilterProps) {
   const t = useTranslations("adminCore");
   return (

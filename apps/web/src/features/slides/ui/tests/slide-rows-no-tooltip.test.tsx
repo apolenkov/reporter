@@ -5,14 +5,14 @@ import { join, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-// A truncated slide row hid its full text in a Tooltip,
-// which keyboard and touch users cannot open. The slides rows show the whole
-// text inline instead, so the feature must never import a Tooltip again.
+// Keyboard and touch users cannot open a Tooltip, so slide rows show their whole
+// text inline and no product file of the feature imports one.
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((entry) => {
     const path = join(dir, entry);
     if (statSync(path).isDirectory()) return sourceFiles(path);
-    return /\.(?:ts|tsx)$/u.test(entry) ? [path] : [];
+    // Product files only: a test names what it forbids.
+    return /(?<!\.test)\.(?:ts|tsx)$/u.test(entry) ? [path] : [];
   });
 }
 

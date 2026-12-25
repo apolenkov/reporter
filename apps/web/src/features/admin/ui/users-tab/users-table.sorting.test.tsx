@@ -23,9 +23,9 @@ function user(id: string, name: string, extra?: Partial<AdminUserView>): AdminUs
   };
 }
 
-const IVANOVA = user("u-i", "Ivanova Alice", { role: "admin", department: "Alpha" });
-const PETROVA = user("u-p", "Petrova Boris", { role: "head", department: "Mid" });
-const FEDOROVA = user("u-f", "Fedorova Vera", { department: "Zeta" });
+const IVANOVA = user("u-i", "Ivanova Alice", { role: "admin", department: "Zeta" });
+const PETROVA = user("u-p", "Petrova Boris", { role: "head", department: "Alpha" });
+const FEDOROVA = user("u-f", "Fedorova Vera", { department: "Mid" });
 
 function renderTable(users: readonly AdminUserView[]): void {
   render(
@@ -52,8 +52,6 @@ function sortStateOf(column: "Name" | "Email" | "Role" | "Group"): string | null
 }
 
 describe("UsersTable sorting", () => {
-  // A long list gave no way to group people by name,
-  // e-mail, role or group.
   it("starts unsorted, cycles asc and desc on the name header and marks aria-sort", async () => {
     const person = userEvent.setup();
     renderTable([IVANOVA, PETROVA, FEDOROVA]);
@@ -77,9 +75,22 @@ describe("UsersTable sorting", () => {
     expect(rowOrder()).toEqual(["Ivanova Alice", "Petrova Boris", "Fedorova Vera"]);
 
     await person.click(screen.getByRole("button", { name: "Group" }));
-    expect(rowOrder()).toEqual(["Ivanova Alice", "Petrova Boris", "Fedorova Vera"]);
+    expect(rowOrder()).toEqual(["Petrova Boris", "Fedorova Vera", "Ivanova Alice"]);
     expect(sortStateOf("Group")).toBe("ascending");
     expect(sortStateOf("Role")).toBe("none");
+  });
+
+  it("sorts from the phone dropdown and returns to the given order", async () => {
+    const person = userEvent.setup();
+    renderTable([FEDOROVA, PETROVA, IVANOVA]);
+    const select = screen.getByRole("combobox", { name: "Sort users" });
+
+    await person.selectOptions(select, "By group");
+    expect(rowOrder()).toEqual(["Petrova Boris", "Fedorova Vera", "Ivanova Alice"]);
+    expect(sortStateOf("Group")).toBe("ascending");
+
+    await person.selectOptions(select, "Unsorted");
+    expect(rowOrder()).toEqual(["Fedorova Vera", "Petrova Boris", "Ivanova Alice"]);
   });
 
   it("orders by e-mail and leaves the unsorted order untouched when another column wins", async () => {

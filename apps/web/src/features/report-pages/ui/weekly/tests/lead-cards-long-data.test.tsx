@@ -96,6 +96,7 @@ describe("lead cards with a full portfolio of longest allowed texts", () => {
     expect(within(calm).getByText(productName(GROUP_COUNT - 1))).toBeInTheDocument();
     expect(within(calm).getAllByText(LONG_TEXT)).toHaveLength(1);
     const calmHeading = screen.getByRole("heading", { level: 2, name: leadName(GROUP_COUNT - 1) });
-    expect(calmHeading.parentElement).toHaveTextContent(new RegExp(`^${leadName(49)}$`));
+    const lastName = leadName(GROUP_COUNT - 1).replace(".", String.raw`\.`);
+    expect(calmHeading.parentElement).toHaveTextContent(new RegExp(`^${lastName}$`));
   });
 });

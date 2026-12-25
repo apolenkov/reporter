@@ -221,8 +221,8 @@ function useMatchedProducts(
   );
 }
 
-// The card list had no order. Applied after filtering so
-// the visible set stays the same, only its reading order changes.
+// Applied after filtering: the visible set stays the same, only its reading
+// order changes.
 function useSortedProducts(
   matched: readonly AdminProductView[],
   sortOrder: ProductSortOrder,

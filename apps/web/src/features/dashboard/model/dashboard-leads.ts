@@ -72,30 +72,42 @@ function deadlinePassedFor(state: LeadQueueState, deadline: Date | null, now: Da
   return deadline.getTime() <= now.getTime();
 }
 
-// The queue said only "Deadline passed"; the head cannot tell a
-// fresh gap from a week of silence, nor an on-time submitter from a late one.
-// Whole days: the first day past the deadline is already day one.
-function missedDaysFor(state: LeadQueueState, deadline: Date | null, now: Date): number | null {
-  if (deadline === null || !deadlinePassedFor(state, deadline, now)) return null;
-  return Math.max(1, Math.floor((now.getTime() - deadline.getTime()) / MS_PER_DAY));
+type Lateness = Pick<LeadInfo, "missedDays" | "lateDays">;
+
+const NO_LATENESS: Lateness = { missedDays: null, lateDays: null };
+
+// A reopened period and a returned section have lost the first submission time
+// on the server, so an on-time reporter cannot be told from a late one there.
+// A published period carries no deadline note at all.
+function latenessKnown(state: LeadQueueState, context: LeadBuildContext): boolean {
+  return context.weeklyReport.periodStatus === "open" && state.activity?.returned !== true;
 }
 
-function lateDaysFor(deadline: Date | null, submittedAt: Date | null): number | null {
-  if (deadline === null || submittedAt === null) return null;
-  const overdue = submittedAt.getTime() - deadline.getTime();
-  return overdue > 0 ? Math.max(1, Math.ceil(overdue / MS_PER_DAY)) : null;
+// One rule for both notes: a started day counts as a whole one.
+function startedDays(deadline: Date, moment: Date): number {
+  return Math.max(1, Math.ceil((moment.getTime() - deadline.getTime()) / MS_PER_DAY));
 }
 
+function missedDaysFor(state: LeadQueueState, deadline: Date, now: Date): number | null {
+  return deadlinePassedFor(state, deadline, now) ? startedDays(deadline, now) : null;
+}
+
+function lateDaysFor(deadline: Date, submittedAt: Date | null): number | null {
+  if (submittedAt === null || submittedAt.getTime() <= deadline.getTime()) return null;
+  return startedDays(deadline, submittedAt);
+}
+
+// A submitted section can only be late, an unsubmitted one can only be missing.
 function deadlineLateness(
   state: LeadQueueState,
   context: LeadBuildContext,
   submittedAt: Date | null,
-): { readonly missedDays: number | null; readonly lateDays: number | null } {
+): Lateness {
   const { deadline } = context.weeklyReport;
-  return {
-    missedDays: missedDaysFor(state, deadline, context.now),
-    lateDays: lateDaysFor(deadline, submittedAt),
-  };
+  if (deadline === null || !latenessKnown(state, context)) return NO_LATENESS;
+  return state.status === "submitted"
+    ? { missedDays: null, lateDays: lateDaysFor(deadline, submittedAt) }
+    : { missedDays: missedDaysFor(state, deadline, context.now), lateDays: null };
 }
 
 type SectionContent = Pick<LeadInfo, "reportContentCount" | "activityCount" | "submittedAtLabel"> &

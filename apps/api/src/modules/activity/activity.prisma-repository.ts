@@ -35,6 +35,7 @@ interface ActivitySection {
   readonly authorId: string;
   readonly status: ActivityLiveRow["status"];
   readonly submittedAt: Date | null;
+  readonly revokedAt: Date | null;
   readonly updatedAt: Date;
   readonly items: readonly {
     readonly updatedAt: Date;
@@ -98,6 +99,7 @@ function buildActivityRow(
     priorityCount: section.items.filter(({ priorityRank }) => priorityRank != null).length,
     lastEditAt: latestEditAt(section),
     submittedAt: section.submittedAt,
+    ...(section.revokedAt ? { returned: true } : {}),
   };
 }
 

@@ -111,7 +111,7 @@ describe("UsersTable responsive rows", () => {
 
     const header = screen.getByRole("columnheader", { name: "Name" }).closest("thead");
     if (!(header instanceof HTMLElement)) throw new TypeError("Users header missing");
-    expect(header).toHaveClass("sticky", "top-0", "z-10", "max-sm:sr-only");
+    expect(header).toHaveClass("sticky", "top-0", "z-10", "max-sm:hidden");
     // Name, E-mail, Role and Group sort; Position and Actions are plain text.
     expect(within(header).getAllByRole("button")).toHaveLength(4);
     for (const name of ["Name", "Email", "Role", "Group"]) {

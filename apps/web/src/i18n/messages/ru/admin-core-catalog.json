@@ -66,7 +66,7 @@
     "filterLeadAria": "Фильтр по лиду",
     "sortAria": "Сортировка продуктов",
     "sortByName": "По названию",
-    "sortByUnassigned": "Сначала с незакреплёнными этапами",
+    "sortByUnassigned": "Сначала с неназначенными этапами",
     "filterAria": "Поиск продуктов",
     "stagesUnassigned": "{count, plural, one {Не назначено: # этап} few {Не назначено: # этапа} many {Не назначено: # этапов} other {Не назначено: # этапов}}",
     "stagesAllAssigned": "Все этапы назначены",

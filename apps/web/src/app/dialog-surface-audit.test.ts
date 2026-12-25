@@ -5,15 +5,15 @@ import { join, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-// The item editors drew their own overlays instead of using the
-// shared dialog surfaces. The audit pins the repaired state: nothing under src/
-// reaches for a raw Radix dialog and nothing paints its own full-screen
-// backdrop; item surfaces go through the shared Sheet via the sanctioned wrapper.
+// Dialogs use the shared surfaces: no product file under src/ reaches for a raw
+// Radix dialog or paints its own full-screen backdrop, and item surfaces go
+// through the shared Sheet via the sanctioned wrapper.
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((entry) => {
     const path = join(dir, entry);
     if (statSync(path).isDirectory()) return sourceFiles(path);
-    return /\.(?:ts|tsx)$/u.test(entry) ? [path] : [];
+    // Product files only: a test names what it forbids.
+    return /(?<!\.test)\.(?:ts|tsx)$/u.test(entry) ? [path] : [];
   });
 }
 

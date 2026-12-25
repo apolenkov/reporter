@@ -36,6 +36,9 @@ const activityLiveRowSchema = z
     priorityCount: z.number().int().min(0),
     lastEditAt: z.coerce.date().nullable(),
     submittedAt: z.coerce.date().nullable(),
+    // Set once the section has been sent back to draft: its first submission
+    // time is gone, so lateness can no longer be judged from `submittedAt`.
+    returned: z.boolean().optional(),
   })
   .readonly();
 

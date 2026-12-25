@@ -228,28 +228,36 @@ describe("ProductsTab — sorting", () => {
       .map((button) => (button.getAttribute("aria-label") ?? "").replace("Edit ", ""));
   }
 
-  // The products list had no order at all.
   it("lists products by name by default, and by unassigned stages on request", async () => {
     renderSortTab();
 
-    await waitFor(() => expect(rowOrder()).toEqual(["Alpha Tool", "Beta Tool"]));
+    await waitFor(() => {
+      expect(rowOrder()).toEqual(["Alpha Tool", "Beta Tool"]);
+    });
     const sort = screen.getByRole("combobox", { name: "Sort products" });
     expect(sort).toHaveValue("name");
 
     fireEvent.change(sort, { target: { value: "unassigned" } });
-    await waitFor(() => expect(rowOrder()).toEqual(["Beta Tool", "Alpha Tool"]));
+    await waitFor(() => {
+      expect(rowOrder()).toEqual(["Beta Tool", "Alpha Tool"]);
+    });
     expect(lastQuery().get("productsSort")).toBe("unassigned");
 
     fireEvent.change(sort, { target: { value: "name" } });
-    await waitFor(() => expect(rowOrder()).toEqual(["Alpha Tool", "Beta Tool"]));
+    await waitFor(() => {
+      expect(rowOrder()).toEqual(["Alpha Tool", "Beta Tool"]);
+    });
   });
 
-  it("restores the sort order from a shared link", () => {
+  it("restores the sort order from a shared link", async () => {
     navigation.search = "tab=products&productsSort=unassigned";
     renderSortTab();
 
     expect(screen.getByRole("combobox", { name: "Sort products" })).toHaveValue("unassigned");
-    expect(rowOrder()).toEqual(["Beta Tool", "Alpha Tool"]);
+    // The stage counts the order depends on arrive after the first render.
+    await waitFor(() => {
+      expect(rowOrder()).toEqual(["Beta Tool", "Alpha Tool"]);
+    });
   });
 });
 
