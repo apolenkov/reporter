@@ -93,17 +93,18 @@ function useOpenWorkPages(reportId: string) {
   } = useOpenWorkQuery(reportId);
   const cursorLoop = repeatedCursor(data?.pages, data?.pageParams);
   const pageFailed = isError || isFetchNextPageError;
+  const hasUnreadPage = hasNextPage && !pageFailed && !cursorLoop;
 
   useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage && !pageFailed && !cursorLoop) {
+    if (hasUnreadPage && !isFetchingNextPage) {
       void fetchNextPage();
     }
-  }, [cursorLoop, fetchNextPage, hasNextPage, isFetchingNextPage, pageFailed]);
+  }, [fetchNextPage, hasUnreadPage, isFetchingNextPage]);
 
   return {
     pages: data?.pages,
     failure: { cursorLoop, pageFailed, queryError },
-    isLoading: isLoading || isFetchingNextPage,
+    isLoading: isLoading || isFetchingNextPage || hasUnreadPage,
     refetch,
   };
 }

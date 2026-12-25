@@ -285,7 +285,7 @@ interface OpenWorkRegisterProps {
 
 function hasRegisterContent(query: OpenWorkRegisterQuery) {
   const items = query.openItems.length + query.terminalItems.length;
-  return items > 0 || Boolean(query.error);
+  return items > 0 || Boolean(query.error) || query.isLoading;
 }
 
 export function OpenWorkRegister(props: OpenWorkRegisterProps): JSX.Element | null {
@@ -298,6 +298,11 @@ export function OpenWorkRegister(props: OpenWorkRegisterProps): JSX.Element | nu
       aria-busy={props.query.isLoading}
       className="card-surface px-4"
     >
+      {props.query.isLoading ? (
+        <p role="status" className="py-3 text-sm text-[var(--color-muted-foreground)]">
+          {t("overview.openWork.loading")}
+        </p>
+      ) : null}
       {props.query.error ? (
         <OpenWorkError error={props.query.error} onRetry={props.query.retry} />
       ) : null}
