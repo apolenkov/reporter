@@ -89,6 +89,34 @@ describe("RowActions", () => {
     expect(onDelete).not.toHaveBeenCalled();
   });
 
+  it("caps the menu to the viewport and wraps a long hint for narrow screens", async () => {
+    const user = userEvent.setup();
+    const hint = "You cannot deactivate or delete your own account. Ask another administrator.";
+    render(
+      <RowActions
+        name="Alice"
+        items={[
+          {
+            key: "deactivate",
+            label: "Deactivate",
+            disabled: true,
+            disabledReason: hint,
+            onSelect: vi.fn(),
+          },
+        ]}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "More actions for Alice" }));
+
+    // jsdom has no layout, so the contract is the classes that cap the panel
+    // width to the viewport and let the hint wrap inside it.
+    expect(screen.getByRole("menu", { name: "More actions for Alice" })).toHaveClass(
+      "max-w-[calc(100vw-2rem)]",
+    );
+    expect(screen.getByText(hint)).toHaveClass("whitespace-normal", "break-words");
+  });
+
   it("keeps a disabled edit button focusable with its reason and blocks its handler", async () => {
     const user = userEvent.setup();
     const onEdit = vi.fn();
