@@ -139,7 +139,7 @@ describe("dictionary guards", () => {
 
   it("names the period in every reopen button and reopen confirmation", () => {
     // A button that only says "Reopen" hides what opens again; the agreed word
-    // pairs the verb with the period (finding 22-T-13).
+    // pairs the verb with the period.
     const offenders = readAreas().flatMap(({ area, ru, en }) =>
       [...flattenMessages(ru), ...flattenMessages(en)]
         .filter(

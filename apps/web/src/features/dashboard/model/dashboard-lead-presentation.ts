@@ -37,7 +37,7 @@ export interface LeadInfo extends ReviewPresentation {
   readonly signal: LeadSignal;
   readonly requestsReopen: boolean;
   readonly deadlinePassed: boolean;
-  // Finding 13-O-2: missed versus late, with a day gradation.
+  // Missed versus late, with a day gradation.
   // missedDays: days past the deadline while the section is still unsubmitted;
   // lateDays: days the submission arrived after the deadline. Null when not applicable.
   readonly missedDays: number | null;

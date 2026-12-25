@@ -103,7 +103,7 @@ interface SortFilterProps {
   readonly onChange: (next: ProductSortOrder) => void;
 }
 
-// Finding 17·admin1-8: the list could not be ordered by name or by the number
+// The list could not be ordered by name or by the number
 // of stages still waiting for an owner.
 function SortFilter({ value, onChange }: SortFilterProps) {
   const t = useTranslations("adminCore");

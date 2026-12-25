@@ -522,7 +522,7 @@ describe("dashboard lead queue", () => {
   });
 
   it("counts the days a missing report sits past the deadline and a late one arrived by", () => {
-    // Finding 13-O-2: missed versus late, with a day gradation, not one flat mark.
+    // Missed versus late, with a day gradation, not one flat mark.
     const draft = queueReviewRow(queueLeadId(1), "Mia Missed");
     const late = queueReviewRow(queueLeadId(2), "Lena Late");
     const weeklyReport = queueReport([

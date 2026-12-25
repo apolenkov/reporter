@@ -72,7 +72,7 @@ function deadlinePassedFor(state: LeadQueueState, deadline: Date | null, now: Da
   return deadline.getTime() <= now.getTime();
 }
 
-// Finding 13-O-2: the queue said only "Deadline passed"; the head cannot tell a
+// The queue said only "Deadline passed"; the head cannot tell a
 // fresh gap from a week of silence, nor an on-time submitter from a late one.
 // Whole days: the first day past the deadline is already day one.
 function missedDaysFor(state: LeadQueueState, deadline: Date | null, now: Date): number | null {

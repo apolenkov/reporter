@@ -27,7 +27,7 @@ interface UsersTableProps {
   readonly onDelete: (user: AdminUserView, trigger: HTMLButtonElement) => void;
 }
 
-// Finding 17-M-admin1-5: a long list gave no way to group people by name,
+// A long list gave no way to group people by name,
 // e-mail, role or group. Sorting lives in the table itself: the user list is
 // short and the order is a local reading aid, not a shareable link.
 type SortKey = "colName" | "colEmail" | "colRole" | "colGroup";

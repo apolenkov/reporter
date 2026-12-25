@@ -221,7 +221,7 @@ function useMatchedProducts(
   );
 }
 
-// Finding 17-admin1-8: the card list had no order. Applied after filtering so
+// The card list had no order. Applied after filtering so
 // the visible set stays the same, only its reading order changes.
 function useSortedProducts(
   matched: readonly AdminProductView[],

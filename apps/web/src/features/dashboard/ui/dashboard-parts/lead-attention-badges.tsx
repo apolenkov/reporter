@@ -55,7 +55,7 @@ function LeadStateNotes({ lead }: { readonly lead: LeadInfo }) {
   );
 }
 
-// Finding 13-O-2: missed versus late, with the day gradation — a fresh gap
+// Missed versus late, with the day gradation — a fresh gap
 // and a week of silence must not read the same, and a late submission is a
 // different fact than a missing one.
 function DeadlineLatenessNote({ lead }: { readonly lead: LeadInfo }) {

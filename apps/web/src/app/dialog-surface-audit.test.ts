@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-// Finding 08·C-12: the item editors drew their own overlays instead of using the
+// The item editors drew their own overlays instead of using the
 // shared dialog surfaces. The audit pins the repaired state: nothing under src/
 // reaches for a raw Radix dialog and nothing paints its own full-screen
 // backdrop; item surfaces go through the shared Sheet via the sanctioned wrapper.
@@ -26,7 +26,7 @@ function offenders(match: string): string[] {
   );
 }
 
-describe("Dialog surface audit (finding 08·C-12)", () => {
+describe("Dialog surface audit", () => {
   it("scans a meaningful slice of the app sources", () => {
     expect(SOURCES.length).toBeGreaterThan(200);
   });

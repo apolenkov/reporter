@@ -43,7 +43,7 @@ function renderNotes(overrides: Partial<LeadInfo>): void {
   render(<LeadAttentionNotes lead={lead(overrides)} />);
 }
 
-describe("LeadAttentionNotes lateness (finding 13-O-2)", () => {
+describe("LeadAttentionNotes lateness", () => {
   it("names the missed days for a section still missing after the deadline", () => {
     renderNotes({ deadlinePassed: true, missedDays: 1 });
     expect(screen.getByText("Missed by 1 day")).toHaveAttribute(

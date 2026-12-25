@@ -52,7 +52,7 @@ function sortStateOf(column: "Name" | "Email" | "Role" | "Group"): string | null
 }
 
 describe("UsersTable sorting", () => {
-  // Finding 17-M-admin1-5: a long list gave no way to group people by name,
+  // A long list gave no way to group people by name,
   // e-mail, role or group.
   it("starts unsorted, cycles asc and desc on the name header and marks aria-sort", async () => {
     const person = userEvent.setup();

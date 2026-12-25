@@ -228,7 +228,7 @@ describe("ProductsTab — sorting", () => {
       .map((button) => (button.getAttribute("aria-label") ?? "").replace("Edit ", ""));
   }
 
-  // Finding 17·admin1-8: the products list had no order at all.
+  // The products list had no order at all.
   it("lists products by name by default, and by unassigned stages on request", async () => {
     renderSortTab();
 

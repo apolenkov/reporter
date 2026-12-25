@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-// Finding 08·a11y-10: a truncated slide row hid its full text in a Tooltip,
+// A truncated slide row hid its full text in a Tooltip,
 // which keyboard and touch users cannot open. The slides rows show the whole
 // text inline instead, so the feature must never import a Tooltip again.
 function sourceFiles(dir: string): string[] {
@@ -19,7 +19,7 @@ function sourceFiles(dir: string): string[] {
 const ROOT = resolve(process.cwd(), "src/features/slides");
 const SOURCES = sourceFiles(ROOT);
 
-describe("Slides rows carry no Tooltip (finding 08·a11y-10)", () => {
+describe("Slides rows carry no Tooltip", () => {
   it("scans the whole slides feature", () => {
     expect(SOURCES.length).toBeGreaterThan(20);
   });
