@@ -55,7 +55,10 @@ describe("Button unavailable state", () => {
     );
     const button = screen.getByRole("button", { name: "Row" });
 
-    expect(button.className).toContain("disabled:bg-surface-muted");
-    expect(button.className).not.toContain("disabled:bg-disabled");
+    expect(button).toHaveClass("disabled:bg-surface-muted");
+    // A class token, not a substring: the `disabled:` override evicts the
+    // neutral fill token but never the sibling `aria-disabled:bg-disabled`,
+    // which the first case pins, and a substring would match inside it.
+    expect(button).not.toHaveClass("disabled:bg-disabled");
   });
 });
