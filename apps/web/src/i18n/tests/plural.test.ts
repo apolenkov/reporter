@@ -46,6 +46,10 @@ describe("interface terms", () => {
     expect(readableText([adminCore, headDashboard, keyboard])).not.toMatch(/\bleads?\b/iu);
   });
 
+  it("keeps the hours of an expired reopen window on the line of their unit", () => {
+    expect(messagesForLocale("ru").serverErrors.reopenExpired).toContain("{hours}\u00A0ч");
+  });
+
   it("counts positions, not updates, where Russian says a product has none", () => {
     const { headReports, leadOverview } = messagesForLocale("ru");
     expect(headReports.portfolio.noUpdates).toBe("Нет позиций");
