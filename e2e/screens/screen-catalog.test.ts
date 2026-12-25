@@ -58,7 +58,7 @@ test("every role gets its empty-state screen with the guide it shows", () => {
     "viewer",
   ]);
   const expected = new Map([
-    ["lead", "No reporting units are available for this period."],
+    ["lead", "No products or activities are assigned to you"],
     ["head", "No open period"],
     ["admin", "First launch"],
     ["viewer", "No summary report yet"],

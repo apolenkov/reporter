@@ -189,8 +189,8 @@ export const EMPTY_SCREENS: readonly Screen[] = [
     path: ROLE_HOME_PATH.lead,
     ready: {
       text: {
-        en: "No reporting units are available for this period.",
-        ru: "На этот период нет продуктов или направлений.",
+        en: "No products or activities are assigned to you",
+        ru: "Вам не назначены ни продукты, ни направления",
       },
     },
   },
