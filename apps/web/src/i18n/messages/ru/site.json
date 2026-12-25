@@ -121,6 +121,7 @@
     "disabledCaption": "Доступно после публикации",
     "recoveryMessage": "Требуется восстановление: итог выгрузки неизвестен",
     "openPdfExports": "Открыть выгрузки PDF",
+    "preparing": "Подготовка PDF…",
     "exportPdf": "Выгрузить PDF",
     "exportUnavailable": "Выгрузка PDF недоступна",
     "downloadPdf": "Скачать PDF",

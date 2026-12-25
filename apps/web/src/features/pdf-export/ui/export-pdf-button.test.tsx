@@ -367,6 +367,7 @@ describe("ExportPdfButton", () => {
         "true",
       );
     });
+    expect(screen.getByRole("status")).toHaveTextContent("Preparing PDF…");
     expect(window.sessionStorage).toHaveLength(1);
     expect(window.sessionStorage.key(0)).toContain(REPORT_ID);
     expect(window.sessionStorage.getItem(expectDefined(window.sessionStorage.key(0)))).toBe(
