@@ -151,7 +151,7 @@ export function PrintPortfolioOverview({
         {t("portfolioOverview")}
       </h2>
       <p
-        className="first-letter:uppercase"
+        className="print-table-caption first-letter:uppercase"
         style={{ margin: "0 0 8px", fontSize: "11px", color: TEXT_SECONDARY }}
       >
         {figureScopeText(includesDrafts, tc)}
