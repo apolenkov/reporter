@@ -5,6 +5,7 @@ import { type JSX, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { useFocusAfterRowRemoved } from "../../../../shared/hooks/browser/use-focus-after-row-removed";
+import { PersonName } from "../../../../shared/ui/layout/person-name";
 import type { SectionReviewRow } from "../../model/section-review-rows";
 import { isSubmittedReviewableSection } from "../../model/section-review-rows";
 import { SectionVerdictControl } from "../section-verdict-control/section-verdict-control";
@@ -27,7 +28,7 @@ function SectionAuthorLink({
       }}
       className="min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] text-left text-compact font-semibold text-[var(--color-primary)] underline-offset-4 hover:underline"
     >
-      {authorName}
+      <PersonName name={authorName} />
     </Button>
   );
 }
@@ -54,7 +55,7 @@ function SectionIdentity({
         />
       ) : (
         <span className="truncate text-compact font-semibold text-[var(--color-foreground)]">
-          {section.authorName}
+          <PersonName name={section.authorName} />
         </span>
       )}
       <span className="text-xs text-[var(--color-muted-foreground)]">

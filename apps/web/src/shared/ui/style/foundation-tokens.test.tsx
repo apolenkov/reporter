@@ -247,7 +247,8 @@ describe("layer entrance", () => {
   it("hyphenates by syllables only inside a word wider than its column", () => {
     const hyphenated: string[] = [];
     const root = postcss.parse(readFileSync(path.join(UI_SRC, "styles/utilities.css"), "utf8"));
-    root.walkDecls("hyphens", ({ parent }) => {
+    root.walkDecls("hyphens", ({ parent, value }) => {
+      if (value === "manual") return;
       if (parent?.type === "rule" && "selector" in parent) hyphenated.push(parent.selector);
     });
     expect(hyphenated).toEqual([".whole-word"]);

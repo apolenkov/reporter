@@ -2,6 +2,7 @@ import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import type { CSSProperties, JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { PersonName } from "../../../../shared/ui/layout/person-name";
 import { STATUS_BADGE, type StatusBadgeStatus } from "./accordion-tokens";
 
 export { Rail } from "../../../../shared/ui/report-shell/rail";
@@ -43,7 +44,9 @@ export function Gutter({
         </span>
       ) : null}
       {owner ? (
-        <span className="text-xs font-medium text-[var(--color-muted-foreground)]">{owner}</span>
+        <span className="text-xs font-medium text-[var(--color-muted-foreground)]">
+          <PersonName name={owner} />
+        </span>
       ) : null}
     </span>
   );

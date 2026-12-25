@@ -31,6 +31,16 @@ body {
   hyphenate-limit-chars: 8 4 4;
 }
 
+/* A person's name word with a hyphen — a double surname above all — moves to
+   the next line whole: its hyphen is no break point. A name is never split by
+   syllables, so manual wins over an inherited auto; only a word wider than its
+   column falls back to the plain letter break of the text around it. */
+.name-whole {
+  display: inline-block;
+  max-width: 100%;
+  hyphens: manual;
+}
+
 :focus-visible {
   outline: 2px solid var(--color-ring);
   outline-offset: 2px;
