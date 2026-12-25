@@ -49,7 +49,7 @@ export interface ProductFiltersState {
 
 const UNASSIGNED_VALUES = ["all", "unassigned"] as const;
 
-export const PRODUCT_SORT_ORDERS = ["name", "unassigned"] as const;
+const PRODUCT_SORT_ORDERS = ["name", "unassigned"] as const;
 export type ProductSortOrder = (typeof PRODUCT_SORT_ORDERS)[number];
 
 function unassignedCount(product: AdminProductView, counts: ReadonlyMap<string, number>): number {
