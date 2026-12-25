@@ -102,7 +102,7 @@ describe("email-dispatch integration", () => {
     {
       name: "Russian by default",
       env: SMTP_ENV,
-      words: ["Напоминание:", "срок сдачи раздела отчёта"],
+      words: ["Напоминание:", "срок отправки раздела отчёта"],
     },
     { name: "English", env: EN_ENV, words: ["Reminder:", "report section deadline"] },
   ])(

@@ -235,7 +235,7 @@ jobs:
         run: echo "AI_PROVIDER_CONFIG_ENCRYPTION_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
       - name: Install the pinned agent-browser and its browser
         run: |
-          # Keep the version in step with e2e/setup/agent-browser-version.ts.
+          # Keep the version in step with e2e/setup/environment/agent-browser-version.ts.
           (cd scripts/tools/browser && npm ci --no-audit --no-fund)
           echo "$GITHUB_WORKSPACE/scripts/tools/browser/node_modules/.bin" >> "$GITHUB_PATH"
           scripts/tools/browser/node_modules/.bin/agent-browser install --with-deps

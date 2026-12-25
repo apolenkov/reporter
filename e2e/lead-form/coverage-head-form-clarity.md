@@ -65,7 +65,7 @@ Unwritten subcases and unavailable controls have explicit dispositions below.
 | `sections.test.ts`                 |             22 |
 | Total                              |        **177** |
 
-The browser-free safety/helper tests in `e2e/setup/*.test.ts` are a separate
+The browser-free safety/helper tests in `e2e/setup/**/*.test.ts` are a separate
 denominator run by `pnpm test:e2e-setup` (part of `pnpm test`); they do not
 prove a Lead browser flow. Authored tests, unit tests and static gates are not
 browser runtime evidence; run results belong to the run log outside the

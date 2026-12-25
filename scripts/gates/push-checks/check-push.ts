@@ -11,9 +11,16 @@ import {
   runGit,
 } from "./git-context.ts";
 import { decidePushRefs, parsePushRefs } from "./push-refs.ts";
-import { runSteps } from "./runner.ts";
+import { mergeParts, runParts } from "./runner.ts";
 import { type PushPlan, selectPushPlan, type WorkspacePackage } from "./selection.ts";
-import { FULL_CHECK_STEPS } from "./steps.ts";
+import {
+  CHECK_PARTS,
+  type CheckPart,
+  type CheckStep,
+  FULL_CHECK_STEPS,
+  PUSH_FULL_STEPS,
+  stepsOfPart,
+} from "./steps.ts";
 
 interface RepoContext {
   readonly changedFiles: readonly string[];
@@ -24,6 +31,7 @@ interface RepoContext {
 interface PlanResult {
   readonly plan: PushPlan;
   readonly changedCount: number;
+  readonly steps: readonly CheckStep[];
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -95,6 +103,34 @@ const readPushRefsArg = (args: readonly string[]): string => {
   return index === -1 ? "" : (args.at(index + 1) ?? "");
 };
 
+/** Reads `--part <name>` or `--part=<name>`; undefined when the flag is absent. */
+const readPartArg = (args: readonly string[]): string | undefined => {
+  const inline = args.find((arg) => arg.startsWith("--part="));
+  if (inline !== undefined) return inline.slice("--part=".length);
+  const index = args.indexOf("--part");
+  if (index === -1) return undefined;
+  return args.at(index + 1) ?? "";
+};
+
+interface PartRequest {
+  readonly part?: CheckPart;
+  readonly error?: string;
+}
+
+const readPartRequest = (args: readonly string[]): PartRequest => {
+  const raw = readPartArg(args);
+  if (raw === undefined) return {};
+  if (raw.length === 0) return { error: "--part needs a part name" };
+  const part = CHECK_PARTS.find((candidate) => candidate === raw);
+  if (part === undefined) {
+    return { error: `unknown part "${raw}"; the parts are: ${CHECK_PARTS.join(", ")}` };
+  }
+  if (!args.includes("--full")) {
+    return { error: "a part selects a slice of the full set; run pnpm check:full --part <name>" };
+  }
+  return { part };
+};
+
 const readRepoContext = (root: string): RepoContext => {
   const originMain = runGit(root, [
     "rev-parse",
@@ -116,11 +152,18 @@ const readRepoContext = (root: string): RepoContext => {
   return { changedFiles: diff.files, originMainAvailable: true };
 };
 
-const preparePlan = (root: string, fullRequested: boolean): PlanResult => {
-  if (fullRequested) {
-    return { plan: { kind: "full", reason: "check:full requested" }, changedCount: 0 };
-  }
+const fullPlanResult = (part: CheckPart | undefined): PlanResult => ({
+  plan: {
+    kind: "full",
+    reason: part === undefined ? "check:full requested" : `part ${part} of check:full`,
+  },
+  changedCount: 0,
+  steps: part === undefined ? FULL_CHECK_STEPS : stepsOfPart(part),
+});
+
+const pushPlanResult = (root: string): PlanResult => {
   const context = readRepoContext(root);
+  const changedCount = context.changedFiles.length;
   try {
     const plan = selectPushPlan({
       changedFiles: context.changedFiles,
@@ -128,14 +171,22 @@ const preparePlan = (root: string, fullRequested: boolean): PlanResult => {
       ...(context.gitError === undefined ? {} : { gitError: context.gitError }),
       packages: listPackages(root),
     });
-    return { plan, changedCount: context.changedFiles.length };
+    // A full fallback runs the whole set but stays partless, as any push does.
+    return { plan, changedCount, steps: plan.kind === "fast" ? plan.steps : PUSH_FULL_STEPS };
   } catch (error) {
     return {
       plan: { kind: "full", reason: `fast selection failed: ${errorMessage(error)}` },
-      changedCount: context.changedFiles.length,
+      changedCount,
+      steps: PUSH_FULL_STEPS,
     };
   }
 };
+
+const preparePlan = (
+  root: string,
+  fullRequested: boolean,
+  part: CheckPart | undefined,
+): PlanResult => (fullRequested ? fullPlanResult(part) : pushPlanResult(root));
 
 const rejectPush = (message: string): void => {
   console.error(`check:push: ${message}`);
@@ -174,9 +225,8 @@ const announcePlan = ({ plan, changedCount }: PlanResult): void => {
   );
 };
 
-const runPlan = async (plan: PushPlan): Promise<void> => {
-  const steps = plan.kind === "full" ? FULL_CHECK_STEPS : plan.steps;
-  const summary = await runSteps(steps);
+const runPlan = async ({ steps }: PlanResult): Promise<void> => {
+  const summary = mergeParts(await runParts(steps));
   console.log(
     `check:push summary: passed=${summary.passed.length} failed=${summary.failed.length} skipped=${summary.skipped.length}`,
   );
@@ -190,10 +240,15 @@ const main = async (): Promise<void> => {
   const args = process.argv.slice(2);
   const root = findRoot();
   process.chdir(root);
+  const request = readPartRequest(args);
+  if (request.error !== undefined) {
+    rejectPush(request.error);
+    return;
+  }
   if (!pushNeedsChecks(root, args)) return;
-  const prepared = preparePlan(root, args.includes("--full"));
+  const prepared = preparePlan(root, args.includes("--full"), request.part);
   announcePlan(prepared);
-  await runPlan(prepared.plan);
+  await runPlan(prepared);
 };
 
 await main();

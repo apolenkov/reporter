@@ -55,7 +55,7 @@ function DirectionRow({
       </span>
       <DirectionTitle card={card} />
       {named ? (
-        <span className="col-start-1 min-w-0 text-compact text-[var(--color-muted-foreground)] [overflow-wrap:anywhere] md:col-start-3 md:row-start-1 md:text-right">
+        <span className="col-start-1 min-w-0 text-compact text-[var(--color-muted-foreground)] [overflow-wrap:anywhere] hyphens-auto md:col-start-3 md:row-start-1 md:text-right">
           {shortNameFromName(card.authorName)}
         </span>
       ) : null}

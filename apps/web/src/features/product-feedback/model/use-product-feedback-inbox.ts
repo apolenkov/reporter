@@ -93,19 +93,22 @@ interface InboxLoadTargets {
   setInbox: Dispatch<SetStateAction<InboxSnapshot>>;
   setError: Dispatch<SetStateAction<boolean>>;
   markLoaded: (at: number) => void;
-  reportFirstFailure: () => void;
+  reportFirstFailure: (error: unknown) => void;
 }
 
-/** One load pass: publish the fresh snapshot, or record the failure and report a first-load one. */
+/**
+ * One load pass: publish the fresh snapshot, or record the failure and hand its
+ * cause to the caller once while the first load is still unreached.
+ */
 async function loadInbox(targets: InboxLoadTargets): Promise<void> {
   targets.setLoading(true);
   try {
     targets.setInbox(await fetchInbox());
     targets.markLoaded(Date.now());
     targets.setError(false);
-  } catch {
+  } catch (error: unknown) {
     targets.setError(true);
-    targets.reportFirstFailure();
+    targets.reportFirstFailure(error);
   } finally {
     targets.setLoading(false);
   }
@@ -137,7 +140,7 @@ function useInboxFilters(): InboxFilters {
   return { search, status, type, setSearch, setStatus, setType };
 }
 
-function useInboxLoader(onError: () => void): InboxLoader {
+function useInboxLoader(onError: (error: unknown) => void): InboxLoader {
   const [inbox, setInbox] = useState<InboxSnapshot>(EMPTY_INBOX);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -157,8 +160,8 @@ function useInboxLoader(onError: () => void): InboxLoader {
       loadedAtRef.current = at;
       setLoadedAt(at);
     };
-    const reportFirstFailure = () => {
-      if (loadedAtRef.current === null) onErrorRef.current();
+    const reportFirstFailure = (error: unknown) => {
+      if (loadedAtRef.current === null) onErrorRef.current(error);
     };
     return loadInbox({ setLoading, setInbox, setError, markLoaded, reportFirstFailure });
   }, []);
@@ -277,7 +280,9 @@ function buildInboxResult(parts: InboxResultParts): UseProductFeedbackInboxResul
   };
 }
 
-export function useProductFeedbackInbox(onError: () => void): UseProductFeedbackInboxResult {
+export function useProductFeedbackInbox(
+  onError: (error: unknown) => void,
+): UseProductFeedbackInboxResult {
   const loader = useInboxLoader(onError);
   useDeferredRefreshOnMount(loader.refresh);
   const filteredItems = useFilteredInboxItems(loader.inbox, loader.filters);

@@ -83,7 +83,8 @@ async function openProductPanel(product: string): Promise<void> {
   const toggle = `[...document.querySelectorAll('button[data-product-accordion-toggle][id]')].find(button => button.querySelector('[data-part="title"]')?.textContent.includes(${JSON.stringify(product)}))`;
   // The row button stays disabled until the page script is ready, so wait for that, not only for the row.
   await command(["wait", "--fn", `(${toggle})?.disabled === false`], session);
-  // Centre the row first: at the edge of the screen the pinned bar takes the click.
+  // The report page smooth-scrolls the focused card shortly after load, so the row can
+  // slide out from under the press. Centre it, wait for it to hold its place, then press.
   const { result } = await command(
     [
       "eval",
@@ -91,7 +92,18 @@ async function openProductPanel(product: string): Promise<void> {
     ],
     session,
   );
-  if (typeof result === "string" && result !== "") await command(["click", `#${result}`], session);
+  if (typeof result === "string" && result !== "") {
+    // A beat with the same row position is the end of that scroll, not a pause mid-flight.
+    await command(
+      [
+        "wait",
+        "--fn",
+        `(() => { const button = ${toggle}; if (!button) return false; const top = Math.round(button.getBoundingClientRect().top); const mark = ${JSON.stringify(result)} + ':' + top; if (window.__e2eRowMark !== mark) { window.__e2eRowMark = mark; window.__e2eRowStillFrom = performance.now(); return false; } return performance.now() - window.__e2eRowStillFrom >= 500; })()`,
+      ],
+      session,
+    );
+    await command(["click", `#${result}`], session);
+  }
   await command(["wait", "--fn", `(${toggle})?.ariaExpanded === 'true'`], session);
 }
 

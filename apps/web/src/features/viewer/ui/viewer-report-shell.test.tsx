@@ -186,7 +186,7 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
     "discloses the server history window when truncated=%s",
     async (truncated) => {
       const original = vi.mocked(useQuery).getMockImplementation();
-      if (!original) throw new Error("Query mock implementation is missing");
+      if (!original) throw new Error("no query mock");
       vi.mocked(useQuery).mockImplementation((options) =>
         options.queryKey[0] === "reports.compiledHistory"
           ? makeQueryState({
@@ -226,7 +226,7 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
 
   it("passes the matching history publication to the form header", () => {
     const original = vi.mocked(useQuery).getMockImplementation();
-    if (!original) throw new Error("Query mock implementation is missing");
+    if (!original) throw new Error("no query mock");
     vi.mocked(useQuery).mockImplementation((options) =>
       options.queryKey[0] === "reports.compiledHistory"
         ? makeQueryState({
@@ -252,6 +252,36 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
 
     expect(screen.getByTestId("weekly-publication")).toHaveTextContent(
       "2026-06-15T09:00:00.000Z|Ivanov Ivan",
+    );
+  });
+
+  it("names the publisher in the slides header", () => {
+    const original = vi.mocked(useQuery).getMockImplementation();
+    if (!original) throw new Error("no query mock");
+    vi.mocked(useQuery).mockImplementation((options) =>
+      options.queryKey[0] === "reports.compiledHistory"
+        ? makeQueryState({
+            data: {
+              organizationTimeZone: "UTC",
+              entries: [
+                {
+                  reportId: REPORT_ID,
+                  periodStart: new Date("2026-04-14T00:00:00.000Z"),
+                  periodEnd: new Date("2026-04-20T00:00:00.000Z"),
+                  archived: false,
+                  publishedAt: new Date("2026-04-20T10:00:00.000Z"),
+                  publishedByName: "Ivanov Ivan",
+                },
+              ],
+            },
+          })
+        : original(options),
+    );
+
+    render(<ViewerReportShell reportId={REPORT_ID} mode="slides" />);
+
+    expect(screen.getByTestId("report-page-status")).toHaveTextContent(
+      "Published Apr 20, Ivanov I.",
     );
   });
 

@@ -131,7 +131,9 @@ function RiskCardHeader({
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2">
       <RiskSeverityChip isBlocked={isBlocked} />
-      <span className="text-sm font-semibold break-words">{riskDisplayName(risk, locale)}</span>
+      <span className="text-sm font-semibold break-words hyphens-auto">
+        {riskDisplayName(risk, locale)}
+      </span>
       <RiskCardActions
         risk={risk}
         sectionAuthorName={sectionAuthorName}

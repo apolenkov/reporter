@@ -10,6 +10,12 @@ import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-e
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { openSetupStep, type SetupStep } from "../../../../shared/model/setup-steps";
 import { StaleDataNotice } from "../../../../shared/ui/feedback/stale-data/stale-data-notice";
+import { staleReads } from "../../../../shared/ui/feedback/stale-data/stale-reads";
+import {
+  type StaleReadEntry,
+  StaleReadsProvider,
+  useStaleReadEntries,
+} from "../../../../shared/ui/feedback/stale-data/stale-reads-registry";
 import { ADMIN_TAB_QUERY_DEPENDENCIES, type AdminTab } from "../../model/admin-tab-dependencies";
 import { mapAdminSnapshot } from "../../model/admin-types/admin";
 import type { MappedAdminSnapshot } from "../../model/admin-types/admin-types";
@@ -44,16 +50,24 @@ interface PanelQueryErrorLabels {
   readonly procedure: string;
 }
 
-// A failed refresh keeps the tab and what is typed in it; one notice covers both sources.
-function AdminStaleNotice({ queries }: { readonly queries: readonly RefreshableQuery[] }) {
-  const stale = queries.filter((query) => query.isError && query.data !== undefined);
-  if (stale.length === 0) return null;
+// A failed refresh keeps the tab and what is typed in it; one notice covers the panel
+// queries and every nested read reported to the provider (AdminStaleNotice consumers).
+function AdminStaleNotice({
+  queries,
+  reported,
+}: {
+  readonly queries: readonly RefreshableQuery[];
+  readonly reported: readonly StaleReadEntry[];
+}) {
+  const panelRead = staleReads(queries);
+  const entries = panelRead === null ? reported : [panelRead, ...reported];
+  if (entries.length === 0) return null;
   return (
     <StaleDataNotice
-      updatedAt={Math.min(...stale.map((query) => query.dataUpdatedAt))}
-      retrying={stale.some((query) => query.isFetching)}
+      updatedAt={Math.min(...entries.map((entry) => entry.updatedAt))}
+      retrying={entries.some((entry) => entry.retrying)}
       onRetry={() => {
-        for (const query of stale) void query.refetch();
+        for (const entry of entries) entry.retry();
       }}
     />
   );
@@ -151,6 +165,7 @@ interface AdminPanelBodyProps {
   readonly data: MappedAdminSnapshot | undefined;
   readonly openStep: SetupStep | null | undefined;
   readonly queries: readonly RefreshableQuery[];
+  readonly reported: readonly StaleReadEntry[];
   readonly snapshotError: boolean;
   readonly settingsError: boolean;
   readonly retrySnapshot: () => void;
@@ -160,7 +175,7 @@ interface AdminPanelBodyProps {
 function AdminPanelBody(props: AdminPanelBodyProps) {
   return (
     <div data-testid="admin-panel" className="space-y-4">
-      <AdminStaleNotice queries={props.queries} />
+      <AdminStaleNotice queries={props.queries} reported={props.reported} />
       {props.snapshot ? <SetupSteps snapshot={props.snapshot} /> : null}
       <OpenSetupStepContext value={props.openStep}>
         <AdminPanelContent
@@ -179,7 +194,21 @@ function AdminPanelBody(props: AdminPanelBodyProps) {
 }
 
 export function AdminPanel({ activeTab, productFilter }: AdminPanelProps): JSX.Element {
+  return (
+    <StaleReadsProvider>
+      <AdminPanelReads activeTab={activeTab} productFilter={productFilter} />
+    </StaleReadsProvider>
+  );
+}
+
+interface AdminPanelReadsProps {
+  readonly activeTab: AdminTab;
+  readonly productFilter: string | null | undefined;
+}
+
+function AdminPanelReads({ activeTab, productFilter }: AdminPanelReadsProps): JSX.Element {
   const model = useAdminPanelModel(activeTab);
+  const reported = useStaleReadEntries();
   return (
     <AdminPanelBody
       activeTab={activeTab}
@@ -189,6 +218,7 @@ export function AdminPanel({ activeTab, productFilter }: AdminPanelProps): JSX.E
       data={model.data}
       openStep={model.openStep}
       queries={model.queries}
+      reported={reported}
       snapshotError={model.snapshotError}
       settingsError={model.settingsError}
       retrySnapshot={model.retrySnapshot}
