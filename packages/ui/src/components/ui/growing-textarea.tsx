@@ -1,3 +1,4 @@
+import { useFieldControl } from "@weeklyreport/ui/components/ui/forms/field";
 import { cn } from "@weeklyreport/ui/lib/utils";
 import type { ComponentProps } from "react";
 import type { JSX } from "react";
@@ -11,6 +12,7 @@ export function GrowingTextarea({ className, ...props }: ComponentProps<"textare
         className,
       )}
       {...props}
+      {...useFieldControl(props)}
     />
   );
 }
