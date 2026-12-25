@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { makeReportSectionFixture } from "../../../../../../test-utils/report-section-fixtures";
-import { buildLeadLoadHarness } from "../lead-form-load-test-harness";
+import { buildLeadLoadHarness, makeAssignedSection } from "../lead-form-load-test-harness";
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
 
 const REPORT_ID = "10000000-0000-4000-8000-000000000001";
@@ -173,7 +173,10 @@ describe("LeadForm stale refresh", () => {
     async (mode, id) => {
       showEveryonesRecords();
       const contentRead = vi.fn(() => Promise.reject(new Error("Service unavailable")));
-      const { Wrapper } = buildLeadLoadHarness({ crossAuthorContentQueryFn: contentRead });
+      const { Wrapper } = buildLeadLoadHarness({
+        assigned: true,
+        crossAuthorContentQueryFn: contentRead,
+      });
       render(
         <Wrapper>
           <LeadForm mode={mode} />
@@ -230,13 +233,13 @@ describe("LeadForm stale refresh", () => {
   });
 
   it("covers the form and overview reads with one notice on a lost connection", async () => {
-    const section = failingRead(loadedSection);
+    const section = failingRead(() => ({ ...loadedSection(), section: makeAssignedSection() }));
     const overview = failingRead(() => ({
       current: {
         reportId: REPORT_ID,
         periodStart: new Date("2026-08-31T00:00:00.000Z"),
         periodEnd: new Date("2026-09-06T00:00:00.000Z"),
-        section: makeReportSectionFixture(),
+        section: makeAssignedSection(),
       },
       predecessor: { availability: "unavailable", reason: "no_predecessor" },
     }));

@@ -12,13 +12,15 @@ vi.mock("next/link", () => ({
   default: ({
     href,
     children,
+    className,
     scroll,
   }: {
     readonly href: string;
     readonly children: ReactNode;
+    readonly className?: string;
     readonly scroll?: boolean;
   }) => (
-    <a href={href} data-next-scroll={scroll === false ? "false" : "default"}>
+    <a href={href} className={className} data-next-scroll={scroll === false ? "false" : "default"}>
       {children}
     </a>
   ),
