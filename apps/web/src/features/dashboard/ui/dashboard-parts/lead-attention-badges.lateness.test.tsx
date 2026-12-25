@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import type { SubmissionDashboardRow } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import { type LeadInfo, mapReviewDashboardData } from "../../model/dashboard";
@@ -80,6 +81,17 @@ describe("LeadAttentionNotes lateness", () => {
   });
 });
 
+// Live activity that agrees with a draft section and a submitted one.
+function agreeingActivity(draft: SubmissionDashboardRow, submitted: SubmissionDashboardRow) {
+  return queueActivity([
+    queueActivityRow(draft.leadId, draft.leadName),
+    {
+      ...queueActivityRow(submitted.leadId, submitted.leadName, { status: "submitted" }),
+      submittedAt: null,
+    },
+  ]);
+}
+
 describe("dashboard lead lateness", () => {
   it("counts the days a missing report sits past the deadline and a late one arrived by", () => {
     // Missed versus late, with a day gradation, not one flat mark.
@@ -96,6 +108,7 @@ describe("dashboard lead lateness", () => {
     const justPast = mapReviewDashboardData({
       review: [draft, late],
       weeklyReport,
+      activity: agreeingActivity(draft, late),
       now: new Date("2026-07-17T15:30:00.000Z"),
     }).leads;
     expect(justPast.find((lead) => lead.id === draft.leadId)).toMatchObject({
@@ -107,6 +120,7 @@ describe("dashboard lead lateness", () => {
     const twoDaysOn = mapReviewDashboardData({
       review: [draft, late],
       weeklyReport,
+      activity: agreeingActivity(draft, late),
       now: new Date("2026-07-19T15:30:00.000Z"),
     }).leads;
     expect(twoDaysOn.find((lead) => lead.id === draft.leadId)).toMatchObject({
@@ -131,6 +145,7 @@ describe("dashboard lead lateness", () => {
         queueSection(draft.leadId, draft.leadName, "draft"),
         { ...queueSection(late.leadId, late.leadName, "submitted"), submittedAt: moment },
       ]),
+      activity: agreeingActivity(draft, late),
       now: moment,
     }).leads;
 
@@ -161,6 +176,7 @@ describe("dashboard lead lateness", () => {
           ]),
           periodStatus,
         },
+        activity: agreeingActivity(draft, resent),
         now: new Date("2026-07-19T15:30:00.000Z"),
       }).leads;
 
@@ -198,11 +214,48 @@ describe("dashboard lead lateness", () => {
     }
   });
 
+  it("counts no days until live activity is there to say the section was not returned", () => {
+    const row = queueReviewRow(queueLeadId(1), "Rita Returned");
+    const mapped = mapReviewDashboardData({
+      review: [row],
+      weeklyReport: queueReport([queueSection(row.leadId, row.leadName, "draft")]),
+      now: new Date("2026-07-19T15:30:00.000Z"),
+    }).leads;
+
+    expect(mapped[0]).toMatchObject({ missedDays: null, lateDays: null });
+  });
+
+  it("counts no days while live activity disagrees with the section", () => {
+    const returned = queueReviewRow(queueLeadId(1), "Rita Returned");
+    const resent = queueReviewRow(queueLeadId(2), "Sam Resent");
+    const mapped = mapReviewDashboardData({
+      review: [returned, resent],
+      weeklyReport: queueReport([
+        queueSection(returned.leadId, returned.leadName, "draft"),
+        {
+          ...queueSection(resent.leadId, resent.leadName, "submitted"),
+          submittedAt: new Date("2026-07-19T10:00:00.000Z"),
+        },
+      ]),
+      activity: queueActivity([
+        queueActivityRow(returned.leadId, returned.leadName, { status: "submitted" }),
+        queueActivityRow(resent.leadId, resent.leadName),
+      ]),
+      now: new Date("2026-07-19T15:30:00.000Z"),
+    }).leads;
+
+    expect(mapped).toHaveLength(2);
+    for (const lead of mapped) {
+      expect(lead).toMatchObject({ missedDays: null, lateDays: null });
+    }
+  });
+
   it("keeps lateness counters null while the deadline is ahead", () => {
     const draft = queueReviewRow(queueLeadId(1), "Nina On-time");
     const mapped = mapReviewDashboardData({
       review: [draft],
       weeklyReport: queueReport([queueSection(draft.leadId, draft.leadName, "draft")]),
+      activity: queueActivity([queueActivityRow(draft.leadId, draft.leadName)]),
       now: QUEUE_NOW,
     });
 

@@ -79,8 +79,15 @@ const NO_LATENESS: Lateness = { missedDays: null, lateDays: null };
 // A reopened period and a returned section have lost the first submission time
 // on the server, so an on-time reporter cannot be told from a late one there.
 // A published period carries no deadline note at all.
+// Days also wait for a live row that agrees with the section: a missing or stale
+// row cannot rule out that the section was sent back.
 function latenessKnown(state: LeadQueueState, context: LeadBuildContext): boolean {
-  return context.weeklyReport.periodStatus === "open" && state.activity?.returned !== true;
+  const { activity, section } = state;
+  return (
+    context.weeklyReport.periodStatus === "open" &&
+    activity?.status === (section?.status ?? "draft") &&
+    activity.returned !== true
+  );
 }
 
 // One rule for both notes: a started day counts as a whole one.

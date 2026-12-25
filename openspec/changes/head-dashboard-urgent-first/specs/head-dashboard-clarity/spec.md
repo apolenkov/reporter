@@ -98,7 +98,9 @@ lead who has not submitted reads "Missed by N days", a lead whose submission
 arrived after the deadline reads "Submitted N days late", and a row MUST NOT show
 both. A started day counts as a whole day. No deadline label MUST appear for a
 published or reopened period, or for a section that has been sent back to draft,
-because the first submission time is no longer known there. The deadline MUST
+because the first submission time is no longer known there. It MUST NOT appear
+either while the live activity of the reporter is missing or names a different
+section status than the report. The deadline MUST
 come from the report data already on the page, using the organization's deadline
 moment.
 
@@ -140,6 +142,12 @@ moment.
 - **WHEN** the period is reopened, or the reporter's section has been sent back to
   draft
 - **THEN** the row has no deadline label, whether or not it was submitted again
+
+#### Scenario: Live activity is missing or out of date
+
+- **WHEN** the live activity has not loaded, or its status for the reporter
+  differs from the report section's status
+- **THEN** the row has no deadline label
 
 #### Scenario: A published period has passed its deadline
 
