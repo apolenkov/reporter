@@ -225,7 +225,14 @@ function DraftsContent({ source }: { readonly source: RetainedDraftsSource }) {
 export function RetainedDraftsDialog({ source, onClose }: RetainedDraftsDialogProps): JSX.Element {
   const t = useTranslations("leadPeriod");
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) {
+          onClose();
+        }
+      }}
+    >
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("retainedDrafts.title")}</DialogTitle>

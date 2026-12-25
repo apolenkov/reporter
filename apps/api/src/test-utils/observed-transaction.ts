@@ -8,6 +8,8 @@ import { createPauseGate } from "./paused-prisma.js";
 
 const LOCK_WAIT_TIMEOUT_MS = 3000;
 const OBSERVED_TRANSACTION_TIMEOUT_MS = 15_000;
+/** Pause between two probes of pg_blocking_pids while waiting for the block. */
+const BLOCK_POLL_INTERVAL_MS = 20;
 
 interface ObservedTransaction {
   client: PrismaClient<Prisma.PrismaClientOptions, never>;
@@ -70,7 +72,7 @@ export async function waitForTransactionBlock(
       SELECT ${holder.pid}::int = ANY(pg_blocking_pids(${waiter.pid}::int)) AS blocked
     `;
     if (blocked[0]?.blocked) return;
-    await delay(20);
+    await delay(BLOCK_POLL_INTERVAL_MS);
   }
   throw new Error("Competing transaction did not block on the first writer");
 }

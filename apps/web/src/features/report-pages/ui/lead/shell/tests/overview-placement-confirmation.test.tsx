@@ -23,7 +23,9 @@ function Harness({
     <>
       <button
         type="button"
-        onClick={() => setWeek(chosenWeek)}
+        onClick={() => {
+          setWeek(chosenWeek);
+        }}
         disabled={week !== null}
         aria-label="Open placement prompt"
       >

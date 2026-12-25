@@ -1,186 +1,124 @@
-// What a push checks on this machine: a secret scan, linters, types, specifications and the tests of the affected
-// packages. The full run (`check:full`, integration tests, browser, images) happens once per wave on this
-// machine; GitHub CI is a manual backup.
-import { type CheckStep, PUSH_STATIC_STEPS } from "./steps.ts";
-
-export interface WorkspacePackage {
-  readonly name: string;
-  readonly dir: string;
-  readonly dependencies: readonly string[];
-  readonly hasTestScript: boolean;
-  /** Tests and test helpers, relative to the package, that read files the import graph cannot see. */
-  readonly fileReadingTests: readonly string[];
-}
+// What a push checks on this machine: who signed the new commits, a secret scan of them, and the
+// format and linters of the changed files. Everything else belongs to the full run (`check:full`).
+import {
+  type CheckStep,
+  DB_GENERATE_STEP,
+  ESLINT_CHANGED_ARGS,
+  ESLINT_NODE_OPTIONS,
+  PUSH_FULL_STEPS,
+} from "./steps.ts";
 
 export interface SelectionInput {
+  /** Changed files that exist in the tree as regular files. */
   readonly changedFiles: readonly string[];
   readonly originMainAvailable: boolean;
   readonly gitError?: string;
-  readonly packages: readonly WorkspacePackage[];
 }
 
 export interface FullPlan {
   readonly kind: "full";
   readonly reason: string;
+  readonly steps: readonly CheckStep[];
 }
 
 export interface FastPlan {
   readonly kind: "fast";
-  readonly affectedPackages: readonly string[];
-  readonly directPackages: readonly string[];
-  readonly dependentPackages: readonly string[];
   readonly steps: readonly CheckStep[];
 }
 
 export type PushPlan = FullPlan | FastPlan;
 
-const SECRETS_ID = "secrets:commits";
-const DEPENDENT_TESTS_ID = "test:dependents";
+const LINTABLE = /\.[cm]?[jt]sx?$/u;
+const IDENTITY_SCRIPT = "scripts/gates/push-checks/commit-identity.ts";
+// Alone in the first phase: a wrong address stops the push before anything slow starts.
+const IDENTITY_PHASE = -1;
 
-const packagesTouchedBy = (
-  changedFiles: readonly string[],
-  packages: readonly WorkspacePackage[],
-): readonly WorkspacePackage[] =>
-  packages.filter((pkg) =>
-    changedFiles.some((path) => path === pkg.dir || path.startsWith(`${pkg.dir}/`)),
-  );
+const identityStep = (args: readonly string[]): CheckStep => ({
+  id: "identity:commits",
+  command: "node",
+  args: [IDENTITY_SCRIPT, ...args],
+  phase: IDENTITY_PHASE,
+});
 
-export const directPackagesFor = (
-  changedFiles: readonly string[],
-  packages: readonly WorkspacePackage[],
-): readonly string[] => packagesTouchedBy(changedFiles, packages).map((pkg) => pkg.name);
-
-function addAffectedDependents(
-  packages: readonly WorkspacePackage[],
-  affected: Set<string>,
-): boolean {
-  let grew = false;
-  for (const pkg of packages) {
-    const isDependent = pkg.dependencies.some((dependency) => affected.has(dependency));
-    if (!affected.has(pkg.name) && isDependent) {
-      affected.add(pkg.name);
-      grew = true;
-    }
-  }
-  return grew;
-}
-
-export const affectedPackagesFor = (
-  changedFiles: readonly string[],
-  packages: readonly WorkspacePackage[],
-): readonly string[] => {
-  const direct = new Set(directPackagesFor(changedFiles, packages));
-  const affected = new Set(direct);
-  let grew = true;
-  while (grew) {
-    grew = addAffectedDependents(packages, affected);
-  }
-  return packages.filter((pkg) => affected.has(pkg.name)).map((pkg) => pkg.name);
+const SECRETS_STEP: CheckStep = {
+  id: "secrets:commits",
+  command: "node",
+  args: ["scripts/gates/secret-scan.ts", "--commits", "origin/main..HEAD"],
+  phase: 1,
 };
 
-// Without a comparison with origin/main the affected packages are unknown, so everything runs here.
+// Without a comparison with origin/main the changed files are unknown, so everything runs here.
 export const fullFallbackReason = (input: SelectionInput): string | undefined => {
   if (!input.originMainAvailable) return "origin/main is not available";
   if (input.gitError !== undefined) return `git comparison failed: ${input.gitError}`;
   return undefined;
 };
 
-const withSkip = (step: CheckStep, skipReason: string | undefined): CheckStep =>
-  skipReason === undefined ? step : { ...step, skipReason };
+const filesStep = (step: CheckStep, files: readonly string[]): CheckStep =>
+  files.length === 0
+    ? { ...step, skipReason: "no changed files of this kind" }
+    : { ...step, args: [...step.args, ...files] };
 
-const directTestSteps = (directPackages: readonly WorkspacePackage[]): readonly CheckStep[] =>
-  directPackages.map((pkg) =>
-    withSkip(
-      {
-        id: `test:changed:${pkg.name}`,
-        command: "pnpm",
-        args: ["--dir", pkg.dir, "run", "test", "--changed", "origin/main"],
-        phase: 3,
-      },
-      pkg.hasTestScript ? undefined : "package has no test script",
-    ),
-  );
-
-// `--changed` follows imports only, so tests that open files themselves always run.
-const fileReadingTestSteps = (directPackages: readonly WorkspacePackage[]): readonly CheckStep[] =>
-  directPackages
-    .filter((pkg) => pkg.hasTestScript && pkg.fileReadingTests.length > 0)
-    .map((pkg) => ({
-      id: `test:files:${pkg.name}`,
-      command: "pnpm",
-      args: ["--dir", pkg.dir, "exec", "vitest", "related", ...pkg.fileReadingTests, "--run"],
-      phase: 3,
-    }));
-
-const dependentTestStep = (dependentPackages: readonly string[]): CheckStep =>
-  withSkip(
+const lintStep = (files: readonly string[]): CheckStep =>
+  filesStep(
     {
-      id: DEPENDENT_TESTS_ID,
+      id: "lint:changed",
       command: "pnpm",
-      args: [
-        "exec",
-        "turbo",
-        "run",
-        "test",
-        "--only",
-        "--concurrency=2",
-        ...dependentPackages.map((name) => `--filter=${name}`),
-      ],
-      phase: 3,
+      args: ESLINT_CHANGED_ARGS,
+      env: { NODE_OPTIONS: ESLINT_NODE_OPTIONS },
+      phase: 2,
     },
-    dependentPackages.length === 0 ? "no dependent packages" : undefined,
+    files,
   );
 
-/**
- * Root tests belong to no package and read files all over the repository, sources included, so every push runs them.
- * A list of the files they read would go stale without anyone noticing.
- */
-const ROOT_TESTS: readonly string[] = [
-  "test:cleanliness",
-  "test:operations",
-  "test:eslint-rules",
-  "test:e2e-setup",
-  "test:push-checks",
-];
+const formatStep = (files: readonly string[]): CheckStep =>
+  filesStep(
+    {
+      id: "format:changed",
+      command: "pnpm",
+      args: ["exec", "prettier", "--check", "--ignore-unknown"],
+      phase: 1,
+    },
+    files,
+  );
 
-const rootTestSteps: readonly CheckStep[] = [
-  ...ROOT_TESTS.map((id) => ({ id, command: "pnpm", args: [id], phase: 3 })),
-  {
-    id: "test:prisma",
-    command: "pnpm",
-    args: ["exec", "vitest", "run", "--config", "vitest.prisma.config.ts"],
-    phase: 3,
-  },
-];
+const stylelintStep = (files: readonly string[]): CheckStep =>
+  filesStep(
+    {
+      id: "stylelint:changed",
+      command: "pnpm",
+      args: ["exec", "stylelint", "--allow-empty-input", "--max-warnings", "0"],
+      phase: 2,
+    },
+    files,
+  );
 
-const SECRETS_STEP: CheckStep = {
-  id: SECRETS_ID,
-  command: "node",
-  args: ["scripts/gates/secret-scan.ts", "--commits", "origin/main..HEAD"],
-  phase: 2,
+const changedFileSteps = (files: readonly string[]): readonly CheckStep[] => {
+  const lintable = files.filter((path) => LINTABLE.test(path));
+  return [
+    formatStep(files),
+    // Typed lint rules read the generated Prisma client.
+    ...(lintable.length === 0 ? [] : [DB_GENERATE_STEP]),
+    lintStep(lintable),
+    stylelintStep(files.filter((path) => path.endsWith(".css"))),
+  ];
 };
 
 export const selectPushPlan = (input: SelectionInput): PushPlan => {
   const reason = fullFallbackReason(input);
-  if (reason !== undefined) return { kind: "full", reason };
-  const direct = packagesTouchedBy(input.changedFiles, input.packages);
-  const directPackages = direct.map((pkg) => pkg.name);
-  const affectedPackages = affectedPackagesFor(input.changedFiles, input.packages);
-  const directSet = new Set(directPackages);
-  const dependentPackages = affectedPackages.filter((name) => !directSet.has(name));
+  if (reason !== undefined) {
+    return {
+      kind: "full",
+      reason,
+      steps: [identityStep(["--unpublished"]), ...PUSH_FULL_STEPS],
+    };
+  }
   return {
     kind: "fast",
-    affectedPackages,
-    directPackages,
-    dependentPackages,
-    // Tests create temporary source probes, so they run after the read-only checks.
     steps: [
-      ...PUSH_STATIC_STEPS,
+      identityStep(["--commits", "origin/main..HEAD"]),
       SECRETS_STEP,
-      ...directTestSteps(direct),
-      ...fileReadingTestSteps(direct),
-      dependentTestStep(dependentPackages),
-      ...rootTestSteps,
+      ...changedFileSteps(input.changedFiles),
     ],
   };
 };

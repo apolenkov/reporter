@@ -147,6 +147,13 @@ function useMeasuredPanelPosition({
   return panelPos;
 }
 
+// A close command pre-bound to the panel's open flag for the hook configs below.
+function panelCloser(setOpen: Dispatch<SetStateAction<boolean>>): () => void {
+  return () => {
+    setOpen(false);
+  };
+}
+
 // Everything the portaled listbox panel needs while it is open: anchored
 // position, Escape/focus restore, outside-pointer dismiss, highlight in view.
 export function useListboxPanelBehavior({
@@ -160,14 +167,14 @@ export function useListboxPanelBehavior({
   const panelPos = useMeasuredPanelPosition({ open, triggerRef, panelRef });
 
   // Escape and restore only: focus stays on the trigger, never inside the list.
-  useDialogFocus({ open, onClose: () => setOpen(false), triggerRef });
+  useDialogFocus({ open, onClose: panelCloser(setOpen), triggerRef });
 
   // The panel is portalled, so a press inside either the trigger or the panel
   // keeps the listbox open.
   useDismissOnOutsidePointer({
     open,
     refs: [triggerRef, panelRef],
-    onDismiss: () => setOpen(false),
+    onDismiss: panelCloser(setOpen),
   });
   useActiveOptionScroll(open, activeIdx, optionIdPrefix);
 

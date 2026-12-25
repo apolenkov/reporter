@@ -141,7 +141,7 @@ void test("the filters of return requests wrap on the narrowest phone", async ()
   await openAsNewVisitor("/admin?tab=reopen");
   // A phone keeps the filters behind one button; they must fit once shown.
   await waitScope({ role: "button", name: "Фильтры (0)" });
-  await findRole("button", "Фильтры (0)", "click");
+  await findRole("button", "Фильтры (0)", { action: "click" });
   await waitText("Отклонены");
   await expectHeaderFits("return requests, 320px");
 });
@@ -166,6 +166,6 @@ void test("the phone menu opens and closes by keyboard and by touch with large t
 
   await command(["click", trigger]);
   await waitScope(menu);
-  await findRole("button", "Close", "click");
+  await findRole("button", "Close", { action: "click" });
   await waitClosed(menu);
 });

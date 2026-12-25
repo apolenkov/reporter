@@ -21,13 +21,21 @@ const page = {
 describe("useReportJump", () => {
   it("navigates only to what the submitted-only view keeps off the page", () => {
     const navigate = vi.fn();
-    renderHook(() => useReportJump(page, navigate));
+    renderHook(() => {
+      useReportJump(page, navigate);
+    });
 
     for (const anchor of ["product-shown", "product-quiet", "product-draft"]) {
-      act(() => requestJumpTarget(`report-${anchor}`));
+      act(() => {
+        requestJumpTarget(`report-${anchor}`);
+      });
     }
-    act(() => requestJumpTarget("report-lead-bob"));
-    act(() => requestJumpTarget("report-lead-ann"));
+    act(() => {
+      requestJumpTarget("report-lead-bob");
+    });
+    act(() => {
+      requestJumpTarget("report-lead-ann");
+    });
 
     expect(navigate.mock.calls).toEqual([["draft"], ["ann"]]);
   });

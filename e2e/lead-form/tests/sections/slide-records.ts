@@ -119,7 +119,7 @@ export async function openSlideRecord(record: SlideRecord): Promise<void> {
 }
 
 export async function saveSlide(label: string): Promise<void> {
-  const target = await scopedRef({ role: "dialog", name: /^Edit / }, "button", label);
+  const target = await scopedRef({ role: "dialog", name: /^Edit / }, "button", { name: label });
   assert.equal((await command(["is", "enabled", target])).enabled, true);
   await command(["focus", target]);
   assert.equal(await activeName(), label);

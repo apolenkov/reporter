@@ -15,8 +15,8 @@ import {
   draftSection,
   OTHER_USER_ID,
   SOURCE_SECTION_ID,
-} from "../../../../test-utils/lead-form-write-fixture.js";
-import { NOOP_REPORT_SECTIONS_TELEMETRY } from "../../../../test-utils/prisma-test-helper/report-section-write-fixture.js";
+} from "../../../../test-utils/lead-form-write.fixtures.js";
+import { NOOP_REPORT_SECTIONS_TELEMETRY } from "../../../../test-utils/prisma-test-helper/report-section-write.fixtures.js";
 import { createStubAppRouterDeps } from "../../../../test-utils/prisma-test-helper/stub-app-router-deps.js";
 import { createLeadFormRouter } from "./lead-form.router.js";
 

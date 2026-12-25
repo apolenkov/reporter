@@ -117,7 +117,9 @@ async function setup(server = { current: makeSection() as ReportSectionReadModel
   const rendered = render(<Cards />, {
     wrapper: buildWrapper({ client, section: () => server.current }),
   });
-  await waitFor(() => expect(latest?.status).toBe("ready"));
+  await waitFor(() => {
+    expect(latest?.status).toBe("ready");
+  });
   const ready = () => {
     if (latest?.status !== "ready") throw new Error("Editor not ready");
     return latest;
@@ -159,7 +161,9 @@ describe("unfinished cards through the real editor save owner", () => {
       stableId: decision.id,
       impact: null,
     });
-    await updateEditor(() => request.resolve(savedSection(request.input)));
+    await updateEditor(() => {
+      request.resolve(savedSection(request.input));
+    });
     expectNotes("Saved, unfinished");
     expect(h.ready().draft.section.risks).toHaveLength(1);
     expect(h.ready().draft.section.decisions).toHaveLength(1);
@@ -185,7 +189,9 @@ describe("unfinished cards through the real editor save owner", () => {
         },
       ]);
     });
-    await updateEditor(() => first.resolve(savedSection(first.input)));
+    await updateEditor(() => {
+      first.resolve(savedSection(first.input));
+    });
     expectNotes("Save pending, unfinished");
     expect(screen.getByText("Newer risk")).toBeVisible();
     expect(screen.getByText("Newer decision")).toBeVisible();
@@ -195,7 +201,9 @@ describe("unfinished cards through the real editor save owner", () => {
     const second = expectDefined(h.requests[1]);
     expect(second.input.risks[0]?.stableId).toBe(first.input.risks[0]?.stableId);
     expect(second.input.decisions[0]?.stableId).toBe(first.input.decisions[0]?.stableId);
-    await updateEditor(() => second.resolve(savedSection(second.input)));
+    await updateEditor(() => {
+      second.resolve(savedSection(second.input));
+    });
     expectNotes("Saved, unfinished");
   });
 
@@ -204,9 +212,9 @@ describe("unfinished cards through the real editor save owner", () => {
     await updateEditor(() => {
       void h.ready().draft.savePersisted("rejected");
     });
-    await updateEditor(() =>
-      expectDefined(h.requests[0]).reject(new LeadFormWriteError("restriction", "Save refused")),
-    );
+    await updateEditor(() => {
+      expectDefined(h.requests[0]).reject(new LeadFormWriteError("restriction", "Save refused"));
+    });
     expectNotes("Save failed, unfinished");
     expect(screen.getByText("Unfinished risk")).toBeVisible();
     expect(screen.getByText("Unfinished decision")).toBeVisible();
@@ -218,11 +226,17 @@ describe("unfinished cards through the real editor save owner", () => {
       void h.ready().draft.savePersisted("lost-ack");
     });
     const first = expectDefined(h.requests[0]);
-    await updateEditor(() => first.reject(new LeadFormWriteError("ambiguous", "Response lost")));
+    await updateEditor(() => {
+      first.reject(new LeadFormWriteError("ambiguous", "Response lost"));
+    });
     expectNotes("Save unconfirmed, unfinished");
-    act(() => expect(h.ready().draft.retrySameAttempt?.("lost-ack")).toBe(true));
+    act(() => {
+      expect(h.ready().draft.retrySameAttempt?.("lost-ack")).toBe(true);
+    });
     expect(expectDefined(h.requests[1]).input).toEqual(first.input);
-    await updateEditor(() => expectDefined(h.requests[1]).resolve(savedSection(first.input)));
+    await updateEditor(() => {
+      expectDefined(h.requests[1]).resolve(savedSection(first.input));
+    });
     expectNotes("Saved, unfinished");
     expect(h.ready().draft.section.risks).toHaveLength(1);
     expect(h.ready().draft.section.decisions).toHaveLength(1);
@@ -236,9 +250,9 @@ describe("unfinished cards through the real editor save owner", () => {
     await updateEditor(() => {
       void h.ready().draft.save();
     });
-    await updateEditor(() =>
-      expectDefined(h.requests[0]).reject(new LeadFormWriteError(kind, "Save did not confirm")),
-    );
+    await updateEditor(() => {
+      expectDefined(h.requests[0]).reject(new LeadFormWriteError(kind, "Save did not confirm"));
+    });
     expectNotes(label);
     expect(h.ready().draft.section.risks).toHaveLength(1);
     expect(h.ready().draft.section.decisions).toHaveLength(1);
@@ -252,7 +266,9 @@ describe("unfinished cards through the real editor save owner", () => {
     old.unmount();
     const current = await setup();
     const oldRequest = expectDefined(old.requests[0]);
-    await updateEditor(() => oldRequest.resolve(savedSection(oldRequest.input)));
+    await updateEditor(() => {
+      oldRequest.resolve(savedSection(oldRequest.input));
+    });
     expectNotes("Save pending, unfinished");
     expect(current.requests).toHaveLength(0);
     expect(current.ready().draft.lastSaveReceipt).toBeNull();
@@ -270,8 +286,12 @@ describe("unfinished cards through the real editor save owner", () => {
     expect(h.ready().draft.saveRecovery?.token).toBe("owned-attempt");
     expectNotes("Save pending, unfinished");
     const request = expectDefined(h.requests[0]);
-    await updateEditor(() => request.reject(new LeadFormWriteError("ambiguous", "Response lost")));
-    act(() => h.ready().draft.abandonPersisted("owned-attempt"));
+    await updateEditor(() => {
+      request.reject(new LeadFormWriteError("ambiguous", "Response lost"));
+    });
+    act(() => {
+      h.ready().draft.abandonPersisted("owned-attempt");
+    });
     expect(h.ready().draft.saveRecovery?.token).toBe("owned-attempt");
     expectNotes("Save unconfirmed, unfinished");
     expect(h.ready().draft.section.risks).toHaveLength(1);
@@ -279,7 +299,9 @@ describe("unfinished cards through the real editor save owner", () => {
     act(() => {
       h.ready().draft.retrySameAttempt?.("owned-attempt");
     });
-    await updateEditor(() => expectDefined(h.requests[1]).resolve(savedSection(request.input)));
+    await updateEditor(() => {
+      expectDefined(h.requests[1]).resolve(savedSection(request.input));
+    });
     expectNotes("Saved, unfinished");
   });
 
@@ -314,10 +336,16 @@ describe("unfinished cards through the real editor save owner", () => {
       };
       if (order === "before") {
         await updateEditor(() => h.client.refetchQueries({ queryKey: [["leadForm", "byPeriod"]] }));
-        await waitFor(() => expect(h.ready().view.data.byPeriodData?.section.version).toBe(3));
+        await waitFor(() => {
+          expect(h.ready().view.data.byPeriodData?.section.version).toBe(3);
+        });
       }
-      await updateEditor(() => first.reject(new LeadFormWriteError("conflict", "Stale version")));
-      await waitFor(() => expect(h.ready().draft.version).toBe(3));
+      await updateEditor(() => {
+        first.reject(new LeadFormWriteError("conflict", "Stale version"));
+      });
+      await waitFor(() => {
+        expect(h.ready().draft.version).toBe(3);
+      });
       expectNotes("Save failed, unfinished");
       expect(screen.getByText("Latest risk input")).toBeVisible();
       expect(screen.getByText("Latest decision input")).toBeVisible();
@@ -330,7 +358,9 @@ describe("unfinished cards through the real editor save owner", () => {
       expect(retried.input.version).toBe(3);
       expect(retried.input.risks[0]?.stableId).toBe(first.input.risks[0]?.stableId);
       expect(retried.input.decisions[0]?.stableId).toBe(first.input.decisions[0]?.stableId);
-      await updateEditor(() => retried.resolve(savedSection(retried.input)));
+      await updateEditor(() => {
+        retried.resolve(savedSection(retried.input));
+      });
       expectNotes("Saved, unfinished");
     },
   );
@@ -372,10 +402,16 @@ describe("unfinished cards through the real editor save owner", () => {
       h.server.current = makeSection(3);
       if (order === "before") {
         await updateEditor(() => h.client.refetchQueries({ queryKey: [["leadForm", "byPeriod"]] }));
-        await waitFor(() => expect(h.ready().view.data.byPeriodData?.section.version).toBe(3));
+        await waitFor(() => {
+          expect(h.ready().view.data.byPeriodData?.section.version).toBe(3);
+        });
       }
-      await updateEditor(() => request.reject(new LeadFormWriteError("conflict", "Stale version")));
-      await waitFor(() => expect(h.ready().draft.version).toBe(3));
+      await updateEditor(() => {
+        request.reject(new LeadFormWriteError("conflict", "Stale version"));
+      });
+      await waitFor(() => {
+        expect(h.ready().draft.version).toBe(3);
+      });
       expect(h.ready().draft.section.risks).toEqual([
         expect.objectContaining({
           stableId: risk.id,
@@ -397,7 +433,9 @@ describe("unfinished cards through the real editor save owner", () => {
       });
       const reconciled = expectDefined(h.requests[1]);
       expect(reconciled.input.version).toBe(3);
-      await updateEditor(() => reconciled.resolve(savedSection(reconciled.input)));
+      await updateEditor(() => {
+        reconciled.resolve(savedSection(reconciled.input));
+      });
       expect(h.ready().draft.autosave.currentPayloadMatchesSavedBaseline).toBe(true);
     },
   );
@@ -409,7 +447,9 @@ describe("unfinished cards through the real editor save owner", () => {
     });
     const initial = expectDefined(h.requests[0]);
     h.server.current = savedSection(initial.input);
-    await updateEditor(() => initial.resolve(h.server.current));
+    await updateEditor(() => {
+      initial.resolve(h.server.current);
+    });
     await updateEditor(() => {
       return h.client.refetchQueries({ queryKey: [["leadForm", "byPeriod"]] });
     });
@@ -446,10 +486,12 @@ describe("unfinished cards through the real editor save owner", () => {
         deadline: new Date("2026-12-01"),
       })),
     };
-    await updateEditor(() =>
-      expectDefined(h.requests[1]).reject(new LeadFormWriteError("conflict", "Stale version")),
-    );
-    await waitFor(() => expect(h.ready().draft.version).toBe(4));
+    await updateEditor(() => {
+      expectDefined(h.requests[1]).reject(new LeadFormWriteError("conflict", "Stale version"));
+    });
+    await waitFor(() => {
+      expect(h.ready().draft.version).toBe(4);
+    });
     expectNotes("Save failed, unfinished");
     expect(h.ready().draft.section.risks).toEqual([
       expect.objectContaining({

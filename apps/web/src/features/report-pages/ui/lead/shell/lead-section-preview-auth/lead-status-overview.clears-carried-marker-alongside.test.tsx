@@ -61,7 +61,9 @@ describe("LeadForm Overview", () => {
     await user.click(screen.getByRole("button", { name: "In progress" }));
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    await pollUntil(() => expect(saveDraft).toHaveBeenCalledOnce());
+    await pollUntil(() => {
+      expect(saveDraft).toHaveBeenCalledOnce();
+    });
     const saved = (
       saveDraft.mock.calls[0]?.[0] as {
         readonly items: ReportSectionReadModel["items"];
@@ -216,7 +218,9 @@ describe("LeadForm Overview", () => {
     const move = await openMoveMenu("Current work", "next week");
     expect(move).not.toHaveAttribute("aria-disabled", "true");
     await userEvent.click(move);
-    await pollUntil(() => expect(saveDraft).toHaveBeenCalledOnce());
+    await pollUntil(() => {
+      expect(saveDraft).toHaveBeenCalledOnce();
+    });
     const saved = (
       saveDraft.mock.calls[0]?.[0] as {
         readonly items: ReportSectionReadModel["items"];
@@ -299,7 +303,9 @@ describe("LeadForm Overview", () => {
             readonly items: ReportSectionReadModel["items"];
           }
         ).items;
-      await pollUntil(() => expect(saveDraft).toHaveBeenCalledTimes(2));
+      await pollUntil(() => {
+        expect(saveDraft).toHaveBeenCalledTimes(2);
+      });
       const resent = savedItems(1).filter((item) => item.text === initial && item.type === target);
       expect(resent).toHaveLength(1);
       await screen.findByRole("textbox", { name: /Description/ });
@@ -308,7 +314,9 @@ describe("LeadForm Overview", () => {
           name: "Save",
         }),
       );
-      await pollUntil(() => expect(saveDraft).toHaveBeenCalledTimes(3));
+      await pollUntil(() => {
+        expect(saveDraft).toHaveBeenCalledTimes(3);
+      });
       const retryItems = savedItems(2);
       const moved = retryItems.filter(
         (item) => item.text === `${initial} after retry` && item.type === target,
@@ -437,7 +445,9 @@ it.each(["pending", "failed"] as const)(
     );
     const form = screen.getByRole("form", { name: "Resolve plan" });
     await user.click(within(form).getByRole("button", { name: "Save outcome" }));
-    await pollUntil(() => expect(resolvePlan).toHaveBeenCalledOnce());
+    await pollUntil(() => {
+      expect(resolvePlan).toHaveBeenCalledOnce();
+    });
     if (phase === "failed") await screen.findByText("Could not save. Try again.");
     rendered.rerender(<RenderReport reportId={reportB} />);
     await screen.findByRole("textbox", {
@@ -456,7 +466,12 @@ it.each(["pending", "failed"] as const)(
         await pending.promise.catch(() => undefined);
       });
     }
-    await vi.waitFor(() => expect(bAction).toBeEnabled(), { timeout: 1000 });
+    await vi.waitFor(
+      () => {
+        expect(bAction).toBeEnabled();
+      },
+      { timeout: 1000 },
+    );
     expect(screen.queryByText("Could not save. Try again.")).not.toBeInTheDocument();
     await user.click(bAction);
     expect(screen.getByRole("form", { name: "Resolve plan" })).toBeInTheDocument();

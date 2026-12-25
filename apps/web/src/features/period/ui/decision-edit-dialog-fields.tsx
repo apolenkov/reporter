@@ -128,7 +128,9 @@ function DecisionDeadlineField({
           type="date"
           value={deadline}
           aria-describedby={isPast ? "dec-deadline-warning" : undefined}
-          onChange={(e) => onDeadlineChange(e.target.value)}
+          onChange={(e) => {
+            onDeadlineChange(e.target.value);
+          }}
         />
       </Field>
       {isPast ? <PastDeadlineWarning /> : null}
@@ -225,7 +227,9 @@ function DecisionStageStep({
           ? t("decision.deadEndWith", { name: headerProductName })
           : t("decision.deadEnd")
       }
-      onChange={(next) => onStageChange([...next])}
+      onChange={(next) => {
+        onStageChange([...next]);
+      }}
     />
   );
 }

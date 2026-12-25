@@ -65,7 +65,9 @@ function StageSummary({ unit }: { readonly unit: StatusOverviewUnit }) {
           variant="bare"
           type="button"
           aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
+          onClick={() => {
+            setExpanded(!expanded);
+          }}
           className="min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-1 text-compact font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)]"
         >
           {expanded ? t("sh.shf") : t("sh.sha", { count: unit.stages.length })}
@@ -142,7 +144,9 @@ function InspectableName(props: UnitNameProps) {
         data-print-content="true"
         aria-expanded={healthExpanded}
         aria-controls={healthExpanded ? healthPanelId : undefined}
-        onClick={(event) => onInspect(unit.key, event.currentTarget)}
+        onClick={(event) => {
+          onInspect(unit.key, event.currentTarget);
+        }}
         className={`min-h-[var(--touch-target-min)] min-w-0 max-w-full rounded-[var(--radius-sm)] text-left font-semibold leading-5 break-words underline underline-offset-4 hover:decoration-current ${nameTone}`}
       >
         {unit.name}

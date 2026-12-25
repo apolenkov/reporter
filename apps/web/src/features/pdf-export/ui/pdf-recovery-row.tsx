@@ -131,7 +131,7 @@ function RecoveryFields({ job, timeZone }: PdfRecoveryDetailsProps) {
       <DetailField label={t("pdf.detailGeneration")} value={String(job.generation)} />
       <DetailField
         label={t("pdf.detailCreated")}
-        value={`${formatOrganizationMomentWithYear(toMoment(job.createdAt), timeZone, locale)} (${toMoment(job.createdAt).toISOString()})`}
+        value={`${formatOrganizationMomentWithYear(toMoment(job.createdAt), timeZone, { locale })} (${toMoment(job.createdAt).toISOString()})`}
       />
     </dl>
   );
@@ -272,7 +272,7 @@ export function PdfRecoveryRow({ timeZone, ...actions }: RecoveryRowProps): JSX.
   const [expanded, setExpanded] = useState(false);
   const detailId = useId();
   const period = periodLabel(job, locale);
-  const created = formatOrganizationMomentWithYear(toMoment(job.createdAt), timeZone, locale);
+  const created = formatOrganizationMomentWithYear(toMoment(job.createdAt), timeZone, { locale });
   const toggle = () => {
     setExpanded((current) => !current);
   };

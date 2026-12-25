@@ -99,7 +99,9 @@ describe("AdminPanel query gating", () => {
 
     render(<AdminPanel activeTab={"jobs" satisfies AdminTab} />);
 
-    await waitFor(() => expect(toast.error).not.toHaveBeenCalled());
+    await waitFor(() => {
+      expect(toast.error).not.toHaveBeenCalled();
+    });
   });
 
   it("leaves a failed first load to the tab, without a second message", async () => {
@@ -112,7 +114,9 @@ describe("AdminPanel query gating", () => {
 
     render(<AdminPanel activeTab={"users" satisfies AdminTab} />);
 
-    await waitFor(() => expect(vi.mocked(AdminPanelContent)).toHaveBeenCalled());
+    await waitFor(() => {
+      expect(vi.mocked(AdminPanelContent)).toHaveBeenCalled();
+    });
     expect(vi.mocked(AdminPanelContent).mock.lastCall?.[0]).toMatchObject({ snapshotError: true });
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(toast.error).not.toHaveBeenCalled();

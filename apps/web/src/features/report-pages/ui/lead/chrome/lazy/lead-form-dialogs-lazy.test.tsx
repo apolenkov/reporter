@@ -156,7 +156,9 @@ function Harness({ Dialogs, AddButton }: Loaded): ReactNode {
   const quickAdd: LeadFormDialogsQuickAdd = {
     quickAddItem,
     onQuickAddSave: vi.fn(),
-    onQuickAddCancel: () => setQuickAddItem(null),
+    onQuickAddCancel: () => {
+      setQuickAddItem(null);
+    },
     risksAddSignal,
     decisionsAddSignal,
     riskPrefill,
@@ -165,18 +167,33 @@ function Harness({ Dialogs, AddButton }: Loaded): ReactNode {
   };
   return (
     <>
-      <AddButton onClick={() => setRisksAddSignal((value) => value + 1)}>Add risk button</AddButton>
-      <AddButton onClick={() => setDecisionsAddSignal((value) => value + 1)}>
+      <AddButton
+        onClick={() => {
+          setRisksAddSignal((value) => value + 1);
+        }}
+      >
+        Add risk button
+      </AddButton>
+      <AddButton
+        onClick={() => {
+          setDecisionsAddSignal((value) => value + 1);
+        }}
+      >
         Add decision button
       </AddButton>
       <AddButton
-        onClick={() =>
-          setRiskPrefill({ signal: 1, productId: "", stageNames: [], severity: "blocked" })
-        }
+        onClick={() => {
+          setRiskPrefill({ signal: 1, productId: "", stageNames: [], severity: "blocked" });
+        }}
       >
         Add prefill button
       </AddButton>
-      <button type="button" onClick={() => setQuickAddItem({ week: "current", seq: 1 })}>
+      <button
+        type="button"
+        onClick={() => {
+          setQuickAddItem({ week: "current", seq: 1 });
+        }}
+      >
         Add item button
       </button>
       <Dialogs
@@ -211,8 +228,12 @@ describe("lazy lead form dialogs", () => {
     expect(moduleState.importStarted).toBe(false);
 
     fireEvent.pointerEnter(screen.getByRole("button", { name: "Add risk button" }));
-    await waitFor(() => expect(moduleState.importStarted).toBe(true));
+    await waitFor(() => {
+      expect(moduleState.importStarted).toBe(true);
+    });
     await releaseChunk();
-    await waitFor(() => expect(moduleState.loaded).toBe(true));
+    await waitFor(() => {
+      expect(moduleState.loaded).toBe(true);
+    });
   });
 });

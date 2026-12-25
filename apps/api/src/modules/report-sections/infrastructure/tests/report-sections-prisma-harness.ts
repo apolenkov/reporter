@@ -15,6 +15,9 @@ export const STAGE_ID = "66666666-6666-4666-8666-666666666666";
 export const TESTING_STAGE_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
 export const OWNER_GROUP_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
+/** The Development stage that fullOwnedStageAssignment fabricates keeps this sort order. */
+const DEVELOPMENT_STAGE_SORT_ORDER = 4;
+
 type FullCrossLeadAssignment = Prisma.StageAssignmentGetPayload<{
   include: { stage: true };
 }>;
@@ -137,7 +140,7 @@ export function fullOwnedStageAssignment(
       stageAssignments: overrides.crossLeadAssignments ?? [],
       groupProducts: [{ groupId: OWNER_GROUP_ID }],
     },
-    stage: fullStage(STAGE_ID, "Development", 4),
+    stage: fullStage(STAGE_ID, "Development", DEVELOPMENT_STAGE_SORT_ORDER),
   };
 }
 

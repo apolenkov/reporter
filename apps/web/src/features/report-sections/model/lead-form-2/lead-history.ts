@@ -93,7 +93,10 @@ function formatHistoryTitle(
 ): string | null {
   return value == null
     ? null
-    : formatOrganizationMomentWithYear(value, context.timeZone, context.locale, context.now);
+    : formatOrganizationMomentWithYear(value, context.timeZone, {
+        locale: context.locale,
+        now: context.now,
+      });
 }
 
 function historySubmissionState(

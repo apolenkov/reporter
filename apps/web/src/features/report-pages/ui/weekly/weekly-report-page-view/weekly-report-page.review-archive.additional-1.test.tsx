@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { toastError, toastSuccess } from "./weekly-report-page.review-archive.test-support";
+import { toastError, toastSuccess } from "./weekly-report-page.review-archive.fixtures";
 vi.mock("../../../../../shared/lib/query/cache-keys", () => ({
   invalidateDashboard: vi.fn(),
   invalidateLeadForm: vi.fn(),

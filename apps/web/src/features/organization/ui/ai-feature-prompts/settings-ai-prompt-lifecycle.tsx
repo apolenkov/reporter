@@ -3,7 +3,7 @@ import type { AiFeatureKey, AiPromptBundleRead, AiPromptContents } from "@weekly
 import { type ComponentProps, type JSX, type ReactNode, useCallback } from "react";
 import { toast } from "sonner";
 
-import { useTranslations } from "../../../../i18n/provider";
+import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { mutationFailure } from "../../../../shared/lib/errors/mutation-error-message";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { PromptActions } from "./settings-ai-prompt-actions";
@@ -130,6 +130,18 @@ type PromptMutationState = Pick<
   | "onConfirmed"
 >;
 
+// The confirmation window stays open and names the reason, so no toast repeats it.
+function promptFailures(
+  confirmed: ReturnType<typeof useConfirmedMutations>,
+  t: AppTranslator<"adminOrg">,
+): PromptMutationState["failures"] {
+  return {
+    activate: mutationFailure(confirmed.activate.error, t("prompts.toastActivateFailed")),
+    restore: mutationFailure(confirmed.restore.error, t("prompts.toastRestoreFailed")),
+    discard: mutationFailure(confirmed.discard.error, t("prompts.toastDiscardFailed")),
+  };
+}
+
 function usePromptLifecycleMutations(lifecycle: PromptLifecycleProps): PromptMutationState {
   const { featureKey, selected, base, selectedInstructions, active } = lifecycle;
   const t = useTranslations("adminOrg");
@@ -144,19 +156,17 @@ function usePromptLifecycleMutations(lifecycle: PromptLifecycleProps): PromptMut
     activatePending: activate.isPending,
     restorePending: restore.isPending,
     discardPending: discard.isPending,
-    // The confirmation window stays open and names the reason, so no toast repeats it.
-    failures: {
-      activate: mutationFailure(activate.error, t("prompts.toastActivateFailed")),
-      restore: mutationFailure(restore.error, t("prompts.toastRestoreFailed")),
-      discard: mutationFailure(discard.error, t("prompts.toastDiscardFailed")),
-    },
+    failures: promptFailures(confirmed, t),
     onDraft: () => {
       if (!base) return;
       draft.mutate({ featureKey, baseRevisionId: base.id, promptContents: selectedInstructions });
     },
-    onConfirmationOpen: (confirmation) => confirmed[confirmation].reset(),
-    onConfirmed: (confirmation, close) =>
-      confirmed[confirmation].mutate({ featureKey, revisionId: selected.id }, { onSuccess: close }),
+    onConfirmationOpen: (confirmation) => {
+      confirmed[confirmation].reset();
+    },
+    onConfirmed: (confirmation, close) => {
+      confirmed[confirmation].mutate({ featureKey, revisionId: selected.id }, { onSuccess: close });
+    },
   };
 }
 

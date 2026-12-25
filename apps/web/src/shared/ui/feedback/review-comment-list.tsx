@@ -24,7 +24,7 @@ function ReviewCommentItem({ comment, timeZone, renderAction }: ReviewCommentIte
         </span>
         <span className="flex shrink-0 items-center gap-2">
           <span className="text-xs text-[var(--color-muted-foreground)]">
-            {formatOrganizationMomentWithYear(comment.createdAt, timeZone, locale)}
+            {formatOrganizationMomentWithYear(comment.createdAt, timeZone, { locale })}
           </span>
           {renderAction?.(comment)}
         </span>

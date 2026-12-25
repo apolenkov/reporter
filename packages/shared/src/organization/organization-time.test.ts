@@ -52,10 +52,10 @@ describe("formatOrganizationMomentWithYear", () => {
   it("omits the year in the current organization year", () => {
     const moment = new Date("2026-12-23T06:59:00.000Z");
 
-    expect(formatOrganizationMomentWithYear(moment, MOSCOW, "ru", now)).toBe(
+    expect(formatOrganizationMomentWithYear(moment, MOSCOW, { locale: "ru", now })).toBe(
       "ср, 23 дек., 09:59 МСК",
     );
-    expect(formatOrganizationMomentWithYear(moment, MOSCOW, "en", now)).toBe(
+    expect(formatOrganizationMomentWithYear(moment, MOSCOW, { locale: "en", now })).toBe(
       "Wed, Dec 23, 9:59 AM MSK",
     );
   });
@@ -64,21 +64,21 @@ describe("formatOrganizationMomentWithYear", () => {
     const boundary = new Date("2026-12-31T22:30:00.000Z");
     const beforeMidnight = new Date("2026-12-31T12:00:00.000Z");
 
-    expect(formatOrganizationMomentWithYear(boundary, MOSCOW, "ru", beforeMidnight)).toBe(
-      "пт, 1 янв. 2027 г., 01:30 МСК",
-    );
-    expect(formatOrganizationMomentWithYear(boundary, "UTC", "ru", beforeMidnight)).toBe(
-      "чт, 31 дек., 22:30 UTC",
-    );
+    expect(
+      formatOrganizationMomentWithYear(boundary, MOSCOW, { locale: "ru", now: beforeMidnight }),
+    ).toBe("пт, 1 янв. 2027 г., 01:30 МСК");
+    expect(
+      formatOrganizationMomentWithYear(boundary, "UTC", { locale: "ru", now: beforeMidnight }),
+    ).toBe("чт, 31 дек., 22:30 UTC");
   });
 
   it("shows the year of a past moment", () => {
     const past = new Date("2025-03-05T06:59:00.000Z");
 
-    expect(formatOrganizationMomentWithYear(past, MOSCOW, "ru", now)).toBe(
+    expect(formatOrganizationMomentWithYear(past, MOSCOW, { locale: "ru", now })).toBe(
       "ср, 5 мар. 2025 г., 09:59 МСК",
     );
-    expect(formatOrganizationMomentWithYear(past, MOSCOW, "en", now)).toBe(
+    expect(formatOrganizationMomentWithYear(past, MOSCOW, { locale: "en", now })).toBe(
       "Wed, Mar 5, 2025, 9:59 AM MSK",
     );
   });

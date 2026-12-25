@@ -19,6 +19,16 @@ const FILTER_LABEL_KEYS = {
   all: "review.reopen.all",
 } as const;
 
+// A filter button command bound to its own status value.
+function filterPicker(
+  onChange: (next: ReopenFilterStatus) => void,
+  value: ReopenFilterStatus,
+): () => void {
+  return () => {
+    onChange(value);
+  };
+}
+
 export function ReopenFilterBar({
   filter,
   onChange,
@@ -35,7 +45,7 @@ export function ReopenFilterBar({
           key={value}
           type="button"
           variant="bare"
-          onClick={() => onChange(value)}
+          onClick={filterPicker(onChange, value)}
           className={`min-h-11 w-full justify-center rounded-[var(--radius-pill)] px-3 py-1.5 text-compact font-semibold transition-colors sm:w-auto ${
             filter === value
               ? "bg-[var(--color-brand-accent)] text-[var(--color-primary-foreground)]"

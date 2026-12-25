@@ -26,7 +26,9 @@ function useCloseOnEscape(rootRef: RefObject<HTMLDetailsElement | null>): void {
       root.querySelector("summary")?.focus();
     };
     document.addEventListener("keydown", closeOnEscape);
-    return () => document.removeEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("keydown", closeOnEscape);
+    };
   }, [rootRef]);
 }
 

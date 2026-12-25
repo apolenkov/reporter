@@ -88,7 +88,7 @@ async function saveFailurePreservesLocalChanges(): Promise<void> {
 async function failWeeklyFieldsSave(text: string): Promise<void> {
   // The weekly fields stay closed until the Activity's edit control opens them.
   assert.equal(scopeCount(await snapshot(), "form", WEEKLY_FORM.name), 0);
-  await findRole("button", WEEKLY_EDIT, "click");
+  await findRole("button", WEEKLY_EDIT, { action: "click" });
   await command(["network", "route", SAVE_ROUTE, "--abort"]);
   try {
     await fillIn(WEEKLY_FORM, "Description", text);
@@ -131,7 +131,7 @@ async function assertRetriedSavePersists(text: string): Promise<void> {
   await reload();
   await continueToWriteStep();
   await waitText(text);
-  await findRole("button", WEEKLY_EDIT, "click");
+  await findRole("button", WEEKLY_EDIT, { action: "click" });
   assert.equal(await inputValue(WEEKLY_FORM, "Description"), text);
   // Cancel closes the form and returns focus to the edit control.
   await clickIn(WEEKLY_FORM, "Cancel");

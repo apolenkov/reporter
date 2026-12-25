@@ -16,7 +16,9 @@ describe("useServerSeededDraft", () => {
       initialProps: { timezone: "UTC" },
     });
 
-    act(() => result.current.setDraft({ timezone: "Europe/Berlin" }));
+    act(() => {
+      result.current.setDraft({ timezone: "Europe/Berlin" });
+    });
     rerender({ timezone: "America/New_York" });
 
     expect(result.current.draft).toEqual({ timezone: "Europe/Berlin" });
@@ -40,7 +42,9 @@ describe("useServerSeededDraft", () => {
       initialProps: server,
     });
 
-    act(() => result.current.setDraft({ timezone: "Europe/Berlin" }));
+    act(() => {
+      result.current.setDraft({ timezone: "Europe/Berlin" });
+    });
     rerender(server);
 
     expect(result.current.draft).toEqual({ timezone: "Europe/Berlin" });
@@ -68,8 +72,12 @@ describe("useServerSeededDraft", () => {
       initialProps: { timezone: "UTC" },
     });
 
-    act(() => result.current.setDraft({ timezone: "Europe/Berlin" }));
-    act(() => result.current.markClean());
+    act(() => {
+      result.current.setDraft({ timezone: "Europe/Berlin" });
+    });
+    act(() => {
+      result.current.markClean();
+    });
     rerender({ timezone: "America/New_York" });
 
     expect(result.current.draft).toEqual({ timezone: "America/New_York" });

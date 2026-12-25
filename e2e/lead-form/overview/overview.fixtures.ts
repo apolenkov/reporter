@@ -355,6 +355,8 @@ function assertRecordWithinViewport(label: string, value: RecordSurfaceGeometry)
   );
 }
 
+const ITEM_TEXT_MAX_LENGTH = 500;
+
 // Both editor actions are offered, the panel scrolls, and both 500-character
 // fields are present with their expected scroll state.
 function assertRecordActionsAndFields(
@@ -373,8 +375,9 @@ function assertRecordActionsAndFields(
       `${label}: unexpected panel scroll geometry`,
     );
   assert.ok(
-    value.fields.some((field) => field.name === "Item text" && field.length === 500) &&
-      value.fields.filter((field) => field.length === 500).length >= 2,
+    value.fields.some(
+      (field) => field.name === "Item text" && field.length === ITEM_TEXT_MAX_LENGTH,
+    ) && value.fields.filter((field) => field.length === ITEM_TEXT_MAX_LENGTH).length >= 2,
     `${label}: expected both 500-character fields: ${JSON.stringify(value.fields)}`,
   );
 }

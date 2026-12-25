@@ -1,6 +1,14 @@
 "use client";
 
-import { type ComponentProps, type ComponentType, type JSX, useId, useState } from "react";
+import {
+  type ComponentProps,
+  type ComponentType,
+  type Dispatch,
+  type JSX,
+  type SetStateAction,
+  useId,
+  useState,
+} from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useHydratedClient } from "../../../../shared/hooks/browser/use-hydrated-client";
@@ -150,16 +158,22 @@ function activitySummary(card: HeadActivityRecords, t: AppTranslator<"leadOvervi
     .join(" · ");
 }
 
-// The arrow takes the row's last column and the open records the full width
-// below, so the wrapper leaves both to the parent grid. Paper has no button to
-// open a record, so printing shows every one of them.
 interface ActivityRecordDetailsProps {
   readonly card: HeadActivityRecords;
   readonly review?: AccordionReviewContext | undefined;
   readonly Row?: ActivityReviewRow | undefined;
 }
 
-// Paper has no button to open a record, so printing shows every one of them.
+// Flips the disclosure from the value this render showed.
+function disclosureToggle(
+  setExpanded: Dispatch<SetStateAction<boolean>>,
+  expanded: boolean,
+): () => void {
+  return () => {
+    setExpanded(!expanded);
+  };
+}
+
 export function ActivityRecordDetails({
   card,
   review,
@@ -182,7 +196,7 @@ export function ActivityRecordDetails({
         hydrated={hydrated}
         expanded={expanded}
         showDetails={showDetails}
-        onToggle={() => setExpanded(!expanded)}
+        onToggle={disclosureToggle(setExpanded, expanded)}
       />
       <div id={id} hidden={!showDetails} className="col-span-full min-w-0">
         {showDetails ? <ActivityRecords card={card} review={review} Row={Row} /> : null}

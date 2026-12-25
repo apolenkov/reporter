@@ -58,7 +58,9 @@ function VerdictChoice({ item, verdict, busy, compact, onChoose }: VerdictChoice
       id={verdict === "done" ? planOutcomeId(item) : undefined}
       data-plan-outcome={verdict === "done" ? "" : undefined}
       className={`inline-flex min-h-[var(--touch-target-min)] items-center gap-1 rounded-md border border-border bg-card px-2 text-compact font-semibold hover:bg-muted ${compact ? "md:min-h-9" : ""}`}
-      onClick={() => onChoose(verdict)}
+      onClick={() => {
+        onChoose(verdict);
+      }}
     >
       <VerdictIcon verdict={verdict} />
       {verdictLabel(verdict, t, tc)}
@@ -76,7 +78,9 @@ function ReasonMenu({ item, busy, onChoose }: Omit<VerdictChoiceProps, "verdict"
         key: verdict,
         label: verdictLabel(verdict, t, tc),
         disabled: busy,
-        onSelect: () => onChoose(verdict),
+        onSelect: () => {
+          onChoose(verdict);
+        },
       }))}
     />
   );

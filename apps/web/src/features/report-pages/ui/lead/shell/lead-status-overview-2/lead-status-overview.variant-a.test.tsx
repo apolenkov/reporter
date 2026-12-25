@@ -37,7 +37,9 @@ it("saves a record through its anchored form using the section draft", async () 
   await user.type(within(panel).getByRole("textbox", { name: "Next step" }), "Check result");
   expect(saveDraft).not.toHaveBeenCalled();
   await user.click(within(panel).getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(saveDraft).toHaveBeenCalledTimes(1));
+  await waitFor(() => {
+    expect(saveDraft).toHaveBeenCalledTimes(1);
+  });
   const input = saveDraft.mock.calls[0]?.[0] as {
     items: { text: string; nextStepText: string | null; type: string }[];
   };

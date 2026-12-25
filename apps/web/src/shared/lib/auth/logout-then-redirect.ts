@@ -6,6 +6,11 @@ import { beginSessionTransition } from "./session-transition";
 
 export const LOGOUT_PATH = "/auth/logout";
 
+// A renewal under way must answer first: its fresh cookie would outlive the sign-out.
+function requestLogout(): Promise<Response> {
+  return runAloneAmongTabs(() => fetch(LOGOUT_PATH, { method: "POST", credentials: "include" }));
+}
+
 // Stop active queries before the server changes identity. The tRPC transition
 // link holds any new operations until this navigation succeeds or rolls back.
 export function logoutThenRedirect(
@@ -24,10 +29,7 @@ export function logoutThenRedirect(
 
   void queryClient
     .cancelQueries()
-    // A renewal under way must answer first: its fresh cookie would outlive the sign-out.
-    .then(() =>
-      runAloneAmongTabs(() => fetch(LOGOUT_PATH, { method: "POST", credentials: "include" })),
-    )
+    .then(requestLogout)
     .then((response) => {
       if (response.ok) {
         rememberSignedIn(false);

@@ -28,7 +28,9 @@ export function ArchiveToggle({ checked, onChange }: ArchiveToggleProps): JSX.El
       hintOpenOnClick={false}
       // On a phone the period picker sits on the row above the switch.
       hintSide="bottom"
-      onClick={() => onChange(!checked)}
+      onClick={() => {
+        onChange(!checked);
+      }}
       className={checked ? CHECKED_CLASS : UNCHECKED_CLASS}
     >
       <Archive className="h-3.5 w-3.5" aria-hidden="true" />

@@ -1,12 +1,18 @@
 import { vi } from "vitest";
 vi.mock("sonner", () => ({
   toast: {
-    success: (...args: unknown[]) => toastSuccess(...args),
-    error: (...args: unknown[]) => toastError(...args),
+    success: (...args: unknown[]) => {
+      toastSuccess(...args);
+    },
+    error: (...args: unknown[]) => {
+      toastError(...args);
+    },
   },
 }));
 vi.mock("../../../../shared/lib/query/cache-keys", () => ({
-  invalidateReview: (...args: unknown[]) => invalidateReviewMock(...args),
+  invalidateReview: (...args: unknown[]) => {
+    invalidateReviewMock(...args);
+  },
 }));
 // @vitest-environment jsdom
 // @vitest-environment jsdom
@@ -176,11 +182,15 @@ describe("SectionVerdictControl — verdict buttons — 5", () => {
 });
 describe("SectionVerdictControl — offline Approve", () => {
   it("explains that Approve waits for the connection", async () => {
-    onTestFinished(() => onlineManager.setOnline(true));
+    onTestFinished(() => {
+      onlineManager.setOnline(true);
+    });
     const { captured } = renderControl({ canReview: true, subjectName: "Ada Lovelace" });
     const mutationFn = expectDefined(captured["review.verdict"]).mutationFn;
     mutationFn.mockReturnValue(new Promise<ReviewVerdictResult>(() => undefined));
-    act(() => onlineManager.setOnline(false));
+    act(() => {
+      onlineManager.setOnline(false);
+    });
 
     await userEvent.click(screen.getByRole("button", { name: "Approve Ada Lovelace" }));
 

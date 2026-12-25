@@ -229,12 +229,12 @@ function PeriodPolicyFields({ form, timeZone }: PeriodPolicyFieldsProps) {
       />
       <UnifiedActivityViewToggle
         checked={form.draft.unifiedActivityView}
-        onCheckedChange={(checked) =>
+        onCheckedChange={(checked) => {
           form.updateDraft((current) => ({
             ...current,
             unifiedActivityView: checked,
-          }))
-        }
+          }));
+        }}
       />
     </>
   );

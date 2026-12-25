@@ -33,7 +33,9 @@ it("lands an editable report with the first This week entry line focused and uni
   const [first] = await screen.findAllByRole("textbox", {
     name: THIS_WEEK_ENTRY,
   });
-  await pollUntil(() => expect(first).toHaveFocus());
+  await pollUntil(() => {
+    expect(first).toHaveFocus();
+  });
   expect(screen.getAllByRole("button", { name: /^Collapse / })).not.toHaveLength(0);
   expect(screen.queryAllByRole("button", { name: /^Expand / })).toHaveLength(0);
 });
@@ -48,7 +50,9 @@ it("keeps the page at its top when the first entry line is below the screen", as
     </Wrapper>,
   );
   await screen.findAllByRole("textbox", { name: THIS_WEEK_ENTRY });
-  await pollUntil(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
+  await pollUntil(() => {
+    expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+  });
   rect.mockRestore();
 });
 
@@ -61,7 +65,9 @@ it("keeps focus on the page heading and the read-only reason available without a
   expect(await screen.findByTestId("lead-report-status-line")).toHaveTextContent("Submitted");
   expectReadOnlyReasonWithoutVisibleDuplicate();
   expect(screen.queryByRole("textbox", { name: THIS_WEEK_ENTRY })).toBeNull();
-  await pollUntil(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
+  await pollUntil(() => {
+    expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+  });
 });
 
 it("does not take focus from a control the user already focused", async () => {
@@ -104,7 +110,9 @@ it("does not refocus when the overview remounts after the landing", async () => 
   const [entry] = await screen.findAllByRole("textbox", {
     name: THIS_WEEK_ENTRY,
   });
-  await pollUntil(() => expect(entry).toHaveFocus());
+  await pollUntil(() => {
+    expect(entry).toHaveFocus();
+  });
   first.unmount();
   render(
     <Wrapper>

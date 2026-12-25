@@ -10,7 +10,7 @@ import {
   seedTestData,
   TEST_IDS,
 } from "../../../test-utils/prisma-test-helper/prisma-test-helper";
-import { ReportSectionsPrismaRepository } from "../../report-sections/test-seams/index.js";
+import { ReportSectionsPrismaRepository } from "../../report-sections/tests/index.js";
 import { ReviewConstraintError, ReviewNotFoundError } from "../application/review.service.js";
 import { ReviewActionsPrismaRepository } from "./review-actions.prisma-repository";
 

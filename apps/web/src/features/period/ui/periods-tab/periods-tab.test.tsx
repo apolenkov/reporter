@@ -272,7 +272,9 @@ describe("PeriodsTab", () => {
     expect(within(notice).getByRole("status")).toHaveTextContent(/\d{1,2}:\d{2}/u);
     const beforeRetry = reads;
     await user.click(within(notice).getByRole("button", { name: "Retry" }));
-    await waitFor(() => expect(reads).toBeGreaterThan(beforeRetry));
+    await waitFor(() => {
+      expect(reads).toBeGreaterThan(beforeRetry);
+    });
   });
 
   // Lifecycle actions: a labeled state button, Edit, and a menu for the rest.
@@ -392,7 +394,9 @@ describe("PeriodsTab", () => {
       reportId: openRow.id,
     });
     pending.resolve({ success: true });
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
   });
 
   it("requires confirmation and cancels reopen without side effects", async () => {
@@ -416,7 +420,9 @@ describe("PeriodsTab", () => {
 
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(reopenEntry.mutationFn).not.toHaveBeenCalled();
-    await waitFor(() => expect(trigger).toHaveFocus());
+    await waitFor(() => {
+      expect(trigger).toHaveFocus();
+    });
   });
 
   it("confirms reopen exactly once with the selected report identity", async () => {
@@ -433,7 +439,9 @@ describe("PeriodsTab", () => {
     expect(reopenEntry.mutationFn.mock.calls[0]?.[0]).toEqual({
       reportId: publishedFresh.id,
     });
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
   });
 
   it("guards a pending reopen from dismissal and duplicate confirmation", async () => {
@@ -453,6 +461,8 @@ describe("PeriodsTab", () => {
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
     expect(reopenEntry.mutationFn).toHaveBeenCalledTimes(1);
     pending.resolve({ success: true });
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
   });
 });

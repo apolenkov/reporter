@@ -94,7 +94,9 @@ describe("GlobalError — global-error.tsx", () => {
 
       override render(): JSX.Element {
         const { error } = this.state;
-        const reset = (): void => this.setState({ error: null });
+        const reset = (): void => {
+          this.setState({ error: null });
+        };
         return error === null ? this.props.children : <Screen error={error} reset={reset} />;
       }
     }

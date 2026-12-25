@@ -61,7 +61,9 @@ it("moves focus to a new empty field of the same week after Ctrl+Shift+Enter and
   });
   composer.focus();
   await user.keyboard("{Control>}{Shift>}{Enter}{/Shift}{/Control}");
-  await pollUntil(() => expect(saveDraft).toHaveBeenCalledOnce());
+  await pollUntil(() => {
+    expect(saveDraft).toHaveBeenCalledOnce();
+  });
   const saved = (saveDraft.mock.calls[0]?.[0] as DraftRequest).items.find(
     (item) => item.text === "First record",
   );
@@ -75,23 +77,27 @@ it("moves focus to a new empty field of the same week after Ctrl+Shift+Enter and
   });
 
   await user.type(nextEntry, "Draft survives");
-  await pollUntil(() =>
-    expect(screen.getByRole("textbox", { name: entryLabel })).toHaveValue("Draft survives"),
-  );
+  await pollUntil(() => {
+    expect(screen.getByRole("textbox", { name: entryLabel })).toHaveValue("Draft survives");
+  });
   const composerField = screen.getByRole("textbox", { name: entryLabel });
   composerField.focus();
   await user.keyboard("{Control>}k{/Control}");
   const palette = await screen.findByRole("dialog");
   expect(within(palette).getByRole("combobox")).toHaveFocus();
   await user.keyboard("{Escape}");
-  await pollUntil(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await pollUntil(() => {
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
   expect(screen.getByRole("textbox", { name: entryLabel })).toHaveValue("Draft survives");
   expect(composerField).toHaveFocus();
 
   view.rerender(page(OTHER_REPORT_ID));
-  await pollUntil(() => expect(screen.queryByText("Draft survives")).toBeNull());
+  await pollUntil(() => {
+    expect(screen.queryByText("Draft survives")).toBeNull();
+  });
   view.rerender(page(REPORT_ID));
-  await pollUntil(() =>
-    expect(screen.getByRole("textbox", { name: entryLabel })).toHaveValue("Draft survives"),
-  );
+  await pollUntil(() => {
+    expect(screen.getByRole("textbox", { name: entryLabel })).toHaveValue("Draft survives");
+  });
 }, 30_000);

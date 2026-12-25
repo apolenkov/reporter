@@ -101,7 +101,9 @@ describe("ActivitiesTab — rendering", () => {
 
     await userEvent.dblClick(restore);
 
-    await waitFor(() => expect(restore).toHaveAttribute("aria-busy", "true"));
+    await waitFor(() => {
+      expect(restore).toHaveAttribute("aria-busy", "true");
+    });
     const idle = screen.getByRole("button", { name: "Restore from archive: Other" });
     expect(idle).not.toHaveAttribute("aria-busy");
     expect(captured["projectActivity.archive"]?.mutationFn).toHaveBeenCalledTimes(1);
@@ -186,8 +188,12 @@ describe("ActivitiesTab — rendering", () => {
       } else {
         fireEvent.keyDown(document, { key: "Escape" });
       }
-      await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
-      await waitFor(() => expect(trigger).toHaveFocus());
+      await waitFor(() => {
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      });
+      await waitFor(() => {
+        expect(trigger).toHaveFocus();
+      });
     },
   );
 });

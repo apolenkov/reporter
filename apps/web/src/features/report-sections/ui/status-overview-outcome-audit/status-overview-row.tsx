@@ -79,7 +79,9 @@ function useUnitRowState(props: StatusOverviewUnitRowProps) {
     editing: props.recordSlot?.unitKey === props.unit.key,
     readOnly: !props.editable,
     collapsed,
-    expand: () => setCollapsed(false),
+    expand: () => {
+      setCollapsed(false);
+    },
   });
   return { collapsed, setCollapsed, records };
 }
@@ -270,7 +272,9 @@ function CollapseUnit(props: CollapseUnitProps): JSX.Element {
       data-unit-collapse=""
       aria-expanded={!props.collapsed}
       aria-controls={`${props.panelId}-body`}
-      onClick={() => props.setCollapsed(!props.collapsed)}
+      onClick={() => {
+        props.setCollapsed(!props.collapsed);
+      }}
     >
       <ChevronDown aria-hidden="true" className={props.collapsed ? "-rotate-90" : ""} />
     </Button>

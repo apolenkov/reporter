@@ -70,14 +70,16 @@ describe("Overview entry lines", () => {
     expect(screen.getByTestId("overview-save-state")).toHaveTextContent("1 unsaved change");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    await pollUntil(() => expect(saveDraft).toHaveBeenCalledOnce());
-    await pollUntil(() =>
+    await pollUntil(() => {
+      expect(saveDraft).toHaveBeenCalledOnce();
+    });
+    await pollUntil(() => {
       expect(
         screen.getByRole("textbox", {
           name: "Add what happened — Payments, This week",
         }),
-      ).toHaveValue(""),
-    );
+      ).toHaveValue("");
+    });
     const submittedItems = (
       saveDraft.mock.calls[0]?.[0] as {
         readonly items: ReportSectionReadModel["items"];
@@ -103,13 +105,13 @@ describe("Overview entry lines", () => {
     expect(screen.getByTestId("overview-save-state")).toHaveTextContent(
       /Saving…|All changes saved/,
     );
-    await pollUntil(() =>
+    await pollUntil(() => {
       expect(
         screen.getByRole("textbox", {
           name: "Add what happened — Payments, This week",
         }),
-      ).toHaveFocus(),
-    );
+      ).toHaveFocus();
+    });
   });
 
   it("Quick Save clears the composer fields and returns focus to the description", async () => {
@@ -150,14 +152,17 @@ describe("Overview entry lines", () => {
     );
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    await pollUntil(() => expect(saveDraft).toHaveBeenCalledOnce());
+    await pollUntil(() => {
+      expect(saveDraft).toHaveBeenCalledOnce();
+    });
     await vi.waitFor(
-      () =>
+      () => {
         expect(
           screen.getByRole("textbox", {
             name: "Add what happened — Payments, This week",
           }),
-        ).toHaveValue(""),
+        ).toHaveValue("");
+      },
       { timeout: 2000 },
     );
     expect(
@@ -212,14 +217,17 @@ describe("Overview entry lines", () => {
     );
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    await pollUntil(() => expect(saveDraft).toHaveBeenCalledOnce());
+    await pollUntil(() => {
+      expect(saveDraft).toHaveBeenCalledOnce();
+    });
     await vi.waitFor(
-      () =>
+      () => {
         expect(
           screen.getByRole("textbox", {
             name: "Plan something — Payments, Next week",
           }),
-        ).toHaveValue(""),
+        ).toHaveValue("");
+      },
       { timeout: 2000 },
     );
     expect(
@@ -355,14 +363,16 @@ describe("Overview entry lines", () => {
 
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    await pollUntil(() => expect(saveDraft).toHaveBeenCalledOnce());
-    await pollUntil(() =>
+    await pollUntil(() => {
+      expect(saveDraft).toHaveBeenCalledOnce();
+    });
+    await pollUntil(() => {
       expect(
         screen.getByRole("textbox", {
           name: "Plan something — Payments, Next week",
         }),
-      ).toHaveValue(""),
-    );
+      ).toHaveValue("");
+    });
 
     const submitted = (
       saveDraft.mock.calls[0]?.[0] as {
@@ -385,13 +395,13 @@ describe("Overview entry lines", () => {
     });
     expect(savedResponses).toHaveLength(1);
 
-    await pollUntil(() =>
+    await pollUntil(() => {
       expect(
         screen.getByRole("textbox", {
           name: "Plan something — Payments, Next week",
         }),
-      ).toHaveFocus(),
-    );
+      ).toHaveFocus();
+    });
   });
 
   it("keeps the entry focused in a unit with several Current rows and keeps it inside that unit", async () => {
@@ -432,21 +442,23 @@ describe("Overview entry lines", () => {
     );
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    await pollUntil(() => expect(saveDraft).toHaveBeenCalledOnce());
-    await pollUntil(() =>
+    await pollUntil(() => {
+      expect(saveDraft).toHaveBeenCalledOnce();
+    });
+    await pollUntil(() => {
       expect(
         screen.getByRole("textbox", {
           name: "Add what happened — Payments, This week",
         }),
-      ).toHaveValue(""),
-    );
-    await pollUntil(() =>
+      ).toHaveValue("");
+    });
+    await pollUntil(() => {
       expect(
         screen.getByRole("textbox", {
           name: "Add what happened — Payments, This week",
         }),
-      ).toHaveFocus(),
-    );
+      ).toHaveFocus();
+    });
     const unit = screen.getByRole("article", { name: "Product Payments" });
     expect(unit).toContainElement(document.activeElement as HTMLElement);
   });
@@ -500,19 +512,19 @@ describe("Overview entry lines", () => {
 
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    await pollUntil(() =>
+    await pollUntil(() => {
       expect(
         screen.getByRole("textbox", {
           name: "Add what happened — Payments, This week",
         }),
-      ).toHaveValue(""),
-    );
-    await pollUntil(() =>
+      ).toHaveValue("");
+    });
+    await pollUntil(() => {
       expect(
         screen.getByRole("textbox", {
           name: "Add what happened — Payments, This week",
         }),
-      ).toHaveFocus(),
-    );
+      ).toHaveFocus();
+    });
   });
 });

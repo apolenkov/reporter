@@ -85,7 +85,9 @@ function useClippingTrigger(revision: unknown): {
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
     observer.observe(node);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+    };
   }, [node, revision]);
   return { attach: setNode, clipped };
 }

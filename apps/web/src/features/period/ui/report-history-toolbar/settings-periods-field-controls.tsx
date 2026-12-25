@@ -70,7 +70,9 @@ export function NumberField(field: NumberFieldProps): JSX.Element {
         inputMode="numeric"
         aria-invalid={error !== null}
         value={raw}
-        onChange={(e) => handleChange(e.target.value)}
+        onChange={(e) => {
+          handleChange(e.target.value);
+        }}
       />
     </Field>
   );
@@ -95,7 +97,9 @@ export function ToggleField({
       <Checkbox
         name={name}
         checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
+        onChange={(e) => {
+          onChange(e.target.checked);
+        }}
         className="mt-1"
       />
       <span>
@@ -139,7 +143,9 @@ function WorkingDayOption({
         name="working-days"
         value={option}
         checked={checked}
-        onChange={() => onChange(option)}
+        onChange={() => {
+          onChange(option);
+        }}
         className="h-4 w-4 accent-[var(--color-brand-accent)]"
       />
       <span>{workingDayLabel(option, t)}</span>

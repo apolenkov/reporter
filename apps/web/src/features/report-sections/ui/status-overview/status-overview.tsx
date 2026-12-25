@@ -160,7 +160,9 @@ function UnitCards({ idPrefix, overview, lineage, health }: UnitCardsProps) {
           lineage={lineage}
           inspectionKey={health.inspection?.key}
           healthPanelId={health.healthPanelId}
-          onInspect={(key, opener) => health.setInspection({ key, opener })}
+          onInspect={(key, opener) => {
+            health.setInspection({ key, opener });
+          }}
           onCloseHealth={health.closeInspection}
         />
       ))}
@@ -178,7 +180,9 @@ function HealthPulse({ health, inspecting }: HealthPulseProps) {
   return (
     <ReportHealthPulseView
       health={health}
-      onInspect={(key, opener) => inspecting.setInspection({ key, opener })}
+      onInspect={(key, opener) => {
+        inspecting.setInspection({ key, opener });
+      }}
     />
   );
 }

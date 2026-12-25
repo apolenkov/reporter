@@ -4,6 +4,7 @@
     "quick": "env VITEST_MAX_WORKERS=4 DATABASE_URL=postgresql://ci:ci@127.0.0.1:55470/weeklyreport_e2e API_URL=http://127.0.0.1:3472 pnpm check:full --part quick",
     "lint": "env VITEST_MAX_WORKERS=4 DATABASE_URL=postgresql://ci:ci@127.0.0.1:55470/weeklyreport_e2e API_URL=http://127.0.0.1:3472 pnpm check:full --part lint",
     "tests": "env VITEST_MAX_WORKERS=4 DATABASE_URL=postgresql://ci:ci@127.0.0.1:55470/weeklyreport_e2e API_URL=http://127.0.0.1:3472 pnpm check:full --part tests",
+    "tests-web": "env VITEST_MAX_WORKERS=4 DATABASE_URL=postgresql://ci:ci@127.0.0.1:55470/weeklyreport_e2e API_URL=http://127.0.0.1:3472 pnpm check:full --part tests-web",
     "build": "env VITEST_MAX_WORKERS=4 DATABASE_URL=postgresql://ci:ci@127.0.0.1:55470/weeklyreport_e2e API_URL=http://127.0.0.1:3472 pnpm check:full --part build"
   }
 }

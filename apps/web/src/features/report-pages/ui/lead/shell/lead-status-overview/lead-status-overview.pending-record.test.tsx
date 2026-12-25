@@ -26,7 +26,9 @@ it("retains newer popover text and one blocker when an earlier write fails", asy
   const panel = screen.getByRole("dialog", { name: "Item" });
   const field = within(panel).getByRole("textbox", { name: "Item text" });
   await user.type(field, " dispatched{Enter}");
-  await waitFor(() => expect(save).toHaveBeenCalledOnce());
+  await waitFor(() => {
+    expect(save).toHaveBeenCalledOnce();
+  });
   await user.type(field, " later");
   await act(async () => {
     request.reject(new Error("Unavailable"));

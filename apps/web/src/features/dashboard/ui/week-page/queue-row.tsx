@@ -117,11 +117,14 @@ function useRowState(onMutated: () => void) {
     onMutated();
     window.requestAnimationFrame(() => toggleRef.current?.focus());
   };
-  return { expanded, setExpanded, toggleRef, restoreRowFocus };
+  const toggleExpanded = () => {
+    setExpanded((current) => !current);
+  };
+  return { expanded, toggleExpanded, toggleRef, restoreRowFocus };
 }
 
 export function QueueRow({ lead, reportId, onMutated, now }: QueueRowProps): JSX.Element {
-  const { expanded, setExpanded, toggleRef, restoreRowFocus } = useRowState(onMutated);
+  const { expanded, toggleExpanded, toggleRef, restoreRowFocus } = useRowState(onMutated);
   const detailId = `lead-queue-detail-${lead.id}`;
   return (
     <li
@@ -135,7 +138,7 @@ export function QueueRow({ lead, reportId, onMutated, now }: QueueRowProps): JSX
           detailId={detailId}
           expanded={expanded}
           leadName={lead.name}
-          onToggle={() => setExpanded((current) => !current)}
+          onToggle={toggleExpanded}
         />
       </RowSummary>
       {expanded ? (

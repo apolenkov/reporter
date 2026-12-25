@@ -54,7 +54,9 @@ function usePendingDelete<TEntity>(readOnly: boolean) {
     },
     [readOnly],
   );
-  const clearPendingDelete = useCallback(() => setPendingDelete(null), []);
+  const clearPendingDelete = useCallback(() => {
+    setPendingDelete(null);
+  }, []);
   return { pendingDelete, requestDelete, clearPendingDelete };
 }
 
@@ -71,7 +73,9 @@ function useDialogStateWithSequence<TEntity extends { id: string }>() {
     advanceOpenSeq();
     setDialogState(next);
   }, []);
-  const close = useCallback(() => setDialogState({ open: false }), []);
+  const close = useCallback(() => {
+    setDialogState({ open: false });
+  }, []);
   return { dialogState, openSeq, show, close };
 }
 

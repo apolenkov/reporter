@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 
-import { toastError, toastSuccess } from "./weekly-report-page.section-filter.test-support";
+import { toastError, toastSuccess } from "./weekly-report-page.section-filter.fixtures";
 vi.mock("../../../../../shared/lib/query/cache-keys", () => ({
   invalidateDashboard: vi.fn(),
   invalidateLeadForm: vi.fn(),
@@ -48,7 +48,7 @@ import {
   AUTHOR_ID_B,
   draftSection,
   submittedSection,
-} from "./weekly-report-page.section-filter.test-support";
+} from "./weekly-report-page.section-filter.fixtures";
 describe("WeeklyReportPage — mark-only draft co-owner delivery — 1", () => {
   it.each(["submitted-first", "draft-first"] as const)(
     "reveals each author's own marked panel, %s",
@@ -104,9 +104,9 @@ describe("WeeklyReportPage — mark-only draft co-owner delivery — 1", () => {
         }),
         { scope: "lead" },
       );
-      await waitFor(() =>
-        expect(screen.queryByTestId("weekly-report-skeleton")).not.toBeInTheDocument(),
-      );
+      await waitFor(() => {
+        expect(screen.queryByTestId("weekly-report-skeleton")).not.toBeInTheDocument();
+      });
       expect(screen.getByRole("button", { name: "Submitted only" })).toBeInTheDocument();
       await showAllSections();
       // A product with a mark and no record waits among the quiet ones.

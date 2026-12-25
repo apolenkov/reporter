@@ -116,7 +116,13 @@ function NavigableAssistant() {
   const [visible, setVisible] = useState(true);
   return (
     <>
-      <Button type="button" variant="outline" onClick={() => setVisible((current) => !current)}>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => {
+          setVisible((current) => !current);
+        }}
+      >
         {visible ? "Navigate away from report" : "Return to report"}
       </Button>
       {visible && <LeadReportAssistant />}

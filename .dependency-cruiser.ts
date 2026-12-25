@@ -7,21 +7,9 @@ import { standardLayerRules } from "./standards/layout.ts";
 const API_MODULES = "^apps/api/src/modules/([^/]+)/";
 const WEB_FEATURES = "^apps/web/src/features/([^/]+)/";
 
-// Test helpers that the file name pattern of the standard does not know.
-const TEST_HELPERS = String.raw`(?:-test-harness|\.test-support)\.tsx?$|(?:^|/)(?:test-utils|test-seams)/`;
-
-type LayerRule = (typeof standardLayerRules)[number];
-
-const withTestHelpers = (rule: LayerRule): LayerRule => {
-  const testCode = (rule.from as { pathNot: string }).pathNot;
-  return { ...rule, from: { pathNot: `${testCode}|${TEST_HELPERS}` } };
-};
-
 const config: IConfiguration = {
   forbidden: [
-    ...standardLayerRules.map((rule) =>
-      rule.name === "code-without-tests" ? withTestHelpers(rule) : rule,
-    ),
+    ...standardLayerRules,
     {
       name: "browser-components-without-node",
       severity: "error",

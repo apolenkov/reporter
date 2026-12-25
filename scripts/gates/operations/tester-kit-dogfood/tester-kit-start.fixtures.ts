@@ -9,6 +9,9 @@ interface StubScript {
 // Every external command start.ts shells out to is replaced by a PATH stub that
 // records its argv; cluster, registry and database behaviour is scripted
 // through the environment so no real Kubernetes, Docker or psql runs.
+/** Mode for the command stubs so the shell can run them. */
+const EXECUTABLE_MODE = 0o755;
+
 export const writeStub = (
   bin: string,
   name: string,
@@ -16,7 +19,7 @@ export const writeStub = (
 ): void => {
   const file = join(bin, name);
   writeFileSync(file, `${shebang}\nprintf '%s %s\\n' '${name}' "$*" >> "$PROBE_LOG"\n${body}\n`);
-  chmodSync(file, 0o755);
+  chmodSync(file, EXECUTABLE_MODE);
 };
 
 // The kubectl stub parses every --from-file payload exactly the way the real

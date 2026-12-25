@@ -455,7 +455,7 @@ void test("Edit details changes the parent and persists its owned stage", async 
       return panel !== null && panel.getAnimations().every(({ playState }) => playState === 'finished');
     })()`,
   ]);
-  await findRole("DisclosureTriangle", "Edit details", "click");
+  await findRole("DisclosureTriangle", "Edit details", { action: "click" });
   await command([
     "select",
     await namedRef("combobox", "Parent"),

@@ -16,7 +16,7 @@ import {
 } from "../../../test-utils/prisma-test-helper/prisma-test-helper.js";
 import { NOOP_REPORT_SECTIONS_TELEMETRY } from "../../report-sections/application/lead-form/report-sections-telemetry.port.js";
 import { ReportSectionsService } from "../../report-sections/application/report-sections/report-sections.service.js";
-import { ReportSectionsPrismaRepository } from "../../report-sections/test-seams/index.js";
+import { ReportSectionsPrismaRepository } from "../../report-sections/tests/index.js";
 import { PublicationPrismaRepository } from "./publication.prisma-repository.js";
 
 const STAGE_ID = "a0000000-0000-4000-a000-000000000ac1";

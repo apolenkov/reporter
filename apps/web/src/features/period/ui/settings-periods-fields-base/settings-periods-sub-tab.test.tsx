@@ -84,7 +84,9 @@ describe("PeriodsSubTab — disabled reopen-window validity", () => {
     expect(save).toBeDisabled();
 
     await user.click(allowReopen);
-    await waitFor(() => expect(save).toBeEnabled());
+    await waitFor(() => {
+      expect(save).toBeEnabled();
+    });
     expect(windowInput).toBeDisabled();
     expect(screen.queryByRole("alert")).toBeNull();
 
@@ -96,7 +98,9 @@ describe("PeriodsSubTab — disabled reopen-window validity", () => {
     });
 
     await user.click(allowReopen);
-    await waitFor(() => expect(save).toBeDisabled());
+    await waitFor(() => {
+      expect(save).toBeDisabled();
+    });
     expect(windowInput).toBeEnabled();
     expect(windowInput).toHaveValue("999");
     expect(screen.getByRole("alert")).toHaveTextContent("Whole number between 0 and 168 required");
@@ -164,7 +168,9 @@ describe("PeriodsSubTab — disabled reopen-window validity", () => {
       />,
     );
 
-    await waitFor(() => expect(windowInput).toHaveValue("48"));
+    await waitFor(() => {
+      expect(windowInput).toHaveValue("48");
+    });
     await user.click(allowReopen);
 
     expect(windowInput).toBeEnabled();
@@ -198,7 +204,9 @@ describe("PeriodsSubTab — disabled reopen-window validity", () => {
     });
     rendered.rerender(<PeriodsSubTab serverSettings={initialSettings} />);
 
-    await waitFor(() => expect(windowInput).toHaveValue("48"));
+    await waitFor(() => {
+      expect(windowInput).toHaveValue("48");
+    });
     await user.click(allowReopen);
     expect(windowInput).toHaveValue("48");
     expect(screen.queryByRole("alert")).toBeNull();

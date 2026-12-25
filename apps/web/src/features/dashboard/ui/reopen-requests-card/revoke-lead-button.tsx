@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { RotateCcw } from "lucide-react";
-import { useState } from "react";
+import { type Dispatch, type SetStateAction, useState } from "react";
 import { toast } from "sonner";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -95,6 +95,32 @@ function RevokeDialog({ open, leadName, mutation, onClose, onConfirm }: RevokeDi
   );
 }
 
+type OpenSetter = Dispatch<SetStateAction<boolean>>;
+
+// Dialog handlers bound to the button's open flag, so the render stays short.
+function cancelRevocation(setOpen: OpenSetter): () => void {
+  return () => {
+    setOpen(false);
+  };
+}
+
+function confirmRevocation(
+  mutation: ReturnType<typeof useRevokeMutation>,
+  reportSectionId: string,
+  setOpen: OpenSetter,
+): () => void {
+  return () => {
+    mutation.mutate(
+      { reportSectionId },
+      {
+        onSuccess: () => {
+          setOpen(false);
+        },
+      },
+    );
+  };
+}
+
 export function RevokeLeadButton({
   reportSectionId,
   leadName,
@@ -102,7 +128,6 @@ export function RevokeLeadButton({
 }: RevokeLeadButtonProps): React.JSX.Element {
   const [open, setOpen] = useState(false);
   const mutation = useRevokeMutation(leadName, onMutated);
-
   const requestConfirmation = (): void => {
     mutation.reset();
     setOpen(true);
@@ -119,8 +144,8 @@ export function RevokeLeadButton({
         open={open}
         leadName={leadName}
         mutation={mutation}
-        onClose={() => setOpen(false)}
-        onConfirm={() => mutation.mutate({ reportSectionId }, { onSuccess: () => setOpen(false) })}
+        onClose={cancelRevocation(setOpen)}
+        onConfirm={confirmRevocation(mutation, reportSectionId, setOpen)}
       />
     </>
   );

@@ -26,6 +26,7 @@ vi.mock("bullmq", () => ({
     private running = true;
     private paused = false;
 
+    // bullmq Worker takes (queueName, processor); the name is unused in this fake.
     constructor(_queue: string, processor: Processor) {
       workerState.processor = processor;
       workerState.worker = this;
@@ -129,6 +130,7 @@ class LoggingFailingProcessor extends RawBullMqProcessor<JobTraceContext> {
   protected readonly queueName = "pdf-export";
   protected readonly spanName = "test.process";
   protected readonly processJob = vi.fn(() => Promise.reject(new Error("boom")));
+  // bullmq emits "failed" as (job, error); the job argument stays for position.
   protected readonly onJobFailed = (_job: Job<JobTraceContext> | undefined, error: Error): void => {
     void Promise.resolve().then(() => {
       this.logger.error("test job failed", { error: error.message });

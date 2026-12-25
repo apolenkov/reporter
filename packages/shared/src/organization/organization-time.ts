@@ -66,6 +66,11 @@ export function formatOrganizationMoment(
   return formatOrganizationMomentText(moment, timeZone, { locale, includeYear: false });
 }
 
+interface MomentWithYearFormat {
+  readonly locale: AppLocale;
+  readonly now?: Date;
+}
+
 /**
  * A moment on the organization's clock with its zone and the year when it is
  * not the current year there: "Wed, Dec 23, 2026, 9:59 AM MSK".
@@ -73,8 +78,7 @@ export function formatOrganizationMoment(
 export function formatOrganizationMomentWithYear(
   moment: Date,
   timeZone: string,
-  locale: AppLocale,
-  now: Date = new Date(),
+  { locale, now = new Date() }: MomentWithYearFormat,
 ): string {
   const includeYear = organizationYear(moment, timeZone) !== organizationYear(now, timeZone);
   return formatOrganizationMomentText(moment, timeZone, { locale, includeYear });

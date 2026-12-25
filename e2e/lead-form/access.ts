@@ -24,7 +24,7 @@ async function login(role: "lead" | "head", session?: string): Promise<void> {
   assert.equal(url.pathname, "/auth/dev-login");
   assert.equal(url.searchParams.get("role"), role);
   assert.equal(url.searchParams.get("email"), DEV_LOGIN_EMAIL_BY_ROLE[role]);
-  await findRole("link", name, "click", { session });
+  await findRole("link", name, { action: "click", session });
   const homePath = ROLE_HOME_PATH[role];
   await waitSnapshot(
     async () => {
@@ -71,7 +71,7 @@ export async function openLeadReport(
     name: "Status slide deck (use arrow keys to navigate slides)",
   };
   await waitScope(scope, session);
-  await findRole(scope.role, scope.name, "text", { session });
+  await findRole(scope.role, scope.name, { action: "text", session });
 }
 
 /** "Before you submit" is a collapsed disclosure; its blockers are read open. */

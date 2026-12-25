@@ -26,7 +26,9 @@ function KeptDraftsButton({ entry, retainedDrafts, onView }: KeptDraftsButtonPro
       variant="bare"
       className="mt-1.5 inline-flex min-h-[var(--touch-target-min)] items-center gap-1.5 self-start rounded-[var(--radius-pill)] px-2 text-compact font-semibold text-[var(--color-brand-accent)] underline-offset-2 hover:underline sm:min-h-8"
       aria-label={t("retainedDrafts.keptAria", { kept: keptLabel, period: periodLabel })}
-      onClick={() => onView({ reportId: entry.periodId, reportSectionId: entry.id, periodLabel })}
+      onClick={() => {
+        onView({ reportId: entry.periodId, reportSectionId: entry.id, periodLabel });
+      }}
     >
       {keptLabel}
     </Button>
@@ -68,7 +70,14 @@ export function RetainedDraftsHost({
   return (
     <>
       {children(setSource)}
-      {source && <RetainedDraftsDialog source={source} onClose={() => setSource(null)} />}
+      {source && (
+        <RetainedDraftsDialog
+          source={source}
+          onClose={() => {
+            setSource(null);
+          }}
+        />
+      )}
     </>
   );
 }

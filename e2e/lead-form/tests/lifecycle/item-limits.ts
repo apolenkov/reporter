@@ -60,7 +60,7 @@ async function assertInvalidState(
   label: string,
   expected: "true" | "false",
 ): Promise<void> {
-  const field = await scopedRef(scope, "textbox", label);
+  const field = await scopedRef(scope, "textbox", { name: label });
   assert.equal(await getAttr(field, ARIA_INVALID_ATTRIBUTE), expected);
 }
 
@@ -126,12 +126,12 @@ async function saveInProgressItem(text: string): Promise<void> {
   await saveActivityUpdate(text);
   // A new entry starts Done, which cannot carry a next step: resume it first.
   await command(["click", oneRef(await snapshot(), "button", statusName(text))]);
-  await findRole("menuitem", "In progress", "click");
+  await findRole("menuitem", "In progress", { action: "click" });
   await saveDraft();
 }
 
 async function editSlideItem(text: string): Promise<void> {
-  await findRole("button", await editName(text), "click");
+  await findRole("button", await editName(text), { action: "click" });
 }
 
 async function checkNextStepLimit(): Promise<void> {

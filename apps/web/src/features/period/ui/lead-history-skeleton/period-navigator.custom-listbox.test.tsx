@@ -166,7 +166,9 @@ describe("PeriodNavigator (lead)", () => {
       viewport.mockReturnValue(280);
       fireEvent(window, new Event("resize"));
 
-      await waitFor(() => expect(panel).toHaveStyle({ left: "204px" }));
+      await waitFor(() => {
+        expect(panel).toHaveStyle({ left: "204px" });
+      });
     });
 
     // offsetWidth is the layout width; the rect is shrunk by the entrance scale.

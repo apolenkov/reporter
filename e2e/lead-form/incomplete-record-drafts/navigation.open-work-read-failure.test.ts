@@ -119,7 +119,7 @@ void test("open-work read failure on Step 1 recovers through Retry open work", a
     await command(["network", "unroute", OPEN_WORK_ROUTE]);
   }
   const beforeRetry = (await openWorkReads()).length;
-  await findRole("button", RETRY_OPEN_WORK, "click");
+  await findRole("button", RETRY_OPEN_WORK, { action: "click" });
   const recovered = await waitSnapshot(
     (data) =>
       refsByRole(data, "button", RETRY_OPEN_WORK).length === 0 &&
@@ -156,7 +156,7 @@ void test("open-work read failure recovers through Retry open work", async () =>
     await command(["network", "unroute", OPEN_WORK_ROUTE]);
   }
   const beforeRetry = (await openWorkReads()).length;
-  await findRole("button", RETRY_OPEN_WORK, "click");
+  await findRole("button", RETRY_OPEN_WORK, { action: "click" });
   await waitScope(OPEN_WORK_REGION);
   // Earlier open work rests as one collapsed disclosure line with its count.
   // <summary> exposes no snapshot ref, so it is found by role and name.
@@ -173,7 +173,7 @@ void test("open-work read failure recovers through Retry open work", async () =>
   )?.[1];
   assert.ok(summaryName, "Missing earlier open work summary name");
   assert.ok(!register.snapshot.includes(OPEN_WORK_FIXTURE.paused));
-  await findRole("DisclosureTriangle", summaryName, "click");
+  await findRole("DisclosureTriangle", summaryName, { action: "click" });
   await waitText(OPEN_WORK_FIXTURE.paused);
   const recovered = await snapshot();
   assert.equal(refsByRole(recovered, "button", RETRY_OPEN_WORK).length, 0);
@@ -255,7 +255,7 @@ void test("Slides show records without writing and canonical edit stays explicit
   assert.ok(typeof typed.value === "string" && typed.value.includes("f"));
   assert.equal(refsByRole(await snapshot(), "button", "Exit slide show (Esc)").length, 0);
   await command(["fill", await roleRef("textbox", "Description *"), LEAD_FORM_FIXTURE.currentText]);
-  await findRole("button", "Cancel", "click");
+  await findRole("button", "Cancel", { action: "click" });
   await assertNoEditors();
   await checkExplicitEdit(ownName, "Enter");
   await checkExplicitEdit(ownName, "Space");

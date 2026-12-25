@@ -302,6 +302,7 @@ function buildWebVitalsApp(): {
     PDF_OUTPUT_DIR: ".",
     PRODUCT_FEEDBACK_ENABLED: false,
   } as unknown as EnvConfig;
+  // Express fixes the (req, res, next) middleware shape; req and res stay as placeholders.
   const passThrough: RequestHandler = (_req, _res, next) => {
     next();
   };

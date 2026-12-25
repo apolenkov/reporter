@@ -47,7 +47,9 @@ function PeriodPublishConfirm({ dialogs, mutations }: PeriodsTabDialogsProps) {
       isPending={mutations.publishMut.isPending}
       failure={mutationFailure(mutations.publishMut.error, t("errors.publishFailed"))}
       onCancel={dialogs.closePublish}
-      onConfirm={() => mutations.publishMut.mutate({ reportId: row.id })}
+      onConfirm={() => {
+        mutations.publishMut.mutate({ reportId: row.id });
+      }}
     />
   );
 }
@@ -69,7 +71,9 @@ function PeriodReopenConfirm({ dialogs, mutations }: PeriodsTabDialogsProps) {
       isPending={mutations.reopenMut.isPending}
       failure={mutationFailure(mutations.reopenMut.error, tPeriod("errors.reopenFailedPeriod"))}
       onClose={dialogs.closeReopen}
-      onConfirm={() => mutations.reopenMut.mutate({ reportId: row.id })}
+      onConfirm={() => {
+        mutations.reopenMut.mutate({ reportId: row.id });
+      }}
     />
   );
 }
@@ -87,7 +91,9 @@ function PeriodArchiveConfirm({ dialogs, mutations }: PeriodsTabDialogsProps) {
       isPending={mutations.archiveMut.isPending}
       failure={mutationFailure(mutations.archiveMut.error, t("shell.archiveFailedToast"))}
       onCancel={dialogs.closeArchive}
-      onConfirm={() => mutations.archiveMut.mutate({ periodId: row.id })}
+      onConfirm={() => {
+        mutations.archiveMut.mutate({ periodId: row.id });
+      }}
     />
   );
 }
@@ -109,7 +115,9 @@ function PeriodDeleteConfirm({ dialogs, mutations }: PeriodsTabDialogsProps) {
       testId="periods-delete-dialog"
       isPending={mutations.deleteMut.isPending}
       onClose={dialogs.closeDelete}
-      onConfirm={() => mutations.deleteMut.mutate({ reportId: row.id })}
+      onConfirm={() => {
+        mutations.deleteMut.mutate({ reportId: row.id });
+      }}
     />
   );
 }
@@ -124,14 +132,14 @@ function PeriodCreateForm({ dialogs, mutations, timeZone }: AllPeriodDialogsProp
       onCancel={dialogs.closeCreate}
       // Create mode never emits `null` for weekLabel, but TS cannot see that
       // through the dialog's mode discriminator — narrow it back here.
-      onSubmit={(values) =>
+      onSubmit={(values) => {
         createMut.mutate({
           periodStart: values.periodStart,
           periodEnd: values.periodEnd,
           deadline: values.deadline,
           weekLabel: values.weekLabel ?? undefined,
-        })
-      }
+        });
+      }}
       isPending={createMut.isPending}
     />
   );
@@ -147,7 +155,9 @@ function PeriodEditForm({ dialogs, mutations, timeZone }: AllPeriodDialogsProps)
       timeZone={timeZone}
       initialValues={editingRow}
       onCancel={dialogs.closeEdit}
-      onSubmit={(values) => updateMut.mutate({ reportId: editingRow.id, ...values })}
+      onSubmit={(values) => {
+        updateMut.mutate({ reportId: editingRow.id, ...values });
+      }}
       isPending={updateMut.isPending}
     />
   );

@@ -32,12 +32,14 @@ describe("useLeadFormFillFrom", () => {
     rerender({ version: 5 });
     expect(writePort.calls.fillFrom).toEqual([]);
 
-    act(() => result.current.confirmPendingFillFrom());
-    await waitFor(() =>
+    act(() => {
+      result.current.confirmPendingFillFrom();
+    });
+    await waitFor(() => {
       expect(writePort.calls.fillFrom).toEqual([
         { targetSectionId: "target", sourceSectionId: "source", version: 5 },
-      ]),
-    );
+      ]);
+    });
   });
 
   it("keeps an unsaved overwrite pending until the shared dialog confirms it", async () => {
@@ -63,17 +65,19 @@ describe("useLeadFormFillFrom", () => {
     expect(result.current.pendingFillFrom).toBe(true);
     expect(writePort.calls.fillFrom).toEqual([]);
 
-    act(() => result.current.confirmPendingFillFrom());
+    act(() => {
+      result.current.confirmPendingFillFrom();
+    });
     expect(result.current.pendingFillFrom).toBe(false);
-    await waitFor(() =>
+    await waitFor(() => {
       expect(writePort.calls.fillFrom).toEqual([
         {
           targetSectionId: "target",
           sourceSectionId: "source",
           version: 4,
         },
-      ]),
-    );
+      ]);
+    });
   });
 
   it("adopts the returned section so the follow-up refetch is not an external conflict", async () => {
@@ -99,7 +103,9 @@ describe("useLeadFormFillFrom", () => {
     await act(async () => {
       await result.current.handleFillFrom("source");
     });
-    await waitFor(() => expect(adopted).toEqual([section]));
+    await waitFor(() => {
+      expect(adopted).toEqual([section]);
+    });
   });
 
   it("returns the failed write so the source confirmation can stay open", async () => {
@@ -208,7 +214,9 @@ describe("useLeadFormFillFrom", () => {
     });
     expect(result.current.pendingFillFrom).toBe(true);
 
-    act(() => result.current.cancelPendingFillFrom());
+    act(() => {
+      result.current.cancelPendingFillFrom();
+    });
 
     expect(result.current.pendingFillFrom).toBe(false);
     expect(writePort.calls.fillFrom).toEqual([]);

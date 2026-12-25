@@ -50,7 +50,9 @@ function useClearEntry({ input, value, onChange, onCancel }: ClearEntryInput) {
     toast(t("en.c"), {
       action: {
         label: tc("actions.undo"),
-        onClick: () => restoreClearedEntry(context, previous, version),
+        onClick: () => {
+          restoreClearedEntry(context, previous, version);
+        },
       },
     });
   };
@@ -245,8 +247,9 @@ function entryActions(
         onCancel: props.onCancel,
       });
     },
-    onKeyDown: (event: React.KeyboardEvent<HTMLTextAreaElement>) =>
-      entryKey(event, editing.save, editing.clear),
+    onKeyDown: (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      entryKey(event, editing.save, editing.clear);
+    },
   };
 }
 

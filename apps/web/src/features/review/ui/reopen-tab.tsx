@@ -6,6 +6,7 @@ import type { JSX, Ref } from "react";
 import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { useFocusAfterRowRemoved } from "../../../shared/hooks/browser/use-focus-after-row-removed";
 import { formatClientErrorMessage } from "../../../shared/lib/errors/client-error-reporting";
+import type { ReopenDecision } from "../../../shared/ui/forms/reopen-respond-form";
 import { TabHeader, TabSearch } from "../../../shared/ui/tabs/tab-header";
 import { LoadMoreRequestsButton, ReopenNextPageIssue } from "./reopen-pagination-controls";
 import { ReopenRequestCard } from "./reopen-request-card";
@@ -18,6 +19,23 @@ import {
 // The respond form is single-open: one `respondingId` serves the whole list
 // while each request keeps its own note draft in the tab state.
 type ReopenTabState = ReturnType<typeof useReopenTabState>;
+
+// Commands bound to one request row.
+function boundRequest(action: (id: string) => void, id: string): () => void {
+  return () => {
+    action(id);
+  };
+}
+
+function boundDecision(
+  respond: (id: string, decision: ReopenDecision) => void,
+  id: string,
+  decision: ReopenDecision,
+): () => void {
+  return () => {
+    respond(id, decision);
+  };
+}
 
 function ReopenRequestList({
   state,
@@ -37,11 +55,11 @@ function ReopenRequestList({
           note={state.note}
           isSaving={state.isSaving}
           pendingDecision={state.pendingDecision}
-          onStartRespond={() => state.startRespond(r.id)}
+          onStartRespond={boundRequest(state.startRespond, r.id)}
           onCancelRespond={state.cancelRespond}
           onNoteChange={state.onNoteChange}
-          onReject={() => state.respond(r.id, "rejected")}
-          onApprove={() => state.respond(r.id, "approved")}
+          onReject={boundDecision(state.respond, r.id, "rejected")}
+          onApprove={boundDecision(state.respond, r.id, "approved")}
         />
       ))}
     </ul>

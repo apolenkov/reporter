@@ -60,7 +60,9 @@ export function ScopeTabs({
           disabled={!hydrated}
           aria-pressed={controls.scope === scope.value}
           className={tabClass(controls.scope === scope.value)}
-          onClick={() => controls.setScope(scope.value)}
+          onClick={() => {
+            controls.setScope(scope.value);
+          }}
         >
           {t(scope[labels])}
         </Button>

@@ -176,22 +176,24 @@ describe("WeeklyReportPage — pending is not terminal emptiness", () => {
       onlineManager.setOnline(false);
       const rendered = render(<WeeklyReportPage />, { wrapper: Providers });
       try {
-        await waitFor(() =>
-          expect(client.getQueryCache().getAll()[0]?.state.fetchStatus).toBe("paused"),
-        );
+        await waitFor(() => {
+          expect(client.getQueryCache().getAll()[0]?.state.fetchStatus).toBe("paused");
+        });
         expect(query).not.toHaveBeenCalled();
         expect(screen.getByTestId("weekly-report-skeleton")).toBeInTheDocument();
         expect(screen.queryByText("No open period")).not.toBeInTheDocument();
         act(() => {
           onlineManager.setOnline(true);
         });
-        await waitFor(() => expect(query).toHaveBeenCalledOnce());
+        await waitFor(() => {
+          expect(query).toHaveBeenCalledOnce();
+        });
         if (outcome === "no-period")
           expect(await screen.findByText("No open period")).toBeInTheDocument();
         else {
-          await waitFor(() =>
-            expect(screen.queryByTestId("weekly-report-skeleton")).not.toBeInTheDocument(),
-          );
+          await waitFor(() => {
+            expect(screen.queryByTestId("weekly-report-skeleton")).not.toBeInTheDocument();
+          });
           expect(screen.queryByText("No open period")).not.toBeInTheDocument();
           expect(
             document.getElementById("report-product-11111111-1111-4111-8111-cccccccccccc"),

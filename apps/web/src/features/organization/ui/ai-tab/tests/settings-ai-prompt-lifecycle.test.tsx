@@ -96,7 +96,9 @@ describe.each(CASES)("a refused $action", (testCase) => {
     expect(toast.error).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole("button", { name: "Retry" }));
 
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
     expect(mutation.calls).toHaveLength(2);
   });
 

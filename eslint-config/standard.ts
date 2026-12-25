@@ -5,7 +5,6 @@ import type { Linter } from "eslint";
 
 import { standardEslintConfig } from "../standards/eslint.ts";
 import { testSyntaxRules } from "../standards/test-syntax.ts";
-import { LITERAL_NUMBER_FILES } from "./budgets.ts";
 import { DESIGN_CLASS_RESTRICTIONS } from "./rules/design-classes.ts";
 
 const SYNTAX_RULE = "no-restricted-syntax";
@@ -24,7 +23,6 @@ const omit = (record: object, isOmitted: (key: string) => boolean): object =>
 /** The parser settings stay with the repository; the syntax bans are merged below. */
 const shared: Linter.Config[] = standardEslintConfig({
   rootDir: `${import.meta.dirname}/..`,
-  literalIgnorePaths: LITERAL_NUMBER_FILES,
   vitest,
 }).map((config) => omit(config, (key) => key === "languageOptions"));
 

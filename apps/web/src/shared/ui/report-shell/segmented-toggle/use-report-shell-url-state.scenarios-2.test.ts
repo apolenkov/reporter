@@ -50,7 +50,9 @@ describe("useReportShellUrlState — 1", () => {
       expect(result.current.includeArchive).toBe(change === "popstate");
       expect(result.current.scope).toBe("product");
 
-      act(() => result.current.setScope("lead"));
+      act(() => {
+        result.current.setScope("lead");
+      });
       expect(navigation.replace).toHaveBeenLastCalledWith(expectedReplaceUrl(change), {
         scroll: false,
       });
@@ -78,9 +80,13 @@ describe("useReportShellUrlState — 2", () => {
 
 it("pushes deliberate Review and Read changes, including a queued toggle", () => {
   const { result, rerender } = renderHook(() => useReportShellUrlState({ stripParams: [] }));
-  act(() => result.current.setReviewIntent(true));
+  act(() => {
+    result.current.setReviewIntent(true);
+  });
   expect(navigation.push).toHaveBeenLastCalledWith("/reports/report-1?review=1", { scroll: false });
-  act(() => result.current.setReviewIntent(false));
+  act(() => {
+    result.current.setReviewIntent(false);
+  });
   navigation.searchParams.mockReturnValue(new URLSearchParams("review=1"));
   rerender();
   expect(navigation.push).toHaveBeenLastCalledWith("/reports/report-1", {

@@ -13,7 +13,7 @@ The 7 canonical builders are: `publicProcedure`, `protectedProcedure`,
 
 Consumer surfaces: `apps/api/src/infrastructure/trpc/` (canonical builders),
 all `*.router.ts` files under `apps/api/src/` (targets), and the
-local `pre-push` hook in `lefthook.yml` (enforcement point).
+full run before a merge (`pnpm check:full`, enforcement point).
 
 ## Requirements
 
@@ -102,9 +102,9 @@ reference-identity gate keeps passing.
 - **THEN** the role-coverage gate's reference-identity check passes with zero
   changes to router files
 
-### Requirement: Gate Runs Locally Before Push
+### Requirement: Gate Runs Locally Before a Merge
 
-The role-coverage gate MUST execute through local pre-push (`pnpm test`), including merge requests that add or modify at least one `*.router.ts` file. A merge request that introduces a non-canonical procedure MUST be blocked from merging — the violation is surfaced before push, not at runtime.
+The role-coverage gate MUST execute in the local full run before a merge (`pnpm test`), including merge requests that add or modify at least one `*.router.ts` file. A merge request that introduces a non-canonical procedure MUST be blocked from merging — the violation is surfaced before the merge, not at runtime.
 
 #### Scenario: PR adds a new router file with a canonical procedure
 

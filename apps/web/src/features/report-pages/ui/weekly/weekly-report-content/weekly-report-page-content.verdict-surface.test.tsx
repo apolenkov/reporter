@@ -91,7 +91,9 @@ describe("ReviewModeVerdictSurface", () => {
     );
     const { rerender } = render(tree("product"));
     fireEvent.click(screen.getByRole("button", { name: "Approve Ada Lovelace" }));
-    await waitFor(() => expect(mutation.mutationFn).toHaveBeenCalledOnce());
+    await waitFor(() => {
+      expect(mutation.mutationFn).toHaveBeenCalledOnce();
+    });
     rerender(tree("lead"));
     const saving = screen.getByRole("button", {
       name: "Saving…: verdict for Ada Lovelace",

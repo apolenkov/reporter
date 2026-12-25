@@ -137,7 +137,7 @@ void test("Previous verdict then an explicit edit replans active work without ch
   await reloadOverview();
   // The answered plan leaves its row: the rewritten record stands in This week
   // with its continuation audit, and the prior commitment itself is not edited.
-  await findRole("DisclosureTriangle", "History · 1", "click");
+  await findRole("DisclosureTriangle", "History · 1", { action: "click" });
   const replanned = await weekBlock("This week", "E2E explicitly replanned prior work", PRODUCT);
   assert.ok(replanned.includes(`Continued by ${LEAD_FORM_FIXTURE.leadName}`));
   assert.equal(
@@ -265,20 +265,20 @@ void test("Parent and stages retains pending outcome details and saves the chose
   const nextStep = "E2E optional next commitment from the outcome composer";
   await fill("This period's update", result);
   await fill("Next step (optional)", nextStep);
-  await findRole("DisclosureTriangle", "Parent and stages", "click");
+  await findRole("DisclosureTriangle", "Parent and stages", { action: "click" });
   await command(["select", await namedRef("combobox", "Parent"), PRODUCT]);
   await waitText("Stage");
   await clickRole("checkbox", "Development");
   assert.equal(await stageChecked("Development"), true);
   const chosenParent = await selectedParent();
   assert.match(chosenParent, /^product:/u);
-  await findRole("DisclosureTriangle", "Parent and stages", "click");
+  await findRole("DisclosureTriangle", "Parent and stages", { action: "click" });
   const closed = scopeSnapshot(await snapshot(), "form", "Resolve plan");
   assert.equal(refsByRole(closed, "checkbox", "Development").length, 0);
   assert.equal(refsByRole(closed, "combobox", "Parent").length, 0);
   assert.equal(await value("This period's update"), result);
   assert.equal(await value("Next step (optional)"), nextStep);
-  await findRole("DisclosureTriangle", "Parent and stages", "click");
+  await findRole("DisclosureTriangle", "Parent and stages", { action: "click" });
   await waitText("Stage");
   assert.equal(await stageChecked("Development"), true);
   assert.equal(await selectedParent(), chosenParent);
@@ -359,7 +359,7 @@ void test("outcome and restore failures retain inputs and retry with audit", asy
   await waitClosed({ role: "form", name: "Restore plan" });
   await reloadOverview();
   assert.equal(await statusButtonCount(text), 1);
-  await findRole("DisclosureTriangle", "History · 2", "click");
+  await findRole("DisclosureTriangle", "History · 2", { action: "click" });
   const restored = await weekBlock("This week", text);
   assert.ok(restored.includes(`Marked Won't do by ${LEAD_FORM_FIXTURE.leadName}`));
   assert.ok(restored.includes(reason));

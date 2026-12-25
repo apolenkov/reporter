@@ -25,7 +25,12 @@ function Harness() {
       <output data-testid="state">{`${view.queueFilter ?? "none"}|${String(view.risksExpanded)}`}</output>
       <output data-testid="queue-href">{view.queueHref}</output>
       <output data-testid="risks-href">{view.risksHref}</output>
-      <button type="button" onClick={() => view.setRisksExpanded(false)}>
+      <button
+        type="button"
+        onClick={() => {
+          view.setRisksExpanded(false);
+        }}
+      >
         collapse risks
       </button>
     </div>

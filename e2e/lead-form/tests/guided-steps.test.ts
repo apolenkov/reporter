@@ -53,7 +53,7 @@ void test("three-step guided flow carries, adds an entry, previews, and submits"
     await scopedRef(
       { role: "group", name: `How did it go? ${LEAD_FORM_FIXTURE.previousText}` },
       "button",
-      "In progress",
+      { name: "In progress" },
     ),
   ]);
   await waitSnapshot(
@@ -93,7 +93,7 @@ void test("three-step guided flow carries, adds an entry, previews, and submits"
 
   const confirmation = { role: "alertdialog", name: "Confirm submission" };
   await withTallViewport(async () => {
-    await findRole("button", "Confirm and submit", "click");
+    await findRole("button", "Confirm and submit", { action: "click" });
     const contents = await roleText(confirmation.role, confirmation.name);
     assert.match(contents, /8\s*current week items/);
     assert.match(contents, /3\s*next week items/);

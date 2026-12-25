@@ -216,9 +216,9 @@ describe("LeadForm — addressable URLs", () => {
         <LeadForm redirectToCanonical />
       </Wrapper>,
     );
-    await waitFor(() =>
-      expect(replace).toHaveBeenCalledWith(`/reporter/report/${ACTIVE_REPORT_ID}?mode=edit`),
-    );
+    await waitFor(() => {
+      expect(replace).toHaveBeenCalledWith(`/reporter/report/${ACTIVE_REPORT_ID}?mode=edit`);
+    });
   });
 
   it("preserves authorId while resolving the bare route", async () => {
@@ -229,11 +229,11 @@ describe("LeadForm — addressable URLs", () => {
         <LeadForm redirectToCanonical />
       </Wrapper>,
     );
-    await waitFor(() =>
+    await waitFor(() => {
       expect(replace).toHaveBeenCalledWith(
         `/reporter/report/${ACTIVE_REPORT_ID}?authorId=author_9&mode=edit`,
-      ),
-    );
+      );
+    });
   });
 
   it("preserves a feedback deep link while resolving the bare route", async () => {
@@ -249,11 +249,11 @@ describe("LeadForm — addressable URLs", () => {
         <LeadForm redirectToCanonical />
       </Wrapper>,
     );
-    await waitFor(() =>
+    await waitFor(() => {
       expect(replace).toHaveBeenCalledWith(
         `/reporter/report/${ACTIVE_REPORT_ID}?feedback=feedback_123&feedbackUrl=%2Freporter%2Freport&agentationSession=session_123&agentationAnnotation=annotation_123&mode=edit`,
-      ),
-    );
+      );
+    });
   });
 
   it("addressed route (reportId prop set) → no redirect, just renders the form", async () => {
@@ -303,7 +303,9 @@ describe("LeadForm — addressable URLs", () => {
       </Wrapper>,
     );
     // Wait for the head-session redirect to fire, then assert no lead query ran.
-    await waitFor(() => expect(replace).toHaveBeenCalledWith(`/head/report/${PAST_REPORT_ID}`));
+    await waitFor(() => {
+      expect(replace).toHaveBeenCalledWith(`/head/report/${PAST_REPORT_ID}`);
+    });
     expect(byPeriodQuery).not.toHaveBeenCalled();
   });
 
@@ -324,7 +326,9 @@ describe("LeadForm — addressable URLs", () => {
     // History entry for PAST_REPORT_ID → Apr 7–13, 2026, ISO Week 15. The
     // provided session has no organization, so title branding falls back to
     // neutral placeholder text.
-    await waitFor(() => expect(document.title).toContain("Week 15"));
+    await waitFor(() => {
+      expect(document.title).toContain("Week 15");
+    });
     expect(document.title).toContain("Apr 7–13, 2026");
     expect(document.title).toContain("Organization");
   });
@@ -361,7 +365,9 @@ describe("LeadForm — addressable URLs", () => {
         </SessionContext.Provider>
       </Wrapper>,
     );
-    await waitFor(() => expect(document.title).toContain("Week 15"));
+    await waitFor(() => {
+      expect(document.title).toContain("Week 15");
+    });
     expect(document.title).toContain("· Example Software Department");
     expect(document.title).not.toContain("WeeklyReport");
   });

@@ -48,7 +48,7 @@ async function openRetainedCopy(kind: RetainedKind, text: string): Promise<void>
   await clickMatching("checkbox", /^Show archived reports/);
   await clickMatching("button", /^2 unfinished drafts kept · View: /);
   await waitScope({ role: "dialog", name: "Unfinished drafts" });
-  await findRole("link", `Copy to current report (${kind}): ${text}`, "click");
+  await findRole("link", `Copy to current report (${kind}): ${text}`, { action: "click" });
   await waitScope({ role: "heading", name: `Copy retained ${kind}` });
   const reportPath = `/reporter/report/${LEAD_FORM_FIXTURE.reportId}`;
   // The canonical report route may still be resolving when the heading shows.
@@ -63,7 +63,7 @@ async function openRetainedCopy(kind: RetainedKind, text: string): Promise<void>
   const ready = await waitScope({ role: "combobox", name: "Add to" });
   const context = oneRef(ready, "combobox", "Add to");
   await command(["select", context, target]);
-  await findRole("button", `Review copied ${kind}`, "click");
+  await findRole("button", `Review copied ${kind}`, { action: "click" });
   await waitScope({
     role: "form",
     name: `Add ${kind} to ${LEAD_FORM_FIXTURE.activityName}`,
@@ -103,7 +103,7 @@ for (const kind of ["risk", "decision"] as const) {
       "History, context selection and prefill must not write",
     );
     await command(["network", "route", SAVE_ROUTE, "--abort"]);
-    await findRole("button", `Save ${kind}`, "click");
+    await findRole("button", `Save ${kind}`, { action: "click" });
     await waitText("The save is not confirmed.");
     assert.deepEqual(
       await readRetainedCopyState(),
@@ -111,7 +111,7 @@ for (const kind of ["risk", "decision"] as const) {
       "Aborted request must not be reported saved",
     );
     await command(["network", "unroute", SAVE_ROUTE]);
-    await findRole("button", `Save ${kind}`, "click");
+    await findRole("button", `Save ${kind}`, { action: "click" });
     await waitClosed({
       role: "form",
       name: `Add ${kind} to ${LEAD_FORM_FIXTURE.activityName}`,
@@ -146,18 +146,21 @@ void test("Fill from links to both retained drafts without replacing the target"
   await openLeadReport();
   await continueToWriteStep();
   await openWeekMore();
-  await findRole("switch", "Show closed (archived) report periods", "click");
-  await findRole("button", "Choose past report to fill from", "click");
+  await findRole("switch", "Show closed (archived) report periods", { action: "click" });
+  await findRole("button", "Choose past report to fill from", { action: "click" });
   const picker = { role: "region", name: "Past reports" };
   await waitScope(picker);
-  await command(["click", await scopedRef(picker, "button", new RegExp(period.weekLabel, "u"))]);
+  await command([
+    "click",
+    await scopedRef(picker, "button", { name: new RegExp(period.weekLabel, "u") }),
+  ]);
   const dialog = {
     role: "alertdialog",
     name: `Fill from ${period.weekLabel}?`,
   };
   await waitScope(dialog);
   await waitText("Drafts from that week are not copied (unfinished: 2).");
-  const link = await scopedRef(dialog, "link", "History");
+  const link = await scopedRef(dialog, "link", { name: "History" });
   assert.equal(await getAttr(link, "href"), "/reports");
   await command(["click", link]);
   await command(["wait", "--url", "**/reports"]);

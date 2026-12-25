@@ -70,7 +70,9 @@ function FilterItem({
     <DropdownMenuItem
       aria-current={selected}
       className="min-h-[var(--touch-target-min)] gap-2"
-      onSelect={() => onChange(filter.value)}
+      onSelect={() => {
+        onChange(filter.value);
+      }}
     >
       <Check aria-hidden="true" className={selected ? "size-4" : "invisible size-4"} />
       {t(filter.labelKey)}

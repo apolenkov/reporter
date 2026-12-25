@@ -87,7 +87,9 @@ describe("SessionProvider + useSession", () => {
     const { Wrapper } = buildHarness(() => answer);
     const { result } = renderHook(() => useSession(), { wrapper: Wrapper });
 
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
     expect(window.localStorage.getItem("weeklyreport:signedIn")).toBe(mark);
   });
 
@@ -133,7 +135,9 @@ describe("SessionProvider + useSession", () => {
   it("returns authenticated state and persists the dev role hint when auth.me resolves", async () => {
     const { Wrapper } = buildHarness();
     const { result } = renderHook(() => useSession(), { wrapper: Wrapper });
-    await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+    await waitFor(() => {
+      expect(result.current.isAuthenticated).toBe(true);
+    });
     expect(result.current.isLoading).toBe(false);
     expect(result.current.user).toEqual({
       id: session.userId,
@@ -160,7 +164,9 @@ describe("SessionProvider + useSession", () => {
     };
     const { Wrapper } = buildHarness(() => userSessionSchema.parse({ ...session, organization }));
     const { result } = renderHook(() => useSession(), { wrapper: Wrapper });
-    await waitFor(() => expect(result.current.organization).toEqual(organization));
+    await waitFor(() => {
+      expect(result.current.organization).toEqual(organization);
+    });
   });
 
   it("reads the organization clock from the session through one hook", () => {
@@ -199,7 +205,9 @@ describe("SessionProvider + useSession", () => {
   it("returns unauthenticated state when auth.me resolves with null", async () => {
     const { Wrapper } = buildHarness(() => null);
     const { result } = renderHook(() => useSession(), { wrapper: Wrapper });
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
     expect(result.current).toEqual({
       user: null,
       organization: null,
@@ -229,16 +237,18 @@ describe("SessionProvider + useSession", () => {
     );
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     render(<input aria-label="Comment" />, { wrapper: Wrapper });
-    await waitFor(() => expect(readLastRole()?.role).toBe("head"));
+    await waitFor(() => {
+      expect(readLastRole()?.role).toBe("head");
+    });
     const field = screen.getByRole("textbox", { name: "Comment" });
     fireEvent.change(field, { target: { value: "Typed text" } });
 
     await act(async () => {
       await queryClient.invalidateQueries({ queryKey: [["auth", "me"]] });
     });
-    await waitFor(() =>
-      expect(queryClient.getQueryCache().getAll()[0]?.state.status).toBe("error"),
-    );
+    await waitFor(() => {
+      expect(queryClient.getQueryCache().getAll()[0]?.state.status).toBe("error");
+    });
     expect(attempts).toBe(2);
     expect(screen.getByRole("textbox", { name: "Comment" })).toBe(field);
     expect(field).toHaveValue("Typed text");
@@ -274,7 +284,9 @@ describe("SessionProvider first resolution for a non-authoring role", () => {
     const { Wrapper } = buildHarness(() => viewer);
     render(<p>Viewer page</p>, { wrapper: Wrapper });
     const mounted = screen.getByText("Viewer page");
-    await waitFor(() => expect(readLastRole()?.role).toBe("viewer"));
+    await waitFor(() => {
+      expect(readLastRole()?.role).toBe("viewer");
+    });
     expect(screen.getByText("Viewer page")).toBe(mounted);
     expect(screen.queryByText("Updating access…")).not.toBeInTheDocument();
   });
@@ -284,14 +296,18 @@ describe("SessionProvider first resolution for a non-authoring role", () => {
     const { Wrapper, queryClient } = buildHarness(() => current);
     const key = [["reports", "getActive"], { type: "query" }];
     render(<p>Viewer page</p>, { wrapper: Wrapper });
-    await waitFor(() => expect(readLastRole()?.role).toBe("head"));
+    await waitFor(() => {
+      expect(readLastRole()?.role).toBe("head");
+    });
     queryClient.setQueryData(key, { private: true });
     const mounted = screen.getByText("Viewer page");
     current = viewer;
     await act(async () => {
       await queryClient.invalidateQueries({ queryKey: [["auth", "me"]] });
     });
-    await waitFor(() => expect(queryClient.getQueryData(key)).toBeUndefined());
+    await waitFor(() => {
+      expect(queryClient.getQueryData(key)).toBeUndefined();
+    });
     expect(await screen.findByText("Viewer page")).not.toBe(mounted);
   });
 
@@ -315,9 +331,9 @@ describe("SessionProvider first resolution for a non-authoring role", () => {
       act(() => {
         me.resolve(viewer);
       });
-      await waitFor(() =>
-        expect(queryClient.getQueryCache().find({ queryKey: key })).toBeUndefined(),
-      );
+      await waitFor(() => {
+        expect(queryClient.getQueryCache().find({ queryKey: key })).toBeUndefined();
+      });
       expect(await screen.findByText("Viewer page")).not.toBe(mounted);
     },
   );
@@ -330,8 +346,20 @@ describe("SessionProvider first resolution for a non-authoring role", () => {
     });
     render(<p>Viewer page</p>, { wrapper: Wrapper });
     const mounted = screen.getByText("Viewer page");
-    await waitFor(() => expect(readLastRole()?.role).toBe("viewer"));
+    await waitFor(() => {
+      expect(readLastRole()?.role).toBe("viewer");
+    });
     expect(screen.getByText("Viewer page")).toBe(mounted);
+  });
+
+  it("shows that access is being updated while drafts are cleared", async () => {
+    const { Wrapper, queryClient } = buildHarness(() => viewer);
+    queryClient.setQueryData([["reports", "getActive"], { type: "query" }], { private: true });
+    // Clearing starts by cancelling queries; an unanswered cancel keeps the notice on screen.
+    vi.spyOn(queryClient, "cancelQueries").mockReturnValue(Promise.withResolvers<never>().promise);
+    render(<p>Viewer page</p>, { wrapper: Wrapper });
+    expect(await screen.findByRole("status")).toHaveTextContent("Updating access…");
+    expect(screen.queryByText("Viewer page")).not.toBeInTheDocument();
   });
 
   it("still unmounts the page and clears drafts left in the cache", async () => {
@@ -340,7 +368,9 @@ describe("SessionProvider first resolution for a non-authoring role", () => {
     queryClient.setQueryData(key, { private: true });
     render(<p>Viewer page</p>, { wrapper: Wrapper });
     const mounted = screen.getByText("Viewer page");
-    await waitFor(() => expect(queryClient.getQueryData(key)).toBeUndefined());
+    await waitFor(() => {
+      expect(queryClient.getQueryData(key)).toBeUndefined();
+    });
     expect(await screen.findByText("Viewer page")).not.toBe(mounted);
   });
 });
@@ -354,7 +384,9 @@ describe("SessionProvider dev resume persistence boundary", () => {
       const write = vi.spyOn(Storage.prototype, "setItem");
       const { Wrapper } = buildHarness();
       const { result } = renderHook(() => useSession(), { wrapper: Wrapper });
-      await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+      await waitFor(() => {
+        expect(result.current.isAuthenticated).toBe(true);
+      });
       // The bare signed-in mark holds no personal data; nothing else is written.
       expect(write.mock.calls).toEqual([["weeklyreport:signedIn", "1"]]);
       expect(window.localStorage.getItem(LAST_ROLE_STORAGE_KEY)).toBeNull();
@@ -365,7 +397,9 @@ describe("SessionProvider dev resume persistence boundary", () => {
     vi.stubEnv("NEXT_PUBLIC_AUTH_STUB", "false");
     const { Wrapper } = buildHarness();
     const { result } = renderHook(() => useSession(), { wrapper: Wrapper });
-    await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+    await waitFor(() => {
+      expect(result.current.isAuthenticated).toBe(true);
+    });
     expect(window.localStorage.getItem(LAST_ROLE_STORAGE_KEY)).toBeNull();
   });
 
@@ -373,7 +407,9 @@ describe("SessionProvider dev resume persistence boundary", () => {
     let current: UserSession | null = session;
     const { Wrapper, queryClient } = buildHarness(() => current);
     const { result } = renderHook(() => useSession(), { wrapper: Wrapper });
-    await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+    await waitFor(() => {
+      expect(result.current.isAuthenticated).toBe(true);
+    });
     const hint = readLastRole();
     expect(hint).toEqual({
       role: session.role,
@@ -384,7 +420,9 @@ describe("SessionProvider dev resume persistence boundary", () => {
     await act(async () => {
       await queryClient.invalidateQueries({ queryKey: [["auth", "me"]] });
     });
-    await waitFor(() => expect(result.current.isAuthenticated).toBe(false));
+    await waitFor(() => {
+      expect(result.current.isAuthenticated).toBe(false);
+    });
     expect(readLastRole()).toEqual(hint);
   });
 });

@@ -49,14 +49,21 @@ interface ShortcutState {
   readonly onSubmitShortcut: FormDialogProps["onSubmitShortcut"];
 }
 
-function submitOnShortcut(
-  event: KeyboardEvent<HTMLDivElement>,
-  { pending, onSubmitShortcut }: ShortcutState,
-): void {
-  if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) return;
-  if (pending || !onSubmitShortcut) return;
-  event.preventDefault();
-  onSubmitShortcut();
+function submitOnShortcut({ pending, onSubmitShortcut }: ShortcutState) {
+  return (event: KeyboardEvent<HTMLDivElement>): void => {
+    if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) return;
+    if (pending || !onSubmitShortcut) return;
+    event.preventDefault();
+    onSubmitShortcut();
+  };
+}
+
+// Escape, the backdrop and the close button reach this as open=false;
+// an open=true change must stay a no-op.
+function closeOnDismiss(onRequestClose: () => void) {
+  return (open: boolean): void => {
+    if (!open) onRequestClose();
+  };
 }
 
 function FormDialogFields({ form }: { readonly form: FormDialogProps }): JSX.Element {
@@ -88,7 +95,7 @@ export function FormDialog(form: FormDialogProps): JSX.Element | null {
   // The fullscreen root is not resolved yet: portaling to body would escape it.
   if (portalTarget === null) return null;
   return (
-    <Dialog open onOpenChange={(open) => !open && form.onRequestClose()}>
+    <Dialog open onOpenChange={closeOnDismiss(form.onRequestClose)}>
       <DialogContent
         ref={panelRef}
         size={size === "xl" ? "lg" : size}
@@ -101,7 +108,7 @@ export function FormDialog(form: FormDialogProps): JSX.Element | null {
         portalContainer={portalTarget}
         restoreFocusRef={openerRef}
         {...(description === undefined && { "aria-describedby": undefined })}
-        onKeyDown={(event) => submitOnShortcut(event, { pending, onSubmitShortcut })}
+        onKeyDown={submitOnShortcut({ pending, onSubmitShortcut })}
       >
         <FormDialogFields form={form} />
       </DialogContent>

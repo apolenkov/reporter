@@ -168,7 +168,9 @@ describe.each([
       const note = within(alice).getByRole("textbox");
       await user.type(note, "Alice submitted note");
       await user.click(within(alice).getByRole("button", { name: "Approve" }));
-      await waitFor(() => expect(mutation.calls).toHaveLength(1));
+      await waitFor(() => {
+        expect(mutation.calls).toHaveLength(1);
+      });
 
       const bobRespond = within(bob).getByRole("button", { name: "Respond" });
       expect(bobRespond).toBeDisabled();
@@ -192,7 +194,9 @@ describe.each([
           activeEditable: true,
         });
       });
-      await waitFor(() => expect(bobRespond).toBeEnabled());
+      await waitFor(() => {
+        expect(bobRespond).toBeEnabled();
+      });
       if (outcome === "success") {
         expect(within(alice).queryByRole("textbox")).not.toBeInTheDocument();
       } else {
@@ -248,7 +252,9 @@ describe.each([
       pending.resolve({ staleAutoClosed: false, decision: "approved" });
       await pending.promise;
     });
-    await waitFor(() => expect(within(alice).queryByRole("textbox")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(within(alice).queryByRole("textbox")).not.toBeInTheDocument();
+    });
     await user.click(within(bob).getByRole("button", { name: "Respond" }));
     expect(within(bob).getByRole("textbox")).toHaveValue("Bob draft");
     await user.click(within(bob).getByRole("button", { name: "Cancel" }));
@@ -321,7 +327,9 @@ describe("Admin reopen response cache recovery", () => {
     const note = within(alice).getByRole("textbox");
     await userEvent.type(note, "Keep the race note");
     await userEvent.click(within(alice).getByRole("button", { name: "Approve" }));
-    await waitFor(() => expect(mutation.calls).toHaveLength(1));
+    await waitFor(() => {
+      expect(mutation.calls).toHaveLength(1);
+    });
 
     const conflict = Object.assign(new Error("Request already processed"), {
       data: { code: "CONFLICT", httpStatus: 409 },

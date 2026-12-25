@@ -38,12 +38,12 @@ it("asks by id for a closed report the history list leaves out", async () => {
 
   const { result } = renderHook(() => useReportPublication(list, ARCHIVED), { wrapper });
 
-  await waitFor(() =>
+  await waitFor(() => {
     expect(result.current).toEqual({
       publishedAt: PUBLISHED_AT,
       publishedByName: "Ivanov Ivan",
       timeZone: "Europe/Moscow",
-    }),
-  );
+    });
+  });
   expect(ask).toHaveBeenCalledWith({ includeArchive: true, reportId: REPORT_ID });
 });

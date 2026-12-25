@@ -296,8 +296,12 @@ describe("GroupsTab — a11y regression", () => {
       name: "Platform",
     });
 
-    act(() => deferred.reject(new Error("save failed")));
-    await waitFor(() => expect(name).toBeEnabled());
+    act(() => {
+      deferred.reject(new Error("save failed"));
+    });
+    await waitFor(() => {
+      expect(name).toBeEnabled();
+    });
     expect(name).toHaveValue("Platform");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
@@ -333,7 +337,9 @@ describe("GroupsTab — last active group protection", () => {
     const dialog = screen.getByRole("alertdialog");
     expect(archive.calls).toHaveLength(0);
     await user.click(within(dialog).getByRole("button", { name: "Archive" }));
-    await waitFor(() => expect(archive.calls).toHaveLength(1));
+    await waitFor(() => {
+      expect(archive.calls).toHaveLength(1);
+    });
     expect(archive.calls[0]).toEqual({ groupId: GROUPS[0]?.id });
   });
 
@@ -351,7 +357,9 @@ describe("GroupsTab — last active group protection", () => {
       screen.getByRole("button", { name: `Restore from archive: ${archived.name}` }),
     );
 
-    await waitFor(() => expect(save.calls).toHaveLength(1));
+    await waitFor(() => {
+      expect(save.calls).toHaveLength(1);
+    });
     expect(save.calls[0]).toEqual({
       id: archived.id,
       name: archived.name,
@@ -377,14 +385,18 @@ describe("GroupsTab — last active group protection", () => {
     const restore = screen.getByRole("button", { name: `Restore from archive: ${archived.name}` });
     await user.dblClick(restore);
 
-    await waitFor(() => expect(save.mutationFn).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      expect(save.mutationFn).toHaveBeenCalledTimes(1);
+    });
     expect(save.calls).toHaveLength(1);
     expect(restore).toHaveAttribute("aria-busy", "true");
     const idle = screen.getByRole("button", { name: "Restore from archive: Other" });
     expect(idle).not.toHaveAttribute("aria-busy");
 
     pending.resolve({ id: archived.id });
-    await waitFor(() => expect(restore).not.toHaveAttribute("aria-busy"));
+    await waitFor(() => {
+      expect(restore).not.toHaveAttribute("aria-busy");
+    });
   });
 
   it("blocks last-active archiving while still saving a rename", async () => {
@@ -404,9 +416,9 @@ describe("GroupsTab — last active group protection", () => {
     await user.clear(name);
     await user.type(name, "Renamed group");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() =>
-      expect(expectDefined(captured["admin.saveReportingGroup"]).calls).toHaveLength(1),
-    );
+    await waitFor(() => {
+      expect(expectDefined(captured["admin.saveReportingGroup"]).calls).toHaveLength(1);
+    });
     expect(expectDefined(captured["admin.saveReportingGroup"]).calls[0]).toMatchObject({
       id: group.id,
       name: "Renamed group",
@@ -431,9 +443,9 @@ describe("GroupsTab — last active group protection", () => {
     expect(archived).toBeChecked();
     await user.click(archived);
     await user.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() =>
-      expect(expectDefined(captured["admin.saveReportingGroup"]).calls).toHaveLength(1),
-    );
+    await waitFor(() => {
+      expect(expectDefined(captured["admin.saveReportingGroup"]).calls).toHaveLength(1);
+    });
     expect(expectDefined(captured["admin.saveReportingGroup"]).calls[0]).toMatchObject({
       id: archivedGroup.id,
       archived: false,
@@ -451,9 +463,9 @@ describe("GroupsTab — last active group protection", () => {
     expect(archived).toBeEnabled();
     await user.click(archived);
     await user.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() =>
-      expect(expectDefined(captured["admin.saveReportingGroup"]).calls).toHaveLength(1),
-    );
+    await waitFor(() => {
+      expect(expectDefined(captured["admin.saveReportingGroup"]).calls).toHaveLength(1);
+    });
     expect(expectDefined(captured["admin.saveReportingGroup"]).calls[0]).toMatchObject({
       id: group.id,
       archived: true,
@@ -495,9 +507,9 @@ describe("GroupsTab — last active group protection", () => {
       expect(archived).not.toBeChecked();
       expect(archived).toBeDisabled();
       await user.click(screen.getByRole("button", { name: "Save changes" }));
-      await waitFor(() =>
-        expect(expectDefined(captured["admin.saveReportingGroup"]).calls).toHaveLength(1),
-      );
+      await waitFor(() => {
+        expect(expectDefined(captured["admin.saveReportingGroup"]).calls).toHaveLength(1);
+      });
       expect(expectDefined(captured["admin.saveReportingGroup"]).calls[0]).toMatchObject({
         id: "g-1",
         archived: false,

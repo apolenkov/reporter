@@ -36,6 +36,13 @@ export function usePlacementConfirmation(scope: string | null): {
   return { ask, week: prompt?.scope === scope ? prompt.week : null, choose };
 }
 
+// One of the dialog's two answers, bound to the pending ask.
+function placementChoice(choose: (accept: boolean) => void, accept: boolean): () => void {
+  return () => {
+    choose(accept);
+  };
+}
+
 export function OverviewPlacementConfirmation({
   week,
   choose,
@@ -50,8 +57,8 @@ export function OverviewPlacementConfirmation({
   return (
     <ConfirmationDialog
       open
-      onClose={() => choose(false)}
-      onConfirm={() => choose(true)}
+      onClose={placementChoice(choose, false)}
+      onConfirm={placementChoice(choose, true)}
       title={
         current ? t("overview.placement.alreadyThisWeek") : t("overview.placement.alreadyNextWeek")
       }

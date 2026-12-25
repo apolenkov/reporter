@@ -1,55 +1,16 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { describe, expect, test } from "vitest";
 
-import { readChangedFiles, readFileReadingTests, resolveCommit, runGit } from "./git-context.ts";
+import { presentFiles, readChangedFiles, resolveCommit, runGit } from "./git-context.ts";
 import { decidePushRefs, parsePushRefs } from "./push-refs.ts";
-import { selectPushPlan, type WorkspacePackage } from "./selection.ts";
 
 const GIT_BIN = "/usr/bin/git";
 const ZERO = "0".repeat(40);
 const OTHER = "b".repeat(40);
-
-const packages: readonly WorkspacePackage[] = [
-  {
-    name: "@weeklyreport/api",
-    dir: "apps/api",
-    dependencies: ["@weeklyreport/report-persistence", "@weeklyreport/shared"],
-    hasTestScript: true,
-    fileReadingTests: [],
-  },
-  {
-    name: "@weeklyreport/web",
-    dir: "apps/web",
-    dependencies: ["@weeklyreport/api", "@weeklyreport/shared", "@weeklyreport/ui"],
-    hasTestScript: true,
-    fileReadingTests: [],
-  },
-  {
-    name: "@weeklyreport/report-persistence",
-    dir: "packages/report-persistence",
-    dependencies: ["@weeklyreport/shared"],
-    hasTestScript: true,
-    fileReadingTests: [],
-  },
-  {
-    name: "@weeklyreport/shared",
-    dir: "packages/shared",
-    dependencies: [],
-    hasTestScript: true,
-    fileReadingTests: [],
-  },
-  {
-    name: "@weeklyreport/ui",
-    dir: "packages/ui",
-    dependencies: ["react"],
-    hasTestScript: false,
-    fileReadingTests: [],
-  },
-];
 
 const git = (root: string, args: readonly string[]): void => {
   const result = spawnSync(GIT_BIN, args, { cwd: root, encoding: "utf8" });
@@ -76,15 +37,8 @@ const createRepo = (): { readonly root: string; readonly base: string } => {
   return { root, base };
 };
 
-const planFor = (changedFiles: readonly string[]) =>
-  selectPushPlan({
-    changedFiles,
-    originMainAvailable: true,
-    packages,
-  });
-
 describe("real Git changed files and selection", () => {
-  test("a rename from shared src to web src selects both packages and dependents", () => {
+  test("a rename lists the old and the new path", () => {
     const { root } = createRepo();
     try {
       git(root, ["checkout", "-q", "-b", "rename-src"]);
@@ -101,43 +55,12 @@ describe("real Git changed files and selection", () => {
         "apps/web/src/fixture.ts",
         "packages/shared/src/fixture.ts",
       ]);
-      const plan = planFor(changed.files);
-      expect(plan.kind).toBe("fast");
-      if (plan.kind !== "fast") return;
-      expect(plan.affectedPackages).toEqual([
-        "@weeklyreport/api",
-        "@weeklyreport/web",
-        "@weeklyreport/report-persistence",
-        "@weeklyreport/shared",
-      ]);
-      expect(plan.directPackages).toEqual(["@weeklyreport/web", "@weeklyreport/shared"]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
   });
 
-  test("tests and helpers that open files are found, production modules are not", () => {
-    const { root } = createRepo();
-    try {
-      const reader = 'import { readFileSync } from "node:fs";\nexport const read = readFileSync;\n';
-      writeFile(root, "apps/web/src/styles/app.css", "html { scroll-padding: 5rem; }\n");
-      writeFile(root, "apps/web/src/styles/app.scroll-padding.test.ts", reader);
-      writeFile(root, "apps/web/src/test-utils/style source.ts", reader.replaceAll('"', "'"));
-      writeFile(root, "apps/web/src/lib/logger.ts", reader);
-      writeFile(root, "apps/web/src/lib/plain.test.ts", "export const plain = true;\n");
-      git(root, ["add", "-A"]);
-      expect([...readFileReadingTests(root, "apps/web")].toSorted()).toEqual([
-        "src/styles/app.scroll-padding.test.ts",
-        "src/test-utils/style source.ts",
-      ]);
-      expect(readFileReadingTests(root, "packages/shared")).toEqual([]);
-      expect(() => readFileReadingTests(join(root, "missing"), "apps/web")).toThrow();
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
-  });
-
-  test("a renamed configuration file marks its package and the ones that depend on it", () => {
+  test("a renamed configuration file lists both names", () => {
     const { root } = createRepo();
     try {
       git(root, ["checkout", "-q", "-b", "rename-config"]);
@@ -152,17 +75,12 @@ describe("real Git changed files and selection", () => {
         "packages/shared/tsconfig.build.json",
         "packages/shared/tsconfig.json",
       ]);
-      const plan = planFor(changed.files);
-      expect(plan.kind).toBe("fast");
-      if (plan.kind !== "fast") return;
-      expect(plan.directPackages).toEqual(["@weeklyreport/shared"]);
-      expect(plan.dependentPackages).toContain("@weeklyreport/web");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
   });
 
-  test("package configs mark their packages and specifications mark no package, through real Git", () => {
+  test("added configuration and specification files are listed", () => {
     const { root } = createRepo();
     try {
       git(root, ["checkout", "-q", "-b", "config-paths"]);
@@ -179,10 +97,22 @@ describe("real Git changed files and selection", () => {
       git(root, ["commit", "-q", "-m", "chore: config paths"]);
       const changed = readChangedFiles(root, "origin/main");
       expect([...changed.files].sort()).toEqual([...paths].sort());
-      const plan = planFor(changed.files);
-      expect(plan.kind).toBe("fast");
-      if (plan.kind !== "fast") return;
-      expect(plan.directPackages).toEqual(["@weeklyreport/api", "@weeklyreport/web"]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("only regular files of the tree go to format and linters", () => {
+    const { root } = createRepo();
+    try {
+      symlinkSync("keep.ts", join(root, "apps/web/src/link.ts"));
+      const files = [
+        "apps/web/src/keep.ts",
+        "apps/web/src/link.ts",
+        "apps/web/src/gone.ts",
+        "apps",
+      ];
+      expect(presentFiles(root, files)).toEqual(["apps/web/src/keep.ts"]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -203,7 +133,7 @@ describe("real Git changed files and selection", () => {
     }
   });
 
-  test("real HEAD, annotated tag dereference, mismatch, deletion, and main plan", () => {
+  test("real HEAD, annotated tag dereference, mismatch and deletion", () => {
     const { root } = createRepo();
     try {
       const head = runGit(root, ["rev-parse", "HEAD"]).stdout;
@@ -234,13 +164,6 @@ describe("real Git changed files and selection", () => {
       expect(decidePushRefs(tagRef.refs, head, (sha) => resolveCommit(root, sha))).toEqual({
         kind: "checks",
       });
-
-      const mainPlan = selectPushPlan({
-        changedFiles: [],
-        originMainAvailable: true,
-        packages,
-      });
-      expect(mainPlan.kind).toBe("fast");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

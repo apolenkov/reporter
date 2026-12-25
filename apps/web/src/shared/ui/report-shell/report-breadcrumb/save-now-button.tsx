@@ -97,7 +97,9 @@ function useRetryLatch(state: SaveState, isInFlight: boolean) {
     (_current: boolean, next: boolean) => next,
     state === "error",
   );
-  const endRetry = useCallback(() => setRetryActive(false), []);
+  const endRetry = useCallback(() => {
+    setRetryActive(false);
+  }, []);
   if (state === "error" && !retryActive) {
     setRetryActive(true);
   } else if (retryActive && state !== "error" && state !== "saved" && !isInFlight) {

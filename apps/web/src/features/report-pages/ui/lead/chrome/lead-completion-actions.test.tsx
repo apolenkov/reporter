@@ -49,7 +49,9 @@ function jumpToNextWeekRecord(width: number): Element | null {
         </article>
       </OverviewWeekGrid>,
     );
-    act(() => focusCompletionIssue("title:next:record"));
+    act(() => {
+      focusCompletionIssue("title:next:record");
+    });
     return container.querySelector(".overview-table");
   } finally {
     vi.unstubAllGlobals();
@@ -80,7 +82,9 @@ describe("LeadCompletionActions", () => {
         <LeadCompletionActions
           autosave={autosave}
           onSubmit={vi.fn()}
-          onReviewPending={() => focusCompletionIssue()}
+          onReviewPending={() => {
+            focusCompletionIssue();
+          }}
           submitDisabled
           pendingReviewCount={1}
           label="Completion"

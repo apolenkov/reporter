@@ -60,16 +60,22 @@ export function RequestChangesButton({
 }: RequestChangesButtonProps): JSX.Element {
   const onRequested = useChangesRequested(leadName, onMutated);
   const [open, setOpen] = useState(false);
-
   return (
     <>
-      <RequestChangesTrigger leadName={leadName} onClick={() => setOpen(true)} />
+      <RequestChangesTrigger
+        leadName={leadName}
+        onClick={() => {
+          setOpen(true);
+        }}
+      />
       {open ? (
         <RequestChangesDialog
           reportSectionId={reportSectionId}
           version={version}
           subjectName={leadName}
-          onClose={() => setOpen(false)}
+          onClose={() => {
+            setOpen(false);
+          }}
           onRequested={onRequested}
         />
       ) : null}

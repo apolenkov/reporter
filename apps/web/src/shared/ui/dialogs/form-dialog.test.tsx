@@ -45,7 +45,13 @@ function Editor({ pending, selfFocus = false, onClose, onSave }: EditorProps) {
         }
       >
         {selfFocus ? <FocusedField /> : null}
-        <input aria-label="Text" value={text} onChange={(event) => setText(event.target.value)} />
+        <input
+          aria-label="Text"
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value);
+          }}
+        />
       </FormDialog>
       {discardDialog}
     </>
@@ -56,10 +62,22 @@ function Page({ selfFocus }: { readonly selfFocus?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
         Open
       </button>
-      {open ? <Editor selfFocus={selfFocus} onClose={() => setOpen(false)} /> : null}
+      {open ? (
+        <Editor
+          selfFocus={selfFocus}
+          onClose={() => {
+            setOpen(false);
+          }}
+        />
+      ) : null}
     </>
   );
 }
@@ -80,8 +98,12 @@ describe("FormDialog dismissal", () => {
       else if (way === "backdrop") await user.click(screen.getByTestId("editor-overlay"));
       else await user.click(screen.getByRole("button", { name: way }));
 
-      await waitFor(() => expect(editor()).not.toBeInTheDocument());
-      await waitFor(() => expect(opener).toHaveFocus());
+      await waitFor(() => {
+        expect(editor()).not.toBeInTheDocument();
+      });
+      await waitFor(() => {
+        expect(opener).toHaveFocus();
+      });
     },
   );
 
@@ -94,7 +116,9 @@ describe("FormDialog dismissal", () => {
 
     await user.keyboard("{Escape}");
 
-    await waitFor(() => expect(opener).toHaveFocus());
+    await waitFor(() => {
+      expect(opener).toHaveFocus();
+    });
   });
 
   it.each(["Escape", "backdrop", "Cancel", "Close"] as const)(
@@ -131,7 +155,9 @@ describe("FormDialog while a save is running", () => {
     const onSave = vi.fn();
     const { rerender } = render(<Editor pending={false} onClose={onClose} onSave={onSave} />);
     const dialog = screen.getByRole("dialog", { name: "Editor" });
-    act(() => screen.getByRole("button", { name: "Save" }).focus());
+    act(() => {
+      screen.getByRole("button", { name: "Save" }).focus();
+    });
     rerender(<Editor pending onClose={onClose} onSave={onSave} />);
 
     expect(dialog).toHaveAttribute("aria-busy", "true");
@@ -211,10 +237,17 @@ describe("FormDialog keyboard and layout", () => {
 
 function ReplacingPage({ replacement }: { readonly replacement: "editor" | "question" }) {
   const [step, setStep] = useState(0);
-  const close = () => setStep(0);
+  const close = () => {
+    setStep(0);
+  };
   return (
     <>
-      <button type="button" onClick={() => setStep(1)}>
+      <button
+        type="button"
+        onClick={() => {
+          setStep(1);
+        }}
+      >
         Open
       </button>
       {step > 0 && (replacement === "editor" || step === 1) ? (
@@ -223,7 +256,12 @@ function ReplacingPage({ replacement }: { readonly replacement: "editor" | "ques
           title="Editor"
           onRequestClose={close}
           footer={
-            <button type="button" onClick={() => setStep(step + 1)}>
+            <button
+              type="button"
+              onClick={() => {
+                setStep(step + 1);
+              }}
+            >
               Next
             </button>
           }
@@ -261,7 +299,9 @@ describe("FormDialog replaced by another window", () => {
     expect(screen.getByLabelText("Text")).toHaveValue("typed");
 
     await user.keyboard("{Escape}");
-    await waitFor(() => expect(opener).toHaveFocus());
+    await waitFor(() => {
+      expect(opener).toHaveFocus();
+    });
   });
 
   it("returns focus to the opener after the question that took its place", async () => {
@@ -274,7 +314,9 @@ describe("FormDialog replaced by another window", () => {
     expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
 
     await user.click(screen.getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(opener).toHaveFocus());
+    await waitFor(() => {
+      expect(opener).toHaveFocus();
+    });
   });
 });
 
@@ -289,14 +331,18 @@ describe("FormDialog under a question", () => {
     expect(screen.getByRole("alertdialog")).toBeVisible();
 
     await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
     expect(editor()).toBeVisible();
     expect(screen.getByLabelText("Text")).toHaveValue("draft");
     expect(document.body).toHaveAttribute("data-scroll-locked");
 
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Discard" }));
-    await waitFor(() => expect(editor()).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(editor()).not.toBeInTheDocument();
+    });
     expect(document.body).not.toHaveAttribute("data-scroll-locked");
   });
 
@@ -317,7 +363,9 @@ describe("FormDialog under a question", () => {
     const notice = expectDefined((await screen.findByText("Save failed")).closest("li"));
     await user.click(await within(notice).findByRole("button", { hidden: true }));
 
-    await waitFor(() => expect(screen.queryByText("Save failed")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByText("Save failed")).not.toBeInTheDocument();
+    });
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(editor()).toBeVisible();
     expect(screen.getByLabelText("Text")).toHaveValue("draft");
@@ -351,7 +399,9 @@ describe("FormDialog under a question", () => {
   it("does not move focus when the open form renders again", () => {
     const { rerender } = render(<Editor onClose={vi.fn()} />);
     const save = screen.getByRole("button", { name: "Save" });
-    act(() => save.focus());
+    act(() => {
+      save.focus();
+    });
     rerender(<Editor onClose={vi.fn()} />);
     expect(save).toHaveFocus();
   });

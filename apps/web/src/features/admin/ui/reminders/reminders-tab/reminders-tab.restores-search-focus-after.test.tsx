@@ -33,9 +33,15 @@ const toastInfo: (...args: unknown[]) => void = vi.fn();
 
 vi.mock("sonner", () => ({
   toast: {
-    success: (...args: unknown[]) => toastSuccess(...args),
-    error: (...args: unknown[]) => toastError(...args),
-    info: (...args: unknown[]) => toastInfo(...args),
+    success: (...args: unknown[]) => {
+      toastSuccess(...args);
+    },
+    error: (...args: unknown[]) => {
+      toastError(...args);
+    },
+    info: (...args: unknown[]) => {
+      toastInfo(...args);
+    },
   },
 }));
 
@@ -138,7 +144,9 @@ describe("RemindersTab — add / edit form", () => {
       const search = screen.getByLabelText(/Search reminders/i);
       await user.type(search, "head");
       await user.click(screen.getByRole("button", { name: action }));
-      await waitFor(() => expect(screen.queryByTestId("policy-form")).not.toBeInTheDocument());
+      await waitFor(() => {
+        expect(screen.queryByTestId("policy-form")).not.toBeInTheDocument();
+      });
       expect(screen.queryByTestId(`edit-${policyDeadline.id}`)).not.toBeInTheDocument();
       expect(search).toHaveFocus();
       expect(expectDefined(captured["admin.savePolicy"]).mutationFn).toHaveBeenCalledTimes(

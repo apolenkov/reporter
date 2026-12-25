@@ -53,12 +53,12 @@ async function saveUnfinishedRisk(): Promise<void> {
     await scopedRef(
       { role: "article", name: `Activity ${LEAD_FORM_FIXTURE.activityName}` },
       "button",
-      "+ Risk",
+      { name: "+ Risk" },
     ),
   ]);
-  await command(["fill", await scopedRef(INLINE_FORM, "textbox", "Risk"), NAME]);
+  await command(["fill", await scopedRef(INLINE_FORM, "textbox", { name: "Risk" }), NAME]);
   // Impact and mitigation stay collapsed: only the name is needed to save.
-  await findRole("button", "Save risk", "click");
+  await findRole("button", "Save risk", { action: "click" });
   // Autosave acknowledges the write; the card then marks the saved record.
   await waitText("All changes saved");
   await waitText("Saved, unfinished");
@@ -99,13 +99,13 @@ void test("Head publication names the unfinished risk it leaves out and never sh
   // The Head never reads another author's unfinished text.
   assert.ok(!(await snapshot(session)).snapshot.includes(NAME));
 
-  await findRole("button", "Publish", "click", { session });
+  await findRole("button", "Publish", { action: "click", session });
   await waitScope(PUBLISH_DIALOG, session);
   const confirmation = await roleText(PUBLISH_DIALOG.role, PUBLISH_DIALOG.name, session);
   assert.match(confirmation, /Not included in the published report: 1 unfinished risk\./u);
   assert.ok(!confirmation.includes(NAME));
   await command(
-    ["click", await scopedRef(PUBLISH_DIALOG, "button", "Publish anyway", session)],
+    ["click", await scopedRef(PUBLISH_DIALOG, "button", { name: "Publish anyway", session })],
     session,
   );
   await waitText("Period published and closed for edits", session);
@@ -132,10 +132,10 @@ void test("History recovery clears an open private draft when the same page obse
   await loginAsHead(session);
   await open(`/head/report/${LEAD_FORM_FIXTURE.reportId}`, session);
   await waitText("Publish", session);
-  await findRole("button", "Publish", "click", { session });
+  await findRole("button", "Publish", { action: "click", session });
   await waitScope(PUBLISH_DIALOG, session);
   await command(
-    ["click", await scopedRef(PUBLISH_DIALOG, "button", "Publish anyway", session)],
+    ["click", await scopedRef(PUBLISH_DIALOG, "button", { name: "Publish anyway", session })],
     session,
   );
   await waitText("Period published and closed for edits", session);

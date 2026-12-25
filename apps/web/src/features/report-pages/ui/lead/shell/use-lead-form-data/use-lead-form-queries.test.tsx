@@ -135,8 +135,12 @@ describe("useLeadFormReports with the section fetch disabled", () => {
       },
     );
 
-    await waitFor(() => expect(getActive).toHaveBeenCalled());
-    await waitFor(() => expect(result.current.view.targetReportId).toBe(REPORT_ID));
+    await waitFor(() => {
+      expect(getActive).toHaveBeenCalled();
+    });
+    await waitFor(() => {
+      expect(result.current.view.targetReportId).toBe(REPORT_ID);
+    });
     expect(viewSettings).not.toHaveBeenCalled();
     expect(crossAuthors).not.toHaveBeenCalled();
   });
@@ -155,7 +159,9 @@ describe("useLeadFormReports refetchSection", () => {
       .mockRejectedValueOnce(refetchError);
     const { result } = renderConflictReload(byPeriodQuery);
 
-    await waitFor(() => expect(result.current.draft.draft).not.toBeNull());
+    await waitFor(() => {
+      expect(result.current.draft.draft).not.toBeNull();
+    });
     act(() => {
       result.current.draft.apply({
         kind: "risks",
@@ -175,11 +181,11 @@ describe("useLeadFormReports refetchSection", () => {
       result.current.draft.reloadAfterConflict();
     });
 
-    await waitFor(() =>
+    await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith(
         "This section was changed elsewhere. Reload failed — refresh the page and re-apply your changes.",
-      ),
-    );
+      );
+    });
     expect(toast.error).not.toHaveBeenCalledWith(
       expect.stringContaining("Reloaded the latest version"),
     );
@@ -193,14 +199,18 @@ describe("useLeadFormReports refetchSection", () => {
     const byPeriodQuery = vi.fn(() => makeByPeriodResult());
     const { result } = renderConflictReload(byPeriodQuery);
 
-    await waitFor(() => expect(result.current.draft.draft).not.toBeNull());
-    act(() => result.current.draft.reloadAfterConflict());
+    await waitFor(() => {
+      expect(result.current.draft.draft).not.toBeNull();
+    });
+    act(() => {
+      result.current.draft.reloadAfterConflict();
+    });
 
-    await waitFor(() =>
+    await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith(
         "This section was changed elsewhere. Reloaded the latest version — re-apply your changes and save again.",
-      ),
-    );
+      );
+    });
     expect(byPeriodQuery).toHaveBeenCalledTimes(2);
   });
 });

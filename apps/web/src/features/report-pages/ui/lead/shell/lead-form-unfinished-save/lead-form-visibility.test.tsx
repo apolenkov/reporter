@@ -51,7 +51,9 @@ function installStorageStub(): void {
     get length() {
       return store.size;
     },
-    clear: () => store.clear(),
+    clear: () => {
+      store.clear();
+    },
     getItem: (k: string) => store.get(k) ?? null,
     key: (i: number) => [...store.keys()][i] ?? null,
     removeItem: (k: string) => {
@@ -308,7 +310,9 @@ describe("LeadForm — Record visibility: view-only submit", () => {
     act(() => {
       confirmBtn.click();
     });
-    await waitFor(() => expect(submit.calls.length).toBeGreaterThan(0));
+    await waitFor(() => {
+      expect(submit.calls.length).toBeGreaterThan(0);
+    });
     const payload = submit.calls[0];
     unmount();
     return payload;
@@ -352,7 +356,9 @@ describe("LeadForm — Record visibility: purge on toggle/identity/report", () =
 
     // Switch to Mine only — the purge effect removes the cached content query.
     clickMineOnly();
-    await waitFor(() => expect(screen.queryByText(FOREIGN_DECISION_TEXT)).toBeNull());
+    await waitFor(() => {
+      expect(screen.queryByText(FOREIGN_DECISION_TEXT)).toBeNull();
+    });
     // Foreign content gone from the DOM (state + cache purged).
     expect(screen.queryByText(FOREIGN_RISK_TEXT)).toBeNull();
     expect(screen.queryByText(FOREIGN_ITEM_TEXT)).toBeNull();
@@ -362,7 +368,9 @@ describe("LeadForm — Record visibility: purge on toggle/identity/report", () =
 
     // Return to Everyone — a re-fetch (not stale serve) brings it back.
     await clickEveryone();
-    await waitFor(() => expect(screen.queryByText(FOREIGN_DECISION_TEXT)).not.toBeNull());
+    await waitFor(() => {
+      expect(screen.queryByText(FOREIGN_DECISION_TEXT)).not.toBeNull();
+    });
     expect(contentFetch.mock.calls.length).toBeGreaterThan(fetchesWhileEveryone);
   });
 
@@ -458,6 +466,8 @@ describe("LeadForm — Record visibility: purge on toggle/identity/report", () =
 
     // A role change re-runs the identity-guard purge effect.
     rerender(<Tree role="head" />);
-    await waitFor(() => expect(removeSpy.mock.calls.length).toBeGreaterThan(callsBefore));
+    await waitFor(() => {
+      expect(removeSpy.mock.calls.length).toBeGreaterThan(callsBefore);
+    });
   });
 });

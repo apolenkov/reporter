@@ -197,12 +197,12 @@ export function PublishLockButton(props: PublishLockButtonProps): JSX.Element {
   if (periodStatus === "published" && !dialog.showDialog) {
     return (
       <ReopenPeriodControl
-        onReopen={(onSuccess) =>
+        onReopen={(onSuccess) => {
           onReopen(() => {
             onSuccess();
             dialog.handOff.armPublish();
-          })
-        }
+          });
+        }}
         isPending={isPending}
         failure={failure}
         onClearFailure={onClearFailure}

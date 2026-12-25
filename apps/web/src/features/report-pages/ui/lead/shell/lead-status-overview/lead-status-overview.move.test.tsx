@@ -45,22 +45,22 @@ it.each([false, true])(
       </Wrapper>,
     );
     await user.click(await openMoveMenu("Current work", "next week"));
-    await waitFor(() =>
+    await waitFor(() => {
       expect(
         success.mock.calls.find(([message]) => message === "Moved to Next week.")?.[1],
-      ).toMatchObject({ action: { label: "Undo" } }),
-    );
+      ).toMatchObject({ action: { label: "Undo" } });
+    });
     if (phone) {
       expect(screen.queryByRole("tablist")).toBeNull();
       expect(screen.queryByRole("tab")).toBeNull();
     }
-    await waitFor(() =>
+    await waitFor(() => {
       expect(
         screen.getByRole("button", {
           name: "Current work: Edit text, Next week",
         }),
-      ).toHaveFocus(),
-    );
+      ).toHaveFocus();
+    });
   },
 );
 
@@ -123,7 +123,9 @@ it.each(["menu", "keyboard"])(
     if (way === "menu") await user.click(await openMoveMenu("Current work", "next week"));
     else fireEvent.keyDown(await itemPreview("Current work"), { key: "ArrowRight", altKey: true });
 
-    await waitFor(() => expect(info).toHaveBeenCalledWith("Already planned for next week"));
+    await waitFor(() => {
+      expect(info).toHaveBeenCalledWith("Already planned for next week");
+    });
     expect(error).not.toHaveBeenCalled();
     expect(saveDraft).not.toHaveBeenCalled();
   },

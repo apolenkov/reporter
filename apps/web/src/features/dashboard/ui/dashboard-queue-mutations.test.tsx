@@ -233,8 +233,9 @@ describe("dashboard queue mutation transitions", () => {
     const onMutated = vi.fn();
     useMutationMock.mockImplementation((configuration: MockMutationOptions) => ({
       isPending: false,
-      mutate: (_input: unknown, callOptions?: MutationCallbacks) =>
-        callbacksFor(configuration, callOptions).onSuccess(result),
+      mutate: (_input: unknown, callOptions?: MutationCallbacks) => {
+        callbacksFor(configuration, callOptions).onSuccess(result);
+      },
     }));
     render(
       <RemindLeadButton
@@ -261,8 +262,9 @@ describe("dashboard queue mutation transitions", () => {
     const onMutated = vi.fn();
     useMutationMock.mockImplementation((configuration: MockMutationOptions) => ({
       isPending: false,
-      mutate: (_input: unknown, callOptions?: MutationCallbacks) =>
-        callbacksFor(configuration, callOptions).onError(new Error("Dispatch failed")),
+      mutate: (_input: unknown, callOptions?: MutationCallbacks) => {
+        callbacksFor(configuration, callOptions).onError(new Error("Dispatch failed"));
+      },
     }));
     render(
       <RemindLeadButton
@@ -289,13 +291,14 @@ describe("dashboard queue mutation transitions", () => {
     const onMutated = vi.fn();
     useMutationMock.mockImplementation((configuration: MockMutationOptions) => ({
       isPending: false,
-      mutate: (_input: unknown, callOptions?: MutationCallbacks) =>
+      mutate: (_input: unknown, callOptions?: MutationCallbacks) => {
         callbacksFor(configuration, callOptions).onSuccess({
           queued: 0,
           alreadyRequested: 0,
           failed: 1,
           skipped: 0,
-        } satisfies ReminderDispatchResult),
+        } satisfies ReminderDispatchResult);
+      },
     }));
     render(
       <RemindLeadButton

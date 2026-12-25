@@ -137,7 +137,7 @@ void test("Won't do outcome limit preserves a reason of 500 characters in histor
   await waitClosed({ role: "form", name: "Resolve plan" });
   await reloadOverview();
   assert.ok((await weekBlock("This week", text)).includes(`Won't do · ${reason}`));
-  await findRole("DisclosureTriangle", "History · 1", "click");
+  await findRole("DisclosureTriangle", "History · 1", { action: "click" });
   const cancelled = await weekBlock("This week", text);
   assert.ok(cancelled.includes(reason));
   assert.ok(cancelled.includes(`Marked Won't do by ${LEAD_FORM_FIXTURE.leadName}`));

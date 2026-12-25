@@ -162,7 +162,9 @@ function DeadlineTimeField(props: DraftFieldProps & OrganizationZoneProps) {
         autoComplete="off"
         step={60}
         value={raw}
-        onChange={(e) => handleChange(e.target.value)}
+        onChange={(e) => {
+          handleChange(e.target.value);
+        }}
         aria-invalid={error !== null}
       />
     </Field>
@@ -221,7 +223,9 @@ function ReopenWindowField({ draft, state }: ReopenWindowFieldProps) {
           disabled={!draft.allowReopenAfterPublish}
           aria-invalid={showError}
           value={raw}
-          onChange={(e) => handleChange(e.target.value)}
+          onChange={(e) => {
+            handleChange(e.target.value);
+          }}
         />
       </Field>
     </div>

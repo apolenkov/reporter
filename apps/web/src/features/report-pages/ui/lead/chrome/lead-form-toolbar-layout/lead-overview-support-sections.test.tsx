@@ -73,7 +73,9 @@ function Harness({ pendingInput = false, groupExpanded = true, initialSection }:
     onRisksChange: () => undefined,
     risksAddSignal,
     riskPrefill: null,
-    addRisk: () => setRisksAddSignal((value) => value + 1),
+    addRisk: () => {
+      setRisksAddSignal((value) => value + 1);
+    },
     onDecisionsChange: () => undefined,
     addDecision: () => undefined,
     decisionSeed: null,
@@ -186,7 +188,9 @@ describe("LeadOverviewSupportSections", () => {
       const target = document.getElementById(`review-record:${kind}:${id ?? ""}`);
       expect(target).not.toBeNull();
       await user.click(link);
-      await waitFor(() => expect(target).toHaveFocus());
+      await waitFor(() => {
+        expect(target).toHaveFocus();
+      });
       expect(target?.closest("[inert]")).toBeNull();
     },
   );

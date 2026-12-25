@@ -58,7 +58,9 @@ function installStorageStub(): void {
     get length() {
       return store.size;
     },
-    clear: () => store.clear(),
+    clear: () => {
+      store.clear();
+    },
     getItem: (k: string) => store.get(k) ?? null,
     key: (i: number) => [...store.keys()][i] ?? null,
     removeItem: (k: string) => {
@@ -184,26 +186,27 @@ describe("trusted identity loaded foreign projection", () => {
           </TRPCProxyContext.Provider>
         </QueryClientProvider>,
       );
-      await waitFor(() =>
-        expect(commits.some((commit) => commit.viewer === USER_ID && commit.hydrated)).toBe(true),
-      );
+      await waitFor(() => {
+        expect(commits.some((commit) => commit.viewer === USER_ID && commit.hydrated)).toBe(true);
+      });
       act(() => setVisibility?.("everyone"));
       await waitFor(
-        () =>
+        () => {
           expect(commits).toEqual(
             expect.arrayContaining([expect.objectContaining({ rows: ["A private row"] })]),
-          ),
+          );
+        },
         { timeout: 1000 },
       );
       viewer = change === "user" ? trustedViewer(OTHER_USER_ID) : trustedViewer(USER_ID, "head");
       await act(async () => {
         await qc.refetchQueries({ queryKey: [["auth", "me"]] });
       });
-      await waitFor(() =>
+      await waitFor(() => {
         expect(
           commits.some((commit) => commit.viewer === viewer.userId && commit.role === viewer.role),
-        ).toBe(true),
-      );
+        ).toBe(true);
+      });
       const nextCommits = commits.filter(
         (commit) => commit.viewer === viewer.userId && commit.role === viewer.role,
       );
@@ -211,14 +214,14 @@ describe("trusted identity loaded foreign projection", () => {
       expect(nextCommits.every((commit) => !commit.rows.includes("A private row"))).toBe(true);
       secondResponse.resolve(foreignFixture("B authorized row"));
       if (change === "user")
-        await waitFor(() =>
+        await waitFor(() => {
           expect(
             commits.some(
               (commit) =>
                 commit.viewer === OTHER_USER_ID && commit.rows.includes("B authorized row"),
             ),
-          ).toBe(true),
-        );
+          ).toBe(true);
+        });
       rendered.unmount();
       qc.clear();
     },

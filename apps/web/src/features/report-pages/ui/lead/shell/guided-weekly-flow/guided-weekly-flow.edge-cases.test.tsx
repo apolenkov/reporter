@@ -119,9 +119,9 @@ it("refuses to silently remap missing stages during carry and keeps ineligible i
   await user.click(within(eligibleGroup).getByRole("button", { name: "This week" }));
   await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
 
-  await waitFor(() =>
-    expect(within(carryStep).getByTestId("guided-carried-summary")).toBeVisible(),
-  );
+  await waitFor(() => {
+    expect(within(carryStep).getByTestId("guided-carried-summary")).toBeVisible();
+  });
   const lastSaved = savedPayloads.at(-1) as {
     items: { stableId?: string; text: string; stageNames: string[] }[];
   };
@@ -349,11 +349,11 @@ it("refuses paste Undo when any pasted row has an unsent discussion reply", asyn
   await user.click(screen.getByRole("button", { name: "Close comments" }));
 
   await user.click(screen.getByTestId("overview-undo-btn"));
-  await waitFor(() =>
+  await waitFor(() => {
     expect(
       screen.queryByRole("button", { name: "Alpha billing task: Edit text, This week" }),
-    ).toBeNull(),
-  );
+    ).toBeNull();
+  });
   expect(
     screen.queryByRole("button", { name: "Beta retry policy: Edit text, This week" }),
   ).toBeNull();
@@ -413,7 +413,12 @@ function ReportSwitchHarness({ secondReportId }: { readonly secondReportId: stri
   if (!overviewQ.data) return null;
   return (
     <>
-      <button type="button" onClick={() => setReportId(secondReportId)}>
+      <button
+        type="button"
+        onClick={() => {
+          setReportId(secondReportId);
+        }}
+      >
         Switch report
       </button>
       <LeadStatusOverviewContent
@@ -456,9 +461,9 @@ it("resets keptNextIds when switching reports without unmounting the overview co
   expect(within(candidateList).getByText("Next work")).toBeVisible();
 
   await user.click(within(candidateList).getByRole("button", { name: "Next week" }));
-  await waitFor(() =>
-    expect(within(carryStep).getByText(/No unfinished items remain from last week/)).toBeVisible(),
-  );
+  await waitFor(() => {
+    expect(within(carryStep).getByText(/No unfinished items remain from last week/)).toBeVisible();
+  });
 
   await user.click(screen.getByRole("button", { name: "Switch report" }));
 
@@ -481,7 +486,12 @@ function CarrySwitchHarness({ secondReportId }: { readonly secondReportId: strin
   if (!overviewQ.data) return null;
   return (
     <>
-      <button type="button" onClick={() => setReportId(secondReportId)}>
+      <button
+        type="button"
+        onClick={() => {
+          setReportId(secondReportId);
+        }}
+      >
         Switch report
       </button>
       <LeadStatusOverviewContent

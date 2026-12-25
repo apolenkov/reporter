@@ -69,6 +69,7 @@ function ingressDeps(app: express.Express) {
   };
 }
 
+// Express fixes the (req, res, next) middleware shape; req and res stay as placeholders.
 const passThrough: RequestHandler = (_req, _res, next) => {
   next();
 };

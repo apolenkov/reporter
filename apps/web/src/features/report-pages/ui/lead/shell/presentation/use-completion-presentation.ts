@@ -44,7 +44,9 @@ export function useCompletionPresentation(
       ? t("readiness.submitting")
       : input.readiness.blockingIssues[0]?.label,
     pendingReviewCount: input.isSlidesMode ? 0 : input.readiness.pendingReviewCount,
-    onReviewPending: () => focusCompletionIssue(pendingFocus),
+    onReviewPending: () => {
+      focusCompletionIssue(pendingFocus);
+    },
   };
 
   return {

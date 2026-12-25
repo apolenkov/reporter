@@ -16,8 +16,12 @@ export function usePauseReason<TItem extends { id: string }>(
 ): PauseReasonPrompt<TItem> {
   const [pending, setPending] = useState<TItem | null>(null);
 
-  const request = useCallback((item: TItem) => setPending(item), []);
-  const cancel = useCallback(() => setPending(null), []);
+  const request = useCallback((item: TItem) => {
+    setPending(item);
+  }, []);
+  const cancel = useCallback(() => {
+    setPending(null);
+  }, []);
   const confirm = useCallback(
     (reason: string) => {
       // The persist side effect stays out of the setPending updater: React MAY

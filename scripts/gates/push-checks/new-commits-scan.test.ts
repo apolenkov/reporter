@@ -34,8 +34,11 @@ const commitFile = (name: string, content: string): void => {
   git("commit", "-q", "-m", `chore: write ${name}`);
 };
 
-const scanNewCommits = (): number | null =>
-  spawnSync(process.execPath, [SCANNER, "--commits", "base..HEAD"], { cwd: fixtureRoot() }).status;
+const scanNewCommits = (extra: Readonly<Record<string, string>> = {}): number | null =>
+  spawnSync(process.execPath, [SCANNER, "--commits", "base..HEAD"], {
+    cwd: fixtureRoot(),
+    env: { ...process.env, ...extra },
+  }).status;
 
 describe("the secret scan of new commits", () => {
   beforeEach(() => {
@@ -55,6 +58,13 @@ describe("the secret scan of new commits", () => {
   test("passes clean commits", { timeout: SCAN_TIMEOUT_MS }, () => {
     commitFile("clean.txt", "clean\n");
     expect(scanNewCommits()).toBe(0);
+  });
+
+  test("is not broken by Git tracing", { timeout: SCAN_TIMEOUT_MS }, () => {
+    commitFile("clean.txt", "clean\n");
+    expect(scanNewCommits({ GIT_TRACE: "1", GIT_TRACE2: "1" })).toBe(0);
+    commitFile("leak.txt", PLANTED);
+    expect(scanNewCommits({ GIT_TRACE: "1" })).toBe(1);
   });
 
   test("stops a commit with a secret", { timeout: SCAN_TIMEOUT_MS }, () => {

@@ -23,25 +23,41 @@ function renderDraft() {
 describe("Comment submission completion", () => {
   it("retains a newer draft when an earlier submission succeeds", () => {
     const { result, begin } = renderDraft();
-    act(() => result.current.setDraft("  Comment A  "));
+    act(() => {
+      result.current.setDraft("  Comment A  ");
+    });
     const finish = begin();
-    act(() => result.current.setDraft("Comment B"));
-    act(() => finish(true));
+    act(() => {
+      result.current.setDraft("Comment B");
+    });
+    act(() => {
+      finish(true);
+    });
     expect(result.current.draft).toBe("Comment B");
     expect(result.current.isCommentPending).toBe(false);
   });
 
   it("does not let an old completion release or clear a newer submission", () => {
     const { result, begin } = renderDraft();
-    act(() => result.current.setDraft("Comment A"));
+    act(() => {
+      result.current.setDraft("Comment A");
+    });
     const finishA = begin();
-    act(() => finishA(true));
-    act(() => result.current.setDraft("Comment B"));
+    act(() => {
+      finishA(true);
+    });
+    act(() => {
+      result.current.setDraft("Comment B");
+    });
     const finishB = begin();
-    act(() => finishA(true));
+    act(() => {
+      finishA(true);
+    });
     expect(result.current.draft).toBe("Comment B");
     expect(result.current.isCommentPending).toBe(true);
-    act(() => finishB(false));
+    act(() => {
+      finishB(false);
+    });
     expect(result.current.draft).toBe("Comment B");
     expect(result.current.isCommentPending).toBe(false);
   });

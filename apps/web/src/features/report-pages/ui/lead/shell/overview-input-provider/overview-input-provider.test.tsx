@@ -34,26 +34,32 @@ function Composer({ reportId }: { readonly reportId: string }) {
     <>
       <span>{value?.fields.reason ?? "No retained input"}</span>
       <button
-        onClick={() =>
+        onClick={() => {
           setValue({
             fields: { reason: "Retained reason" },
             baseline: { reason: "" },
-          } as OverviewPlanState)
-        }
+          } as OverviewPlanState);
+        }}
       >
         Type
       </button>
       <button
-        onClick={() =>
+        onClick={() => {
           setValue({
             fields: { reason: "" },
             baseline: { reason: "" },
-          } as OverviewPlanState)
-        }
+          } as OverviewPlanState);
+        }}
       >
         Open pristine
       </button>
-      <button onClick={() => setValue(null)}>Clear</button>
+      <button
+        onClick={() => {
+          setValue(null);
+        }}
+      >
+        Clear
+      </button>
     </>
   );
 }
@@ -70,7 +76,7 @@ function ItemComposer({
     <>
       {value ? <textarea aria-label="Item composer" defaultValue="Pending item" /> : null}
       <button
-        onClick={() =>
+        onClick={() => {
           setValue({
             mode: "create",
             generation: `generation:${reportId}`,
@@ -84,8 +90,8 @@ function ItemComposer({
             draftStore,
             editorAtOpen: null,
             submission: null,
-          } as unknown as OverviewItemDialogState)
-        }
+          } as unknown as OverviewItemDialogState);
+        }}
       >
         Open item
       </button>

@@ -84,7 +84,7 @@ function useTimestampLine(item: FeedbackCardItem): string {
   const t = useTranslations("headFeedback");
   const timeZone = useOrganizationTimeZone();
   const formatSubmitted = (value: Date): string =>
-    formatOrganizationMomentWithYear(value, timeZone, locale);
+    formatOrganizationMomentWithYear(value, timeZone, { locale });
   const createdFormatted = formatSubmitted(item.createdAt);
   return item.updatedAt.getTime() === item.createdAt.getTime()
     ? t("card.submitted", { author: item.authorName, date: createdFormatted })

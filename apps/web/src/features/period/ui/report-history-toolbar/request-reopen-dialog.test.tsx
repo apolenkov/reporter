@@ -142,15 +142,21 @@ describe("RequestReopenDialog — a11y regression", () => {
 
 describe("RequestReopenDialog — lost connection", () => {
   it("says that the request waits for the connection only while one is being sent", () => {
-    onTestFinished(() => onlineManager.setOnline(true));
+    onTestFinished(() => {
+      onlineManager.setOnline(true);
+    });
     const props = { onConfirm: vi.fn(), onCancel: vi.fn() };
     const { rerender } = render(<RequestReopenDialog open {...props} />);
-    act(() => onlineManager.setOnline(false));
+    act(() => {
+      onlineManager.setOnline(false);
+    });
     expect(screen.queryByText(/No connection/u)).not.toBeInTheDocument();
 
     rerender(<RequestReopenDialog open pending {...props} />);
     expect(screen.getByText(/No connection/u)).toHaveAttribute("role", "status");
-    act(() => onlineManager.setOnline(true));
+    act(() => {
+      onlineManager.setOnline(true);
+    });
     expect(screen.queryByText(/No connection/u)).not.toBeInTheDocument();
   });
 });

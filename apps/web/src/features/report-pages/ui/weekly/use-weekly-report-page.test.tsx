@@ -36,7 +36,9 @@ describe("useWeeklyReportPage — memoized mapper chain — 2", () => {
       authorId: AUTHOR_ID,
       canReview: true,
     });
-    await waitFor(() => expect(expectReady(result.current).reviewMode).toBe("review"));
+    await waitFor(() => {
+      expect(expectReady(result.current).reviewMode).toBe("review");
+    });
     rerender(false);
     expect(expectReady(result.current).reviewMode).toBe("read");
     rerender(true);
@@ -136,7 +138,9 @@ describe("useWeeklyReportPage — lost connection", () => {
       .fn<(report: unknown) => Promise<unknown>>((report) => Promise.resolve(report))
       .mockRejectedValueOnce(new Error("offline"));
     const { result } = renderPageHook({ respond });
-    await waitFor(() => expect(result.current.kind).toBe("failed"));
+    await waitFor(() => {
+      expect(result.current.kind).toBe("failed");
+    });
 
     const failed = result.current;
     if (failed.kind !== "failed") throw new Error("expected a failed page");
@@ -144,7 +148,9 @@ describe("useWeeklyReportPage — lost connection", () => {
       failed.retry();
     });
 
-    await waitFor(() => expect(expectReady(result.current).stale).toBeNull());
+    await waitFor(() => {
+      expect(expectReady(result.current).stale).toBeNull();
+    });
   });
 
   it("keeps the report and says how old it is when a refresh fails", async () => {
@@ -156,7 +162,9 @@ describe("useWeeklyReportPage — lost connection", () => {
 
     await act(() => queryClient.refetchQueries());
 
-    await waitFor(() => expect(expectReady(result.current).stale?.updatedAt).toBeGreaterThan(0));
+    await waitFor(() => {
+      expect(expectReady(result.current).stale?.updatedAt).toBeGreaterThan(0);
+    });
     expect(expectReady(result.current).accordion).toBeDefined();
   });
 });

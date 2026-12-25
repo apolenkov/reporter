@@ -53,7 +53,9 @@ export function useProductEditDialog(): ProductEditDialogState {
     form,
     setForm,
     reloadKey,
-    closeDialog: () => setShowDialog(false),
+    closeDialog: () => {
+      setShowDialog(false);
+    },
     applyFreshProduct: (product: AdminProductView) => {
       setEditingProduct(product);
       setForm(formFromProduct(product));
@@ -88,10 +90,14 @@ export function useProductArchive({
       archiveTriggerRef.current = trigger ?? null;
       setPendingArchive(product);
     },
-    closeArchive: () => setPendingArchive(null),
+    closeArchive: () => {
+      setPendingArchive(null);
+    },
     confirmArchive: () => {
       if (!pendingArchive) return;
-      archiveProduct(pendingArchive, () => setPendingArchive(null));
+      archiveProduct(pendingArchive, () => {
+        setPendingArchive(null);
+      });
     },
   };
 }

@@ -12,7 +12,7 @@ import {
   PROJECT_ID_1,
   SECTION_ID,
   validDraft,
-} from "../../../../test-utils/prisma-test-helper/report-section-write-fixture.js";
+} from "../../../../test-utils/prisma-test-helper/report-section-write.fixtures.js";
 import { createStubAppRouterDeps } from "../../../../test-utils/prisma-test-helper/stub-app-router-deps.js";
 import { createReportsRouter } from "../reports/reports.router.js";
 

@@ -24,7 +24,11 @@ export function AddItemButton({ defaultProduct, onAdd }: AddItemButtonProps): JS
             type="button"
             variant="outline"
             className="min-w-34"
-            onClick={() => defaultProduct && onAdd(defaultProduct.id)}
+            onClick={() => {
+              if (defaultProduct) {
+                onAdd(defaultProduct.id);
+              }
+            }}
             aria-disabled={!defaultProduct}
           >
             {t("board.addItem")}

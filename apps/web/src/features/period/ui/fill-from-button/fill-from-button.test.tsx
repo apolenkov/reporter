@@ -112,7 +112,9 @@ describe("FillFromButton", () => {
     expect(main).toHaveAttribute("aria-disabled", "true");
     const describedBy = main.getAttribute("aria-describedby");
     expect(document.getElementById(describedBy ?? "")).toHaveTextContent(reason);
-    act(() => main.focus());
+    act(() => {
+      main.focus();
+    });
     expect((await screen.findAllByText(reason)).length).toBeGreaterThan(0);
     fireEvent.click(main);
     expect(screen.getByRole("tooltip")).toHaveTextContent(reason);
@@ -344,7 +346,9 @@ describe("FillFromButton — locked on a reopened period", () => {
     expect(chevron).toBeEnabled();
     expect(main).toHaveAccessibleDescription(lockedReason);
     expect(chevron).toHaveAccessibleDescription(lockedReason);
-    act(() => chevron.focus());
+    act(() => {
+      chevron.focus();
+    });
     expect((await screen.findAllByText(lockedReason)).length).toBeGreaterThan(0);
     expect(await screen.findByRole("tooltip")).toHaveTextContent(lockedReason);
     expect(chevron).toHaveFocus();
@@ -355,8 +359,12 @@ describe("FillFromButton — locked on a reopened period", () => {
     expect(chevron).toHaveFocus();
     expect(chevron).toHaveAccessibleDescription(lockedReason);
 
-    act(() => chevron.blur());
-    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument());
+    act(() => {
+      chevron.blur();
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    });
     expect(chevron).toHaveAccessibleDescription(lockedReason);
   });
 
@@ -421,7 +429,9 @@ describe("FillFromButton — icon triggers keep the fill flow", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Replace & fill" }));
 
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
     expect(onFillFrom).toHaveBeenNthCalledWith(2, "sec-W16");
   });
 });

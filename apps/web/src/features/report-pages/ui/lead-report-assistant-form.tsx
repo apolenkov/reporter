@@ -48,7 +48,9 @@ function QuestionRow({
         ref={questionRef}
         id={questionId}
         value={question}
-        onChange={(event) => onQuestionChange(event.target.value)}
+        onChange={(event) => {
+          onQuestionChange(event.target.value);
+        }}
         placeholder={t("assistant.placeholder")}
         rows={3}
         maxLength={2000}

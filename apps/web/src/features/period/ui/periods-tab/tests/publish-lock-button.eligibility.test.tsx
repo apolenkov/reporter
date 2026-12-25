@@ -42,7 +42,9 @@ it("returns focus to the publish control when eligibility is lost", async () => 
   const trigger = screen.getByRole("button", { name: "Nothing to publish" });
   expect(trigger).toHaveAttribute("aria-disabled", "true");
   expect(trigger).not.toHaveAttribute("title");
-  await waitFor(() => expect(trigger).toHaveFocus());
+  await waitFor(() => {
+    expect(trigger).toHaveFocus();
+  });
   expect(await screen.findByRole("tooltip")).toHaveTextContent(
     "Publish requires at least one submitted section.",
   );
@@ -77,7 +79,9 @@ it("shows the refusal of a sent request when someone else published first", asyn
 
   await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-  await waitFor(() => expect(screen.getByRole("button", { name: "Reopen period" })).toHaveFocus());
+  await waitFor(() => {
+    expect(screen.getByRole("button", { name: "Reopen period" })).toHaveFocus();
+  });
 });
 
 it("hands focus to Reopen when the published status arrives before the answer", async () => {
@@ -90,11 +94,15 @@ it("hands focus to Reopen when the published status arrives before the answer", 
   await userEvent.click(screen.getByRole("button", { name: "Publish anyway" }));
   rerender(control({ onPublish, periodStatus: "published", isPending: true }));
 
-  act(() => succeed());
+  act(() => {
+    succeed();
+  });
   rerender(control({ onPublish, periodStatus: "published" }));
 
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-  await waitFor(() => expect(screen.getByRole("button", { name: "Reopen period" })).toHaveFocus());
+  await waitFor(() => {
+    expect(screen.getByRole("button", { name: "Reopen period" })).toHaveFocus();
+  });
 });
 
 it("does not reopen the publish confirmation after someone else published", async () => {

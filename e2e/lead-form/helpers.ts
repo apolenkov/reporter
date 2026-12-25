@@ -55,11 +55,15 @@ export function oneRef(data: BrowserSnapshot, role: string, name: string | RegEx
   return ref;
 }
 
+interface ScopedRefTarget {
+  readonly name: string | RegExp;
+  readonly session?: string | undefined;
+}
+
 export async function scopedRef(
   scope: Scope,
   role: string,
-  name: string | RegExp,
-  session?: string,
+  { name, session }: ScopedRefTarget,
 ): Promise<string> {
   return oneRef(scopeSnapshot(await waitScope(scope, session), scope.role, scope.name), role, name);
 }
@@ -168,7 +172,7 @@ export async function clickBackdrop(name: string, session?: string): Promise<voi
 }
 
 export async function roleText(role: string, name: string, session?: string): Promise<string> {
-  const data = await findRole(role, name, "text", { session });
+  const data = await findRole(role, name, { action: "text", session });
   assert(typeof data.text === "string", "Invalid browser role text result");
   return data.text;
 }
@@ -253,7 +257,7 @@ export async function openEntry(
   week: "current" | "next" = "current",
   session?: string,
 ): Promise<void> {
-  await findRole("textbox", entryLabel(unitName, week), "click", { session });
+  await findRole("textbox", entryLabel(unitName, week), { action: "click", session });
 }
 
 const GUIDED_STEPS_NAV = { role: "navigation", name: "Weekly report steps" } as const;
@@ -286,7 +290,7 @@ export async function continueToWriteStep(
     if (clickRef) {
       await clickRef(oneRef(data, "button", CONTINUE_TO_WRITE));
     } else {
-      await findRole("button", CONTINUE_TO_WRITE, "click", { session });
+      await findRole("button", CONTINUE_TO_WRITE, { action: "click", session });
     }
     await waitScope(STATUS_OVERVIEW_REGION, session);
   }

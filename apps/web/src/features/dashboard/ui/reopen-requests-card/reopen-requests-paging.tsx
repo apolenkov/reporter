@@ -70,7 +70,9 @@ export function ReopenRequestsPaging({
         focusOnMount={listQuery.isFetchNextPageError}
         error={listQuery.error}
         isRetrying={listQuery.isFetching}
-        onRetry={() => retryListQuery(listQuery)}
+        onRetry={() => {
+          retryListQuery(listQuery);
+        }}
       />
     );
   }

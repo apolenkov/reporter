@@ -171,7 +171,9 @@ describe.each(CASES)("archiving $label", ({ tab, mutation, name, says, refusal }
     expect(await within(dialog).findByRole("button", { name: "Archiving…" })).toBeDisabled();
     answer.resolve({ success: true });
 
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
     expect(archive.calls).toHaveLength(1);
   });
 
@@ -185,7 +187,9 @@ describe.each(CASES)("archiving $label", ({ tab, mutation, name, says, refusal }
     expect(toast.error).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole("button", { name: "Retry" }));
 
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
     expect(archive.calls).toHaveLength(2);
   });
 

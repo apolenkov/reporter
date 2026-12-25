@@ -52,7 +52,12 @@ function ReportPage(): JSX.Element {
   const [mode, setMode] = useState<"overview" | "edit">("overview");
   return (
     <>
-      <button type="button" onClick={() => setMode(mode === "overview" ? "edit" : "overview")}>
+      <button
+        type="button"
+        onClick={() => {
+          setMode(mode === "overview" ? "edit" : "overview");
+        }}
+      >
         Switch view
       </button>
       <LeadForm reportId={REPORT_ID} mode={mode} />
@@ -91,10 +96,15 @@ it("keeps a refused move in both views and applies it over the newer version", a
     await within(listed).findByRole("button", { name: "Apply again: Current work" }),
   );
 
-  await pollUntil(() =>
-    expect(screen.queryByRole("region", { name: /not in the report/ })).toBeNull(),
+  await pollUntil(() => {
+    expect(screen.queryByRole("region", { name: /not in the report/ })).toBeNull();
+  });
+  await vi.waitFor(
+    () => {
+      expect(saveDraft).toHaveBeenCalledTimes(2);
+    },
+    { timeout: 7000 },
   );
-  await vi.waitFor(() => expect(saveDraft).toHaveBeenCalledTimes(2), { timeout: 7000 });
   const sent = saveDraft.mock.calls[1]?.[0] as { version: number; items: Items };
   expect(sent.version).toBe(2);
   expect(sent.items).toContainEqual(

@@ -252,8 +252,8 @@ VITEST_MAX_WORKERS=4 DATABASE_URL=postgresql://ci:ci@127.0.0.1:55470/weeklyrepor
   API_URL=http://127.0.0.1:3472 pnpm check:full
 ```
 
-The run goes in four ordered parts — `quick`, `lint`, `tests`, `build` — each printing its name and
-time, and the first failed part stops the rest. Rerun one part alone with
+The run goes in five ordered parts — `quick`, `lint`, `tests`, `tests-web`, `build` — each printing its
+name and time, and the first failed part stops the rest. Rerun one part alone with
 `pnpm check:full --part <name>`.
 
 Part two is a short set: the API integration tests that changed, then the browser scenarios of the changed screens. It
@@ -342,6 +342,8 @@ curl --retry 60 --retry-delay 2 --retry-all-errors -sS -o /dev/null http://127.0
 pnpm test:e2e && pnpm test:e2e-pdf
 ```
 
+Before the first scenario the run opens and closes a blank page; a browser that cannot do this stops the run at once.
+
 The speed check loads the read pages of the tester stand; the [load check](#load-check) names the pages and the last
 result. The passwords are `PW_LEAD1` and `PW_HEAD` of the stand:
 
@@ -361,8 +363,8 @@ docker rm -f wr-run-postgres wr-run-redis wr-run-mailpit wr-run-gotenberg
 Checks run on the workstation; GitHub checks are not started. [ci.yml](../.github/workflows/ci.yml) stays as a
 manual backup of the full runs ([ADR 0032](adr/0032-each-check-runs-in-one-place.md)).
 GitLab defines only the optional manual `deploy-production` job.
-`pnpm check:push` runs before every push (static checks, new-commit secret scan,
-tests of what the change reaches).
+`pnpm check:push` runs before every push (addresses of the new commits, their secret
+scan, format and linters of the changed files); types and tests run in the full run.
 The `coverage` job also runs the API integration
 tests against runner-local services. Mutation tests and the standalone
 `pnpm test:integration` run locally on demand with guarded reset and explicit

@@ -133,13 +133,13 @@ describe("LeadForm Overview", () => {
     await user.selectOptions(screen.getByLabelText("Product"), `product:${SECOND_PROJECT_ID}`);
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    await pollUntil(() =>
+    await pollUntil(() => {
       expect(
         screen.queryByRole("form", {
           name: "This week update for Analytics",
         }),
-      ).not.toBeInTheDocument(),
-    );
+      ).not.toBeInTheDocument();
+    });
     expect(
       screen.queryByRole("region", { name: "Unsaved update recovery" }),
     ).not.toBeInTheDocument();
@@ -188,14 +188,16 @@ describe("LeadForm Overview", () => {
     expect(screen.getByRole("form", { name: "This week update for Analytics" })).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    await pollUntil(() => expect(saveDraft).toHaveBeenCalledTimes(2));
-    await pollUntil(() =>
+    await pollUntil(() => {
+      expect(saveDraft).toHaveBeenCalledTimes(2);
+    });
+    await pollUntil(() => {
       expect(
         screen.queryByRole("form", {
           name: "This week update for Analytics",
         }),
-      ).not.toBeInTheDocument(),
-    );
+      ).not.toBeInTheDocument();
+    });
   });
 
   it("moves a Current item to next week in one action through the ordinary autosave", async () => {
@@ -353,7 +355,9 @@ describe("LeadForm Overview", () => {
     expect(screen.getByRole("button", { name: /^Move/ })).toHaveAttribute("aria-disabled", "true");
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(saveDraft).not.toHaveBeenCalled();
-    await pollUntil(() => expect(opener).toHaveFocus());
+    await pollUntil(() => {
+      expect(opener).toHaveFocus();
+    });
   });
 
   it("returns focus to More details when dismissing the unchanged Sheet", async () => {
@@ -374,7 +378,9 @@ describe("LeadForm Overview", () => {
     const moreDetails = await screen.findByRole("button", {
       name: "More details",
     });
-    await pollUntil(() => expect(moreDetails).toHaveFocus());
+    await pollUntil(() => {
+      expect(moreDetails).toHaveFocus();
+    });
   });
 
   it("confirms carried work through the canonical editor save without field changes", async () => {
@@ -415,20 +421,22 @@ describe("LeadForm Overview", () => {
     // Saving with no field change still clears the carriedOver marker via the
     // existing confirmation patch on the normal draft save path.
     await user.click(within(editor).getByRole("button", { name: "Save" }));
-    await pollUntil(() => expect(saveDraft).toHaveBeenCalledOnce());
+    await pollUntil(() => {
+      expect(saveDraft).toHaveBeenCalledOnce();
+    });
     const saved = (
       saveDraft.mock.calls[0]?.[0] as {
         readonly items: ReportSectionReadModel["items"];
       }
     ).items.find((item) => item.text === "Current work");
     expect(saved).toMatchObject({ carriedOver: false });
-    await pollUntil(() =>
+    await pollUntil(() => {
       expect(
         screen.queryByRole("button", {
           name: "Status not set",
         }),
-      ).toBeNull(),
-    );
+      ).toBeNull();
+    });
     // Focus returns to the row action that opened Record.
     expect(
       await screen.findByRole("button", {

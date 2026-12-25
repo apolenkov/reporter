@@ -101,18 +101,28 @@ describe("lead-form generation ownership", () => {
         wrapper: Wrapper,
       },
     );
-    await waitFor(() => expect(rendered.result.current.draft?.reportId).toBe("report-a"));
-    act(() => rendered.result.current.quickAdd("current"));
+    await waitFor(() => {
+      expect(rendered.result.current.draft?.reportId).toBe("report-a");
+    });
+    act(() => {
+      rendered.result.current.quickAdd("current");
+    });
     const staleSave = rendered.result.current.quickAddSave;
 
     rendered.rerender({ section: reportB, context: loaded() });
-    await waitFor(() => expect(rendered.result.current.draft?.reportId).toBe("report-b"));
-    act(() => staleSave(ITEM));
+    await waitFor(() => {
+      expect(rendered.result.current.draft?.reportId).toBe("report-b");
+    });
+    act(() => {
+      staleSave(ITEM);
+    });
 
     expect(rendered.result.current.draft?.items).toEqual([]);
     expect(writePort.calls.saveDraft).toEqual([]);
     rendered.rerender({ section: reportA, context: loaded() });
-    await waitFor(() => expect(rendered.result.current.draft?.reportId).toBe("report-a"));
+    await waitFor(() => {
+      expect(rendered.result.current.draft?.reportId).toBe("report-a");
+    });
     expect(rendered.result.current.draft?.items).toEqual([]);
   });
 
@@ -131,7 +141,9 @@ describe("lead-form generation ownership", () => {
         },
       },
     );
-    act(() => rendered.result.current.quickAdd("next"));
+    act(() => {
+      rendered.result.current.quickAdd("next");
+    });
     expect(rendered.result.current.pendingQuickAdd?.week).toBe("next");
 
     rendered.rerender({
@@ -140,8 +152,12 @@ describe("lead-form generation ownership", () => {
       apply: applyB,
     });
     expect(rendered.result.current.pendingQuickAdd).toBeNull();
-    act(() => rendered.result.current.quickAdd("current"));
-    act(() => rendered.result.current.quickAddSave(ITEM));
+    act(() => {
+      rendered.result.current.quickAdd("current");
+    });
+    act(() => {
+      rendered.result.current.quickAddSave(ITEM);
+    });
 
     expect(applyA).not.toHaveBeenCalled();
     expect(applyB).toHaveBeenCalledWith({
@@ -163,7 +179,9 @@ describe("lead-form generation ownership", () => {
       { initialProps: { generation: generationA } },
     );
 
-    act(() => rendered.result.current.quickAdd("next"));
+    act(() => {
+      rendered.result.current.quickAdd("next");
+    });
     expect(rendered.result.current.pendingQuickAdd).toMatchObject({
       week: "next",
       seq: 1,

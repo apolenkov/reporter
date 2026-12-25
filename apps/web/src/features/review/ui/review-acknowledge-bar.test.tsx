@@ -20,8 +20,12 @@ const clientErrorReporting = vi.hoisted(() => ({
 }));
 vi.mock("sonner", () => ({
   toast: {
-    success: (...args: unknown[]) => toastSuccess(...args),
-    error: (...args: unknown[]) => toastError(...args),
+    success: (...args: unknown[]) => {
+      toastSuccess(...args);
+    },
+    error: (...args: unknown[]) => {
+      toastError(...args);
+    },
   },
 }));
 vi.mock("../../../shared/lib/errors/client-error-reporting", () => clientErrorReporting);
@@ -136,7 +140,9 @@ describe("ReviewAcknowledgeBar", () => {
       name: `Mark as read · ${GROUP_LABEL}`,
     });
     // The control is inert until the roster loads.
-    await waitFor(() => expect(button).toBeEnabled());
+    await waitFor(() => {
+      expect(button).toBeEnabled();
+    });
     expect(button).toHaveAttribute("aria-pressed", "false");
 
     await userEvent.click(button);
@@ -175,9 +181,13 @@ describe("ReviewAcknowledgeBar", () => {
     const button = await screen.findByRole("button", {
       name: `Mark as read · ${GROUP_LABEL}`,
     });
-    await waitFor(() => expect(button).toBeEnabled());
+    await waitFor(() => {
+      expect(button).toBeEnabled();
+    });
     await user.click(button);
-    await waitFor(() => expect(toastSuccess).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      expect(toastSuccess).toHaveBeenCalledTimes(1);
+    });
 
     // The refetch is still in flight: a second click must not reach the server.
     expect(button).toHaveAttribute("aria-disabled", "true");

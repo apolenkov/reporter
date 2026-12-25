@@ -82,10 +82,12 @@ describe("ProductsTab — filters and URL state", () => {
     expect(screen.getByRole("combobox", { name: "Filter by unassigned stages" })).toHaveValue(
       "unassigned",
     );
-    await waitFor(() =>
-      expect(screen.getByRole("combobox", { name: "Filter by group" })).toHaveValue("g-beta"),
-    );
-    await waitFor(() => expect(screen.queryByText("Alpha Tool")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.getByRole("combobox", { name: "Filter by group" })).toHaveValue("g-beta");
+    });
+    await waitFor(() => {
+      expect(screen.queryByText("Alpha Tool")).not.toBeInTheDocument();
+    });
     expect(screen.getByText("Beta Tool")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Filters (3)" })).toBeInTheDocument();
   });
@@ -93,18 +95,20 @@ describe("ProductsTab — filters and URL state", () => {
   it("filters by unassigned stages, group and lead through the URL", async () => {
     renderFilteredTab();
     await screen.findByText("All stages assigned");
-    await waitFor(() =>
+    await waitFor(() => {
       expect(
         screen
           .getByRole("combobox", { name: "Filter by group" })
           .querySelector('option[value="g-alpha"]'),
-      ).not.toBeNull(),
-    );
+      ).not.toBeNull();
+    });
 
     fireEvent.change(screen.getByRole("combobox", { name: "Filter by unassigned stages" }), {
       target: { value: "unassigned" },
     });
-    await waitFor(() => expect(screen.queryByText("Alpha Tool")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByText("Alpha Tool")).not.toBeInTheDocument();
+    });
     expect(screen.getByText("Beta Tool")).toBeInTheDocument();
     expect(lastQuery().get("productsUnassigned")).toBe("unassigned");
 
@@ -114,7 +118,9 @@ describe("ProductsTab — filters and URL state", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "Filter by group" }), {
       target: { value: "g-alpha" },
     });
-    await waitFor(() => expect(screen.queryByText("Beta Tool")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByText("Beta Tool")).not.toBeInTheDocument();
+    });
     expect(screen.getByText("Alpha Tool")).toBeInTheDocument();
     expect(lastQuery().get("productsGroup")).toBe("g-alpha");
 
@@ -124,7 +130,9 @@ describe("ProductsTab — filters and URL state", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "Filter by reporter" }), {
       target: { value: "u-lead-inactive" },
     });
-    await waitFor(() => expect(screen.queryByText("Alpha Tool")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByText("Alpha Tool")).not.toBeInTheDocument();
+    });
     expect(screen.getByText("Beta Tool")).toBeInTheDocument();
     expect(lastQuery().get("productsLead")).toBe("u-lead-inactive");
   });
@@ -167,7 +175,9 @@ describe("ProductsTab — filters and URL state", () => {
     expect(await screen.findByTestId("product-stages-unassigned")).toHaveTextContent(
       "Not assigned: 4 stages",
     );
-    await waitFor(() => expect(filter).toBeEnabled());
+    await waitFor(() => {
+      expect(filter).toBeEnabled();
+    });
   });
 
   it("shows the unassigned notice only for products with missing assignees", async () => {
@@ -203,8 +213,12 @@ describe("ProductsTab — archive dialog focus", () => {
       } else {
         fireEvent.keyDown(document, { key: "Escape" });
       }
-      await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
-      await waitFor(() => expect(trigger).toHaveFocus());
+      await waitFor(() => {
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      });
+      await waitFor(() => {
+        expect(trigger).toHaveFocus();
+      });
     },
   );
 });

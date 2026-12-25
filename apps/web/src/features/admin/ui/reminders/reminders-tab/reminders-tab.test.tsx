@@ -33,9 +33,15 @@ const toastInfo: (...args: unknown[]) => void = vi.fn();
 
 vi.mock("sonner", () => ({
   toast: {
-    success: (...args: unknown[]) => toastSuccess(...args),
-    error: (...args: unknown[]) => toastError(...args),
-    info: (...args: unknown[]) => toastInfo(...args),
+    success: (...args: unknown[]) => {
+      toastSuccess(...args);
+    },
+    error: (...args: unknown[]) => {
+      toastError(...args);
+    },
+    info: (...args: unknown[]) => {
+      toastInfo(...args);
+    },
   },
 }));
 
@@ -69,8 +75,9 @@ const futureRule: AdminReminderView = {
   active: true,
 };
 
-const expectToggleBusy = (toggle: HTMLElement, busy: boolean) =>
-  busy ? expect(toggle).toBeDisabled() : expect(toggle).toBeEnabled();
+const expectDisabled = (el: HTMLElement, busy: boolean) => {
+  expect(el.matches(":disabled")).toBe(busy);
+};
 
 const expectAriaBusy = (control: HTMLElement, busy: boolean) => {
   expect(control.getAttribute("aria-disabled")).toBe(busy ? "true" : null);
@@ -328,7 +335,7 @@ describe("RemindersTab — plain-language cards", () => {
         }
       };
       const assertRowBusy = (policy: AdminReminderPolicyView, busy: boolean) => {
-        expectToggleBusy(screen.getByTestId(`toggle-${policy.id}`), busy);
+        expectDisabled(screen.getByTestId(`toggle-${policy.id}`), busy);
         expectAriaBusy(screen.getByTestId(`edit-${policy.id}`), busy);
         fireEvent.pointerDown(screen.getByTestId(`policy-menu-${policy.id}`), {
           button: 0,
@@ -340,9 +347,13 @@ describe("RemindersTab — plain-language cards", () => {
 
       try {
         startRequest(policyDeadline);
-        await waitFor(() => expect(mutation).toHaveBeenCalledTimes(1));
+        await waitFor(() => {
+          expect(mutation).toHaveBeenCalledTimes(1);
+        });
         startRequest(policyEscalation);
-        await waitFor(() => expect(mutation).toHaveBeenCalledTimes(2));
+        await waitFor(() => {
+          expect(mutation).toHaveBeenCalledTimes(2);
+        });
 
         assertRowBusy(policyDeadline, true);
         assertRowBusy(policyEscalation, true);
@@ -354,9 +365,12 @@ describe("RemindersTab — plain-language cards", () => {
           else request.resolve(undefined);
           await Promise.allSettled([request.promise]);
         });
-        await waitFor(() => assertRowBusy(expectDefined(policies[settledIndex]), false), {
-          timeout: 1000,
-        });
+        await waitFor(
+          () => {
+            assertRowBusy(expectDefined(policies[settledIndex]), false);
+          },
+          { timeout: 1000 },
+        );
         assertRowBusy(expectDefined(policies[pendingIndex]), true);
         assertRowBusy(untouchedPolicy, false);
 
@@ -394,7 +408,9 @@ describe("RemindersTab — plain-language cards", () => {
       ...policyDeadline,
       active: false,
     });
-    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Reminder updated"));
+    await waitFor(() => {
+      expect(toastSuccess).toHaveBeenCalledWith("Reminder updated");
+    });
   });
 
   it("toggles an INACTIVE reminder back on (proves the flip, not a constant)", async () => {
@@ -494,7 +510,9 @@ describe("RemindersTab — add / edit form", () => {
     expect(arg.validUntil).toBeNull();
     expect(arg.validFrom).toBeInstanceOf(Date);
     expect(typeof arg.id).toBe("string");
-    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Reminder created"));
+    await waitFor(() => {
+      expect(toastSuccess).toHaveBeenCalledWith("Reminder created");
+    });
   });
 });
 
@@ -518,8 +536,12 @@ describe("RemindersTab — remove dialog focus", () => {
       } else {
         fireEvent.keyDown(document, { key: "Escape" });
       }
-      await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
-      await waitFor(() => expect(trigger).toHaveFocus());
+      await waitFor(() => {
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      });
+      await waitFor(() => {
+        expect(trigger).toHaveFocus();
+      });
     },
   );
 });

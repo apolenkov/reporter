@@ -40,7 +40,9 @@ export function StickyWeekTabsProvider({
   readonly children: ReactNode;
 }): JSX.Element {
   const [element, setElement] = useState<HTMLElement | null>(null);
-  const register = useCallback((next: HTMLElement | null) => setElement(next), []);
+  const register = useCallback((next: HTMLElement | null) => {
+    setElement(next);
+  }, []);
   const value = useMemo(() => ({ element, register }), [element, register]);
   return <StickyWeekTabsContext.Provider value={value}>{children}</StickyWeekTabsContext.Provider>;
 }

@@ -47,7 +47,9 @@ describe("useEditableListDialog", () => {
     expect(result.current.dialogState.open).toBe(true);
 
     // User cancels; signal counter is not reset by the (external) owner.
-    act(() => result.current.close());
+    act(() => {
+      result.current.close();
+    });
     expect(result.current.dialogState.open).toBe(false);
 
     // Enter snapshot (readOnly true), then return to live (readOnly false)
@@ -71,7 +73,9 @@ describe("useEditableListDialog", () => {
     );
     first.rerender({ addSignal: 1 });
     expect(first.result.current.dialogState.open).toBe(true);
-    act(() => first.result.current.close());
+    act(() => {
+      first.result.current.close();
+    });
     expect(first.result.current.dialogState.open).toBe(false);
 
     // Enter slides mode → the section unmounts.
@@ -103,7 +107,9 @@ describe("useEditableListDialog", () => {
 
     rerender({ seedProductId: "crm", addSignal: 1 });
     expect(result.current.dialogState.open).toBe(true);
-    act(() => result.current.close());
+    act(() => {
+      result.current.close();
+    });
     expect(result.current.dialogState.open).toBe(false);
 
     // Products list changes (new seed) while the signal stays at 1 — the
@@ -190,11 +196,17 @@ describe("useEditableListDialog", () => {
     );
 
     const keys: string[] = [];
-    act(() => result.current.openCreate({ productId: "crm" }));
+    act(() => {
+      result.current.openCreate({ productId: "crm" });
+    });
     keys.push(result.current.dialogKey);
-    act(() => result.current.openEdit(entityA));
+    act(() => {
+      result.current.openEdit(entityA);
+    });
     keys.push(result.current.dialogKey);
-    act(() => result.current.openEdit(entityA));
+    act(() => {
+      result.current.openEdit(entityA);
+    });
     keys.push(result.current.dialogKey);
 
     // Edit-mode keys embed the entity id; the openSeq prefix always advances.
@@ -208,10 +220,14 @@ describe("useEditableListDialog", () => {
 
     expect(result.current.pendingDelete).toBeNull();
 
-    act(() => result.current.requestDelete(entityB));
+    act(() => {
+      result.current.requestDelete(entityB);
+    });
     expect(result.current.pendingDelete).toEqual(entityB);
 
-    act(() => result.current.clearPendingDelete());
+    act(() => {
+      result.current.clearPendingDelete();
+    });
     expect(result.current.pendingDelete).toBeNull();
   });
 
@@ -220,13 +236,19 @@ describe("useEditableListDialog", () => {
       useEditableListDialog<TestEntity>({ readOnly: true, addSignal: 0 }),
     );
 
-    act(() => result.current.openCreate({ productId: "crm" }));
+    act(() => {
+      result.current.openCreate({ productId: "crm" });
+    });
     expect(result.current.dialogState.open).toBe(false);
 
-    act(() => result.current.openEdit(entityA));
+    act(() => {
+      result.current.openEdit(entityA);
+    });
     expect(result.current.dialogState.open).toBe(false);
 
-    act(() => result.current.requestDelete(entityB));
+    act(() => {
+      result.current.requestDelete(entityB);
+    });
     expect(result.current.pendingDelete).toBeNull();
   });
 });

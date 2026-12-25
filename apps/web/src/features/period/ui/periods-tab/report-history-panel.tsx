@@ -251,7 +251,9 @@ export function HistoryPanel(props: HistoryPanelProps): JSX.Element | null {
       truncatedLabel={
         props.truncated ? t("history.truncated", { limit: COMPILED_HISTORY_LIMIT }) : null
       }
-      onShowAll={() => setShowAllScope(props.includeArchive)}
+      onShowAll={() => {
+        setShowAllScope(props.includeArchive);
+      }}
     />
   );
 }

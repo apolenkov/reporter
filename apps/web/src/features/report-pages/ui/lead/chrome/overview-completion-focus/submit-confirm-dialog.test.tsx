@@ -58,7 +58,9 @@ describe("SubmitConfirmDialog", () => {
     expect(within(dialog).getByText("Payments")).toBeVisible();
     expect(setStatuses).toHaveClass("bg-brand-accent");
     expect(submitAsOnTrack).not.toHaveClass("bg-brand-accent");
-    await waitFor(() => expect(setStatuses).toHaveFocus());
+    await waitFor(() => {
+      expect(setStatuses).toHaveFocus();
+    });
   });
 
   it("also prioritizes setting statuses when only activity statuses are unset", async () => {
@@ -78,7 +80,9 @@ describe("SubmitConfirmDialog", () => {
     expect(within(dialog).getByText("Hiring")).toBeVisible();
     expect(setStatuses).toHaveClass("bg-brand-accent");
     expect(submitAsOnTrack).not.toHaveClass("bg-brand-accent");
-    await waitFor(() => expect(setStatuses).toHaveFocus());
+    await waitFor(() => {
+      expect(setStatuses).toHaveFocus();
+    });
   });
 
   it("also prioritizes setting statuses when only own stages are unset", async () => {
@@ -103,7 +107,9 @@ describe("SubmitConfirmDialog", () => {
     expect(within(dialog).getByText("Payments / Development")).toBeVisible();
     expect(setStatuses).toHaveClass("bg-brand-accent");
     expect(submitAsOnTrack).not.toHaveClass("bg-brand-accent");
-    await waitFor(() => expect(setStatuses).toHaveFocus());
+    await waitFor(() => {
+      expect(setStatuses).toHaveFocus();
+    });
 
     // The stage pipeline sits in the status editor, so the same button reaches stages.
     fireEvent.click(setStatuses);

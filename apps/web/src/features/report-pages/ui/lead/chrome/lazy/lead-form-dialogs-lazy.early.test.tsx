@@ -119,8 +119,18 @@ function Harness({
   };
   return (
     <>
-      <AddButton onClick={() => setRisksAddSignal((value) => value + 1)}>Add risk button</AddButton>
-      <AddButton onClick={() => setDecisionsAddSignal((value) => value + 1)}>
+      <AddButton
+        onClick={() => {
+          setRisksAddSignal((value) => value + 1);
+        }}
+      >
+        Add risk button
+      </AddButton>
+      <AddButton
+        onClick={() => {
+          setDecisionsAddSignal((value) => value + 1);
+        }}
+      >
         Add decision button
       </AddButton>
       <Dialogs
@@ -171,7 +181,9 @@ describe("lazy lead form dialogs early click", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Add risk button" }));
     fireEvent.click(screen.getByRole("button", { name: "Add decision button" }));
-    await waitFor(() => expect(moduleState.importStarted).toBe(true));
+    await waitFor(() => {
+      expect(moduleState.importStarted).toBe(true);
+    });
     expect(screen.queryByRole("dialog", { name: "Risk quick add" })).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog", { name: "Decision quick add" })).not.toBeInTheDocument();
 

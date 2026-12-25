@@ -33,7 +33,7 @@ import { invalidatePeriodLifecycle } from "../../../../../shared/lib/query/cache
 import { expectDefined } from "../../../../../test-utils/expect-defined.js";
 import { makeWeeklyReportData, REPORT_ID } from "../tests/weekly-report-page-harness";
 import { renderWeeklyReportPage } from "../weekly-report-content/weekly-report-page-test-harness";
-import { toastError, toastSuccess } from "./weekly-report-page.review-archive.test-support";
+import { toastError, toastSuccess } from "./weekly-report-page.review-archive.fixtures";
 describe("WeeklyReportPage — Archive / Restore wiring — 1", () => {
   beforeEach(() => {
     vi.clearAllMocks();

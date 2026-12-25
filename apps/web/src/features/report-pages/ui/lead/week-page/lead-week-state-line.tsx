@@ -27,8 +27,12 @@ const CLOSING_PUNCTUATION = /[.…!?]$/u;
 export function useMinuteClock(): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), MS_PER_MINUTE);
-    return () => clearInterval(timer);
+    const timer = setInterval(() => {
+      setNow(new Date());
+    }, MS_PER_MINUTE);
+    return () => {
+      clearInterval(timer);
+    };
   }, []);
   return now;
 }

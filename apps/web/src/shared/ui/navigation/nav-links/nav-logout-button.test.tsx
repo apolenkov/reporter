@@ -152,7 +152,9 @@ describe("NavLogoutButton", () => {
       );
     });
     expect(screen.getByRole("button", { name: "Sign out" })).toHaveAttribute("aria-busy", "true");
-    await waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledOnce();
+    });
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 

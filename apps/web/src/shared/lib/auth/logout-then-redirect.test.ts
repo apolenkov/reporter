@@ -29,7 +29,9 @@ it("signs out only after a renewal under way in another tab has answered", async
 
   answerRenewal();
   await renewal;
-  await vi.waitFor(() => expect(onStay).toHaveBeenCalledOnce());
+  await vi.waitFor(() => {
+    expect(onStay).toHaveBeenCalledOnce();
+  });
   expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/auth/logout", {
     method: "POST",
     credentials: "include",
@@ -55,7 +57,9 @@ it.each([
 
     logoutThenRedirect(new QueryClient(), "/", onStay);
 
-    await vi.waitFor(() => expect(onStay.mock.calls.length + location.href.length).toBe(1));
+    await vi.waitFor(() => {
+      expect(onStay.mock.calls.length + location.href.length).toBe(1);
+    });
     expect(window.localStorage.getItem("weeklyreport:signedIn")).toBe(mark);
   },
 );

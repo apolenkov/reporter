@@ -27,25 +27,30 @@ describe.each(["risk", "decision"] as const)("contextual %s owner", (kind) => {
     const { result } = renderHook(() => harness.useEditor(), {
       wrapper: harness.wrapper,
     });
-    act(() =>
+    act(() => {
       result.current.record.open({
         kind,
         unitKind: "activity",
         unitId: ACTIVITY_ID,
-      }),
-    );
-    const typeText = (text: string) =>
+      });
+    });
+    const typeText = (text: string) => {
       act(() => {
         const current = expectDefined(result.current.record.state);
         if (current.kind === "risk") result.current.record.changeRisk({ ...current.value, text });
         else result.current.record.changeDecision({ ...current.value, text });
       });
+    };
     typeText("Original request");
-    act(() => result.current.record.submit());
+    act(() => {
+      result.current.record.submit();
+    });
     await act(async () => vi.advanceTimersByTimeAsync(0));
     expect(result.current.draft.saveRecovery?.phase).toBe("ambiguous");
     typeText("Later unsent input");
-    act(() => result.current.record.submit());
+    act(() => {
+      result.current.record.submit();
+    });
     await act(async () => vi.advanceTimersByTimeAsync(0));
     expect(harness.calls).toHaveLength(2);
     expect(harness.calls[1]).toEqual(harness.calls[0]);
@@ -65,13 +70,13 @@ describe.each(["risk", "decision"] as const)("contextual %s owner", (kind) => {
     const { result } = renderHook(() => harness.useEditor(), {
       wrapper: harness.wrapper,
     });
-    act(() =>
+    act(() => {
       result.current.record.open({
         kind,
         unitKind: "activity",
         unitId: ACTIVITY_ID,
-      }),
-    );
+      });
+    });
     const opened = expectDefined(result.current.record.state);
     act(() => {
       if (opened.kind === "risk")
@@ -85,10 +90,14 @@ describe.each(["risk", "decision"] as const)("contextual %s owner", (kind) => {
           text: "Abandon this create",
         });
     });
-    act(() => result.current.record.submit());
+    act(() => {
+      result.current.record.submit();
+    });
     await act(async () => vi.advanceTimersByTimeAsync(0));
     expect(result.current.draft.saveRecovery?.phase).toBe("ambiguous");
-    act(() => result.current.record.close());
+    act(() => {
+      result.current.record.close();
+    });
     await act(async () => vi.advanceTimersByTimeAsync(0));
     expect(harness.calls).toHaveLength(3);
     expect(harness.calls[1]).toEqual(harness.calls[0]);
@@ -109,13 +118,13 @@ describe.each(["risk", "decision"] as const)("contextual %s owner", (kind) => {
     const { result } = renderHook(() => harness.useEditor(), {
       wrapper: harness.wrapper,
     });
-    act(() =>
+    act(() => {
       result.current.record.open({
         kind,
         unitKind: "activity",
         unitId: ACTIVITY_ID,
-      }),
-    );
+      });
+    });
     const opened = expectDefined(result.current.record.state);
     act(() => {
       if (opened.kind === "risk")
@@ -129,7 +138,9 @@ describe.each(["risk", "decision"] as const)("contextual %s owner", (kind) => {
           text: "Cancel this create",
         });
     });
-    act(() => result.current.record.submit());
+    act(() => {
+      result.current.record.submit();
+    });
     await act(async () => vi.advanceTimersByTimeAsync(0));
     expect(harness.calls).toHaveLength(1);
     act(() => {
@@ -169,13 +180,13 @@ describe.each(["risk", "decision"] as const)("contextual %s owner", (kind) => {
       h.calls.length === 1 ? pending.promise : Promise.resolve(h.reply(request)),
     );
     const { result } = renderHook(() => h.useEditor(), { wrapper: h.wrapper });
-    act(() =>
+    act(() => {
       result.current.record.open({
         kind,
         unitKind: "activity",
         unitId: ACTIVITY_ID,
-      }),
-    );
+      });
+    });
     const opened = expectDefined(result.current.record.state);
     act(() => {
       if (opened.kind === "risk")
@@ -186,7 +197,9 @@ describe.each(["risk", "decision"] as const)("contextual %s owner", (kind) => {
           text: "Original",
         });
     });
-    act(() => result.current.record.submit());
+    act(() => {
+      result.current.record.submit();
+    });
     await act(async () => vi.advanceTimersByTimeAsync(0));
     const submitted = expectDefined(result.current.record.state?.submission).record;
     const newer =
@@ -211,7 +224,9 @@ describe.each(["risk", "decision"] as const)("contextual %s owner", (kind) => {
     });
     expect(result.current.record.state?.message).toMatch(/keeps the newer record/);
     expect(result.current.record.state?.value.text).toBe("Original");
-    act(() => result.current.record.close());
+    act(() => {
+      result.current.record.close();
+    });
     expect(result.current.record.state).toBeNull();
     await act(async () => vi.advanceTimersByTimeAsync(5000));
     const saved = expectDefined(h.calls.at(-1));
@@ -233,22 +248,25 @@ describe.each(["risk", "decision"] as const)("contextual %s owner", (kind) => {
     const { result } = renderHook(() => harness.useEditor(), {
       wrapper: harness.wrapper,
     });
-    act(() =>
+    act(() => {
       result.current.record.open({
         kind,
         unitKind: "activity",
         unitId: ACTIVITY_ID,
-      }),
-    );
+      });
+    });
     const opened = expectDefined(result.current.record.state);
-    const typeText = (text: string) =>
+    const typeText = (text: string) => {
       act(() => {
         const current = expectDefined(result.current.record.state);
         if (current.kind === "risk") result.current.record.changeRisk({ ...current.value, text });
         else result.current.record.changeDecision({ ...current.value, text });
       });
+    };
     typeText("First text");
-    act(() => result.current.record.submit());
+    act(() => {
+      result.current.record.submit();
+    });
     await act(async () => vi.advanceTimersByTimeAsync(0));
     typeText("Later text");
     await act(async () => {
@@ -258,7 +276,9 @@ describe.each(["risk", "decision"] as const)("contextual %s owner", (kind) => {
     expect(result.current.record.state?.value.text).toBe("Later text");
     expect(result.current.record.state?.submission).toBeNull();
     expect(harness.calls).toHaveLength(1);
-    act(() => result.current.record.submit());
+    act(() => {
+      result.current.record.submit();
+    });
     await act(async () => vi.advanceTimersByTimeAsync(0));
     expect(harness.calls).toHaveLength(2);
     const second = expectDefined(harness.calls[1]);
@@ -280,13 +300,13 @@ describe.each(["risk", "decision"] as const)("contextual %s owner", (kind) => {
       const { result } = renderHook(() => harness.useEditor(), {
         wrapper: harness.wrapper,
       });
-      act(() =>
+      act(() => {
         result.current.record.open({
           kind,
           unitKind,
           unitId: unitKind === "product" ? PROJECT_ID : ACTIVITY_ID,
-        }),
-      );
+        });
+      });
       const opened = expectDefined(result.current.record.state);
       expect(harness.calls).toHaveLength(0);
       act(() => {
@@ -299,7 +319,9 @@ describe.each(["risk", "decision"] as const)("contextual %s owner", (kind) => {
           result.current.record.changeRisk({ ...opened.value, ...fields });
         else result.current.record.changeDecision({ ...opened.value, ...fields });
       });
-      act(() => result.current.record.submit());
+      act(() => {
+        result.current.record.submit();
+      });
       await act(async () => vi.advanceTimersByTimeAsync(0));
       expect(harness.calls).toHaveLength(1);
       const request = expectDefined(harness.calls[0]);
@@ -323,13 +345,13 @@ describe.each(["risk", "decision"] as const)("contextual %s owner", (kind) => {
       (scopeChanged: boolean) => harness.useEditor({ scopeChanged }),
       { initialProps: false, wrapper: harness.wrapper },
     );
-    act(() =>
+    act(() => {
       result.current.record.open({
         kind,
         unitKind: "activity",
         unitId: ACTIVITY_ID,
-      }),
-    );
+      });
+    });
     const opened = expectDefined(result.current.record.state);
     act(() => {
       if (opened.kind === "risk")
@@ -344,7 +366,9 @@ describe.each(["risk", "decision"] as const)("contextual %s owner", (kind) => {
         });
     });
     rerender(true);
-    act(() => result.current.record.submit());
+    act(() => {
+      result.current.record.submit();
+    });
     await act(async () => vi.advanceTimersByTimeAsync(0));
     expect(harness.calls).toHaveLength(0);
     expect(result.current.record.state?.value.text).toBe("Retain me");

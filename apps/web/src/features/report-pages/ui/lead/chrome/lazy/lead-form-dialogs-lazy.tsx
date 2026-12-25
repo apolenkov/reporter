@@ -57,9 +57,17 @@ function useDialogsLoad(needed: boolean): DialogsLoad {
         if (!mounted.signal.aborted) setFailed(true);
       },
     );
-    return () => mounted.abort();
+    return () => {
+      mounted.abort();
+    };
   }, [loading]);
-  return { loaded, failed, startOver: () => setFailed(false) };
+  return {
+    loaded,
+    failed,
+    startOver: () => {
+      setFailed(false);
+    },
+  };
 }
 
 function signalCursorsAt(quickAdd: LeadFormDialogsProps["quickAdd"]): LeadFormDialogsSignalCursors {

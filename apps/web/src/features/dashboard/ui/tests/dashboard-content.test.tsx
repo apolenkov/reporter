@@ -221,7 +221,9 @@ describe("DashboardContent URL-driven views", () => {
       fireEvent.click(screen.getByRole("link", { name: /blockers/ }));
 
       const block = screen.getByRole("region", { name: "Urgent" });
-      await waitFor(() => expect(block).toHaveFocus());
+      await waitFor(() => {
+        expect(block).toHaveFocus();
+      });
       expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
     } finally {
       if (original) Object.defineProperty(HTMLElement.prototype, "scrollIntoView", original);

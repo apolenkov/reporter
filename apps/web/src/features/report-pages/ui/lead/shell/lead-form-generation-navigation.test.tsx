@@ -109,7 +109,12 @@ vi.mock("./lead-form-loaded-inputs/lead-form-loaded", () => ({
   }) => (
     <section>
       <output>{`${draftSection.reportId}:${draftSection.items.length}`}</output>
-      <button type="button" onClick={() => draftActions.onQuickAdd("current-item")}>
+      <button
+        type="button"
+        onClick={() => {
+          draftActions.onQuickAdd("current-item");
+        }}
+      >
         Open quick add
       </button>
       {draftActions.quickAddItem ? <span>Quick add open</span> : null}
@@ -224,7 +229,9 @@ describe("LeadForm generation navigation", () => {
     expect(captured["reports.saveDraft"]?.calls).toEqual([]);
 
     rendered.rerender(<LeadForm reportId="report-a" />);
-    await waitFor(() => expect(screen.getByText("report-a:0")).toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.getByText("report-a:0")).toBeInTheDocument();
+    });
   });
 
   it("does not restore a quick-add dialog after the persistent editor returns from report B", async () => {

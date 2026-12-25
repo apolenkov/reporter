@@ -91,7 +91,9 @@ function renderReport(): { rerender: (overrides: Partial<ReportContentProps>) =>
   );
   const rendered = render(view());
   return {
-    rerender: (overrides: Partial<ReportContentProps>) => rendered.rerender(view(overrides)),
+    rerender: (overrides: Partial<ReportContentProps>) => {
+      rendered.rerender(view(overrides));
+    },
   };
 }
 

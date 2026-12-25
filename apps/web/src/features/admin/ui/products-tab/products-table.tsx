@@ -148,7 +148,9 @@ function ArchivedProductRow(props: ArchivedProductRowProps) {
           label: common("actions.restoreFromArchive"),
           ariaLabel: t("products.restoreAria", { name: props.product.name }),
           variant: "outline",
-          onClick: () => props.onRestore(props.product),
+          onClick: () => {
+            props.onRestore(props.product);
+          },
           disabled: props.isSaving && props.product.id !== props.restoringId,
           busy: props.product.id === props.restoringId,
           testId: `restore-product-${props.product.id}`,

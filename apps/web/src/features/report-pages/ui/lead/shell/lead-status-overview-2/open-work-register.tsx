@@ -189,7 +189,9 @@ function OpenWorkRow(props: OpenWorkRowProps) {
         aria-label={`${props.item.action.label}: ${shortItemLabel(historical.text)}, ${props.item.periodLabel}`}
         data-overview-focus={`open-work:${historical.stableId}`}
         className={ACTION_BUTTON}
-        onClick={() => props.onOpen(props.item)}
+        onClick={() => {
+          props.onOpen(props.item);
+        }}
       >
         {props.item.action.label}
       </Button>

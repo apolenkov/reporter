@@ -14,7 +14,7 @@ import {
 } from "../../../test-utils/prisma-test-helper/prisma-test-helper";
 import { CarryOverPrismaRepository, CarryOverService } from "../../carry-over/index.js";
 import { applyRevokeTransition } from "../../report-sections/index.js";
-import { ReportSectionsPrismaRepository } from "../../report-sections/test-seams/index.js";
+import { ReportSectionsPrismaRepository } from "../../report-sections/tests/index.js";
 import { ReviewAccessError } from "../application/review.service.js";
 import { ReviewActionsService } from "../application/review-actions.service";
 import { ReviewActionsPrismaRepository } from "./review-actions.prisma-repository";

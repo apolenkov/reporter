@@ -150,7 +150,10 @@ export async function headSendsBack(reason: string): Promise<void> {
   await clickInLeadRow("button", LEAD.details);
   await clickInLeadRow("button", LEAD.requestChanges);
   const dialog = { role: "dialog", name: LEAD.requestDialog };
-  await command(["fill", await scopedRef(dialog, "textbox", RU.reason, session), reason], session);
+  await command(
+    ["fill", await scopedRef(dialog, "textbox", { name: RU.reason, session }), reason],
+    session,
+  );
   await clickIn(dialog, RU.sendBack, session);
   await waitClosed(dialog, session);
   await waitSnapshot(

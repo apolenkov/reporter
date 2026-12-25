@@ -216,8 +216,12 @@ describe("UsersTab — dialog keyboard and click behavior", () => {
     expect(lastName).toHaveValue("Petrov");
     expect(saveUser.calls[0]).toMatchObject({ lastName: "Petrov" });
 
-    act(() => deferred.reject(new Error("save failed")));
-    await waitFor(() => expect(lastName).toBeEnabled());
+    act(() => {
+      deferred.reject(new Error("save failed"));
+    });
+    await waitFor(() => {
+      expect(lastName).toBeEnabled();
+    });
     expect(lastName).toHaveValue("Petrov");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("Could not save. Try again.");
@@ -241,7 +245,9 @@ describe("UsersTab — dialog keyboard and click behavior", () => {
     await user.type(email, "ivan@example.com");
     await user.click(screen.getByRole("button", { name: "Add user" }));
 
-    await waitFor(() => expect(email).toHaveAttribute("aria-invalid", "true"));
+    await waitFor(() => {
+      expect(email).toHaveAttribute("aria-invalid", "true");
+    });
     expect(email).toHaveAttribute("aria-describedby", "user-email-error");
     const shown = "A user with this email or sign-in identity already exists.";
     expect(email).toHaveAccessibleDescription(shown);
@@ -290,7 +296,9 @@ describe("UsersTab — dialog keyboard and click behavior", () => {
     await user.type(screen.getByLabelText(/^email$/i), "ivan@example.com");
     await user.keyboard("{Enter}");
 
-    await waitFor(() => expect(saveUser.mutationFn).toHaveBeenCalledOnce());
+    await waitFor(() => {
+      expect(saveUser.mutationFn).toHaveBeenCalledOnce();
+    });
   });
 
   it("validates email on blur and exposes the error to assistive technology", async () => {
@@ -346,7 +354,11 @@ describe("UsersTab — owning group validation", () => {
       });
     });
 
-    expect(() => act(() => result.current.handleSave())).not.toThrow();
+    expect(() => {
+      act(() => {
+        result.current.handleSave();
+      });
+    }).not.toThrow();
     expect(toast.error).toHaveBeenCalledWith("A non-viewer user requires an owning group");
     const saveUser = expectDefined(captured["admin.saveUser"]);
     expect(saveUser.mutationFn).not.toHaveBeenCalled();

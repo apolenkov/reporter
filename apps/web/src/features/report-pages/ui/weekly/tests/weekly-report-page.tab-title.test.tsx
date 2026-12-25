@@ -28,8 +28,8 @@ describe("WeeklyReportPage: tab title", () => {
   ] as const)("names the tab for titlePage=%s", async (titlePage, name) => {
     renderWeeklyReportPage(makeWeeklyReportData("published"), { titlePage });
 
-    await waitFor(() =>
-      expect(document.title).toMatch(new RegExp(`^Week 16, .+ · ${name} · `, "u")),
-    );
+    await waitFor(() => {
+      expect(document.title).toMatch(new RegExp(`^Week 16, .+ · ${name} · `, "u"));
+    });
   });
 });

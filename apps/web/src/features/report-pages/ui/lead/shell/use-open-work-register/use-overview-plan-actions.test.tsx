@@ -104,7 +104,9 @@ function retainedHarness(resolve: Resolve, items: ReportSectionReadModel["items"
       if (latest === null) throw new Error("Plan actions did not render.");
       return latest;
     },
-    remount: () => page.rerender(<Page mount="second" />),
+    remount: () => {
+      page.rerender(<Page mount="second" />);
+    },
   };
 }
 
@@ -148,13 +150,25 @@ describe("useOverviewPlanActions open-work retry", () => {
       useOverviewPlanActions(editor(resolve), OUTPUT, { model: MODEL, otherInputOpen: false }),
     );
 
-    act(() => result.current.openWork(openWork()));
+    act(() => {
+      result.current.openWork(openWork());
+    });
     expect(result.current.dialog?.fields.outcome).toBe("continue");
-    act(() => result.current.submit());
-    await waitFor(() => expect(resolve).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(result.current.pending).toBe(false));
-    act(() => result.current.submit());
-    await waitFor(() => expect(resolve).toHaveBeenCalledTimes(2));
+    act(() => {
+      result.current.submit();
+    });
+    await waitFor(() => {
+      expect(resolve).toHaveBeenCalledTimes(1);
+    });
+    await waitFor(() => {
+      expect(result.current.pending).toBe(false);
+    });
+    act(() => {
+      result.current.submit();
+    });
+    await waitFor(() => {
+      expect(resolve).toHaveBeenCalledTimes(2);
+    });
 
     expect(resolve.mock.calls[0]?.[0]).toMatchObject({
       source: {
@@ -174,13 +188,23 @@ describe("useOverviewPlanActions open-work retry", () => {
       .mockResolvedValueOnce({} as Awaited<ReturnType<Resolve>>);
     const harness = retainedHarness(resolve);
 
-    act(() => harness.current().openWork(openWork()));
-    act(() => harness.current().submit());
-    await waitFor(() => expect(harness.current().pending).toBe(false));
+    act(() => {
+      harness.current().openWork(openWork());
+    });
+    act(() => {
+      harness.current().submit();
+    });
+    await waitFor(() => {
+      expect(harness.current().pending).toBe(false);
+    });
     harness.remount();
     expect(harness.current().recoveryReason).toBeNull();
-    act(() => harness.current().submit());
-    await waitFor(() => expect(harness.current().dialog).toBeNull());
+    act(() => {
+      harness.current().submit();
+    });
+    await waitFor(() => {
+      expect(harness.current().dialog).toBeNull();
+    });
 
     expect(resolve).toHaveBeenCalledTimes(2);
     expect(resolve.mock.calls[1]?.[0]).toEqual(resolve.mock.calls[0]?.[0]);
@@ -197,17 +221,29 @@ describe("useOverviewPlanActions open-work retry", () => {
     const resolve = vi.fn<Resolve>().mockRejectedValue(new Error("Lost acknowledgement"));
     const harness = retainedHarness(resolve, [currentItem()]);
 
-    act(() => harness.current().resolve(currentOverviewItem()));
-    act(() => harness.current().choose("continue"));
-    act(() => harness.current().submit());
-    await waitFor(() => expect(harness.current().pending).toBe(false));
+    act(() => {
+      harness.current().resolve(currentOverviewItem());
+    });
+    act(() => {
+      harness.current().choose("continue");
+    });
+    act(() => {
+      harness.current().submit();
+    });
+    await waitFor(() => {
+      expect(harness.current().pending).toBe(false);
+    });
     harness.remount();
 
     const recovery =
       "The previous save outcome is unknown after navigation. Reload this report to confirm it before trying again.";
     expect(harness.current().recoveryReason).toBe(recovery);
-    act(() => harness.current().submit());
-    await waitFor(() => expect(harness.current().error).toBe(recovery));
+    act(() => {
+      harness.current().submit();
+    });
+    await waitFor(() => {
+      expect(harness.current().error).toBe(recovery);
+    });
     expect(resolve).toHaveBeenCalledTimes(1);
   });
 
@@ -222,15 +258,21 @@ describe("useOverviewPlanActions open-work retry", () => {
     const harness = retainedHarness(resolve);
     vi.mocked(toast.success).mockClear();
 
-    act(() => harness.current().openWork(openWork()));
-    act(() => harness.current().submit());
-    await waitFor(() => expect(resolve).toHaveBeenCalledTimes(1));
+    act(() => {
+      harness.current().openWork(openWork());
+    });
+    act(() => {
+      harness.current().submit();
+    });
+    await waitFor(() => {
+      expect(resolve).toHaveBeenCalledTimes(1);
+    });
     harness.remount();
-    act(() =>
+    act(() => {
       harness.current().change({
         resultText: "New unsaved input after navigation",
-      }),
-    );
+      });
+    });
 
     await act(() => {
       finish({} as Awaited<ReturnType<Resolve>>);
@@ -252,13 +294,25 @@ describe("useOverviewPlanActions open-work retry", () => {
     const harness = retainedHarness(resolve);
     vi.mocked(toast.success).mockClear();
 
-    act(() => harness.current().openWork(openWork()));
-    act(() => harness.current().submit());
-    await waitFor(() => expect(resolve).toHaveBeenCalledTimes(1));
+    act(() => {
+      harness.current().openWork(openWork());
+    });
+    act(() => {
+      harness.current().submit();
+    });
+    await waitFor(() => {
+      expect(resolve).toHaveBeenCalledTimes(1);
+    });
     harness.remount();
-    act(() => harness.current().change({ resultText: "Retained replacement result" }));
-    act(() => harness.current().submit());
-    await waitFor(() => expect(resolve).toHaveBeenCalledTimes(2));
+    act(() => {
+      harness.current().change({ resultText: "Retained replacement result" });
+    });
+    act(() => {
+      harness.current().submit();
+    });
+    await waitFor(() => {
+      expect(resolve).toHaveBeenCalledTimes(2);
+    });
 
     await act(() => {
       finishes[0]?.({} as Awaited<ReturnType<Resolve>>);
@@ -288,10 +342,18 @@ describe("useOverviewPlanActions parent change", () => {
   } as const;
 
   async function submitWithoutStages(harness: ReturnType<typeof retainedHarness>) {
-    act(() => harness.current().openWork(openWork()));
-    act(() => harness.current().change({ stageNames: [] }));
-    act(() => harness.current().submit());
-    await waitFor(() => expect(harness.current().error).toBe(stageRequiredError()));
+    act(() => {
+      harness.current().openWork(openWork());
+    });
+    act(() => {
+      harness.current().change({ stageNames: [] });
+    });
+    act(() => {
+      harness.current().submit();
+    });
+    await waitFor(() => {
+      expect(harness.current().error).toBe(stageRequiredError());
+    });
   }
 
   it("clears the stale stage error when the parent changes", async () => {
@@ -299,7 +361,9 @@ describe("useOverviewPlanActions parent change", () => {
     const harness = retainedHarness(resolve);
     await submitWithoutStages(harness);
 
-    act(() => harness.current().change({ parent: ACTIVITY, stageNames: [] }));
+    act(() => {
+      harness.current().change({ parent: ACTIVITY, stageNames: [] });
+    });
 
     expect(harness.current().error).toBeNull();
     expect(resolve).not.toHaveBeenCalled();
@@ -309,21 +373,33 @@ describe("useOverviewPlanActions parent change", () => {
     const harness = retainedHarness(vi.fn<Resolve>());
     await submitWithoutStages(harness);
 
-    act(() => harness.current().change({ stageNames: [] }));
+    act(() => {
+      harness.current().change({ stageNames: [] });
+    });
 
     expect(harness.current().error).toBe(stageRequiredError());
   });
 
   it("keeps an unrelated validation error when the parent changes", async () => {
     const harness = retainedHarness(vi.fn<Resolve>());
-    act(() => harness.current().openWork(openWork()));
-    act(() => harness.current().change({ resultText: "" }));
-    act(() => harness.current().submit());
-    await waitFor(() => expect(harness.current().error).not.toBeNull());
+    act(() => {
+      harness.current().openWork(openWork());
+    });
+    act(() => {
+      harness.current().change({ resultText: "" });
+    });
+    act(() => {
+      harness.current().submit();
+    });
+    await waitFor(() => {
+      expect(harness.current().error).not.toBeNull();
+    });
     const unrelated = harness.current().error;
     expect(unrelated).not.toBe(stageRequiredError());
 
-    act(() => harness.current().change({ parent: ACTIVITY, stageNames: [] }));
+    act(() => {
+      harness.current().change({ parent: ACTIVITY, stageNames: [] });
+    });
 
     expect(harness.current().error).toBe(unrelated);
   });

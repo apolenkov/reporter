@@ -29,7 +29,9 @@ describe("overview created-item focus", () => {
       initialProps: { open: false },
     });
     screen.getByRole("button", { name: "Add" }).focus();
-    act(() => hook.result.current());
+    act(() => {
+      hook.result.current();
+    });
     hook.rerender({ open: true });
     created.current = { identity: "new-stable", week: "current" };
     hook.rerender({ open: false });
@@ -52,7 +54,9 @@ describe("overview created-item focus", () => {
       initialProps: { open: false },
     });
     screen.getByRole("button", { name: "Add" }).focus();
-    act(() => hook.result.current());
+    act(() => {
+      hook.result.current();
+    });
     hook.rerender({ open: true });
     created.current = { identity: "new-stable", week: "current" };
     hook.rerender({ open: false });
@@ -74,7 +78,9 @@ describe("overview created-item focus", () => {
       initialProps: { open: false },
     });
     screen.getByRole("button", { name: "Add" }).focus();
-    act(() => hook.result.current());
+    act(() => {
+      hook.result.current();
+    });
     hook.rerender({ open: true });
     created.current = { identity: "new-stable", week: "current" };
     hook.rerender({ open: false });
@@ -95,7 +101,9 @@ describe("overview created-item focus", () => {
       initialProps: { open: false },
     });
     screen.getByRole("button", { name: "Add" }).focus();
-    act(() => hook.result.current());
+    act(() => {
+      hook.result.current();
+    });
     hook.rerender({ open: true });
     created.current = { identity: "missing-stable", week: "current" };
     hook.rerender({ open: false });
@@ -116,7 +124,9 @@ describe("overview created-item focus", () => {
       initialProps: { open: false },
     });
     screen.getByRole("button", { name: "Add" }).focus();
-    act(() => hook.result.current());
+    act(() => {
+      hook.result.current();
+    });
     hook.rerender({ open: true });
     page.rerender(
       <h2 tabIndex={-1} data-overview-focus-heading>
@@ -143,7 +153,9 @@ describe("overview created-item focus", () => {
       initialProps: { open: false },
     });
     screen.getByRole("button", { name: "Add" }).focus();
-    act(() => hook.result.current());
+    act(() => {
+      hook.result.current();
+    });
     hook.rerender({ open: true });
     page.rerender(
       <>
@@ -166,7 +178,9 @@ describe("overview focus recovery", () => {
       initialProps: { open: false },
     });
     screen.getByRole("button").focus();
-    act(() => hook.result.current());
+    act(() => {
+      hook.result.current();
+    });
     hook.rerender({ open: true });
     page.rerender(
       <>
@@ -198,7 +212,9 @@ describe("overview focus recovery", () => {
       initialProps: { open: false },
     });
     screen.getByRole("button", { name: "Move" }).focus();
-    act(() => hook.result.current());
+    act(() => {
+      hook.result.current();
+    });
     hook.rerender({ open: true });
     // The disclosure closed when the editor opened: the exact origin key now
     // belongs to a hidden control, so the visible same-item button wins.
@@ -232,7 +248,9 @@ describe("overview focus recovery", () => {
         initialProps: { open: false },
       });
       screen.getByRole("button", { name: "Resolve" }).focus();
-      act(() => hook.result.current());
+      act(() => {
+        hook.result.current();
+      });
       hook.rerender({ open: true });
       page.rerender(
         <>

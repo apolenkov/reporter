@@ -51,17 +51,23 @@ describe("useCanonicalReportRedirect", () => {
   };
 
   it("skips the redirect while the report id is already canonical", () => {
-    renderHook(() => useCanonicalReportRedirect({ ...args, reportId: "report-9" }));
+    renderHook(() => {
+      useCanonicalReportRedirect({ ...args, reportId: "report-9" });
+    });
     expect(replace).not.toHaveBeenCalled();
   });
 
   it("skips the redirect while the resolved id is unknown", () => {
-    renderHook(() => useCanonicalReportRedirect({ ...args, resolvedReportId: null }));
+    renderHook(() => {
+      useCanonicalReportRedirect({ ...args, resolvedReportId: null });
+    });
     expect(replace).not.toHaveBeenCalled();
   });
 
   it("redirects to the canonical report with the focused author id encoded", () => {
-    renderHook(() => useCanonicalReportRedirect(args));
+    renderHook(() => {
+      useCanonicalReportRedirect(args);
+    });
     expect(replace).toHaveBeenCalledWith(
       "/head/report/report-1?authorId=user+name%2F%D0%BA%D1%82%D0%BE",
       { scroll: false },
@@ -75,7 +81,9 @@ describe("useCanonicalReportRedirect", () => {
       agentationSession: "session_123",
       agentationAnnotation: "annotation_123",
     });
-    renderHook(() => useCanonicalReportRedirect(args));
+    renderHook(() => {
+      useCanonicalReportRedirect(args);
+    });
     expect(replace).toHaveBeenCalledWith(
       "/head/report/report-1?authorId=user+name%2F%D0%BA%D1%82%D0%BE&feedback=feedback_123&feedbackUrl=%2Freporter%2Freport%2Freport-1&agentationSession=session_123&agentationAnnotation=annotation_123",
       { scroll: false },
@@ -84,7 +92,9 @@ describe("useCanonicalReportRedirect", () => {
 
   it("preserves scope and archive view-state parameters in the canonical redirect", () => {
     address.searchParams = new URLSearchParams({ scope: "lead", archive: "1" });
-    renderHook(() => useCanonicalReportRedirect(args));
+    renderHook(() => {
+      useCanonicalReportRedirect(args);
+    });
     expect(replace).toHaveBeenCalledWith(
       "/head/report/report-1?authorId=user+name%2F%D0%BA%D1%82%D0%BE&scope=lead&archive=1",
       { scroll: false },
@@ -93,7 +103,9 @@ describe("useCanonicalReportRedirect", () => {
 
   it("preserves a mode deep-link parameter in the canonical redirect", () => {
     address.searchParams = new URLSearchParams({ mode: "slides" });
-    renderHook(() => useCanonicalReportRedirect(args));
+    renderHook(() => {
+      useCanonicalReportRedirect(args);
+    });
     expect(replace).toHaveBeenCalledWith(
       "/head/report/report-1?authorId=user+name%2F%D0%BA%D1%82%D0%BE&mode=slides",
       { scroll: false },
@@ -105,7 +117,9 @@ describe("useCanonicalReportRedirect", () => {
       "feedback=feedback_123&agentationAnnotation=first&agentationAnnotation=second",
     );
 
-    renderHook(() => useCanonicalReportRedirect(args));
+    renderHook(() => {
+      useCanonicalReportRedirect(args);
+    });
 
     expect(replace).toHaveBeenCalledWith(
       "/head/report/report-1?authorId=user+name%2F%D0%BA%D1%82%D0%BE&feedback=feedback_123",
@@ -114,14 +128,18 @@ describe("useCanonicalReportRedirect", () => {
   });
 
   it("omits the author query when no author is focused", () => {
-    renderHook(() => useCanonicalReportRedirect({ ...args, focusedAuthorId: null }));
+    renderHook(() => {
+      useCanonicalReportRedirect({ ...args, focusedAuthorId: null });
+    });
     expect(replace).toHaveBeenCalledWith("/head/report/report-1", {
       scroll: false,
     });
   });
 
   it("does nothing while disabled", () => {
-    renderHook(() => useCanonicalReportRedirect({ ...args, enabled: false }));
+    renderHook(() => {
+      useCanonicalReportRedirect({ ...args, enabled: false });
+    });
     expect(replace).not.toHaveBeenCalled();
   });
 });
@@ -132,50 +150,43 @@ describe("useReportDocumentTitle", () => {
   });
 
   it("writes the UTC period label with the session organization brand", () => {
-    renderWithSession(
-      () =>
-        useReportDocumentTitle({
-          periodStart: new Date("2026-04-14T00:00:00.000Z"),
-          periodEnd: new Date("2026-04-20T00:00:00.000Z"),
-        }),
-      "Example Software Department",
-    );
+    renderWithSession(() => {
+      useReportDocumentTitle({
+        periodStart: new Date("2026-04-14T00:00:00.000Z"),
+        periodEnd: new Date("2026-04-20T00:00:00.000Z"),
+      });
+    }, "Example Software Department");
     expect(document.title).toContain("Week 16");
     expect(document.title).toContain("Example Software Department");
     expect(document.title).not.toContain("WeeklyReport");
   });
 
   it("falls back to the neutral placeholder brand when organization is absent", () => {
-    renderWithSession(
-      () =>
-        useReportDocumentTitle({
-          periodStart: new Date("2026-04-14T00:00:00.000Z"),
-          periodEnd: new Date("2026-04-20T00:00:00.000Z"),
-        }),
-      null,
-    );
+    renderWithSession(() => {
+      useReportDocumentTitle({
+        periodStart: new Date("2026-04-14T00:00:00.000Z"),
+        periodEnd: new Date("2026-04-20T00:00:00.000Z"),
+      });
+    }, null);
     expect(document.title).toContain("· Organization");
   });
 
   it("leaves the title untouched when the period bounds are not real Dates", () => {
     document.title = "Existing title";
-    renderWithSession(
-      () => useReportDocumentTitle({ periodStart: "2026-04-14", periodEnd: 5 }),
-      "Example Software Department",
-    );
+    renderWithSession(() => {
+      useReportDocumentTitle({ periodStart: "2026-04-14", periodEnd: 5 });
+    }, "Example Software Department");
     expect(document.title).toBe("Existing title");
   });
 
   it("restores the previous title on cleanup", () => {
     document.title = "Previous title";
-    const { unmount } = renderWithSession(
-      () =>
-        useReportDocumentTitle({
-          periodStart: new Date("2026-04-14T00:00:00.000Z"),
-          periodEnd: new Date("2026-04-20T00:00:00.000Z"),
-        }),
-      "Example Software Department",
-    );
+    const { unmount } = renderWithSession(() => {
+      useReportDocumentTitle({
+        periodStart: new Date("2026-04-14T00:00:00.000Z"),
+        periodEnd: new Date("2026-04-20T00:00:00.000Z"),
+      });
+    }, "Example Software Department");
     expect(document.title).toContain("Week 16");
     unmount();
     expect(document.title).toBe("Previous title");
@@ -197,7 +208,9 @@ describe("tab titles of one week", () => {
     ["report", "Summary report"],
     ["headReport", "Department report"],
   ] as const)("names the %s page in the tab", (page: ReportTitlePage, expected: string) => {
-    renderWithSession(() => useReportDocumentTitle(week, page), "Example Software Department");
+    renderWithSession(() => {
+      useReportDocumentTitle(week, page);
+    }, "Example Software Department");
 
     expect(document.title).toMatch(
       new RegExp(`^Week 16, .+ · ${expected} · Example Software Department$`, "u"),
@@ -205,14 +218,15 @@ describe("tab titles of one week", () => {
   });
 
   it("gives the current report and the report of the week different tab titles", () => {
-    const current = renderWithSession(
-      () => useReportDocumentTitle(week, "latest"),
-      "Example Software Department",
-    );
+    const current = renderWithSession(() => {
+      useReportDocumentTitle(week, "latest");
+    }, "Example Software Department");
     const currentTitle = document.title;
     current.unmount();
 
-    renderWithSession(() => useReportDocumentTitle(week, "report"), "Example Software Department");
+    renderWithSession(() => {
+      useReportDocumentTitle(week, "report");
+    }, "Example Software Department");
 
     expect(document.title).not.toBe(currentTitle);
   });

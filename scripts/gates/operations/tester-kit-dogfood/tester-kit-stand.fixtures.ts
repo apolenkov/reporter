@@ -24,6 +24,8 @@ unexpected() { rec unexpected "$@"; exit 97; }
 `;
 
 const RUN_TIMEOUT = 25_000;
+/** Mode for the command stubs so the shell can run them. */
+const EXECUTABLE_MODE = 0o755;
 
 export type Call = readonly string[];
 
@@ -120,7 +122,7 @@ export function createStand(): Stand {
   const stub = (name: string, body: string): void => {
     const file = join(bin, name);
     writeFileSync(file, `${PREAMBLE}rec '${name}' "$@"\n${body}\n`);
-    chmodSync(file, 0o755);
+    chmodSync(file, EXECUTABLE_MODE);
   };
   // `pause()` is the external `sleep`: the stub records the wait and returns.
   stub("sleep", "exit 0");

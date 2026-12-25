@@ -88,12 +88,13 @@ function setup(client = new QueryClient({ defaultOptions: { queries: { retry: fa
   const view = render(<QueryClientProvider client={client}>{child}</QueryClientProvider>);
   return {
     ...view,
-    refresh: () =>
+    refresh: () => {
       view.rerender(
         <QueryClientProvider client={client}>
           <RetainedRecordCopyRequest {...props} />
         </QueryClientProvider>,
-      ),
+      );
+    },
   };
 }
 
@@ -110,7 +111,9 @@ beforeEach(() => {
   mocks.read.mockResolvedValue(available);
 });
 
-afterEach(() => onlineManager.setOnline(true));
+afterEach(() => {
+  onlineManager.setOnline(true);
+});
 
 describe("authorized recovery source at the current report", () => {
   it("keeps an offline cached source hidden until a new authorization read settles", async () => {
@@ -123,7 +126,9 @@ describe("authorized recovery source at the current report", () => {
     expect(screen.queryByText("Private source risk")).not.toBeInTheDocument();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(/reconnect/i);
-    act(() => onlineManager.setOnline(true));
+    act(() => {
+      onlineManager.setOnline(true);
+    });
     expect(
       await screen.findByText("This retained draft is no longer available."),
     ).toBeInTheDocument();
@@ -141,18 +146,18 @@ describe("authorized recovery source at the current report", () => {
     act(() => {
       void client.invalidateQueries().catch(() => undefined);
     });
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Review copied risk" })).toBeDisabled(),
-    );
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Review copied risk" })).toBeDisabled();
+    });
     expect(select).toBeInTheDocument();
     expect(select).toHaveValue(`product:${PROJECT_ID}`);
     await act(async () => {
       read.resolve(available);
       await read.promise;
     });
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Review copied risk" })).toBeEnabled(),
-    );
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Review copied risk" })).toBeEnabled();
+    });
     expect(screen.getByRole("combobox", { name: "Add to" })).toBe(select);
     expect(select).toHaveValue(`product:${PROJECT_ID}`);
     expect(props.onOpen).not.toHaveBeenCalled();
@@ -218,7 +223,9 @@ describe("authorized recovery source at the current report", () => {
     const read = Promise.withResolvers<RetainedIncompleteRecordsOutput>();
     mocks.read.mockReturnValue(read.promise);
     const view = setup();
-    await waitFor(() => expect(mocks.read).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      expect(mocks.read).toHaveBeenCalledTimes(1);
+    });
     mocks.role = "viewer";
     view.refresh();
     await act(async () => {

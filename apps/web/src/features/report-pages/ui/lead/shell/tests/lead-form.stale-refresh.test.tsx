@@ -72,7 +72,9 @@ describe("LeadForm stale refresh", () => {
           <LeadForm mode={mode} />
         </Wrapper>,
       );
-      await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+      await waitFor(() => {
+        expect(queryClient.isFetching()).toBe(0);
+      });
       active.state.fail = true;
       await act(async () => {
         await queryClient.invalidateQueries().catch(() => undefined);
@@ -82,7 +84,9 @@ describe("LeadForm stale refresh", () => {
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
       const before = activeQuery.mock.calls.length;
       fireEvent.click(within(notice).getByRole("button", { name: "Retry" }));
-      await waitFor(() => expect(activeQuery.mock.calls.length).toBeGreaterThan(before));
+      await waitFor(() => {
+        expect(activeQuery.mock.calls.length).toBeGreaterThan(before);
+      });
     },
   );
 
@@ -111,8 +115,12 @@ describe("LeadForm stale refresh", () => {
     );
     await screen.findByTestId("lead-report-form");
     // The deck is fetched apart from the form; its own first read comes after that.
-    await waitFor(() => expect(byPeriodRead.mock.calls.some(([input]) => fails(input))).toBe(true));
-    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    await waitFor(() => {
+      expect(byPeriodRead.mock.calls.some(([input]) => fails(input))).toBe(true);
+    });
+    await waitFor(() => {
+      expect(queryClient.isFetching()).toBe(0);
+    });
     failing = true;
     await act(async () => {
       await queryClient.invalidateQueries().catch(() => undefined);
@@ -136,8 +144,12 @@ describe("LeadForm stale refresh", () => {
       </Wrapper>,
     );
     await screen.findByTestId("lead-report-form");
-    await waitFor(() => expect(contentRead).toHaveBeenCalled());
-    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    await waitFor(() => {
+      expect(contentRead).toHaveBeenCalled();
+    });
+    await waitFor(() => {
+      expect(queryClient.isFetching()).toBe(0);
+    });
     content.state.fail = true;
     await act(async () => {
       await queryClient.invalidateQueries().catch(() => undefined);
@@ -148,7 +160,9 @@ describe("LeadForm stale refresh", () => {
     expect(toast.error).not.toHaveBeenCalled();
     const before = contentRead.mock.calls.length;
     fireEvent.click(within(notice).getByRole("button", { name: "Retry" }));
-    await waitFor(() => expect(contentRead.mock.calls.length).toBeGreaterThan(before));
+    await waitFor(() => {
+      expect(contentRead.mock.calls.length).toBeGreaterThan(before);
+    });
   });
 
   it.each([
@@ -172,7 +186,9 @@ describe("LeadForm stale refresh", () => {
       expect(toast.error).not.toHaveBeenCalled();
       const before = contentRead.mock.calls.length;
       fireEvent.click(within(alert).getByRole("button"));
-      await waitFor(() => expect(contentRead.mock.calls.length).toBeGreaterThan(before));
+      await waitFor(() => {
+        expect(contentRead.mock.calls.length).toBeGreaterThan(before);
+      });
     },
   );
 
@@ -235,7 +251,9 @@ describe("LeadForm stale refresh", () => {
       </Wrapper>,
     );
     await screen.findByTestId("lead-status-overview-page");
-    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    await waitFor(() => {
+      expect(queryClient.isFetching()).toBe(0);
+    });
     section.state.fail = true;
     overview.state.fail = true;
     await act(async () => {

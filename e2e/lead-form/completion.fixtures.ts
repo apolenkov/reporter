@@ -134,7 +134,7 @@ export async function clickScoped(
   role: string,
   name: string,
 ): Promise<void> {
-  await command(["click", await scopedRef(scope, role, name)]);
+  await command(["click", await scopedRef(scope, role, { name })]);
 }
 
 // A carried item rests as "Status not set"; the status icon is its one primary
@@ -156,7 +156,7 @@ async function openEarlierWork(): Promise<void> {
   );
   const name = /DisclosureTriangle "(\d+ earlier open items?)"/u.exec(data.snapshot)?.[1];
   assert(name, "Missing earlier open work summary name");
-  await findRole("DisclosureTriangle", name, "click");
+  await findRole("DisclosureTriangle", name, { action: "click" });
   await waitText("E2E paused work");
 }
 
@@ -250,7 +250,7 @@ export async function availabilityFailed(): Promise<void> {
   await continueToWriteStep();
   await revealAndWaitButton(RETRY_REPORT_CHAT_AVAILABILITY_CHECK);
   await waitButton(RETRY_OPEN_WORK);
-  await findRole("button", RETRY_REPORT_CHAT_AVAILABILITY_CHECK, "text");
+  await findRole("button", RETRY_REPORT_CHAT_AVAILABILITY_CHECK, { action: "text" });
   const unavailable = await refFor("button", REPORT_CHAT_UNAVAILABLE);
   assert.equal(await getAttr(unavailable, "aria-disabled"), "true");
   await refFor("button", RETRY_OPEN_WORK);
@@ -258,7 +258,7 @@ export async function availabilityFailed(): Promise<void> {
   await command(["network", "unroute", OPEN_WORK_ROUTE]);
   // Recover the open-work register through its own UI retry; no fake report
   // response is used by the chat stub.
-  await findRole("button", RETRY_OPEN_WORK, "click");
+  await findRole("button", RETRY_OPEN_WORK, { action: "click" });
   await openEarlierWork();
   await waitText(LEAD_FORM_FIXTURE.currentText);
   // Work on the page closes the more menu that holds the chat controls.
@@ -282,7 +282,7 @@ export async function stubAvailability(
   availability: "available" | "not_configured",
 ): Promise<void> {
   await routeAvailability(availability);
-  await findRole("button", RETRY_REPORT_CHAT_AVAILABILITY_CHECK, "click");
+  await findRole("button", RETRY_REPORT_CHAT_AVAILABILITY_CHECK, { action: "click" });
   if (availability === "not_configured") {
     await command([
       "wait",
@@ -294,7 +294,7 @@ export async function stubAvailability(
   await findRole(
     "button",
     availability === "available" ? OPEN_REPORT_CHAT : REPORT_CHAT_UNAVAILABLE,
-    "text",
+    { action: "text" },
   );
   const calls = (await requests()).filter(
     (request) => typeof request.url === "string" && request.url.includes("ai.availability"),
@@ -309,14 +309,14 @@ export async function openConfiguredChat(): Promise<void> {
   await stubAvailability("available");
   await clearRequests();
   await openWeekMore();
-  await findRole("button", OPEN_REPORT_CHAT, "click");
+  await findRole("button", OPEN_REPORT_CHAT, { action: "click" });
   await waitScope({ role: "dialog", name: "Report chat" });
-  await findRole("dialog", "Report chat", "text");
+  await findRole("dialog", "Report chat", { action: "text" });
 }
 
 export async function askQuestion(question = QUESTION): Promise<void> {
   await fill("Your question", question);
-  await findRole("button", "Ask report chat", "click");
+  await findRole("button", "Ask report chat", { action: "click" });
 }
 
 /** The week page keeps Sign out in the menu that opens from the person's name. */
@@ -331,11 +331,11 @@ export async function signOutToLogin(): Promise<void> {
     await command(["click", await refFor("button", /— Menu$/u)]);
     await waitButton("Sign out");
   }
-  await findRole("button", "Sign out", "click");
+  await findRole("button", "Sign out", { action: "click" });
   await command(["wait", "--url", `${E2E_BASE_URL}/`]);
   await waitText(ROLE_LABEL.lead);
   await waitScope({ role: "list", name: "Sign in as" });
-  await findRole("link", ROLE_LABEL.lead, "text");
+  await findRole("link", ROLE_LABEL.lead, { action: "text" });
 }
 
 export async function addMarker(text: string): Promise<void> {
@@ -350,10 +350,10 @@ export async function addMarker(text: string): Promise<void> {
     text,
   ]);
   await waitScope(form);
-  await command(["click", await scopedRef(form, "button", "Save")]);
+  await command(["click", await scopedRef(form, "button", { name: "Save" })]);
   await waitClosed(form);
   await waitButton(`${text}: Edit text, This week`);
-  await findRole("button", `${text}: Edit text, This week`, "text");
+  await findRole("button", `${text}: Edit text, This week`, { action: "text" });
   await saveDraft();
 }
 
@@ -376,7 +376,7 @@ export async function openFillConfirmation(): Promise<{
     `document.querySelector('[data-testid="lead-completion-scrollport"]')?.scrollTop === 0`,
   ]);
   await openWeekMore();
-  await findRole("button", "Fill from most recent submitted period", "click");
+  await findRole("button", "Fill from most recent submitted period", { action: "click" });
   const name = /^Fill from .+\?$/u;
   const data = await waitScope({ role: "alertdialog", name });
   assert.equal(scopeCount(data, "alertdialog", name), 1);
@@ -407,7 +407,7 @@ export async function createUnsavedStatus(): Promise<void> {
     "button",
     "Status not set",
   );
-  await findRole("menuitem", "In progress", "click");
+  await findRole("menuitem", "In progress", { action: "click" });
   await waitAutosaveStatus("Some changes are not saved");
   await assertUnsavedStatusRetained();
 }
@@ -431,11 +431,11 @@ export async function requestOverwrite(): Promise<void> {
   const confirmation = await openFillConfirmation();
   await clickScoped(confirmation, "button", "Replace & fill");
   await waitScope({ role: "alertdialog", name: "Overwrite unsaved changes?" });
-  await findRole("alertdialog", "Overwrite unsaved changes?", "text");
+  await findRole("alertdialog", "Overwrite unsaved changes?", { action: "text" });
 }
 
-export async function focusMissingCurrent(): Promise<void> {
-  const expectedHref = `#add:product:${PROD_CRM_360}`;
+/** The one readiness link that points at the missing Current Week entry. */
+async function readinessEntryLink(expectedHref: string): Promise<string> {
   const readiness = scopeSnapshot(await snapshot(), "region", "Before you submit");
   const matchingLinks: string[] = [];
   for (const ref of refsByRole(readiness, "link")) {
@@ -444,6 +444,12 @@ export async function focusMissingCurrent(): Promise<void> {
   assert.equal(matchingLinks.length, 1);
   const link = matchingLinks.at(0);
   assert(link);
+  return link;
+}
+
+export async function focusMissingCurrent(): Promise<void> {
+  const expectedHref = `#add:product:${PROD_CRM_360}`;
+  const link = await readinessEntryLink(expectedHref);
   assert.equal(
     await getText(link),
     "Product Каталог товаров needs at least one Current Week item.",
@@ -457,12 +463,12 @@ export async function focusMissingCurrent(): Promise<void> {
   ]);
   await assertFocused(entryName);
   assert.equal(new URL(await getUrl()).hash, expectedHref);
-  assert.equal(
-    await isVisible(
-      await scopedRef({ role: "article", name: "Product Каталог товаров" }, "textbox", entryName),
-    ),
-    true,
+  const entryVisible = await isVisible(
+    await scopedRef({ role: "article", name: "Product Каталог товаров" }, "textbox", {
+      name: entryName,
+    }),
   );
+  assert.equal(entryVisible, true);
 }
 
 export const RECOVERIES = [

@@ -36,27 +36,27 @@ for (const identity of [ROLE_LABEL.lead, ROLE_LABEL.head]) {
     await stubAssistant(ANSWER);
     await askQuestion();
     await waitText("E2E grounded answer");
-    await findRole("heading", "E2E grounded answer", "text");
-    await findRole("button", "Close", "click");
+    await findRole("heading", "E2E grounded answer", { action: "text" });
+    await findRole("button", "Close", { action: "click" });
     await waitClosed({ role: "dialog", name: "Report chat" });
     await command(["network", "unroute", SINGLE_AVAILABILITY_ROUTE]);
     await command(["network", "route", AVAILABILITY_ROUTE, "--abort"]);
     await signOutToLogin();
-    await findRole("link", identity, "click");
+    await findRole("link", identity, { action: "click" });
     if (identity === ROLE_LABEL.head) {
       await command(["wait", "--url", "**/head/dashboard**"]);
       // The quiet header keeps Sign out in the menu that opens from the person's name.
       await waitButton(/— Menu$/u);
       await signOutToLogin();
-      await findRole("link", ROLE_LABEL.lead, "click");
+      await findRole("link", ROLE_LABEL.lead, { action: "click" });
     }
     await waitScope(WEEK_HEADING);
     await revealAndWaitButton("Retry report chat availability check");
-    await findRole("button", "Retry report chat availability check", "text");
+    await findRole("button", "Retry report chat availability check", { action: "text" });
     await command(["network", "unroute", AVAILABILITY_ROUTE]);
     await stubAvailability("available");
     await openWeekMore();
-    await findRole("button", "Open report chat", "click");
+    await findRole("button", "Open report chat", { action: "click" });
     await waitScope({ role: "dialog", name: "Report chat" });
     assert.equal(await valueOf("textbox", QUESTION_FIELD), "");
     assert.equal(scopeCount(await snapshot(), "heading", "E2E grounded answer"), 0);
@@ -82,7 +82,7 @@ for (const warning of [
     await askQuestion();
     await waitText(warning.title);
     await waitText("E2E grounded answer");
-    await findRole("heading", "E2E grounded answer", "text");
+    await findRole("heading", "E2E grounded answer", { action: "text" });
     const source = await refFor("link", SOURCE_NAME);
     assert.equal(
       await getAttr(source, "href"),
@@ -99,13 +99,13 @@ for (const recovery of RECOVERIES) {
     await stubAssistant(recovery.outcome);
     await askQuestion();
     await waitText(recovery.message);
-    await findRole("button", recovery.action, "text");
+    await findRole("button", recovery.action, { action: "text" });
     assert.equal(await valueOf("textbox", QUESTION_FIELD), QUESTION);
     if (recovery.retry) await stubAssistant(ANSWER);
-    await findRole("button", recovery.action, "click");
+    await findRole("button", recovery.action, { action: "click" });
     if (recovery.retry) {
       await waitText("E2E grounded answer");
-      await findRole("heading", "E2E grounded answer", "text");
+      await findRole("heading", "E2E grounded answer", { action: "text" });
       await assertSingletonAssistantCalls(2);
     } else {
       await command([
@@ -127,9 +127,9 @@ void test("report chat transport failure offers the correct read-only recovery",
   await waitText("The assistant could not complete that search.");
   assert.equal(await valueOf("textbox", QUESTION_FIELD), QUESTION);
   await stubAssistant(ANSWER);
-  await findRole("button", "Try again", "click");
+  await findRole("button", "Try again", { action: "click" });
   await waitText("E2E grounded answer");
-  await findRole("heading", "E2E grounded answer", "text");
+  await findRole("heading", "E2E grounded answer", { action: "text" });
   await assertSingletonAssistantCalls(2);
   await assertNoReportWrites();
 });
@@ -144,9 +144,9 @@ void test("report chat provider rate limit offers the correct read-only recovery
   await waitText("The AI provider reached its rate limit. Try again in about 1 second.");
   assert.equal(await valueOf("textbox", QUESTION_FIELD), QUESTION);
   await stubAssistant(ANSWER);
-  await findRole("button", "Try again", "click");
+  await findRole("button", "Try again", { action: "click" });
   await waitText("E2E grounded answer");
-  await findRole("heading", "E2E grounded answer", "text");
+  await findRole("heading", "E2E grounded answer", { action: "text" });
   await assertSingletonAssistantCalls(2);
   await assertNoReportWrites();
 });

@@ -73,7 +73,9 @@ function EntryStages({
         <StageToggles
           selected={value.stageNames}
           owned={view.eligibleStages}
-          onChange={(stageNames) => onChange({ ...value, stageNames })}
+          onChange={(stageNames) => {
+            onChange({ ...value, stageNames });
+          }}
         />
       </PopoverContent>
     </Popover>
@@ -117,7 +119,9 @@ function EntryControls(props: EntryFormProps): JSX.Element | null {
       <Button
         type="button"
         variant="ghost"
-        onClick={(event) => props.onDetails(event.currentTarget)}
+        onClick={(event) => {
+          props.onDetails(event.currentTarget);
+        }}
       >
         {t("sh.md")}
       </Button>

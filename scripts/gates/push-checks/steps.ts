@@ -1,4 +1,4 @@
-// One source of the full push-check composition and shared check definitions.
+// One source of the full check composition and shared check definitions.
 // Both `check:full` and the safe fallback of `check:push` execute this list.
 export interface CheckStep {
   readonly id: string;
@@ -13,15 +13,17 @@ export interface CheckStep {
 // The full run goes in ordered parts, so a cheap failure shows in seconds and not
 // behind the slow lint: quick holds the checks that measure seconds, lint the slow
 // types and linters (at most 8 minutes: eslint is 427 s on the workstation), then
-// tests and build, each its own part. A red part stops the parts after it, and
+// the tests in two parts (the web package alone takes about 8 minutes, everything
+// else about 5) and the build. A red part stops the parts after it, and
 // `check:full --part <name>` runs one part alone. A push plan has no parts.
-export const CHECK_PARTS = ["quick", "lint", "tests", "build"] as const;
+export const CHECK_PARTS = ["quick", "lint", "tests", "tests-web", "build"] as const;
 export type CheckPart = (typeof CHECK_PARTS)[number];
 
 export const MAX_PARALLEL_STEPS = 4;
 export const ESLINT_NODE_OPTIONS = "--max-old-space-size=8192";
 export const ESLINT_CACHE_LOCATION = "node_modules/.cache/eslint/";
-export const ESLINT_FAST_ARGS = [
+// No cache here: a cached result hides typed errors that a change elsewhere causes.
+export const ESLINT_CHANGED_ARGS = [
   "exec",
   "eslint",
   "--max-warnings",
@@ -29,9 +31,6 @@ export const ESLINT_FAST_ARGS = [
   "--no-warn-ignored",
   "--concurrency",
   "off",
-  "--cache",
-  "--cache-location",
-  ESLINT_CACHE_LOCATION,
 ] as const;
 
 export const DB_GENERATE_STEP: CheckStep = {
@@ -41,10 +40,11 @@ export const DB_GENERATE_STEP: CheckStep = {
   phase: 1,
 };
 
-// Named once: the full list and the push list both use them.
+// Steps whose id is also their package script.
 const AUDIT = "audit:dependencies";
 const HISTORY_SCAN = "scan:secrets";
-const TEST = "test";
+const TEST = "test:rest";
+const TEST_WEB = "test:web";
 const BUILD = "build";
 
 const fullStep = (id: string, script: string, part: CheckPart): CheckStep => ({
@@ -76,7 +76,8 @@ export const FULL_CHECK_STEPS: readonly CheckStep[] = [
   fullStep(HISTORY_SCAN, HISTORY_SCAN, "quick"),
   // Tests create temporary source probes, so they run after the read-only checks.
   { ...fullStep(TEST, TEST, "tests"), phase: 3 },
-  { ...fullStep(BUILD, BUILD, "build"), phase: 4 },
+  { ...fullStep(TEST_WEB, TEST_WEB, "tests-web"), phase: 4 },
+  { ...fullStep(BUILD, BUILD, "build"), phase: 5 },
 ];
 
 /** The steps of one part, in the order of the full run. */
@@ -90,12 +91,6 @@ const asPushStep = (step: CheckStep): CheckStep => {
   if (copy.part !== undefined) Reflect.deleteProperty(copy, "part");
   return copy;
 };
-
-// A push leaves these to the one full run of a wave: the whole test suite, the build, the history scan and the audit.
-const FULL_RUN_ONLY: ReadonlySet<string> = new Set([AUDIT, HISTORY_SCAN, TEST, BUILD]);
-export const PUSH_STATIC_STEPS: readonly CheckStep[] = FULL_CHECK_STEPS.filter(
-  (step) => !FULL_RUN_ONLY.has(step.id),
-).map(asPushStep);
 
 // Without a base branch a push runs the whole full set, partless and therefore quietly.
 export const PUSH_FULL_STEPS: readonly CheckStep[] = FULL_CHECK_STEPS.map(asPushStep);

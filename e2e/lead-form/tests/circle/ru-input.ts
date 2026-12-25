@@ -30,7 +30,7 @@ export interface Input {
 }
 
 async function targetRef({ role, name, area }: Target): Promise<string> {
-  if (area) return scopedRef(area, role, name);
+  if (area) return scopedRef(area, role, { name });
   const data = await waitSnapshot(
     (observed) => refsByRole(observed, role, name).length === 1,
     `Expected one ${role}: ${name}`,
@@ -48,7 +48,7 @@ export const POINTER: Input = {
   focus: click,
   activate: click,
   choose: async (menuItem) => {
-    await findRole("menuitem", menuItem, "click");
+    await findRole("menuitem", menuItem, { action: "click" });
   },
   saveEntry: (form) => click({ role: "button", name: RU.save, area: form }),
   extendText: async (original, addition) => {

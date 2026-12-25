@@ -72,7 +72,9 @@ it("links an unanswered plan to its outcome inside a collapsed unit and explains
   const choices = await screen.findByRole("group", {
     name: /How did it go. Review test plan/,
   });
-  await waitFor(() => expect(within(choices).getByRole("button", { name: "Done" })).toHaveFocus());
+  await waitFor(() => {
+    expect(within(choices).getByRole("button", { name: "Done" })).toHaveFocus();
+  });
 });
 
 it("offers Slides beside the title and, for phones, inside the more menu", async () => {

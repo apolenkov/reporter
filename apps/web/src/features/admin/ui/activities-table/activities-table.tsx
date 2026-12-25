@@ -155,7 +155,9 @@ function ArchivedActivityRow(props: ArchivedActivityRowProps) {
           label: common("actions.restoreFromArchive"),
           ariaLabel: t("activities.restoreAria", { name: props.activity.name }),
           variant: "outline",
-          onClick: () => props.onRestore(props.activity),
+          onClick: () => {
+            props.onRestore(props.activity);
+          },
           disabled: props.isArchiving && props.activity.id !== props.restoringId,
           busy: props.activity.id === props.restoringId,
           testId: `restore-activity-${props.activity.id}`,

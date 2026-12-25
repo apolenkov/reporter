@@ -67,7 +67,9 @@ describe("ConfirmDeleteDialog — a11y regression", () => {
 
     await user.click(dialogOverlay());
 
-    await waitFor(() => expect(onCancel).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      expect(onCancel).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("does not call onCancel when clicking inside the dialog", () => {
@@ -174,10 +176,22 @@ describe("ConfirmDeleteDialog — a11y regression", () => {
       const [open, setOpen] = useState(false);
       return (
         <>
-          <button type="button" data-testid="trigger" onClick={() => setOpen(true)}>
+          <button
+            type="button"
+            data-testid="trigger"
+            onClick={() => {
+              setOpen(true);
+            }}
+          >
             Open
           </button>
-          <ConfirmDeleteDialog {...defaultProps} open={open} onCancel={() => setOpen(false)} />
+          <ConfirmDeleteDialog
+            {...defaultProps}
+            open={open}
+            onCancel={() => {
+              setOpen(false);
+            }}
+          />
         </>
       );
     }
@@ -194,7 +208,9 @@ describe("ConfirmDeleteDialog — a11y regression", () => {
 
     fireEvent.keyDown(document, { key: "Escape" });
 
-    await waitFor(() => expect(trigger).toHaveFocus());
+    await waitFor(() => {
+      expect(trigger).toHaveFocus();
+    });
   });
 
   it("does not confirm when Enter activates the focused Cancel button", async () => {
@@ -215,7 +231,7 @@ describe("ConfirmDeleteDialog — a11y regression", () => {
     expect(onCancel).toHaveBeenCalledOnce();
   });
 
-  it("calls onConfirm exactly once when Enter is pressed while the Confirm button holds focus", async () => {
+  it("calls onConfirm exactly once when Enter is pressed while Confirm holds focus", async () => {
     const user = userEvent.setup();
     const onConfirm = vi.fn();
     renderDialog({ onConfirm, confirmLabel: "Delete" });
@@ -444,7 +460,13 @@ describe("ConfirmDeleteDialog — shared confirmation contracts", () => {
       const [open, setOpen] = useState(false);
       return (
         <>
-          <button type="button" data-testid="opener" onClick={() => setOpen(true)}>
+          <button
+            type="button"
+            data-testid="opener"
+            onClick={() => {
+              setOpen(true);
+            }}
+          >
             Open
           </button>
           <button type="button" data-testid="other">
@@ -454,7 +476,9 @@ describe("ConfirmDeleteDialog — shared confirmation contracts", () => {
             {...defaultProps}
             open={open}
             triggerRef={triggerRef}
-            onCancel={() => setOpen(false)}
+            onCancel={() => {
+              setOpen(false);
+            }}
           />
         </>
       );
@@ -478,7 +502,9 @@ describe("ConfirmDeleteDialog — shared confirmation contracts", () => {
 
       await openFromOpenerThenEscape();
 
-      await waitFor(() => expect(screen.getByTestId("other")).toHaveFocus());
+      await waitFor(() => {
+        expect(screen.getByTestId("other")).toHaveFocus();
+      });
     });
 
     it("control: a null trigger ref falls back to the previously focused element", async () => {
@@ -487,7 +513,9 @@ describe("ConfirmDeleteDialog — shared confirmation contracts", () => {
 
       const opener = await openFromOpenerThenEscape();
 
-      await waitFor(() => expect(opener).toHaveFocus());
+      await waitFor(() => {
+        expect(opener).toHaveFocus();
+      });
     });
 
     // Synthetic: React clears refs of unmounted elements, so a stale node needs an
@@ -500,7 +528,9 @@ describe("ConfirmDeleteDialog — shared confirmation contracts", () => {
 
       const opener = await openFromOpenerThenEscape();
 
-      await waitFor(() => expect(opener).toHaveFocus());
+      await waitFor(() => {
+        expect(opener).toHaveFocus();
+      });
     });
 
     // Removed-opener path (Slides inline delete): the confirmed delete removes the
@@ -514,7 +544,13 @@ describe("ConfirmDeleteDialog — shared confirmation contracts", () => {
         return (
           <div ref={containerRef} tabIndex={-1} data-testid="deck">
             {rowPresent && (
-              <button type="button" data-testid="opener" onClick={() => setOpen(true)}>
+              <button
+                type="button"
+                data-testid="opener"
+                onClick={() => {
+                  setOpen(true);
+                }}
+              >
                 Open
               </button>
             )}
@@ -526,7 +562,9 @@ describe("ConfirmDeleteDialog — shared confirmation contracts", () => {
                 setRowPresent(false);
                 setOpen(false);
               }}
-              onCancel={() => setOpen(false)}
+              onCancel={() => {
+                setOpen(false);
+              }}
             />
           </div>
         );
@@ -535,12 +573,18 @@ describe("ConfirmDeleteDialog — shared confirmation contracts", () => {
       const opener = screen.getByTestId("opener");
       opener.focus();
       fireEvent.click(opener);
-      await waitFor(() => expect(opener).not.toHaveFocus());
+      await waitFor(() => {
+        expect(opener).not.toHaveFocus();
+      });
 
       fireEvent.click(screen.getByRole("button", { name: /delete/i }));
 
-      await waitFor(() => expect(screen.queryByTestId("opener")).toBeNull());
-      await waitFor(() => expect(screen.getByTestId("deck")).toHaveFocus());
+      await waitFor(() => {
+        expect(screen.queryByTestId("opener")).toBeNull();
+      });
+      await waitFor(() => {
+        expect(screen.getByTestId("deck")).toHaveFocus();
+      });
     });
   });
 });

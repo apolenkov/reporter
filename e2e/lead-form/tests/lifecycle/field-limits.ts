@@ -87,7 +87,7 @@ async function expandSupportList(kind: SupportKind, editName: string): Promise<S
   const count = kind === "risk" ? RISK_RECORD_COUNT : DECISION_RECORD_COUNT;
   const section = { role: "region", name: heading };
   await waitButton(`${heading} ( ${count} )`);
-  await findRole("button", `${heading} ( ${count} )`, "click");
+  await findRole("button", `${heading} ( ${count} )`, { action: "click" });
   await waitSnapshot(
     (data) =>
       scopeSnapshots(data, section.role, section.name).some(
@@ -104,7 +104,7 @@ async function openSavedRecord(kind: SupportKind, text: string): Promise<Scope> 
   // Saved records are edited from their section list.
   const editName = `${text}: edit ${kind}`;
   const section = await expandSupportList(kind, editName);
-  const editRef = await scopedRef(section, "button", editName);
+  const editRef = await scopedRef(section, "button", { name: editName });
   await command(["scrollintoview", editRef]);
   await command(["click", editRef]);
   const edited = {
@@ -140,12 +140,17 @@ async function checkWeeklyFieldLimit(label: string, limit: number): Promise<void
   const fieldName = label === WEEKLY_TITLE_LABEL ? /^Weekly title(?: |$)/ : /^Description(?: |$)/;
   await fillIn(WEEKLY_FORM, label, "x".repeat(limit + 1));
   assert.equal(
-    await getAttr(await scopedRef(WEEKLY_FORM, "textbox", fieldName), "aria-invalid"),
+    await getAttr(await scopedRef(WEEKLY_FORM, "textbox", { name: fieldName }), "aria-invalid"),
     "true",
   );
   assert.equal(
-    (await command(["is", "enabled", await scopedRef(WEEKLY_FORM, "button", "Save weekly fields")]))
-      .enabled,
+    (
+      await command([
+        "is",
+        "enabled",
+        await scopedRef(WEEKLY_FORM, "button", { name: "Save weekly fields" }),
+      ])
+    ).enabled,
     false,
   );
   assert.match(
@@ -154,7 +159,7 @@ async function checkWeeklyFieldLimit(label: string, limit: number): Promise<void
   );
   await fillIn(WEEKLY_FORM, fieldName, "x".repeat(limit));
   assert.equal(
-    await getAttr(await scopedRef(WEEKLY_FORM, "textbox", label), "aria-invalid"),
+    await getAttr(await scopedRef(WEEKLY_FORM, "textbox", { name: label }), "aria-invalid"),
     "false",
   );
 }
@@ -162,7 +167,7 @@ async function checkWeeklyFieldLimit(label: string, limit: number): Promise<void
 async function checkWeeklyTextLimits(): Promise<void> {
   await openLeadReport();
   await continueToWriteStep();
-  await findRole("button", WEEKLY_EDIT, "click");
+  await findRole("button", WEEKLY_EDIT, { action: "click" });
   for (const [label, limit] of [
     [WEEKLY_TITLE_LABEL, MAX_ACTIVITY_NAME_LENGTH],
     ["Description", SAFE_TEXT_MAX_LENGTH],
@@ -177,7 +182,7 @@ async function checkWeeklyTextLimits(): Promise<void> {
   const savedTitle = "x".repeat(MAX_ACTIVITY_NAME_LENGTH);
   await waitButton(`Edit weekly fields for ${savedTitle}`);
   await waitText("x".repeat(SAFE_TEXT_MAX_LENGTH));
-  await findRole("button", `Edit weekly fields for ${savedTitle}`, "click");
+  await findRole("button", `Edit weekly fields for ${savedTitle}`, { action: "click" });
   assert.equal(await inputValue(WEEKLY_FORM, WEEKLY_TITLE_LABEL), savedTitle);
   assert.equal(await inputValue(WEEKLY_FORM, "Description"), "x".repeat(SAFE_TEXT_MAX_LENGTH));
 }

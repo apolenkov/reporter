@@ -8,10 +8,22 @@ import { useDialogFocus } from "./use-dialog-focus";
 function Popup({ label, children }: { readonly label: string; readonly children?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  useDialogFocus({ open, onClose: () => setOpen(false), triggerRef });
+  useDialogFocus({
+    open,
+    onClose: () => {
+      setOpen(false);
+    },
+    triggerRef,
+  });
   return (
     <>
-      <button type="button" ref={triggerRef} onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        ref={triggerRef}
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
         {label}
       </button>
       {open ? (

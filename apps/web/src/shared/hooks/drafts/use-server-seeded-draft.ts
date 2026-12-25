@@ -33,7 +33,9 @@ export function useServerSeededDraft<T>(server: T): ServerSeededDraft<T> {
     setDraftState(next);
   }, []);
 
-  const markClean = useCallback(() => setIsDirty(false), []);
+  const markClean = useCallback(() => {
+    setIsDirty(false);
+  }, []);
 
   return { draft, setDraft, markClean, isDirty };
 }

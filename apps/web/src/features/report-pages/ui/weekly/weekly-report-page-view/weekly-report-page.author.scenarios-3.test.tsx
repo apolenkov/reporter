@@ -126,7 +126,9 @@ describe("WeeklyReportPage author highlighting — 1", () => {
     renderWeeklyReportPage(data, { authorId: AUTHOR_ID_B, scope: "lead" });
 
     const bobProductId = `report-lead-${AUTHOR_ID_B}-product-${PRODUCT_ID_B}`;
-    await waitFor(() => expect(document.getElementById(bobProductId)).not.toBeNull());
+    await waitFor(() => {
+      expect(document.getElementById(bobProductId)).not.toBeNull();
+    });
     const bobProduct = document.getElementById(bobProductId);
     if (!bobProduct) throw new Error("Bob's Beta panel is missing");
     expect(
@@ -270,16 +272,22 @@ describe("WeeklyReportPage author highlighting — 2", () => {
       return toggle;
     };
     // Deep-link focus lands on Alice's product.
-    await waitFor(() => expect(toggleFor(PRODUCT_ID_A)).toHaveAttribute("aria-expanded", "true"));
+    await waitFor(() => {
+      expect(toggleFor(PRODUCT_ID_A)).toHaveAttribute("aria-expanded", "true");
+    });
     // Bob's row is closed. Carol only has a draft: her row lifts its target into
     // the page-level navigation and shows all sections.
     expect(toggleFor(PRODUCT_ID_B)).toHaveAttribute("aria-expanded", "false");
     await user.click(toggleFor(PRODUCT_ID_C));
-    await waitFor(() => expect(toggleFor(PRODUCT_ID_C)).toHaveAttribute("aria-expanded", "true"));
+    await waitFor(() => {
+      expect(toggleFor(PRODUCT_ID_C)).toHaveAttribute("aria-expanded", "true");
+    });
     // The author focus transitions while the page stays mounted (authorId is
     // not part of the weeklyReport.get query key): the fresh deep-link focus
     // must win over the stale overview target.
     rerender(<WeeklyReportPage authorId={AUTHOR_ID_B} />);
-    await waitFor(() => expect(toggleFor(PRODUCT_ID_B)).toHaveAttribute("aria-expanded", "true"));
+    await waitFor(() => {
+      expect(toggleFor(PRODUCT_ID_B)).toHaveAttribute("aria-expanded", "true");
+    });
   });
 });

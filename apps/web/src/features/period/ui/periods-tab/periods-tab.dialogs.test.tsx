@@ -225,9 +225,9 @@ describe("PeriodsTab — unsaved period dialog input", () => {
       await closeDialog(user, way);
       const discard = await screen.findByRole("alertdialog", { name: "Discard changes?" });
       await user.click(within(discard).getByRole("button", { name: "Discard" }));
-      await waitFor(() =>
-        expect(screen.queryByTestId("periods-create-dialog")).not.toBeInTheDocument(),
-      );
+      await waitFor(() => {
+        expect(screen.queryByTestId("periods-create-dialog")).not.toBeInTheDocument();
+      });
     },
   );
 
@@ -237,9 +237,9 @@ describe("PeriodsTab — unsaved period dialog input", () => {
     await user.click(await screen.findByTestId("periods-new-button"));
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.queryByTestId("periods-create-dialog")).not.toBeInTheDocument(),
-    );
+    await waitFor(() => {
+      expect(screen.queryByTestId("periods-create-dialog")).not.toBeInTheDocument();
+    });
   });
 });
 
@@ -311,7 +311,9 @@ describe.each([
     expect(fieldError("period-end")).not.toBeInTheDocument();
     expect(submit).toBeEnabled();
     await user.click(submit);
-    await waitFor(() => expect(mutation.mutationFn).toHaveBeenCalledOnce());
+    await waitFor(() => {
+      expect(mutation.mutationFn).toHaveBeenCalledOnce();
+    });
     expect(mutation.mutationFn.mock.calls[0]?.[0]).toMatchObject({
       periodStart: new Date("2026-05-12T00:00:00.000Z"),
       periodEnd: new Date("2026-05-12T23:59:59.999Z"),
@@ -359,7 +361,9 @@ describe.each([
     expect(input).not.toHaveAttribute("aria-invalid");
     expect(submit).toBeEnabled();
     await user.click(submit);
-    await waitFor(() => expect(mutation.mutationFn).toHaveBeenCalledOnce());
+    await waitFor(() => {
+      expect(mutation.mutationFn).toHaveBeenCalledOnce();
+    });
     expect(mutation.mutationFn.mock.calls[0]?.[0]).toMatchObject({
       periodStart: new Date("2026-05-12T00:00:00.000Z"),
       periodEnd: new Date("2026-05-12T23:59:59.999Z"),

@@ -81,7 +81,7 @@ void test("completion guidance jumps to missing work", async () => {
     scopeCount(await snapshot(), "DisclosureTriangle", `Before you submit · ${blockers} to fix`),
     1,
   );
-  await findRole("heading", "Fix before submitting", "text");
+  await findRole("heading", "Fix before submitting", { action: "text" });
   const reviewName = `Review "${LEAD_FORM_FIXTURE.carriedText}".`;
   const review = oneRef(await snapshot(), "link", reviewName);
   await centerControl(review);
@@ -108,7 +108,7 @@ void test("completion guidance jumps to missing work", async () => {
   assert(typeof name === "string");
   assert.match(await roleText(promotionRole, name), /unset statuses? will be marked On Track/u);
   assert.doesNotMatch(data.snapshot, /heading "Stages \(/u);
-  await findRole(promotionRole, name, "click");
+  await findRole(promotionRole, name, { action: "click" });
   assert.match((await snapshot()).snapshot, /Маркетинговый портал \/ DevOps/u);
   // The Risks & decisions jump link is gone: risks/decisions render inline
   // below the overview when the editor is ready, so assert them directly.
@@ -118,8 +118,8 @@ void test("completion guidance jumps to missing work", async () => {
   const expandDecisions = oneRef(await snapshot(), "button", /^Decisions \( \d+ \)$/u);
   await centerControl(expandDecisions);
   await command(["click", expandDecisions]);
-  await findRole("region", "Risks & Blockers", "text");
-  await findRole("region", "Decisions", "text");
+  await findRole("region", "Risks & Blockers", { action: "text" });
+  await findRole("region", "Decisions", { action: "text" });
   await openReviewStep();
   await waitScope({ role: "region", name: "Section preview before submission" });
   const submit = oneRef(await snapshot(), "button", SUBMIT_BLOCKED);
@@ -133,13 +133,13 @@ void test("confirming suggested continuations clears the review counter and its 
   await clearRequests();
   const review = `Review "${LEAD_FORM_FIXTURE.carriedText}".`;
   const missingCurrent = "Product Каталог товаров needs at least one Current Week item.";
-  await findRole("link", review, "text");
-  await findRole("link", missingCurrent, "text");
+  await findRole("link", review, { action: "text" });
+  await findRole("link", missingCurrent, { action: "text" });
   // Each carried item gets its own status; there is no bulk confirmation.
   assert.equal(scopeCount(await snapshot(), "button", "Confirm all as continue"), 0);
   assert.match(await roleText("region", "Before you submit"), new RegExp(PENDING_REVIEW, "u"));
-  await findRole("button", "Status not set", "click");
-  await findRole("menuitem", "In progress", "click");
+  await findRole("button", "Status not set", { action: "click" });
+  await findRole("menuitem", "In progress", { action: "click" });
   await waitSnapshot(
     (observed) => refsByRole(observed, "link", review).length === 0,
     "Expected the status choice to clear the review blocker",
@@ -147,7 +147,7 @@ void test("confirming suggested continuations clears the review counter and its 
   const data = await snapshot();
   assert.equal(refsByRole(data, "link", review).length, 0);
   // The other blocker and the end-of-form explanation stay in flow.
-  await findRole("link", missingCurrent, "text");
+  await findRole("link", missingCurrent, { action: "text" });
   const readiness = await roleText("region", "Before you submit");
   assert.doesNotMatch(readiness, /to review/u);
   assert.match(readiness, /Complete the items below before submitting\./u);
@@ -166,7 +166,7 @@ void test("Fill from previous handles cancel and persists canonical replacement"
   await clickScoped(confirmation, "button", "Cancel");
   await waitClosed(confirmation);
   await assertFocused("Fill from most recent submitted period");
-  await findRole("button", "E2E fill replacement marker: Edit text, This week", "text");
+  await findRole("button", "E2E fill replacement marker: Edit text, This week", { action: "text" });
   await assertNoReportWrites();
   const replacement = await openFillConfirmation();
   await clickScoped(replacement, "button", "Replace & fill");
@@ -178,18 +178,20 @@ void test("Fill from previous handles cancel and persists canonical replacement"
   const data = await snapshot();
   assert.doesNotMatch(data.snapshot, /E2E fill replacement marker/u);
   assert.doesNotMatch(data.snapshot, /E2E own reviewer record feedback/u);
-  await findRole("button", `${LEAD_FORM_FIXTURE.previousText}: Edit text, This week`, "text");
-  await findRole("link", "Slides", "click");
+  await findRole("button", `${LEAD_FORM_FIXTURE.previousText}: Edit text, This week`, {
+    action: "text",
+  });
+  await findRole("link", "Slides", { action: "click" });
   const name = await editName("Закрыли спринтовые цели команды");
   assert.match(name, /^Edit Done: /u);
-  await findRole("button", name, "click");
+  await findRole("button", name, { action: "click" });
   await waitScope({ role: "dialog", name: /^Edit item — /u });
   assert.equal(
     await valueOf("combobox", "Priority rank (optional — leave blank if not a priority)"),
     "",
   );
   assert.equal(await valueOf("textbox", "Next step (optional)"), "");
-  await findRole("button", "Cancel", "click");
+  await findRole("button", "Cancel", { action: "click" });
 });
 
 // The confirm button names the wait while a sent action has no connection.
@@ -230,10 +232,10 @@ void test("Fill from pending replacement blocks dismissal and duplicate writes",
     await clickScoped(confirmation, "button", "Replace & fill");
     await waitButton(OFFLINE_CONFIRM, { busy: true });
     for (const name of ["Cancel", OFFLINE_CONFIRM]) {
-      const ref = await scopedRef(confirmation, "button", name);
+      const ref = await scopedRef(confirmation, "button", { name });
       assert.notEqual(await getAttr(ref, "disabled"), null);
     }
-    const confirm = await scopedRef(confirmation, "button", OFFLINE_CONFIRM);
+    const confirm = await scopedRef(confirmation, "button", { name: OFFLINE_CONFIRM });
     assert.equal(await getAttr(confirm, "aria-busy"), "true");
     await observeFocus("pending before keyboard");
     for (const key of ["Tab", "Shift+Tab", "Escape"]) {
@@ -277,7 +279,9 @@ void test("Fill from pending replacement blocks dismissal and duplicate writes",
   await continueToWriteStep();
   await waitForFilledProduct();
   await waitButton(`${LEAD_FORM_FIXTURE.previousText}: Edit text, This week`);
-  await findRole("button", `${LEAD_FORM_FIXTURE.previousText}: Edit text, This week`, "text");
+  await findRole("button", `${LEAD_FORM_FIXTURE.previousText}: Edit text, This week`, {
+    action: "text",
+  });
 });
 
 void test("Fill from previous dirty overwrite retains input and recovers from failure", async () => {
@@ -350,7 +354,9 @@ void test("Fill from previous dirty overwrite retains input and recovers from fa
     0,
     "The unsaved status must be replaced by the filled draft",
   );
-  await findRole("button", `${LEAD_FORM_FIXTURE.previousText}: Edit text, This week`, "text");
+  await findRole("button", `${LEAD_FORM_FIXTURE.previousText}: Edit text, This week`, {
+    action: "text",
+  });
 });
 
 void test("past-report picker searches and restores focus without changing the draft", async () => {
@@ -358,10 +364,10 @@ void test("past-report picker searches and restores focus without changing the d
   await continueToWriteStep();
   await clearRequests();
   await openWeekMore();
-  await findRole("switch", "Show closed (archived) report periods", "click");
-  await findRole("button", "Choose past report to fill from", "click");
+  await findRole("switch", "Show closed (archived) report periods", { action: "click" });
+  await findRole("button", "Choose past report to fill from", { action: "click" });
   await waitScope({ role: "region", name: "Past reports" });
-  await findRole("region", "Past reports", "text");
+  await findRole("region", "Past reports", { action: "text" });
   const initial = await snapshot();
   const latest = refsByRole(initial, "button", /Latest submitted/u);
   assert.equal(latest.length, 1);
@@ -385,19 +391,21 @@ void test("past-report picker searches and restores focus without changing the d
   await fill("Search reports", "no matching E2E period");
   await waitText("No reports match your search.");
   await command(["press", "Escape"]);
-  await findRole("button", "Choose past report to fill from", "click");
+  await findRole("button", "Choose past report to fill from", { action: "click" });
   await waitScope({ role: "region", name: "Past reports" });
   assert.equal(await valueOf("textbox", "Search reports"), "");
   const picker = { role: "region", name: "Past reports" };
-  const source = await scopedRef(picker, "button", initial.refs[latestRef.slice(1)]?.name ?? "");
+  const source = await scopedRef(picker, "button", {
+    name: initial.refs[latestRef.slice(1)]?.name ?? "",
+  });
   await command(["click", source]);
   const confirmation = { role: "alertdialog", name: /^Fill from .+\?$/u };
   await waitScope(confirmation);
   assert.equal(scopeCount(await snapshot(), "alertdialog", /^Fill from .+\?$/u), 1);
-  await findRole("button", "Cancel", "click");
+  await findRole("button", "Cancel", { action: "click" });
   await waitClosed(confirmation);
   await assertFocused("Choose past report to fill from");
-  await findRole("button", "Choose past report to fill from", "click");
+  await findRole("button", "Choose past report to fill from", { action: "click" });
   await waitScope({ role: "region", name: "Past reports" });
   await fill("Search reports", "no matching E2E period");
   // A press outside closes both the list and "⋯".
@@ -405,16 +413,18 @@ void test("past-report picker searches and restores focus without changing the d
   await waitClosed({ role: "region", name: "Past reports" });
   assert.equal(scopeCount(await snapshot(), "region", "Past reports"), 0);
   await openWeekMore();
-  await findRole("button", "Choose past report to fill from", "click");
+  await findRole("button", "Choose past report to fill from", { action: "click" });
   await waitScope({ role: "region", name: "Past reports" });
   assert.equal(await valueOf("textbox", "Search reports"), "");
   await fill("Search reports", "no matching E2E period");
-  await findRole("button", "Choose past report to fill from", "click");
+  await findRole("button", "Choose past report to fill from", { action: "click" });
   await waitClosed({ role: "region", name: "Past reports" });
-  await findRole("button", "Choose past report to fill from", "click");
+  await findRole("button", "Choose past report to fill from", { action: "click" });
   await waitScope({ role: "region", name: "Past reports" });
   assert.equal(await valueOf("textbox", "Search reports"), "");
   await command(["press", "Escape"]);
-  await findRole("button", editTextName(LEAD_FORM_FIXTURE.carriedText, { rank: 3 }), "text");
+  await findRole("button", editTextName(LEAD_FORM_FIXTURE.carriedText, { rank: 3 }), {
+    action: "text",
+  });
   await assertNoReportWrites();
 });

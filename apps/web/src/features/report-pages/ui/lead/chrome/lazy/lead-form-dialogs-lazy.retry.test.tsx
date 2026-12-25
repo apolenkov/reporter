@@ -84,10 +84,20 @@ function Page({
   return (
     <I18nProvider initialLocale="en">
       <input aria-label="Unsaved text" defaultValue="typed before the failure" />
-      <button type="button" onClick={() => setShowSubmitConfirm(true)}>
+      <button
+        type="button"
+        onClick={() => {
+          setShowSubmitConfirm(true);
+        }}
+      >
         Submit
       </button>
-      <button type="button" onClick={() => setRisksAddSignal((count) => count + 1)}>
+      <button
+        type="button"
+        onClick={() => {
+          setRisksAddSignal((count) => count + 1);
+        }}
+      >
         Add risk
       </button>
       <Dialogs
@@ -97,7 +107,9 @@ function Page({
         writeActions={{
           ...props.writeActions,
           showSubmitConfirm,
-          cancelSubmit: () => setShowSubmitConfirm(false),
+          cancelSubmit: () => {
+            setShowSubmitConfirm(false);
+          },
         }}
       />
     </I18nProvider>
@@ -132,7 +144,9 @@ it("keeps the page while the dialog fails to load and opens it on Retry", async 
 
   // Still offline: the offer comes back.
   await press("Retry");
-  await waitFor(() => expect(network.attempts).toBe(2));
+  await waitFor(() => {
+    expect(network.attempts).toBe(2);
+  });
   expect(await offer()).toBeInTheDocument();
 
   network.online = true;

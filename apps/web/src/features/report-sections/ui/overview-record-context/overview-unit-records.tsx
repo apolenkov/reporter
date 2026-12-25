@@ -1,5 +1,5 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { type JSX, useContext, useState } from "react";
+import { type Dispatch, type JSX, type SetStateAction, useContext, useState } from "react";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -195,6 +195,17 @@ interface SavedRecordProps {
   readonly editable?: boolean | undefined;
 }
 
+// A record command bound to this row's kind and stable id.
+function boundUnitAction<K>(
+  action: (kind: K, stableId: string) => void,
+  kind: K,
+  stableId: string,
+): () => void {
+  return () => {
+    action(kind, stableId);
+  };
+}
+
 function SavedRecordActions({ record, editable }: SavedRecordProps): JSX.Element | null {
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
@@ -209,13 +220,16 @@ function SavedRecordActions({ record, editable }: SavedRecordProps): JSX.Element
           variant="outline"
           size="sm"
           aria-label={t("sv.er", { kind: kindLabel(record, t), text: record.text })}
-          onClick={() => editRecord(record.kind, stableId)}
+          onClick={boundUnitAction(editRecord, record.kind, stableId)}
         >
           {tc("actions.edit")}
         </Button>
       ) : null}
       {deleteRecord ? (
-        <DeleteRecordButton record={record} onConfirm={() => deleteRecord(record.kind, stableId)} />
+        <DeleteRecordButton
+          record={record}
+          onConfirm={boundUnitAction(deleteRecord, record.kind, stableId)}
+        />
       ) : null}
     </div>
   );
@@ -256,6 +270,13 @@ interface DeleteRecordButtonProps {
   readonly onConfirm: () => void;
 }
 
+// Binds the confirm dialog's open flag to the delete button and its dismissal.
+function askingSetter(setAsking: Dispatch<SetStateAction<boolean>>, asking: boolean): () => void {
+  return () => {
+    setAsking(asking);
+  };
+}
+
 function DeleteRecordButton({ record, onConfirm }: DeleteRecordButtonProps): JSX.Element {
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
@@ -269,7 +290,7 @@ function DeleteRecordButton({ record, onConfirm }: DeleteRecordButtonProps): JSX
         size="sm"
         aria-haspopup="dialog"
         aria-label={t("sv.dr", { kind, text: record.text })}
-        onClick={() => setAsking(true)}
+        onClick={askingSetter(setAsking, true)}
       >
         {tc("actions.delete")}
       </Button>
@@ -281,7 +302,7 @@ function DeleteRecordButton({ record, onConfirm }: DeleteRecordButtonProps): JSX
           setAsking(false);
           onConfirm();
         }}
-        onCancel={() => setAsking(false)}
+        onCancel={askingSetter(setAsking, false)}
       />
     </>
   );

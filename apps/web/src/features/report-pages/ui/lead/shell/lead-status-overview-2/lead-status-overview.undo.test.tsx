@@ -38,9 +38,9 @@ it("offers Undo after an acknowledged deletion and restores the exact saved entr
   });
   expect(save).not.toHaveBeenCalled();
   await user.click(within(confirm).getByRole("button", { name: "Delete" }));
-  await waitFor(() =>
-    expect(success.mock.calls.some(([message]) => message === "Entry deleted")).toBe(true),
-  );
+  await waitFor(() => {
+    expect(success.mock.calls.some(([message]) => message === "Entry deleted")).toBe(true);
+  });
   const action = success.mock.calls.find(([message]) => message === "Entry deleted")?.[1]?.action;
   if (!action || typeof action !== "object" || !("onClick" in action))
     throw new Error("Missing Undo action");
@@ -48,7 +48,9 @@ it("offers Undo after an acknowledged deletion and restores the exact saved entr
   if (!before) throw new Error("Missing initial section");
   render(<button onClick={action.onClick}>Undo saved deletion</button>);
   await user.click(screen.getByRole("button", { name: "Undo saved deletion" }));
-  await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+  await waitFor(() => {
+    expect(save).toHaveBeenCalledTimes(2);
+  });
   const input = save.mock.calls[1]?.[0];
   const restored = (input as Pick<ReportSectionReadModel, "items">).items.find(
     (row) => row.text === "Current work",
@@ -80,7 +82,9 @@ it("restores a discarded draft to its editor without writing or replacing newer 
       name: "Discard",
     }),
   );
-  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Item" })).toBeNull());
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog", { name: "Item" })).toBeNull();
+  });
   const offer = success.mock.calls.find(([message]) => message === "Draft discarded.")?.[1]?.action;
   if (!offer || typeof offer !== "object" || !("onClick" in offer))
     throw new Error("Missing Undo for discarded draft");

@@ -65,9 +65,13 @@ function useGroupFilters(groups: AdminGroupView[]) {
 
   return {
     search,
-    setSearch: (next: string) => url.setFilter("search", next),
+    setSearch: (next: string) => {
+      url.setFilter("search", next);
+    },
     archiveFilter,
-    setArchiveFilter: (next: ArchiveFilterValue) => url.setFilter("archive", next),
+    setArchiveFilter: (next: ArchiveFilterValue) => {
+      url.setFilter("archive", next);
+    },
     filteredGroups,
   };
 }

@@ -423,7 +423,9 @@ it.each([publishedFresh, archivedRow])(
     fireEvent.change(label, { target: { value: "Final label" } });
     await userEvent.click(screen.getByTestId("periods-create-submit"));
     const update = expectDefined(captured["admin.updatePeriodManual"]);
-    await waitFor(() => expect(update.mutationFn).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      expect(update.mutationFn).toHaveBeenCalledTimes(1);
+    });
     expect(update.calls[0]).toMatchObject({
       reportId: row.id,
       weekLabel: "Final label",
@@ -446,7 +448,9 @@ it.each([new Date("2026-05-09T18:00:37.456Z"), null])(
     });
     await userEvent.click(screen.getByTestId("periods-create-submit"));
     const update = expectDefined(captured["admin.updatePeriodManual"]);
-    await waitFor(() => expect(update.mutationFn).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      expect(update.mutationFn).toHaveBeenCalledTimes(1);
+    });
     expect(update.calls[0]).toEqual({
       reportId: row.id,
       periodStart: new Date("2026-05-04T00:00:00.000Z"),

@@ -42,9 +42,13 @@ describe("PeriodsTab: confirmations", () => {
     const dialog = screen.getByRole("alertdialog");
     expect(archive.mutationFn).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole("button", { name: "Archive" }));
-    await waitFor(() => expect(archive.mutationFn).toHaveBeenCalledOnce());
+    await waitFor(() => {
+      expect(archive.mutationFn).toHaveBeenCalledOnce();
+    });
     expect(archive.calls[0]).toEqual({ periodId: publishedFresh.id });
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
 
     const toastCall = vi.mocked(toast.success).mock.calls.at(-1);
     expect(toastCall?.[0]).toBe("Period archived");
@@ -91,22 +95,28 @@ describe("PeriodsTab: confirmations", () => {
     await userEvent.click(await screen.findByTestId(`action-publish-${openRow.id}`));
 
     const dialog = screen.getByRole("alertdialog", { name: "Publish report?" });
-    await waitFor(() => expect(dialog).toHaveTextContent("Submitted3 of 6"));
+    await waitFor(() => {
+      expect(dialog).toHaveTextContent("Submitted3 of 6");
+    });
     expect(dialog).toHaveTextContent("Approved1 of 3");
     expect(dialog).toHaveTextContent("Reopen requests2");
   });
 
   it("does not publish from the counts of an earlier open while offline", async () => {
-    onTestFinished(() => onlineManager.setOnline(true));
+    onTestFinished(() => {
+      onlineManager.setOnline(true);
+    });
     renderTab();
     const trigger = await screen.findByTestId(`action-publish-${openRow.id}`);
     await userEvent.click(trigger);
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Publish anyway" })).toBeEnabled(),
-    );
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Publish anyway" })).toBeEnabled();
+    });
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
-    act(() => onlineManager.setOnline(false));
+    act(() => {
+      onlineManager.setOnline(false);
+    });
     await userEvent.click(trigger);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Readiness could not be loaded.");
@@ -123,9 +133,9 @@ describe("PeriodsTab: confirmations", () => {
     });
     const trigger = await screen.findByTestId(`action-publish-${openRow.id}`);
     await userEvent.click(trigger);
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Publish anyway" })).toBeEnabled(),
-    );
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Publish anyway" })).toBeEnabled();
+    });
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     answer = "error";
@@ -134,7 +144,9 @@ describe("PeriodsTab: confirmations", () => {
     answer = "never";
     await userEvent.click(reload);
 
-    await waitFor(() => expect(reload).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(reload).not.toBeInTheDocument();
+    });
     expect(screen.getByRole("button", { name: "Publish anyway" })).toBeDisabled();
   });
 
@@ -151,6 +163,8 @@ describe("PeriodsTab: confirmations", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Readiness could not be loaded.");
     expect(screen.getByRole("button", { name: "Publish anyway" })).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: "Load again" }));
-    await waitFor(() => expect(attempts).toBe(2));
+    await waitFor(() => {
+      expect(attempts).toBe(2);
+    });
   });
 });

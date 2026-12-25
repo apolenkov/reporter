@@ -191,6 +191,22 @@ describe("Login page — session query failure", () => {
     expect(screen.getByRole("button", { name: "Check again" })).toBeInTheDocument();
   });
 
+  it("asks for the session again on request", async () => {
+    const refetch = vi.fn();
+    useQueryMock.mockImplementation((opts: { queryKey?: readonly unknown[] }) => {
+      const path = opts.queryKey?.[0];
+      const isSession = Array.isArray(path) && path[0] === "auth";
+      if (!isSession) return makeQueryState({ data: STUB_ORG });
+      return { ...makeQueryState({ data: null, error: new Error("boom") }), refetch };
+    });
+
+    const LoginPageClient = await loadLoginPageClient();
+    render(<LoginPageClient initialOrg={STUB_ORG} />);
+    fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+
+    expect(refetch).toHaveBeenCalledOnce();
+  });
+
   it("renders Russian sign-in copy when the active locale is ru", async () => {
     vi.stubEnv("NEXT_PUBLIC_AUTH_STUB", "true");
     const [{ I18nProvider }, LoginPageClient] = await Promise.all([
@@ -282,6 +298,12 @@ describe("The way back to the requested page", () => {
 
     await renderLogin();
     expect(replaceSpy).toHaveBeenLastCalledWith("/head/dashboard");
+  });
+
+  it("stays on the sign-in page with a live session when the address asks for it", async () => {
+    signedInAs("head");
+    await renderLogin("stay=1");
+    expect(replaceSpy).not.toHaveBeenCalled();
   });
 
   it("opens the home page when the remembered address points outside", async () => {

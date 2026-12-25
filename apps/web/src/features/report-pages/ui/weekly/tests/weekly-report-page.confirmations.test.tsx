@@ -47,8 +47,12 @@ describe("WeeklyReportPage: confirmations wait for the server", () => {
     expect(
       within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancel" }),
     ).toBeDisabled();
-    act(() => answer.resolve(undefined));
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    act(() => {
+      answer.resolve(undefined);
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
   });
 
   it("shows a refusal inside the dialog and retries from it", async () => {
@@ -63,15 +67,21 @@ describe("WeeklyReportPage: confirmations wait for the server", () => {
     );
     expect(toastError).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole("button", { name: "Retry" }));
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
     expect(publish.mutationFn).toHaveBeenCalledTimes(2);
   });
 
   it("says that an offline publish waits for the connection", async () => {
-    onTestFinished(() => onlineManager.setOnline(true));
+    onTestFinished(() => {
+      onlineManager.setOnline(true);
+    });
     const { captured } = renderWeeklyReportPage(makeWeeklyReportData("open"));
     await screen.findByRole("button", { name: "Publish" });
-    act(() => onlineManager.setOnline(false));
+    act(() => {
+      onlineManager.setOnline(false);
+    });
     await confirmPublish();
 
     const publish = expectDefined(captured["period.publish"]);
@@ -82,8 +92,12 @@ describe("WeeklyReportPage: confirmations wait for the server", () => {
     );
     expect(publish.mutationFn).not.toHaveBeenCalled();
 
-    act(() => onlineManager.setOnline(true));
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    act(() => {
+      onlineManager.setOnline(true);
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
     expect(publish.mutationFn).toHaveBeenCalledOnce();
   });
 
@@ -108,12 +122,18 @@ describe("WeeklyReportPage: confirmations wait for the server", () => {
     await userEvent.click(trigger);
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(archive.mutationFn).not.toHaveBeenCalled();
-    await waitFor(() => expect(trigger).toHaveFocus());
+    await waitFor(() => {
+      expect(trigger).toHaveFocus();
+    });
 
     await userEvent.click(trigger);
     const dialog = screen.getByRole("alertdialog");
     await userEvent.click(within(dialog).getByRole("button", { name: "Archive" }));
-    await waitFor(() => expect(archive.mutationFn).toHaveBeenCalledOnce());
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(archive.mutationFn).toHaveBeenCalledOnce();
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
   });
 });

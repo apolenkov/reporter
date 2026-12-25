@@ -71,7 +71,9 @@ describe("slides fetched apart from the report", () => {
       <Report lazy={lazy} audience={scenario.audience} slides={slides} />
     );
     const { rerender } = render(page(false));
-    await waitFor(() => expect(network.attempts).toBe(1));
+    await waitFor(() => {
+      expect(network.attempts).toBe(1);
+    });
     await vi.dynamicImportSettled();
 
     network.online = false;

@@ -60,7 +60,12 @@ export function renderSettings(
   );
   const view = render(renderView());
 
-  return { qc, rerender: () => view.rerender(renderView()) };
+  return {
+    qc,
+    rerender: () => {
+      view.rerender(renderView());
+    },
+  };
 }
 
 // Defaults mirror SQL defaults so Periods / Reminders / Notifications

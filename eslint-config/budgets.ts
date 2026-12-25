@@ -3,9 +3,6 @@
 // its list when it is refactored; new files get the standard.
 import type { Linter } from "eslint";
 
-/** Helpers in test folders, where the repository did not check the length before. */
-const LONG_TEST_HELPER_FILES = ["e2e/lead-form/tests/lifecycle/submission-review.ts"];
-
 /** Functions with more than 3 parameters. */
 const MANY_PARAMETER_FILES = [
   "apps/api/src/infrastructure/bullmq/email-reminder/email-reminder.processor.ts",
@@ -24,32 +21,6 @@ const MANY_PARAMETER_FILES = [
   "apps/api/src/modules/search/application/report-assistant-2/report-assistant.service.ts",
   "apps/api/src/modules/search/application/report-assistant-2/semantic-preparation.coordinator.ts",
   "apps/api/src/modules/search/infrastructure/semantic-embedding/semantic-index.processor.ts",
-  "e2e/lead-form/browser.ts",
-  "e2e/lead-form/helpers.ts",
-  "packages/shared/src/organization/organization-time.ts",
-];
-
-/** Test support with literal sample values. */
-export const LITERAL_NUMBER_FILES = [
-  "apps/api/src/infrastructure/bullmq/email-reminder.processor.fixtures.ts",
-  "apps/api/src/modules/ai-provider/application/ai-provider/ai-provider.service.fixtures.ts",
-  "apps/api/src/modules/ai-provider/infrastructure/ai-provider-test.processor.fixtures.ts",
-  "apps/api/src/modules/analytics/analytics.scope.integration.fixtures.ts",
-  "apps/api/src/modules/auth/session-renewal/session-renewal.fixtures.ts",
-  "apps/api/src/modules/pdf-export/pdf-export.download-handler.fixtures.ts",
-  "apps/api/src/modules/report-sections/application/tests/lead-form-contract-harness.ts",
-  "apps/api/src/modules/report-sections/infrastructure/item-outcome-source-freshness/item-outcome.integration.fixtures.ts",
-  "apps/api/src/modules/report-sections/infrastructure/tests/report-sections-prisma-harness.ts",
-  "apps/api/src/test-utils/mailpit.ts",
-  "apps/api/src/test-utils/observed-transaction.ts",
-  "e2e/lead-form/incomplete-record-drafts/navigation.deck.fixtures.ts",
-  "e2e/lead-form/incomplete-record-drafts/navigation.fixtures.ts",
-  "e2e/lead-form/incomplete-record-drafts/overview.editing.fixtures.ts",
-  "e2e/lead-form/overview/overview.fixtures.ts",
-  "scripts/gates/operations/backup-loop.fixtures.ts",
-  "scripts/gates/operations/tester-kit-dogfood/tester-kit-stand.fixtures.ts",
-  "scripts/gates/operations/tester-kit-dogfood/tester-kit-start.fixtures.ts",
-  "scripts/ui-crawl/browser.fixture.ts",
 ];
 
 /** Tools load these configs and entry points by the default export. */
@@ -68,9 +39,6 @@ export const DEFAULT_EXPORT_FILES = [
 ];
 
 export const budgetConfig: Linter.Config[] = [
-  { files: LONG_TEST_HELPER_FILES, rules: { "max-lines-per-function": "off" } },
   // weeklyreport/max-params stays on here: no limit for a NestJS injection constructor, 4 for the rest.
   { files: MANY_PARAMETER_FILES, rules: { "max-params": "off" } },
-  // The standard leaves both literal rules out of an exempt file; repeated strings stay checked.
-  { files: LITERAL_NUMBER_FILES, rules: { "sonarjs/no-duplicate-string": "error" } },
 ];

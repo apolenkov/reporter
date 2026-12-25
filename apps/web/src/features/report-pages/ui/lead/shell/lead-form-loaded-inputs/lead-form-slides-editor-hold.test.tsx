@@ -108,7 +108,9 @@ describe("LeadForm Slides editor across a switch to Overview (C4819)", () => {
       }),
     );
 
-    await waitFor(() => expect(screen.queryByDisplayValue(TYPED)).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByDisplayValue(TYPED)).not.toBeInTheDocument();
+    });
     expect(screen.queryByTestId("slides-deck")).not.toBeInTheDocument();
     expect(screen.getByTestId("lead-status-overview-page")).toBeVisible();
   });
@@ -129,7 +131,9 @@ describe("LeadForm Slides editor across a switch to Overview (C4819)", () => {
     await openRiskEditor();
 
     rendered.rerender(<LeadForm mode="edit" />);
-    await waitFor(() => expect(screen.queryByTestId("slides-deck")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByTestId("slides-deck")).not.toBeInTheDocument();
+    });
     rendered.rerender(<LeadForm mode="overview" />);
 
     await screen.findByTestId("lead-status-overview-page");

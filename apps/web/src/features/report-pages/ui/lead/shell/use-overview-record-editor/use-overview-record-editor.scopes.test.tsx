@@ -34,15 +34,19 @@ describe.each(["risk", "decision"] as const)("contextual %s scope", (kind) => {
         (unavailable: boolean) => harness.useEditor({ unavailable }),
         { initialProps: false, wrapper: harness.wrapper },
       );
-      act(() =>
+      act(() => {
         result.current.record.open({
           kind,
           unitKind: "activity",
           unitId: ACTIVITY_ID,
-        }),
-      );
-      act(() => enter(result.current.record, "Keep confirmation through read failure"));
-      act(() => result.current.record.submit());
+        });
+      });
+      act(() => {
+        enter(result.current.record, "Keep confirmation through read failure");
+      });
+      act(() => {
+        result.current.record.submit();
+      });
       await act(async () => vi.advanceTimersByTimeAsync(0));
       expect(harness.calls).toHaveLength(1);
       rerender(true);
@@ -70,13 +74,13 @@ describe.each(["risk", "decision"] as const)("contextual %s scope", (kind) => {
         wrapper: harness.wrapper,
       },
     );
-    act(() =>
+    act(() => {
       result.current.record.open({
         kind,
         unitKind: "product",
         unitId: PROJECT_ID,
-      }),
-    );
+      });
+    });
     act(() => {
       const state = expectDefined(result.current.record.state);
       const value = {
@@ -95,7 +99,9 @@ describe.each(["risk", "decision"] as const)("contextual %s scope", (kind) => {
         ownedStages: [],
       })),
     });
-    act(() => result.current.record.submit());
+    act(() => {
+      result.current.record.submit();
+    });
     await act(async () => vi.advanceTimersByTimeAsync(5000));
     expect(harness.calls).toHaveLength(0);
     expect(result.current.record.state?.value.text).toBe("Keep this draft");
@@ -110,18 +116,24 @@ describe.each(["risk", "decision"] as const)("contextual %s scope", (kind) => {
       (readOnly: boolean) => harness.useEditor({ readOnly }),
       { initialProps: false, wrapper: harness.wrapper },
     );
-    act(() =>
+    act(() => {
       result.current.record.open({
         kind,
         unitKind: "activity",
         unitId: ACTIVITY_ID,
-      }),
-    );
-    act(() => enter(result.current.record, "Retain after permission change"));
-    act(() => result.current.record.submit());
+      });
+    });
+    act(() => {
+      enter(result.current.record, "Retain after permission change");
+    });
+    act(() => {
+      result.current.record.submit();
+    });
     await act(async () => vi.advanceTimersByTimeAsync(0));
     rerender(true);
-    act(() => result.current.record.close());
+    act(() => {
+      result.current.record.close();
+    });
     await act(async () => {
       acknowledgement.resolve(harness.reply(expectDefined(harness.calls[0])));
       await vi.advanceTimersByTimeAsync(5000);
@@ -134,7 +146,9 @@ describe.each(["risk", "decision"] as const)("contextual %s scope", (kind) => {
       }).recovery,
     );
     expect(screen.getByRole("button", { name: "Close editor" })).toBeDefined();
-    act(() => result.current.record.close());
+    act(() => {
+      result.current.record.close();
+    });
     expect(result.current.record.state).toBeNull();
     expect(harness.calls).toHaveLength(1);
   });
@@ -152,17 +166,23 @@ describe.each(["risk", "decision"] as const)("contextual %s scope", (kind) => {
     const { result } = renderHook(() => harness.useEditor(), {
       wrapper: Wrapper,
     });
-    act(() =>
+    act(() => {
       result.current.record.open({
         kind,
         unitKind: "activity",
         unitId: ACTIVITY_ID,
-      }),
-    );
-    act(() => enter(result.current.record, "One intended lineage"));
-    act(() => result.current.record.submit());
+      });
+    });
+    act(() => {
+      enter(result.current.record, "One intended lineage");
+    });
+    act(() => {
+      result.current.record.submit();
+    });
     await act(async () => vi.advanceTimersByTimeAsync(0));
-    act(() => result.current.record.submit());
+    act(() => {
+      result.current.record.submit();
+    });
     expect(harness.calls).toHaveLength(1);
     await act(async () => {
       acknowledgement.resolve(harness.reply(expectDefined(harness.calls[0])));

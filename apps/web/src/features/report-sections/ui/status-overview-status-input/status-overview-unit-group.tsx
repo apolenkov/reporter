@@ -82,7 +82,9 @@ function ActivityFieldsForm({
       values={unit.activityFields}
       onChange={overview.onActivityFieldsChange}
       onPendingChange={overview.onActivityFieldsPendingChange}
-      onClose={() => disclosure.setOpen(unit.id, false)}
+      onClose={() => {
+        disclosure.setOpen(unit.id, false);
+      }}
     />
   );
 }

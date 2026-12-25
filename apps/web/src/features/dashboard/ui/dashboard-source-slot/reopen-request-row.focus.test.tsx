@@ -53,8 +53,12 @@ function FocusHarness({
           isResponding={respondingId === request.id}
           note={note}
           onNoteChange={setNote}
-          onStartRespond={() => setRespondingId(request.id)}
-          onCancel={() => setRespondingId(null)}
+          onStartRespond={() => {
+            setRespondingId(request.id);
+          }}
+          onCancel={() => {
+            setRespondingId(null);
+          }}
           onReject={onReject}
           onApprove={onApprove}
           isPending={false}

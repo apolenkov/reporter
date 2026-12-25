@@ -65,7 +65,9 @@ it("blocks Submit after saving only a carried record's derived next step", async
   const input = screen.getByRole("textbox", { name: "Step text" });
   await user.clear(input);
   await user.type(input, "Verify the draft{Enter}");
-  await pollUntil(() => expect(saveDraft).toHaveBeenCalledOnce());
+  await pollUntil(() => {
+    expect(saveDraft).toHaveBeenCalledOnce();
+  });
   const draft = saveDraft.mock.calls[0]?.[0] as DraftRequest;
   expect(draft.items.find((item) => item.stableId === currentStableId)).toMatchObject({
     text: "Current work",
@@ -73,7 +75,9 @@ it("blocks Submit after saving only a carried record's derived next step", async
     carriedOver: true,
   });
   expect(screen.getByText("Needs status")).toBeVisible();
-  await pollUntil(() => expect(screen.queryByRole("dialog", { name: "Item" })).toBeNull());
+  await pollUntil(() => {
+    expect(screen.queryByRole("dialog", { name: "Item" })).toBeNull();
+  });
   const submit = screen.getByRole("button", { name: /Submit.*to fix/ });
   await user.click(submit);
   expect(await screen.findByTestId("guided-preview-step")).toBeVisible();
@@ -103,7 +107,9 @@ it("offers a This week answer for the prior plan when its only record is in Next
   });
   expect(saveDraft).not.toHaveBeenCalled();
   await user.click(within(prompt).getByRole("button", { name: "Bring into This week" }));
-  await pollUntil(() => expect(saveDraft).toHaveBeenCalledOnce());
+  await pollUntil(() => {
+    expect(saveDraft).toHaveBeenCalledOnce();
+  });
   const request = saveDraft.mock.calls[0]?.[0] as {
     items: ReportSectionReadModel["items"];
   };
@@ -176,7 +182,9 @@ it("offers the existing Next placement again on reopening without a saved answer
   const first = render(page());
   const choices = await screen.findByRole("group", outcome);
   await user.click(within(choices).getByRole("button", { name: "Next week" }));
-  await pollUntil(() => expect(screen.queryByRole("group", outcome)).toBeNull());
+  await pollUntil(() => {
+    expect(screen.queryByRole("group", outcome)).toBeNull();
+  });
   expect(saveDraft).not.toHaveBeenCalled();
   expect(resolvePlan).not.toHaveBeenCalled();
   first.unmount();
@@ -244,7 +252,9 @@ it.each([false, true])(
       });
       await user.click(within(confirmation).getByRole("button", { name: "Discard" }));
     }
-    await pollUntil(() => expect(more).toHaveFocus());
+    await pollUntil(() => {
+      expect(more).toHaveFocus();
+    });
     expect(panel).toBeInTheDocument();
     expect(field).toHaveValue("Current work plus draft");
   },
@@ -265,10 +275,12 @@ it(
     expect(input).toHaveAttribute("placeholder", "What got done?");
     expect(screen.queryByRole("button", { name: currentEntry })).toBeNull();
     await user.type(input, "Review the draft{Enter}");
-    await pollUntil(() => expect(saveDraft).toHaveBeenCalledOnce());
-    await pollUntil(() =>
-      expect(screen.getByRole("textbox", { name: currentEntry })).toHaveFocus(),
-    );
+    await pollUntil(() => {
+      expect(saveDraft).toHaveBeenCalledOnce();
+    });
+    await pollUntil(() => {
+      expect(screen.getByRole("textbox", { name: currentEntry })).toHaveFocus();
+    });
     expect(screen.getByRole("textbox", { name: currentEntry })).toHaveValue("");
     const status = await screen.findByRole("button", {
       name: /^Choose outcome: Review the draft\. Status: Done/,
@@ -285,9 +297,14 @@ it(
         name: /^Choose outcome: Review the draft\. Status: In progress/,
       }),
     ).toBeVisible();
-    await vi.waitFor(() => expect(saveDraft).toHaveBeenCalledTimes(2), {
-      timeout: 8000,
-    });
+    await vi.waitFor(
+      () => {
+        expect(saveDraft).toHaveBeenCalledTimes(2);
+      },
+      {
+        timeout: 8000,
+      },
+    );
     const created = (saveDraft.mock.calls[1]?.[0] as DraftRequest).items.filter(
       (item) => item.text === "Review the draft",
     );
@@ -322,7 +339,9 @@ it("keeps Save and add another in the detailed create Sheet for the same unit an
   );
   expect(saveDraft).not.toHaveBeenCalled();
   await user.click(within(sheet).getByRole("button", { name: "Save and add another" }));
-  await pollUntil(() => expect(saveDraft).toHaveBeenCalledOnce());
+  await pollUntil(() => {
+    expect(saveDraft).toHaveBeenCalledOnce();
+  });
   const saved = (saveDraft.mock.calls[0]?.[0] as DraftRequest).items.find(
     (item) => item.text === "Prepare a draft",
   );
@@ -360,7 +379,9 @@ it("edits a Next week record in More details while preserving its hidden status 
   expect(within(details).queryByRole("textbox", { name: /Pause reason/ })).toBeNull();
   await user.type(within(details).getByRole("textbox", { name: /Description/ }), " revised");
   await user.click(within(details).getByRole("button", { name: "Save" }));
-  await pollUntil(() => expect(saveDraft).toHaveBeenCalledOnce());
+  await pollUntil(() => {
+    expect(saveDraft).toHaveBeenCalledOnce();
+  });
   const edited = (saveDraft.mock.calls[0]?.[0] as DraftRequest).items.find(
     (item) => item.stableId === nextStableId,
   );
@@ -377,7 +398,9 @@ it("edits a Next week record in More details while preserving its hidden status 
   );
   await user.click(screen.getByRole("button", { name: "Move to this week" }));
   expect(await screen.findByText("Waiting for access")).toBeVisible();
-  await pollUntil(() => expect(saveDraft).toHaveBeenCalledTimes(2));
+  await pollUntil(() => {
+    expect(saveDraft).toHaveBeenCalledTimes(2);
+  });
   const draft = saveDraft.mock.calls[1]?.[0] as DraftRequest;
   expect(draft.items.find((item) => item.stableId === nextStableId)).toMatchObject({
     workflowStatus: "paused",

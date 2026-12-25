@@ -149,16 +149,71 @@ function SessionCheckError({
   );
 }
 
-function SignInPanel({
-  orgFullName,
+function SignInHeading() {
+  const t = useTranslations("site");
+  return (
+    <>
+      <h1 className="font-display text-2xl font-semibold leading-tight tracking-[-0.02em] lg:sr-only">
+        {t("brand.name")}
+      </h1>
+      <p className="mb-8 mt-2 text-base lg:hidden text-[var(--color-muted-foreground)]">
+        {t("login.subtitle")}
+      </p>
+
+      <h2 className="mb-5 font-display text-xl font-semibold tracking-[-0.01em] text-[var(--color-foreground)]">
+        {t("login.heading")}
+      </h2>
+    </>
+  );
+}
+
+function LastRoleSection({
   lastRole,
   lastRoleLoaded,
-  ssoHref,
-  returnPath,
-  notice,
-  sessionProblem,
-  onSignIn,
 }: {
+  readonly lastRole: LastRoleRecord | null;
+  readonly lastRoleLoaded: boolean;
+}) {
+  return (
+    <>
+      <div
+        className="mt-6 flex min-h-8 items-start justify-center text-compact leading-4 tracking-[0.02em] text-[var(--color-muted-foreground)]"
+        data-testid="last-role-status"
+      >
+        <LastRoleStatus lastRole={lastRole} lastRoleLoaded={lastRoleLoaded} />
+      </div>
+
+      {AUTH_STUB && (
+        <div className="mt-4">
+          <LastRoleCard lastRoleLoaded={lastRoleLoaded} lastRole={lastRole} />
+        </div>
+      )}
+    </>
+  );
+}
+
+// The hero already names the organization from lg up, so the footer keeps
+// only the build version there.
+function SignInFooter({ orgFullName }: { readonly orgFullName: string }) {
+  const t = useTranslations("site");
+  return (
+    <div className={APP_VERSION ? undefined : "lg:hidden"}>
+      <div className="mx-auto my-10 h-px w-full max-w-80 bg-[var(--color-border-subtle)]" />
+
+      <p className="text-xs tracking-[0.02em] text-[var(--color-muted-foreground)]">
+        <span className="lg:hidden">{orgFullName}</span>
+        {APP_VERSION && (
+          <>
+            <span className="lg:hidden"> · </span>
+            {t("login.version", { version: APP_VERSION })}
+          </>
+        )}
+      </p>
+    </div>
+  );
+}
+
+interface SignInPanelProps {
   readonly orgFullName: string;
   readonly lastRole: LastRoleRecord | null;
   readonly lastRoleLoaded: boolean;
@@ -167,89 +222,77 @@ function SignInPanel({
   readonly notice: ReactNode;
   readonly sessionProblem: ReactNode;
   readonly onSignIn: () => void;
-}) {
-  const t = useTranslations("site");
+}
+
+function SignInPanel(props: SignInPanelProps) {
   return (
     <div className="relative flex w-full flex-col items-center justify-center bg-[var(--color-card)] px-6 sm:px-10 lg:w-120 lg:flex-none">
       <div className="w-full max-w-80 text-center">
-        <h1 className="font-display text-2xl font-semibold leading-tight tracking-[-0.02em] lg:sr-only">
-          {t("brand.name")}
-        </h1>
-        <p className="mb-8 mt-2 text-base lg:hidden text-[var(--color-muted-foreground)]">
-          {t("login.subtitle")}
-        </p>
-
-        <h2 className="mb-5 font-display text-xl font-semibold tracking-[-0.01em] text-[var(--color-foreground)]">
-          {t("login.heading")}
-        </h2>
-
-        {notice}
+        <SignInHeading />
+        {props.notice}
         <PrimaryCta
           authStub={AUTH_STUB}
-          lastRole={lastRole}
-          ssoHref={ssoHref}
-          returnPath={returnPath}
-          onSignIn={onSignIn}
+          lastRole={props.lastRole}
+          ssoHref={props.ssoHref}
+          returnPath={props.returnPath}
+          onSignIn={props.onSignIn}
         />
-        {sessionProblem}
-
-        <div
-          className="mt-6 flex min-h-8 items-start justify-center text-compact leading-4 tracking-[0.02em] text-[var(--color-muted-foreground)]"
-          data-testid="last-role-status"
-        >
-          <LastRoleStatus lastRole={lastRole} lastRoleLoaded={lastRoleLoaded} />
-        </div>
-
-        {AUTH_STUB && (
-          <div className="mt-4">
-            <LastRoleCard lastRoleLoaded={lastRoleLoaded} lastRole={lastRole} />
-          </div>
-        )}
-
-        {/* The hero already names the organization from lg up, so the footer
-            keeps only the build version there. */}
-        <div className={APP_VERSION ? undefined : "lg:hidden"}>
-          <div className="mx-auto my-10 h-px w-full max-w-80 bg-[var(--color-border-subtle)]" />
-
-          <p className="text-xs tracking-[0.02em] text-[var(--color-muted-foreground)]">
-            <span className="lg:hidden">{orgFullName}</span>
-            {APP_VERSION && (
-              <>
-                <span className="lg:hidden"> · </span>
-                {t("login.version", { version: APP_VERSION })}
-              </>
-            )}
-          </p>
-        </div>
+        {props.sessionProblem}
+        <LastRoleSection lastRole={props.lastRole} lastRoleLoaded={props.lastRoleLoaded} />
+        <SignInFooter orgFullName={props.orgFullName} />
       </div>
     </div>
   );
 }
 
-function LoginPageBody({ initialOrg }: LoginPageClientProps) {
+// What the address of the sign-in page asks for.
+function useLandingAddress() {
   const searchParams = useSearchParams();
+  return {
+    stayOnLanding: getScalarSearchParam(searchParams, "stay") === "1",
+    requestedPath: sanitizeNext(getScalarSearchParam(searchParams, "next"), "") || null,
+    reason: getScalarSearchParam(searchParams, "reason"),
+  };
+}
+
+// initialOrg from RSC keeps SSR and first paint aligned, and makes the
+// query data non-nullable: the server helper already resolved an identity.
+function useOrganization(initialOrg: OrganizationPublic) {
   const trpc = useTRPC();
-
-  // The public session query distinguishes a signed-out response from a
-  // transport failure, which the panel reports separately below.
-  const sessionQ = useQuery(trpc.auth.me.queryOptions());
-  const sessionRole = getSessionRole(sessionQ.data);
-
-  // initialOrg from RSC keeps SSR and first paint aligned, and makes the
-  // query data non-nullable: the server helper already resolved an identity.
-  const orgQ = useQuery({
+  return useQuery({
     ...trpc.org.getPublic.queryOptions(),
     initialData: initialOrg,
-  });
-  const org = orgQ.data;
+  }).data;
+}
 
-  const stayOnLanding = getScalarSearchParam(searchParams, "stay") === "1";
-  const requestedPath = sanitizeNext(getScalarSearchParam(searchParams, "next"), "") || null;
-  const reason = getScalarSearchParam(searchParams, "reason");
+function sessionProblemNotice(sessionQ: {
+  readonly isError: boolean;
+  readonly isFetching: boolean;
+  readonly refetch: () => Promise<unknown>;
+}): ReactNode {
+  if (!sessionQ.isError) return null;
+  return (
+    <SessionCheckError
+      checking={sessionQ.isFetching}
+      onCheckAgain={() => void sessionQ.refetch()}
+    />
+  );
+}
+
+// The session check, the stored role and what follows from their answers.
+function useLandingSession({
+  requestedPath,
+  stayOnLanding,
+}: Pick<ReturnType<typeof useLandingAddress>, "requestedPath" | "stayOnLanding">) {
+  const trpc = useTRPC();
+  // The public session query distinguishes a signed-out response from a
+  // transport failure, which the panel reports separately.
+  const sessionQ = useQuery(trpc.auth.me.queryOptions());
+  const sessionRole = getSessionRole(sessionQ.data);
   // The developer sign-in answers with a session also without a cookie, so any answer counts there.
   const signedOut = sessionQ.isSuccess && (AUTH_STUB || sessionRole === undefined);
 
-  const { lastRole, lastRoleLoaded } = useLastRoleHint();
+  const hint = useLastRoleHint();
   useSessionRedirect({
     hasSession: sessionRole !== undefined,
     sessionLoading: sessionQ.isLoading,
@@ -259,32 +302,42 @@ function LoginPageBody({ initialOrg }: LoginPageClientProps) {
   });
   useForgetSignedIn(signedOut && requestedPath === null);
 
-  const ssoHref =
-    requestedPath === null
-      ? "/auth/saml/login"
-      : `/auth/saml/login?next=${encodeURIComponent(requestedPath)}`;
+  return {
+    ...hint,
+    signedOut,
+    sessionProblem: sessionProblemNotice(sessionQ),
+  };
+}
+
+function ssoHrefFor(requestedPath: string | null): string {
+  return requestedPath === null
+    ? "/auth/saml/login"
+    : `/auth/saml/login?next=${encodeURIComponent(requestedPath)}`;
+}
+
+function LoginPageBody({ initialOrg }: LoginPageClientProps) {
+  const { requestedPath, stayOnLanding, reason } = useLandingAddress();
+  const org = useOrganization(initialOrg);
+  const session = useLandingSession({ requestedPath, stayOnLanding });
 
   return (
     <main id="main-content" tabIndex={-1} className="flex min-h-svh">
       <HeroPanel orgShortName={org.shortName} orgFullName={org.fullName} />
       <SignInPanel
         orgFullName={org.fullName}
-        lastRole={lastRole}
-        lastRoleLoaded={lastRoleLoaded}
-        ssoHref={ssoHref}
+        lastRole={session.lastRole}
+        lastRoleLoaded={session.lastRoleLoaded}
+        ssoHref={ssoHrefFor(requestedPath)}
         returnPath={requestedPath}
         notice={
-          requestedPath === null ? null : <ReturnNotice reason={reason} signedOut={signedOut} />
+          requestedPath === null ? null : (
+            <ReturnNotice reason={reason} signedOut={session.signedOut} />
+          )
         }
-        sessionProblem={
-          sessionQ.isError ? (
-            <SessionCheckError
-              checking={sessionQ.isFetching}
-              onCheckAgain={() => void sessionQ.refetch()}
-            />
-          ) : null
-        }
-        onSignIn={() => rememberReturnTo(requestedPath)}
+        sessionProblem={session.sessionProblem}
+        onSignIn={() => {
+          rememberReturnTo(requestedPath);
+        }}
       />
     </main>
   );

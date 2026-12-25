@@ -153,9 +153,9 @@ it("applies per-record destinations in one save with a visible warning and no se
   );
   await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
 
-  await waitFor(() =>
-    expect(within(carryStep).getByTestId("guided-carried-summary")).toBeVisible(),
-  );
+  await waitFor(() => {
+    expect(within(carryStep).getByTestId("guided-carried-summary")).toBeVisible();
+  });
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.queryByTestId("overview-undo-btn")).toBeNull();
   expect(savedPayloads).toHaveLength(1);
@@ -209,7 +209,9 @@ it("requires a reason for Pause and writes the canonical paused tuple", async ()
   await user.click(within(secondGroup).getByRole("button", { name: "Next week" }));
   await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
 
-  await waitFor(() => expect(savedPayloads).toHaveLength(1));
+  await waitFor(() => {
+    expect(savedPayloads).toHaveLength(1);
+  });
   const saved = savedPayloads[0] as {
     items: {
       stableId?: string;
@@ -307,7 +309,9 @@ it("splits multi-line clipboard paste into separate items and reverts cleanly un
   ).toBeVisible();
 
   await user.click(screen.getByTestId("overview-undo-btn"));
-  await waitFor(() => expect(screen.queryByText("Alpha billing task")).toBeNull());
+  await waitFor(() => {
+    expect(screen.queryByText("Alpha billing task")).toBeNull();
+  });
   expect(screen.queryByText("Beta retry policy")).toBeNull();
   expect(screen.queryByText("Gamma metrics dashboard")).toBeNull();
   expect(screen.queryByText(/Pasted 4 lines/)).toBeNull();
@@ -411,7 +415,9 @@ it("routes inline item text edits through the persistent toolbar Undo control", 
 
   expect(await screen.findByText("Refined weekly milestone")).toBeVisible();
   await user.click(screen.getByTestId("overview-undo-btn"));
-  await waitFor(() => expect(screen.getByText("Current work")).toBeVisible());
+  await waitFor(() => {
+    expect(screen.getByText("Current work")).toBeVisible();
+  });
 });
 
 it("stacks This and Next week without week tabs on narrow editable Step 2", async () => {
@@ -458,7 +464,12 @@ function FormOrSlides() {
   const [slides, setSlides] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setSlides(!slides)}>
+      <button
+        type="button"
+        onClick={() => {
+          setSlides(!slides);
+        }}
+      >
         Switch view
       </button>
       <LeadForm reportId={REPORT_ID} mode={slides ? "slides" : "overview"} />
@@ -484,7 +495,9 @@ it("returns to the Write step when an unfinished item is still open after Slides
 
   // fireEvent keeps focus in the entry, so the switch does not save it on blur.
   fireEvent.click(screen.getByRole("button", { name: "Switch view" }));
-  await waitFor(() => expect(screen.queryByRole("form", form)).toBeNull());
+  await waitFor(() => {
+    expect(screen.queryByRole("form", form)).toBeNull();
+  });
   fireEvent.click(screen.getByRole("button", { name: "Switch view" }));
 
   expect(await screen.findByRole("form", form)).toBeVisible();
@@ -506,6 +519,8 @@ it("shows a failed open-work read on Step 1 and clears it after a retry", async 
 
   failing = false;
   await user.click(retry);
-  await waitFor(() => expect(screen.queryByRole("button", { name: "Retry open work" })).toBeNull());
+  await waitFor(() => {
+    expect(screen.queryByRole("button", { name: "Retry open work" })).toBeNull();
+  });
   expect(screen.getByTestId("guided-carry-step")).toBeVisible();
 });

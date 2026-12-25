@@ -1,7 +1,7 @@
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 
-import { AUTH_COOKIE_NAME, type UserSession } from "@weeklyreport/shared";
+import { AUTH_COOKIE_NAME, MS_PER_SECOND, type UserSession } from "@weeklyreport/shared";
 import cookieParser from "cookie-parser";
 import express, { type Express, type RequestHandler } from "express";
 import type { Redis } from "ioredis";
@@ -26,6 +26,9 @@ export const LIVE_SECTION_ID = "44444444-4444-4444-8444-444444444444";
 export const LIVE_GROUP_ID = "55555555-5555-4555-8555-555555555555";
 export const SID = "0b9f7f0e-6c1e-4b53-9a57-0f0a3c1d2e4f";
 
+/** The fixture token stays valid ten minutes past issuance, past any renewal the test runs. */
+const TOKEN_LIFETIME_SECONDS = 600;
+
 const SERVICE_ENV = {
   NODE_ENV: "test",
   AUTH_DEV_MODE: "true",
@@ -43,7 +46,7 @@ export const leadSession: UserSession = {
   reportingGroupId: "66666666-6666-4666-8666-666666666666",
 };
 
-export const nowInSeconds = (): number => Math.floor(Date.now() / 1000);
+export const nowInSeconds = (): number => Math.floor(Date.now() / MS_PER_SECOND);
 
 /**
  * A signed token of a sign-in that is `age` seconds old, issued a moment ago. Its own end
@@ -52,7 +55,14 @@ export const nowInSeconds = (): number => Math.floor(Date.now() / 1000);
 export function tokenOfAge(age: number, claims: Record<string, unknown> = {}): string {
   const now = nowInSeconds();
   return jwt.sign(
-    { ...leadSession, iat: now, exp: now + 600, auth_time: now - age, sid: SID, ...claims },
+    {
+      ...leadSession,
+      iat: now,
+      exp: now + TOKEN_LIFETIME_SECONDS,
+      auth_time: now - age,
+      sid: SID,
+      ...claims,
+    },
     SESSION_SECRET,
     { algorithm: "HS256" },
   );
