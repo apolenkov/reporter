@@ -23,10 +23,11 @@ text typed before, and may send it under the new person or the new rights.
 - Typed text stays in a tab and is used again only by the same person with the same
   rights. When the person or any right changes (role, group, section, stage
   assignment, led product or activity, viewer access, activity, authorship) or the
-  session is lost, also by a 401, the tab drops all typed input and its private cache
+  session is lost, also by a 401 of a request or a renewal, the tab drops all typed input and its private cache
   and leaves the document. Nothing is kept record by record.
-- The server refuses a request of a tab that was opened under other access, before the
-  request is processed.
+- The server refuses a request or renewal of a tab that was opened under other access,
+  before it is processed. No protected request leaves a page before the page knows the
+  access it was opened under.
 
 ## Out of scope
 
@@ -47,8 +48,11 @@ text typed before, and may send it under the new person or the new rights.
 - Code: `apps/api/src/modules/auth`, the revocation service, the request limits
   and the audit log; the tRPC context and protected procedures;
   `apps/web/src/shared/lib/auth`, `shared/lib/trpc` and one shared message.
-- Direct callers that send mutations now send the header:
+- Direct callers of protected procedures now send the header:
   `scripts/ui-crawl/report/scenario-api.ts`, `e2e/pdf-export/pdf-export.test.ts`.
 - `apps/web/src/features/pdf-export`: the stored job ids are removed with the rest.
-- `auth.me` gets two optional fields, `accessMark` and `ownSectionIds`, and is not
-  stored by caches. Neither field goes into the token.
+- `auth.me` gets the optional field `accessMark` and is not stored by caches. The field
+  does not go into the token.
+- Also changed: `packages/shared/src/schemas/auth/auth.ts`,
+  `apps/api/src/bootstrap/api-ingress.ts`, `apps/web/src/shared/server/query`, the server
+  hydration boundary and the Russian and English messages.

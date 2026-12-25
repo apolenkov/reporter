@@ -72,24 +72,23 @@ also from another tab, MUST remove the message.
 #### Scenario: Renewal is refused
 
 - **GIVEN** a sign-in that outlasts the session
-- **WHEN** the person chooses to go on, the answer is 401 and `auth.me` still names the
-  session
-- **THEN** the message stays, the page is not reloaded and the typed text stays
+- **WHEN** the person chooses to go on and the answer is 401
+- **THEN** the page is unmounted, its input is dropped and the tab goes to the sign-in page
 
 ### Requirement: Typed input is used again only by the same person with the same rights
 
 A tab MUST keep typed input only in memory. It MUST go on using it only while the
 observed person, role, reporting group, viewer access, stage assignments, led products
-and activities, activity and authorship are the ones it was typed under and no own
-section seen before is gone. On any other observation, including no session and a 401,
-the tab MUST first unmount the page and only then leave the document, without a "leave
-the page?" prompt and without sending the input, and MUST remove the stored PDF job ids.
-It MUST NOT keep part of the input record by record. A later answer MUST NOT undo this.
-A renamed group or person and a new own section are not a change. A right taken away and
-given back between two observations is accepted as no change: the rights are the same as
-when the text was typed. The tab MUST observe access when it becomes visible, on window
-focus, on `pageshow`, after a 412, after a mutation refused with 403 or 404 and when
-another tab announces other access or a sign-out.
+and activities, authored sections and activity are the ones it was typed under. On any
+other observation, including no session, a 401 or a 412 for changed access from a request
+or a renewal, and another tab announcing other access or a sign-out, the tab MUST at once
+unmount the page and only then leave the document, without a "leave the page?" prompt and
+without sending the input, and MUST remove the stored PDF job ids. It MUST NOT keep part
+of the input record by record. A later answer MUST NOT undo this. A renamed group or
+person is not a change. A right taken away and given back between two observations is
+accepted as no change: the rights are the same as when the text was typed. The tab MUST
+observe access when it becomes visible, on window focus, on `pageshow` and after a
+mutation refused with 403 or 404.
 
 #### Scenario: The same person signs in again in another tab
 
@@ -107,8 +106,8 @@ another tab announces other access or a sign-out.
 #### Scenario: A right changes
 
 - **GIVEN** a tab with unsaved text
-- **WHEN** the role, group, viewer access, stage assignment, led product or activity of
-  the person changes, or an own section is removed
+- **WHEN** the role, group, viewer access, stage assignment, led product or activity,
+  authored sections or activity of the person changes
 - **THEN** all typed input of the tab is dropped, also of records the person may still edit
 
 #### Scenario: A deactivated person
@@ -121,7 +120,7 @@ another tab announces other access or a sign-out.
 #### Scenario: A sign-out in another tab
 
 - **WHEN** the person signs out in one tab
-- **THEN** the other tabs are told, ask who is signed in and drop their input
+- **THEN** the other tabs are told and drop their input without waiting for `auth.me`
 
 #### Scenario: A right taken away and given back unseen
 
@@ -130,15 +129,17 @@ another tab announces other access or a sign-out.
 
 #### Scenario: The check of the session fails
 
-- **WHEN** `auth.me` cannot be read
+- **WHEN** `auth.me` cannot be read and nothing else reports a change
 - **THEN** the page and its input stay until an answer arrives
 
 ### Requirement: A request made under other access is refused
 
-Every tRPC request of a tab MUST carry the access mark the tab first observed. A
-protected procedure MUST refuse with 412, before the input is used or anything is
-written, a request whose mark differs from that of the present session, and a mutation
-of a cookie session without a mark. The mark MUST be computed from the database, MUST
+A document MUST NOT send a protected tRPC operation before `auth.me` has
+answered, and every later one MUST carry the access mark first observed, also in server
+rendering. Server data whose mark is not the document mark MUST NOT enter the browser
+cache. A protected procedure MUST refuse with 412, after authentication and before the
+role check, the input or any write, every query or mutation of a cookie session with a
+mark that does not carry the same mark. The mark MUST be computed from the database, MUST
 NOT be part of the token, and `auth.me` MUST NOT be stored by a cache.
 
 #### Scenario: A save overtakes the answer about the new person
@@ -147,7 +148,13 @@ NOT be part of the token, and `auth.me` MUST NOT be stored by a cache.
 - **WHEN** the autosave of the tab is sent before the tab learnt about the change
 - **THEN** the answer is 412 and nothing is written
 
-#### Scenario: A write without a mark
+#### Scenario: The person changes while a page is opening
 
-- **WHEN** a mutation of a cookie session arrives without `X-Access-Mark`
-- **THEN** the answer is 412 and nothing is written
+- **GIVEN** a document that has not yet received `auth.me`
+- **WHEN** another person signs in before it arrives
+- **THEN** the document holds only data read under the mark it fixes
+
+#### Scenario: A request without a mark
+
+- **WHEN** a query or mutation of a cookie session arrives without `X-Access-Mark`
+- **THEN** the answer is 412 and nothing is read or written

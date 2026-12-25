@@ -115,6 +115,12 @@ or the email.
 - **WHEN** the cookie holds a valid PDF export token
 - **THEN** the answer is 401 and no session cookie is set
 
+#### Scenario: A tab under other access asks for renewal
+
+- **GIVEN** a tab whose `X-Access-Mark` is not the present mark of the cookie's person
+- **WHEN** it asks for renewal, or a request for renewal carries no mark
+- **THEN** the answer is 412 and no session cookie is set
+
 #### Scenario: Redis is down during renewal
 
 - **WHEN** the record of ended sign-ins cannot be read
