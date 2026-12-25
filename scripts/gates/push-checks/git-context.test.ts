@@ -1,11 +1,17 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 import { describe, expect, test } from "vitest";
 
-import { presentFiles, readChangedFiles, resolveCommit, runGit } from "./git-context.ts";
+import {
+  assertOutgoingWorktree,
+  presentFiles,
+  readChangedFiles,
+  resolveCommit,
+  runGit,
+} from "./git-context.ts";
 import { decidePushRefs, parsePushRefs } from "./push-refs.ts";
 
 const GIT_BIN = "/usr/bin/git";
@@ -165,6 +171,120 @@ describe("real Git changed files and selection", () => {
         kind: "checks",
       });
     } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+const CHECK_PUSH = resolve("scripts/gates/push-checks/check-push.ts");
+const CHANGED_FILE = "packages/shared/src/fixture.ts";
+
+// Isolate the admission gate from the expensive lint/Prisma steps. The actual
+// check:push entrypoint still reads real Git state and invokes its selected steps.
+function prepareCliFixture(root: string): string {
+  for (const name of ["push-checks/commit-identity.ts", "secret-scan.ts"]) {
+    writeFile(root, `scripts/gates/${name}`, "process.exitCode = 0;\n");
+  }
+  git(root, ["add", "-A"]);
+  git(root, ["commit", "-q", "-m", "chore: fixture check commands"]);
+  git(root, ["update-ref", "refs/remotes/origin/main", "HEAD"]);
+  writeFile(root, CHANGED_FILE, "export const fixture = ;\n");
+  git(root, ["add", CHANGED_FILE]);
+  git(root, ["commit", "-q", "-m", "chore: committed source"]);
+  return runGit(root, ["rev-parse", "HEAD"]).stdout;
+}
+
+function runFixturePush(root: string, bin: string, commit: string) {
+  return spawnSync(
+    process.execPath,
+    [CHECK_PUSH, "--push-refs", `refs/heads/main ${commit} refs/heads/main ${ZERO}`],
+    {
+      cwd: root,
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ""}` },
+      encoding: "utf8",
+    },
+  );
+}
+
+describe("outgoing commit admission", () => {
+  test.each([
+    [
+      "deleted tracked source",
+      (root: string) => {
+        rmSync(join(root, CHANGED_FILE));
+      },
+      "working files differ",
+    ],
+    [
+      "corrected only in the worktree",
+      (root: string) => {
+        writeFile(root, CHANGED_FILE, "export const fixture = 1;\n");
+      },
+      "working files differ",
+    ],
+    [
+      "staged source",
+      (root: string) => {
+        writeFile(root, CHANGED_FILE, "export const fixture = 1;\n");
+        git(root, ["add", CHANGED_FILE]);
+      },
+      "index differs",
+    ],
+    [
+      "assume-unchanged",
+      (root: string) => {
+        git(root, ["update-index", "--assume-unchanged", CHANGED_FILE]);
+        writeFile(root, CHANGED_FILE, "export const fixture = 1;\n");
+      },
+      "assume-unchanged or skip-worktree",
+    ],
+    [
+      "skip-worktree",
+      (root: string) => {
+        git(root, ["update-index", "--skip-worktree", CHANGED_FILE]);
+        writeFile(root, CHANGED_FILE, "export const fixture = 1;\n");
+      },
+      "assume-unchanged or skip-worktree",
+    ],
+    [
+      "locally ignored source",
+      (root: string) => {
+        writeFile(root, ".git/info/exclude", "packages/shared/src/ignored.ts\n");
+        writeFile(root, "packages/shared/src/ignored.ts", "export const hidden = true;\n");
+      },
+      "ignored source inputs differ",
+    ],
+    // Table-driven cases: each mutation changes only the fixture tree or index.
+  ] as const)("refuses %s before running steps", (_name, mutate, message) => {
+    const { root } = createRepo();
+    const bin = mkdtempSync(join(tmpdir(), "push-checks-bin-"));
+    try {
+      writeFileSync(join(bin, "pnpm"), "#!/bin/sh\nexit 0\n", { mode: 0o700 });
+      const commit = prepareCliFixture(root);
+      assertOutgoingWorktree(root, commit);
+      mutate(root);
+      const result = runFixturePush(root, bin, commit);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain(message);
+      expect(result.stdout).not.toContain("[start]");
+    } finally {
+      rmSync(bin, { recursive: true, force: true });
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("a clean matching commit still runs the selected steps", () => {
+    const { root } = createRepo();
+    const bin = mkdtempSync(join(tmpdir(), "push-checks-bin-"));
+    try {
+      writeFileSync(join(bin, "pnpm"), "#!/bin/sh\nexit 0\n", { mode: 0o700 });
+      const commit = prepareCliFixture(root);
+      const result = runFixturePush(root, bin, commit);
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain(`working files and index match ${commit}`);
+      expect(result.stdout).toContain("[start] lint:changed");
+    } finally {
+      rmSync(bin, { recursive: true, force: true });
       rmSync(root, { recursive: true, force: true });
     }
   });

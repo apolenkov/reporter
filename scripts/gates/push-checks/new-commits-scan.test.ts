@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
@@ -29,7 +29,9 @@ const git = (...args: readonly string[]): void => {
 };
 
 const commitFile = (name: string, content: string): void => {
-  writeFileSync(join(fixtureRoot(), name), content);
+  const file = join(fixtureRoot(), name);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, content);
   git("add", "-A");
   git("commit", "-q", "-m", `chore: write ${name}`);
 };
@@ -71,6 +73,35 @@ describe("the secret scan of new commits", () => {
     commitFile("leak.txt", PLANTED);
     expect(scanNewCommits()).toBe(1);
   });
+
+  test.each([
+    "apps/api/src/modules/auth/fixtures/saml/idp-key.pem",
+    "apps/api/src/modules/auth/fixtures/saml/sp-key.pem",
+    "apps/api/src/modules/auth/__fixtures__/saml/idp-key.pem",
+    "apps/api/src/modules/auth/__fixtures__/saml/sp-key.pem",
+  ])(
+    "rejects different content at a previously allowlisted fixture path: %s",
+    { timeout: SCAN_TIMEOUT_MS },
+    (name) => {
+      commitFile(name, PLANTED);
+      expect(scanNewCommits()).toBe(1);
+    },
+  );
+
+  test(
+    "the archived tree does not omit changed synthetic-key fixture bytes",
+    { timeout: SCAN_TIMEOUT_MS },
+    () => {
+      commitFile("apps/api/src/modules/auth/fixtures/saml/idp-key.pem", PLANTED);
+      const result = spawnSync(process.execPath, [SCANNER], {
+        cwd: fixtureRoot(),
+        env: { ...process.env, CI_COMMIT_SHA: "HEAD" },
+        encoding: "utf8",
+      });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("secrets found in the published tree");
+    },
+  );
 
   test("stops when the same push switches the rules off", { timeout: SCAN_TIMEOUT_MS }, () => {
     commitFile(CONFIG, ALLOW_EVERYTHING);
