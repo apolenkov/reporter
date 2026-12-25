@@ -65,13 +65,13 @@ describe("admin tab labels", () => {
     const messages = messagesForLocale(locale);
     const { adminCore, adminPeriod } = messages;
     const { users, groups, products, activities } = adminCore;
-    const [verb] = users.editAria.split(":");
+    const [verb] = users.editAria.split(/[\s:]/u);
     for (const label of editLabels(messages)) {
       expect(label.split(/[\s:]/u)[0], label).toBe(verb);
     }
     expect(new Set([groups.archive, products.archive, activities.archive]).size).toBe(1);
     const restore = [groups.restoreAria, products.restoreAria, activities.restoreAria].map(
-      (label) => label.split(":")[0],
+      (label) => label.replace(/:? \{name\}$/u, ""),
     );
     expect(new Set([...restore, adminPeriod.actions.unarchivePeriod]).size).toBe(1);
   });
