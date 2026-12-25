@@ -118,25 +118,40 @@ describe("ItemRow", () => {
 });
 
 describe("Gutter stage list", () => {
-  it("separates stages with a middot and keeps each stage one unbroken word", () => {
+  it("breaks only after the separator and keeps the stages apart for screen readers", () => {
     render(<Gutter stage={"Analysis \u00B7 Development"} owner="AL" />);
 
     const analysis = screen.getByText("Analysis");
     const development = screen.getByText("Development");
-    expect(analysis).toHaveClass("whitespace-nowrap");
-    expect(development).toHaveClass("whitespace-nowrap");
-    // The line may wrap only at the separator, so the wrapper must not hyphenate.
-    expect(analysis.parentElement).not.toHaveClass("hyphens-auto", "[overflow-wrap:anywhere]");
+    // A stage wraps at its own spaces and only a too-wide word breaks inside,
+    // so the text stays in the column instead of spilling over the neighbour.
+    for (const stage of [analysis, development]) {
+      expect(stage).not.toHaveClass("whitespace-nowrap");
+      expect(stage).toHaveClass("inline-block", "max-w-full", "[overflow-wrap:break-word]");
+    }
+    // The line may wrap only after the separator, never before the middot.
     const separator = development.previousElementSibling;
     expect(separator).not.toBeNull();
-    expect(separator).toHaveTextContent("\u00B7");
+    expect(separator?.textContent).toBe("\u00A0\u00B7 ");
     expect(separator).toHaveAttribute("aria-hidden", "true");
+    // The visible middot is hidden from readers: a screen-reader comma keeps
+    // the stages from being read as one glued word.
+    const comma = separator?.previousElementSibling;
+    expect(comma).not.toBeNull();
+    expect(comma).toHaveClass("sr-only");
+    expect(comma?.textContent).toBe(", ");
+    // The wrapper must not hyphenate or split words anywhere.
+    expect(analysis.parentElement).not.toHaveClass("hyphens-auto", "[overflow-wrap:anywhere]");
   });
 
   it("keeps a single stage as plain text with the owner beside it", () => {
     render(<Gutter stage="Development" owner="AL" />);
 
-    expect(screen.getByText("Development")).toHaveClass("whitespace-nowrap");
+    expect(screen.getByText("Development")).toHaveClass(
+      "inline-block",
+      "max-w-full",
+      "[overflow-wrap:break-word]",
+    );
     expect(screen.getByText("AL")).toBeInTheDocument();
   });
 });

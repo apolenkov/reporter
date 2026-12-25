@@ -174,7 +174,12 @@ describe("lead week actions bar", () => {
       />,
     );
 
-    expect(screen.getByTestId("lead-week-actions")).toHaveAttribute("data-menu-only", "true");
+    const bar = screen.getByTestId("lead-week-actions");
+    expect(bar).toHaveAttribute("data-menu-only", "true");
+    // Returned to the header line on a phone, the menu hugs the right edge
+    // instead of claiming the whole row and pushing itself below the title.
+    expect(bar).not.toHaveClass("max-md:w-full");
+    expect(bar).toHaveClass("max-md:ml-auto", "max-md:shrink-0");
   });
 
   it.each([
@@ -194,6 +199,8 @@ describe("lead week actions bar", () => {
     );
 
     expect(screen.getByTestId("lead-week-actions")).not.toHaveAttribute("data-menu-only");
+    // The pinned bar still spans the phone width: it is the bar, not the row.
+    expect(screen.getByTestId("lead-week-actions")).toHaveClass("max-md:w-full");
   });
 });
 

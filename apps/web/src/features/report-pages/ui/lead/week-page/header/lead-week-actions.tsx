@@ -50,12 +50,15 @@ export function LeadWeekActions({
 }: LeadWeekActionsProps): JSX.Element {
   const tc = useTranslations("common");
   // On a phone only the save status, the primary actions and this menu are visible
-  // (the slides link belongs to the tabs line below md). When nothing but the menu
-  // is left, the pinned bar hides itself and the menu returns to the header line.
+  // (the slides link belongs to the tabs line below md). When only the menu is
+  // left, the pinned bar hides itself and the menu returns to the header line:
+  // in flow it hugs the right edge instead of wrapping below the title.
   const menuOnly = primary === null && saveStatusShort === undefined;
   return (
     <div
-      className="lead-week-actions flex min-w-0 items-center justify-end gap-2 max-md:relative max-md:w-full md:ml-auto md:shrink-0"
+      className={`lead-week-actions flex min-w-0 items-center justify-end gap-2 max-md:relative ${
+        menuOnly ? "max-md:ml-auto max-md:shrink-0" : "max-md:w-full"
+      } md:ml-auto md:shrink-0`}
       data-print-hide="true"
       data-menu-only={menuOnly ? "true" : undefined}
       data-testid="lead-week-actions"

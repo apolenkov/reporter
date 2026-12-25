@@ -28,8 +28,14 @@ export function RankMark({ rank }: { readonly rank: number }): JSX.Element {
   );
 }
 
-// Stage and author share the mobile row above the item content. Each stage is
-// one unbreakable word: the line may only wrap at the separators between stages.
+// Stage and author share the mobile row above the item content. The line may
+// break only after a separator: the non-breaking space keeps the middot with
+// the stage before it, so no line starts with a dangling dot. A stage wraps at
+// its own spaces and a word wider than the column breaks inside its box, so
+// the text never spills over the neighbour. The visible middot is aria-hidden,
+// so the sr-only comma keeps the stages apart for screen readers.
+const VISUAL_STAGE_SEPARATOR = `\u00A0${STAGE_SEPARATOR.trimStart()}`;
+
 export function Gutter({
   stage,
   owner,
@@ -44,8 +50,9 @@ export function Gutter({
         <span className="text-compact font-semibold text-[var(--color-foreground)]">
           {stages.map((name, index) => (
             <Fragment key={name}>
-              {index > 0 ? <span aria-hidden="true">{STAGE_SEPARATOR}</span> : null}
-              <span className="whitespace-nowrap">{name}</span>
+              {index > 0 ? <span className="sr-only">{", "}</span> : null}
+              {index > 0 ? <span aria-hidden="true">{VISUAL_STAGE_SEPARATOR}</span> : null}
+              <span className="inline-block max-w-full [overflow-wrap:break-word]">{name}</span>
             </Fragment>
           ))}
         </span>
