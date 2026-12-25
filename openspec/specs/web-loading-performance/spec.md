@@ -144,3 +144,52 @@ other one. A one-word text MAY stay undetected, because code legitimately contai
 
 - **WHEN** `next build` produces a route over the budget
 - **THEN** the build fails and names the route and its size
+
+### Requirement: Heavy off-screen surfaces load on demand
+
+The web app MUST load surfaces that are absent from the first screen — editing
+dialogs, the report assistant and the feedback widget — on demand through
+`next/dynamic`, so they do not join the initial route weight. The lead form
+dialogs chunk MUST NOT be requested when the page mounts. It is requested by a
+pointer or focus on an add trigger, by clicking a trigger, or when another
+dialog state opens. The last handled Add risk, Decision and risk prefill
+signals MUST be kept outside the lazy dialog module, so a click made while the
+chunk is still loading opens the dialog once the chunk arrives. Their trigger
+or existing loading placeholder MUST remain in place while their chunk loads.
+
+#### Scenario: An overview screen opens without dialogs or the assistant panel
+
+- **WHEN** a reader opens a report entry screen in its default overview mode
+- **THEN** the lead form dialog chunk is not requested during page load
+- **AND** the dialogs, report assistant and feedback widget chunks are not part
+  of the initial route JavaScript
+- **AND** opening a dialog, the assistant or the feedback surface (by press or
+  hover for add triggers) loads its chunk and works as before
+
+#### Scenario: A lead clicks Add risk or Decision before the dialog chunk loads
+
+- **WHEN** a lead clicks Add risk or Decision in Slides while the dialog chunk
+  is still loading
+- **THEN** the click signal is remembered outside the lazy dialog module
+- **AND** the dialog opens as soon as the chunk finishes loading
+
+### Requirement: Slides load apart from the report
+
+The web app SHALL keep the slide decks out of the first JavaScript of the report pages and fetch the deck of the
+reader's role once the report page is on screen.
+
+#### Scenario: A reader opens a report and then Slides
+
+- **WHEN** the deck has arrived and the reader switches to Slides
+- **THEN** the deck shows without another request for its code
+
+#### Scenario: A link opens Slides directly
+
+- **WHEN** the deck has not arrived yet
+- **THEN** the slide skeleton holds its place until the deck shows
+
+#### Scenario: The deck does not arrive
+
+- **WHEN** the deck fails to load and the reader opens Slides
+- **THEN** the page, with the text typed on it, stays in place
+- **AND** a retry asks for the deck again

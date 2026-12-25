@@ -8,13 +8,16 @@ Keep the desktop Dashboard queue stable while rows disclose details or transitio
 
 ### Requirement: Dashboard queue actions do not shift during disclosure
 
-At desktop width, every Dashboard queue row MUST reserve stable compact tracks for its primary action and Details toggle. Changing `Details` to `Less` MUST NOT move either control horizontally, while the expanded detail content MAY increase only the row height.
+At desktop width, every Dashboard queue row MUST reserve a stable track for its
+primary action. Changing `Details` to `Less` MUST NOT move the primary action,
+while the disclosure toggle keeps its leading edge and sizes to its content. The
+expanded detail content MAY increase only the row height.
 
 #### Scenario: Head expands and collapses a lead row
 
 - **WHEN** the Head toggles a queue row from Details to Less and back
-- **THEN** the primary action and disclosure toggle retain their exact horizontal coordinates
-- **AND** the disclosure remains keyboard-focusable and linked to its detail region
+- **THEN** the primary action retains its exact horizontal coordinates
+- **AND** the disclosure toggle keeps its leading edge, shows a non-shrinking chevron, and remains keyboard-focusable and linked to its detail region
 
 ### Requirement: Dashboard queue skeleton preserves loaded-row geometry
 
@@ -28,18 +31,27 @@ The Dashboard queue skeleton MUST reserve the same desktop action tracks, contro
 
 ### Requirement: Dashboard queue action tiers are visually equivalent
 
-At desktop width, Dashboard controls within the same action tier MUST use the same outer height, width, alignment, and reserved geometry. Summary-row primary actions and disclosure controls MUST each fill a `6.75rem` track, which holds the longest Russian summary label with its icon at the 13px step. Expanded-row actions MUST each fill a `9.25rem` cell and use the shared `44px` action height. Different labels, icons, pending copy, and disclosure state MUST NOT resize an individual control.
+At desktop width, Dashboard controls within the same action tier MUST use the
+same outer height and alignment. Summary-row primary actions MUST fill a
+`6.75rem` track; the disclosure control MUST size to its content with a
+non-shrinking chevron. Expanded-row actions MUST each fill a `14rem` cell
+sized to hold the longest Russian action label on one line, and use the shared
+`44px` action height. Different labels, icons, pending copy, and disclosure
+state MUST NOT resize an individual primary or expanded-row control. Below the
+small breakpoint expanded-row actions fill the available width instead of
+overflowing it.
 
 #### Scenario: Head compares queue actions in one expanded row
 
 - **WHEN** the Head expands a submitted lead row
-- **THEN** `Review` and `Less` fill equal summary-row tracks
+- **THEN** `Review` fills its summary-row track while `Less` fits its content and arrow
 - **AND** `Open`, `Request changes`, and `Revoke` use equal expanded-row cells
+- **AND** the longest Russian action label stays on one line
 - **AND** every visible queue action remains vertically centered on the same baseline
 
 #### Scenario: An action changes its visible label
 
-- **WHEN** a disclosure or mutation changes a queue action label
+- **WHEN** a primary or expanded-row mutation changes its visible label
 - **THEN** the control retains its exact outer width and height
 - **AND** adjacent controls retain their coordinates
 
@@ -66,3 +78,18 @@ nothing (other roles).
 
 - **WHEN** `auth.me` returns the head or lead role
 - **THEN** neither the link nor the placeholder is rendered
+
+### Requirement: Dashboard KPI skeleton preserves the loaded card grid
+
+While the weekly dashboard panel is pending, the KPI loading placeholder SHALL use the same responsive three-card grid and card surface classes as the loaded KPI cards instead of a fixed-height block. It SHALL remain an announced loading status and keep three card slots at wide widths.
+
+#### Scenario: Dashboard KPI cards load on a wide screen
+
+- **WHEN** the pending KPI placeholder is replaced by loaded KPI cards at 1280 CSS pixels
+- **THEN** the placeholder and the loaded cards use the same three-column grid and card surface
+- **AND** no outer placeholder card shifts the grid
+
+#### Scenario: Dashboard KPI cards load on a phone
+
+- **WHEN** the pending KPI placeholder renders at 390 CSS pixels
+- **THEN** it uses the same single-column grid as the loaded cards

@@ -22,7 +22,7 @@ placement is unchanged; no slide data or status semantics change.
 ### Requirement: The Head Dashboard Sheds Non-Signal Chrome While Keeping KPIs
 
 The head dashboard SHALL render `KpiCards` with the three current signals
-(Lead reports / Deadline / Risks & Blockers) before the `LeadSummaryTable`, and
+(Reporter submissions / Deadline / Risks & Blockers) before the `LeadSummaryTable`, and
 keep the action queue within its container with no page-level horizontal scroll
 at every width.
 
@@ -38,7 +38,7 @@ redesigned.
 
 - **GIVEN** the head dashboard
 - **WHEN** it renders
-- **THEN** `KpiCards` shows Lead reports, Deadline, and Risks & Blockers
+- **THEN** `KpiCards` shows Reporter submissions, Deadline, and Risks & Blockers
 - **AND** the Period Summary queue follows those signals
 
 #### Scenario: The lead summary stacks without horizontal scroll in the tablet band
@@ -85,3 +85,18 @@ The `/head/report/[reportId]` toolbar MUST label the form destination `Report` a
 - **THEN** the form destination remains Report and the department detail remains Portfolio report
 - **AND** the badge retains Live or Archived as appropriate, with its submission ratio
 - **AND** Lead authoring labels, Viewer labels, routes, permissions and document-action placement remain unchanged
+
+### Requirement: Head Slides mode keeps the document report header
+
+The head report in Slides mode MUST render the same report header as document
+mode: the week breadcrumb, the lifecycle and submission badge, the report title
+with its department context label, and the browser tab title from the same
+week-and-range source. Only the report body changes between modes.
+
+#### Scenario: head opens Slides mode
+
+- **WHEN** the head opens a report in Slides mode
+- **THEN** the header shows the week and range breadcrumb and the lifecycle and
+  submitted-count badge
+- **AND** the browser tab title names the week and range like document mode
+- **AND** the header keeps the report title and department context label

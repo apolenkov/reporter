@@ -12,11 +12,12 @@ pnpm dev # web on :3000, api on :3002
 ```
 
 OpenSpec agent skills and `/opsx` commands are generated, not tracked. After
-cloning, recreate them (init also drops a `.gitkeep` the cleanliness gate
-forbids):
+cloning, recreate them (init may drop an `openspec/changes/archive/.gitkeep`
+placeholder that the cleanliness gate forbids; archived changes live in that
+directory, so the placeholder is there only when init created it):
 
 ```bash
-pnpm exec openspec init --tools claude,agents && rm openspec/changes/archive/.gitkeep
+pnpm exec openspec init --tools claude,agents && rm -f openspec/changes/archive/.gitkeep
 ```
 
 `db:bootstrap:local` is the single setup entrypoint: it verifies the exact

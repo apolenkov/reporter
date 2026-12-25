@@ -331,15 +331,3 @@ signals.
 
 **Migration**: "The Blocked & At Risk dashboard block previews the first three
 issues".
-
-### Requirement: The queue action link shows a focus frame that stands apart from its fill
-
-The Review and Open links of the review queue MUST use the shared keyboard focus
-outline: the ring colour with a gap between the outline and the control. They
-MUST NOT replace it with a ring of the fill colour, and the row MUST NOT clip
-the outline.
-
-#### Scenario: A keyboard user reaches the filled Review link
-
-- **WHEN** the Review link receives keyboard focus
-- **THEN** its outline is visible apart from the green fill
