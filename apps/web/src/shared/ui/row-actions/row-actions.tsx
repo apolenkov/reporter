@@ -56,6 +56,10 @@ interface RowActionsProps {
 const MENU_ITEM_CLASS =
   "min-h-10 max-md:min-h-[var(--touch-target-min)] focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]";
 const CLASS_SIDE_OFFSET = 8;
+// A long disabled-reason hint must wrap inside the panel instead of widening the
+// menu past a narrow screen: cap the panel to the viewport minus a 2rem budget,
+// which leaves a gap from both edges and never binds on desktop menus.
+const MENU_MAX_WIDTH_CLASS = "max-w-[calc(100vw-2rem)]";
 
 function RowEditButton({ edit }: { readonly edit: RowActionEdit }): JSX.Element {
   const t = useTranslations("common");
@@ -110,7 +114,7 @@ function MenuItemBody({
       {reason ? (
         <span
           id={reasonId}
-          className="text-xs font-normal whitespace-normal text-[var(--color-muted-foreground)]"
+          className="text-xs font-normal break-words whitespace-normal text-[var(--color-muted-foreground)]"
         >
           {reason}
         </span>
@@ -190,7 +194,7 @@ function RowOverflowMenu({
         align="end"
         aria-label={menuLabel}
         sideOffset={CLASS_SIDE_OFFSET}
-        className="min-w-44 shadow-lg"
+        className={`min-w-44 ${MENU_MAX_WIDTH_CLASS} shadow-lg`}
       >
         {items.map((item) => (
           <RowMenuItem key={item.key} item={item} triggerRef={triggerRef} />
