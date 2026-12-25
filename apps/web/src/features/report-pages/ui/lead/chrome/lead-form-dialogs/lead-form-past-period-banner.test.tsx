@@ -16,6 +16,7 @@ describe("LeadFormPastPeriodBanner", () => {
     ["the pinned report is active", "report-new", "report-new"],
     ["no report is pinned", undefined, "report-new"],
     ["no active report exists", "report-old", null],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("stays hidden when %s", (_case, pinned, active) => {
     const { container } = render(
       <LeadFormPastPeriodBanner pinnedReportId={pinned} activeReportId={active} />,

@@ -32,6 +32,7 @@ function crossAuthorRepo(overrides: Partial<LeadFormRepository> = {}): LeadFormR
   return createMockRepository({
     getSectionForPeriod: vi
       .fn()
+      // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
       .mockImplementation((_reportId: string, authorId: string) =>
         forPeriod(
           authorId === OTHER_USER_ID
@@ -44,6 +45,7 @@ function crossAuthorRepo(overrides: Partial<LeadFormRepository> = {}): LeadFormR
     // instead — same fixture data, keyed the same way by `authorId`.
     getSectionForPeriodAsGroupPeer: vi
       .fn()
+      // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
       .mockImplementation((_reportId: string, authorId: string) =>
         authorId === OTHER_USER_ID ? forPeriod(foreignSectionWithTwoProducts(), false) : null,
       ),
@@ -195,6 +197,7 @@ describe("LeadFormService — getByPeriod cross-author scoping", () => {
     const repo = crossAuthorRepo({
       getSectionForPeriod: vi
         .fn()
+        // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
         .mockImplementation((_reportId: string, authorId: string) =>
           forPeriod(
             authorId === OTHER_USER_ID ? withActivitiesAndReviews : structuredClone(draftSection),
@@ -247,6 +250,7 @@ describe("LeadFormService — getByPeriod cross-author scoping", () => {
     const repo = crossAuthorRepo({
       getSectionForPeriod: vi
         .fn()
+        // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
         .mockImplementation((_reportId: string, authorId: string) =>
           forPeriod(
             authorId === OTHER_USER_ID ? sectionWithComments : structuredClone(draftSection),
@@ -390,6 +394,7 @@ describe("LeadFormService — getByPeriod cross-author scoping", () => {
       // co-ownership EXISTS, but the caller owns no section in this report
       getSectionForPeriod: vi
         .fn()
+        // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
         .mockImplementation((_reportId: string, authorId: string) =>
           authorId === OTHER_USER_ID ? forPeriod(foreignSectionWithTwoProducts(), false) : null,
         ),

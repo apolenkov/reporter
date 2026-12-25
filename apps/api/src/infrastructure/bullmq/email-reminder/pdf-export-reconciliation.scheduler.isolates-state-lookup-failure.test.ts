@@ -54,13 +54,16 @@ function queueWith(listed: Job<unknown>[], current?: ReadonlyMap<string, Job<unk
 // Mimics the service contract: the loader runs inside the lock and a null
 // result declines the write. Keeps the loader results inspectable.
 function recordingReconcile(loaderResults: unknown[]) {
-  return vi
-    .fn<ReconcileTerminalState>()
-    .mockImplementation(async (_identity, loadCurrentTerminalState) => {
-      const state = await loadCurrentTerminalState();
-      loaderResults.push(state);
-      return state !== null;
-    });
+  return (
+    vi
+      .fn<ReconcileTerminalState>()
+      // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
+      .mockImplementation(async (_identity, loadCurrentTerminalState) => {
+        const state = await loadCurrentTerminalState();
+        loaderResults.push(state);
+        return state !== null;
+      })
+  );
 }
 
 // runOnce exercises both passes; each test overrides only the collaborator

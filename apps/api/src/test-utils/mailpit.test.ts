@@ -26,6 +26,7 @@ describe("Mailpit polling deadline", () => {
   it.each(["headers", "body"])(
     "returns null at the total deadline when response %s stall",
     async (phase) => {
+      // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
       const fetch = vi.fn<typeof globalThis.fetch>((_input, init) => {
         const signal = init?.signal;
         if (!signal) throw new Error("Polling must supply an abort signal");

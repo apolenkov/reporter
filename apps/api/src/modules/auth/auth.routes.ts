@@ -226,6 +226,7 @@ export function createLogoutHandler(deps: LogoutDeps): RequestHandler {
 // report "not configured", not 404.
 export function createSamlUnavailableHandler(): RequestHandler {
   const HTTP_SERVICE_UNAVAILABLE = 503;
+  // Express passes request, response and next by position; the unused ones must keep their slots.
   return (_req, res) => {
     res
       .status(HTTP_SERVICE_UNAVAILABLE)

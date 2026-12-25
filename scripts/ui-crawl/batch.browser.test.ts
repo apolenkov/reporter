@@ -67,6 +67,7 @@ describe.runIf(process.env.CRAWL_BROWSER_TESTS === "1")("native browser control 
     ],
   ])(
     "does not dispatch events when %s changes",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     (_label, change) => {
       const probe = fixture.browser.evaluate(PAGE_PROBE) as PageProbe;
       const control = probe.controls[0];
@@ -109,6 +110,7 @@ describe.runIf(process.env.CRAWL_BROWSER_TESTS === "1")("native browser control 
     ["scale(0)", "document.querySelector('#toggle').style.transform='scale(0)'"],
   ])(
     "does not press %s control and reports invisible status",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     (_label, setup) => {
       fixture.browser.evaluate("window.clickCount=0;true");
       fixture.browser.evaluate(`${setup};true`);

@@ -265,6 +265,7 @@ describe("PdfExportProcessor.processJob", () => {
     ["NaN", Number.NaN],
   ] as const)(
     "rejects a %s generation before the worker reads durable state or renders",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     async (_label, generation) => {
       const renderer = createMockRenderer();
       const mockService = createMockPdfExportService();
@@ -405,6 +406,7 @@ describe("PdfExportProcessor.processJob", () => {
   it.each([
     ["explicit en locale", "en" as const, "en" as const],
     ["legacy payload without locale", undefined, "ru" as const],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("forwards the expected print locale cookie for %s", async (_label, jobLocale, expected) => {
     const { PdfExportService: RealPdfExportService } = await vi.importActual<
       typeof import("../../../modules/pdf-export/pdf-export-2/pdf-export.service.js")

@@ -379,6 +379,7 @@ describe("buildUserSession — samlId identity cross-check", () => {
 
   function fakePrisma(existingSamlId: string) {
     // Mirror the production lookup: lower() folds both sides of the comparison.
+    // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
     const queryRaw = vi.fn((_strings: TemplateStringsArray, email: string) =>
       Promise.resolve(
         email.toLowerCase() === EXISTING_USER.email.toLowerCase() ? [{ id: EXISTING_USER.id }] : [],

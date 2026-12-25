@@ -210,6 +210,7 @@ describe("SemanticIndexPrismaSourceLoader", () => {
         archived: true,
       },
     ],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects %s lifecycle", async (_name, lifecycle) => {
     const harness = prismaHarness();
     harness.findReport.mockResolvedValue({
@@ -286,6 +287,7 @@ describe("SemanticIndexPrismaSourceLoader", () => {
         publishedSnapshot: { frozen: true },
       },
     ],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects a snapshot reread returning %s", async (_name, secondRead) => {
     const harness = prismaHarness();
     harness.findReport

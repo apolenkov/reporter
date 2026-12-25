@@ -53,6 +53,7 @@ function createMockPdfExportService() {
 // `${jobId}-g${generation}.pdf` and never replaces surviving bytes per path.
 class ImmediateArtifactStore implements PdfArtifactStore {
   readonly createAttempt = vi.fn(
+    // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
     (_outputDir: string, { jobId, generation, pdfBuffer }: PdfArtifactContent) => {
       const tempPath = `${TEST_OUTPUT_DIR}/.${jobId}-g${generation}.attempt-${this.attempts.size}.pdf.tmp`;
       const attempt = {
@@ -186,6 +187,7 @@ describe("PdfExportProcessor artifact publication races", () => {
     let completionCount = 0;
     let dbChecksum: string | undefined;
     mockService.markExportCompleted.mockImplementation(
+      // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
       (_jobId: string, _generation: number, { checksum }: { checksum: string }) => {
         completionCount += 1;
         if (completionCount === 1) {
@@ -277,6 +279,7 @@ describe("PdfExportProcessor artifact publication races", () => {
     const retryChecksum = createHash("sha256").update(publishedBytes).digest("hex");
     let observedChecksum: string | undefined;
     mockService.markExportCompleted.mockImplementationOnce(
+      // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
       (_jobId: string, _generation: number, { checksum }: { checksum: string }) => {
         observedChecksum = checksum;
         return Promise.resolve();
@@ -295,6 +298,7 @@ describe("PdfExportProcessor artifact publication races", () => {
     const mockService = createMockPdfExportService();
     let completedChecksum: string | undefined;
     mockService.markExportCompleted.mockImplementation(
+      // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
       (_jobId: string, _generation: number, { checksum }: { checksum: string }) => {
         if (completedChecksum === undefined) {
           completedChecksum = checksum;

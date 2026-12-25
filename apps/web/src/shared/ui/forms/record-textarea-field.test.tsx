@@ -199,6 +199,7 @@ describe("RecordTextareaField over the limit", () => {
     ],
   ] as const)(
     "matches the shared text boundary for %s",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     (_name, value, { description, invalid }) => {
       expect(safeText().safeParse(value).success).toBe(!invalid);
       render(

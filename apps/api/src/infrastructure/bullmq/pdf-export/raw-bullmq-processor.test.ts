@@ -27,6 +27,7 @@ vi.mock("bullmq", () => ({
     private paused = false;
 
     // bullmq Worker takes (queueName, processor); the name is unused in this fake.
+    // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
     constructor(_queue: string, processor: Processor) {
       workerState.processor = processor;
       workerState.worker = this;
@@ -131,6 +132,7 @@ class LoggingFailingProcessor extends RawBullMqProcessor<JobTraceContext> {
   protected readonly spanName = "test.process";
   protected readonly processJob = vi.fn(() => Promise.reject(new Error("boom")));
   // bullmq emits "failed" as (job, error); the job argument stays for position.
+  // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
   protected readonly onJobFailed = (_job: Job<JobTraceContext> | undefined, error: Error): void => {
     void Promise.resolve().then(() => {
       this.logger.error("test job failed", { error: error.message });
@@ -286,6 +288,7 @@ describe("RawBullMqProcessor", () => {
     const worker = workerState.worker;
     if (!worker) throw new Error("worker was not constructed");
     // BullMQ: close(true) after close() returns the pending close promise.
+    // Promise executors receive resolve first; only reject is needed here.
     const pendingClose = new Promise<void>((_resolve, reject) => {
       setTimeout(() => {
         reject(new Error("close handshake failed"));

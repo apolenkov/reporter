@@ -80,6 +80,7 @@ const passingResponses: readonly unknown[] = [
 
 const fetcherFor =
   (responses: readonly unknown[], bodies: unknown[], headers: Headers[]): OpenAiCompatibleFetch =>
+  // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
   (_input, init) => {
     const body = typeof init?.body === "string" ? init.body : JSON.stringify(init?.body ?? null);
     bodies.push(JSON.parse(body) as unknown);
@@ -98,6 +99,7 @@ const responseFetcherFor =
     responses: readonly Readonly<{ status: number; body: unknown }>[],
     bodies: unknown[],
   ): OpenAiCompatibleFetch =>
+  // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
   (_input, init) => {
     const body = typeof init?.body === "string" ? init.body : JSON.stringify(init?.body ?? null);
     bodies.push(JSON.parse(body) as unknown);

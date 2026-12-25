@@ -117,6 +117,7 @@ describe("PdfExportPrismaRepository runLockedExportJob", () => {
       );
       const repo = new PdfExportPrismaRepository(prisma as unknown as PrismaService);
 
+      // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
       await repo.runLockedExportJob(EXPORT_JOB_ID, async (_job, writes) => {
         await writes.advanceGeneration(1);
       });
@@ -156,6 +157,7 @@ describe("PdfExportPrismaRepository runLockedExportJob", () => {
     const repo = new PdfExportPrismaRepository(prisma as unknown as PrismaService);
 
     await expectMaskedInternal(() =>
+      // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
       repo.runLockedExportJob(EXPORT_JOB_ID, async (_job, writes) => {
         await writes.advanceGeneration(1);
       }),
@@ -168,6 +170,7 @@ describe("PdfExportPrismaRepository runLockedExportJob", () => {
     const repo = new PdfExportPrismaRepository(prisma as unknown as PrismaService);
 
     await expectMaskedInternal(() =>
+      // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
       repo.runLockedExportJob(EXPORT_JOB_ID, async (_job, writes) => {
         await writes.advanceGeneration(1);
       }),
@@ -182,6 +185,7 @@ describe("PdfExportPrismaRepository runLockedExportJob", () => {
     const repo = new PdfExportPrismaRepository(prisma as unknown as PrismaService);
 
     await expect(
+      // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
       repo.runLockedExportJob(EXPORT_JOB_ID, async (_job, writes) => {
         await writes.advanceGeneration(1);
         throw new Error("queue.add acknowledgement lost");
@@ -199,6 +203,7 @@ describe("PdfExportPrismaRepository runLockedExportJob", () => {
     const { prisma, tx, readCurrent } = createLockedPrisma(exportRow({ generation: 2 }));
     const repo = new PdfExportPrismaRepository(prisma as unknown as PrismaService);
 
+    // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
     await repo.runLockedExportJob(EXPORT_JOB_ID, async (_job, writes) => {
       await writes.markRecoveryRequired(2);
     });
@@ -218,6 +223,7 @@ describe("PdfExportPrismaRepository runLockedExportJob", () => {
     const repo = new PdfExportPrismaRepository(prisma as unknown as PrismaService);
 
     await expectMaskedInternal(() =>
+      // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
       repo.runLockedExportJob(EXPORT_JOB_ID, async (_job, writes) => {
         await writes.markRecoveryRequired(2);
       }),
@@ -232,6 +238,7 @@ describe("PdfExportPrismaRepository runLockedExportJob", () => {
       const repo = new PdfExportPrismaRepository(prisma as unknown as PrismaService);
 
       await expectMaskedInternal(() =>
+        // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
         repo.runLockedExportJob(EXPORT_JOB_ID, async (_job, writes) => {
           await writes.markRecoveryRequired(1);
         }),
@@ -250,6 +257,7 @@ describe("PdfExportPrismaRepository runLockedExportJob", () => {
     );
     const repo = new PdfExportPrismaRepository(prisma as unknown as PrismaService);
 
+    // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
     await repo.runLockedExportJob(EXPORT_JOB_ID, async (_job, writes) => {
       await writes.markFailed(1, "late failure");
     });
@@ -266,6 +274,7 @@ describe("PdfExportPrismaRepository runLockedExportJob", () => {
     const { prisma, readCurrent } = createLockedPrisma(exportRow({ generation: 2 }));
     const repo = new PdfExportPrismaRepository(prisma as unknown as PrismaService);
 
+    // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
     await repo.runLockedExportJob(EXPORT_JOB_ID, async (_job, writes) => {
       await writes.markFailed(1, "stale failure");
     });
@@ -281,6 +290,7 @@ describe("PdfExportPrismaRepository runLockedExportJob", () => {
     const { prisma, readCurrent } = createLockedPrisma(exportRow());
     const repo = new PdfExportPrismaRepository(prisma as unknown as PrismaService);
 
+    // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
     await repo.runLockedExportJob(EXPORT_JOB_ID, async (_job, writes) => {
       await expect(
         writes.markCompleted(1, "/exports/other.pdf", "sha-foreign"),
@@ -301,6 +311,7 @@ describe("PdfExportPrismaRepository runLockedExportJob", () => {
     const repo = new PdfExportPrismaRepository(prisma as unknown as PrismaService);
 
     await expect(
+      // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
       repo.runLockedExportJob(EXPORT_JOB_ID, async (_job, writes) => {
         await writes.markCompleted(1, EXPORT_ARTIFACT_URL, "checksum-a");
       }),

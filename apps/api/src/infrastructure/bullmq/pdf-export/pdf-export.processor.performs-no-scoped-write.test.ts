@@ -235,6 +235,7 @@ describe("PdfExportProcessor.onModuleInit", () => {
       saveExportJob: () => Promise.reject(new Error("not used in this test")),
       markExportFailed: () => Promise.resolve(),
       listPendingExportCandidates: () => Promise.resolve([]),
+      // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
       runLockedExportJob: (_jobId, run) =>
         run(durableJob, writes).finally(() => {
           settled = true;

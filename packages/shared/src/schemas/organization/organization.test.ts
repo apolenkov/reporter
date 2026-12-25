@@ -88,6 +88,7 @@ describe.each([
   ["update", organizationUpdateSchema],
   ["stored", organizationSchema],
   ["public", organizationPublicSchema],
+  // Table-driven case: the callback arguments follow the case-tuple positions.
 ] as const)("%s organization nonblank identity", (_name, schema) => {
   it.each(["shortName", "fullName"] as const)(
     "rejects whitespace-only %s while preserving meaningful spaced names",

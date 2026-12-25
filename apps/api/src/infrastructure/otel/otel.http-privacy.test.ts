@@ -202,6 +202,7 @@ describe("HTTP span query privacy through startOtel", () => {
   });
 
   it("preserves query-free incoming and outgoing URL attributes", async () => {
+    // Express passes request, response and next by position; the unused ones must keep their slots.
     const port = await listen((_req, res) => res.writeHead(200).end());
     expect(await request(port, "/health/live")).toBe(200);
     const spans = await finishedSpans(2);
@@ -315,6 +316,7 @@ describe("HTTP span query privacy through startOtel", () => {
   });
 
   it("keeps the IPv6 destination and path while stripping outgoing queries", async () => {
+    // Express passes request, response and next by position; the unused ones must keep their slots.
     const port = await listen((_req, res) => res.writeHead(200).end(), "::1");
     expect(await request(port, queryPath, { hostname: "::1" })).toBe(200);
     const spans = await finishedSpans(2);

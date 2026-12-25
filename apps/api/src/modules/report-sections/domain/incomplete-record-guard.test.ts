@@ -67,6 +67,7 @@ describe("incomplete record replacement guard", () => {
   it.each([
     ["a record of another section or none at all", id(99)],
     ["a complete record", COMPLETE_RISK],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects a deletion naming %s", (_label, stableId) => {
     expect(
       code(PERSISTED, keep([DRAFT_RISK], [DRAFT_DECISION]), [{ kind: "risk", stableId }]),

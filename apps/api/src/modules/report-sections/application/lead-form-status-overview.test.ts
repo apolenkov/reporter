@@ -120,6 +120,7 @@ describe("LeadFormService — getStatusOverview", () => {
     const repo = createMockRepository({
       getSectionForPeriod: vi
         .fn()
+        // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
         .mockImplementation((_reportId: string, authorId: string) =>
           Promise.resolve(
             forPeriod(authorId === OTHER_USER_ID ? foreign : structuredClone(draftSection), false),

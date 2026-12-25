@@ -399,6 +399,7 @@ describe("StatusOverviewActivityEditor", () => {
     ["description", "activity-description", { limit: SAFE_TEXT_MAX_LENGTH, label: "Description" }],
   ])(
     "blocks an over-limit %s before saving, keeps the text and explains why",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     async (_name, testIdPrefix, { limit, label }) => {
       const { onChange } = renderEditor();
       const tooLong = "x".repeat(limit + 1);

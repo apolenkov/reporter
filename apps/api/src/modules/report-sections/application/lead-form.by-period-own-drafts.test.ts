@@ -43,6 +43,7 @@ function setup(
   facts: Parameters<typeof forPeriod>[2] = {},
   drafts: AuthorReportSectionReadModel | null = ownDrafts,
 ) {
+  // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
   const read = (_reportId: string, authorId: string) =>
     forPeriod({ ...structuredClone(draftSection), authorId }, false, facts);
   const getOwnDraftSection = vi.fn().mockResolvedValue(drafts);

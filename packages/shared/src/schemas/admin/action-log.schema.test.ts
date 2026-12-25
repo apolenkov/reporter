@@ -56,6 +56,7 @@ describe("adminActionLogEventSchema", () => {
     ["malformed timestamp", { ...SUCCESS_EVENT, createdAt: "14.08.2026" }],
     ["invalid status", { ...SUCCESS_EVENT, status: "failure" }],
     ["invalid role", { ...SUCCESS_EVENT, role: "director" }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects %s", (_label, candidate) => {
     expect(adminActionLogEventSchema.safeParse(candidate).success).toBe(false);
   });

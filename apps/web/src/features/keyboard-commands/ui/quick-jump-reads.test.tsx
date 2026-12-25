@@ -62,6 +62,7 @@ describe("quick jump reads", () => {
   it.each([
     ["is still loading", () => new Promise<Response>(() => undefined), "Loading…"],
     ["failed to load", () => Promise.reject(new Error("offline")), "The list did not load"],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("says the list %s instead of reporting nothing found", async (_case, answer, text) => {
     vi.spyOn(globalThis, "fetch").mockImplementation(answer);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

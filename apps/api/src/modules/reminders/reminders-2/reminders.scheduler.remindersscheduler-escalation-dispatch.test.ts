@@ -105,6 +105,7 @@ describe("RemindersScheduler — escalation dispatch", () => {
     queueAdds = [];
     fakeQueue = {
       enqueue: vi.fn(
+        // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
         (_executionId: string, data: Record<string, unknown>, delivery: { context: object }) => {
           queueAdds.push({ name: "send", data: { ...data, ...delivery.context } });
           return Promise.resolve();
@@ -281,6 +282,7 @@ describe("RemindersScheduler — opt-out", () => {
     queueAdds = [];
     fakeQueue = {
       enqueue: vi.fn(
+        // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
         (_executionId: string, data: Record<string, unknown>, delivery: { context: object }) => {
           queueAdds.push({ name: "send", data: { ...data, ...delivery.context } });
           return Promise.resolve();

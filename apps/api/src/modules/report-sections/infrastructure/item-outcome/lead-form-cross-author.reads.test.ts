@@ -120,6 +120,7 @@ describe("lead-form cross-author atomic reads", () => {
       undefined,
       { risks: 0, decisions: 0, unknown: true },
     ],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("published Everyone read %s", async (_name, recordOmission, expected) => {
     const snapshot = frozenCrossAuthorSnapshot();
     const { prisma } = prismaReader({

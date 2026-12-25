@@ -66,6 +66,7 @@ const cases = [
 ] as const;
 
 describe("cache-keys helpers with the real tRPC proxy", () => {
+  // Table-driven case: the callback arguments follow the case-tuple positions.
   it.each(cases)("%s invalidates exactly its query families", (_name, invalidate, paths) => {
     const client = new QueryClient();
     const spy = vi.spyOn(client, "invalidateQueries").mockResolvedValue();

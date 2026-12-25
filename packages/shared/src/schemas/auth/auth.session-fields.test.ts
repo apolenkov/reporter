@@ -44,6 +44,7 @@ describe("userSessionSchema hydrated identity bounds", () => {
       { organization: { shortName: "Org", fullName: "Org", timeZone: "+03:00" } },
     ],
     ["invalid viewer group access", { viewerGroupAccess: ["not-a-uuid"] }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects %s", (_label, override) => {
     expect(userSessionSchema.safeParse({ ...createValidSession(), ...override }).success).toBe(
       false,
@@ -100,6 +101,7 @@ describe("userSessionSchema nullable JWT fields", () => {
   it.each([
     ["activeReportId", { activeReportId: "not-a-uuid" }],
     ["activeReportSectionId", { activeReportSectionId: "bad-id" }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects invalid %s", (_label, override) => {
     expect(userSessionSchema.safeParse({ ...createValidSession(), ...override }).success).toBe(
       false,

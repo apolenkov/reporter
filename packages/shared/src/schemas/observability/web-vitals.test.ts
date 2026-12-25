@@ -41,6 +41,7 @@ describe("webVitalBeaconSchema — value bounds", () => {
     ["a negative value", { name: "LCP", value: -1, id: "negative-sample" }],
     ["an empty id", { name: "LCP", value: 1, id: "" }],
     ["an unsupported metric name", { name: "FID", value: 1, id: "unsupported-sample" }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects %s", (_label, beacon) => {
     expect(() => webVitalBeaconSchema.parse(beacon)).toThrow();
   });

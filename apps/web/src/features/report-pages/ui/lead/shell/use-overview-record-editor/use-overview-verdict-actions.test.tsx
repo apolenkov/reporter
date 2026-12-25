@@ -131,6 +131,7 @@ describe("useOverviewVerdictActions.onVerdict", () => {
   it("reports an error, not success, when an outcome lock rejects the pause patch", async () => {
     vi.useFakeTimers();
     const { hook, apply } = setup({
+      // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
       resolve: (_state, commit) => {
         const created = makeReportSectionFixture({
           projects,

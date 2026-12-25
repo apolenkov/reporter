@@ -132,6 +132,7 @@ describe("ItemEditDialog — shared next-step and pause boundaries", () => {
     ["pause reason", "non-BMP boundary", { value: "😀".repeat(500), accepted: true }],
     ["pause reason", "non-BMP overflow", { value: "😀".repeat(501), accepted: false }],
     ["pause reason", "ASCII boundary", { value: "A".repeat(500), accepted: true }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("saves %s using the shared metric for %s", async (kind, _name, sample) => {
     const { value, accepted } = sample;
     const user = userEvent.setup();

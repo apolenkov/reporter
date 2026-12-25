@@ -52,6 +52,7 @@ describe("coveringRisksForStage", () => {
   it.each([
     ["impact", { impact: "" }],
     ["mitigation", { mitigation: " ".repeat(2) }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("excludes a risk without %s until it is completed", (_label, missing) => {
     expect(coveringRisksForStage([makeRisk(missing)], "crm", "Dev")).toHaveLength(0);
   });

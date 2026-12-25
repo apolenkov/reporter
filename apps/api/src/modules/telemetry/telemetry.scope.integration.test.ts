@@ -93,6 +93,7 @@ describe("Telemetry group scoping (integration)", () => {
   const prisma = createTestPrisma();
   const repository = new TelemetryPrismaRepository(prisma as unknown as PrismaService);
   const service = new TelemetryService(repository, {
+    // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
     getOrCompute: (_key, compute) => compute(),
   });
 

@@ -106,16 +106,15 @@ const createHarness = (plan: unknown, options: HarnessOptions = {}): Harness => 
     loadOccurrences: vi
       .fn()
       .mockResolvedValue([occurrence(options.recordText, options.authorName, options)]),
-    getAuthorizationSnapshot: vi
-      .fn()
-      .mockImplementation(
-        (_actorId: string, reportIds: readonly string[], authorIds: readonly string[]) => ({
-          ownSectionReportIds: reportIds,
-          sharedProductIdsByAuthor: new Map(
-            authorIds.map((authorId) => [authorId, options.sharedProductIds ?? []]),
-          ),
-        }),
-      ),
+    getAuthorizationSnapshot: vi.fn().mockImplementation(
+      // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
+      (_actorId: string, reportIds: readonly string[], authorIds: readonly string[]) => ({
+        ownSectionReportIds: reportIds,
+        sharedProductIdsByAuthor: new Map(
+          authorIds.map((authorId) => [authorId, options.sharedProductIds ?? []]),
+        ),
+      }),
+    ),
   };
   return {
     service: new ReportAssistantService(
@@ -293,6 +292,7 @@ describe("ReportAssistantService", () => {
       }),
     };
     const harness = createHarness(basePlan, { resourceGuard: guard });
+    // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
     harness.planner.mockImplementation((_input, signal) =>
       transport
         .chat({ model: "planner", maxTokens: 10, messages: [] }, "planner", signal)
@@ -357,6 +357,7 @@ describe("ReportAssistantService", () => {
     const fetchStarted = new Promise<void>((resolve) => {
       markFetchStarted = resolve;
     });
+    // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
     const fetcher = vi.fn<OpenAiCompatibleFetch>((_input, init) => {
       const providerSignal = init?.signal;
       if (!providerSignal) {
@@ -388,6 +389,7 @@ describe("ReportAssistantService", () => {
       }),
     };
     const harness = createHarness(basePlan, { resourceGuard: guard });
+    // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
     harness.planner.mockImplementation((_input, signal) =>
       transport
         .chat({ model: "planner", maxTokens: 10, messages: [] }, "planner", signal)

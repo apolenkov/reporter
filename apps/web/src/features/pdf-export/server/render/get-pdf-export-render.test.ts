@@ -134,6 +134,7 @@ describe("getPdfExportRender", () => {
     ["tRPC error entry", [{ error: { message: "boom" } }], 200],
     ["malformed body", [{ unexpected: true }], 200],
     ["untransformed payload", [{ result: { data: READ_MODEL } }], 200],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("fails closed on %s", async (_label, body, status) => {
     vi.stubEnv("API_URL", "http://api.test:3002");
     cookieGetMock.mockReturnValue({ value: "worker-jwt" });
@@ -162,7 +163,9 @@ describe("getPdfExportRender", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(
+        // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
         (_url: unknown, init?: RequestInit) =>
+          // Promise executors receive resolve first; only reject is needed here.
           new Promise<Response>((_resolve, reject) => {
             const signal = init?.signal;
             const abort = () => {

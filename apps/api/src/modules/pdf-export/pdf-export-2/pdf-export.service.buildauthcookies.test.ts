@@ -348,6 +348,7 @@ describe("requestPdfExport initial dispatch", () => {
       const created = await baseCreateExportJob(job, request);
       // A concurrent quarantine committed while the dispatcher was still on
       // its way to the row lock: pending(1) -> recovery_required(1).
+      // Callback signature is fixed by the faked API; only the second argument is used.
       await repository.runLockedExportJob(job.jobId, (_row, writes) =>
         writes.markRecoveryRequired(job.generation),
       );

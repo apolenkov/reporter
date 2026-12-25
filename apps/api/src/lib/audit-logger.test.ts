@@ -359,6 +359,7 @@ describe("createAuditLogger — scopeDenied", () => {
       info: () => {
         /* not used here */
       },
+      // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
       warn: (_msg: string, meta?: Record<string, unknown>) => {
         calls.push({
           level: "warn",

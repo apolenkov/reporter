@@ -52,6 +52,7 @@ export class MockResponse extends Writable {
     this.headers[name] = value;
   }
 
+  // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
   override _write(chunk: Buffer, _enc: BufferEncoding, cb: (error?: Error | null) => void): void {
     this.chunks.push(Buffer.from(chunk));
     cb();

@@ -206,6 +206,7 @@ describe("PeriodsTab — unsaved period dialog input", () => {
     ["existing", "backdrop", `action-edit-${publishedFresh.id}`],
   ] as const)(
     "asks in the %s period before %s drops changed fields and keeps them on Keep editing",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     async (_period, way, opener) => {
       const user = userEvent.setup();
       renderTab();

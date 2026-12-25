@@ -140,6 +140,7 @@ describe("GotenbergPdfRenderer", () => {
   it("keeps a timeout while the PDF body is still streaming retryable", async () => {
     const deadline = new AbortController();
     const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(deadline.signal);
+    // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
     fetchMock.mockImplementation((_target: string, init: RequestInit) => {
       const body = new ReadableStream<Uint8Array>({
         start(stream) {

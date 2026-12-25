@@ -120,9 +120,11 @@ async function buildApp(): Promise<express.Express> {
     isTest: false,
     redis: ownedClient(),
   });
+  // Express passes request, response and next by position; the unused ones must keep their slots.
   app.use("/auth", authLimiter, (_req, res) => {
     res.sendStatus(200);
   });
+  // Express passes request, response and next by position; the unused ones must keep their slots.
   app.use("/trpc", trpcLimiter, (_req, res) => {
     res.sendStatus(200);
   });

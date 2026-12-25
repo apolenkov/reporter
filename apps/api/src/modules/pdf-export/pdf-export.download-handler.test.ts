@@ -112,6 +112,7 @@ describe("handlePdfDownload", () => {
       const res = new MockResponse();
       if (timing === "before stream connection") res.destroy();
       else {
+        // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
         res._write = (chunk, _encoding, callback) => {
           expect(chunk.length).toBeLessThan(bytes.length);
           res.destroy();

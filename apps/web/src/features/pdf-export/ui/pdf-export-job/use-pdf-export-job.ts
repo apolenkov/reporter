@@ -23,6 +23,7 @@ export function pdfExportRefetchInterval(status: string | undefined): number | f
     : STATUS_POLL_INTERVAL_MS;
 }
 
+// Used as a useReducer reducer: React always passes the current state first.
 const replaceState = <T>(_current: T | null, next: T | null): T | null => next;
 
 interface RecoveryNotice {

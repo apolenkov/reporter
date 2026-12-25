@@ -143,6 +143,7 @@ describe("DocumentActionGroup", () => {
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: matchMediaMatches,
       media: query,
+      // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
       addEventListener: (_ev: string, cb: (e: { matches: boolean }) => void) => {
         mediaListeners.push(cb);
       },

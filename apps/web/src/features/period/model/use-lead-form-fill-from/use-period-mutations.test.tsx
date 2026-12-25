@@ -129,6 +129,7 @@ it.each(cases)(
   },
 );
 
+// Table-driven case: the callback arguments follow the case-tuple positions.
 it.each(cases)("%s failure preserves caches and completion callbacks", async (_name, mutate) => {
   const h = setup(true);
   try {

@@ -261,6 +261,7 @@ describe("RecordComments — mutation success", () => {
       { canReview: false, comments: [OWN_COMMENT, OTHER_COMMENT] },
     ],
     ["the comment leaves the list", { canReview: true, comments: [OTHER_COMMENT] }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("closes an idle delete confirmation when %s", (_case, next) => {
     const consoleError = vi.spyOn(console, "error");
     const refresh = renderOpenDeleteConfirmation();

@@ -13,6 +13,7 @@ const spawnState: { childEnv: NodeJS.ProcessEnv | undefined } = { childEnv: unde
 mock.module("node:child_process", {
   exports: {
     ...childProcess,
+    // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
     spawn: (_command: string, _args: readonly string[], options: childProcess.SpawnOptions) => {
       spawnState.childEnv = options.env;
       const child = new EventEmitter();

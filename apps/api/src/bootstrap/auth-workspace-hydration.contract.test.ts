@@ -373,6 +373,7 @@ describe("mounted auth hydration diagnostics", () => {
   it.each([
     ["malformed JSON", '{"json":', 400],
     ["oversized JSON", JSON.stringify({ json: "x".repeat(TRPC_MAX_BODY_BYTES) }), 413],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("keeps %s in the transport error path", async (_name, body, status) => {
     const fixture = makeFixture();
     const response = await getSession(fixture.app, { path: "/trpc/write", body });

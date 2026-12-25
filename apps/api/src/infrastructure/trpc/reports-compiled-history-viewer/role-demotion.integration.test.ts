@@ -68,6 +68,7 @@ async function queuesStatus(cookie: string): Promise<number> {
       sessionRevocation: notRevoked,
       sessionCookieName: AUTH_COOKIE_NAME,
     }),
+    // Express passes request, response and next by position; the unused ones must keep their slots.
     (_req, res) => {
       res.sendStatus(200);
     },

@@ -233,6 +233,7 @@ describe("dashboard queue mutation transitions", () => {
     const onMutated = vi.fn();
     useMutationMock.mockImplementation((configuration: MockMutationOptions) => ({
       isPending: false,
+      // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
       mutate: (_input: unknown, callOptions?: MutationCallbacks) => {
         callbacksFor(configuration, callOptions).onSuccess(result);
       },
@@ -262,6 +263,7 @@ describe("dashboard queue mutation transitions", () => {
     const onMutated = vi.fn();
     useMutationMock.mockImplementation((configuration: MockMutationOptions) => ({
       isPending: false,
+      // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
       mutate: (_input: unknown, callOptions?: MutationCallbacks) => {
         callbacksFor(configuration, callOptions).onError(new Error("Dispatch failed"));
       },
@@ -291,6 +293,7 @@ describe("dashboard queue mutation transitions", () => {
     const onMutated = vi.fn();
     useMutationMock.mockImplementation((configuration: MockMutationOptions) => ({
       isPending: false,
+      // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
       mutate: (_input: unknown, callOptions?: MutationCallbacks) => {
         callbacksFor(configuration, callOptions).onSuccess({
           queued: 0,
@@ -386,6 +389,7 @@ describe("dashboard queue mutation transitions", () => {
       "Only submitted sections can be revoked.",
       "Вернуть в черновик можно только отправленный раздел.",
     ],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("keeps a failed revoke in its dialog with %s", (_case, message, shown) => {
     useMutationMock.mockReturnValue({
       isPending: false,

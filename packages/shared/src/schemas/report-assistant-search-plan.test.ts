@@ -204,6 +204,7 @@ describe("searchPlanSchema", () => {
     });
   });
 
+  // Table-driven case: the callback arguments follow the case-tuple positions.
   it.each(invalidPlans)("rejects %s", (_name, makeInvalid) => {
     expect(searchPlanSchema.safeParse(makeInvalid(validPlan())).success).toBe(false);
   });
@@ -236,6 +237,7 @@ describe("searchPlanSchema", () => {
       ["authors", "references"],
     ],
     ["record kinds", { ...validPlan(), recordKinds: ["item", "item"] }, ["recordKinds"]],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("reports duplicate %s on its input field", (_name, plan, path) => {
     const result = searchPlanSchema.safeParse(plan);
 
@@ -297,6 +299,7 @@ describe("searchPlanSchema", () => {
         },
       }),
     ],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects %s", (_name, invalidPlan) => {
     expect(searchPlanSchema.safeParse(invalidPlan()).success).toBe(false);
   });

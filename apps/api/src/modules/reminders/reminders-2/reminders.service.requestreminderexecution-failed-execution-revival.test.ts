@@ -49,6 +49,7 @@ describe("requestReminderExecution — failed execution revival", () => {
         return Promise.resolve(structuredClone(existing));
       },
       insertExecutionOnConflict(
+        // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
         _candidate: AdminReminderExecution,
         payload: ReminderQueuePayload,
         allowFailedRevival?: boolean,
@@ -258,6 +259,7 @@ describe("requestReminderExecution — enqueue failure is recorded, not swallowe
     ["whitespace-only", new Error(" \t ")],
   ] as const)(
     "stores a deterministic non-empty failure for a %s enqueue error",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     async (_label, enqueueError) => {
       const failures: [string, string][] = [];
       const repository = buildRepoCapturingFailures(failures);

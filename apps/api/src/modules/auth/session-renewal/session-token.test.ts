@@ -116,6 +116,7 @@ describe("reading the sign-in of a token", () => {
     ["a sign-in time without an identifier", { auth_time: NOW }],
     ["an identifier without a sign-in time", { sid: SID }],
     ["an identifier of another shape", { auth_time: NOW, sid: "1" }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("refuses %s", (_name, claims) => {
     expect(controller.readSignIn(sign(claims))).toBeNull();
   });
@@ -148,6 +149,7 @@ describe("the end of a sign-in", () => {
     ],
     ["half an hour before the end", SIGN_IN_TTL_SECONDS - HOUR / 2, HOUR / 2],
     ["one second before the end", SIGN_IN_TTL_SECONDS - 1, 1],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("%s the next token lives as long as allowed", (_name, age, expected) => {
     const lifetime = expectDefined(continueSignIn(signInAgedSeconds(age)));
 
@@ -158,6 +160,7 @@ describe("the end of a sign-in", () => {
   it.each([
     ["with sign-in claims", { auth_time: NOW + 2, sid: SID }],
     ["from before the sign-in claims", {}],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("stays readable when a replica two seconds behind renews a token %s", (_name, claims) => {
     const token = sign({ iat: NOW + 2, exp: NOW + 2 + HOUR, ...claims });
     const presented = expectDefined(controller.readSignIn(token));

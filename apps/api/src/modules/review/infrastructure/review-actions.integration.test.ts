@@ -279,6 +279,7 @@ describe("review-actions (integration)", () => {
       ],
     ] as const)(
       "rejects acknowledgement, comment, and deletion for %s reports",
+      // Table-driven case: the callback arguments follow the case-tuple positions.
       async (_label, lifecycle) => {
         const item = await seedItem();
         const comment = await repo.insertComment(

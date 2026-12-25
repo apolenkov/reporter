@@ -177,6 +177,7 @@ describe("RequestReopenDialog — existing reason boundary", () => {
     ["padded ASCII", `hello${" ".repeat(500)}`, "hello"],
     ["padded non-BMP", "😀".repeat(500) + " ".repeat(500), "😀".repeat(500)],
     ["only whitespace", " ".repeat(501), undefined],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("limits and submits the normalized payload for %s", async (_label, raw, payload) => {
     const user = userEvent.setup();
     const onConfirm = vi.fn();
@@ -200,6 +201,7 @@ describe("RequestReopenDialog — existing reason boundary", () => {
     ["non-BMP boundary", "😀".repeat(500), true],
     ["non-BMP overflow", "😀".repeat(501), false],
     ["ASCII boundary", "A".repeat(500), true],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("uses the router text metric for %s", async (_name, reason, accepted) => {
     const user = userEvent.setup();
     // The current requestReopen router uses this max with no extra text policy.

@@ -190,6 +190,7 @@ describe("lead report title block deadline", () => {
         shown: false,
       },
     ],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("shows the deadline line only for %s", (_name, { model, isSubmitted, shown }) => {
     render(
       <I18nProvider initialLocale="en">

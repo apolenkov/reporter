@@ -63,6 +63,7 @@ function usePendingDelete<TEntity>(readOnly: boolean) {
 function useDialogStateWithSequence<TEntity extends { id: string }>() {
   type DialogState = EditableListDialogState<TEntity>;
   const [dialogState, setDialogState] = useReducer(
+    // useReducer reducer: React passes the current state first; the action value wins.
     (_current: DialogState, next: DialogState) => next,
     { open: false },
   );

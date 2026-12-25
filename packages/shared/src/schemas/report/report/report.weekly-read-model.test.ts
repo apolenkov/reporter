@@ -123,6 +123,7 @@ describe("weeklyReportReadModelSchema", () => {
     ["reminder availability", "activeDeadlineReminderRuleId"],
     ["the archived lifecycle fact", "archived"],
     ["the canonical period state", "periodState"],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("requires %s", (_label, field) => {
     const report = omitProperties(validWeeklyReport(), [field]);
     expect(weeklyReportReadModelSchema.safeParse(report).success).toBe(false);
@@ -151,6 +152,7 @@ describe("weeklyReportReadModelSchema", () => {
   it.each([
     ["submission count", { submissionCount: -1 }],
     ["lead count", { totalLeads: -1 }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects a negative %s", (_label, invalidCount) => {
     expect(
       weeklyReportReadModelSchema.safeParse({

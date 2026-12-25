@@ -133,6 +133,7 @@ describe("useAgentationDeliveryStatus", () => {
     const signals: AbortSignal[] = [];
     vi.stubGlobal(
       "fetch",
+      // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
       vi.fn((_url: string, options?: RequestInit) => {
         if (options?.signal) signals.push(options.signal);
         return new Promise<Response>((resolve) => {
@@ -482,6 +483,7 @@ describe("useAgentationDeliveryStatus", () => {
     const signals: AbortSignal[] = [];
     vi.stubGlobal(
       "fetch",
+      // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
       vi.fn((_url: string, options?: RequestInit) => {
         if (options?.signal) signals.push(options.signal);
         return new Promise<Response>((resolve) => {

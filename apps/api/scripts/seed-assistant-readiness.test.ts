@@ -383,6 +383,7 @@ describe("assistant seed readiness", () => {
         reportId: CURRENT_REPORT_ID,
       },
     ],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("rejects %s published snapshot before live fallback", async (_name, snapshot) => {
     await expectReadinessFailure(
       validStore({ snapshots: new Map([[PUBLISHED_REPORT_ID, snapshot]]) }),

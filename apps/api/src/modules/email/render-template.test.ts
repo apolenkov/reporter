@@ -352,6 +352,7 @@ describe("renderEmail — responsive and brand layout", () => {
         },
       } as const,
     ],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("gives the %s email a fluid card, brand green button and dark theme", async (_kind, input) => {
     const out = await renderEnglish(input);
 

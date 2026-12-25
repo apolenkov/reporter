@@ -112,16 +112,15 @@ const createHarness = (plan: unknown, options: HarnessOptions = {}): Harness => 
     loadOccurrences: vi
       .fn()
       .mockResolvedValue([occurrence(options.recordText, options.authorName, options)]),
-    getAuthorizationSnapshot: vi
-      .fn()
-      .mockImplementation(
-        (_actorId: string, reportIds: readonly string[], authorIds: readonly string[]) => ({
-          ownSectionReportIds: reportIds,
-          sharedProductIdsByAuthor: new Map(
-            authorIds.map((authorId) => [authorId, options.sharedProductIds ?? []]),
-          ),
-        }),
-      ),
+    getAuthorizationSnapshot: vi.fn().mockImplementation(
+      // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
+      (_actorId: string, reportIds: readonly string[], authorIds: readonly string[]) => ({
+        ownSectionReportIds: reportIds,
+        sharedProductIdsByAuthor: new Map(
+          authorIds.map((authorId) => [authorId, options.sharedProductIds ?? []]),
+        ),
+      }),
+    ),
   };
   return {
     service: new ReportAssistantService(
@@ -165,6 +164,7 @@ describe("ReportAssistantService", () => {
     const release = vi.fn().mockResolvedValue(undefined);
     const fetchStarted = Promise.withResolvers<AbortSignal | null | undefined>();
     const fetchResult = Promise.withResolvers<Response>();
+    // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
     const fetcher = vi.fn<OpenAiCompatibleFetch>((_input, init) => {
       fetchStarted.resolve(init?.signal);
       return fetchResult.promise;
@@ -351,6 +351,7 @@ describe("ReportAssistantService", () => {
       retrieval: { mode: "semantic_ranked", semanticQuery: "release blocker" },
     });
     const retrieval = {
+      // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
       retrieve: vi.fn((_query: string, candidates: readonly never[]) => ({
         kind: "ranked" as const,
         candidates: candidates.map((candidate) => ({

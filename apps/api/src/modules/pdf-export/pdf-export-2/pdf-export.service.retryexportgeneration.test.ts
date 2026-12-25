@@ -340,6 +340,7 @@ describe("retryExportGeneration", () => {
     vi.spyOn(repository, "runLockedExportJob").mockImplementation((jobId, run) => {
       lock += 1;
       if (lock === 2 && jobId === job.jobId) {
+        // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
         return baseRunLocked(jobId, (_row, writes) => writes.markRecoveryRequired(2)).then(() =>
           baseRunLocked(jobId, run),
         );

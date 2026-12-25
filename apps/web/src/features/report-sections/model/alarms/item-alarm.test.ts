@@ -109,6 +109,7 @@ describe("deriveItemAlarmFromRisks", () => {
   it.each([
     ["impact", { impact: "" }],
     ["mitigation", { mitigation: null }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("a blocked risk without %s floors nothing", (_label, missing) => {
     const draft = { stageNames: ["Development"], severity: "blocked" as const };
 

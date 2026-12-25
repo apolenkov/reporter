@@ -58,6 +58,7 @@ function snapshotSection(input: SectionInput) {
     ],
     referencedProjects: [],
     items: [],
+    // Iteration callback: the element arrives first; the argument actually read sits after it.
     risks: Array.from({ length: input.risks }, (_unused, index) => ({
       id: `70000000-0000-4000-8000-00000000${String(index).padStart(4, "0")}`,
       stableId: `80000000-0000-4000-8000-00000000${String(index).padStart(4, "0")}`,

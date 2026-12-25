@@ -38,6 +38,7 @@ describe("useLeadFormAutosave — queueing, versioning & conflicts", () => {
       "The server is temporarily unavailable. Try again in a minute.",
     ],
     ["an error without a message", new Error(""), "Check your connection and use Save to retry."],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("shows one actionable toast for %s", async (_label, failure, advice) => {
     document.cookie = "NEXT_LOCALE=en";
     onTestFinished(() => {
@@ -112,6 +113,7 @@ describe("useLeadFormAutosave — queueing, versioning & conflicts", () => {
     const conflictError = new LeadFormWriteError("conflict", "stale");
     const { calls, wrapper, writePort } = buildHarness({
       mutationFn: () =>
+        // Promise executors receive resolve first; only reject is needed here.
         new Promise<ReportSectionReadModel>((_resolve, reject) => {
           rejectFirst = () => {
             reject(conflictError);

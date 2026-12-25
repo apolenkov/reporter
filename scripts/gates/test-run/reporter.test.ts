@@ -81,6 +81,7 @@ describe.each(["vitest", "node"] as const)("%s run result", (runner) => {
       "too few tests",
       { source: sources.green, minimum: 2, problem: "executed 1 tests, expected at least 2" },
     ],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("fails on %s", (_case, { source, minimum, problem }) => {
     const result = run(runner, source, { minimum });
     expect(result.stderr).toContain(problem);

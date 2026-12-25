@@ -306,6 +306,7 @@ describe("adminSnapshotSchema — reminder execution recovery", () => {
         errorMessage: "SMTP refused",
       },
     ],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("rejects incoherent lifecycle: %s", (_label, override) => {
     const snapshot = snapshotWithReminderExecution();
     expect(
@@ -344,6 +345,7 @@ describe("adminSnapshotSchema — reminder execution recovery", () => {
       },
     ],
     ["dedupe identity", { dedupeKey: "wrong-key" }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("rejects invalid %s identity fail-closed", (_label, override) => {
     const snapshot = snapshotWithReminderExecution();
     expect(

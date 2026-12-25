@@ -101,6 +101,7 @@ describe("extractTraceId", () => {
     ["all-zero span id", `00-${ENQUEUE_TRACE_ID}-0000000000000000-01`],
     ["non-hex trace flags", `00-${ENQUEUE_TRACE_ID}-b7ad6b7169203331-0g`],
     ["short span id", `00-${ENQUEUE_TRACE_ID}-b7ad6b716920333-01`],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects a carrier with %s", (_label, traceparent) => {
     expect(extractTraceId({ traceparent })).toBeUndefined();
   });

@@ -145,6 +145,7 @@ describe("record write stage requirements", () => {
     ["risk", riskWriteSchema, validRisk],
     ["item", itemWriteSchema, validItem],
     ["decision", decisionWriteSchema, validDecision],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("rejects %s without stageNames", (_label, schema, createInput) => {
     const input = omitProperties(createInput(), ["stageNames"]);
     expect(schema.safeParse(input).success).toBe(false);
@@ -154,6 +155,7 @@ describe("record write stage requirements", () => {
     ["risk", riskWriteSchema, validRisk],
     ["item", itemWriteSchema, validItem],
     ["decision", decisionWriteSchema, validDecision],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("rejects %s with empty stageNames", (_label, schema, createInput) => {
     expect(schema.safeParse({ ...createInput(), stageNames: [] }).success).toBe(false);
   });
@@ -171,6 +173,7 @@ describe("record write stage requirements", () => {
     ["risk", "risks", validRisk],
     ["item", "items", validItem],
     ["decision", "decisions", validDecision],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("rejects a draft containing a stage-less %s", (_label, collection, createInput) => {
     const input = omitProperties(createInput(), ["stageNames"]);
     expect(

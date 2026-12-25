@@ -60,6 +60,7 @@ function shareChannel(): void {
   function openFakeChannel(): FakeChannel {
     const listeners = new Set<Listener>();
     const channel: FakeChannel = {
+      // Callback signature is fixed by the faked API; only the second argument is used.
       addEventListener: (_type, listener) => {
         listeners.add(listener);
       },
@@ -81,6 +82,7 @@ function shareChannel(): void {
 
 function shareLock(): void {
   const queue = { last: Promise.resolve() };
+  // Callback signature is fixed by the faked API; only the second argument is used.
   const request = (_name: string, task: () => Promise<void>) => {
     const turn = queue.last.then(task);
     queue.last = turn.catch(() => undefined);

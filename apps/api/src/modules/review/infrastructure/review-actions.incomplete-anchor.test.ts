@@ -219,6 +219,7 @@ describe("deleting a review comment from an unfinished risk or decision", () => 
     ["decision", "a head of the group", HEAD],
   ] as const)(
     "keeps the comment on an unfinished %s when %s asks to delete it",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     async (kind, _who, actor) => {
       const { tx, result } = deleteFrom(kind, actor, UNFINISHED[kind]);
 

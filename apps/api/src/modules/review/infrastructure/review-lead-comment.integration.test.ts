@@ -307,6 +307,7 @@ describe("Lead replies versus canonical save (PostgreSQL integration)", () => {
   it.each([
     ["demoted", { role: "viewer" }],
     ["inactive", { isActive: false }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("rechecks the %s actor after initial lookup", async (_label, change) => {
     const item = await seedItem();
     const outcome = await replyAfterCompetingCommit(item.id, () =>
@@ -340,6 +341,7 @@ describe("Lead replies versus canonical save (PostgreSQL integration)", () => {
   it.each([
     ["scheduled", { periodState: "scheduled" }],
     ["archived", { archived: true, periodState: "archived" }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("denies an own %s report", async (_label, lifecycle) => {
     const item = await seedItem();
     await prisma.report.update({

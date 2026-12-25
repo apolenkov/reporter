@@ -178,12 +178,14 @@ it("launches every script from an existing path relative to the child working di
     end: vi.fn(),
     destroy: vi.fn(),
   };
+  // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
   socketMock.createConnection.mockImplementationOnce((_options: unknown, callback?: () => void) => {
     if (callback) queueMicrotask(callback);
     return sock;
   });
   const spawns: { readonly args: readonly string[]; readonly cwd: string }[] = [];
   childProcessMock.spawnSync.mockImplementation(
+    // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
     (_command: string, args: readonly string[], options: { readonly cwd: string }) => {
       spawns.push({ args, cwd: options.cwd });
       return { status: 0, signal: null };

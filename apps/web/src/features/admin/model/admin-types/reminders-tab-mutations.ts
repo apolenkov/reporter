@@ -42,6 +42,7 @@ function removePolicyOptions({ t, trpc, qc, onRowSettled }: RemovePolicyDeps) {
       toast.success(t("reminders.toasts.removed"));
     },
     onError: toastMutationError(t("reminders.toasts.removeFailed")),
+    // TanStack onSettled receives the result and the error before the variables; only the variables are read here.
     onSettled: (_data, _error, policy) => {
       onRowSettled(policy.id);
     },
@@ -68,6 +69,7 @@ export function useReminderPolicyMutations(
   // belong only to the latest observer when row operations overlap.
   const toggleMut = useMutation({
     ...savePolicyMutationOptions,
+    // TanStack onSettled receives the result and the error before the variables; only the variables are read here.
     onSettled: (_data, _error, policy) => {
       onRowSettled(policy.id);
     },

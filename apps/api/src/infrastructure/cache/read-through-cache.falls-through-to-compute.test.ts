@@ -51,6 +51,7 @@ vi.mock("ioredis", () => {
     constructor() {
       instances.push(this);
     }
+    // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
     on(_event: string, handler: (error: unknown) => void): this {
       this.errorHandlers.push(handler);
       return this;
@@ -88,6 +89,7 @@ vi.mock("ioredis", () => {
       return Promise.resolve(next);
     }
     // Mirrors WRITE_IF_GENERATION_MATCHES: compare the epoch, then SET with EX.
+    // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
     eval(_script: string, numKeys: number, ...args: string[]): Promise<unknown> {
       const keys = args.slice(0, numKeys);
       const argv = args.slice(numKeys);

@@ -43,6 +43,7 @@ export function LoginPageClient({ initialOrg }: LoginPageClientProps): JSX.Eleme
 function useLastRoleHint() {
   const [state, load] = useReducer(
     (
+      // useReducer reducer: React passes the current state first; the action value wins.
       _state: {
         readonly lastRole: LastRoleRecord | null;
         readonly loaded: boolean;

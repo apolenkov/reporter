@@ -86,6 +86,7 @@ describe("AiProviderConfigurationService", () => {
       undefined,
       {
         ...createNullLogger(),
+        // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
         info: (_message, event) => events.push({ ...event }),
       },
     );
@@ -176,6 +177,7 @@ describe("AiProviderConfigurationService", () => {
       undefined,
       {
         ...createNullLogger(),
+        // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
         info: (_message, event) => events.push({ ...event }),
       },
     );

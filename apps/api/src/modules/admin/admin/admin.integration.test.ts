@@ -131,6 +131,7 @@ describe("AdminPrismaRepository (integration)", () => {
       },
     ],
     ["archived", { archived: true, periodState: "archived" }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("does not delete a %s report", async (_label, data) => {
     await prisma.report.update({
       where: { id: testData.report.id },
@@ -200,6 +201,7 @@ describe("AdminPrismaRepository (integration)", () => {
         expectedArchived: true,
       },
     ],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("rejects a manual envelope edit when %s wins the race", async (_label, data) => {
     const gate = createPauseGate();
     const pausedPrisma = pauseBeforeTransaction(prisma, gate.pause);
@@ -253,6 +255,7 @@ describe("AdminPrismaRepository (integration)", () => {
     ],
   ] as const)(
     "rejects a stale manual %s edit without overwriting the winner",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     async (_label, stalePatch, winningPatch) => {
       const gate = createPauseGate();
       const service = new PeriodAdminService(

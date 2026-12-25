@@ -28,6 +28,7 @@ describe("itemInputSchema priorityRank", () => {
     ["null", null],
     ["one", 1],
     ["without an upper bound", 99],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("accepts %s", (_label, priorityRank) => {
     const input = priorityRank === undefined ? validItem() : { ...validItem(), priorityRank };
     expect(itemInputSchema.safeParse(input).success).toBe(true);
@@ -36,6 +37,7 @@ describe("itemInputSchema priorityRank", () => {
   it.each([
     ["zero", 0],
     ["a non-integer", 1.5],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects %s", (_label, priorityRank) => {
     expect(itemInputSchema.safeParse({ ...validItem(), priorityRank }).success).toBe(false);
   });

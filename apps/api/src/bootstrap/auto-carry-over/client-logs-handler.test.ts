@@ -66,6 +66,7 @@ describe("parseClientLogEntry", () => {
     ["oversized message", { ...validEntry, message: "x".repeat(2001) }],
     ["unknown field", { ...validEntry, credentials: "secret" }],
     ["untrusted source", { ...validEntry, source: "PRIVATE_MARKER" }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects %s", (_label, entry) => {
     expect(parseClientLogEntry(entry)).toBeNull();
   });
@@ -76,6 +77,7 @@ describe("client-logs handler boundary", () => {
     ["absent", undefined],
     ["null", JSON.stringify(null)],
     ["primitive", JSON.stringify("unexpected body")],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("accepts %s bodies without logging", async (_label, body) => {
     const error = vi.fn();
     const app = express();

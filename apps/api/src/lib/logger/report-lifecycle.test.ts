@@ -65,6 +65,7 @@ describe("lockCurrentEditableReport", () => {
       },
     ],
     ["archived", { ...openReport, periodState: "archived", archived: true }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("rejects a valid but non-editable %s tuple", async (_label, row) => {
     await expect(
       lockCurrentEditableReport(txWith(row) as never, {

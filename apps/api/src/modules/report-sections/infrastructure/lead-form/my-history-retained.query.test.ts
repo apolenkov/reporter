@@ -52,6 +52,7 @@ describe("queryRetainedDraftCounts", () => {
       { status: "published", periodStatus: "reopened", archived: false },
       "reopened",
     ],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("counts only the unfinished records of %s", async (_name, report, readOnlyReason) => {
     const { prisma } = clientWith([source({ report })]);
 
@@ -213,6 +214,7 @@ describe("queryMyHistoryPage — omitted and retained drafts", () => {
     ["the actor is no longer entitled to the source", []],
   ] as const)(
     "keeps the frozen notice without a recovery link when %s",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     async (_name, retainedSources) => {
       const entry = await historyEntry(publishedReport(TWO_OMITTED_RISKS), retainedSources);
 

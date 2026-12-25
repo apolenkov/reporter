@@ -76,6 +76,7 @@ describe("admin.listPeriodsByState cursor contract (C0455)", () => {
     ["a non-uuid id", { periodStart: VALID_CURSOR.periodStart, id: "not-a-uuid" }],
     // z.coerce.date() alone turns null into the epoch; a cursor must be a real row.
     ["a null periodStart", { periodStart: null, id: CURSOR_ID }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects %s as BAD_REQUEST before the domain call", async (_label, cursor) => {
     const { caller, listPeriodsByState } = buildCaller();
 
@@ -91,6 +92,7 @@ describe("admin.listPeriodsByState cursor contract (C0455)", () => {
   it.each([
     ["an ISO timestamp", "2026-04-01T00:00:00.000Z"],
     ["a date-only value", "2026-10-25"],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("normalizes %s cursor to a Date before the domain call", async (_label, periodStart) => {
     const { caller, listPeriodsByState } = buildCaller();
 

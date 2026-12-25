@@ -43,6 +43,7 @@ describe("ArchiveRestoreActions lifecycle guard", () => {
     ],
   ] as const)(
     "disables %s while %s is in flight",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     (_control, _pendingWrite, { pending, archived, label }) => {
       render(
         <ArchiveRestoreActions
@@ -64,6 +65,7 @@ describe("ArchiveRestoreActions lifecycle guard", () => {
     ["restore", true, "Restore this report"],
   ] as const)(
     "keeps %s enabled when no lifecycle write is in flight",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     (_control, archived, label) => {
       render(
         <ArchiveRestoreActions

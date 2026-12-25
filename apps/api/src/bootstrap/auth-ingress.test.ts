@@ -94,16 +94,19 @@ beforeEach(() => {
   vi.stubEnv("FRONTEND_URL", "https://app.example.com");
   createSignInRefusalPage.mockReturnValue(passThrough);
   vi.mocked(mockedMountSessionRenewal).mockImplementation((expressApp, { renewLimiter }) => {
+    // Express passes request, response and next by position; the unused ones must keep their slots.
     expressApp.post("/auth/renew", renewLimiter, (_req, res) => {
       terminalHits.push("renew");
       res.sendStatus(200);
     });
   });
   vi.mocked(mockedMountAuthRoutes).mockImplementation((expressApp) => {
+    // Express passes request, response and next by position; the unused ones must keep their slots.
     expressApp.get("/auth/dev-login", (_req, res) => {
       terminalHits.push("dev-login");
       res.sendStatus(200);
     });
+    // Express passes request, response and next by position; the unused ones must keep their slots.
     expressApp.post("/auth/logout", (_req, res) => {
       terminalHits.push("logout");
       res.sendStatus(200);
@@ -149,10 +152,12 @@ describe("mountAuthIngress", () => {
   it("names the refusal page before the sign-in limiter answers", async () => {
     const app = express();
     const order: string[] = [];
+    // Express passes request, response and next by position; the unused ones must keep their slots.
     createSignInRefusalPage.mockReturnValue((_req, _res, next) => {
       order.push("refusal page");
       next();
     });
+    // Express passes request, response and next by position; the unused ones must keep their slots.
     const authLimiter: RequestHandler = (_req, res) => {
       order.push("limiter");
       res.sendStatus(429);

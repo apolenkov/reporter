@@ -61,6 +61,7 @@ const deleting = (
   intents: readonly { kind: string; stableId: string }[],
 ): object => ({ ...payload, deletedIncompleteRecords: intents });
 
+// Table-driven case: the callback arguments follow the case-tuple positions.
 describe.each(saveSchemas)("deletion intents on %s", (_name, schema, base) => {
   it("defaults to no deletions for a client that sends none", () => {
     expect(deletedIncompleteRecordsOf(schema.parse(base))).toEqual([]);
@@ -103,6 +104,7 @@ describe.each(saveSchemas)("deletion intents on %s", (_name, schema, base) => {
     ["an unknown kind", { kind: "item", stableId: OTHER_ID }],
     ["a malformed identity", { kind: "risk", stableId: "r-1" }],
     ["an extra key", { kind: "risk", stableId: OTHER_ID, id: OTHER_ID }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects %s", (_label, intent) => {
     expect(schema.safeParse(deleting(base, [intent])).success).toBe(false);
   });

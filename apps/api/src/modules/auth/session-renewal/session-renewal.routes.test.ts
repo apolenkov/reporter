@@ -192,6 +192,7 @@ describe("refusing a page that is not ours", () => {
     ["no Origin and a neighbour site", { "sec-fetch-site": "same-site", "x-session-renew": "1" }],
     ["our Origin without the renewal header", { origin: FRONTEND_URL }],
     ["another value of the renewal header", { origin: FRONTEND_URL, "x-session-renew": "0" }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("answers 403 to %s", async (_name, headers) => {
     const server = await start();
 
@@ -228,6 +229,7 @@ describe("refusing a token", () => {
           "pdf-export-test-secret-32-characters-min",
         ),
     ],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("answers 401 to %s", async (_name, makeToken) => {
     const server = await start();
 
@@ -237,6 +239,7 @@ describe("refusing a token", () => {
   it.each([
     ["deactivated", { isActive: false }],
     ["removed", null],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("answers 401 to a %s person", async (_name, user) => {
     const server = await start(user);
 
@@ -280,6 +283,7 @@ describe("signing out", () => {
   it.each([
     ["a token", () => tokenOfAge(SIGN_IN_TTL_SECONDS / 4), (SIGN_IN_TTL_SECONDS * 3) / 4],
     ["a token without the new claims", olderToken, SIGN_IN_TTL_SECONDS],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("ends the renewal of %s until the sign-in ends", async (_name, makeToken, left) => {
     const server = await start();
     const token = makeToken();

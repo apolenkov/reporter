@@ -305,6 +305,7 @@ describe("crawler screenshot evidence", () => {
   it.each([
     ["quick", crawlPages],
     ["full", crawlFullPages],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("represents an aborted %s page without a directory link", (_mode, crawl) => {
     const ctx = testContext();
     vi.mocked(ctx.browser.batch).mockImplementation(() => {

@@ -363,6 +363,7 @@ describe("PdfExportProcessor.onModuleInit", () => {
     ["fractional", 1.5],
     ["a string", "2"],
     ["NaN", Number.NaN],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("rejects a failed event with a %s payload generation", (_label, generation) => {
     const mockService = createMockPdfExportService();
     const processor = new PdfExportProcessor(mockService as never, createMockRenderer());
@@ -393,6 +394,7 @@ describe("PdfExportProcessor.onModuleInit", () => {
   it.each([
     ["a foreign queue id", "other-job"],
     ["a missing queue id", undefined],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("declines the in-lock queue re-read with %s", async (_label, currentQueueJobId) => {
     const jobData = {
       reportId: "report-1",

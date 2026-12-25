@@ -211,6 +211,7 @@ describe("EmailReminderProcessor.processJob", () => {
     ["unstringifiable", Object.create(null) as object],
   ] as const)(
     "uses a deterministic non-empty failure for a %s terminal SMTP error",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     async (_label, smtpError) => {
       const mockReminders = createMockRemindersService();
       const mockEmail = createMockEmailService();
@@ -239,6 +240,7 @@ describe("EmailReminderProcessor.processJob", () => {
     ["unstringifiable", Object.create(null) as object, UNKNOWN_ERROR_MESSAGE],
   ])(
     "releases the claim when a non-final attempt has a %s dispatch failure",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     async (_label, smtpError, message) => {
       const mockReminders = createMockRemindersService();
       const mockEmail = createMockEmailService();

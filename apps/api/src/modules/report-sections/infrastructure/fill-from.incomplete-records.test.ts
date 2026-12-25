@@ -82,6 +82,7 @@ describe("fillFromSection — stored incomplete target records", () => {
     ["decision", { decisions: [{ stableId: "draft", impact: null }] }],
   ] as const)(
     "stops before clearing anything when the target holds an unfinished %s",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     async (_kind, stored) => {
       const { createMany, deleteMany, repo } = setup(stored);
 
@@ -131,6 +132,7 @@ describe("fillFromSection — stored incomplete target records", () => {
     ["a complete record", { kind: "risk", stableId: "done" }],
     ["an unknown identity", { kind: "risk", stableId: "missing" }],
     ["the other record kind", { kind: "decision", stableId: "draft" }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("rejects a deletion intent naming %s", async (_name, intent) => {
     const { deleteMany, repo } = setup({
       risks: [

@@ -163,6 +163,7 @@ export function createSpyRepository(reports: Map<string, SpyReport>): PeriodRepo
 } {
   return {
     ...createSpyReads(reports),
+    // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
     publishPeriod: vi.fn((id: string, _userId: string, expected: PeriodLifecycleExpectation) =>
       publishSpyReport(reports, id, expected),
     ),

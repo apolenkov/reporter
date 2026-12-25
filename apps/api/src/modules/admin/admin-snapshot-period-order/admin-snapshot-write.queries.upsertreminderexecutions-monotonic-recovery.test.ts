@@ -167,6 +167,7 @@ describe("upsertReminderExecutions — monotonic recovery", () => {
     ["rule", { ruleId: USER_ID }],
     ["recipient", { recipientEmail: "other@example.test" }],
     ["payload", { queuePayload: { ...queuePayload, leadName: "Other" } }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("rejects a live %s identity conflict", async (_label, change) => {
     const tx = executionRestoreTx([{ ...liveExecution("pending"), ...change }]);
 

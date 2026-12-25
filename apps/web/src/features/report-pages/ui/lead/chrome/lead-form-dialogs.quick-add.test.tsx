@@ -352,6 +352,7 @@ describe("LeadFormDialogs Slides quick add", () => {
     ["Blocker", "Add blocker prefill", "Risk quick add"],
   ])(
     "does not replay a stale %s command when Slides mounts",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     async (_kind, commandName, dialogName) => {
       const user = userEvent.setup();
       render(<Harness initialSlides={false} />);

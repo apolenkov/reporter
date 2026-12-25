@@ -24,6 +24,7 @@ describe("parseManifests manifest shape", () => {
     ["a string scalar (quoted warning text)", `"Warning: deprecated"\n---\n${DEPLOYMENT}`],
     ["an array document", `- a\n- b\n---\n${DEPLOYMENT}`],
     ["a number document", `42\n---\n${DEPLOYMENT}`],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects %s instead of accepting it as a manifest", (_name, stdout) => {
     expect(() => parseManifests(stdout)).toThrow(/document 1 that is not a Kubernetes manifest/i);
   });
@@ -31,6 +32,7 @@ describe("parseManifests manifest shape", () => {
   it.each([
     ["an object without kind", "metadata:\n  name: api\n"],
     ["an object without metadata.name", "kind: Deployment\nmetadata: {}\n"],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects %s", (_name, document) => {
     expect(() => parseManifests(document)).toThrow(/document 1 that is not a Kubernetes manifest/i);
   });
@@ -38,6 +40,7 @@ describe("parseManifests manifest shape", () => {
   it.each([
     ["a duplicate map key", "kind: A\nkind: B\nmetadata: { name: api }\n"],
     ["an unclosed flow sequence", "bad: [\nkind: Deployment\nmetadata: { name: api }\n"],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects %s reported by the YAML parser", (_name, stdout) => {
     expect(() => parseManifests(stdout)).toThrow(/document 1 with YAML errors/i);
   });

@@ -142,6 +142,7 @@ async function buildClientLogsApp(): Promise<express.Express> {
   mountClientLogsIngress(app, "/api/client-logs", {
     limiter: clientLogsLimiter,
     jsonParser: express.json({ limit: CLIENT_LOGS_JSON_LIMIT }),
+    // Express passes request, response and next by position; the unused ones must keep their slots.
     handler: (_req, res) => {
       res.sendStatus(204);
     },
@@ -303,6 +304,7 @@ function buildWebVitalsApp(): {
     PRODUCT_FEEDBACK_ENABLED: false,
   } as unknown as EnvConfig;
   // Express fixes the (req, res, next) middleware shape; req and res stay as placeholders.
+  // Express passes request, response and next by position; the unused ones must keep their slots.
   const passThrough: RequestHandler = (_req, _res, next) => {
     next();
   };

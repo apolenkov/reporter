@@ -223,6 +223,7 @@ it.each([
   ["an activity at risk", { status: "at-risk" }],
   ["a blocked activity", { status: "blocked" }],
   ["a product with only an unexplained mark", { kind: "product", unbackedMark: "yellow" }],
+  // Table-driven case: the callback arguments follow the case-tuple positions.
 ] as const)("keeps %s on paper", (_case, facts) => {
   render(
     <StatusOverviewUnitRow
