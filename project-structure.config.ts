@@ -615,7 +615,9 @@ const folderTree: FolderTree = {
       },
     },
     "pdf-export": {},
-    screens: {},
+    screens: {
+      audit: {},
+    },
     setup: {
       environment: {},
       lane: {},
