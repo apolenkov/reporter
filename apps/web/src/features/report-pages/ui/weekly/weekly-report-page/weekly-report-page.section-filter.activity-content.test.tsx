@@ -71,7 +71,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
     expect(accordionCard(PRODUCT_ID_A)).not.toBeNull();
     expect(accordionCard(PRODUCT_ID_B)).not.toBeNull();
     expect(
-      screen.queryByRole("button", { name: /Submitted only|All sections/ }),
+      screen.queryByRole("button", { name: /Only submitted sections|All sections/ }),
     ).not.toBeInTheDocument();
   });
 });
@@ -240,7 +240,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
 
     await waitForReadyPage();
     expect(
-      screen.queryByRole("button", { name: /Submitted only|All sections/ }),
+      screen.queryByRole("button", { name: /Only submitted sections|All sections/ }),
     ).not.toBeInTheDocument();
     // A lead sees content unfiltered (no submitted-only narrowing).
     expect(accordionCard(PRODUCT_ID_B)).not.toBeNull();

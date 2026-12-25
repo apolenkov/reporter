@@ -36,7 +36,7 @@ export function SlidesViewTabs({
       data-layout-stability="position-size"
       className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1"
     >
-      <ScopeTabs controls={controls} labels="slidesKey" />
+      <ScopeTabs controls={controls} />
       <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
         <ViewTabs controls={controls} />
         <div className="[&_button]:min-h-[var(--touch-target-min)] [&_button]:px-0">

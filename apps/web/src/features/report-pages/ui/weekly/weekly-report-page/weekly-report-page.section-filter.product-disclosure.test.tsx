@@ -192,7 +192,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
 
     // The accordion is empty under submitted-only, but the period is NOT
     // content-less — so the signal shows, never the misleading empty-state.
-    expect(screen.getByRole("button", { name: "Submitted only" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Only submitted sections" })).toBeInTheDocument();
     expect(screen.queryByTestId("empty-report-state")).not.toBeInTheDocument();
     expect(document.getElementById(`report-product-${PRODUCT_ID_B}-panel`)).toBeNull();
 

@@ -71,7 +71,7 @@ export const TERMINAL_SUMMARY = /^Completed and cancelled work \(\d+\)$/u;
 export const HEALTH = 'section[aria-label="Report status"]';
 
 export const HEALTH_SUMMARY =
-  /^Report status · \d+ blocked · \d+ at risk · \d+ missing status · \d+ (?:product or activity|products and activities) in total(?: · Products with a status without a risk: \d+)?$/u;
+  /^Report status · \d+ blocked · \d+ at risk · \d+ missing status · \d+ (?:product or activity|products and activities) in total(?: · Products with a status but without a risk or blocker: \d+)?$/u;
 
 export async function namedBlock(role: string, name: string): Promise<string> {
   return scopeSnapshot(await snapshot(), role, name).snapshot;

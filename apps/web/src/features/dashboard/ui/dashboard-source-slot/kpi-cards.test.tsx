@@ -123,14 +123,14 @@ describe("KpiCards — figures", () => {
       locale: "ru" as const,
       blockedCount: 1,
       word: "блокер",
-      note: "в одном продукте, только отправленное",
+      note: "в одном продукте, без черновиков",
       zero: "нет в отправленных",
     },
     {
       locale: "ru" as const,
       blockedCount: 8,
       word: "блокеров",
-      note: "в одном продукте, только отправленное",
+      note: "в одном продукте, без черновиков",
       zero: "нет в отправленных",
     },
     {

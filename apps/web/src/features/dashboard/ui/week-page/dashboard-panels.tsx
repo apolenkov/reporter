@@ -2,7 +2,7 @@ import type { WeeklyReportReadModel } from "@weeklyreport/shared";
 import type { JSX, ReactNode } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
-import { figureScopeText } from "../../../../shared/lib/format/figure-scope";
+import { figureScopeSentence } from "../../../../shared/lib/format/figure-scope";
 import type { DashboardQueueFilter } from "../../../../shared/lib/navigation/dashboard-view-state";
 import type { MappedReviewDashboard, MappedWeeklyDashboard } from "../../model/dashboard";
 import { AlertBar } from "../alert-bar";
@@ -134,9 +134,7 @@ export function DashboardFootnote({
       {markedProductCount > 0 ? (
         <span> {t("footer.marked", { count: markedProductCount })}</span>
       ) : null}{" "}
-      <span className="first-letter:uppercase">
-        {figureScopeText(weekly.kpi.includesDrafts, tc)}
-      </span>
+      <span>{figureScopeSentence(weekly.kpi.includesDrafts, tc)}</span>
     </p>
   );
 }

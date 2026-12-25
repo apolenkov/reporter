@@ -52,12 +52,12 @@ describe("a mark without a risk on the dashboard", () => {
       </>,
     );
     expect(document.querySelector('[data-attention="marked-products"]')).toHaveTextContent(
-      `status without a risk: ${marked.length}`,
+      `status without a risk or blocker: ${marked.length}`,
     );
 
     fireEvent.click(screen.getByRole("button", { name: /^Details for/ }));
     const list = screen.getByRole("list", {
-      name: `Products with a status without a risk: ${marked.length}`,
+      name: `Products with a status but without a risk or blocker: ${marked.length}`,
     });
     expect(
       within(list)

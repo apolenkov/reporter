@@ -119,6 +119,6 @@ export function renderWeeklyReportPage(
 /** Turns the product list from the submitted sections to all of them. */
 export async function showAllSections(): Promise<void> {
   const user = userEvent.setup();
-  await user.click(await screen.findByRole("button", { name: "Submitted only" }));
+  await user.click(await screen.findByRole("button", { name: "Only submitted sections" }));
   await user.click(screen.getByRole("menuitem", { name: "All sections" }));
 }
