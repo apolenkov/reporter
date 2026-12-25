@@ -1,7 +1,8 @@
 import { Badge } from "@weeklyreport/ui/components/ui/badge";
-import type { CSSProperties, JSX } from "react";
+import { type CSSProperties, Fragment, type JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { STAGE_SEPARATOR } from "../../../report-sections";
 import { STATUS_BADGE, type StatusBadgeStatus } from "./accordion-tokens";
 
 export { Rail } from "../../../../shared/ui/report-shell/rail";
@@ -27,7 +28,8 @@ export function RankMark({ rank }: { readonly rank: number }): JSX.Element {
   );
 }
 
-// Stage and author share the mobile row above the item content.
+// Stage and author share the mobile row above the item content. Each stage is
+// one unbreakable word: the line may only wrap at the separators between stages.
 export function Gutter({
   stage,
   owner,
@@ -35,11 +37,17 @@ export function Gutter({
   readonly stage: string;
   readonly owner: string;
 }): JSX.Element {
+  const stages = stage.split(STAGE_SEPARATOR);
   return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 pt-px sm:flex-col sm:items-start sm:gap-x-0">
       {stage ? (
-        <span className="text-compact font-semibold text-[var(--color-foreground)] [overflow-wrap:anywhere] hyphens-auto">
-          {stage}
+        <span className="text-compact font-semibold text-[var(--color-foreground)]">
+          {stages.map((name, index) => (
+            <Fragment key={name}>
+              {index > 0 ? <span aria-hidden="true">{STAGE_SEPARATOR}</span> : null}
+              <span className="whitespace-nowrap">{name}</span>
+            </Fragment>
+          ))}
         </span>
       ) : null}
       {owner ? (

@@ -5,7 +5,7 @@ import type { ItemOutcomeEvent } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import type { WeeklyReportItem, WeeklyReportRisk } from "../../../report-sections";
-import { RankMark } from "./accordion-row-primitives";
+import { Gutter, RankMark } from "./accordion-row-primitives";
 import { ItemRow, RiskRow } from "./accordion-rows";
 
 const risk: WeeklyReportRisk = {
@@ -114,5 +114,29 @@ describe("ItemRow", () => {
     const marker = screen.getByText("1.");
     expect(marker).toHaveClass("leading-none");
     expect(marker.parentElement).toHaveClass("flex", "min-h-5.5", "items-center");
+  });
+});
+
+describe("Gutter stage list", () => {
+  it("separates stages with a middot and keeps each stage one unbroken word", () => {
+    render(<Gutter stage={"Analysis \u00B7 Development"} owner="AL" />);
+
+    const analysis = screen.getByText("Analysis");
+    const development = screen.getByText("Development");
+    expect(analysis).toHaveClass("whitespace-nowrap");
+    expect(development).toHaveClass("whitespace-nowrap");
+    // The line may wrap only at the separator, so the wrapper must not hyphenate.
+    expect(analysis.parentElement).not.toHaveClass("hyphens-auto", "[overflow-wrap:anywhere]");
+    const separator = development.previousElementSibling;
+    expect(separator).not.toBeNull();
+    expect(separator).toHaveTextContent("\u00B7");
+    expect(separator).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("keeps a single stage as plain text with the owner beside it", () => {
+    render(<Gutter stage="Development" owner="AL" />);
+
+    expect(screen.getByText("Development")).toHaveClass("whitespace-nowrap");
+    expect(screen.getByText("AL")).toBeInTheDocument();
   });
 });

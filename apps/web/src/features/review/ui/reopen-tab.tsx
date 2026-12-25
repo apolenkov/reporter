@@ -84,7 +84,10 @@ function ReopenTabHeader({ state }: { readonly state: ReopenTabState }) {
         />
       }
       filters={<ReopenFilterBar filter={filter} onChange={setFilter} />}
-      filtersActiveCount={filter === "pending" ? 0 : 1}
+      filtersActiveCount={
+        // The default «Pending» scope already hides decided requests: it counts.
+        filter === "all" ? 0 : 1
+      }
     />
   );
 }

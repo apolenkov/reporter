@@ -198,6 +198,28 @@ describe("TabSearch caption", () => {
     expect(screen.getByRole("combobox", { name: "Фильтр" })).toBeInTheDocument();
   });
 
+  it("caps a filter selector so a long option ends with an ellipsis", () => {
+    render(
+      <TabFilter
+        value="all"
+        onChange={() => undefined}
+        options={[
+          { value: "all", label: "All groups, including archived and pending review" },
+          { value: "a", label: "A" },
+        ]}
+        ariaLabel="Filter by group"
+      />,
+    );
+
+    expect(screen.getByRole("combobox", { name: "Filter by group" })).toHaveClass(
+      "min-w-0",
+      "max-w-full",
+      "truncate",
+      "sm:w-auto",
+      "sm:max-w-56",
+    );
+  });
+
   it("shows a visible caption for a labelled filter and names the field by it", () => {
     render(
       <TabFilter

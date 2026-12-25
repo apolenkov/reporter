@@ -293,7 +293,10 @@ function ActivitiesTabHeader(props: ActivitiesTabHeaderProps) {
         <ActivitiesTabCount activeCount={props.activeCount} archivedCount={props.archivedCount} />
       }
       filters={<ActivitiesArchiveScopeFilter {...props} />}
-      filtersActiveCount={props.archiveScope === "active" ? 0 : 1}
+      filtersActiveCount={
+        // The default «Active» scope already hides archived activities: it counts.
+        props.archiveScope === "all" ? 0 : 1
+      }
       search={
         <ActivitiesTabSearch value={props.localSearch} onChange={props.onLocalSearchChange} />
       }

@@ -286,7 +286,8 @@ function filterFlags(args: UseProductFiltersArgs, filters: AddressFilters) {
       Number(unassignedOnly) +
       Number(groupFilter !== "all") +
       Number(leadFilter !== "all") +
-      Number(archiveScope !== "active"),
+      // The default «Active» scope already hides archived products: it counts.
+      Number(archiveScope !== "all"),
     isFiltering: hasActiveFilters(productFilter, criteria),
     filterMatched:
       Boolean(productFilter) && products.some((product) => product.id === productFilter),

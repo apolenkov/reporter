@@ -9,7 +9,10 @@ import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../../../i18n/translate";
 import { leadPeriodLabel } from "../../../../../report-sections";
 import type { LeadCompletionActionContract } from "../../chrome/lead-completion-actions";
-import { SubmittedSectionAction } from "../../chrome/lead-form-dialogs/lead-form-header-actions";
+import {
+  SubmittedSectionAction,
+  submittedSectionActionVisible,
+} from "../../chrome/lead-form-dialogs/lead-form-header-actions";
 import { LeadOverviewReviewFeedback } from "../../chrome/lead-form-toolbar-layout/lead-overview-review-feedback";
 import { LeadWeekPageHeader } from "../../week-page/header/lead-week-page-header";
 import type { GuidedWeeklyStep } from "../guided-weekly-flow/guided-weekly-model";
@@ -122,12 +125,34 @@ interface ReadyOverviewHeaderProps {
   readonly emptySet: boolean;
 }
 
+function submitVisible(props: ReadyOverviewHeaderProps): boolean {
+  return !props.editor.view.viewModel.isReadOnly && !props.emptySet;
+}
+
+function reopenVisible(props: ReadyOverviewHeaderProps): boolean {
+  const { viewModel, isSubmitted, data } = props.editor.view;
+  if (!isSubmitted || data.isForeignSlidesDeck) return false;
+  return (
+    props.pendingInput ||
+    submittedSectionActionVisible({
+      authorRole: viewModel.currentUser.authorRole,
+      canRequestReopen: viewModel.canRequestReopen,
+      hasPendingReopen: viewModel.hasPendingReopen,
+    })
+  );
+}
+
+// The pinned phone bar must know when nothing but the «more» menu would stay.
+function overviewPrimaryActionsVisible(props: ReadyOverviewHeaderProps): boolean {
+  return submitVisible(props) || reopenVisible(props);
+}
+
 function primaryActions(props: ReadyOverviewHeaderProps) {
   const { editor, pendingInput } = props;
   return (
     <>
       <ReopenAction editor={editor} pendingInput={pendingInput} />
-      {editor.view.viewModel.isReadOnly || props.emptySet ? null : (
+      {submitVisible(props) ? (
         <OverviewSubmit
           guidedStep={props.guidedStep}
           pendingInput={pendingInput}
@@ -135,7 +160,7 @@ function primaryActions(props: ReadyOverviewHeaderProps) {
           completionActions={props.completionActions}
           onOpenPreview={props.onOpenPreview}
         />
-      )}
+      ) : null}
     </>
   );
 }
@@ -154,7 +179,7 @@ export function ReadyOverviewHeader(props: ReadyOverviewHeaderProps): JSX.Elemen
         showPasteHint={props.guidedStep === "write"}
         undo={!viewModel.isReadOnly && latestUndo ? <UndoAction latestUndo={latestUndo} /> : null}
         retry={<RetryOverviewSave editor={editor} pendingInput={pendingInput} />}
-        primary={primaryActions(props)}
+        primary={overviewPrimaryActionsVisible(props) ? primaryActions(props) : null}
       />
       {data.byPeriodData?.section ? (
         <LeadOverviewReviewFeedback section={data.byPeriodData.section} placement="priority" />

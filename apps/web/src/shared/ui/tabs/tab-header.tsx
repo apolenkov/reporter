@@ -232,7 +232,9 @@ export function TabFilter({
       aria-label={label ? undefined : (ariaLabel ?? t("tabs.filterAria"))}
       aria-describedby={ariaDescribedBy}
       disabled={disabled}
-      className="sm:w-auto"
+      // A native select grows to its longest option: cap it and show an
+      // ellipsis instead of letting one filter push the row apart.
+      className="min-w-0 max-w-full truncate sm:w-auto sm:max-w-56"
     >
       <FilterOptions options={options} />
     </Select>

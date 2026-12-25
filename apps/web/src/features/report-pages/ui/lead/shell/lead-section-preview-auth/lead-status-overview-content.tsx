@@ -28,6 +28,7 @@ import {
 import { buildStatusOverviewDetailsHref } from "./lead-status-overview-content-helpers";
 import { ReadyOverviewHeader } from "./lead-status-overview-header";
 import { OverviewStatusBanners } from "./lead-status-overview-notices";
+import { UnassignedWeekState } from "./lead-status-overview-unassigned";
 
 function OverviewDialogs({ editor }: { readonly editor: ReadyEditor | null }) {
   if (!editor) return null;
@@ -196,9 +197,17 @@ type OverviewPageProps = Omit<LeadStatusOverviewContentProps, "targetReportId" |
   readonly detailsHref: string | undefined;
 };
 
+// An editable week with nothing assigned teaches nothing: neither the empty
+// editor, nor the save status, nor the readiness noise. The page is just the
+// next step and the way to the history.
+function unassignedWeek(controller: OverviewControllerResult): boolean {
+  return controller.canEdit && controller.model.units.length === 0;
+}
+
 function OverviewPage(props: OverviewPageProps) {
   const { controller, detailsHref } = props;
   const hasUnansweredPlans = countPendingPlans(controller.lineage) > 0;
+  if (unassignedWeek(controller)) return <UnassignedWeekState />;
   return (
     <div
       className="min-w-0 space-y-3 pb-6 md:pb-0"

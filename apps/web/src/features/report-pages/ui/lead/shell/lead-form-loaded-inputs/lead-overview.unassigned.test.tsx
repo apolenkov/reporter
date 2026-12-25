@@ -15,29 +15,43 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("LeadForm Overview without assignments", () => {
-  it.each([
+  const cases = [
     [
       "en",
       "No products or activities are assigned to you",
-      "Ask an administrator to assign you a product or activity. You can fill in the report after that.",
+      {
+        hint: "Ask an administrator to assign you a product or activity. You can fill in the report after that.",
+        history: "Report history",
+      },
     ],
     [
       "ru",
       "Вам не назначены ни продукты, ни направления",
-      "Попросите администратора назначить вам продукт или направление. После этого можно заполнить отчёт.",
+      {
+        hint: "Попросите администратора назначить вам продукт или направление. После этого можно заполнить отчёт.",
+        history: "История отчётов",
+      },
     ],
-  ] as const)("names the next step and offers no Submit (%s)", async (locale, title, hint) => {
-    render(
-      <I18nProvider initialLocale={locale}>
-        <Wrapper unassigned>
-          <LeadForm reportId={REPORT_ID} mode="overview" />
-        </Wrapper>
-      </I18nProvider>,
-    );
+  ] as const;
 
-    expect(await screen.findByText(title)).toBeVisible();
-    expect(screen.getByText(hint)).toBeVisible();
-    await screen.findByTestId("overview-save-state");
-    expect(screen.queryByTestId("lead-completion-submit")).toBeNull();
-  });
+  it.each(cases)(
+    "shows only the next step and the way to the history (%s)",
+    async (locale, title, texts) => {
+      render(
+        <I18nProvider initialLocale={locale}>
+          <Wrapper unassigned>
+            <LeadForm reportId={REPORT_ID} mode="overview" />
+          </Wrapper>
+        </I18nProvider>,
+      );
+
+      expect(await screen.findByRole("heading", { level: 1, name: title })).toBeVisible();
+      expect(screen.getByText(texts.hint)).toBeVisible();
+      expect(screen.getByRole("link", { name: texts.history })).toHaveAttribute("href", "/reports");
+      // No editor sections, no draft status, no Submit: the week holds nothing.
+      expect(screen.queryByTestId("status-overview")).toBeNull();
+      expect(screen.queryByTestId("overview-save-state")).toBeNull();
+      expect(screen.queryByTestId("lead-completion-submit")).toBeNull();
+    },
+  );
 });

@@ -15,7 +15,7 @@
     "unavailableBody": "Could not load the summary report.",
     "tryAgain": "Try again",
     "emptyTitle": "No summary report yet",
-    "emptyBody": "It will appear here once the Head publishes the first week."
+    "emptyBody": "It will appear here once the Head publishes the first week. If you need the report now, ask your Head or an administrator."
   },
   "viewer": {
     "historyUnavailable": "Period history unavailable",

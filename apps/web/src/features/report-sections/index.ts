@@ -133,6 +133,7 @@ export {
   mapWeeklyReport,
   mapWeeklyReportLeadGroups,
 } from "./model/weekly-report-groupers/weekly-report";
+export { STAGE_SEPARATOR } from "./model/weekly-report-groupers/weekly-report-groupers";
 export type {
   MapWeeklyReportResult,
   WeeklyPortfolioProduct,
