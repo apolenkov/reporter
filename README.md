@@ -31,11 +31,14 @@ The diagram follows the application sources. Render command:
 
 ## Quick start
 
-You need Node.js 26 (`.nvmrc`), pnpm from the `packageManager` field, and
-OrbStack with Kubernetes. The current `kubectl` context must be `orbstack`.
+This local quick start targets macOS with OrbStack and Kubernetes enabled. Install Node.js
+26.13.0 (from `.nvmrc`, for example with `nvm install && nvm use`) and pnpm 12.16.1
+(from `packageManager`, using `npm install -g pnpm@12.16.1`). The current
+`kubectl` context must be `orbstack`.
 
 ```bash
 kubectl config use-context orbstack
+kubectl config current-context # must print orbstack
 pnpm install
 cp .env.example .env
 pnpm deps:up
@@ -48,8 +51,10 @@ pnpm dev
 `wr-dev` namespace: PostgreSQL, Redis, Mailpit and Gotenberg, all on localhost.
 `pnpm deps:down` removes them and keeps their data volumes.
 
-Open [localhost:3000](http://localhost:3000). The [quick-start guide](docs/quick-start.md)
-(in Russian) covers sign-in without SSO and checking the disposable database.
+Open [localhost:3000](http://localhost:3000). The copied `.env.example` enables local sign-in
+with `AUTH_DEV_MODE=true` (API) and `NEXT_PUBLIC_AUTH_STUB=true` (Web). Select Lead in
+the sign-in role picker, enter a status, then sign out and select Head to review it. The
+[quick-start guide](docs/quick-start.md) (in Russian) also explains how to check the disposable database.
 
 ## How it is built
 

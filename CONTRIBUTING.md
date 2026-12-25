@@ -2,7 +2,13 @@
 
 ## Setup
 
+Follow the [local quick start](README.md#quick-start) for Node.js, pnpm and OrbStack.
+Install Gitleaks (on macOS: `brew install gitleaks`) and confirm `gitleaks version`
+before running the local quality gates; the npm dependency installation does not install it.
+
 ```bash
+kubectl config use-context orbstack
+kubectl config current-context # must print orbstack
 pnpm install
 cp .env.example .env
 pnpm deps:up # Postgres, Redis, Mailpit, Gotenberg in the wr-dev namespace
