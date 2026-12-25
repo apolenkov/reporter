@@ -41,6 +41,7 @@ const prompts = baselineReportAssistantPrompts();
 
 const transportFor = (responses: readonly unknown[]) => {
   const bodies: unknown[] = [];
+  // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
   const fetcher: OpenAiCompatibleFetch = (_input, init) => {
     const body = typeof init?.body === "string" ? init.body : JSON.stringify(init?.body ?? null);
     bodies.push(JSON.parse(body) as unknown);
@@ -65,6 +66,7 @@ const transportFor = (responses: readonly unknown[]) => {
 
 const transportForHttp = (responses: readonly Readonly<{ status: number; body: unknown }>[]) => {
   const bodies: unknown[] = [];
+  // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
   const fetcher: OpenAiCompatibleFetch = (_input, init) => {
     const body = typeof init?.body === "string" ? init.body : "null";
     bodies.push(JSON.parse(body) as unknown);

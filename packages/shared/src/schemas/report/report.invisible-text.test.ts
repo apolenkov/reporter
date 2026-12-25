@@ -75,6 +75,7 @@ describe("safeText visible-content validation", () => {
     ["control whitespace", "\t\n\r"],
     ["mixed invisible characters", " ​‌‍﻿\t"],
     ["mixed selected characters", "\u00AD\u034F\u180E\u2060\u2061\u2062\u2063\u2064"],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects %s", (_label, value) => {
     expectInvisibleTextRejected(value);
     expectInvisibleTextRejected(`\t${value} \n`);
@@ -141,6 +142,7 @@ describe("record invisible-content validation", () => {
   it.each([
     ["risk impact", () => ({ ...validRisk(), impact: " ".repeat(3) })],
     ["risk mitigation", () => ({ ...validRisk(), mitigation: " ".repeat(3) })],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects invisible %s", (_label, createInput) => {
     const result = riskInputSchema.safeParse(createInput());
     expect(result.success).toBe(false);
@@ -152,6 +154,7 @@ describe("record invisible-content validation", () => {
   it.each([
     ["decision text", () => ({ ...validDecision(), text: " ".repeat(3) })],
     ["decision impact", () => ({ ...validDecision(), impact: " ".repeat(3) })],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects invisible %s", (_label, createInput) => {
     const result = decisionInputSchema.safeParse(createInput());
     expect(result.success).toBe(false);

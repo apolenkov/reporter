@@ -118,6 +118,7 @@ function useRiskPrefill({ riskPrefill, isReadOnly, handledSignal, openCreate }: 
   const localLastPrefillSignal = useRef(riskPrefill?.signal ?? 0);
   const lastPrefillSignal = handledSignal ?? localLastPrefillSignal;
   const [activePrefill, setActivePrefill] = useReducer(
+    // useReducer reducer: React passes the current state first; the action value wins.
     (_current: RiskPrefillRequest | null, next: RiskPrefillRequest | null) => next,
     null,
   );

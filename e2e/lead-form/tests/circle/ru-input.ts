@@ -103,6 +103,7 @@ export const KEYBOARD: Input = {
   saveEntry: async () => {
     await command(["press", "Enter"]);
   },
+  // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
   extendText: async (_original, addition) => {
     await command(["wait", "--fn", focusedScript({ role: "textbox", name: RU.textEditor })]);
     await command(["press", "End"]);

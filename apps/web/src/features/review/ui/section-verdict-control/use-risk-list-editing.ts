@@ -66,6 +66,7 @@ const nextRisksAfterSave = (
 
 // Chip-raise prefill lives caller-side; cleared on close so a plain +Add opens
 // with no stage/severity carried over from the raise.
+// The reducer keeps `_current`: React passes the state first, the action value wins.
 function useRiskRaisePrefill(
   addPrefill: RiskAddPrefill | undefined,
   openCreate: (seed?: CreateSeed) => void,

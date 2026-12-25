@@ -86,7 +86,7 @@ async function publishAndReopenPeriod(): Promise<void> {
   await waitText("Reopen period", session);
   await click("Reopen period", session);
   await waitModal("Reopen this period?", "alertdialog", session);
-  await scopedClick({ role: "alertdialog", name: "Reopen this period?" }, "Reopen", session);
+  await scopedClick({ role: "alertdialog", name: "Reopen this period?" }, "Reopen period", session);
   await waitText("Period reopened", session);
   await waitNoModals(session);
   await openLeadReport();

@@ -104,7 +104,9 @@ const firstField = () => {
   return field;
 };
 
+// Table-driven case: the callback arguments follow the case-tuple positions.
 describe.each(HOSTS)("%s dialog", (_name, Host) => {
+  // Table-driven case: the callback arguments follow the case-tuple positions.
   it.each(WAYS_OUT)("asks before %s drops typed text", async (_way, leave) => {
     const user = userEvent.setup();
     const onClose = vi.fn();
@@ -121,6 +123,7 @@ describe.each(HOSTS)("%s dialog", (_name, Host) => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  // Table-driven case: the callback arguments follow the case-tuple positions.
   it.each(WAYS_OUT)("closes at once on %s when nothing changed", async (_way, leave) => {
     const onClose = vi.fn();
     render(<Host onClose={onClose} />);

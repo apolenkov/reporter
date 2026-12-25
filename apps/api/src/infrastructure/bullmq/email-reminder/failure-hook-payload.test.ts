@@ -166,6 +166,7 @@ describe("EmailReminderProcessor.onJobFailed malformed payloads", () => {
     ["null", null],
     ["a primitive", 42],
     ["a non-object string", "not-a-payload"],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("logs the original failure without throwing when job data is %s", (_label, data) => {
     const logger = makeSpyLogger();
     const processor = makeProcessor(logger);
@@ -271,6 +272,7 @@ describe("PdfExportProcessor.onJobFailed malformed payloads", () => {
     ["a missing identity", { reportId: "report-1" }],
   ])(
     "emits one safe diagnostic and skips reconciliation when job data is %s",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     async (_label, data) => {
       const logger = makeSpyLogger();
       const { processor, service } = makeProcessor(logger);

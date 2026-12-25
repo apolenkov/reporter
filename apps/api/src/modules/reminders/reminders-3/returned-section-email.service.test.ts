@@ -173,6 +173,7 @@ describe("RemindersService — returned-section email request", () => {
     ["lead is deactivated", { lead: { ...CONTEXT.lead, isActive: false } }],
     ["lead opted out of notifications", { lead: { ...CONTEXT.lead, notificationOptOut: true } }],
     ["lead has no address", { lead: { ...CONTEXT.lead, email: "   " } }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("skips when %s", async (_label, contextOverride) => {
     const insert = vi.fn();
     const { service, queue } = makeService({

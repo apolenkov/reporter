@@ -14,7 +14,7 @@
     "reopenPreview": "The published report will become editable again.",
     "reopenSubtitle": "Reporters can edit their sections again. Sections they already submitted return to draft and must be submitted again.",
     "reopenConsequence": "Earlier submissions are not restored. The current published version will be replaced when you publish again.",
-    "reopenConfirm": "Reopen",
+    "reopenConfirm": "Reopen period",
     "publishTitle": "Publish report?",
     "publishPendingSubtitle": "Sections that were not submitted will appear empty in the published report.",
     "publishConsequence": "The report is published immediately. Reporters can no longer edit this period.",

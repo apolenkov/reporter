@@ -431,7 +431,7 @@ describe("PeriodsTab", () => {
     const reopenEntry = expectDefined(captured["period.reopen"]);
 
     await user.click(await screen.findByTestId(`action-reopen-${publishedFresh.id}`));
-    await user.click(screen.getByRole("button", { name: "Reopen" }));
+    await user.click(screen.getByRole("button", { name: "Reopen period" }));
 
     await waitFor(() => {
       expect(reopenEntry.mutationFn).toHaveBeenCalledTimes(1);
@@ -452,7 +452,7 @@ describe("PeriodsTab", () => {
     reopenEntry.mutationFn.mockReturnValueOnce(pending.promise);
 
     await user.click(await screen.findByTestId(`action-reopen-${publishedFresh.id}`));
-    await user.click(screen.getByRole("button", { name: "Reopen" }));
+    await user.click(screen.getByRole("button", { name: "Reopen period" }));
 
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Reopening…" })).toBeDisabled();

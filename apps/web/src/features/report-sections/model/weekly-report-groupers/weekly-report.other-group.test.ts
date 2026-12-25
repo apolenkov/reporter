@@ -59,6 +59,7 @@ describe("mapWeeklyReport product of another group", () => {
       ],
     ],
     ["no known group", [{ groupId: OWN_GROUP, ownerGroupId: null }]],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("adds no label to a product owned by %s", (_case, sections) => {
     const product = portfolioProduct(sections);
     expect(product?.statusLabel).toBe("Blocked · Ильин В.П.");

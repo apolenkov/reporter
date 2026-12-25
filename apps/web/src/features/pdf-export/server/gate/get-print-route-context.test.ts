@@ -187,7 +187,9 @@ describe("getPrintRouteContext", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(
+        // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
         (_url: unknown, init?: RequestInit) =>
+          // Promise executors receive resolve first; only reject is needed here.
           new Promise<Response>((_resolve, reject) => {
             const signal = init?.signal;
             const abort = () => {

@@ -88,6 +88,7 @@ describe("request ledger", () => {
     ["negative timestamp", "-1 5\n"],
     ["fractional count", "NOW 0.5\n"],
     ["interior blank row", "NOW 4\n\nNOW -1\n"],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects %s without reserving or changing history", (_label, row) => {
     const output = join(import.meta.dirname, "../../../output/crawl-rate-tests");
     mkdirSync(output, { recursive: true });

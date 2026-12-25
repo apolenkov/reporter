@@ -48,6 +48,7 @@ describe("review write gates", () => {
       (tx: never) => assertReviewEntitlement(tx, { userId: USER_ID, role: "viewer" }, GROUP_ID),
     ],
     ["verdicts", (tx: never) => assertReviewEntitlementByUserId(tx, USER_ID, GROUP_ID)],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("still requires reviewer designation for %s", async (_label, check) => {
     await expect(check(transactionUser(accessOnlyViewer))).rejects.toBeInstanceOf(
       ReviewAccessError,
@@ -60,6 +61,7 @@ describe("review write gates", () => {
       (tx: never) => assertReviewEntitlement(tx, { userId: USER_ID, role: "viewer" }, GROUP_ID),
     ],
     ["verdicts", (tx: never) => assertReviewEntitlementByUserId(tx, USER_ID, GROUP_ID)],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects an inactive designated reviewer for %s", async (_label, check) => {
     await expect(
       check(

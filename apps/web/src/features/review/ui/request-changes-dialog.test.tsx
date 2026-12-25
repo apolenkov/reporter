@@ -178,6 +178,7 @@ describe("RequestChangesDialog", () => {
     ["ordinary boundary", "a".repeat(REVIEW_COMMENT_MAX_LENGTH)],
     ["padded boundary", `  ${"a".repeat(REVIEW_COMMENT_MAX_LENGTH - 2)}  `],
     ["non-BMP boundary", "😀".repeat(REVIEW_COMMENT_MAX_LENGTH)],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("accepts the canonical %s without a raw input cap", async (_name, reason) => {
     const user = userEvent.setup();
     const { mutationFn, onClose } = setup();

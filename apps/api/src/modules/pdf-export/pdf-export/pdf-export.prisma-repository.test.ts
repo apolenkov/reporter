@@ -314,6 +314,7 @@ describe("PdfExportPrismaRepository terminal-state CAS", () => {
     ["null artifact URL", { artifactUrl: null }],
     ["wrong artifact URL", { artifactUrl: "/exports/other.pdf" }],
     ["null checksum", { checksum: null }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects %s completion before any database write", async (_label, overrides) => {
     const updateMany = vi.fn();
     const prisma = {

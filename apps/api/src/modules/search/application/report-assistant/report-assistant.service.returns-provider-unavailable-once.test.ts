@@ -107,16 +107,15 @@ const createHarness = (plan: unknown, options: HarnessOptions = {}): Harness => 
     loadOccurrences: vi
       .fn()
       .mockResolvedValue([occurrence(options.recordText, options.authorName, options)]),
-    getAuthorizationSnapshot: vi
-      .fn()
-      .mockImplementation(
-        (_actorId: string, reportIds: readonly string[], authorIds: readonly string[]) => ({
-          ownSectionReportIds: reportIds,
-          sharedProductIdsByAuthor: new Map(
-            authorIds.map((authorId) => [authorId, options.sharedProductIds ?? []]),
-          ),
-        }),
-      ),
+    getAuthorizationSnapshot: vi.fn().mockImplementation(
+      // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
+      (_actorId: string, reportIds: readonly string[], authorIds: readonly string[]) => ({
+        ownSectionReportIds: reportIds,
+        sharedProductIdsByAuthor: new Map(
+          authorIds.map((authorId) => [authorId, options.sharedProductIds ?? []]),
+        ),
+      }),
+    ),
   };
   return {
     service: new ReportAssistantService(
@@ -162,7 +161,9 @@ describe("ReportAssistantService", () => {
         telemetry: { record: (event) => events.push(event) },
       });
       harness.answerer.mockImplementation(
+        // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
         (_input, signal?: AbortSignal) =>
+          // Promise executors receive resolve first; only reject is needed here.
           new Promise((_resolve, reject) => {
             signal?.addEventListener("abort", () => {
               reject(new Error("Request aborted"));

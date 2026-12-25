@@ -139,6 +139,7 @@ describe("assertLatestOutcomeSource", () => {
       .mockResolvedValueOnce(firstPage.map(coordinate))
       .mockResolvedValueOnce([coordinate(terminal)]);
     const findMany = vi.fn().mockResolvedValueOnce(firstPage).mockResolvedValueOnce([terminal]);
+    // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
     vi.mocked(resolveStatusOverviewPredecessor).mockImplementation((_tx, row) =>
       Promise.resolve({
         availability: "available",

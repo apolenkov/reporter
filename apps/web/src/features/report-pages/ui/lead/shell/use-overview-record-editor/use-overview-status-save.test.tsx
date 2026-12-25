@@ -127,6 +127,7 @@ it("patches only stages on the latest draft item", async () => {
 it.each([
   ["Current first", ["current", "next"]],
   ["Next first", ["next", "current"]],
+  // Table-driven case: the callback arguments follow the case-tuple positions.
 ] as const)("targets the Next occurrence of a shared stable item (%s)", async (_label, order) => {
   const { editor } = setup();
   const rows = order.map((type) => ({

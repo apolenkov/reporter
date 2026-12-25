@@ -226,6 +226,7 @@ describe("getSnapshot — reminder execution facts", () => {
     ["automatically", true],
   ] as const)(
     "exports a %s archived report only after its reminder rule is paused",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     async (_archiveMode, autoArchived) => {
       const report = autoArchived
         ? {

@@ -68,6 +68,7 @@ describe("sharedItemReadModelSchema", () => {
     ["next-step null", { nextStepText: null }],
     ["resolution audit", { resolution }],
     ["outcome history", { outcomeHistory: [outcomeEvent] }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects injected author-private %s", (_label, injected) => {
     expect(
       sharedItemReadModelSchema.safeParse({

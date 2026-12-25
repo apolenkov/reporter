@@ -62,6 +62,7 @@ function createDispatchHarness(kind: "deadline" | "escalation" = "deadline") {
           notificationOptOut: true,
         },
       ]),
+    // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
     insertExecutionOnConflict: (candidate, _payload, allowFailedRevival) => {
       const previous = executions.get(candidate.dedupeKey);
       if (!previous) {
@@ -86,6 +87,7 @@ function createDispatchHarness(kind: "deadline" | "escalation" = "deadline") {
       return Promise.resolve();
     },
   });
+  // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
   const enqueue = vi.fn((_id: string, data: ReminderQueueJobData) =>
     failingEmails.has(data.recipientEmail)
       ? Promise.reject(new Error("Queue unavailable"))

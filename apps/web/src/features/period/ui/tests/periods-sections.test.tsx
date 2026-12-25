@@ -69,6 +69,7 @@ describe("PeriodsActiveSection loading semantics", () => {
     ["error", true, []],
     ["empty", false, []],
     ["ready", false, [row]],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("keeps the active %s surface eligible for readiness", (_state, isError, rows) => {
     render(
       <PeriodsActiveSection isLoading={false} isError={isError} rows={rows} {...rowActions} />,
@@ -174,6 +175,7 @@ describe("PeriodsArchiveSection loading semantics", () => {
     ["ready", false, [row]],
   ] as const)(
     "keeps the expanded archive %s surface eligible for readiness",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     (_state, isError, rows) => {
       render(
         <PeriodsArchiveSection

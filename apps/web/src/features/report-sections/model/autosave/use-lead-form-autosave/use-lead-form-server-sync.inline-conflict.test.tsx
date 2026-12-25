@@ -57,6 +57,7 @@ function section(version: number, otherText: string): ReportSectionReadModel {
 
 it("keeps inline text recoverable after a conflicting save and later refetch", async () => {
   let rejectSave!: (reason: Error) => void;
+  // Promise executors receive resolve first; only reject is needed here.
   const deferred = new Promise<ReportSectionReadModel>((_resolve, reject) => {
     rejectSave = reject;
   });
@@ -151,6 +152,7 @@ it("keeps inline text recoverable after a conflicting save and later refetch", a
 
 it("retains the edited item if the newer server revision arrives before the conflict response", async () => {
   let rejectSave!: (reason: Error) => void;
+  // Promise executors receive resolve first; only reject is needed here.
   const deferred = new Promise<ReportSectionReadModel>((_resolve, reject) => {
     rejectSave = reject;
   });

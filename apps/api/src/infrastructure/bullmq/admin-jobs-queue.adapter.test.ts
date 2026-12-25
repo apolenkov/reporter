@@ -143,6 +143,7 @@ describe("createAdminJobHandle", () => {
     ],
     ["non-object payload", "not-an-object"],
     ["null payload", null],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("fails closed on %s pdf-export identity", (_label, data) => {
     const handle = makeHandle("pdf-export", pdfJobRecord(data));
 

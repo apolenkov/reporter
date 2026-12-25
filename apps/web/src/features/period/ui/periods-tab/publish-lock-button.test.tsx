@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
@@ -158,7 +158,8 @@ describe("PublishLockButton", () => {
     // The first click only opens the modal — onReopen must not fire yet.
     expect(onReopen).not.toHaveBeenCalled();
     expect(screen.getByText(/reopen this period\?/i)).toBeInTheDocument();
-    const confirm = screen.getByRole("button", { name: /^reopen$/i });
+    const dialog = screen.getByRole("alertdialog");
+    const confirm = within(dialog).getByRole("button", { name: /^reopen period$/i });
     // Reopening deletes nothing, so it looks as it does in the period list.
     expect(confirm).toHaveAttribute("data-variant", "default");
     await userEvent.click(confirm);
@@ -373,7 +374,8 @@ describe("PublishLockButton", () => {
 
     async function confirmReopen() {
       await userEvent.click(screen.getByRole("button", { name: /reopen period/i }));
-      await userEvent.click(screen.getByRole("button", { name: /^reopen$/i }));
+      const dialog = await screen.findByRole("alertdialog");
+      await userEvent.click(within(dialog).getByRole("button", { name: /^reopen period$/i }));
     }
 
     it("moves focus to Publish once it replaces Reopen period", async () => {

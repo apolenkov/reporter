@@ -127,16 +127,13 @@ function accessRepository(
   readonly repository: ReportSearchAccessRepository;
   readonly getAuthorizationSnapshot: ReturnType<typeof vi.fn>;
 } {
-  const getAuthorizationSnapshot = vi
-    .fn()
-    .mockImplementation(
-      (_actorId: string, reportIds: readonly string[], authorIds: readonly string[]) => ({
-        ownSectionReportIds: ownSection ? reportIds : [],
-        sharedProductIdsByAuthor: new Map(
-          authorIds.map((authorId) => [authorId, sharedProductIds]),
-        ),
-      }),
-    );
+  const getAuthorizationSnapshot = vi.fn().mockImplementation(
+    // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
+    (_actorId: string, reportIds: readonly string[], authorIds: readonly string[]) => ({
+      ownSectionReportIds: ownSection ? reportIds : [],
+      sharedProductIdsByAuthor: new Map(authorIds.map((authorId) => [authorId, sharedProductIds])),
+    }),
+  );
   return {
     repository: { getAuthorizationSnapshot },
     getAuthorizationSnapshot,

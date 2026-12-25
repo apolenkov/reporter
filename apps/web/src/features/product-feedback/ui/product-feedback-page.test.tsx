@@ -202,6 +202,7 @@ describe("ProductFeedbackPage role controls", () => {
     });
     expect(screen.getByRole("img", { name: "Annotated region" })).toBeInTheDocument();
     expect(
+      // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
       screen.getByText((_content, element) => {
         return element?.tagName === "LI" && element.textContent.includes("Example console failure");
       }),

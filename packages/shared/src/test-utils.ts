@@ -6,6 +6,7 @@ import type { ReportSectionReadModel } from "./schemas/report-sections/record-om
  * rejections (undefined, strings, plain objects, abort reasons) without coercion.
  */
 export function rejectWith(reason: unknown): Promise<never> {
+  // Promise executors receive resolve first; only reject is needed to force the rejection.
   return new Promise<never>((_resolve, reject) => {
     Reflect.apply(reject, undefined, [reason]);
   });

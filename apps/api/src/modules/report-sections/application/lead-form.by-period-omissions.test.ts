@@ -59,6 +59,7 @@ function foreignRead(recordOmission?: RecordOmission) {
 }
 
 function serviceFor(recordOmission?: RecordOmission) {
+  // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
   const read = (_reportId: string, authorId: string) =>
     authorId === OTHER_USER_ID
       ? foreignRead(recordOmission)

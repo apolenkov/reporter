@@ -43,6 +43,7 @@ function buildService(rows: readonly AdminReminderExecution[]): RemindersService
   // `cursor` and carries at most `take` rows.
   const repository = {
     ...unusedRemindersRepositoryStubs(),
+    // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
     listExecutions: vi.fn((_ruleId: string, page: { cursor: string | null; take: number }) => {
       const start = page.cursor ? rows.findIndex((row) => row.id === page.cursor) + 1 : 0;
       return Promise.resolve(rows.slice(start, start + page.take));

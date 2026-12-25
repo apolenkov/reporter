@@ -12,6 +12,7 @@ const MOVE_REASON_RULES: readonly {
 }[] = [
   { when: (item) => Boolean(item.editTarget?.focusNextStep), key: "move.nextStepStays" },
   { when: (item, occupied) => occupied && item.source === "next", key: "move.thisWeekHasItem" },
+  // Rule contract: when() receives the item first; this rule reads only the occupancy flag.
   { when: (_item, occupied) => occupied, key: "move.nextWeekHasItem" },
   { when: (item) => !item.stableId, key: "move.notSaved" },
   { when: (item) => Boolean(item.resolution), key: "move.wontDo" },

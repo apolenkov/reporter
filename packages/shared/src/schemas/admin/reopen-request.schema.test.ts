@@ -49,6 +49,7 @@ describe("reopenRequestListInputSchema", () => {
     ["oversized search", { search: "x".repeat(501) }],
     ["backward traversal", { cursor: CURSOR, direction: "backward" }],
     ["unknown property", { totalCount: true }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects %s", (_label, candidate) => {
     expect(reopenRequestListInputSchema.safeParse(candidate).success).toBe(false);
   });

@@ -83,6 +83,7 @@ describe("PDF export infrastructure adapters", () => {
   });
 
   it("captures an injected traceparent with the correlation id", () => {
+    // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
     vi.spyOn(propagation, "inject").mockImplementation((_context, carrier) => {
       Object.assign(carrier as object, {
         traceparent: "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",

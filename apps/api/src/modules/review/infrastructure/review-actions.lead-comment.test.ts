@@ -135,6 +135,7 @@ describe("Lead item comment transaction", () => {
 
   it.each(DENIALS)(
     "denies %s with the same non-oracular result and no insert",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     async (_reason, arrange) => {
       const f = fixture();
       arrange(f);

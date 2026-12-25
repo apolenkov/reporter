@@ -14,6 +14,7 @@ describe("SlidePaper", () => {
   it.each([
     ["the first product", PORTAL],
     ["the second product", PLATFORM],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("holds every record of %s once, with its author", (_name, set) => {
     const products = productsOf(set);
     const records = products.flatMap((product) => [

@@ -55,17 +55,34 @@ function LeadStateNotes({ lead }: { readonly lead: LeadInfo }) {
   );
 }
 
-function DeadlinePassedNote() {
+// Missed versus late, with a day gradation: a fresh gap
+// and a week of silence must not read the same, and a late submission is a
+// different fact than a missing one.
+function DeadlineLatenessNote({ lead }: { readonly lead: LeadInfo }) {
   const t = useTranslations("headDashboard");
-  return (
-    <span
-      data-attention="deadline-passed"
-      className={`inline-flex items-center gap-1.5 ${ALARM_CLASS}`}
-    >
-      <ClockAlert aria-hidden="true" className="size-4 shrink-0" />
-      {t("queue.attentionDeadlinePassed")}
-    </span>
-  );
+  if (lead.missedDays !== null) {
+    return (
+      <span
+        data-attention="deadline-passed"
+        className={`inline-flex items-center gap-1.5 ${ALARM_CLASS}`}
+      >
+        <ClockAlert aria-hidden="true" className="size-4 shrink-0" />
+        {t("queue.attentionMissed", { days: lead.missedDays })}
+      </span>
+    );
+  }
+  if (lead.lateDays !== null) {
+    return (
+      <span
+        data-attention="late-submission"
+        className="inline-flex items-center gap-1.5 font-semibold text-[var(--color-status-in-progress-fg)]"
+      >
+        <ClockAlert aria-hidden="true" className="size-4 shrink-0" />
+        {t("queue.attentionLate", { days: lead.lateDays })}
+      </span>
+    );
+  }
+  return null;
 }
 
 export function LeadAttentionNotes({ lead }: { readonly lead: LeadInfo }): JSX.Element {
@@ -82,7 +99,7 @@ export function LeadAttentionNotes({ lead }: { readonly lead: LeadInfo }): JSX.E
           {t("queue.attentionReopenRequest")}
         </span>
       ) : null}
-      {lead.deadlinePassed ? <DeadlinePassedNote /> : null}
+      <DeadlineLatenessNote lead={lead} />
       {lead.isStale ? <span className={ALARM_CLASS}>{t("queue.needsAttention")}</span> : null}
       {lead.markedProducts.length > 0 ? (
         <span data-attention="marked-products" className="text-[var(--color-muted-foreground)]">

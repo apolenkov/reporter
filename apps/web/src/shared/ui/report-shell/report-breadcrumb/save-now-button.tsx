@@ -71,6 +71,7 @@ function useRevertTimer() {
 // the moment autosave leaves "saved" (new edit → pending, failed save → error)
 // rather than waiting out the timer, which would strand a stale green check.
 function useSavedFlash(state: SaveState, isInFlight: boolean, onFlashEnd?: () => void): boolean {
+  // useReducer reducer: React passes the current state first; the action value wins.
   const [showSaved, setShowSaved] = useReducer((_current: boolean, next: boolean) => next, false);
   const { timerRef: revertTimerRef, cancel: cancelRevert } = useRevertTimer();
 
@@ -94,6 +95,7 @@ function useSavedFlash(state: SaveState, isInFlight: boolean, onFlashEnd?: () =>
 // Keeps Retry shown from a failure until that attempt has settled.
 function useRetryLatch(state: SaveState, isInFlight: boolean) {
   const [retryActive, setRetryActive] = useReducer(
+    // useReducer reducer: React passes the current state first; the action value wins.
     (_current: boolean, next: boolean) => next,
     state === "error",
   );

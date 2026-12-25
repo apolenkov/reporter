@@ -153,6 +153,7 @@ describe("TelemetryPrismaRepository bounded group queries", () => {
           pendingReopenCount: () => Promise.resolve(0),
           pdfExportsLast7d: () => Promise.resolve(0),
         },
+        // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
         { getOrCompute: (_key, fn) => fn() },
       );
 

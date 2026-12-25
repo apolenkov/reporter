@@ -48,7 +48,7 @@
     "publishNow": "Publish now",
     "unarchivePeriod": "Restore from archive",
     "publishButton": "Publish",
-    "reopenButton": "Reopen"
+    "reopenButton": "Reopen period"
   },
   "dialog": {
     "createDescription": "Mints a reporting period without waiting for the daily auto-creator. Any start date is allowed; end date and deadline default from AppSettings when left blank.",
@@ -76,7 +76,7 @@
   "confirm": {
     "reopenTitle": "Reopen this period?",
     "reopenDescription": "The published report will become editable again, and reporters can edit their sections. Submitted sections return to draft. Previous submissions will not be restored: sections will need to be submitted again. On republishing, the current version is replaced by the new one.",
-    "reopenLabel": "Reopen",
+    "reopenLabel": "Reopen period",
     "deleteTitle": "Delete period?",
     "deleteDescription": "{label} ({range}) will be permanently deleted with all its draft sections. This action cannot be undone.",
     "deletePending": "Deleting…"

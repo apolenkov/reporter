@@ -101,6 +101,7 @@ async function within<T>(promise: Promise<T>, timeoutMs: number, label: string):
   try {
     return await Promise.race([
       promise,
+      // Promise executors receive resolve first; only reject is needed here.
       new Promise<never>((_resolve, reject) => {
         timer = setTimeout(() => {
           reject(new Error(`${label} did not settle within ${timeoutMs}ms`));

@@ -25,6 +25,7 @@ function useArchiveActivityMutation(
   const trpc = useTRPC();
   return useMutation(
     trpc.projectActivity.archive.mutationOptions({
+      // TanStack onSuccess receives the result first; only the variables are read here.
       onSuccess: async (_data, variables) => {
         await invalidateList();
         toast.success(

@@ -178,6 +178,7 @@ describe("main-content focus presentation contract", () => {
     ["a broad main selector", "main:focus { outline: none; }"],
     ["a universal focus selector", "*:focus { outline: none; }"],
     ["the exact selector outside the base layer", "#main-content:focus { outline: none; }"],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects %s", (_description, source) => {
     expect(hasMainContentFocusPresentation(source)).toBe(false);
   });
@@ -209,6 +210,7 @@ describe("main-content focus presentation contract", () => {
       "a second owner outside the base layer",
       "@layer base { #main-content:focus { outline: none; } } #main-content:focus { outline: solid; }",
     ],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects %s", (_description, source) => {
     expect(hasMainContentFocusPresentation(source)).toBe(false);
   });

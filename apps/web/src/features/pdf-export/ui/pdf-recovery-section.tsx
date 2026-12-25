@@ -68,6 +68,7 @@ function useRetryMutation(jobs: readonly PdfRecoveryJob[], onSettled: () => void
       onMutate: ({ jobId }) => ({
         period: jobs.flatMap((job) => (job.jobId === jobId ? periodLabel(job, locale) : [])).join(),
       }),
+      // TanStack onSuccess receives the variables before the context; the variables are unused here.
       onSuccess: (result, _input, { period }) => {
         reportRetryOutcome(result.outcome, { period, t });
       },

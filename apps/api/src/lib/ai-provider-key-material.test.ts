@@ -12,6 +12,7 @@ describe("parseAiProviderKeyMaterial", () => {
     ["lowercase hex", HEX_KEY],
     ["uppercase hex", HEX_KEY.toUpperCase()],
     ["outer-trimmed base64", `  ${BASE64_KEY}  `],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("accepts %s and decodes the same 32 bytes", (_label, material) => {
     expect(parseAiProviderKeyMaterial(material)).toEqual(KEY_BYTES);
   });
@@ -28,6 +29,7 @@ describe("parseAiProviderKeyMaterial", () => {
     ["base64 of 48 bytes", Buffer.alloc(48, 7).toString("base64")],
     ["hex of 63 chars", HEX_KEY.slice(0, -1)],
     ["non-hex character", `g${HEX_KEY.slice(1)}`],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects %s", (_label, material) => {
     expect(() => parseAiProviderKeyMaterial(material)).toThrow(AiProviderKeyMaterialError);
   });

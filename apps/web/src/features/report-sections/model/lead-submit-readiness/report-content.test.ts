@@ -29,6 +29,7 @@ describe("reportHasContent — content-detection contract", () => {
     ["decisions", { decisions: [{}] }],
     ["priorities", { priorities: [{}] }],
     ["unbackedMark", { unbackedMark: "yellow" }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("returns true when only the %s field carries content", (_field, overrides) => {
     expect(reportHasContent(makeSummary({ ...overrides }))).toBe(true);
   });

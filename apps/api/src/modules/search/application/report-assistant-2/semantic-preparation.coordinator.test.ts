@@ -310,6 +310,7 @@ describe("SemanticPreparationCoordinator", () => {
   it("retries after an independent content change and stabilizes on the new corpus", async () => {
     const harness = createHarness();
     const cached = new Set<string>();
+    // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
     harness.findCachedHashes.mockImplementation((_scope, hashes) =>
       Promise.resolve(hashes.filter((hash) => cached.has(hash))),
     );
@@ -366,6 +367,7 @@ describe("SemanticPreparationCoordinator", () => {
   it("reports observed counters when an enqueue fallback rejects after sibling progress", async () => {
     const harness = createHarness(false, 4);
     const cached = new Set<string>();
+    // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
     harness.findCachedHashes.mockImplementation((_scope, hashes) =>
       Promise.resolve(hashes.filter((hash) => cached.has(hash))),
     );
@@ -441,6 +443,7 @@ describe("SemanticPreparationCoordinator", () => {
       cached.add(contentHash);
       return Promise.resolve(undefined);
     });
+    // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
     harness.findCachedHashes.mockImplementation((_scope, hashes) =>
       Promise.resolve(hashes.filter((hash) => cached.has(hash))),
     );

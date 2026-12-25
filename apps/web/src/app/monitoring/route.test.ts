@@ -268,6 +268,7 @@ describe("same-origin Sentry tunnel route", () => {
   it.each([
     ["a chunked request", {}],
     ["an invalid content length", { "content-length": "not-a-number" }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("cancels %s before forwarding it", async (_label, headers) => {
     vi.stubEnv("SENTRY_DSN", "https://public-key@bugsink.test/42");
     const fetchMock = vi.fn();

@@ -193,6 +193,7 @@ describe("PdfExportPrismaRepository (integration)", () => {
       await createFailedExportJob(TEST_IDS.pdfJob1);
 
       await expect(
+        // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
         repo.runLockedExportJob(TEST_IDS.pdfJob1, async (_job, writes) => {
           await writes.advanceGeneration(1);
           throw new Error("generation dispatch acknowledgement lost");

@@ -48,6 +48,7 @@ function useArchiveMutation(
   const qc = useQueryClient();
   return useMutation(
     trpc.admin.archivePeriod.mutationOptions({
+      // TanStack onSuccess receives the result first; only the variables are read here.
       onSuccess: (_data, variables) => {
         invalidatePeriodLifecycle(qc, trpc);
         toast.success(t("errors.periodArchived"), {

@@ -91,6 +91,7 @@ describe("AesGcmCredentialCodec", () => {
     ["lowercase hex", "a".repeat(64)],
     ["uppercase hex", "A".repeat(64)],
     ["outer-trimmed base64", `  ${KEY}  `],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("accepts %s key material", (_label, material) => {
     const codec = new AesGcmCredentialCodec(material, 7);
     const encrypted = codec.encrypt("sk-provider-secret", context);
@@ -102,6 +103,7 @@ describe("AesGcmCredentialCodec", () => {
     ["interior whitespace", `${KEY.slice(0, 20)} ${KEY.slice(21)}`],
     ["missing padding", KEY.slice(0, -1)],
     ["excess padding", `${KEY}=`],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects malformed base64 key encoding: %s", (_label, material) => {
     expect(() => new AesGcmCredentialCodec(material, 7)).toThrow(CredentialCodecError);
     try {

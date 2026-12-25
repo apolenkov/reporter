@@ -79,6 +79,7 @@ describe("DashboardRevokeAllControl", () => {
   });
 
   it("closes the confirmation when the server accepts the request", async () => {
+    // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
     await openConfirmation((_reportId, onSuccess) => {
       onSuccess();
     });

@@ -89,13 +89,20 @@ reloading and the browser Back control restore the same view.
 
 Each Period Summary row MUST show a separate status label with an icon and a
 word next to its submission and review labels for: Blocked, At risk, No signal, a
-pending reopen request, and a passed deadline. Meaning MUST NOT rely on color
+pending reopen request, and a missed or late submission. Meaning MUST NOT rely on color
 alone. The reopen label MUST reflect only pending requests for the report shown
 on the dashboard, taken from every page of the pending request list; a pending
-request for another week's report MUST NOT produce it. A deadline label MUST appear only after the report deadline has passed,
-while the period is editable, and only while the lead has not submitted; it MUST
-NOT appear for a published period. The deadline MUST come from the report data
-already on the page, using the organization's deadline moment.
+request for another week's report MUST NOT produce it. A deadline label MUST
+appear only after the report deadline has passed and while the period is open: a
+lead who has not submitted reads "Missed by N days", a lead whose submission
+arrived after the deadline reads "Submitted N days late", and a row MUST NOT show
+both. A started day counts as a whole day. No deadline label MUST appear for a
+published or reopened period, or for a section that has been sent back to draft,
+because the first submission time is no longer known there. It MUST NOT appear
+either while the live activity of the reporter is missing or names a different
+section status than the report. The deadline MUST
+come from the report data already on the page, using the organization's deadline
+moment.
 
 #### Scenario: A blocked or at-risk lead
 
@@ -120,14 +127,32 @@ already on the page, using the organization's deadline moment.
 
 - **WHEN** a reporter has not submitted and the report deadline is still in the
   future
-- **THEN** the row has no "Deadline passed" label
-- **WHEN** the same reporter has not submitted and the deadline has passed
-- **THEN** the row shows "Deadline passed" with an icon and word
+- **THEN** the row has no deadline label
+- **WHEN** the same reporter has not submitted and 25 hours have passed since the
+  deadline
+- **THEN** the row shows "Missed by 2 days" with an icon and word
+
+#### Scenario: A report submitted after the deadline
+
+- **WHEN** a reporter submitted 25 hours after the deadline of an open period
+- **THEN** the row shows "Submitted 2 days late" and no "Missed by" label
+
+#### Scenario: Submission times are no longer known
+
+- **WHEN** the period is reopened, or the reporter's section has been sent back to
+  draft
+- **THEN** the row has no deadline label, whether or not it was submitted again
+
+#### Scenario: Live activity is missing or out of date
+
+- **WHEN** the live activity has not loaded, or its status for the reporter
+  differs from the report section's status
+- **THEN** the row has no deadline label
 
 #### Scenario: A published period has passed its deadline
 
 - **WHEN** the period is published and its deadline has passed
-- **THEN** no row shows "Deadline passed"
+- **THEN** no row shows a deadline label
 
 ### Requirement: Period Summary rows name products marked without a risk
 

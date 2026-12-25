@@ -11,7 +11,10 @@ import {
   TabPrimaryButton,
   TabSearch,
 } from "../../../../../shared/ui/tabs/tab-header";
-import type { ProductFilterOption } from "../../use-products-tab-state/use-product-filters";
+import type {
+  ProductFilterOption,
+  ProductSortOrder,
+} from "../../use-products-tab-state/use-product-filters";
 
 interface UnassignedFilterProps {
   readonly unassignedOnly: boolean;
@@ -95,6 +98,30 @@ function LeadFilter({ value, options, onChange }: LeadFilterProps) {
   );
 }
 
+interface SortFilterProps {
+  readonly value: ProductSortOrder;
+  readonly onChange: (next: ProductSortOrder) => void;
+}
+
+// Orders the list by name or by the number of stages still waiting for an owner.
+function SortFilter({ value, onChange }: SortFilterProps) {
+  const t = useTranslations("adminCore");
+  return (
+    <TabFilter
+      value={value}
+      onChange={(next) => {
+        onChange(next === "unassigned" ? "unassigned" : "name");
+      }}
+      options={[
+        { value: "name", label: t("products.sortByName") },
+        { value: "unassigned", label: t("products.sortByUnassigned") },
+      ]}
+      testId="products-sort"
+      ariaLabel={t("products.sortAria")}
+    />
+  );
+}
+
 interface ProductsTabCountProps {
   readonly activeCount: number;
   readonly archivedCount: number;
@@ -156,6 +183,8 @@ interface ProductsTabFiltersProps {
   readonly leadFilter: string;
   readonly leadOptions: readonly ProductFilterOption[];
   readonly onLeadFilterChange: (next: string) => void;
+  readonly sortOrder: ProductSortOrder;
+  readonly onSortOrderChange: (next: ProductSortOrder) => void;
 }
 
 function ProductsTabFilters(props: ProductsTabFiltersProps) {
@@ -176,6 +205,7 @@ function ProductsTabFilters(props: ProductsTabFiltersProps) {
         options={props.leadOptions}
         onChange={props.onLeadFilterChange}
       />
+      <SortFilter value={props.sortOrder} onChange={props.onSortOrderChange} />
     </>
   );
 }
@@ -194,6 +224,8 @@ export interface ProductsTabHeaderProps {
   readonly leadFilter: string;
   readonly leadOptions: readonly ProductFilterOption[];
   readonly onLeadFilterChange: (next: string) => void;
+  readonly sortOrder: ProductSortOrder;
+  readonly onSortOrderChange: (next: ProductSortOrder) => void;
   readonly stagesLoading: boolean;
   readonly onAdd: () => void;
 }
@@ -218,6 +250,8 @@ export function ProductsTabHeader(props: ProductsTabHeaderProps): JSX.Element {
           leadFilter={props.leadFilter}
           leadOptions={props.leadOptions}
           onLeadFilterChange={props.onLeadFilterChange}
+          sortOrder={props.sortOrder}
+          onSortOrderChange={props.onSortOrderChange}
         />
       }
       filtersActiveCount={props.filtersActiveCount}

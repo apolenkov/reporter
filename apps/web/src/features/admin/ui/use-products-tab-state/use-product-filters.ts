@@ -3,6 +3,8 @@
 import { STAGE_NAMES } from "@weeklyreport/shared";
 import { useMemo } from "react";
 
+import type { AppLocale } from "../../../../i18n/config";
+import { useAppLocale } from "../../../../i18n/provider";
 import {
   type UrlFilterField,
   type UrlFilters,
@@ -34,6 +36,8 @@ export interface ProductFiltersState {
   readonly setGroupFilter: (next: string) => void;
   readonly leadFilter: string;
   readonly setLeadFilter: (next: string) => void;
+  readonly sortOrder: ProductSortOrder;
+  readonly setSortOrder: (next: ProductSortOrder) => void;
   readonly groupOptions: readonly ProductFilterOption[];
   readonly leadOptions: readonly ProductFilterOption[];
   readonly activeFilterCount: number;
@@ -44,6 +48,26 @@ export interface ProductFiltersState {
 }
 
 const UNASSIGNED_VALUES = ["all", "unassigned"] as const;
+
+const PRODUCT_SORT_ORDERS = ["name", "unassigned"] as const;
+export type ProductSortOrder = (typeof PRODUCT_SORT_ORDERS)[number];
+
+function unassignedCount(product: AdminProductView, counts: ReadonlyMap<string, number>): number {
+  return Math.max(0, STAGE_NAMES.length - (counts.get(product.id) ?? 0));
+}
+
+// "By name" is the reading order; "most unassigned" puts the products that
+// still wait for stage owners on top, ties broken by name.
+function compareForSort(
+  order: ProductSortOrder,
+  locale: AppLocale,
+  counts: ReadonlyMap<string, number>,
+): (a: AdminProductView, b: AdminProductView) => number {
+  const byName = (a: AdminProductView, b: AdminProductView): number =>
+    a.name.localeCompare(b.name, locale);
+  if (order !== "unassigned") return byName;
+  return (a, b) => unassignedCount(b, counts) - unassignedCount(a, counts) || byName(a, b);
+}
 
 function groupOptionsFromOwnership(
   ownership: ReadonlyMap<string, OwningGroup>,
@@ -61,31 +85,34 @@ function leadOptionsFromUsers(users: readonly AdminUserView[]): readonly Product
     .map((user) => ({ id: user.id, name: user.name }));
 }
 
+const STATIC_URL_FIELDS = [
+  { name: "search", param: "productsSearch", fallback: "" },
+  {
+    name: "unassigned",
+    param: "productsUnassigned",
+    fallback: "all",
+    allowedValues: UNASSIGNED_VALUES,
+  },
+  { name: "sort", param: "productsSort", fallback: "name", allowedValues: PRODUCT_SORT_ORDERS },
+] as const satisfies readonly UrlFilterField<"search" | "unassigned" | "sort">[];
+
 function productUrlFields(
   groupOptions: readonly ProductFilterOption[],
   leadOptions: readonly ProductFilterOption[],
-): readonly UrlFilterField<"search" | "unassigned" | "group" | "lead">[] {
-  return [
-    { name: "search", param: "productsSearch", fallback: "" },
-    {
-      name: "unassigned",
-      param: "productsUnassigned",
-      fallback: "all",
-      allowedValues: UNASSIGNED_VALUES,
-    },
-    {
-      name: "group",
-      param: "productsGroup",
-      fallback: "all",
-      allowedValues: ["all", ...groupOptions.map((option) => option.id)],
-    },
-    {
-      name: "lead",
-      param: "productsLead",
-      fallback: "all",
-      allowedValues: ["all", ...leadOptions.map((option) => option.id)],
-    },
-  ];
+): readonly UrlFilterField<"search" | "unassigned" | "group" | "lead" | "sort">[] {
+  const groupField: UrlFilterField<"group"> = {
+    name: "group",
+    param: "productsGroup",
+    fallback: "all",
+    allowedValues: ["all", ...groupOptions.map((option) => option.id)],
+  };
+  const leadField: UrlFilterField<"lead"> = {
+    name: "lead",
+    param: "productsLead",
+    fallback: "all",
+    allowedValues: ["all", ...leadOptions.map((option) => option.id)],
+  };
+  return [...STATIC_URL_FIELDS, groupField, leadField];
 }
 
 interface FilterCriteria {
@@ -136,7 +163,11 @@ function hasActiveFilters(
   return narrowed || criteria.groupFilter !== "all" || criteria.leadFilter !== "all";
 }
 
-type FilterUrl = UrlFilters<"search" | "unassigned" | "group" | "lead">;
+type FilterUrl = UrlFilters<"search" | "unassigned" | "group" | "lead" | "sort">;
+
+function sortOrderOf(value: string): ProductSortOrder {
+  return PRODUCT_SORT_ORDERS.find((order) => order === value) ?? "name";
+}
 
 function useFilterUrl(
   users: readonly AdminUserView[],
@@ -156,9 +187,10 @@ interface AddressFilters {
   readonly unassignedOnly: boolean;
   readonly groupFilter: string;
   readonly leadFilter: string;
+  readonly sortOrder: ProductSortOrder;
 }
 
-function useFilteredProducts(
+function useMatchedProducts(
   args: UseProductFiltersArgs,
   { search, unassignedOnly, groupFilter, leadFilter }: AddressFilters,
 ): AdminProductView[] {
@@ -189,6 +221,20 @@ function useFilteredProducts(
   );
 }
 
+// Applied after filtering: the visible set stays the same, only its reading
+// order changes.
+function useSortedProducts(
+  matched: readonly AdminProductView[],
+  sortOrder: ProductSortOrder,
+  stageCountByProject: ReadonlyMap<string, number>,
+): AdminProductView[] {
+  const locale = useAppLocale();
+  return useMemo(
+    () => matched.toSorted(compareForSort(sortOrder, locale, stageCountByProject)),
+    [matched, sortOrder, locale, stageCountByProject],
+  );
+}
+
 function filterSetters(url: FilterUrl) {
   return {
     setLocalSearch: (next: string) => {
@@ -202,6 +248,9 @@ function filterSetters(url: FilterUrl) {
     },
     setLeadFilter: (next: string) => {
       url.setFilter("lead", next);
+    },
+    setSortOrder: (next: ProductSortOrder) => {
+      url.setFilter("sort", next);
     },
   };
 }
@@ -220,21 +269,27 @@ function filterFlags(args: UseProductFiltersArgs, filters: AddressFilters) {
 }
 
 export function useProductFilters(args: UseProductFiltersArgs): ProductFiltersState {
-  const { users, owningGroupByProductId } = args;
-  const { groupOptions, leadOptions, url } = useFilterUrl(users, owningGroupByProductId);
+  const { groupOptions, leadOptions, url } = useFilterUrl(args.users, args.owningGroupByProductId);
   const filters: AddressFilters = {
     search: url.values.search,
     unassignedOnly: url.values.unassigned === "unassigned",
     groupFilter: url.values.group,
     leadFilter: url.values.lead,
+    sortOrder: sortOrderOf(url.values.sort),
   };
-  const filteredProducts = useFilteredProducts(args, filters);
+  const matchedProducts = useMatchedProducts(args, filters);
+  const filteredProducts = useSortedProducts(
+    matchedProducts,
+    filters.sortOrder,
+    args.stageCountByProject,
+  );
 
   return {
     localSearch: filters.search,
     unassignedOnly: filters.unassignedOnly,
     groupFilter: filters.groupFilter,
     leadFilter: filters.leadFilter,
+    sortOrder: filters.sortOrder,
     ...filterSetters(url),
     groupOptions,
     leadOptions,

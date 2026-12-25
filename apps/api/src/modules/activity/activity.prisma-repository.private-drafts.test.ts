@@ -10,7 +10,7 @@ const LEAD_ID = "22222222-2222-4222-8222-222222222222";
 const SECTION_ID = "33333333-3333-4333-8333-333333333333";
 const EDITED_AT = new Date("2026-11-03T09:00:00.000Z");
 
-function buildRepository() {
+function buildRepository(revokedAt: Date | null = null) {
   const sectionFindMany = vi.fn().mockResolvedValue([
     {
       id: SECTION_ID,
@@ -18,6 +18,7 @@ function buildRepository() {
       status: "draft",
       updatedAt: EDITED_AT,
       submittedAt: null,
+      revokedAt,
       items: [],
       // What the database returns once the filter below is applied.
       risks: [{ updatedAt: EDITED_AT }],
@@ -74,5 +75,21 @@ describe("ActivityPrismaRepository — unfinished risks and decisions", () => {
       }),
     );
     expect(activity.rows).toEqual([expect.objectContaining({ leadId: LEAD_ID, riskCount: 1 })]);
+  });
+});
+
+describe("ActivityPrismaRepository — returned sections", () => {
+  it.each([
+    [EDITED_AT, true],
+    [null, undefined],
+  ])("marks a row as returned only for a section revoked at %s", async (revokedAt, returned) => {
+    const { repo } = buildRepository(revokedAt);
+
+    const activity = await repo.getLiveActivity(REPORT_ID, {
+      userId: "44444444-4444-4444-8444-444444444444",
+      role: "admin",
+    } as never);
+
+    expect(activity.rows[0]?.returned).toBe(returned);
   });
 });

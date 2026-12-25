@@ -50,6 +50,7 @@ describe("cross-author loaded display gating", () => {
     ["Mine selected", { isEveryone: false }],
     ["visibility not hydrated", { visibilityHydrated: false }],
     ["foreign slides deck", { isForeignSlidesDeck: true }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("excludes foreign full-content rows when %s", (_label, overrides) => {
     const vm = buildLeadFormLoadedViewModel(makeEveryoneInput(overrides));
 
@@ -307,6 +308,7 @@ describe("published lineage and period affordances", () => {
   it.each([
     ["server read-only", { serverReadOnly: true }],
     ["client submitted state", { isSubmitted: true }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("derives read-only from %s", (_label, overrides) => {
     expect(buildLeadFormLoadedViewModel(makeInput(overrides)).isReadOnly).toBe(true);
   });

@@ -65,6 +65,7 @@ describe("AiProviderTestProcessor.onJobFailed malformed payloads", () => {
     ["null", null],
     ["a primitive", 42],
     ["a non-string execution id", { executionId: 42 }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("logs the failure and writes nothing when job data is %s", async (_label, data) => {
     const logger = makeSpyLogger();
     const { processor, repository } = createProcessor(logger);

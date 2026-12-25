@@ -96,6 +96,7 @@ describe("LeadReportAssistantContent left-out records", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  // Table-driven case: the callback arguments follow the case-tuple positions.
   it.each(RESULT_ALERTS)("announces the %s refusal as an alert", (_name, outcome) => {
     renderOutcome(outcome);
 
@@ -103,6 +104,7 @@ describe("LeadReportAssistantContent left-out records", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
+  // Table-driven case: the callback arguments follow the case-tuple positions.
   it.each(RESULT_STATUSES)("announces %s calmly as a status", (_name, outcome) => {
     renderOutcome(outcome);
 

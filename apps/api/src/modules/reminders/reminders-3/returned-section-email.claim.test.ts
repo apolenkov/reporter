@@ -172,6 +172,7 @@ describe("claimReturnedSectionEmailForSending — verdict at send time", () => {
         }),
       ],
     ],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("drops a letter after %s approved the resubmitted section", async (_label, reviews) => {
     await expectDropped({ reviews });
   });
@@ -183,6 +184,7 @@ describe("claimReturnedSectionEmailForSending — verdict at send time", () => {
   it.each([
     ["the same reviewer", [review({ judgedVersion: 3 })]],
     ["another reviewer", [review(), review({ reviewerId: OTHER_REVIEWER, judgedVersion: 3 })]],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("drops a letter after %s returned a later version", async (_label, reviews) => {
     await expectDropped({ reviews });
   });

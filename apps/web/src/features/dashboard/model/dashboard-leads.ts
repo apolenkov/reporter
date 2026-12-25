@@ -5,7 +5,7 @@ import type {
   SubmissionDashboardRow,
   WeeklyReportReadModel,
 } from "@weeklyreport/shared";
-import { productStatusIn, shortNameFromName } from "@weeklyreport/shared";
+import { MS_PER_DAY, productStatusIn, shortNameFromName } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../i18n/config";
 import { toIsoDateString } from "../../../shared/lib/format/format-date";
@@ -72,6 +72,51 @@ function deadlinePassedFor(state: LeadQueueState, deadline: Date | null, now: Da
   return deadline.getTime() <= now.getTime();
 }
 
+type Lateness = Pick<LeadInfo, "missedDays" | "lateDays">;
+
+const NO_LATENESS: Lateness = { missedDays: null, lateDays: null };
+
+// A reopened period and a returned section have lost the first submission time
+// on the server, so an on-time reporter cannot be told from a late one there.
+// A published period carries no deadline note at all.
+// Days also wait for a live row that agrees with the section: a missing or stale
+// row cannot rule out that the section was sent back.
+function latenessKnown(state: LeadQueueState, context: LeadBuildContext): boolean {
+  const { activity, section } = state;
+  return (
+    context.weeklyReport.periodStatus === "open" &&
+    activity?.status === (section?.status ?? "draft") &&
+    activity.returned !== true
+  );
+}
+
+// One rule for both notes: a started day counts as a whole one.
+function startedDays(deadline: Date, moment: Date): number {
+  return Math.max(1, Math.ceil((moment.getTime() - deadline.getTime()) / MS_PER_DAY));
+}
+
+function missedDaysFor(state: LeadQueueState, deadline: Date, now: Date): number | null {
+  return deadlinePassedFor(state, deadline, now) ? startedDays(deadline, now) : null;
+}
+
+function lateDaysFor(deadline: Date, submittedAt: Date | null): number | null {
+  if (submittedAt === null || submittedAt.getTime() <= deadline.getTime()) return null;
+  return startedDays(deadline, submittedAt);
+}
+
+// A submitted section can only be late, an unsubmitted one can only be missing.
+function deadlineLateness(
+  state: LeadQueueState,
+  context: LeadBuildContext,
+  submittedAt: Date | null,
+): Lateness {
+  const { deadline } = context.weeklyReport;
+  if (deadline === null || !latenessKnown(state, context)) return NO_LATENESS;
+  return state.status === "submitted"
+    ? { missedDays: null, lateDays: lateDaysFor(deadline, submittedAt) }
+    : { missedDays: missedDaysFor(state, deadline, context.now), lateDays: null };
+}
+
 type SectionContent = Pick<LeadInfo, "reportContentCount" | "activityCount" | "submittedAtLabel"> &
   ReturnType<typeof productColumnCounts>;
 
@@ -105,15 +150,16 @@ function leadPerson(row: SubmissionDashboardRow, context: LeadBuildContext): Lea
 function buildLeadInfo(row: SubmissionDashboardRow, context: LeadBuildContext): LeadInfo {
   const state = deriveLeadQueueState(row, context);
   const markedProducts = markedProductsOf(state.section);
-
+  const submittedAt = state.activity?.submittedAt ?? state.section?.submittedAt ?? row.submittedAt;
   return {
     ...leadPerson(row, context),
     status: state.status,
     trafficLights: [...state.trafficLights],
     signal: leadSignal(state.trafficLights),
     deadlinePassed: deadlinePassedFor(state, context.weeklyReport.deadline, context.now),
+    ...deadlineLateness(state, context, submittedAt ?? null),
     lastEditAt: state.lastEditAt,
-    submittedAt: state.activity?.submittedAt ?? state.section?.submittedAt ?? row.submittedAt,
+    submittedAt,
     isStale: state.isStale,
     ...sectionContent(state.section),
     ...sectionIdentity(state.section, state.activity),

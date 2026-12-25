@@ -136,6 +136,7 @@ describe.each([
       field: "comment",
     },
   ],
+  // Table-driven case: the callback arguments follow the case-tuple positions.
 ] as const)("%s read format", (_label, { schema, view, field }: ReadFormatCase) => {
   // reads return stored comments as written; only the
   // composer and command inputs apply the comment write rule.
@@ -145,6 +146,7 @@ describe.each([
     ["invisible-only text", "\u200B\u200C\u200D\uFEFF\u2060"],
     ["text above 2000 characters", "x".repeat(2001)],
     ["multiline text with surrounding spaces", "  Add a risk owner.\nNext line.  "],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("preserves %s without normalization", (_case, value) => {
     const result = schema.safeParse({ ...view, [field]: value });
     expect(result.success).toBe(true);

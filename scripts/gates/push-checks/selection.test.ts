@@ -92,6 +92,7 @@ describe("push selection", () => {
       baseInput({ gitError: "no merge base" }),
       /git comparison failed: no merge base/u,
     ],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("%s forces full checks after the identity check", (_label, input, pattern) => {
     const full = selectPushPlan(input);
     if (full.kind !== "full") throw new Error("expected full plan");

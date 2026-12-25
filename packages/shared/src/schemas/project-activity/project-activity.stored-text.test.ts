@@ -46,6 +46,7 @@ describe("activity reads of stored text the write rule now rejects", () => {
   it.each([
     ["name", { name: LEGACY }],
     ["Jira account", { name: "Visible", jiraAccounts: [LEGACY] }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("keeps rejecting that %s on a catalogue write", (_field, input) => {
     expect(projectActivityCreateSchema.safeParse({ groupId: GROUP_ID, ...input }).success).toBe(
       false,

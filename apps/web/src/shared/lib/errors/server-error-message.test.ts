@@ -28,7 +28,7 @@ describe("localizeServerMessage", () => {
     ],
     [
       "Reopen window expired (48h after publication).",
-      "Окно открытия заново истекло: прошло 48 ч после публикации.",
+      "Окно открытия заново истекло: прошло 48\u00A0ч после публикации.",
     ],
     [
       "Reopening published periods is disabled in Settings (allowReopenAfterPublish=false).",

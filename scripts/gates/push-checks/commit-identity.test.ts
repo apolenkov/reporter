@@ -110,6 +110,7 @@ describe("the identity of new commits", { timeout: TIMEOUT_MS }, () => {
     expect(result.stderr).toContain('co-author "noreply@deepseek.com"');
   });
 
+  // Table-driven case: the callback arguments follow the case-tuple positions.
   test.each(HIDDEN)("stops an unlisted co-author %s", (_label, message) => {
     commit(message);
     expect(check("--commits", "base..HEAD").status).toBe(1);
@@ -128,6 +129,7 @@ describe("the identity of new commits", { timeout: TIMEOUT_MS }, () => {
     ["no arguments", []],
     ["an empty range", ["--commits", ""]],
     ["a missing message file", ["--message", "missing"]],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("fails closed on %s", (_label, args) => {
     expect(check(...args).status).toBe(2);
   });

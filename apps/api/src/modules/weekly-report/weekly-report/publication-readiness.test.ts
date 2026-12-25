@@ -69,6 +69,7 @@ describe("countPublicationReadiness", () => {
         sectionReviews: [{ verdict: "approved", judgedVersion: 3 }],
       },
     ],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] satisfies [string, Partial<Row>][])("does not count %s", async (_case, over) => {
     const { readiness } = await readinessOf([section(over)]);
 

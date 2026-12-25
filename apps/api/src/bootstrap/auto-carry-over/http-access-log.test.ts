@@ -74,6 +74,7 @@ describe("createHttpAccessLog — tRPC mount boundary", () => {
     const app = express();
     app.use(createHttpAccessLog(logger));
     // Express mount semantics: "/trpc" covers /trpc and /trpc/*, nothing else.
+    // Express passes request, response and next by position; the unused ones must keep their slots.
     app.use("/trpc", (_req, res) => {
       res.sendStatus(200);
     });

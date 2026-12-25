@@ -33,6 +33,8 @@ function lead(actions: LeadInfo["actions"]): LeadInfo {
     signal: "no-signal",
     requestsReopen: false,
     deadlinePassed: false,
+    missedDays: null,
+    lateDays: null,
     lastEditAt: new Date(),
     submittedAt: null,
     isStale: false,

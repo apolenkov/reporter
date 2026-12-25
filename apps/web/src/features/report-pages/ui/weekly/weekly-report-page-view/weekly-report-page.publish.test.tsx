@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -127,7 +127,8 @@ describe("WeeklyReportPage publish and reopen mutations", () => {
     expectDefined(captured["period.reopen"]).mutationFn.mockResolvedValue(undefined);
 
     await userEvent.click(await screen.findByRole("button", { name: /reopen period/i }));
-    await userEvent.click(await screen.findByRole("button", { name: /^reopen$/i }));
+    const dialog = await screen.findByRole("alertdialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: /^reopen period$/i }));
 
     const reopenMutation = expectDefined(captured["period.reopen"]);
     await waitFor(() => {
@@ -143,7 +144,8 @@ describe("WeeklyReportPage publish and reopen mutations", () => {
     expectDefined(captured["period.reopen"]).mutationFn.mockResolvedValue(undefined);
 
     await userEvent.click(await screen.findByRole("button", { name: /reopen period/i }));
-    await userEvent.click(await screen.findByRole("button", { name: /^reopen$/i }));
+    const dialog = await screen.findByRole("alertdialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: /^reopen period$/i }));
 
     await waitFor(() => {
       expect(invalidatePeriodLifecycle).toHaveBeenCalled();

@@ -85,6 +85,7 @@ describe("the product status rule — which risks raise an alarm", () => {
     ["both details", { impact: null, mitigation: null }],
     ["a filled mitigation", { impact: "Delivery slips", mitigation: "  " }],
     ["a description", { ...DETAILS, risk: " " }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("a risk without %s raises none", (_detail, details) => {
     expect(statusWith(details)).toBe("green");
     expect(statusWith(details, "at-risk")).toBe("green");

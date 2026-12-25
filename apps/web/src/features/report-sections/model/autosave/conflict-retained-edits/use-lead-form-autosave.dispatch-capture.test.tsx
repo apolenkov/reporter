@@ -25,6 +25,7 @@ afterEach(() => {
 it("captures dispatched payload before later in-place draft edits", async () => {
   let resolveSave!: () => void;
   const onSaved: NonNullable<Parameters<typeof useLeadFormAutosave>[0]["onSaved"]> = vi.fn(
+    // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
     (_saved, payload) => ({
       savedKey: encodeAutosaveComparisonKey(payload),
       queuedPayload: null,

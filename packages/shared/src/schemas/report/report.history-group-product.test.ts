@@ -28,6 +28,7 @@ describe("groupProductSchema", () => {
   it.each([
     ["group id", { groupId: "not-a-uuid", productId: uuid() }],
     ["product id", { groupId: uuid(), productId: "not-a-uuid" }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects an invalid %s", (_label, ids) => {
     expect(
       groupProductSchema.safeParse({
@@ -246,6 +247,7 @@ describe("myHistoryEntrySchema — omitted and retained drafts", () => {
       "record text beside the count",
       { risks: 1, decisions: 0, readOnlyReason: "archived", text: "Draft" },
     ],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects retained drafts with %s", (_name, retainedDrafts) => {
     expect(accepts({ retainedDrafts })).toBe(false);
   });

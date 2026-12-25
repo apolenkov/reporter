@@ -257,6 +257,7 @@ describe("LeadForm Overview", () => {
         stageNames: ["Development"],
       },
     };
+    // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
     const resolvePlan = vi.fn((_input: unknown, section: ReportSectionReadModel) =>
       Promise.resolve({
         section: {

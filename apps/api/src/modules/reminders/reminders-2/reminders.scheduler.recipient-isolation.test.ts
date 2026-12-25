@@ -21,6 +21,7 @@ describe("RemindersScheduler — per-recipient isolation", () => {
     };
     const attempted: string[] = [];
     const serviceStub = {
+      // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
       requestReminderExecutionWithOutcome: vi.fn((_ruleId: string, email: string) => {
         attempted.push(email);
         return email === "boom@test.local"

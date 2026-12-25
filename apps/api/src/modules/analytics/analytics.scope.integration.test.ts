@@ -82,6 +82,7 @@ describe("Analytics day-range matching (integration)", () => {
       });
     }
     await Promise.all(
+      // Iteration callback: the element arrives first; the argument actually read sits after it.
       Array.from({ length: args.risks ?? 0 }, (_unused, i) =>
         prisma.risk.create({
           data: {

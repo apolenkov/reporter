@@ -74,6 +74,7 @@ describe("reopenCompareAndSet", () => {
     ["archived", { archived: true, periodStatus: "published" }, "archived"],
     ["no longer published", { archived: false, periodStatus: "reopened" }, "notReopenable"],
     ["stale", { archived: false, periodStatus: "published" }, "stale"],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("classifies a zero-row %s result", async (_name, current, outcome) => {
     const db = client(0, current);
 

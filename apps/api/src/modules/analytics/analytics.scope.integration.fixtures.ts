@@ -72,6 +72,7 @@ const ID_KIND_REPLACED_CHARS = 4;
 const ORDINAL_DIGITS = 3;
 
 function snapshotRisks(section: AnalyticsSnapshotSection) {
+  // Iteration callback: the element arrives first; the argument actually read sits after it.
   return Array.from({ length: section.risks ?? 0 }, (_unused, index) => ({
     id: `${section.sectionId.slice(0, -ID_KIND_REPLACED_CHARS)}1${String(index).padStart(ORDINAL_DIGITS, "0")}`,
     stableId: `${section.sectionId.slice(0, -ID_KIND_REPLACED_CHARS)}2${String(index).padStart(ORDINAL_DIGITS, "0")}`,

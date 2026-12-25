@@ -25,6 +25,14 @@ const navigation = vi.hoisted(() => ({
   replace: vi.fn(),
 }));
 
+function lastQuery(): URLSearchParams {
+  const call = navigation.replace.mock.calls.at(-1);
+  expect(call).toBeDefined();
+  const url = String(call?.[0]);
+  expect(url.startsWith("/admin?")).toBe(true);
+  return new URLSearchParams(url.slice("/admin?".length));
+}
+
 vi.mock("next/navigation", () => ({
   usePathname: () => "/admin",
   useRouter: () => ({ replace: navigation.replace }),
@@ -61,14 +69,6 @@ describe("ProductsTab — filters and URL state", () => {
     navigation.search = "";
     navigation.replace.mockReset();
   });
-
-  function lastQuery(): URLSearchParams {
-    const call = navigation.replace.mock.calls.at(-1);
-    expect(call).toBeDefined();
-    const url = String(call?.[0]);
-    expect(url.startsWith("/admin?")).toBe(true);
-    return new URLSearchParams(url.slice("/admin?".length));
-  }
 
   it("restores lead, group and unassigned filters from a shared link", async () => {
     navigation.search =
@@ -187,6 +187,77 @@ describe("ProductsTab — filters and URL state", () => {
     expect(screen.getByTestId("product-stages-unassigned")).toHaveTextContent(
       "Not assigned: 5 stages",
     );
+  });
+});
+
+describe("ProductsTab — sorting", () => {
+  const alpha: AdminProductView = { ...mockProduct, id: "p-sort-a", name: "Alpha Tool" };
+  const beta: AdminProductView = {
+    ...secondProduct,
+    id: "p-sort-b",
+    name: "Beta Tool",
+    leadOwnerId: INACTIVE_LEAD_ID,
+  };
+  const ownership = [
+    { productId: "p-sort-a", group: { id: "g-alpha", name: "Alpha" } },
+    { productId: "p-sort-b", group: { id: "g-beta", name: "Beta" } },
+  ];
+  // Alpha has all seven stages assigned; Beta waits for five owners.
+  const counts = [
+    { projectId: "p-sort-a", count: 7 },
+    { projectId: "p-sort-b", count: 2 },
+  ];
+
+  beforeEach(() => {
+    navigation.search = "";
+    navigation.replace.mockReset();
+  });
+
+  function renderSortTab(): void {
+    renderTab({
+      products: [beta, alpha],
+      users: [mockLead, inactiveLead],
+      fetchOwnership: () => ownership,
+      counts,
+    });
+  }
+
+  function rowOrder(): string[] {
+    return screen
+      .getAllByRole("button", { name: /^Edit (?:Alpha|Beta) Tool$/ })
+      .map((button) => (button.getAttribute("aria-label") ?? "").replace("Edit ", ""));
+  }
+
+  it("lists products by name by default, and by unassigned stages on request", async () => {
+    renderSortTab();
+
+    await waitFor(() => {
+      expect(rowOrder()).toEqual(["Alpha Tool", "Beta Tool"]);
+    });
+    const sort = screen.getByRole("combobox", { name: "Sort products" });
+    expect(sort).toHaveValue("name");
+
+    fireEvent.change(sort, { target: { value: "unassigned" } });
+    await waitFor(() => {
+      expect(rowOrder()).toEqual(["Beta Tool", "Alpha Tool"]);
+    });
+    expect(lastQuery().get("productsSort")).toBe("unassigned");
+
+    fireEvent.change(sort, { target: { value: "name" } });
+    await waitFor(() => {
+      expect(rowOrder()).toEqual(["Alpha Tool", "Beta Tool"]);
+    });
+  });
+
+  it("restores the sort order from a shared link", async () => {
+    navigation.search = "tab=products&productsSort=unassigned";
+    renderSortTab();
+
+    expect(screen.getByRole("combobox", { name: "Sort products" })).toHaveValue("unassigned");
+    // The stage counts the order depends on arrive after the first render.
+    await waitFor(() => {
+      expect(rowOrder()).toEqual(["Beta Tool", "Alpha Tool"]);
+    });
   });
 });
 

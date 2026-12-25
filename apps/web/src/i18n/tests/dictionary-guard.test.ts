@@ -137,6 +137,20 @@ describe("dictionary guards", () => {
     }
   });
 
+  it("names the period in every reopen button and reopen confirmation", () => {
+    // A button that only says "Reopen" hides what opens again; the agreed word
+    // pairs the verb with the period.
+    const offenders = readAreas().flatMap(({ area, ru, en }) =>
+      [...flattenMessages(ru), ...flattenMessages(en)]
+        .filter(
+          ([key, value]) =>
+            /reopen(?:Button|Label|Confirm)$/u.test(key) && !/период|period/iu.test(value),
+        )
+        .map(([key]) => `${area}.${key}`),
+    );
+    expect(offenders).toEqual([]);
+  });
+
   it("extracts top-level and nested ICU arguments without branch selector words", () => {
     expect(icuArguments("{count, plural, one {# item} other {# items}}")).toEqual(
       new Set(["count"]),

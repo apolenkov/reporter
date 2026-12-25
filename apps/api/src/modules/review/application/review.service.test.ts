@@ -128,6 +128,7 @@ describe("ReviewService", () => {
   it("passes the session through to the repository so scope filter applies", async () => {
     let capturedSession: unknown;
     const spyRepo: ReviewRepository = {
+      // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
       getSubmissionDashboard(_id, session) {
         capturedSession = session;
         return Promise.resolve([]);
@@ -144,6 +145,7 @@ describe("ReviewService", () => {
   it("viewer with empty viewerGroupAccess gets zero rows back (caller responsibility, repo still gets session)", async () => {
     let capturedSession: unknown;
     const spyRepo: ReviewRepository = {
+      // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
       getSubmissionDashboard(_id, session) {
         capturedSession = session;
         return Promise.resolve([]);

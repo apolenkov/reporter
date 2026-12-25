@@ -96,6 +96,7 @@ export class SemanticPreparationCoordinator implements AiProviderPreparationCoor
 
   async prepare(
     revision: StoredAiProviderRevision,
+    // prepare() is always called with the previous revision; onProgress sits in the third slot.
     _previous: StoredAiProviderRevision | null,
     onProgress: ProgressSink = () => Promise.resolve(),
   ): Promise<PreparationResult> {

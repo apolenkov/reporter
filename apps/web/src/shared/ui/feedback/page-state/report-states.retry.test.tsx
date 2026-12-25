@@ -24,6 +24,7 @@ it("offers an Admin a retry only after the snapshot fails and loads it again", a
   let fail: (reason: Error) => void = vi.fn();
   loadSnapshot.mockImplementation(
     () =>
+      // Promise executors receive resolve first; only reject is needed here.
       new Promise((_resolve, reject) => {
         fail = reject;
       }),

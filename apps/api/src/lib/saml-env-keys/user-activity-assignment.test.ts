@@ -302,6 +302,7 @@ describe("project desired-lead activity admission", () => {
           };
     const projectRead = vi.fn().mockResolvedValue(project);
     const tx = {
+      // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
       $queryRaw: vi.fn((_query: unknown, id: string) => Promise.resolve([{ id }])),
       project: { findUnique: projectRead },
       user: {

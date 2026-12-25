@@ -70,6 +70,7 @@ describe("ExportPdfButton after a reload", () => {
   it.each([
     ["in the other language", `en:${JOB_ID}`],
     ["in an unknown language", JOB_ID],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("hides the link when the PDF is %s", async (_case, stored) => {
     await reloadInRussian(stored);
     expect(screen.queryByRole("link", { name: "Скачать PDF" })).toBeNull();

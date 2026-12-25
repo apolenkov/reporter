@@ -151,6 +151,7 @@ describe("preserveResolvedItemJson", () => {
     ["pause reason", { pausedReason: "Changed" }],
     ["next step", { nextStepText: "Changed" }],
     ["stages", { stageNames: ["Testing"] }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects a changed %s", (_field, changes: Partial<Item>) => {
     expect(() => preserveResolvedItemJson([item(changes)], [persistedItem()])).toThrow(
       expect.objectContaining({ code: "ITEM_RESOLUTION_LOCKED" }),

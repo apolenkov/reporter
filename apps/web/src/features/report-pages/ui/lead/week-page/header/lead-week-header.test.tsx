@@ -113,6 +113,7 @@ describe("lead week state line", () => {
     ["returned", { reopened: true }, "Draft"],
     ["archived", { isReadOnly: true }, "read-only"],
     ["published", { reportStatus: "published", isReadOnly: true } as const, "Published"],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("keeps the status line visible when %s", (_state, overrides, copy) => {
     renderLine({ viewModel: viewModel(overrides) });
 

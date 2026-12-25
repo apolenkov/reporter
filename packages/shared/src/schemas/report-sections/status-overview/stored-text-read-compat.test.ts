@@ -129,6 +129,7 @@ describe("stored text read compatibility", () => {
     ["published decision", publishedDecisionReadModelSchema, decision],
   ] as const)(
     "reads a stored %s whose text the current write rule rejects, byte for byte",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     (_name, schema, record) => {
       expect(schema.parse(record)).toEqual(record);
     },
@@ -164,6 +165,7 @@ describe("stored text read compatibility", () => {
     ],
   ] as const)(
     "keeps rejecting that text in every %s write field and stage name",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     (_name, { schema, record, fields }: WriteFieldCase) => {
       const visible = {
         ...Object.fromEntries(fields.map((field) => [field, "Visible"])),

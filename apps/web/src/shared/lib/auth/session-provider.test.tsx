@@ -82,6 +82,7 @@ describe("SessionProvider + useSession", () => {
   it.each([
     ["a signed-in person", session, "1"],
     ["a signed-out visitor", null, null],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("marks the browser only for %s", async (_who, answer, mark) => {
     window.localStorage.removeItem("weeklyreport:signedIn");
     const { Wrapper } = buildHarness(() => answer);

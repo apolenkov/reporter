@@ -55,6 +55,7 @@ describe("deriveActivityAlarmFloor", () => {
     ["an empty impact", { impact: "", mitigation: "Escalate" }],
     ["a blank mitigation", { impact: "Slips", mitigation: "  " }],
     ["a null impact", { impact: null, mitigation: "Escalate" }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("a blocked risk with %s floors nothing", (_label, details) => {
     const draft = { activityId: ACT, severity: "blocked" as const, text: "x" };
 

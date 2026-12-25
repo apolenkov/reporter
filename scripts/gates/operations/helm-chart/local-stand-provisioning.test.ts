@@ -19,6 +19,7 @@ const indexOfLine = (pattern: RegExp): number =>
 test.each([
   ["first", executableLines[0], "BEGIN;"],
   ["last", executableLines.at(-1), "COMMIT;"],
+  // Table-driven case: the callback arguments follow the case-tuple positions.
 ] as const)("local stand psql stdin keeps %s transaction boundary", (_name, actual, expected) => {
   assert.equal(actual, expected);
 });

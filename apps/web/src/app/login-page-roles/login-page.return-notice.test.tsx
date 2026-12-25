@@ -76,6 +76,7 @@ describe("The reason for sign-in in a browser that was signed in", () => {
     ["waits for the session check", { data: undefined, isLoading: true }, NEUTRAL],
     ["stays neutral when the check fails", { data: undefined, error: new Error("boom") }, NEUTRAL],
     ["stays neutral with a live session", { data: { role: "head" } }, NEUTRAL],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("%s", async (_name, session, text) => {
     expect(await renderNotice(session)).toHaveTextContent(text);
   });
@@ -83,6 +84,7 @@ describe("The reason for sign-in in a browser that was signed in", () => {
   it.each([
     ["counts the developer session as an answer", { data: { role: "admin" } }, ENDED],
     ["waits for the developer session check", { data: undefined, isLoading: true }, NEUTRAL],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("%s", async (_name, session, text) => {
     vi.stubEnv("NEXT_PUBLIC_AUTH_STUB", "true");
     expect(await renderNotice(session)).toHaveTextContent(text);
@@ -114,6 +116,7 @@ describe("A sign-out posted by the browser before the page script was ready", ()
       "keeps the mark until the session check answers",
       { query: "", session: { data: undefined, isLoading: true }, mark: "1" },
     ],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("%s", async (_name, { query, session, mark }) => {
     useSearchParamsMock.mockReturnValue(new URLSearchParams(query));
     sessionAnswerMock.mockReturnValue(session);

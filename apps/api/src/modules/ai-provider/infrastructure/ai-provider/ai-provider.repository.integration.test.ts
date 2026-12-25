@@ -315,6 +315,7 @@ describe("AI provider control-plane database states", () => {
       undefined,
       {
         ...createNullLogger(),
+        // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
         info: (_message, event) => events.push({ ...event }),
       },
     );

@@ -223,6 +223,7 @@ describe("LeadForm icon SVGs — aria-hidden", () => {
     ["NextWeekIcon", "lead-section-next-week"],
     ["AlertIcon", "lead-section-risks"],
     ["ChatIcon", "lead-section-decisions"],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("%s svg has aria-hidden=true", async (_icon, testId) => {
     const container = await renderAndSettle();
     const section = container.querySelector(`[data-testid="${CSS.escape(testId)}"]`);

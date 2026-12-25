@@ -9,6 +9,7 @@ import {
 } from "./telemetry/telemetry.service.js";
 
 class NullTelemetryCache implements TelemetryCachePort {
+  // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
   readonly getOrCompute = async <T>(_key: string, fn: () => Promise<T>): Promise<T> => fn();
 }
 

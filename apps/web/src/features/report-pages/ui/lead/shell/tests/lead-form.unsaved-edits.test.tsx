@@ -24,28 +24,31 @@ type Items = ReportSectionReadModel["items"];
 
 // The other tab saved first: the first write is refused, later ones are kept.
 function staleOnce() {
-  return vi
-    .fn((input: unknown, current: ReportSectionReadModel) => {
-      const draft = input as { readonly version: number; readonly items: Items };
-      return Promise.resolve({ ...current, version: draft.version + 1, items: draft.items });
-    })
-    .mockImplementationOnce((_input, current) => {
-      const conflict = new TRPCClientError("stale version");
-      return Promise.reject(
-        Object.defineProperties(conflict, {
-          data: { value: { httpStatus: 409, code: "CONFLICT" } },
-          serverSection: {
-            value: {
-              ...current,
-              version: current.version + 1,
-              items: current.items.map((item) =>
-                item.text === "Current work" ? { ...item, text: "Saved in the other tab" } : item,
-              ),
+  return (
+    vi
+      .fn((input: unknown, current: ReportSectionReadModel) => {
+        const draft = input as { readonly version: number; readonly items: Items };
+        return Promise.resolve({ ...current, version: draft.version + 1, items: draft.items });
+      })
+      // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
+      .mockImplementationOnce((_input, current) => {
+        const conflict = new TRPCClientError("stale version");
+        return Promise.reject(
+          Object.defineProperties(conflict, {
+            data: { value: { httpStatus: 409, code: "CONFLICT" } },
+            serverSection: {
+              value: {
+                ...current,
+                version: current.version + 1,
+                items: current.items.map((item) =>
+                  item.text === "Current work" ? { ...item, text: "Saved in the other tab" } : item,
+                ),
+              },
             },
-          },
-        }),
-      );
-    });
+          }),
+        );
+      })
+  );
 }
 
 function ReportPage(): JSX.Element {

@@ -19,6 +19,7 @@ describe("press hung reason", () => {
   it.each([
     ["empty cause", "", "press failed without a message"],
     ["empty leading line", "\nnavigation timed out", "navigation timed out"],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("keeps a diagnostic for an %s", (_name, cause, expected) => {
     const ctx = testContext();
     const step = hung(ctx, target, { control, cause });

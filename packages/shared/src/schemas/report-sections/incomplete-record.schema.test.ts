@@ -108,6 +108,7 @@ describe("nullable draft records", () => {
     ["a null byte", "bad\u0000text"],
     ["invisible-only text", ZERO_WIDTH_ONLY],
     ["overlong text", "x".repeat(SAFE_TEXT_MAX_LENGTH + 1)],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("denies %s in a draft detail", (_label, value) => {
     expect(accepts(draftRiskWriteSchema)({ ...risk, impact: value })).toBe(false);
     expect(accepts(draftRiskWriteSchema)({ ...risk, mitigation: value })).toBe(false);
@@ -119,6 +120,7 @@ describe("nullable draft records", () => {
     ["blank", "  "],
     ["invisible-only", ZERO_WIDTH_ONLY],
     ["overlong", "x".repeat(SAFE_TEXT_MAX_LENGTH + 1)],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("keeps the primary text required: %s is denied", (_label, value) => {
     expect(accepts(draftRiskWriteSchema)({ ...risk, risk: value })).toBe(false);
     expect(accepts(draftDecisionWriteSchema)({ ...decision, text: value })).toBe(false);

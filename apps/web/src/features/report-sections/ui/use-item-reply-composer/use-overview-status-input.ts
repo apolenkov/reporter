@@ -207,6 +207,7 @@ export function useOverviewStatusInput(
     asking,
     busy: write.busy,
     ...statusTexts({ asking, ...write }, t),
+    // The choose contract passes the item first; the hook closes over its own item.
     choose: (_item, status, { focusKey }: SetStatusOptions = {}) => {
       if (write.running.current || item.statusRiskText || asking !== null) return;
       write.remember(focusKey);

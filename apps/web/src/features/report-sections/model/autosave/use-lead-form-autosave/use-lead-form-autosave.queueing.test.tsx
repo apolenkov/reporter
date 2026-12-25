@@ -207,6 +207,7 @@ describe("useLeadFormAutosave — queueing, versioning & conflicts", () => {
       mutationFn: (request) => {
         callCount += 1;
         if (callCount === 1) {
+          // Promise executors receive resolve first; only reject is needed here.
           return new Promise<ReportSectionReadModel>((_resolve, reject) => {
             rejectFirst = () => {
               reject(new Error("save A failed"));

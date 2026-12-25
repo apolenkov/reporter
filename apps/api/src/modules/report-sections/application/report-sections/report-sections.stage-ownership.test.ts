@@ -410,6 +410,7 @@ describe("ReportSectionsService — stage-ownership guard", () => {
       ["Integration", "Integration"],
       ["Integration", "DevOps"],
     ],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects a reused stableId that %s", async (_case, storedStages, sentStages) => {
     const [stored] = crossRowSection.risks;
     if (stored === undefined) throw new Error("Expected a stored risk");

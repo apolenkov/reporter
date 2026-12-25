@@ -159,6 +159,7 @@ describe("envSchema — no defaults, every product var required", () => {
     ["64-char uppercase hex", "A".repeat(64)],
     ["canonical padded base64", BASE64_KEY],
     ["outer-trimmed base64", `  ${BASE64_KEY}  `],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("accepts %s encryption key material", (_label, value) => {
     expect(
       envSchema.safeParse({
@@ -174,6 +175,7 @@ describe("envSchema — no defaults, every product var required", () => {
     ["missing padding", BASE64_KEY.slice(0, -1)],
     ["excess padding", `${BASE64_KEY}=`],
     ["base64 of 31 bytes", Buffer.alloc(31, 1).toString("base64")],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("rejects malformed encryption key material: %s without echoing it", (_label, value) => {
     const result = envSchema.safeParse({
       ...COMPLETE,

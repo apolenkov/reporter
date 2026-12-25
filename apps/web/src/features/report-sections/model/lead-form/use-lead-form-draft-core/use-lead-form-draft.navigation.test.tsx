@@ -265,6 +265,7 @@ describe("lead draft writes across navigation", () => {
       "The server is temporarily unavailable. Try again in a minute.",
     ],
     ["a non-error rejection", "boom", "Check your connection and try again."],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("announces a retry hint when submit hits %s", async (_label, failure, advice) => {
     document.cookie = "NEXT_LOCALE=en";
     onTestFinished(() => {

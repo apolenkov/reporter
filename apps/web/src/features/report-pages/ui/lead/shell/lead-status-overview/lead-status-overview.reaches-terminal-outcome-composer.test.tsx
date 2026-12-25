@@ -242,6 +242,7 @@ describe("LeadForm Overview", () => {
       value: { httpStatus: 409, code: "CONFLICT" },
       configurable: true,
     });
+    // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
     const saveDraft = vi.fn((_input: unknown, current: ReportSectionReadModel) => {
       Object.defineProperty(conflict, "serverSection", {
         configurable: true,

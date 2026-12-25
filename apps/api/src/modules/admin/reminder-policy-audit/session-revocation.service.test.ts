@@ -34,6 +34,7 @@ function createFakeRedis(): FakeRedis {
 function createFakePrisma(users: ReadonlyMap<string, boolean>) {
   const $transaction = vi.fn(async (run: (tx: unknown) => Promise<unknown>) =>
     run({
+      // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
       $queryRaw: vi.fn((_query: unknown, userId?: string) =>
         Promise.resolve(userId !== undefined && users.has(userId) ? [{ id: userId }] : []),
       ),

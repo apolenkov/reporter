@@ -96,6 +96,7 @@ describe("Agentation SSE transport", () => {
     }));
     const s = source(tombstones);
     s.loadDeletionEvents = vi.fn<AgentationSseSource["loadDeletionEvents"]>(
+      // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
       (_id, { after, through, limit }) =>
         Promise.resolve(
           tombstones

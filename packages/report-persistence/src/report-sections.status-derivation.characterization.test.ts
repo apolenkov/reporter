@@ -78,6 +78,7 @@ describe("deriveActivityStatus — characterization grid", () => {
   it.each([
     ["impact", { impact: null, mitigation: "Escalate" }],
     ["mitigation", { impact: "Delivery slips", mitigation: null }],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("a blocked risk without %s floors nothing", (_detail, details) => {
     expect(deriveActivityStatus("green", [{ severity: "blocked", ...details }])).toEqual({
       derivedStatus: "green",

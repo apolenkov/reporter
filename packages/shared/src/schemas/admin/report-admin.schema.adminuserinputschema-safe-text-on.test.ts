@@ -316,6 +316,7 @@ describe("adminSnapshotSchema — autoArchived requires an archived period", () 
     ["restore", adminSnapshotRestoreSchema],
   ] as const)(
     "rejects autoArchived on a non-archived publication through the %s schema",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     (_label, schema) => {
       const snapshot = {
         ...snapshotWithUser(user("viewer")),

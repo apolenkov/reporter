@@ -96,7 +96,7 @@ describe("UsersTable responsive rows", () => {
     expect(onDelete).toHaveBeenCalledWith(USER, expect.any(HTMLButtonElement));
   });
 
-  it("keeps the column header sticky on wide screens without adding sorting", () => {
+  it("keeps the column header sticky on wide screens with sortable columns", () => {
     render(
       <UsersTable
         users={[USER]}
@@ -111,8 +111,14 @@ describe("UsersTable responsive rows", () => {
 
     const header = screen.getByRole("columnheader", { name: "Name" }).closest("thead");
     if (!(header instanceof HTMLElement)) throw new TypeError("Users header missing");
-    expect(header).toHaveClass("sticky", "top-0", "z-10", "max-sm:sr-only");
-    expect(within(header).queryAllByRole("button")).toHaveLength(0);
+    expect(header).toHaveClass("sticky", "top-0", "z-10", "max-sm:hidden");
+    // Name, E-mail, Role and Group sort; Position and Actions are plain text.
+    expect(within(header).getAllByRole("button")).toHaveLength(4);
+    for (const name of ["Name", "Email", "Role", "Group"]) {
+      expect(screen.getByRole("columnheader", { name })).toHaveAttribute("aria-sort", "none");
+    }
+    expect(screen.getByRole("columnheader", { name: "Position" })).not.toHaveAttribute("aria-sort");
+    expect(screen.getByRole("columnheader", { name: "Actions" })).not.toHaveAttribute("aria-sort");
     const region = screen.getByRole("region", { name: "Users" });
     expect(region).toHaveClass("sm:max-h-[70dvh]", "sm:overflow-auto");
     expect(region).not.toHaveClass("sm:overflow-visible");

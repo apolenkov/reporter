@@ -41,6 +41,7 @@ describe("records with the same words", () => {
   it.each([
     ["the saved one first", [older, newer]],
     ["the new one first", [newer, older]],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("keeps each on its own row with %s", (_order, rows) => {
     const saved = sectionOf(...rows);
     const result = afterSave(draft, saved);
@@ -72,6 +73,7 @@ describe("records with the same words", () => {
     ["changed the saved record", [newer, record("row-3", "line-1", "Changed elsewhere")]],
     ["added one more", [newer, older, record("row-6", "line-4")]],
     ["removed the saved record", [newer]],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("still differs from a server where someone else %s", (_change, rows) => {
     const saved = sectionOf(...rows);
     expect(keyOf(afterSave(draft, saved))).not.toBe(keyOf(saved));

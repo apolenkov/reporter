@@ -177,6 +177,7 @@ describe("unarchivePeriod lifecycle compare-and-set", () => {
   it.each([
     ["at the period boundary", ARCHIVED_ROW.periodStart],
     ["after the period started", new Date("2026-09-01T00:00:00.000Z")],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("restores an elapsed draft as open %s", async (_label, now) => {
     const { prisma, updateMany } = fakePrisma(ARCHIVED_ROW);
 

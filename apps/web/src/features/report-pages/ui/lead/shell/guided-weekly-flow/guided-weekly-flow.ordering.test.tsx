@@ -402,6 +402,7 @@ const currentStep = () =>
 
 it("stays on Step 1 after the answer to the last plan of the previous week", async () => {
   const user = userEvent.setup();
+  // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
   const resolvePlan = vi.fn((_input: unknown, section: ReportSectionReadModel) =>
     Promise.resolve({
       stableId: CARRY_ITEM.stableId,

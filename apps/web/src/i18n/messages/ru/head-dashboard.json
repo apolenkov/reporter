@@ -118,7 +118,8 @@
     "showAll": "Показать всех",
     "needsAttention": "Требует внимания",
     "attentionReopenRequest": "Просит возврат",
-    "attentionDeadlinePassed": "Срок прошёл",
+    "attentionMissed": "{days, plural, one {Просрочено на # день} few {Просрочено на # дня} many {Просрочено на # дней} other {Просрочено на # дней}}",
+    "attentionLate": "{days, plural, one {Сдано на # день позже срока} few {Сдано на # дня позже срока} many {Сдано на # дней позже срока} other {Сдано на # дней позже срока}}",
     "groups": {
       "unchecked": "Отправили, не проверено: {count}",
       "checked": "Проверено: {count}",

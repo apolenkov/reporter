@@ -31,6 +31,7 @@ const streamedResponse = (chunks: readonly Uint8Array[], init?: ResponseInit): R
 
 describe("OpenAiCompatibleTransport", () => {
   it("uses bounded POST requests without sampling overrides and normalizes usage", async () => {
+    // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
     const fetcher: OpenAiCompatibleFetch = (_input, init) => {
       expect(init?.method).toBe("POST");
       expect(init?.redirect).toBe("error");
@@ -142,7 +143,9 @@ describe("OpenAiCompatibleTransport", () => {
 
   it("gives up after one request timeout instead of waiting it out three times", async () => {
     const fetcher = vi.fn<OpenAiCompatibleFetch>(
+      // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
       (_input, init) =>
+        // Promise executors receive resolve first; only reject is needed here.
         new Promise<Response>((_resolve, reject) => {
           init?.signal?.addEventListener("abort", () => {
             reject(new DOMException("timed out", "TimeoutError"));

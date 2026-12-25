@@ -106,16 +106,15 @@ const createHarness = (plan: unknown, options: HarnessOptions = {}): Harness => 
     loadOccurrences: vi
       .fn()
       .mockResolvedValue([occurrence(options.recordText, options.authorName, options)]),
-    getAuthorizationSnapshot: vi
-      .fn()
-      .mockImplementation(
-        (_actorId: string, reportIds: readonly string[], authorIds: readonly string[]) => ({
-          ownSectionReportIds: reportIds,
-          sharedProductIdsByAuthor: new Map(
-            authorIds.map((authorId) => [authorId, options.sharedProductIds ?? []]),
-          ),
-        }),
-      ),
+    getAuthorizationSnapshot: vi.fn().mockImplementation(
+      // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
+      (_actorId: string, reportIds: readonly string[], authorIds: readonly string[]) => ({
+        ownSectionReportIds: reportIds,
+        sharedProductIdsByAuthor: new Map(
+          authorIds.map((authorId) => [authorId, options.sharedProductIds ?? []]),
+        ),
+      }),
+    ),
   };
   return {
     service: new ReportAssistantService(
@@ -166,6 +165,7 @@ describe("ReportAssistantService", () => {
         embedDocuments: () => Promise.reject(new Error("Cache is complete")),
       },
       {
+        // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
         findCachedHashes: (_scope, hashes) => Promise.resolve(hashes),
         upsert: () => Promise.reject(new Error("Cache is complete")),
         rank: ({ allowedContentHashes }) =>
@@ -285,6 +285,7 @@ describe("ReportAssistantService", () => {
     ["excluded kinds", { recordKinds: ["item"] }, { risks: 0, decisions: 0, unknown: false }],
   ] as const)(
     "narrows omission disclosure by resolved %s scope",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     async (_label, filters, coverage) => {
       const otherProduct = "f0000000-0000-4000-a000-000000000001";
       const foreignSection = "f0000000-0000-4000-a000-000000000002";

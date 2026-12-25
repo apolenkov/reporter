@@ -29,6 +29,7 @@ async function startLimitedAuth(frontendUrl: string): Promise<void> {
   const app = express();
   app.disable("x-powered-by");
   app.use(createSignInRefusalPage(frontendUrl));
+  // Express passes request, response and next by position; the unused ones must keep their slots.
   app.use("/auth", authLimiter, (_req, res) => {
     res.sendStatus(204);
   });

@@ -111,6 +111,7 @@ describe("rate-limit middleware — vitals limiter budget", () => {
       redis: createFakeRedisCall() as unknown as Redis,
     });
     app.use("/api/web-vitals", vitalsLimiter);
+    // Express passes request, response and next by position; the unused ones must keep their slots.
     app.post("/api/web-vitals", (_req, res) => {
       res.sendStatus(204);
     });
@@ -157,6 +158,7 @@ describe("rate-limit middleware — client-logs limiter budget", () => {
       redis: createFakeRedisCall() as unknown as Redis,
     });
     app.use("/api/client-logs", clientLogsLimiter);
+    // Express passes request, response and next by position; the unused ones must keep their slots.
     app.post("/api/client-logs", (_req, res) => {
       res.sendStatus(204);
     });
@@ -200,6 +202,7 @@ describe("rate-limit middleware — product-feedback limiter budget", () => {
       redis: createFakeRedisCall() as unknown as Redis,
     });
     app.use("/api/v1/feedback", feedbackLimiter);
+    // Express passes request, response and next by position; the unused ones must keep their slots.
     app.post("/api/v1/feedback", (_req, res) => res.sendStatus(204));
 
     const server = app.listen(0, "127.0.0.1");
@@ -360,6 +363,7 @@ describe("rate-limit middleware — fail-loud store policy", () => {
       redis: redis as unknown as Redis,
     });
     app.use(authLimiter);
+    // Express passes request, response and next by position; the unused ones must keep their slots.
     app.post("/", (_req, res) => {
       res.sendStatus(204);
     });

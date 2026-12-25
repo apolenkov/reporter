@@ -81,6 +81,7 @@ describe("AiProviderConfigurationService", () => {
         preparationStartedAt: now,
       });
       const repository = repositoryFor({ draft: candidate });
+      // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
       repository.updateProgress.mockImplementation((_id, progress) =>
         Promise.resolve(
           revision(revisionId, {
@@ -306,6 +307,7 @@ describe("AiProviderConfigurationService", () => {
         preparation,
         {
           ...createNullLogger(),
+          // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
           info: (_message, event) => events.push({ ...event }),
         },
       );
@@ -349,6 +351,7 @@ describe("AiProviderConfigurationService", () => {
       const preparation = {
         prepare: vi
           .fn<AiProviderPreparationCoordinator["prepare"]>()
+          // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
           .mockImplementation(async (_prepared, _previous, onProgress) => {
             await onProgress?.({
               completed: 4,
@@ -367,6 +370,7 @@ describe("AiProviderConfigurationService", () => {
         preparation,
         {
           ...createNullLogger(),
+          // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
           info: (_message, event) => events.push({ ...event }),
         },
       );
@@ -400,6 +404,7 @@ describe("AiProviderConfigurationService", () => {
     ["a thrown string", "secret-string-marker"],
   ] as const)(
     "records only the closed preparation_exception code when preparation throws %s",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     async (_label, thrown) => {
       const events: Record<string, unknown>[] = [];
       const active = revision(activeId, {
@@ -425,6 +430,7 @@ describe("AiProviderConfigurationService", () => {
         preparation,
         {
           ...createNullLogger(),
+          // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
           info: (_message, event) => events.push({ ...event }),
         },
       );
@@ -471,6 +477,7 @@ describe("AiProviderConfigurationService", () => {
       preparation,
       {
         ...createNullLogger(),
+        // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
         info: (_message, event) => events.push({ ...event }),
       },
     );

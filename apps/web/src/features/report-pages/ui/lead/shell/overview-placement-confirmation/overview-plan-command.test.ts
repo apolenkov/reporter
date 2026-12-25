@@ -141,6 +141,7 @@ describe("overviewPlanInput", () => {
       "Select an attached product or activity.",
     ],
     ["uses a product without a stage", fields({ stageNames: [] }), "Select at least one stage."],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("rejects a plan that %s", (_name, invalidFields, message) => {
     expect(() => overviewPlanInput(state(invalidFields))).toThrow(message);
   });

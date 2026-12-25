@@ -67,6 +67,7 @@ describe("migrate deploy boundary", () => {
   it("passes the explicit non-production override to the child", () => {
     vi.stubEnv("NODE_ENV", "production");
     const childEnvironments: Pick<NodeJS.ProcessEnv, "NODE_ENV" | "DATABASE_URL">[] = [];
+    // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
     runMigrateDeploy(environment, (_command, _args, options) => {
       childEnvironments.push({
         NODE_ENV: options.env.NODE_ENV,

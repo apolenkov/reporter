@@ -151,6 +151,7 @@ describe("queryMyHistoryPage", () => {
   it.each([
     ["the transaction snapshot contains live rows", "live"],
     ["the transaction snapshot contains published rows", "published"],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("reads one repeatable-read snapshot when %s", async (_label, initialSource) => {
     const liveRows =
       initialSource === "live"
@@ -347,6 +348,7 @@ describe("queryMyHistoryPage", () => {
     ],
   ])(
     "fails the merged page on %s without a mutable fallback",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     async (_label, publishedSnapshot) => {
       const findManyLive = vi.fn().mockResolvedValue([
         liveRow(sectionId, {
@@ -568,6 +570,7 @@ it.each([
   ["an unknown source", { ...validCursorPayload, source: "archived" }],
   ["a non-uuid row id", { ...validCursorPayload, id: "not-a-uuid" }],
   ["an unparseable periodStart", { ...validCursorPayload, periodStart: "not-a-date" }],
+  // Table-driven case: the callback arguments follow the case-tuple positions.
 ])("rejects a base64-json cursor with %s at the schema boundary", (_label, payload) => {
   const cursor = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
   expect(() => decodeMyHistoryCursor(cursor)).toThrow(ReportSectionDomainError);

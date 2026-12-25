@@ -460,6 +460,7 @@ describe("adminSnapshotSchema — deterministic identity and FK closure", () => 
         ],
       }),
     ],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("rejects a duplicate %s business key", (_label, { collection, field }, mutate) => {
     const result = adminSnapshotSchema.safeParse(mutate(completeSnapshot()));
 
@@ -526,6 +527,7 @@ describe("adminSnapshotSchema — deterministic identity and FK closure", () => 
         projects: [{ ...snapshot.projects[0], leadId: ALTERNATE_ID }],
       }),
     ],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("rejects a cross-snapshot %s reference", (_label, path, mutate) => {
     const result = adminSnapshotSchema.safeParse(mutate(completeSnapshot()));
 

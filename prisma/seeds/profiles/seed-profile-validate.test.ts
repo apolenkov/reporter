@@ -245,6 +245,7 @@ it.each(cases)("finalizes the actual validation entrypoint: $name", async (scena
       terminal.resolve({ failed: false, error: undefined });
     }
   });
+  // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
   vi.spyOn(console, "error").mockImplementation((_message: unknown, error: unknown) => {
     terminal.resolve({ failed: true, error });
   });

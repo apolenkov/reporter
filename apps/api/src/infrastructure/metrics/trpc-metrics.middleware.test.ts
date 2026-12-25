@@ -19,6 +19,7 @@ function installSpanSpy(): {
     setStatus: vi.fn().mockReturnThis(),
     end: vi.fn(),
   };
+  // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
   const startActiveSpan = vi.fn((_name: string, fn: (activeSpan: Span) => unknown) =>
     fn(span as unknown as Span),
   );

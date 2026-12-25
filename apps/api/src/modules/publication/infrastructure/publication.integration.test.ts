@@ -384,6 +384,7 @@ describe("PublicationPrismaRepository (integration)", () => {
     ["cleared deadline", null],
   ])(
     "saveAutoPublishedReport skips when the deadline is %s after candidate selection",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     async (_description, currentDeadline) => {
       const assembled = await repo.getAssembledReport(testData.report.id);
       const selectedDeadline = expectDefined(assembled).deadline;

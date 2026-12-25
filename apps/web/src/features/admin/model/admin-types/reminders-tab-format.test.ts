@@ -141,6 +141,7 @@ describe("formatValidityWindow", () => {
   it.each([
     ["validFrom", policy({ validFrom: new Date(Number.NaN) })],
     ["validUntil", policy({ validUntil: new Date(Number.NaN) })],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ] as const)("throws for an invalid %s date", (_field, invalidPolicy) => {
     expect(() => formatValidityWindow(invalidPolicy)).toThrow(RangeError);
   });

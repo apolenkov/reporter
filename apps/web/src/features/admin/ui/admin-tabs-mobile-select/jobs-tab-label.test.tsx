@@ -22,6 +22,7 @@ vi.mock("../../../../shared/lib/trpc/trpc-context", () => ({
         queryOptions: () => ({ queryKey: ["admin", "dlqCount"] }),
       },
       pendingReopenCount: {
+        // Positional contract: a later parameter is the one read, so this slot cannot be dropped.
         queryOptions: (_input: unknown, opts: Record<string, unknown>) => ({
           queryKey: ["admin", "pendingReopenCount"],
           ...opts,

@@ -51,6 +51,7 @@ const dialogs = [
   ],
 ] as const;
 
+// Table-driven case: the callback arguments follow the case-tuple positions.
 describe.each(dialogs)("%s outcome", (_name, dialog) => {
   it("shows a failure inside with Retry and an available Cancel", async () => {
     onConfirm.mockClear();

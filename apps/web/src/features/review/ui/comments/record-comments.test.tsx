@@ -187,6 +187,7 @@ describe("RecordComments — mutation success", () => {
     ["unsupported draft within the code-point budget", `${"😀".repeat(1000)}\u0000`, 1001],
   ] as const)(
     "retains and locally rejects an invalid draft: %s",
+    // Table-driven case: the callback arguments follow the case-tuple positions.
     (_label, draftValue, characterCount) => {
       renderComments();
       const draft = screen.getByRole("textbox", {
@@ -289,6 +290,7 @@ describe("RecordComments — mutation success", () => {
   it.each([
     ["non-BMP", "😀".repeat(2000)],
     ["combining sequences", "e\u0301".repeat(1000)],
+    // Table-driven case: the callback arguments follow the case-tuple positions.
   ])("counts and submits a schema-valid 2,000-point %s comment", async (_name, boundary) => {
     const user = userEvent.setup();
     const command = reviewCommentInputSchema.parse({

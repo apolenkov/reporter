@@ -284,6 +284,7 @@ describe("LeadForm Overview", () => {
     });
     // The other tab changed the content too: a version-only bump would look
     // unchanged to the draft and keep the local move.
+    // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
     const saveDraft = vi.fn((_input: unknown, current: ReportSectionReadModel) => {
       Object.defineProperty(conflict, "serverSection", {
         configurable: true,
