@@ -3,7 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -13,6 +13,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
+import { ReportsPageClient } from "../../../../app/(app)/reports/reports-page-client";
 import { TrendsPageClient } from "../../../../app/(app)/reports/trends/trends-page-client";
 import { SessionContext, type SessionState } from "../../../../shared/lib/auth/session-provider";
 import type { TRPCProxy } from "../../../../shared/lib/trpc/trpc";
@@ -21,122 +22,30 @@ import { ADMIN_TABS } from "../../../admin/model/admin-tab-dependencies";
 import { AdminPanel } from "../../../admin/ui/activities-table/admin-panel";
 import { DashboardPage } from "../../../dashboard/ui/dashboard-page";
 import { HeadReportShell } from "../../../report-pages/ui/head/head-report-shell";
-import {
-  makeWeeklyReportData,
-  REPORT_ID,
-} from "../../../report-pages/ui/weekly/tests/weekly-report-page-harness";
+import { LeadForm } from "../../../report-pages/ui/lead/shell/lead-form-unfinished-save/lead-form";
+import { LeadReportAssistantStore } from "../../../report-pages/ui/lead-report-assistant-store";
+import { REPORT_ID } from "../../../report-pages/ui/weekly/tests/weekly-report-page-harness";
 import { ViewerReportShell } from "../viewer-report-shell";
+import { link, missing, node, SESSION } from "./screens-lost-connection.test-support";
 
-const missing = new Set<string>();
-const link = { offline: false };
-// Enough of every answer for each screen to show loaded data.
-const PERIODS = { periods: [], nextCursor: null };
-const REPORT = { ...makeWeeklyReportData("open"), organizationTimeZone: "UTC" };
-const DATA: Record<string, unknown> = {
-  "weeklyReport.get": REPORT,
-  "reports.compiledHistory": { entries: [], truncated: false },
-  "review.dashboard": [],
-  "activity.live": { reportId: REPORT_ID, periodStatus: "open", rows: [] },
-  "analytics.trafficLightHistory": {
-    periods: [],
-    rows: [],
-    openRisks: [],
-    newRisksWithoutProduct: [],
-  },
-  "analytics.leadVelocity": [],
-  "admin.listReopenRequests": { items: [], nextCursor: null },
-  "admin.pendingReopenCount": { count: 0 },
-  "admin.dlqCount": { count: 0, byQueue: [] },
-  "admin.jobs.listFailed": { jobs: [], nextCursor: null },
-  "admin.jobs.listPdfRecovery": { items: [], nextCursor: null },
-  "admin.actionLog.list": { items: [], nextCursor: null },
-  "admin.listPeriodsByState": PERIODS,
-  "admin.listStageAssignmentCounts": [],
-  "admin.listProductGroupOwnership": [],
-  "admin.listStages": [],
-  "projectActivity.list": [],
-  "admin.snapshot": {
-    users: [],
-    groups: [],
-    projects: [],
-    periods: [],
-    reminderRules: [],
-    reminderExecutions: [],
-    policies: [],
-  },
-  "admin.getSettings": {
-    autoCreatePeriods: true,
-    defaultDeadlineDays: 5,
-    periodLengthDays: 7,
-    workingDays: [1, 2, 3, 4, 5],
-    gracePeriodHours: 0,
-    allowLateSubmissions: true,
-    autoPublishAfterDeadline: false,
-    autoArchiveWeeksAfterPublish: 8,
-    defaultTimezone: "UTC",
-    defaultReminderAudience: "all",
-    notificationFromEmail: null,
-    notifyLeadOnReturnedSection: false,
-    deadlineTime: "18:00",
-  },
-  "admin.getOrganization": {
-    id: "singleton",
-    shortName: "Demo",
-    fullName: "Example Department",
-    createdAt: new Date("2026-05-10T00:00:00Z"),
-    updatedAt: new Date("2026-05-10T00:00:00Z"),
-  },
-  "admin.aiProvider.get": {
-    enabled: true,
-    availability: "available",
-    runtimeFailure: null,
-    activeRevisionId: null,
-    profileCapabilities: [],
-    active: null,
-    revisions: [],
-  },
-  "admin.aiPrompts.list": { features: [] },
+const LEAD: SessionState = {
+  ...SESSION,
+  user: { id: "lead-1", name: "Lead", email: "lead@example.com", role: "lead" },
 };
 
-function read(path: string) {
-  return () => {
-    if (link.offline) return Promise.reject(new Error("offline"));
-    if (!(path in DATA)) missing.add(path);
-    return Promise.resolve(path in DATA ? DATA[path] : null);
-  };
+function leadForm(mode: "edit" | "overview") {
+  return (
+    <LeadReportAssistantStore>
+      <LeadForm mode={mode} />
+    </LeadReportAssistantStore>
+  );
 }
 
-function node(path: readonly string[]): unknown {
-  const name = path.join(".");
-  const key = [[...path]];
-  const calls: Record<string, unknown> = {
-    queryOptions: (input: unknown) => ({ queryKey: [...key, { input }], queryFn: read(name) }),
-    infiniteQueryOptions: (input: unknown) => ({
-      queryKey: [...key, { input, type: "infinite" }],
-      queryFn: read(name),
-      initialPageParam: undefined,
-      getNextPageParam: () => undefined,
-    }),
-    mutationOptions: (options: object = {}) => ({ ...options, mutationFn: read(name) }),
-    pathFilter: (filters: object = {}) => ({ ...filters, queryKey: key }),
-    queryFilter: () => ({ queryKey: key }),
-    infiniteQueryFilter: () => ({ queryKey: key }),
-    queryKey: () => key,
-    infiniteQueryKey: () => key,
-  };
-  return new Proxy(calls, {
-    get: (target, property: string) => target[property] ?? node([...path, property]),
-  });
-}
-
-const SESSION: SessionState = {
-  user: { id: "head-1", name: "Head", email: "head@example.com", role: "admin" },
-  organization: { shortName: "Demo", fullName: "Example Department", timeZone: "UTC" },
-  isLoading: false,
-  isAuthenticated: true,
-};
-
-const SCREENS: readonly (readonly [string, ReactNode])[] = [
+const SCREENS: readonly (readonly [string, ReactNode, SessionState?])[] = [
+  ["lead form overview", leadForm("overview"), LEAD],
+  ["lead form edit", leadForm("edit"), LEAD],
+  ["history of a head", <ReportsPageClient key="h" />],
+  ["history of a lead", <ReportsPageClient key="hl" />, LEAD],
   ["head report", <HeadReportShell key="hr" reportId={REPORT_ID} mode="form" />],
   ["viewer report", <ViewerReportShell key="vr" reportId={REPORT_ID} mode="form" />],
   ["head slides", <HeadReportShell key="hs" reportId={REPORT_ID} mode="slides" />],
@@ -164,20 +73,68 @@ function messages(): string[] {
   return [...blocks, ...loose].map((element) => element.textContent);
 }
 
+function renderScreen(ui: ReactNode, session: SessionState): QueryClient {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 60_000 }, mutations: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <SessionContext.Provider value={session}>
+        <TRPCProxyContext.Provider value={node([]) as TRPCProxy}>{ui}</TRPCProxyContext.Provider>
+      </SessionContext.Provider>
+    </QueryClientProvider>,
+  );
+  return client;
+}
+
+// Query results reach the components one macrotask later.
+const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+async function refetchAll(client: QueryClient, offline: boolean) {
+  link.offline = offline;
+  await act(async () => {
+    await client.refetchQueries({ type: "active" });
+  });
+  await settle();
+}
+
+describe("the lead form keeps what a person has typed", () => {
+  it("through a lost connection and the retry", async () => {
+    link.offline = false;
+    const client = renderScreen(leadForm("edit"), LEAD);
+    fireEvent.click(await screen.findByRole("button", { name: "+ Add risk" }));
+    // The risk is typed in a dialog; its first field is enough.
+    const [field] = await screen.findAllByRole("textbox");
+    if (!field) throw new Error("no field to type in");
+    fireEvent.change(field, { target: { value: "Half-typed thought" } });
+
+    await refetchAll(client, true);
+    expect(screen.getAllByRole("textbox")[0]).toBe(field);
+    expect(field).toHaveValue("Half-typed thought");
+
+    link.offline = false;
+    // The page notice stands behind the open dialog.
+    fireEvent.click(
+      within(screen.getByTestId("stale-data-notice")).getByRole("button", {
+        name: "Retry",
+        hidden: true,
+      }),
+    );
+    await waitFor(() => {
+      expect(screen.queryByTestId("stale-data-notice")).not.toBeInTheDocument();
+    });
+    expect(screen.getAllByRole("textbox")[0]).toBe(field);
+    expect(field).toHaveValue("Half-typed thought");
+  });
+});
+
 describe("every main screen says a lost connection once", () => {
-  it.each(SCREENS)("%s", async (_name, ui) => {
+  const screens = SCREENS.map(([name, ui, session = SESSION]) => [name, ui, session] as const);
+
+  it.each(screens)("%s", async (_name, ui, session) => {
     link.offline = false;
     missing.clear();
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false, staleTime: 60_000 }, mutations: { retry: false } },
-    });
-    render(
-      <QueryClientProvider client={client}>
-        <SessionContext.Provider value={SESSION}>
-          <TRPCProxyContext.Provider value={node([]) as TRPCProxy}>{ui}</TRPCProxyContext.Provider>
-        </SessionContext.Provider>
-      </QueryClientProvider>,
-    );
+    const client = renderScreen(ui, session);
     await waitFor(() => {
       expect(client.isFetching()).toBe(0);
     });
@@ -187,13 +144,7 @@ describe("every main screen says a lost connection once", () => {
       expect(client.isFetching()).toBe(0);
     });
     expect([...missing]).toEqual([]);
-    expect(messages()).toEqual([]);
-    link.offline = true;
-    await act(async () => {
-      await client.refetchQueries({ type: "active" });
-    });
-    // Query results reach the components one macrotask later.
-    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    await refetchAll(client, true);
     expect(messages()).toEqual([expect.stringContaining("Could not refresh")]);
   });
 });

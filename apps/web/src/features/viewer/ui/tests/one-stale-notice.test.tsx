@@ -3,7 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -117,7 +117,10 @@ describe("one notice for a lost connection", () => {
 
     const before = { ...page.calls };
     page.broken.clear();
-    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    // The publish button offers the same retry; take the one in the page notice.
+    await userEvent.click(
+      within(screen.getByTestId("stale-data-notice")).getByRole("button", { name: "Retry" }),
+    );
     await waitFor(() => {
       expect(screen.queryByTestId("stale-data-notice")).not.toBeInTheDocument();
     });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { LeadStatusOverviewOutput } from "@weeklyreport/shared";
 import { type ContextType, type JSX, useContext } from "react";
 
@@ -19,6 +19,7 @@ import {
   NoPeriodState,
   ReportNotFoundState,
 } from "../../../../../../shared/ui/feedback/page-state/report-states";
+import { PageStaleContext } from "../../../../../../shared/ui/feedback/stale-data/page-stale";
 import {
   DraftStageMemoryProvider,
   type ItemReplyPort,
@@ -78,6 +79,7 @@ function overviewStaleReads(
     readonly dataUpdatedAt: number;
     readonly refetch: () => Promise<unknown>;
   },
+  refreshRegister: () => Promise<unknown>,
 ): LeadFormStaleReads | null {
   if (editor.status !== "ready" && editor.status !== "no-active") return null;
   const { stale } = editor;
@@ -85,8 +87,20 @@ function overviewStaleReads(
   return {
     updatedAt: Math.min(stale.updatedAt, overviewQ.dataUpdatedAt),
     isRetrying: stale.isRetrying || overviewQ.isFetching,
-    retry: () => Promise.all([stale.retry(), overviewQ.refetch()]),
+    retry: () => Promise.all([stale.retry(), overviewQ.refetch(), refreshRegister()]),
   };
+}
+
+// The open-work register is read apart from the form, and the one retry repeats it too.
+function useOverviewStaleReads(
+  editor: LeadFormEditorHandle,
+  overviewQ: Parameters<typeof overviewStaleReads>[1],
+) {
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+  return overviewStaleReads(editor, overviewQ, () =>
+    queryClient.refetchQueries(trpc.leadForm.openWork.pathFilter({ type: "active" })),
+  );
 }
 
 const sharedContentFailure = (editor: LeadFormEditorHandle) =>
@@ -203,20 +217,22 @@ function LoadedOverview({
   readonly output: LeadStatusOverviewOutput;
 }) {
   const { editor, overviewQ, replyPort } = reads;
-  const stale = overviewStaleReads(editor, overviewQ);
+  const stale = useOverviewStaleReads(editor, overviewQ);
   return (
     <DraftStageMemoryProvider memory={editor.status === "ready" ? editor.draft.stageMemory : null}>
       <ItemReplyProvider value={replyPort}>
         <LeadFormStaleNotice stale={stale} />
         <LeadFormSharedContentError query={sharedContentFailure(editor)} />
-        <LeadStatusOverviewContent
-          key={targetReportId}
-          targetReportId={targetReportId}
-          output={output}
-          editor={editor}
-          refreshError={overviewQ.isError && !stale}
-          onRefresh={() => void overviewQ.refetch()}
-        />
+        <PageStaleContext.Provider value={stale !== null}>
+          <LeadStatusOverviewContent
+            key={targetReportId}
+            targetReportId={targetReportId}
+            output={output}
+            editor={editor}
+            refreshError={overviewQ.isError && !stale}
+            onRefresh={() => void overviewQ.refetch()}
+          />
+        </PageStaleContext.Provider>
       </ItemReplyProvider>
     </DraftStageMemoryProvider>
   );

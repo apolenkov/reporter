@@ -46,6 +46,9 @@ function PublishSlot({ page }: { readonly page: ReadyWeeklyReportPage }): JSX.El
         periodLabel={page.periodLabel}
         readiness={page.publicationReadiness}
         omittedRecordsNote={publishOmissionNote(page.publicationOmissions, locale)}
+        refreshRequired={
+          page.stale ? { retrying: page.stale.retrying, onRetry: page.stale.retry } : undefined
+        }
       />
     </div>
   );
