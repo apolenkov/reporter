@@ -99,7 +99,13 @@ export const APP_SCREENS: readonly Screen[] = [
     path: "/head/dashboard?risks=1",
     ready: { fn: MAIN_READY },
   },
-  { id: "head-status", session: "head", path: "/head/report", ready: { fn: MAIN_READY } },
+  // The entry address replaces itself with the week's one; shoot only after that.
+  {
+    id: "head-status",
+    session: "head",
+    path: "/head/report",
+    ready: { fn: `location.pathname.startsWith("/head/report/") && ${MAIN_READY}` },
+  },
   {
     id: "head-status-slides",
     session: "head",
