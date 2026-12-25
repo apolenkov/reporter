@@ -35,7 +35,8 @@ This index maps every durable capability to one canonical home. Product capabili
 - [report-badge-resolution](./report-badge-resolution/spec.md) — Risk and decision badges resolve product names report-wide instead of falling back to Unknown. `[roles: Lead, Head, Viewer, Admin]`
 - [dashboard-record-count](./dashboard-record-count/spec.md) — Review-dashboard totals count each persisted product item, risk, and decision exactly once. `[roles: Head, Admin]`
 - [weekly-progress-denominator](./weekly-progress-denominator/spec.md) — Head and Admin see one weekly submission-progress figure computed over the period's expected active leads. `[roles: Head, Admin]`
-- [report-toolbar-layout](./report-toolbar-layout/spec.md) — Header actions and context controls remain stable, grouped, reachable, and accessible across roles and viewport widths. `[roles: Lead, Head, Viewer, Admin]`
+- [report-toolbar-layout](./report-toolbar-layout/spec.md) — Header actions and context controls remain stable, grouped and accessible across roles, view modes and period states; width-adaptive composition and sticky offsets live in report-toolbar-responsive. `[roles: Lead, Head, Viewer, Admin]`
+- [report-toolbar-responsive](./report-toolbar-responsive/spec.md) — Toolbars stay usable at every supported width: clusters hold, controls stay reachable, period controls stack on narrow toolbars and sticky surfaces publish the scroll offset. `[roles: Lead, Head, Viewer, Admin]`
 - [compact-overflow-containment](./compact-overflow-containment/spec.md) — Dense report content stays usable without horizontal overflow. `[roles: Lead, Head, Viewer, Admin]`
 - [desktop-surface-composition](./desktop-surface-composition/spec.md) — Desktop report surfaces preserve their intended composition and hierarchy. `[roles: Lead, Head, Viewer, Admin]`
 - [loading-layout-stability](./loading-layout-stability/spec.md) — Loading states reserve the layout needed by the eventual report surface. `[roles: Lead, Head, Viewer, Admin]`
@@ -44,8 +45,10 @@ This index maps every durable capability to one canonical home. Product capabili
 
 ### Consume/Search
 
-- [analytics-query-correctness](./analytics-query-correctness/spec.md) — Analytics results and cache keys stay correct under lead scoping, republished periods, and nested inputs. `[roles: Head, Admin]`
-- [pdf-export-integrity](./pdf-export-integrity/spec.md) — PDF export state, generation, access and delivery integrity; render readiness, recovery and client status are in the split pdf-export-* capabilities. `[roles: Lead, Head, Viewer, Admin]`
+- [analytics-query-correctness](./analytics-query-correctness/spec.md) — Analytics results stay correct under lead scoping, republished periods and frozen snapshots; cache-key and invalidation correctness lives in analytics-cache-freshness. `[roles: Head, Admin]`
+- [analytics-cache-freshness](./analytics-cache-freshness/spec.md) — Analytics cache keys hash nested inputs structurally and invalidation fences keep stale computations out of the cache. `[roles: Head, Admin]`
+- [pdf-export-integrity](./pdf-export-integrity/spec.md) — PDF export state, generation, access and delivery integrity; render readiness, recovery, client status and the artifact download response are in the split pdf-export-* capabilities. `[roles: Lead, Head, Viewer, Admin]`
+- [pdf-artifact-download](./pdf-artifact-download/spec.md) — Completed PDF downloads are authorized by the frozen job, resolve the completed generation's file, and declare a private no-store cache policy and a week-naming filename. `[roles: Lead, Head, Viewer, Admin]`
 - [pdf-export-render-readiness](./pdf-export-render-readiness/spec.md) — Defines how the print template, the PDF worker and the printed layout prove a report rendered completely before it is captured and mapped onto job outcomes. `[roles: Lead, Head, Viewer, Admin]`
 - [pdf-export-state-integrity](./pdf-export-state-integrity/spec.md) — Defines how terminal queue states, completion persistence and artifact publication stay consistent, immutable and fail closed for every PDF export row. `[roles: Lead, Head, Viewer, Admin]`
 - [pdf-export-recovery-generations](./pdf-export-recovery-generations/spec.md) — Defines the monotonic export generation, quarantine of aged pending exports and the Head-only retry and recovery listing that depend on it. `[roles: Lead, Head, Viewer, Admin]`
@@ -60,7 +63,8 @@ This index maps every durable capability to one canonical home. Product capabili
 
 ### Prepare
 
-- [carry-over-automation](./carry-over-automation/spec.md) — Unfinished prior-period work carries into the next period through one race-safe automatic write. `[roles: Lead]`
+- [carry-over-automation](./carry-over-automation/spec.md) — Unfinished prior-period work carries into the next period automatically; the race-safe execution write lives in carry-over-write-integrity. `[roles: Lead]`
+- [carry-over-write-integrity](./carry-over-write-integrity/spec.md) — Concurrent carry-over executions converge on one race-safe write and replay only committed rows. `[roles: Lead]`
 - [carry-over-participants](./carry-over-participants/spec.md) — Carry-over participants are selected before lineage deduplication, zero-participant runs anchor on draft targets and write-transaction invariants stay preserved. `[roles: Lead]`
 - [carry-over-race-outcome](./carry-over-race-outcome/spec.md) — Automatic carry-over treats a publish race as an expected outcome without retrying. `[roles: Lead]`
 - [lead-form-data-loading](./lead-form-data-loading/spec.md) — One tested hook owns lead-form queries, enablement, visibility gating, cache purges, and redirects. `[roles: Lead]`
@@ -88,8 +92,10 @@ This index maps every durable capability to one canonical home. Product capabili
 - [lead-report-controls-integrity](./lead-report-controls-integrity/spec.md) — Lead report controls avoid no-ops, accidental dialogs, clipped popovers, stale busy states, and mismatched summary populations. `[roles: Lead]`
 - [unified-report-authoring](./unified-report-authoring/spec.md) — Lead report authoring keeps inline editing, lineage, recovery, and progress semantics coherent across sections. `[roles: Lead]`
 - [lead-report-health-pulse](./lead-report-health-pulse/spec.md) — A read-only, problem-first pulse opens contextual unit health without interrupting report authoring. `[roles: Lead]`
-- [lead-status-overview](./lead-status-overview/spec.md) — Lead Overview groups reporting units clearly and keeps the reading grid and canonical health vocabulary coherent. `[roles: Lead]`
-- [lead-weekly-guided-flow](./lead-weekly-guided-flow/spec.md) — The editable Lead Overview guides carry-over, writing and a read-only Head preview in three steps with batch carry, multi-line paste and persistent Undo. `[roles: Lead]`
+- [lead-status-overview](./lead-status-overview/spec.md) — Lead Overview groups reporting units clearly and keeps the reading grid and canonical health vocabulary coherent; the header line and first screen live in lead-report-header-and-first-screen. `[roles: Lead]`
+- [lead-report-header-and-first-screen](./lead-report-header-and-first-screen/spec.md) — The lead report header states lifecycle, deadline and time left once, and the first screen stays lean: collapsed legend, first record visible, equal-height step cards. `[roles: Lead]`
+- [lead-weekly-guided-flow](./lead-weekly-guided-flow/spec.md) — The editable Lead Overview guides reviewing last week, writing and a read-only Head preview in three steps with multi-line paste and persistent Undo; the Step 1 batch carry list lives in guided-batch-carry-over. `[roles: Lead]`
+- [guided-batch-carry-over](./guided-batch-carry-over/spec.md) — The guided review step carries eligible unfinished work forward selectively: one row per item, verdict-aware selection, no duplicates. `[roles: Lead]`
 - [lead-overview-timeline](./lead-overview-timeline/spec.md) — The temporal columns of the Lead Overview read authoritative period sources, state their emptiness plainly and match their source counts. `[roles: Lead]`
 - [lead-contextual-quick-entry](./lead-contextual-quick-entry/spec.md) — A detailed form opened from quick entry keeps its entry week, and narrow risk and decision capture stays usable on a phone. `[roles: Lead]`
 - [lead-overview-responsive-shell](./lead-overview-responsive-shell/spec.md) — The Lead Overview shows submission blockers, keeps Submit reachable on a phone and names every status a confirmation would promote. `[roles: Lead]`

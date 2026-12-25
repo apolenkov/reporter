@@ -2,9 +2,7 @@
 
 ## Purpose
 
-Keep the lead Overview readable and contained by grouping reporting units
-and using the canonical health vocabulary. Its temporal columns are specified in
-`lead-overview-timeline`.
+Keep the lead Overview readable and contained by grouping reporting units and using the canonical health vocabulary. Its temporal columns are specified in `lead-overview-timeline`; the report header line, the collapsed legend and the first-screen layout live in `lead-report-header-and-first-screen`.
 
 ## Requirements
 
@@ -244,28 +242,28 @@ A Lead MUST see all rows of an expanded product or activity, including unanswere
 
 ### Requirement: Make editing visible before interaction
 
-An editable unit MUST be a distinct card on a muted canvas with a separate header and a muted read-only previous week. An editable record MUST show a dotted text cue and pencil at rest on desktop and touch. Hover MUST add a highlight and Edit. An empty entry MUST show a bordered input and plus sign. Unanswered prior plans MUST show the five individual verdicts beside the question. Unit creation MUST remain discoverable while editing is temporarily unavailable and MUST respect read-only permissions.
+An editable unit MUST be a distinct card on a plain canvas with its name and actions in the card header. An editable record MUST show a dotted underline on hover and keyboard focus and MUST offer the detail pencil on hover and focus, and at rest on touch devices. An empty entry MUST show a bordered input. Unanswered prior plans MUST show the five individual verdicts beside the question. Unit creation MUST remain discoverable while editing is temporarily unavailable and MUST respect read-only permissions.
 
 #### Scenario: A Lead scans a week on a phone
 
 - **WHEN** the Lead opens an editable week
-- **THEN** they can distinguish read-only history from editable items and locate the input without hovering
+- **THEN** they can locate the input and the detail action without hovering
 - **AND** each pending plan offers Done, In progress, Next week, Paused and Won't do
 
 ### Requirement: Keep reporting controls compact
 
-The editable overview MUST present its workflow through the three interactive steps in `Report steps` (`Carry from last week`, `Write & plan`, `Preview & submit`) and keep chat, view and filter controls in View options. Week and stage labels MUST use This week and Stage. The detailed entry form MUST use Save. The bottom record summary MUST link to individual records in their units while creation stays with the parent. Risk and decision capture MUST use application-styled 44 px choices and a primary save action.
+The editable overview MUST present its workflow through the three tabs in `Report steps` (`Last week`, `This and next`, `Review`). Secondary controls (fill from a past report, week picker and archived weeks, record visibility, the report assistant) MUST live in one disclosure named `More report actions`. Week and stage labels MUST use This week and Stage. The detailed entry form MUST use Save. The bottom record summary MUST link to individual records in their units while creation stays with the parent. Risk and decision capture MUST use application-styled 44 px choices and a primary save action.
 
 #### Scenario: A Lead looks for a risk or a different report view
 
 - **WHEN** a record is listed in the summary
 - **THEN** its link reveals the record at its reporting unit
-- **AND** secondary viewing controls are accessible through View options
+- **AND** secondary controls are accessible through `More report actions`
 
 #### Scenario: A Lead switches between guided steps without leaving the report
 
-- **WHEN** an editable Lead selects `Carry from last week`, `Write & plan`, or `Preview & submit` in `Report steps`
-- **THEN** the page updates the active step inline while retaining autosave status, Undo, and Submit in the toolbar
+- **WHEN** an editable Lead selects a tab in `Report steps`
+- **THEN** the page updates the active step inline while retaining save status, Undo, and Submit
 
 ### Requirement: Overview MUST be compact and contained
 
@@ -281,6 +279,8 @@ of its timeline inline. At smaller widths the same columns MUST
 remain reachable in a contained sequential layout. Disclosure controls MUST
 expose `aria-expanded` and `aria-controls`, and collapsed content MUST not
 remain keyboard-focusable.
+
+On the lead week page a unit card MUST instead show two columns, `This week` and `Next week`, side by side from a container width of 44rem and stacked below it; a read-only card adds `Last week` above them; the matrix rules above apply to head-like projections.
 
 #### Scenario: Overview renders at desktop width
 

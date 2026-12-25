@@ -7,7 +7,8 @@ Status history and Lead submissions SHALL render as visible HTML tables
 `scope="col"`/`scope="row"` headers, no legend and no per-series colours.
 Captions SHALL remain available to assistive technology without repeating the
 visible section heading. Status cells SHALL reuse the product status badge
-(label plus tone) without wrapping their words. Status history rows
+(label plus tone). Their words SHALL stay on one line from the `sm` breakpoint up; on a narrower screen
+a word that does not fit SHALL wrap, never be cut. Status history rows
 SHALL be ordered by the latest displayed period's status using shared canonical
 severity (Red, Yellow, Green, then No status), then by project name. A null or
 absent latest-period status SHALL remain No status for ordering; earlier
@@ -37,6 +38,12 @@ document width SHALL NOT grow.
 - **THEN** rows follow Red, Yellow, Green, then No status order, with project names breaking equal-status ties
 - **AND** an earlier Red or Yellow does not promote a row whose latest status is Green or No status
 - **AND** a null or absent latest status stays in the No status group even when an earlier status was reported
+
+#### Scenario: Large text on a phone
+
+- **WHEN** Trends renders at 360 CSS pixels with text enlarged to 160 percent
+- **THEN** one whole period column fits beside the names
+- **AND** a status such as "No status" is readable in full, on two lines when needed
 
 ### Requirement: History highlights the latest reported period
 

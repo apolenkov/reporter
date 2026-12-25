@@ -33,3 +33,18 @@ The urgent card MUST say whether draft sections are included, and a zero figure 
 
 - **WHEN** issues are counted and at least one section is a draft
 - **THEN** the urgent card says that drafts are included
+
+#### Scenario: Every counted section is submitted
+
+- **WHEN** issues are counted and no section is a draft
+- **THEN** the urgent card says that only submitted sections are counted
+
+#### Scenario: Submitted sections hold no issues
+
+- **WHEN** no issue is counted and no section is a draft
+- **THEN** the urgent card says that there are no issues in the submitted sections
+
+#### Scenario: No issues with drafts counted
+
+- **WHEN** no issue is counted and at least one section is a draft
+- **THEN** the urgent card says that there are no issues, drafts included

@@ -1,32 +1,27 @@
 ## MODIFIED Requirements
 
-### Requirement: The review-acknowledge control sits within the publish-and-lock flow
+### Requirement: Acknowledgement controls follow the report content
 
-The review-acknowledge control MUST be presented, for a publish-capable reviewer
-(head/admin) on a live (non-published) period, within the Publish action
-cluster on the report header line — not as a separate standalone band above the
-report body — so "review → acknowledge → publish & lock" reads as one
-sequence. A leadership viewer has no publish cluster to host the control, so for
-a viewer the same per-group control renders as a band inside the report body.
-The control is
-`apps/web/src/features/review/ui/review-acknowledge-bar/review-acknowledge-bar.tsx`, rendered by
-`apps/web/src/features/report-pages/ui/weekly/weekly-report-content/weekly-report-page-content.tsx` via
-`AcknowledgeSurface`. Placement MUST NOT turn
-acknowledgement into a publish precondition: Publish MUST remain available
-regardless of whether the reviewer has acknowledged. The acknowledge action stays a
-per-group acknowledge, and the head/admin "Seen by" roster still renders. Every
-per-group acknowledgement action MUST also include a stable human-readable group
-label in its visible text and accessible name. Two actions for different groups
-MUST NOT render as indistinguishable `Acknowledge` buttons.
+The review-acknowledge control MUST render after the report content for every
+role, never as a separate band above the report body and never in the publish
+cluster or header document-action group. The control is
+`apps/web/src/features/review/ui/review-acknowledge-bar/review-acknowledge-bar.tsx`,
+rendered by
+`apps/web/src/features/report-pages/ui/weekly/weekly-report-content/weekly-report-content.tsx`
+via `AcknowledgeSurface`. Placement MUST NOT turn acknowledgement into a publish
+precondition: Publish MUST remain available regardless of whether the
+reviewer has acknowledged. The acknowledge action stays a per-group acknowledge,
+and the head/admin "Seen by" roster still renders. Every per-group acknowledgement
+action MUST include a stable human-readable group label in its visible text and
+accessible name. Two actions for different groups MUST NOT render as
+indistinguishable buttons. The action label MUST read "Mark as read" and after
+acknowledgement "Read" (Russian: "Отметить прочитанным" and "Прочитано").
 
-#### Scenario: the acknowledge control renders in the publish cluster
+#### Scenario: the acknowledge control renders after the report content
 
-- **WHEN** a head opens a live (non-published) period on the report surface
-- **THEN** the Acknowledge control renders within the Publish action
-  cluster on the header line
-- **AND** no separate acknowledgement band renders above the report body
-- **AND** a viewer opening the same live report sees the per-group control as a
-  band inside the report body
+- **WHEN** a head or viewer opens a live (non-published) period on the report surface
+- **THEN** the acknowledgement control renders after the report content
+- **AND** no acknowledgement control renders in the header action group or above the report body
 
 #### Scenario: acknowledgement does not gate publish
 
@@ -36,9 +31,8 @@ MUST NOT render as indistinguishable `Acknowledge` buttons.
 
 #### Scenario: acknowledgement updates the target group
 
-- **WHEN** a head acknowledges a group from the publish cluster
-- **THEN** the per-group acknowledgement is recorded and the head/admin "Seen by"
-  roster updates
+- **WHEN** a head acknowledges a group
+- **THEN** the per-group acknowledgement is recorded and the head/admin "Seen by" roster updates
 
 #### Scenario: multi-group viewer can identify each acknowledgement target
 
