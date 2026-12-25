@@ -140,6 +140,21 @@ interface LeadStatusOverviewReads extends OverviewReads {
   readonly replyPort: ItemReplyPort;
 }
 
+// A refusal that opens nothing is the "no section that week" state the page
+// already shows, and a retry cannot fix it; byPeriod filters the same refusal
+// (leadFormErrorSources). Other failures keep logging as before.
+function overviewErrorLogSource(overviewQ: OverviewReads["overviewQ"]): {
+  readonly isError: boolean;
+  readonly isSuccess: boolean;
+  readonly error: unknown;
+} {
+  return {
+    isError: overviewQ.isError && !getClientErrorDetails(overviewQ.error).isInvalidLink,
+    isSuccess: overviewQ.isSuccess,
+    error: overviewQ.error,
+  };
+}
+
 function useOverviewReads(
   pinnedReportId: string | undefined,
   trpc: TRPCProxy,
@@ -178,7 +193,7 @@ function useLeadStatusOverviewReads({
 
   // The editor already reports a getActive failure (useLeadFormLoadErrors);
   // a second handler on the same query would toast and log it twice.
-  useQueryErrorHandler(reads.overviewQ, {
+  useQueryErrorHandler(overviewErrorLogSource(reads.overviewQ), {
     event: "leadStatusOverview.load_failed",
     component: "LeadStatusOverview",
     procedure: "leadForm.statusOverview",
