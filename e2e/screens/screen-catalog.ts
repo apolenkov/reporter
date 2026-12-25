@@ -1,4 +1,9 @@
-import { DEV_LOGIN_EMAIL_BY_ROLE, type Role, ROLE_HOME_PATH } from "@weeklyreport/shared";
+import {
+  type AppLocale,
+  DEV_LOGIN_EMAIL_BY_ROLE,
+  type Role,
+  ROLE_HOME_PATH,
+} from "@weeklyreport/shared";
 
 import { LEAD_FORM_FIXTURE } from "../setup/fixture-data.js";
 
@@ -30,7 +35,8 @@ const MAIN_READY =
 const BODY_READY =
   "document.body.textContent.trim().length > 40 && !document.querySelector('.skeleton, .animate-pulse')";
 
-type ScreenReady = Readonly<{ fn: string }> | Readonly<{ text: string }>;
+type ScreenReady =
+  Readonly<{ fn: string }> | Readonly<{ text: Readonly<Record<AppLocale, string>> }>;
 
 /** One screen: an id names its files, a session logs in, a path opens it. */
 export interface Screen {
@@ -161,19 +167,19 @@ export const EMPTY_SCREENS: readonly Screen[] = [
     id: "head-empty",
     session: "head",
     path: ROLE_HOME_PATH.head,
-    ready: { text: "No open period" },
+    ready: { text: { en: "No open period", ru: "Нет открытого периода" } },
   },
   {
     id: "admin-empty",
     session: "admin",
     path: ROLE_HOME_PATH.admin,
-    ready: { text: "First launch" },
+    ready: { text: { en: "First launch", ru: "Первый запуск" } },
   },
   {
     id: "viewer-empty",
     session: "viewer",
     path: ROLE_HOME_PATH.viewer,
-    ready: { text: "No summary report yet" },
+    ready: { text: { en: "No summary report yet", ru: "Сводного отчёта пока нет" } },
   },
   // Last on purpose: a Reporter's sign-in opens a period, which the others must not see.
   // So the Reporter sees that fresh week, with no products and no records.
@@ -181,7 +187,12 @@ export const EMPTY_SCREENS: readonly Screen[] = [
     id: "lead-empty",
     session: "lead",
     path: ROLE_HOME_PATH.lead,
-    ready: { text: "No reporting units are available for this period." },
+    ready: {
+      text: {
+        en: "No reporting units are available for this period.",
+        ru: "Для этого периода нет продуктов или направлений.",
+      },
+    },
   },
 ];
 
@@ -309,4 +320,13 @@ export function landingPath(session: Exclude<ShotSession, "public">): string {
 /** Every screenshot a run will write for these screens; the run asserts this exact count. */
 export function expectedShotCount(screens: readonly Screen[], part: ShotPart = FULL_PART): number {
   return screens.length * part.widths.length * part.themes.length;
+}
+
+export const SHOT_LOCALE_ENV = "SHOT_LOCALE" as const;
+
+/** The frames are accepted in Russian; `en` is for spot checks of the English wording. */
+export function parseShotLocale(raw: string | undefined): AppLocale {
+  if (raw === undefined || raw === "" || raw === "ru") return "ru";
+  if (raw === "en") return "en";
+  throw new Error(`[shot-locale] SHOT_LOCALE must be ru or en: ${raw}`);
 }

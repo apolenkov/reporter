@@ -64,7 +64,7 @@ test("every role gets its empty-state screen with the guide it shows", () => {
     ["viewer", "No summary report yet"],
   ]);
   for (const screen of EMPTY_SCREENS) {
-    const guide = "text" in screen.ready ? screen.ready.text : "";
+    const guide = "text" in screen.ready ? screen.ready.text.en : "";
     assert.equal(guide, expected.get(screen.session), `${screen.id} must name its guide`);
   }
 });

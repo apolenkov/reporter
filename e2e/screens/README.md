@@ -4,8 +4,7 @@ One scenario, run by hand against a web app that is already up. It writes
 full-page PNGs into `$SHOTS_DIR` (required, absolute) and fails on the first
 axe-core violation, so light and dark sets cannot drift apart silently.
 
-The app must be the English UI of a dev stand: every screen carries
-`NEXT_LOCALE=en`, roles sign in through the fixed `/auth/dev-login` address,
+Every screen carries `NEXT_LOCALE=ru` against a dev stand; roles sign in through the fixed `/auth/dev-login` address,
 and the theme is switched through `NEXT_THEME`.
 
 ## Screens
@@ -42,6 +41,7 @@ SHOTS_DIR=/absolute/path/out E2E_BASE_URL=http://127.0.0.1:3470 pnpm exec node -
 Parts and modes (all optional; an unknown value fails the run):
 
 - `SHOT_THEME` — `light`, `dark` or both as a comma list;
+- `SHOT_LOCALE` — `ru` (default) or `en` for a spot check of the English wording;
 - `SHOT_WIDTHS` — a comma list of 320, 390, 768, 1440; one theme and one width
   give 35 frames;
 - `SHOT_SCREENS` — a comma list of screen ids, to shoot only those again;

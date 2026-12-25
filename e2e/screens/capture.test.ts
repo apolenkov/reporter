@@ -22,6 +22,7 @@ import {
   isAxeViolation,
   landingPath,
   parseAxeMode,
+  parseShotLocale,
   parseShotPart,
   parseShotScope,
   parseShotScreens,
@@ -29,6 +30,7 @@ import {
   screensFor,
   sessionsFor,
   SHOT_AXE_ENV,
+  SHOT_LOCALE_ENV,
   SHOT_SCOPE,
   SHOT_SCREENS_ENV,
   SHOT_THEME_ENV,
@@ -44,7 +46,7 @@ import {
 } from "./screen-catalog.js";
 
 const VIEWPORT_HEIGHT = 900;
-const SCREEN_LOCALE: AppLocale = "en";
+const SCREEN_LOCALE: AppLocale = parseShotLocale(process.env[SHOT_LOCALE_ENV]);
 
 /** Where a run writes, what it shoots and where recorded violations go. */
 interface ShotOutput {
@@ -91,7 +93,7 @@ async function loginAs(
 async function waitReady(browser: ShotBrowser, screen: Screen): Promise<void> {
   const args =
     "text" in screen.ready
-      ? ["wait", "--text", screen.ready.text]
+      ? ["wait", "--text", screen.ready.text[SCREEN_LOCALE]]
       : ["wait", "--fn", screen.ready.fn];
   await browser.run(args);
 }
