@@ -26,14 +26,18 @@
       `userSessionSchema` and omitted from the claims
   - Accepted when: unit tests show the mark changes with the person, role, group, each
     viewer grant, `canReview`, stage assignment, led product, led activity and authored
-    section, does not change with names, and a renewed token does not hold it.
+    section, does not change with names or with the order of database rows, does not collide
+    when an id moves from one list to another (each list is labelled in the hashed text),
+    and a renewed token does not hold it.
 - [ ] 5.2 Rebuild the protected chain in `trpc.middleware.ts`: today a role middleware
       replaces `isAuthed` in `buildProtectedProcedure`. New order: metrics, logging,
       `isAuthed`, check of `X-Access-Mark`, optional role middleware, `pdfExportGuard`,
       mutation audit. The same check in renewal, before `claimSingleRenewal`; `auth.me`
       in `NO_STORE_TRPC_PATHS`
   - Accepted when: the tests of 7.1 pass over HTTP, and the existing tests of roles and
-    of the denied-role audit pass without a change of their expectations.
+    of the denied-role audit pass without a change of their expectations, and a test over
+    the router shows that every procedure other than the named public ones goes through
+    `buildProtectedProcedure`.
 
 ## 6. Access mark, web
 
@@ -41,7 +45,9 @@
       both batch links and on renewal; server rendering sends the mark and hydration
       compares it; a new `auth.me` on `visibilitychange`, `focus`, `pageshow` and after
       a mutation refused with 403 or 404; the announcement of mark and sign-out
-  - Accepted when: the tests of 7.2 pass and the first screen still renders on the server.
+  - Accepted when: the tests of 7.2 pass and the first screen still renders on the server, and a test
+    shows that the client's list of operations it does not hold has no protected
+    procedure.
 - [ ] 6.2 In the session provider unmount first and then reload or go to sign-in, for
       every cause in the design; after a 401 ask `auth.me` first; remove the stored PDF job ids; remove the code this
       replaces; Russian and English refusal message
@@ -57,6 +63,11 @@
     and `rel="noopener"` only when the sign-in ends, in both languages, and
     `login-page.client.test.tsx` shows the sign-in button on `stay=1` with a live session
     without a redirect.
+
+- [ ] 6.5 The query client is cleared before leaving; a stored PDF job carries the mark and
+      sign-out removes the stored ids; the reason `ACCESS_CHANGED` in the refusal of tRPC
+      and renewal; a renewal on focus after the warning
+  - Accepted when: the tests of 7.2 and 7.3 for these points pass.
 
 ## 7. Negative tests
 
@@ -82,6 +93,10 @@ Each test fails when the check it names is removed.
   - reads with the new mark: a former author is refused the retained records; a person
     moved to another group reads their own drafts
   - `auth.me`, alone and in a batch, answers with `no-store`
+  - a batch of `auth.me` and a protected call with an old mark: the first answers, the
+    second is 412 with reason `ACCESS_CHANGED`
+  - invalid input with an old mark is 412 and not 400
+  - renewal with another mark while Redis is down is 412 and not 503
   - control: the same person signs in again, the old mark is accepted
 - [ ] 7.2 `apps/web/src/shared/lib/trpc/trpc-access-mark.test.ts`
   - no protected operation is sent before the first answer of `auth.me`; public ones are,
@@ -95,6 +110,10 @@ Each test fails when the check it names is removed.
     while the cached answer is fresh
   - a successful sign-out is announced, a failed one is not; without `BroadcastChannel`
     the tab works alone
+  - `visibilitychange` asks for `auth.me`; the first renewal waits for the mark
+  - another `PRECONDITION_FAILED` drops nothing
+  - a tab that warned asks for renewal on focus and takes the new end, at most once a
+    minute
 - [ ] 7.3 `apps/web/src/shared/lib/auth/session-access-change.test.tsx`
   - for each cause, the typed field, comment draft, query and mutation data and stored PDF
     job id are gone, with no save call and no unload prompt: another mark (person, group,
@@ -105,6 +124,12 @@ Each test fails when the check it names is removed.
     stays, nothing is reloaded and the save can be repeated
   - an answer in flight that arrives after the change brings nothing back, and an answer
     equal to the first does not undo the drop
+  - a 412 of a renewal, server data with another owner mark, and a drop announced by
+    another tab followed by an `auth.me` without a session
+  - stored PDF job ids are gone after an explicit sign-out, and a job of another mark is
+    not read
+  - the page is unmounted and its "leave the page?" guard removed before `reload` or
+    `assign` is called
   - controls: the same mark, a renamed person or group and a failed `auth.me` keep the
     typed field
 

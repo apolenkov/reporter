@@ -4,7 +4,8 @@
 
 A protected page MUST ask for renewal when it is opened, and a page opened in a
 background tab when it is first seen. Once the session lasts to the end of the sign-in
-the page MUST NOT ask again. While the sign-in outlasts the session it MUST ask at
+the page MUST NOT ask again, except on becoming visible or focused after it has warned or
+the known end has passed, at most once a minute. While the sign-in outlasts the session it MUST ask at
 most once in ten minutes, and in the last five minutes of the session at most once a
 minute, and only when the person has typed, pressed or scrolled since the last renewal.
 Background requests MUST NOT renew the session. Several tabs MUST
@@ -32,6 +33,13 @@ under way in any tab, so that a renewed cookie never replaces the cleared one.
 
 - **WHEN** nobody uses the page for an hour
 - **THEN** the session ends although the page kept polling
+
+#### Scenario: A tab missed the new end
+
+- **GIVEN** a tab that warned about the end while the person signed in again elsewhere and
+  the tab heard nothing
+- **WHEN** it becomes visible or gets focus
+- **THEN** it asks for renewal, at most once a minute, and warns by the new end
 
 #### Scenario: Two tabs are due at once
 
@@ -90,14 +98,15 @@ A tab MUST keep typed input only in memory. It MUST go on using it only while th
 observed person, role, reporting group, viewer access, stage assignments, led products
 and activities, authored sections and activity are the ones it was typed under. On any
 other observation, including no session, a 412 for changed access from a request or a
-renewal, and another tab announcing other access or a sign-out, the tab MUST at once
+renewal, server data with another owner mark, and another tab announcing other access or a sign-out, the tab MUST at once
 unmount the page and only then leave the document, without a "leave the page?" prompt and
 without sending the input, and MUST remove the stored PDF job ids. It MUST NOT keep part
 of the input record by record. A later answer MUST NOT undo this. A renamed group or
 person is not a change. A right taken away and given back between two observations is
 accepted as no change: the rights are the same as when the text was typed. The tab MUST
 ask for `auth.me` after a 401 of a request or a renewal and drop only when the answer has no
-session or another mark. It MUST also observe access when it becomes visible, on window focus, on `pageshow` and after a
+session or another mark. A stored PDF job id MUST also be removed on an explicit sign-out
+and when read under another mark. A tab MUST also observe access when it becomes visible, on window focus, on `pageshow` and after a
 mutation refused with 403 or 404.
 
 #### Scenario: The same person signs in again in another tab

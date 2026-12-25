@@ -120,6 +120,16 @@ their text stays. The texts of `site.sessionEnd` in `i18n/messages` become:
 | `signIn`     | Your sign-in ends at {time}. Save, and sign in again in a new tab before then. | Вход закончится в {time}. Сохраните набранное и до этого времени войдите заново в новой вкладке. |
 | `signInLink` | Sign in in a new tab                                                           | Войти в новой вкладке                                                                            |
 
+The sign-in route does not refuse a live session
+(`modules/auth/auth.routes.ts:250-258`), and nothing signs out on the way.
+
+A tab may miss the new end: there is no `BroadcastChannel`, or the new tab was closed
+before it renewed. So after a tab has shown the warning, or its known end has passed, it
+also asks for renewal when it becomes visible or gets focus, at most once a minute. The
+answer for the same mark carries the new ends; the warning is replaced by one for the new
+end. This is the one exception to not asking once the session lasts to the end of the
+sign-in.
+
 If the sign-in opens a new week, it also creates a new own section, and the old tab drops
 its text as for any change of the mark.
 
@@ -172,12 +182,19 @@ leaves a document before it knows its mark.
 1. The first `auth.me` answer with a session that a document observes fixes the mark of
    that document. The answer may come from the network or from the server render: the
    hydrated data alone fixes the mark and releases the held operations, because a fresh
-   answer is not asked again. The mark never changes while the document lives.
+   answer is not asked again. The layout's dehydrated answer is in the cache before a page
+   boundary compares its owner mark, so server rendering is not delayed. A mounted session
+   provider still asks `auth.me` once (`refetchOnMount: "always"`), so a change between the
+   render and the start of the page is seen without waiting for another trigger. The mark
+   never changes while the document lives.
 2. Until `auth.me` has answered for the first time, the transport holds every
    protected operation; public ones (`auth.*`, `org.getPublic`, the development ones) go.
    With no session the held ones go without a header and get 401. When the first
    `auth.me` fails, the held ones fail with it and are asked again on retry.
-3. Every request then sends the mark as `X-Access-Mark`, renewal included.
+3. Every request then sends the mark as `X-Access-Mark`, renewal included. Renewal is
+   not a tRPC operation, so it waits for the mark by itself: it starts only under an
+   authenticated session (`shared/ui/auth-runtime/session-end-notice.tsx:99`), and the
+   mark is fixed before that session reaches the children.
 4. Server rendering does the same: it asks `auth.me` first and sends that mark with its
    prefetches (`shared/server/query/server-query-context.ts`). Its data enters the
    browser cache only when the mark of the answer it came with equals the document mark.
@@ -197,8 +214,10 @@ leaves a document before it knows its mark.
    development identity) passes without a header and is refused with one.
 6. No session stays 401. `auth.me` and other public procedures are not checked.
 
-The client recognizes the refusal by the error code and message of the operation, not by
-the HTTP status, which a batch can mix. A tab loaded before this change runs the old code:
+The refusal carries the machine reason `data.reason = "ACCESS_CHANGED"` (renewal: the same
+field in its body). The client recognizes it by that reason, not by the message text or
+the HTTP status, which a batch can mix; another `PRECONDITION_FAILED` drops nothing. The
+client shows its own Russian or English text. A tab loaded before this change runs the old code:
 its requests are refused and it shows the server's message, which asks to reload the page.
 
 The REST routes under `/api/v1` are a development tool that is not mounted in production
@@ -210,10 +229,13 @@ The tab drops everything, at once, on any of these:
 
 - `auth.me` answers with no session, another `userId` or another `accessMark`;
 - a tRPC request or a renewal answers 412 for changed access;
+- server data of a navigation carries another owner mark;
 - another tab announces another mark or a sign-out on the `BroadcastChannel`
   `weeklyreport:access`. The tab does not wait for `auth.me`, which might fail. A tab
   announces its mark when it fixes it, and announces the sign-out after `/auth/logout`
-  has succeeded (`shared/lib/auth/logout-then-redirect.ts:33-36`).
+  has succeeded (`shared/lib/auth/logout-then-redirect.ts:33-36`). A tab that drops
+  because there is no session announces that too; a tab that hears it asks `auth.me`
+  and does not drop at once, since a new sign-in may have just happened.
 
 A 401 of a tRPC request or of a renewal is not enough by itself: one request may have left
 with a cookie that a new sign-in has replaced meanwhile. After the first 401:
@@ -230,7 +252,8 @@ A deactivated person, an ended or expired sign-in and a sign-out answer `auth.me
 session, so they still drop.
 
 A document without a mark (nobody signed in yet, development identity) has nothing to
-drop: a 401 there behaves as today.
+drop: a 401 there behaves as today. A 412 there means that somebody signed in after the
+document asked, and it reloads.
 
 So that a change is seen early, the tab asks for `auth.me`, even when the cached answer
 is fresh (the default waits 30 seconds, `query-constants.ts`), on `visibilitychange` to
@@ -251,9 +274,16 @@ sign-out it behaves as today. Then, in this order:
    (`features/review/ui/comments/record-comment-drafts.tsx:81-93`). The decision is
    latched: a later answer equal to the old one does not undo it.
 2. An effect of that notice removes the stored PDF job ids from `sessionStorage`
-   (`features/pdf-export/ui/pdf-export-job/pdf-export-job-storage.ts`) and leaves the
+   (`features/pdf-export/ui/pdf-export-job/pdf-export-job-storage.ts`), cancels and
+   clears the query client with its mutation cache, so nothing private waits in memory if
+   the navigation hangs, and leaves the
    document: with no session or a heard sign-out it goes to
    `/?next=…&reason=session-ended`, otherwise it reloads.
+
+An explicit sign-out in the same tab does not pass through the provider, and a tab does
+not hear its own channel. So `logout-then-redirect.ts` removes the stored job ids after
+a successful sign-out. A stored job also carries the mark it was started under; one read
+under another mark is removed, which covers a tab that left by the address bar.
 
 Leaving the document destroys everything held in memory: component and module stores,
 the query and mutation caches and the callbacks of requests still in flight, so a late
@@ -262,7 +292,8 @@ tied to the person's work is the PDF job id, removed in step 2. The return path,
 signed-in mark, the development role hint and the record visibility preference hold no
 typed text and stay.
 
-No list of caches to clear is kept, and there is one path for every kind of change.
+No list of single caches is kept: the whole client is cleared, on one path for every kind
+of change.
 After the reload the server returns what the current rights allow. The first observation
 of a document is not a change; the existing removal of private queries found there stays
 (`use-private-draft-cache-boundary.ts:41-55`). `clearAccountCache` and keeping complete
@@ -357,6 +388,20 @@ It read the text of an earlier version of this change.
   (`shared/lib/auth/logout-then-redirect.test.ts`,
   `session-continuity/renewal-request.test.ts`).
 - Server drafts. Kept, see above.
+
+## Findings of the third review
+
+- Sign-in from the warning, missed new end, hydration as a cause, PDF job ids, start of
+  renewal, a drop without a session, markless document, tests and inventory: in the
+  sections above and in the tasks.
+- A legacy token signed out and then renewed. Rejected: the reader gives such a token the
+  hash of itself as `sid` (`session-token.ts:96-101`), sign-out records it
+  (`modules/auth/auth.routes.ts:208-213`), and the single renewal claims the same key with
+  `NX` (`session-revocation.service.ts`, `claimSingleRenewal`).
+- 503 before 412, and the legacy claim before the mark check. Already closed: see the
+  order of the renewal table.
+- Server drafts after a move to another group. Kept, see above. PDF export and carry-over
+  keep their own live checks and are not changed here.
 
 ## Risks
 
