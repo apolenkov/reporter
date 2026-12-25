@@ -9,8 +9,11 @@ import { TRPCProxyContext } from "../../../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../../../test-utils/mock-trpc";
 import { makeReportSectionFixture } from "../../../../../test-utils/report-section-fixtures";
 import { LeadReportAssistantStore } from "../../lead-report-assistant-store";
+import { buildOverviewSection } from "./tests/lead-status-overview.section.fixtures";
 
 interface LeadLoadHarnessOptions {
+  /** Give the lead one assigned product in every default read. */
+  readonly assigned?: boolean | undefined;
   readonly byPeriodQueryFn?: ((input: unknown) => unknown) | undefined;
   readonly activeQueryFn?: (() => unknown) | undefined;
   readonly historyQueryFn?: (() => unknown) | undefined;
@@ -31,16 +34,27 @@ interface LeadLoadHarnessResult {
   readonly crossAuthorsQuery: Mock<() => unknown>;
 }
 
+// With no assigned product the overview is empty and offers no Submit.
+export const makeAssignedSection = (): ReportSectionReadModel => {
+  const section = buildOverviewSection({ reportId: makeReportSectionFixture().reportId });
+  // Only the first product has a current item, which Submit requires of each one.
+  return { ...section, projects: section.projects.slice(0, 1) };
+};
+
+const sectionFactory = ({ assigned }: LeadLoadHarnessOptions) =>
+  assigned ? makeAssignedSection : () => makeReportSectionFixture();
+
 function queryMocks(opts: LeadLoadHarnessOptions) {
+  const makeSection = sectionFactory(opts);
   return {
-    activeQuery: vi.fn(opts.activeQueryFn ?? (() => makeReportSectionFixture())),
+    activeQuery: vi.fn(opts.activeQueryFn ?? makeSection),
     historyQuery: vi.fn(opts.historyQueryFn ?? (() => ({ items: [], nextCursor: null }))),
     viewSettingsQuery: vi.fn(opts.viewSettingsQueryFn ?? (() => ({ unifiedActivityView: false }))),
     crossAuthorsQuery: vi.fn(opts.crossAuthorsQueryFn ?? (() => [])),
     sectionQuery: vi.fn(
       opts.byPeriodQueryFn ??
         (() => ({
-          section: makeReportSectionFixture(),
+          section: makeSection(),
           readOnly: false,
           canRequestReopen: false,
           publishedLineage: { itemStableIds: [], decisionStableIds: [] },
@@ -51,13 +65,13 @@ function queryMocks(opts: LeadLoadHarnessOptions) {
 
 type Procedures = Parameters<typeof createMockTRPC>[0];
 
-function overviewOf(section: ReportSectionReadModel) {
+function overviewOf(section: ReportSectionReadModel, makeSection: () => ReportSectionReadModel) {
   return {
     current: {
       reportId: section.reportId,
       periodStart: new Date("2026-08-31T00:00:00.000Z"),
       periodEnd: new Date("2026-09-06T00:00:00.000Z"),
-      section: makeReportSectionFixture(),
+      section: makeSection(),
     },
     predecessor: { availability: "unavailable", reason: "no_predecessor" },
   };
@@ -79,7 +93,7 @@ function readProcedures(
     },
     {
       path: ["leadForm", "statusOverview"],
-      query: opts.statusOverviewQueryFn ?? (() => overviewOf(section)),
+      query: opts.statusOverviewQueryFn ?? (() => overviewOf(section, sectionFactory(opts))),
     },
     { path: ["leadForm", "openWork"], query: { occurrences: [], nextCursor: null } },
     { path: ["leadForm", "viewSettings"], query: mocks.viewSettingsQuery },
@@ -129,7 +143,7 @@ function wrapperWith(
 }
 
 export function buildLeadLoadHarness(opts: LeadLoadHarnessOptions = {}): LeadLoadHarnessResult {
-  const section = makeReportSectionFixture();
+  const section = sectionFactory(opts)();
   const mocks = queryMocks(opts);
   const { proxy } = createMockTRPC([...readProcedures(opts, mocks, section), ...WRITE_PROCEDURES]);
   const queryClient = new QueryClient({

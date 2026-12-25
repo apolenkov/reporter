@@ -213,7 +213,9 @@ describe("ActivitiesTab — rendering", () => {
     }
 
     function renderWithArchive(): void {
-      renderTab({ activities: [activity, { ...activity, id: "arch", archived: true }] });
+      renderTab({
+        activities: [activity, { ...activity, id: "arch", name: "Legacy Rollout", archived: true }],
+      });
     }
 
     it("keeps the archived list out of the default active view", async () => {
@@ -231,7 +233,9 @@ describe("ActivitiesTab — rendering", () => {
       renderWithArchive();
 
       expect(await screen.findByText("Archived (1)")).toBeInTheDocument();
+      expect(screen.getByText("Legacy Rollout")).toBeInTheDocument();
       expect(screen.queryByText("Onboarding Revamp")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("activities-table")).not.toBeInTheDocument();
       expect(screen.getByRole("combobox", { name: "Filter by archive status" })).toHaveValue(
         "archived",
       );
@@ -243,6 +247,7 @@ describe("ActivitiesTab — rendering", () => {
 
       expect(await screen.findByText("Archived (1)")).toBeInTheDocument();
       expect(screen.getByText("Onboarding Revamp")).toBeInTheDocument();
+      expect(screen.getByText("Legacy Rollout")).toBeInTheDocument();
     });
 
     it("writes an archive scope change to the address and drops the default", async () => {
