@@ -7,6 +7,7 @@ import { type JSX, type ReactElement, type RefObject, useMemo, useState } from "
 import type { AppLocale } from "../../../i18n/config";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../shared/hooks/query/use-query-error-handler";
+import { useReportRefresh } from "../../../shared/lib/query/use-report-refresh";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { RecordOmissionNotice } from "../../../shared/ui/feedback/record-omission-notice";
 import { StaleDataNotice } from "../../../shared/ui/feedback/stale-data/stale-data-notice";
@@ -163,6 +164,21 @@ interface HeadSlidesView {
   readonly staleNotice: ReactElement | null;
 }
 
+// The header above the deck keeps quiet under this notice, so its retry repeats those reads too.
+function DeckStaleNotice(stale: NonNullable<ReturnType<typeof staleReads>>) {
+  const refreshReport = useReportRefresh();
+  return (
+    <StaleDataNotice
+      updatedAt={stale.updatedAt}
+      retrying={stale.retrying}
+      onRetry={() => {
+        stale.retry();
+        refreshReport();
+      }}
+    />
+  );
+}
+
 function headSlidesView(
   deck: HeadSlideDeckResult,
   props: HeadSlidesClientProps,
@@ -173,9 +189,7 @@ function headSlidesView(
       ? [deck.weeklyQ, deck.activityQ]
       : [deck.weeklyQ],
   );
-  const staleNotice = stale ? (
-    <StaleDataNotice updatedAt={stale.updatedAt} retrying={stale.retrying} onRetry={stale.retry} />
-  ) : null;
+  const staleNotice = stale ? <DeckStaleNotice {...stale} /> : null;
   const fallback = slideDeckFallback(
     headSlideDeckState(deck.weeklyQ, deck.activityQ, {
       needsActivityFallback: deck.needsActivityFallback,

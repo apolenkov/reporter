@@ -6,6 +6,10 @@ import type { JSX, Ref } from "react";
 import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { useFocusAfterRowRemoved } from "../../../shared/hooks/browser/use-focus-after-row-removed";
 import { formatClientErrorMessage } from "../../../shared/lib/errors/client-error-reporting";
+import {
+  useStaleReadRegistration,
+  useStaleReadsCovered,
+} from "../../../shared/ui/feedback/stale-data/stale-reads-registry";
 import type { ReopenDecision } from "../../../shared/ui/forms/reopen-respond-form";
 import { TabHeader, TabSearch } from "../../../shared/ui/tabs/tab-header";
 import { LoadMoreRequestsButton, ReopenNextPageIssue } from "./reopen-pagination-controls";
@@ -121,7 +125,11 @@ function ReopenPagination({
   readonly listQuery: ReopenListQuery;
   readonly hasRequests: boolean;
 }) {
-  if (listQuery.isError && hasRequests) return <ReopenPageFailure listQuery={listQuery} />;
+  const covered = useStaleReadsCovered();
+  // Inside the panel a failed refresh is the panel notice's to report, not the list's.
+  if (listQuery.isError && hasRequests && (listQuery.isFetchNextPageError || !covered)) {
+    return <ReopenPageFailure listQuery={listQuery} />;
+  }
   if (listQuery.hasNextPage) {
     return (
       <LoadMoreRequestsButton
@@ -168,7 +176,7 @@ function ReopenListState({ state }: { readonly state: ReopenTabState }) {
     <ReopenListStatus
       isPending={listQuery.isPending}
       errorMessage={
-        listQuery.isError && requests.length === 0
+        listQuery.isError && listQuery.data === undefined
           ? formatClientErrorMessage(t("review.reopen.loadFailed"), listQuery.error, locale)
           : null
       }
@@ -185,6 +193,7 @@ function ReopenListState({ state }: { readonly state: ReopenTabState }) {
 export function ReopenTab({ timeZone }: { readonly timeZone: string }): JSX.Element {
   const state = useReopenTabState();
   const { requests, respondingId, listQuery } = state;
+  useStaleReadRegistration("admin.reopenRequests", listQuery);
   // A decision removes the form (and, under the Pending filter, the row) that
   // held focus. The results region outlives both and holds the empty state once
   // the last row is gone, so it is the stable, visible place to land. The open
