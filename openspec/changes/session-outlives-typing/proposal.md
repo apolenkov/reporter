@@ -22,8 +22,9 @@ text typed before, and may send it under the new person or the new rights.
 - Renewal has its own request limit, so it never uses up the limit of sign-in.
 - Typed text stays in a tab and is used again only by the same person with the same
   rights. When the person or any right changes (role, group, section, stage
-  assignment, viewer access, activity, authorship), the tab drops all typed input and
-  its private cache by reloading. Nothing is kept record by record.
+  assignment, led product or activity, viewer access, activity, authorship) or the
+  session is lost, also by a 401, the tab drops all typed input and its private cache
+  and leaves the document. Nothing is kept record by record.
 - The server refuses a request of a tab that was opened under other access, before the
   request is processed.
 
@@ -35,8 +36,6 @@ text typed before, and may send it under the new person or the new rights.
 - Holding requests while the person signs in and sending them again afterwards.
 - Deleting or hiding drafts already saved on the server when rights change. They are
   read under the current rights, as `lead-retained-incomplete-records` requires.
-- Unsaved text of a tab whose own request was answered with 401: it goes to the sign-in
-  page, as today.
 - Typed text is not written to browser storage, so nothing private stays on a
   shared computer after the tab is closed.
 - Ending a copied token before its own hour is over.
@@ -48,5 +47,8 @@ text typed before, and may send it under the new person or the new rights.
 - Code: `apps/api/src/modules/auth`, the revocation service, the request limits
   and the audit log; the tRPC context and protected procedures;
   `apps/web/src/shared/lib/auth`, `shared/lib/trpc` and one shared message.
+- Direct callers that send mutations now send the header:
+  `scripts/ui-crawl/report/scenario-api.ts`, `e2e/pdf-export/pdf-export.test.ts`.
+- `apps/web/src/features/pdf-export`: the stored job ids are removed with the rest.
 - `auth.me` gets two optional fields, `accessMark` and `ownSectionIds`, and is not
   stored by caches. Neither field goes into the token.

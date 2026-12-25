@@ -110,9 +110,11 @@ typed under. A person who signs in again in another tab with the same rights fin
 first tab as it was, and its autosave goes on.
 
 The server computes `accessMark`, a SHA-256 over the user id, the role, the reporting
-group, the sorted viewer grants with their `canReview` flag and the sorted stage
-assignments. It is built in the read every request already makes
-(`readLiveAccess`, `modules/auth/saml/session-deactivation.ts:85-100`), from the
+group, the sorted viewer grants with their `canReview` flag, the sorted stage
+assignments, the sorted ids of the products the person leads (`Project.leadId`) and the
+sorted ids of the activities the person leads (`ProjectActivityLead`,
+`prisma/models/catalog.prisma:1-20` and `83-93`). It is built in the read call every
+request already makes (`readLiveAccess`, `modules/auth/saml/session-deactivation.ts:85-100`), from the
 database and never from the token. Names are not part of it: renaming a group or a
 person changes nothing. Activity needs no field: an inactive person has no session
 (`session-deactivation.ts:95-98`). The role carries the right to author.
@@ -121,8 +123,9 @@ The section is not in the mark, because a new week creates a new section and tha
 not a change of rights. `auth.me` lists the person's `ownSectionIds` instead; a section
 that was listed before and is missing now is a change. A new section is not.
 
-A right taken away and given back between two observations leaves the same mark and is
-not seen. The rights are then the same as when the text was typed.
+Accepted exception: a right taken away and given back between two observations leaves
+the same mark and is not seen. The text is then used under the same rights it was typed
+under, so the rule "same person, same rights" holds. No change counter is added.
 
 `userSessionSchema` gets both fields as optional, so the server-side decoder of
 `auth.me` keeps them (`packages/shared/src/schemas/auth/auth.ts:42-63`).
@@ -139,7 +142,10 @@ with the new cookie before `auth.me` has answered (`query-client.ts:24`,
    that document. The mark never changes while the document lives.
 2. Every tRPC request sends it as `X-Access-Mark`.
 3. A protected procedure compares it with the mark of the present session after
-   authentication and before the input is read or anything is written. A different
+   authentication, before the role check and before the input is read or anything is
+   written. `buildProtectedProcedure` runs `isAuthed`, the mark check and only then the
+   role middleware it is given (`infrastructure/trpc/trpc/trpc.middleware.ts:224-231`),
+   so a changed role answers 412 and not 403. A different
    mark, or a mark sent to a session that has none, is refused with
    `PRECONDITION_FAILED` (412). A mutation of a cookie session without the header is
    refused the same way; a query without it passes, because the first queries of a page
@@ -153,42 +159,67 @@ message says so.
 
 ## When a tab drops what it holds
 
-The tab observes access on every `auth.me` answer. It asks for one on focus even when
-the cached answer is fresh (`refetchOnWindowFocus: "always"`; the default waits 30
-seconds, `query-constants.ts`), after a 412, and when another tab of the browser
-announces a different mark on the `BroadcastChannel` `weeklyreport:access`. A tab
-announces its mark when it fixes it. The channel only makes the reaction faster; the
-server check does not depend on it.
+The tab observes access on every `auth.me` answer. It asks for one, even when the cached
+answer is fresh (the default waits 30 seconds, `query-constants.ts`):
 
-A change is: no session, another `userId`, another `accessMark`, or a missing section
-id. Then, in this order:
+- on `visibilitychange` to visible, on window `focus` (two windows side by side stay
+  visible) and on `pageshow` (a page restored from the back/forward cache). The default
+  of the query library listens to the first only;
+- after a 412, and after a mutation refused with 403 or 404;
+- when another tab announces other access or a sign-out on the `BroadcastChannel`
+  `weeklyreport:access`. A tab announces its mark when it fixes it, and announces the
+  sign-out after `/auth/logout` has succeeded
+  (`shared/lib/auth/logout-then-redirect.ts:33-36`).
 
-1. The session provider stops rendering its children and shows the notice it has today
-   (`session-provider.tsx:183`). This disposes the autosave engines, which cancels
-   their timers and sends nothing (`autosave-live-state.ts:204-211`), and removes the
-   "leave the page?" guards. The decision is latched: a later answer equal to the old one
-   does not undo it.
-2. An effect of that notice reloads the document. This destroys every store, the query
-   and mutation caches and the callbacks of requests still in flight, so a late answer
-   cannot bring old data back.
+The channel only makes the reaction faster; the server checks do not depend on it.
+
+A change is: no session, another `userId`, another `accessMark`, or a missing section id.
+A 401 of any tRPC request is the same as no session: it covers a deactivated person,
+whose next request is refused before `auth.me` is asked again. So the redirect handler
+(`shared/lib/trpc/trpc.ts:53-77`) no longer navigates while the session provider is
+mounted; it tells the provider. Without a provider, and during an explicit sign-out, it
+behaves as today. Then, in this order:
+
+1. The provider stops rendering its children and shows the notice it has today
+   (`session-provider.tsx:183`). This disposes the autosave engines, which cancels their
+   timers and sends nothing (`autosave-live-state.ts:204-211`), and removes the "leave
+   the page?" guards, so the person cannot stay with the old text. The decision is
+   latched: a later answer equal to the old one does not undo it.
+2. An effect of that notice removes the stored PDF job ids from `sessionStorage`
+   (`features/pdf-export/ui/pdf-export-job/pdf-export-job-storage.ts`) and leaves the
+   document: with no session or after a 401 it goes to
+   `/?next=…&reason=session-ended`, otherwise it reloads.
+
+Leaving the document destroys everything held in memory: component and module stores,
+the query and mutation caches and the callbacks of requests still in flight, so a late
+answer cannot bring old data back. It does not clear browser storage. The only entry
+tied to the person's work is the PDF job id, removed in step 2. The return path, the
+signed-in mark, the development role hint and the record visibility preference hold no
+typed text and stay.
 
 No list of caches to clear is kept, and there is one path for every kind of change.
-After the reload the server returns what the current rights allow. The first
-observation of a document is not a change; the existing removal of private queries
-found there stays (`use-private-draft-cache-boundary.ts:41-55`).
-`clearAccountCache` and keeping complete history in place
-(`private-draft-cache.ts:46-76`) are no longer needed.
+After the reload the server returns what the current rights allow. The first observation
+of a document is not a change; the existing removal of private queries found there stays
+(`use-private-draft-cache-boundary.ts:41-55`). `clearAccountCache` and keeping complete
+history in place (`private-draft-cache.ts:46-76`) are no longer needed.
 
 A failed `auth.me` is not an observation: the page and its input stay, and every write
 is still checked by the server.
+
+## Direct callers of the API
+
+Two callers send mutations with a session cookie and no `X-Access-Mark`, and would get
+412: `scripts/ui-crawl/report/scenario-api.ts` and
+`e2e/pdf-export/pdf-export.test.ts`. Both read `accessMark` from `auth.me` after sign-in
+and send the header. The server check gets no exception for them.
 
 ## Findings of the earlier review
 
 Paths are under `apps/api/src` or `apps/web/src`.
 
 1. Text left on a shared computer after the session ended. Partly closed. The dialog
-   above the page is out of scope, and an `auth.me` answer without a session now reloads
-   the page. A visible page nobody touches keeps its text until the next request, as
+   above the page is out of scope, and an `auth.me` answer without a session or a 401 now
+   unmounts the page and leaves it. A visible page nobody touches keeps its text until the next request, as
    before this change; blanking it on a timer would also lose the text of a person who
    signs in again in another tab.
 2. Race of focus refetch and autosave after another person signed in. Closed by the
@@ -225,7 +256,8 @@ Paths are under `apps/api/src` or `apps/web/src`.
 
 - A reload after a change of rights loses unsaved text of the same person. That is the
   chosen strict rule. An administrator who changes a stage assignment makes the open
-  tabs of that lead reload.
+  tabs of that lead reload, and so does a change of the lead of a product or activity.
+- A deactivated or signed-out person loses the unsaved text of an open tab.
 - A change that only another tab or the server knows about reaches the screen at the
   next observation; until then the text already shown stays visible.
 

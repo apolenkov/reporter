@@ -72,20 +72,24 @@ also from another tab, MUST remove the message.
 #### Scenario: Renewal is refused
 
 - **GIVEN** a sign-in that outlasts the session
-- **WHEN** the person chooses to go on and the answer is 401
+- **WHEN** the person chooses to go on, the answer is 401 and `auth.me` still names the
+  session
 - **THEN** the message stays, the page is not reloaded and the typed text stays
 
 ### Requirement: Typed input is used again only by the same person with the same rights
 
 A tab MUST keep typed input only in memory. It MUST go on using it only while the
-observed person, role, reporting group, viewer access, stage assignments, activity and
-authorship are the ones it was typed under and no own section seen before is gone. On
-any other observation, including no session, the tab MUST drop all typed input and its
-private caches by reloading the document, without a "leave the page?" prompt and without
-sending the input. It MUST NOT keep part of it record by record. A later answer MUST NOT
-undo a started reload. A renamed group or person and a new own section are not a change.
-The tab MUST observe access on every focus, after a refusal for changed access and when
-another tab announces other access.
+observed person, role, reporting group, viewer access, stage assignments, led products
+and activities, activity and authorship are the ones it was typed under and no own
+section seen before is gone. On any other observation, including no session and a 401,
+the tab MUST first unmount the page and only then leave the document, without a "leave
+the page?" prompt and without sending the input, and MUST remove the stored PDF job ids.
+It MUST NOT keep part of the input record by record. A later answer MUST NOT undo this.
+A renamed group or person and a new own section are not a change. A right taken away and
+given back between two observations is accepted as no change: the rights are the same as
+when the text was typed. The tab MUST observe access when it becomes visible, on window
+focus, on `pageshow`, after a 412, after a mutation refused with 403 or 404 and when
+another tab announces other access or a sign-out.
 
 #### Scenario: The same person signs in again in another tab
 
@@ -103,9 +107,26 @@ another tab announces other access.
 #### Scenario: A right changes
 
 - **GIVEN** a tab with unsaved text
-- **WHEN** the role, group, viewer access, stage assignment or activity of the person
-  changes, or an own section is removed
+- **WHEN** the role, group, viewer access, stage assignment, led product or activity of
+  the person changes, or an own section is removed
 - **THEN** all typed input of the tab is dropped, also of records the person may still edit
+
+#### Scenario: A deactivated person
+
+- **GIVEN** a tab with unsaved text
+- **WHEN** the person is deactivated and the next request is answered with 401
+- **THEN** the page is unmounted first and the tab then goes to the sign-in page without a
+  "leave the page?" prompt
+
+#### Scenario: A sign-out in another tab
+
+- **WHEN** the person signs out in one tab
+- **THEN** the other tabs are told, ask who is signed in and drop their input
+
+#### Scenario: A right taken away and given back unseen
+
+- **WHEN** a right is removed and restored before the tab observes access again
+- **THEN** the input stays, because the rights are those it was typed under
 
 #### Scenario: The check of the session fails
 

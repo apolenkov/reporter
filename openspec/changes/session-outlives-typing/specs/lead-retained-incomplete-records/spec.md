@@ -25,14 +25,14 @@ Incomplete text, identities, comments and current retained-count discovery MUST 
 - **GIVEN** private drafts are already cached and visible in an open recovery view
 - **WHEN** the client observes a current session without authoring entitlement, an anonymous session or a different authenticated identity
 - **THEN** the old private content is removed from mounted views and private query caches,
-  for a change after the first observation by reloading the document
+  for a change after the first observation by unmounting the page and leaving the document
 - **AND** a response from a query started before that observation cannot restore the old private content
 - **AND** a private cache already present when a viewer session is first observed receives the same treatment
 
 #### Scenario: Complete history survives demotion of the same actor
 
 - **WHEN** an active author becomes a viewer while ordinary or paginated own-history responses are cached
-- **THEN** the document is reloaded and no cached history page or retained-count discovery is left
+- **THEN** the document is left and no cached history page or retained-count discovery is left
 - **AND** complete history metadata, pagination and authorized public publication-omission notices are read again from the server
 - **AND** a different identity or an anonymous session does not inherit the previous actor's own-history cache
 

@@ -25,21 +25,29 @@
 - [ ] 5.1 `accessMark` from `readLiveAccess` with no extra query; `ownSectionIds` in `auth.me`;
       both optional in `userSessionSchema` and omitted from the claims
   - Accepted when: unit tests show the mark changes with the person, role, group, each
-    viewer grant, `canReview` and stage assignment, does not change with names or a new
-    week, and a renewed token holds neither field.
+    viewer grant, `canReview`, stage assignment, led product (`Project.leadId`) and led
+    activity (`ProjectActivityLead`), does not change with names or a new week, and a
+    renewed token holds neither field.
 - [ ] 5.2 The check of `X-Access-Mark` in protected procedures; `auth.me` in
-      `NO_STORE_TRPC_PATHS`
+      `NO_STORE_TRPC_PATHS`; in `buildProtectedProcedure` the check runs after
+      authentication and before the role middleware
   - Accepted when: the tests of 7.1 pass over HTTP and `auth.me` answers with `no-store`.
 
 ## 6. Access mark, web
 
-- [ ] 6.1 The document mark, the header on both batch links, a new `auth.me` after 412,
-      `refetchOnWindowFocus: "always"` for `auth.me`, the tab announcement
+- [ ] 6.1 The document mark, the header on both batch links; a new `auth.me` on
+      `visibilitychange`, `focus`, `pageshow`, after 412 and after a mutation refused with
+      403 or 404; the announcement of the mark and of a sign-out between tabs
   - Accepted when: the tests of 7.2 pass; without `BroadcastChannel` the tab works alone.
-- [ ] 6.2 Reload on a change in the session provider; remove the code it replaces;
-      Russian and English refusal message
+- [ ] 6.2 In the session provider unmount first and then reload or go to sign-in, also
+      for a 401; remove the stored PDF job ids; remove the code this replaces; Russian and
+      English refusal message
   - Accepted when: the tests of 7.3 pass and the old demotion tests of
     `session-provider.test.tsx` expect the reload.
+- [ ] 6.3 `scripts/ui-crawl/report/scenario-api.ts` and
+      `e2e/pdf-export/pdf-export.test.ts` read `accessMark` and send `X-Access-Mark`
+  - Accepted when: the PDF export end-to-end test and a crawl scenario with a mutation
+    pass, and a search of `scripts` and `e2e` finds no other mutation without the header.
 
 ## 7. Negative tests
 
@@ -52,15 +60,25 @@ Each test fails when the check it names is removed.
     the old mark is 412
   - rights lost: after a demotion or a removed stage assignment the old mark is 412 on a
     save and on the retained-records read; a mutation without the header is 412
+  - led work taken away: after the lead of a product is reassigned or an activity lead is
+    removed, the old mark is 412
+  - group changed, over HTTP: the person signs in, is moved to another group and sends a
+    section save with the old mark: 412 and not 403, and no row changes
 - [ ] 7.2 `apps/web/src/shared/lib/trpc/trpc-access-mark.test.ts`
   - a later `auth.me` of another person does not change the header of the tab
+  - a mutation refused with 403 or 404 asks for a new `auth.me`
+  - between tabs: a tab that hears another mark or a sign-out on `weeklyreport:access`
+    asks for `auth.me`; a successful sign-out is announced, a failed one is not
+  - `focus` and `pageshow` each ask for `auth.me` while the cached answer is fresh
 - [ ] 7.3 `apps/web/src/shared/lib/auth/session-access-change.test.tsx`
   - another person: the typed field, the query and mutation data are gone, one reload,
-    no save call and no unload prompt
+    no save call, no unload prompt, no stored PDF job id
+  - deactivation: a 401 on a save unmounts the typed field before the tab goes to the
+    sign-in page, with no unload prompt and no second save
   - the same person in another group, with a cached retained record open: the record
     text leaves the page and one reload
-  - the same person with a removed own section or without a session: one reload, also
-    when the next answer equals the first
+  - the same person with a removed own section: one reload, also when the next answer
+    equals the first; an answer without a session goes to the sign-in page
   - controls: the same mark, a renamed group, a new section and a failed `auth.me` keep
     the typed field
 
