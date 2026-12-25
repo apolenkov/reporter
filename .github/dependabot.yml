@@ -1,10 +1,8 @@
 version: 2
 
-# One combined pull request per scheduled run for the members marked
-# multi-ecosystem-group below: workflow actions and npm packages. Container
-# images stay out on purpose: their major updates must arrive as separate pull
-# requests, and a multi-ecosystem group selects dependencies by name only, so
-# it cannot keep major versions out of the shared pull request.
+# One combined pull request per scheduled run for every member below: workflow
+# actions, container images and npm packages. Security updates arrive at once,
+# outside this schedule, in one grouped pull request per member.
 multi-ecosystem-groups:
   all-dependencies:
     schedule:
@@ -27,12 +25,20 @@ updates:
       cronjob: "0 9 1,15 * *"
     cooldown:
       default-days: 7
+    groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
 
   # Dockerfiles and the manifests of the local and tester stands. Dependabot
   # does not read the image lists in the Helm values, ci.yml and .gitlab-ci.yml:
   # deployment-images.test.ts holds the reviewed set, so update them by hand in
   # the same pull request.
   - package-ecosystem: docker
+    multi-ecosystem-group: all-dependencies
+    patterns:
+      - "*"
     directories:
       - /
       - /deploy/postgres
@@ -42,19 +48,13 @@ updates:
     schedule:
       interval: "cron"
       cronjob: "0 9 1,15 * *"
-    open-pull-requests-limit: 2
     cooldown:
       default-days: 7
-    commit-message:
-      prefix: "build(deps)"
-    # Major updates of an image stay separate and are reviewed one by one.
     groups:
-      images:
+      security:
+        applies-to: security-updates
         patterns:
           - "*"
-        update-types:
-          - minor
-          - patch
     ignore:
       # pg_dump 17 and later writes transaction_timeout, which the PostgreSQL 15
       # target does not know; 16 passes the backup and restore round trip.
@@ -66,7 +66,7 @@ updates:
       - dependency-name: pgvector/pgvector
 
   # Every npm update, major versions included, shares the "all-dependencies"
-  # pull request with the workflow actions, so the stable and experimental
+  # pull request, so the stable and experimental
   # OpenTelemetry packages still move together, which the exact pins of
   # sdk-node require. The ignored packages are held back on purpose.
   - package-ecosystem: npm
@@ -79,6 +79,11 @@ updates:
       cronjob: "0 9 1,15 * *"
     cooldown:
       default-days: 7
+    groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
     ignore:
       # 1.14.1 and later warn about requirements over 500 characters, and the
       # strict spec:check fails. Lift after the long requirements are split.
