@@ -8,14 +8,18 @@ import { NavIcon } from "./nav-icon";
 import { NavLinkMarkBadge } from "./nav-links/nav-link-mark";
 import type { ActiveNavLink } from "./nav-links/nav-links";
 
+// Both header modes give the links one 44px row, so the menu keeps the same
+// height and the same top edge under the header in each.
+const LINK_BASE = "inline-flex min-h-11 items-center whitespace-nowrap";
+
 const LINK_LOOK = {
   default: {
-    base: "gap-1.5 rounded-[var(--radius-pill)] px-2.5 py-1.5 text-compact transition-colors",
+    base: "gap-1.5 rounded-[var(--radius-pill)] px-2.5 text-compact transition-colors",
     active: "bg-[var(--color-success)] font-semibold text-[var(--color-brand-accent)]",
     idle: "font-medium text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-foreground)]",
   },
   quiet: {
-    base: "min-h-11 gap-1.5 rounded-sm px-2 text-compact transition-colors",
+    base: "gap-1.5 rounded-sm px-2 text-compact transition-colors",
     active: "font-bold text-[var(--color-foreground)]",
     idle: "font-medium text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]",
   },
@@ -35,9 +39,7 @@ function DesktopNavLink({
       href={link.href}
       scroll={false}
       title={link.titleKey ? t(link.titleKey) : undefined}
-      className={`inline-flex items-center whitespace-nowrap ${look.base} ${
-        link.active ? look.active : look.idle
-      }`}
+      className={`${LINK_BASE} ${look.base} ${link.active ? look.active : look.idle}`}
       aria-current={link.active ? "page" : undefined}
     >
       {appearance === "default" && <NavIcon href={link.href} />}

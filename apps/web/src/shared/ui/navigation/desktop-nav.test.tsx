@@ -41,4 +41,18 @@ describe("DesktopNav route transition contract", () => {
       expect(link).toHaveAttribute("data-next-scroll", "false");
     }
   });
+
+  it("gives the links one row height in both header appearances", () => {
+    const wide = render(<DesktopNav links={links} appearance="default" />);
+    for (const link of wide.getAllByRole("link")) {
+      expect(link).toHaveClass("min-h-11");
+    }
+    wide.unmount();
+
+    const quiet = render(<DesktopNav links={links} appearance="quiet" />);
+    for (const link of quiet.getAllByRole("link")) {
+      expect(link).toHaveClass("min-h-11");
+    }
+    quiet.unmount();
+  });
 });

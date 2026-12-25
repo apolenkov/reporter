@@ -47,6 +47,13 @@ describe("completion layout", () => {
     );
   });
 
+  it("takes the inline inset back so the heading stays at the page edge", () => {
+    const scrollportRule = cssBlockAt(appCss, ".lead-completion-scrollport {");
+    // The inset keeps focus rings from being clipped by the scroll container.
+    expect(scrollportRule).toContain("padding: 0.25rem;");
+    expect(scrollportRule).toContain("margin-inline: -0.25rem;");
+  });
+
   it("keeps focus clear of the period toolbar and falls back to document flow below 32rem", () => {
     // Callers can override the toolbar offset variable.
     expect(cssBlockAt(appCss, ".lead-completion-scrollport {")).toContain(

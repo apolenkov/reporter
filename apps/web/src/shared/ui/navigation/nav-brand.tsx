@@ -29,7 +29,10 @@ function IdentityLine({
       >
         <span className="text-[var(--color-foreground)]">{shortNameFromName(userName)}</span>
         {` · ${roleLabel}`}
-        {department && <span className="sr-only xl:not-sr-only">{` · ${department}`}</span>}
+        {/* Below `xl` the department is hidden. `max-xl` hides it directly:
+            `xl:not-sr-only` would also reset white-space on this span, and the
+            truncated identity would wrap again and grow the header row. */}
+        {department && <span className="max-xl:sr-only">{` · ${department}`}</span>}
       </p>
     </HintTooltip>
   );
