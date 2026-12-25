@@ -13,9 +13,10 @@ export interface CheckStep {
 // The full run goes in ordered parts, so a cheap failure shows in seconds and not
 // behind the slow lint: quick holds the checks that measure seconds, lint the slow
 // types and linters (at most 8 minutes: eslint is 427 s on the workstation), then
-// tests and build, each its own part. A red part stops the parts after it, and
+// the tests in two parts (the web package alone takes about 8 minutes, everything
+// else about 5) and the build. A red part stops the parts after it, and
 // `check:full --part <name>` runs one part alone. A push plan has no parts.
-export const CHECK_PARTS = ["quick", "lint", "tests", "build"] as const;
+export const CHECK_PARTS = ["quick", "lint", "tests", "tests-web", "build"] as const;
 export type CheckPart = (typeof CHECK_PARTS)[number];
 
 export const MAX_PARALLEL_STEPS = 4;
@@ -42,7 +43,8 @@ export const DB_GENERATE_STEP: CheckStep = {
 // Steps whose id is also their package script.
 const AUDIT = "audit:dependencies";
 const HISTORY_SCAN = "scan:secrets";
-const TEST = "test";
+const TEST = "test:rest";
+const TEST_WEB = "test:web";
 const BUILD = "build";
 
 const fullStep = (id: string, script: string, part: CheckPart): CheckStep => ({
@@ -74,7 +76,8 @@ export const FULL_CHECK_STEPS: readonly CheckStep[] = [
   fullStep(HISTORY_SCAN, HISTORY_SCAN, "quick"),
   // Tests create temporary source probes, so they run after the read-only checks.
   { ...fullStep(TEST, TEST, "tests"), phase: 3 },
-  { ...fullStep(BUILD, BUILD, "build"), phase: 4 },
+  { ...fullStep(TEST_WEB, TEST_WEB, "tests-web"), phase: 4 },
+  { ...fullStep(BUILD, BUILD, "build"), phase: 5 },
 ];
 
 /** The steps of one part, in the order of the full run. */

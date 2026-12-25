@@ -153,16 +153,22 @@ describe("single full check composition", () => {
       "spec:check",
       "audit:dependencies",
       "scan:secrets",
-      "test",
+      "test:rest",
+      "test:web",
       "build",
     ]);
-    expect(FULL_CHECK_STEPS.find((full) => full.id === "test")?.phase).toBe(3);
+    expect(FULL_CHECK_STEPS.find((full) => full.id === "test:rest")?.phase).toBe(3);
+    // The two test parts stay sequential in a push that falls back to the full set.
+    expect(FULL_CHECK_STEPS.find((full) => full.id === "test:web")?.phase).toBe(4);
   });
 
   // The push no longer runs tests, so the full run has to reach every one of them.
   test("the full test script keeps every test set", () => {
+    expect(scripts.test).toBe("pnpm test:rest && pnpm test:web");
+    // Together the two halves run every package once: all but web, then web alone.
+    expect(scripts["test:web"]).toBe("turbo run test --only --filter=@weeklyreport/web");
     const sets = [
-      "turbo run test",
+      "turbo run test --filter='!@weeklyreport/web'",
       "vitest run --config vitest.prisma.config.ts",
       "pnpm test:cleanliness",
       "pnpm test:operations",
@@ -170,15 +176,15 @@ describe("single full check composition", () => {
       "pnpm test:e2e-setup",
       "pnpm test:push-checks",
     ];
-    for (const set of sets) expect(scripts.test).toContain(set);
+    for (const set of sets) expect(scripts["test:rest"]).toContain(set);
   });
 
   test("folder names are checked before turbo creates its log folders", () => {
     const names = FULL_CHECK_STEPS.find((full) => full.id === "ls-lint");
     const turboPhases = FULL_CHECK_STEPS.filter((full) =>
-      ["db:generate", "typecheck", "test", "build"].includes(full.id),
+      ["db:generate", "typecheck", "test:rest", "test:web", "build"].includes(full.id),
     ).map((full) => full.phase);
-    expect(turboPhases).toHaveLength(4);
+    expect(turboPhases).toHaveLength(5);
     expect(names?.phase).toBeLessThan(Math.min(...turboPhases));
   });
 
@@ -207,7 +213,8 @@ describe("single full check composition", () => {
       "scan:secrets",
     ]);
     expect(stepsOfPart("lint").map(({ id }) => id)).toEqual(["lint:eslint", "layers", "typecheck"]);
-    expect(stepsOfPart("tests").map(({ id }) => id)).toEqual(["test"]);
+    expect(stepsOfPart("tests").map(({ id }) => id)).toEqual(["test:rest"]);
+    expect(stepsOfPart("tests-web").map(({ id }) => id)).toEqual(["test:web"]);
     expect(stepsOfPart("build").map(({ id }) => id)).toEqual(["build"]);
   });
 

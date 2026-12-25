@@ -1,7 +1,7 @@
 ## 1. Parts
 
 - [x] 1.1 Give every full step a part in `scripts/gates/push-checks/steps.ts`:
-      `quick`, `lint`, `tests`, `build`, and add `stepsOfPart`.
+      `quick`, `lint`, `tests`, `tests-web`, `build`, and add `stepsOfPart`.
 - [x] 1.2 Group steps into parts in `scripts/gates/push-checks/runner.ts`: run the
       parts in order, print the name and the time of each part, stop after a failed part.
 - [x] 1.3 Accept `--part <name>` in `scripts/gates/push-checks/check-push.ts`: an

@@ -8,8 +8,8 @@ read from its beginning, so the reader needs ordered parts with visible names.
 ## What Changes
 
 - The full set runs in ordered named parts: `quick` (the checks that measure
-  seconds), then `lint` (typecheck, layering and ESLint), then `tests`, then
-  `build`. Each part prints its name and elapsed time, and a failed part stops
+  seconds), then `lint` (typecheck, layering and ESLint), then `tests` (every test
+  outside the web package), `tests-web`, then `build`. Each part prints its name and elapsed time, and a failed part stops
   the parts after it.
 - `pnpm check:full --part <name>` runs one part alone; an unknown name fails
   with the list of the part names.
