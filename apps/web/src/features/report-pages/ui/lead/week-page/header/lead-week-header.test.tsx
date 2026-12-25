@@ -163,6 +163,47 @@ describe("lead week header", () => {
   });
 });
 
+describe("lead week actions bar", () => {
+  it("marks the bar as menu-only when no action or save status is left", () => {
+    render(
+      <LeadWeekActions
+        saveStatusShort={undefined}
+        slidesHref="/r?mode=slides"
+        more={null}
+        primary={null}
+      />,
+    );
+
+    const bar = screen.getByTestId("lead-week-actions");
+    expect(bar).toHaveAttribute("data-menu-only", "true");
+    // Returned to the header line on a phone, the menu hugs the right edge
+    // instead of claiming the whole row and pushing itself below the title.
+    expect(bar).not.toHaveClass("max-md:w-full");
+    expect(bar).toHaveClass("max-md:ml-auto", "max-md:shrink-0");
+  });
+
+  it.each([
+    [
+      "a primary action",
+      { saveStatusShort: undefined, primary: <button type="button">Submit</button> },
+    ],
+    ["the phone save status", { saveStatusShort: "Saved", primary: null }],
+  ])("keeps the pinned bar when the group still carries %s", (_name, caseProps) => {
+    render(
+      <LeadWeekActions
+        saveStatusShort={caseProps.saveStatusShort}
+        slidesHref="/r?mode=slides"
+        more={null}
+        primary={caseProps.primary}
+      />,
+    );
+
+    expect(screen.getByTestId("lead-week-actions")).not.toHaveAttribute("data-menu-only");
+    // The pinned bar still spans the phone width: it is the bar, not the row.
+    expect(screen.getByTestId("lead-week-actions")).toHaveClass("max-md:w-full");
+  });
+});
+
 describe("period navigator parts", () => {
   it("renders the arrows without the week list and explains the latest week", () => {
     render(<PeriodNavigator parts="arrows" explainLatest periods={PERIODS} />);

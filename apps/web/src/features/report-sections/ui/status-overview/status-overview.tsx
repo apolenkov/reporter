@@ -1,6 +1,5 @@
 "use client";
 
-import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import { type JSX, useEffect, useId, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -16,7 +15,7 @@ import { STATUS_OVERVIEW_COLUMN_HEADER_IDS } from "../status-overview-item-metad
 import type { StatusOverviewProps as OverviewContentProps } from "../status-overview-outcome-audit/status-overview-props";
 import { UNIT_GROUPS, UnitGroup } from "../status-overview-status-input/status-overview-unit-group";
 import { type OverviewLayout, OverviewLayoutContext } from "../week-page/overview-layout-context";
-import { ColumnHeading, StepsList } from "./overview-static-blocks";
+import { ColumnHeading, StepsList, UnitsEmptyState } from "./overview-static-blocks";
 
 export type StatusOverviewProps = OverviewContentProps & {
   /** `week-page` is the lead's editable week; every other screen keeps `classic`. */
@@ -141,8 +140,9 @@ interface UnitCardsProps {
 }
 
 function UnitCards({ idPrefix, overview, lineage, health }: UnitCardsProps) {
-  const t = useTranslations("leadOverview");
-  if (overview.model.units.length === 0) return <EmptyState size="compact" title={t("ov.e")} />;
+  // Only the lead's editable week can act on a missing assignment.
+  const editsWeek = overview.variant === "week-page" && overview.editable === true;
+  if (overview.model.units.length === 0) return <UnitsEmptyState awaitsAssignment={editsWeek} />;
   return (
     <div
       className={

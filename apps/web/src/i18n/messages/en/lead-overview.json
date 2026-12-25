@@ -9,6 +9,8 @@
     "s3": "Plan next week",
     "s4": "Review & submit",
     "e": "No reporting units are available for this period.",
+    "na": "No products or activities are assigned to you",
+    "nh": "Ask an administrator to assign you a product or activity. You can fill in the report after that.",
     "hw": "How it went · read-only",
     "pg": "Progress",
     "pl": "Plan",

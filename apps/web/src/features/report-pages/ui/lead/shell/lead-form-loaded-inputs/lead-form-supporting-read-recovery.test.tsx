@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { logClientError } from "../../../../../../shared/lib/errors/client-error-reporting";
 import { makeReportSectionFixture } from "../../../../../../test-utils/report-section-fixtures";
-import { buildLeadLoadHarness } from "../lead-form-load-test-harness";
+import { buildLeadLoadHarness, makeAssignedSection } from "../lead-form-load-test-harness";
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
 import { useLeadFormData } from "../use-lead-form-data/use-lead-form-data";
 
@@ -166,9 +166,12 @@ describe.each(["edit", "slides", "overview"] as const)("Lead %s required reads",
       const failThenWait = vi
         .fn(() => retry.promise)
         .mockRejectedValueOnce(new Error(`${source} unavailable`));
-      const { Wrapper, activeQuery, historyQuery, sectionQuery } = buildLeadLoadHarness(
-        source === "active" ? { activeQueryFn: failThenWait } : { historyQueryFn: failThenWait },
-      );
+      const { Wrapper, activeQuery, historyQuery, sectionQuery } = buildLeadLoadHarness({
+        assigned: true,
+        ...(source === "active"
+          ? { activeQueryFn: failThenWait }
+          : { historyQueryFn: failThenWait }),
+      });
       render(<LeadForm mode={mode} />, { wrapper: Wrapper });
       const retryLabel = mode === "overview" && source === "history" ? "Retry editing" : "Retry";
       const button = await screen.findByRole("button", { name: retryLabel });
@@ -187,7 +190,7 @@ describe.each(["edit", "slides", "overview"] as const)("Lead %s required reads",
       expect(sectionQuery).toHaveBeenCalledTimes(READ_CALLS[source].section);
       await act(async () => {
         retry.resolve(
-          source === "active" ? makeReportSectionFixture() : { items: [], nextCursor: null },
+          source === "active" ? makeAssignedSection() : { items: [], nextCursor: null },
         );
         await retry.promise;
       });

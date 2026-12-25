@@ -60,7 +60,7 @@ export function GroupsTabHeader(props: GroupsTabHeaderProps): JSX.Element {
       description={t("groups.description", { activeCount: props.activeCount })}
       count={t("groups.count", { totalCount: props.totalCount })}
       filters={<ArchiveFilter value={archiveFilter} onChange={props.onArchiveFilterChange} />}
-      filtersActiveCount={archiveFilter === "active" ? 0 : 1}
+      filtersActiveCount={archiveFilter === "all" ? 0 : 1} // The default «Active» scope hides archived groups: it counts.
       search={
         <TabSearch
           value={props.search}

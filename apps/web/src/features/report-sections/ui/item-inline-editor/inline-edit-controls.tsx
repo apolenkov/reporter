@@ -4,6 +4,7 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
+import { useFormKeys } from "../../../../shared/lib/keyboard/form-keys";
 import { useFocusCancelWhenLocked } from "../inline-focus/use-focus-cancel-when-locked";
 
 type CommonT = AppTranslator<"common">;
@@ -21,6 +22,7 @@ interface WeekRadioProps {
 
 function WeekRadio({ week, active, disabled, onSelect }: WeekRadioProps) {
   const tc = useTranslations("common");
+  const onKeyDown = useFormKeys();
   return (
     <label
       className={`inline-flex min-h-[var(--touch-target-min)] flex-1 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border px-3 text-sm font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--color-ring)] has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-(--opacity-disabled) ${active ? "border-[var(--color-toggle-active)] bg-[var(--color-toggle-active)] text-[var(--color-primary-foreground)]" : "border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)]"}`}
@@ -31,6 +33,7 @@ function WeekRadio({ week, active, disabled, onSelect }: WeekRadioProps) {
         value={week}
         checked={active}
         disabled={disabled}
+        onKeyDown={onKeyDown}
         onChange={() => {
           onSelect(week);
         }}
@@ -80,9 +83,41 @@ function AddAnotherButton({
   readonly disabled: boolean;
 }) {
   const t = useTranslations("leadOverview");
+  const onKeyDown = useFormKeys();
   return (
-    <Button type="button" variant="outline" size="touch" onClick={onClick} disabled={disabled}>
+    <Button
+      type="button"
+      variant="outline"
+      size="touch"
+      onClick={onClick}
+      onKeyDown={onKeyDown}
+      disabled={disabled}
+    >
       {t("sh.sa")}
+    </Button>
+  );
+}
+
+function CancelButton({
+  locked,
+  onCancel,
+}: {
+  readonly locked: boolean;
+  readonly onCancel: () => void;
+}) {
+  const tc = useTranslations("common");
+  const cancelRef = useFocusCancelWhenLocked(locked);
+  const onKeyDown = useFormKeys();
+  return (
+    <Button
+      ref={cancelRef}
+      type="button"
+      variant="ghost"
+      size="touch"
+      onClick={onCancel}
+      onKeyDown={onKeyDown}
+    >
+      {tc("actions.cancel")}
     </Button>
   );
 }
@@ -97,19 +132,17 @@ export function InlineEditActions({
   readonly onSaveAndAddAnother?: (() => void) | undefined;
 }): JSX.Element {
   const tc = useTranslations("common");
-  const cancelRef = useFocusCancelWhenLocked(saveBlocked);
+  const onKeyDown = useFormKeys();
   return (
     // The bar reaches the edges of the padded sheet, so no field shows under or beside it.
     <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 flex flex-wrap gap-2 border-t bg-[var(--color-popover)] px-4 pb-4 pt-3">
-      <Button type="submit" size="touch" disabled={saveBlocked}>
+      <Button type="submit" size="touch" disabled={saveBlocked} onKeyDown={onKeyDown}>
         {tc("actions.save")}
       </Button>
       {onSaveAndAddAnother ? (
         <AddAnotherButton onClick={onSaveAndAddAnother} disabled={saveBlocked} />
       ) : null}
-      <Button ref={cancelRef} type="button" variant="ghost" size="touch" onClick={onCancel}>
-        {tc("actions.cancel")}
-      </Button>
+      <CancelButton locked={saveBlocked} onCancel={onCancel} />
     </div>
   );
 }

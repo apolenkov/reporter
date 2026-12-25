@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
+import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import { type JSX, type MouseEvent, useId } from "react";
 
 import { useTranslations } from "../../../../../../i18n/provider";
@@ -85,14 +86,22 @@ function PreviewHeading(): JSX.Element {
 
 type PreviewUnitsProps = Pick<GuidedPreviewStepProps, "model" | "onBackToEdit" | "onClarifyRecord">;
 
-function PreviewUnits({ model, onBackToEdit, onClarifyRecord }: PreviewUnitsProps) {
+function NoPreviewUnits({ unassigned }: { readonly unassigned: boolean }): JSX.Element {
   const t = useTranslations("guided");
+  const tOverview = useTranslations("leadOverview");
+  if (unassigned) {
+    return (
+      <EmptyState size="compact" title={tOverview("ov.na")} description={tOverview("ov.nh")} />
+    );
+  }
+  return <p className="text-sm text-[var(--color-muted-foreground)]">{t("preview.empty")}</p>;
+}
+
+function PreviewUnits({ model, onBackToEdit, onClarifyRecord }: PreviewUnitsProps) {
   const idPrefix = useId();
   const activeUnits = model.units.filter((unit) => !unit.historical);
   const lineage = buildStatusOverviewLineage(activeUnits);
-  if (activeUnits.length === 0) {
-    return <p className="text-sm text-[var(--color-muted-foreground)]">{t("preview.empty")}</p>;
-  }
+  if (activeUnits.length === 0) return <NoPreviewUnits unassigned={model.units.length === 0} />;
   return (
     <WeekPageCards>
       {activeUnits.map((unit, index) => (
@@ -117,12 +126,14 @@ function PreviewUnits({ model, onBackToEdit, onClarifyRecord }: PreviewUnitsProp
 }
 
 function PreviewActions({
+  emptySet,
   blockers,
   submitDisabled,
   onBackToEdit,
   onRequestSubmit,
 }: Pick<GuidedPreviewStepProps, "submitDisabled" | "onBackToEdit" | "onRequestSubmit"> & {
   readonly blockers: number;
+  readonly emptySet: boolean;
 }): JSX.Element {
   const t = useTranslations("guided");
   return (
@@ -130,11 +141,13 @@ function PreviewActions({
       <Button type="button" variant="outline" onClick={onBackToEdit}>
         {t("preview.backToEdit")}
       </Button>
-      <Button type="button" disabled={blockers > 0 || submitDisabled} onClick={onRequestSubmit}>
-        {blockers > 0
-          ? t("preview.finishIssues", { count: blockers })
-          : t("preview.confirmAndSubmit")}
-      </Button>
+      {emptySet ? null : (
+        <Button type="button" disabled={blockers > 0 || submitDisabled} onClick={onRequestSubmit}>
+          {blockers > 0
+            ? t("preview.finishIssues", { count: blockers })
+            : t("preview.confirmAndSubmit")}
+        </Button>
+      )}
     </div>
   );
 }
@@ -157,6 +170,7 @@ export function GuidedPreviewStep(props: GuidedPreviewStepProps): JSX.Element {
       <PreviewReadinessPanel {...props} />
 
       <PreviewActions
+        emptySet={model.units.length === 0}
         blockers={readiness.blockingIssues.length}
         submitDisabled={props.submitDisabled}
         onBackToEdit={onBackToEdit}

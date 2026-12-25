@@ -38,4 +38,21 @@ describe("ProductGroupChips", () => {
     expect(items.item(0).textContent).toBe("Platform");
     expect(document.querySelector('[aria-busy="true"]')).toBeNull();
   });
+
+  it("paints a long group name as a flat tag, not a giant pill", () => {
+    render(
+      <ProductGroupChips
+        group={{ id: "g-a", name: "Platform & Regulatory Reporting Enablement" }}
+        isLoading={false}
+        isError={false}
+      />,
+    );
+    const chip = screen.getByTestId("product-group-chips").querySelector("li");
+    if (!chip) throw new Error("Group chip missing");
+
+    expect(chip).toHaveClass("rounded-[var(--radius-sm)]");
+    expect(chip.className).not.toContain("rounded-pill");
+    expect(chip.className).not.toContain("--radius-pill");
+    expect(chip).toHaveClass("max-w-full");
+  });
 });

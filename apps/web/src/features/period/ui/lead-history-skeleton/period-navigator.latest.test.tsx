@@ -32,8 +32,9 @@ it("announces the next opening date without navigating at the latest week", asyn
   const next = screen.getByRole("button", { name: "Next period" });
   const prev = screen.getByRole("button", { name: "Previous period" });
   expect(next).toHaveAttribute("aria-disabled", "true");
-  expect(next).toHaveClass("aria-disabled:opacity-(--opacity-disabled)");
-  expect(prev).toHaveClass("disabled:opacity-(--opacity-disabled)");
+  // The neutral fill replaces the old 50% fade, so the label keeps AA contrast.
+  expect(next).toHaveClass("aria-disabled:bg-disabled");
+  expect(prev).toHaveClass("disabled:bg-disabled");
   const reason = "This is the latest week. The next report opens on Sep 7, 2026";
   expect(next).toHaveAccessibleDescription(reason);
   await userEvent.click(next);

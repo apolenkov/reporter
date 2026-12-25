@@ -5,6 +5,7 @@ import type { JSX } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { stageDisplayName } from "../../../../shared/lib/format/stage/stage-label";
+import { useFormKeys } from "../../../../shared/lib/keyboard/form-keys";
 import { AlertTriangleIcon, RemoveIcon } from "../stage/stage-scope-icons";
 
 interface StageMultiSelectProps {
@@ -158,12 +159,14 @@ function UnassignedStageChip({
   const t = useTranslations("leadOverview");
   const locale = useAppLocale();
   const displayName = stageDisplayName(stage, locale);
+  const onKeyDown = useFormKeys();
   return (
     <Button
       variant="bare"
       type="button"
       aria-label={t("ss.ra", { stage: displayName })}
       className={UNASSIGNED_STAGE_CHIP_CLASS}
+      onKeyDown={onKeyDown}
       onClick={() => {
         onRemove(stage);
       }}
@@ -250,6 +253,7 @@ function StageChoice({
   readonly onToggle: (stage: string) => void;
 }) {
   const locale = useAppLocale();
+  const onKeyDown = useFormKeys();
   return (
     <label
       className={`${STAGE_CHOICE_CLASS} ${
@@ -258,6 +262,7 @@ function StageChoice({
     >
       <Checkbox
         checked={checked}
+        onKeyDown={onKeyDown}
         onChange={() => {
           onToggle(stage);
         }}

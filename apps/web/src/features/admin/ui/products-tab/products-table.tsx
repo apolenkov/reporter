@@ -8,11 +8,13 @@ import { SetupEmptyState } from "../../../../shared/ui/feedback/admin-states/set
 import { RowActions } from "../../../../shared/ui/row-actions/row-actions";
 import type { AdminProductView, AdminUserView } from "../../model/admin-types/admin-types";
 import { ActiveProductRow } from "../active-product-row";
+import type { ProductArchiveScope } from "../use-products-tab-state/use-product-filters";
 import type { OwningGroup } from "./use-group-products";
 
 interface ProductsTableProps {
   readonly activeProducts: readonly AdminProductView[];
   readonly isFiltering: boolean;
+  readonly archiveScope: ProductArchiveScope;
   readonly archivedProducts: readonly AdminProductView[];
   readonly getUserById: (id: string) => AdminUserView | undefined;
   readonly stageCountByProject: ReadonlyMap<string, number>;
@@ -77,20 +79,23 @@ function ProductsEmptyState({ table }: ProductsTablePropsWrapper) {
 
 export function ProductsTable(props: ProductsTableProps): JSX.Element {
   const t = useTranslations("adminCore");
+  const activeVisible = props.archiveScope !== "archived";
   return (
     <>
       <div className="space-y-3" data-testid="products-table">
-        {props.countsError && (
+        {activeVisible && props.countsError && (
           <p className="text-compact text-[var(--color-destructive)]" role="alert">
             {t("products.countsError")}
           </p>
         )}
-        <ActiveProductList table={props} />
-        <ProductsEmptyState table={props} />
+        {activeVisible && <ActiveProductList table={props} />}
+        {activeVisible && <ProductsEmptyState table={props} />}
       </div>
 
       <ArchivedProductList
         archivedProducts={props.archivedProducts}
+        archiveScope={props.archiveScope}
+        isFiltering={props.isFiltering}
         onRestore={props.onRestore}
         isSaving={props.isSaving}
         restoringId={props.restoringId}
@@ -101,6 +106,8 @@ export function ProductsTable(props: ProductsTableProps): JSX.Element {
 
 interface ArchivedProductListProps {
   readonly archivedProducts: readonly AdminProductView[];
+  readonly archiveScope: ProductArchiveScope;
+  readonly isFiltering: boolean;
   readonly onRestore: (product: AdminProductView) => void;
   readonly isSaving: boolean;
   readonly restoringId: string | undefined;
@@ -108,7 +115,14 @@ interface ArchivedProductListProps {
 
 function ArchivedProductList(props: ArchivedProductListProps) {
   const t = useTranslations("adminCore");
-  if (props.archivedProducts.length === 0) return null;
+  if (props.archiveScope === "active") return null;
+  if (props.archivedProducts.length === 0) {
+    // The archive-only view has no active list above it, so it keeps its own
+    // empty state instead of leaving the tab blank.
+    return props.archiveScope === "archived" ? (
+      <ArchivedEmptyState isFiltering={props.isFiltering} />
+    ) : null;
+  }
   return (
     <div className="space-y-2">
       <h3 className="text-sm font-semibold text-[var(--color-muted-foreground)]">
@@ -124,6 +138,16 @@ function ArchivedProductList(props: ArchivedProductListProps) {
         />
       ))}
     </div>
+  );
+}
+
+function ArchivedEmptyState({ isFiltering }: { readonly isFiltering: boolean }) {
+  const t = useTranslations("adminCore");
+  return (
+    <EmptyState
+      title={isFiltering ? t("products.emptySearch") : t("products.archivedEmpty")}
+      data-testid="products-archived-empty"
+    />
   );
 }
 
