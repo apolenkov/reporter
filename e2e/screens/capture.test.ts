@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { appendFile, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 
@@ -16,18 +16,27 @@ import {
   type ShotBrowser,
 } from "./browser-runner.js";
 import {
+  type AxeMode,
   devLoginPath,
   expectedShotCount,
+  isAxeViolation,
   landingPath,
+  parseAxeMode,
+  parseShotLocale,
+  parseShotPart,
   parseShotScope,
+  parseShotScreens,
   type Screen,
   screensFor,
   sessionsFor,
-  sessionShotCount,
+  SHOT_AXE_ENV,
+  SHOT_LOCALE_ENV,
   SHOT_SCOPE,
-  SHOT_THEMES,
-  SHOT_WIDTHS,
+  SHOT_SCREENS_ENV,
+  SHOT_THEME_ENV,
+  SHOT_WIDTHS_ENV,
   shotFile,
+  type ShotPart,
   SHOTS_DIR_ENV,
   type ShotScope,
   shotsDirectory,
@@ -37,19 +46,27 @@ import {
 } from "./screen-catalog.js";
 
 const VIEWPORT_HEIGHT = 900;
-const SCREEN_LOCALE: AppLocale = "en";
+const SCREEN_LOCALE: AppLocale = parseShotLocale(process.env[SHOT_LOCALE_ENV]);
 
-/** What one run captures: an owned browser config, its output folder and its screens. */
+/** Where a run writes, what it shoots and where recorded violations go. */
+interface ShotOutput {
+  readonly directory: string;
+  readonly part: ShotPart;
+  /** Set only in the record mode; unset keeps the strict zero-violation rule. */
+  readonly axeLog: string | undefined;
+}
+
+/** What one run captures: an owned browser config, its output and its screens. */
 interface RunPlan {
   readonly config: BrowserConfig;
-  readonly directory: string;
+  readonly output: ShotOutput;
   readonly screens: readonly Screen[];
 }
 
-/** One open session writing into the run's output folder. */
+/** One open session writing into the run's output. */
 interface SessionCapture {
   readonly browser: ShotBrowser;
-  readonly directory: string;
+  readonly output: ShotOutput;
 }
 
 /** One screenshot of the matrix: a screen at a width in a theme. */
@@ -76,7 +93,7 @@ async function loginAs(
 async function waitReady(browser: ShotBrowser, screen: Screen): Promise<void> {
   const args =
     "text" in screen.ready
-      ? ["wait", "--text", screen.ready.text]
+      ? ["wait", "--text", screen.ready.text[SCREEN_LOCALE]]
       : ["wait", "--fn", screen.ready.fn];
   await browser.run(args);
 }
@@ -85,32 +102,45 @@ async function assertTheme(browser: ShotBrowser, theme: string): Promise<void> {
   await browser.run(["wait", "--fn", `document.documentElement.dataset.theme === "${theme}"`]);
 }
 
+async function auditShot(target: SessionCapture, label: string): Promise<void> {
+  try {
+    await auditAccessibilityWith(label, (args) => target.browser.run(args));
+  } catch (error: unknown) {
+    const { axeLog } = target.output;
+    if (axeLog === undefined || !isAxeViolation(error, label)) throw error;
+    await appendFile(axeLog, `${error.message}\n`, "utf8");
+  }
+}
+
 async function captureShot(target: SessionCapture, shot: Shot): Promise<void> {
   const label = `${shot.screen.id} at ${String(shot.width)} ${shot.theme}`;
   await target.browser.run(["set", "viewport", String(shot.width), String(VIEWPORT_HEIGHT)]);
   await target.browser.run(["open", shotUrl(E2E_BASE_URL, shot.screen.path)]);
   await waitReady(target.browser, shot.screen);
   await assertTheme(target.browser, shot.theme);
-  await auditAccessibilityWith(label, (args) => target.browser.run(args));
+  await auditShot(target, label);
   await target.browser.run([
     "screenshot",
     "--full",
-    join(target.directory, shotFile(shot.screen, shot.width, shot.theme)),
+    join(target.output.directory, shotFile(shot.screen, shot.width, shot.theme)),
   ]);
 }
 
-/** One theme for every screen: the theme cookie once, then the whole width row. */
+/** One theme for every screen: the theme cookie once, then the part's widths. */
 async function captureTheme(
   target: SessionCapture,
   theme: ShotTheme,
   screens: readonly Screen[],
-): Promise<void> {
+): Promise<number> {
   await target.browser.run(["cookies", "set", THEME_COOKIE, theme, "--url", E2E_BASE_URL]);
+  let captured = 0;
   for (const screen of screens) {
-    for (const width of SHOT_WIDTHS) {
+    for (const width of target.output.part.widths) {
       await captureShot(target, { screen, theme, width });
+      captured += 1;
     }
   }
+  return captured;
 }
 
 /** The screenshots of one session: its own browser profile, closed when done. */
@@ -120,33 +150,53 @@ async function captureSession(run: RunPlan, session: ShotSession): Promise<numbe
     await browser.run(["cookies", "set", LOCALE_COOKIE, SCREEN_LOCALE, "--url", E2E_BASE_URL]);
     if (session !== "public") await loginAs(browser, session);
     const screens = run.screens.filter((candidate) => candidate.session === session);
-    const target: SessionCapture = { browser, directory: run.directory };
-    for (const theme of SHOT_THEMES) await captureTheme(target, theme, screens);
-    return sessionShotCount(screens);
+    const target: SessionCapture = { browser, output: run.output };
+    let captured = 0;
+    for (const theme of run.output.part.themes) {
+      captured += await captureTheme(target, theme, screens);
+    }
+    return captured;
   } finally {
     await browser.close();
   }
 }
 
-void test("every screen of the scope is shot at four widths in both themes with a clean axe", async () => {
-  await verifyInstalledAgentBrowser(AbortSignal.timeout(60_000));
+/** The output of this run from the environment; a recorded run starts an empty log. */
+async function prepareOutput(scope: ShotScope, picked: boolean): Promise<ShotOutput> {
   const directory = shotsDirectory(process.env[SHOTS_DIR_ENV]);
-  const scope: ShotScope = parseShotScope(process.env[SHOT_SCOPE]);
+  const part = parseShotPart(process.env[SHOT_THEME_ENV], process.env[SHOT_WIDTHS_ENV]);
+  const axe: AxeMode = parseAxeMode(process.env[SHOT_AXE_ENV]);
   await mkdir(directory, { recursive: true });
+  if (axe === "strict") return { directory, part, axeLog: undefined };
+  // A re-shoot of single screens must not empty the log of the whole part.
+  const kind = picked ? `${scope}-picked` : scope;
+  const name = `axe-${kind}-${part.themes.join("+")}-${part.widths.join("+")}.txt`;
+  const axeLog = join(directory, name);
+  await writeFile(axeLog, "", "utf8");
+  return { directory, part, axeLog };
+}
+
+void test("every screen of the scope is shot at the run's widths and themes, axe clean unless recorded", async () => {
+  await verifyInstalledAgentBrowser(AbortSignal.timeout(60_000));
+  const scope: ShotScope = parseShotScope(process.env[SHOT_SCOPE]);
+  const all = screensFor(scope);
+  const screens = parseShotScreens(process.env[SHOT_SCREENS_ENV], all);
+  const output = await prepareOutput(scope, screens.length < all.length);
   const config = await createBrowserConfig();
   try {
-    const run: RunPlan = { config, directory, screens: screensFor(scope) };
+    const run: RunPlan = { config, output, screens };
     const counts: number[] = [];
     for (const session of sessionsFor(run.screens)) {
       counts.push(await captureSession(run, session));
     }
     const captured = counts.reduce((total, count) => total + count, 0);
-    const expected = expectedShotCount(run.screens);
+    const expected = expectedShotCount(run.screens, output.part);
+    const { widths, themes } = output.part;
     assert.equal(
       captured,
       expected,
-      `expected ${String(expected)} screenshots (${String(SHOT_WIDTHS.length)} widths × ${String(
-        SHOT_THEMES.length,
+      `expected ${String(expected)} screenshots (${String(widths.length)} widths × ${String(
+        themes.length,
       )} themes), captured ${String(captured)}`,
     );
   } finally {
