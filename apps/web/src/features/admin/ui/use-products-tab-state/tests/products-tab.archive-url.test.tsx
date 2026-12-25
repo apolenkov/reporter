@@ -113,10 +113,13 @@ describe("ProductsTab — archive scope in the page address", () => {
     expect(lastUrl()).toBe("/admin");
   });
 
-  it("counts a non-default scope among the active filters", async () => {
+  it("counts every archive scope but the whole list among the active filters", async () => {
     const user = userEvent.setup();
     renderCatalog();
     await screen.findByText("Active Tool");
+
+    // The default «Active» scope already hides archived products: it counts.
+    expect(screen.getByRole("button", { name: "Filters (1)" })).toBeInTheDocument();
 
     await user.selectOptions(
       screen.getByRole("combobox", { name: "Filter by archive status" }),
@@ -124,7 +127,7 @@ describe("ProductsTab — archive scope in the page address", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Filters (1)" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Filters (0)" })).toBeInTheDocument();
     });
   });
 

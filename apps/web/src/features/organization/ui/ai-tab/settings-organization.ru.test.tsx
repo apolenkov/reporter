@@ -170,7 +170,8 @@ describe("Identity — full name on a narrow screen", () => {
     fireEvent.change(fullName, { target: { value: "Альфа\nБета\r\nВ" } });
 
     expect(fullName).toHaveValue("Альфа Бета В");
-    expect(screen.getByText("11/200")).toBeInTheDocument();
+    // Each pasted break leaves one space: the value is twelve characters.
+    expect(screen.getByText("12/200")).toBeInTheDocument();
   });
 
   it("saves the full name on Enter without a line break in the value", async () => {

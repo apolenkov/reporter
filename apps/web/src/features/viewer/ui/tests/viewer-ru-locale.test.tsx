@@ -48,8 +48,8 @@ describe("Viewer Russian locale", () => {
     );
     expect(screen.getByRole("alert")).toHaveTextContent("История периодов недоступна");
     const scope = screen.getByRole("group", { name: "Группировка записей" });
-    expect(within(scope).getByRole("button", { name: "Продукт" })).toBeInTheDocument();
-    expect(within(scope).getByRole("button", { name: "Лиды" })).toBeInTheDocument();
+    expect(within(scope).getByRole("button", { name: "По продуктам" })).toBeInTheDocument();
+    expect(within(scope).getByRole("button", { name: "По лидам" })).toBeInTheDocument();
     const view = screen.getByRole("navigation", { name: "Вид отчёта" });
     expect(within(view).getByRole("link", { name: "Отчёт" })).not.toHaveAttribute("aria-current");
     expect(within(view).getByRole("link", { name: "Слайды" })).toHaveAttribute(
