@@ -30,7 +30,10 @@ Prerequisites: the services and variables of a browser scenario run
 ([docs/operations.md](../../docs/operations.md)), with `agent-browser` on the
 path and the web app answering at `E2E_BASE_URL`.
 
-35 screens on the seeded stand:
+35 screens on the stand seeded with `pnpm db:seed:profile full` (published
+weeks, mixed product statuses, risks, blockers, decisions, submitted sections).
+`node --import tsx prisma/seeds/fixtures/ui-crawl-state.ts returned --manifest
+/absolute/path/state.json` seeds the same and returns lead1's section:
 
 ```bash
 SHOTS_DIR=/absolute/path/out E2E_BASE_URL=http://127.0.0.1:3470 pnpm exec node --import tsx --test --test-concurrency=1 e2e/screens/capture.test.ts
@@ -41,6 +44,7 @@ Parts and modes (all optional; an unknown value fails the run):
 - `SHOT_THEME` — `light`, `dark` or both as a comma list;
 - `SHOT_WIDTHS` — a comma list of 320, 390, 768, 1440; one theme and one width
   give 35 frames;
+- `SHOT_SCREENS` — a comma list of screen ids, to shoot only those again;
 - `SHOT_AXE=record` — write violations to `axe-*.txt` in `SHOTS_DIR` instead of
   failing, to shoot an old build. The default is `strict`.
 

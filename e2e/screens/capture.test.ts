@@ -24,11 +24,13 @@ import {
   parseAxeMode,
   parseShotPart,
   parseShotScope,
+  parseShotScreens,
   type Screen,
   screensFor,
   sessionsFor,
   SHOT_AXE_ENV,
   SHOT_SCOPE,
+  SHOT_SCREENS_ENV,
   SHOT_THEME_ENV,
   SHOT_WIDTHS_ENV,
   shotFile,
@@ -158,13 +160,15 @@ async function captureSession(run: RunPlan, session: ShotSession): Promise<numbe
 }
 
 /** The output of this run from the environment; a recorded run starts an empty log. */
-async function prepareOutput(scope: ShotScope): Promise<ShotOutput> {
+async function prepareOutput(scope: ShotScope, picked: boolean): Promise<ShotOutput> {
   const directory = shotsDirectory(process.env[SHOTS_DIR_ENV]);
   const part = parseShotPart(process.env[SHOT_THEME_ENV], process.env[SHOT_WIDTHS_ENV]);
   const axe: AxeMode = parseAxeMode(process.env[SHOT_AXE_ENV]);
   await mkdir(directory, { recursive: true });
   if (axe === "strict") return { directory, part, axeLog: undefined };
-  const name = `axe-${scope}-${part.themes.join("+")}-${part.widths.join("+")}.txt`;
+  // A re-shoot of single screens must not empty the log of the whole part.
+  const kind = picked ? `${scope}-picked` : scope;
+  const name = `axe-${kind}-${part.themes.join("+")}-${part.widths.join("+")}.txt`;
   const axeLog = join(directory, name);
   await writeFile(axeLog, "", "utf8");
   return { directory, part, axeLog };
@@ -173,10 +177,12 @@ async function prepareOutput(scope: ShotScope): Promise<ShotOutput> {
 void test("every screen of the scope is shot at the run's widths and themes, axe clean unless recorded", async () => {
   await verifyInstalledAgentBrowser(AbortSignal.timeout(60_000));
   const scope: ShotScope = parseShotScope(process.env[SHOT_SCOPE]);
-  const output = await prepareOutput(scope);
+  const all = screensFor(scope);
+  const screens = parseShotScreens(process.env[SHOT_SCREENS_ENV], all);
+  const output = await prepareOutput(scope, screens.length < all.length);
   const config = await createBrowserConfig();
   try {
-    const run: RunPlan = { config, output, screens: screensFor(scope) };
+    const run: RunPlan = { config, output, screens };
     const counts: number[] = [];
     for (const session of sessionsFor(run.screens)) {
       counts.push(await captureSession(run, session));

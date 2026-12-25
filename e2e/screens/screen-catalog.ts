@@ -238,6 +238,22 @@ export function parseShotPart(theme: string | undefined, widths: string | undefi
   };
 }
 
+export const SHOT_SCREENS_ENV = "SHOT_SCREENS" as const;
+
+/** A comma list of screen ids to shoot again; unset keeps all, in catalog order either way. */
+export function parseShotScreens(
+  raw: string | undefined,
+  screens: readonly Screen[],
+): readonly Screen[] {
+  if (raw === undefined || raw === "") return screens;
+  const ids = parseSubset<string>(
+    SHOT_SCREENS_ENV,
+    raw,
+    screens.map((screen) => screen.id),
+  );
+  return screens.filter((screen) => ids.includes(screen.id));
+}
+
 export const SHOT_AXE_ENV = "SHOT_AXE" as const;
 export type AxeMode = "strict" | "record";
 

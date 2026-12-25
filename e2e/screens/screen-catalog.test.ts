@@ -16,6 +16,7 @@ import {
   parseAxeMode,
   parseShotPart,
   parseShotScope,
+  parseShotScreens,
   screensFor,
   sessionsFor,
   SHOT_THEMES,
@@ -123,6 +124,24 @@ test("a part rejects unknown, repeated and blank values", () => {
   }
   for (const widths of ["321", "320,320", "320,", "320 390"]) {
     assert.throws(() => parseShotPart(undefined, widths), /SHOT_WIDTHS/u);
+  }
+});
+
+test("a re-shoot takes listed screens in catalog order and rejects the rest", () => {
+  assert.equal(parseShotScreens(undefined, APP_SCREENS), APP_SCREENS);
+  assert.equal(parseShotScreens("", APP_SCREENS), APP_SCREENS);
+  assert.deepEqual(
+    parseShotScreens("head-dashboard,sign-in", APP_SCREENS).map((screen) => screen.id),
+    ["sign-in", "head-dashboard"],
+  );
+  for (const raw of [
+    "no-such",
+    "sign-in,sign-in",
+    "sign-in,",
+    "sign-in, auth-error",
+    "head-empty",
+  ]) {
+    assert.throws(() => parseShotScreens(raw, APP_SCREENS), /SHOT_SCREENS/u);
   }
 });
 
