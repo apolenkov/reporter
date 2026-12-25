@@ -4,6 +4,13 @@ import type { JSX } from "react";
 import { useTranslations } from "../../../i18n/provider";
 import { WholeWords } from "../../../shared/ui/layout/whole-words";
 
+// A status badge is an atomic pill: its word never wraps and never breaks, so
+// on a phone the data column grows to fit it instead. `9rem` holds the longest
+// screen label ("Blocked" in Russian, thirteen letters) with its glyph, gap and
+// padding whole, and the table scrolls horizontally rather than the badge
+// overlapping the next cell.
+export const MIN_STATUS_COL_REM = 9;
+
 // Every Trends table shares one fixed grid: a sticky name column, equal data
 // columns and narrow gap columns. Below `sm` the table keeps its minimum width
 // and scrolls inside its own wrapper, which is positioned so that the words for
@@ -13,8 +20,9 @@ const TABLE_CLASS = [
   // Dates in the headings are text: a tabular "1" reads as "1 4".
   "[&_td]:tabular-nums",
   "[--analytics-first-col:min(7.5rem,48cqw)] sm:[--analytics-first-col:min(12rem,48cqw)] lg:[--analytics-first-col:16rem]",
-  // One data column always fits beside the names, also with large text on a phone.
-  "[--analytics-data-col:min(7.25rem,calc(100cqw-var(--analytics-first-col)))] sm:[--analytics-data-col:7.5rem] lg:[--analytics-data-col:9.5rem]",
+  // Below `sm` every data column keeps the badge-fit width above; from `sm`
+  // the columns shrink back, one data column still fits beside the names.
+  `[--analytics-data-col:${String(MIN_STATUS_COL_REM)}rem] sm:[--analytics-data-col:7.5rem] lg:[--analytics-data-col:9.5rem]`,
   "[--analytics-gap-col:1.25rem] sm:[--analytics-gap-col:4.5rem]",
   "[&_tr]:border-b [&_tr]:border-[var(--color-border)]",
   "[&_tbody_tr:last-child]:border-b-0",
@@ -22,7 +30,8 @@ const TABLE_CLASS = [
 const STICKY =
   "sticky left-0 whitespace-normal break-words bg-[var(--color-background)] px-1.5 py-2 text-left sm:px-3 shadow-[0.0625rem_0_0_var(--color-border)]";
 
-/** Status words stay on one line, except on a phone, where they may wrap instead of being cut. */
+/** The badge stays one atomic pill; below `sm` the cell may still wrap after
+ * it (the change marker falls to a second line), never inside the label. */
 export const STATUS_CELL_CLASS = "max-sm:break-words sm:whitespace-nowrap";
 
 export type AnalyticsColumnKind = "data" | "gap";

@@ -2,7 +2,10 @@ import { render, screen, within } from "@testing-library/react";
 import type { TrafficLightHistoryOutput, TrafficLightStatus } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
+import enCommon from "../../../i18n/messages/en/common.json";
+import ruCommon from "../../../i18n/messages/ru/common.json";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
+import { MIN_STATUS_COL_REM } from "./analytics-table";
 import { LeadSubmissionsTable } from "./lead-submissions.table";
 import { PeriodComparisonTable } from "./period-comparison.table";
 import { TrafficLightHistoryTable } from "./traffic-light-history.table";
@@ -496,5 +499,33 @@ describe("Trends table layout", () => {
       />,
     );
     expect(container.querySelector("details")).toBeNull();
+  });
+
+  it("keeps the phone data column wide enough for the widest status badge", () => {
+    render(
+      <PeriodComparisonTable
+        headingId="comparison-heading"
+        {...periodPair}
+        rows={[row("Alpha", ["green", "red"])]}
+      />,
+    );
+    const table = screen.getByRole("table");
+    const phoneColumn = /\[--analytics-data-col:(\d+(?:\.\d+)?)rem\]/.exec(table.className);
+    // Below `sm` every data column fits the whole badge — the thirteen-letter
+    // Russian "Blocked" is the widest label — so the pill scrolls inside the
+    // region instead of overlapping the neighbouring cell.
+    expect(Number(phoneColumn?.[1])).toBeGreaterThanOrEqual(MIN_STATUS_COL_REM);
+    // Wider screens keep the widths they had before.
+    expect(table.className).toContain("sm:[--analytics-data-col:7.5rem]");
+    expect(table.className).toContain("lg:[--analytics-data-col:9.5rem]");
+  });
+
+  it("keeps every screen status label short enough to fit the phone column", () => {
+    const screenLabels = [enCommon, ruCommon].flatMap((messages) =>
+      Object.values(messages.statusLabels).map((labels) => labels.screen),
+    );
+    // Fourteen text-xs characters plus glyph, gap and badge padding still fit
+    // inside the phone column of MIN_STATUS_COL_REM.
+    expect(Math.max(...screenLabels.map((label) => label.length))).toBeLessThanOrEqual(14);
   });
 });
