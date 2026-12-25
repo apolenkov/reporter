@@ -28,14 +28,39 @@ export function RankMark({ rank }: { readonly rank: number }): JSX.Element {
   );
 }
 
-// Stage and author share the mobile row above the item content. The line may
-// break only after a separator: the non-breaking space keeps the middot with
-// the stage before it, so no line starts with a dangling dot. A stage wraps at
-// its own spaces and a word wider than the column breaks inside its box, so
-// the text never spills over the neighbour. The visible middot is aria-hidden,
-// so the sr-only comma keeps the stages apart for screen readers.
-const VISUAL_STAGE_SEPARATOR = `\u00A0${STAGE_SEPARATOR.trimStart()}`;
+// The visible separator travels inside each non-last stage box: the
+// non-breaking space glues the middot to the stage end, so a wrapped stage
+// never strands it past the column edge, and the plain space between the boxes
+// carries the line break. The middot is aria-hidden, so the sr-only comma
+// keeps the stages apart for screen readers.
+const VISUAL_STAGE_SEPARATOR = `\u00A0${STAGE_SEPARATOR.trim()}`;
 
+// One box per stage: the box wraps at the stage's own spaces, and
+// `overflow-wrap: anywhere` shrinks its min-content too, so a word wider than
+// the column breaks inside the box instead of inflating the wrapper over the
+// neighbour. The wrapper in `Gutter` carries the width cap.
+function StageBoxes({ stages }: { readonly stages: readonly string[] }): JSX.Element {
+  return (
+    <>
+      {stages.map((name, index) => (
+        <Fragment key={name}>
+          <span className="inline-block max-w-full [overflow-wrap:anywhere]">
+            {name}
+            {index < stages.length - 1 ? (
+              <>
+                <span className="sr-only">,</span>
+                <span aria-hidden="true">{VISUAL_STAGE_SEPARATOR}</span>
+              </>
+            ) : null}
+          </span>
+          {index < stages.length - 1 ? " " : null}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+// Stage and author share the mobile row above the item content.
 export function Gutter({
   stage,
   owner,
@@ -43,18 +68,11 @@ export function Gutter({
   readonly stage: string;
   readonly owner: string;
 }): JSX.Element {
-  const stages = stage.split(STAGE_SEPARATOR);
   return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 pt-px sm:flex-col sm:items-start sm:gap-x-0">
       {stage ? (
-        <span className="text-compact font-semibold text-[var(--color-foreground)]">
-          {stages.map((name, index) => (
-            <Fragment key={name}>
-              {index > 0 ? <span className="sr-only">{", "}</span> : null}
-              {index > 0 ? <span aria-hidden="true">{VISUAL_STAGE_SEPARATOR}</span> : null}
-              <span className="inline-block max-w-full [overflow-wrap:break-word]">{name}</span>
-            </Fragment>
-          ))}
+        <span className="min-w-0 max-w-full text-compact font-semibold text-[var(--color-foreground)]">
+          <StageBoxes stages={stage.split(STAGE_SEPARATOR)} />
         </span>
       ) : null}
       {owner ? (

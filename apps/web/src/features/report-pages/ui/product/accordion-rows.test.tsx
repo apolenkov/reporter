@@ -118,30 +118,36 @@ describe("ItemRow", () => {
 });
 
 describe("Gutter stage list", () => {
-  it("breaks only after the separator and keeps the stages apart for screen readers", () => {
+  it("glues the dot inside each non-last stage and splits words wider than the column", () => {
     render(<Gutter stage={"Analysis \u00B7 Development"} owner="AL" />);
 
     const analysis = screen.getByText("Analysis");
     const development = screen.getByText("Development");
-    // A stage wraps at its own spaces and only a too-wide word breaks inside,
-    // so the text stays in the column instead of spilling over the neighbour.
+    // A stage wraps at its own spaces; `overflow-wrap: anywhere` shrinks the
+    // box min-content too, so a word wider than the column breaks inside the
+    // box instead of inflating the wrapper over the neighbour.
     for (const stage of [analysis, development]) {
       expect(stage).not.toHaveClass("whitespace-nowrap");
-      expect(stage).toHaveClass("inline-block", "max-w-full", "[overflow-wrap:break-word]");
+      expect(stage).toHaveClass("inline-block", "max-w-full", "[overflow-wrap:anywhere]");
     }
-    // The line may wrap only after the separator, never before the middot.
-    const separator = development.previousElementSibling;
-    expect(separator).not.toBeNull();
-    expect(separator?.textContent).toBe("\u00A0\u00B7 ");
-    expect(separator).toHaveAttribute("aria-hidden", "true");
-    // The visible middot is hidden from readers: a screen-reader comma keeps
-    // the stages from being read as one glued word.
-    const comma = separator?.previousElementSibling;
+    // The wrapper caps the width the stage boxes are measured against.
+    expect(development.parentElement).toHaveClass("min-w-0", "max-w-full");
+    expect(development.parentElement).not.toHaveClass("hyphens-auto", "[overflow-wrap:anywhere]");
+    // The visible middot travels inside the non-last stage box, glued to the
+    // stage end by a non-breaking space, so a wrapped stage cannot strand it
+    // past the column edge; the last stage carries no dot.
+    const dot = analysis.querySelector("[aria-hidden='true']");
+    expect(dot).not.toBeNull();
+    expect(dot?.textContent).toBe("\u00A0\u00B7");
+    expect(development.querySelector("[aria-hidden='true']")).toBeNull();
+    // The visible dot is aria-hidden: an sr-only comma keeps the stages apart.
+    const comma = dot?.previousElementSibling;
     expect(comma).not.toBeNull();
     expect(comma).toHaveClass("sr-only");
-    expect(comma?.textContent).toBe(", ");
-    // The wrapper must not hyphenate or split words anywhere.
-    expect(analysis.parentElement).not.toHaveClass("hyphens-auto", "[overflow-wrap:anywhere]");
+    expect(comma?.textContent).toBe(",");
+    // Only a plain space sits between the boxes: the line breaks there.
+    expect(analysis.nextSibling?.nodeType).toBe(3); // text node
+    expect(analysis.nextSibling?.textContent).toBe(" ");
   });
 
   it("keeps a single stage as plain text with the owner beside it", () => {
@@ -150,7 +156,7 @@ describe("Gutter stage list", () => {
     expect(screen.getByText("Development")).toHaveClass(
       "inline-block",
       "max-w-full",
-      "[overflow-wrap:break-word]",
+      "[overflow-wrap:anywhere]",
     );
     expect(screen.getByText("AL")).toBeInTheDocument();
   });
