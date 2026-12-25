@@ -51,6 +51,29 @@ pnpm dev
 Open [localhost:3000](http://localhost:3000). The [quick-start guide](docs/quick-start.md)
 (in Russian) covers sign-in without SSO and checking the disposable database.
 
+## Report Assistant and AI providers
+
+Leads can ask the report assistant questions from the **Chat** button on their
+report. It is unavailable until an administrator configures an AI provider.
+
+1. Set the server variables from [.env.example](.env.example).
+   `AI_PROVIDER_CONFIG_ENCRYPTION_KEY` encrypts stored provider credentials:
+   32 random bytes, for example from `openssl rand -base64 32`. Do not change
+   it or `AI_PROVIDER_CONFIG_KEY_VERSION` while credentials are stored
+   ([operations](docs/operations.md)).
+2. List the allowed endpoint origins in `AI_PROVIDER_ALLOWED_ORIGINS`. Set
+   `REPORT_ASSISTANT_OUTBOUND_DATA_APPROVED=true` only once report data may be
+   sent to the provider; with `false` the assistant stays off. The other
+   `REPORT_ASSISTANT_*` variables bound retrieval and provider calls.
+3. In the admin panel, open `/admin?tab=ai`: choose Mistral, OpenRouter,
+   OpenAI, Groq, Jina or a custom OpenAI-compatible endpoint, set the models and
+   the API key, run the test and activate. Embeddings use the same connection or
+   a separate one.
+
+For local development, `db:seed:profile` can seed an enabled provider from the
+`E2E_AI_PROVIDER_*` variables described in `.env.example`. Never commit a real
+key.
+
 ## How it is built
 
 A monorepo on pnpm and Turborepo. Next.js with React serves the interface and

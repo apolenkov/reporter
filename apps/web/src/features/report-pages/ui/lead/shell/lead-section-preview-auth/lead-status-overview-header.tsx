@@ -118,6 +118,8 @@ interface ReadyOverviewHeaderProps {
   readonly onOpenPreview?: (() => void) | undefined;
   readonly editor: ReadyEditor;
   readonly completionActions: LeadCompletionActionContract;
+  /** No product or activity is assigned, so there is nothing to submit. */
+  readonly emptySet: boolean;
 }
 
 function primaryActions(props: ReadyOverviewHeaderProps) {
@@ -125,7 +127,7 @@ function primaryActions(props: ReadyOverviewHeaderProps) {
   return (
     <>
       <ReopenAction editor={editor} pendingInput={pendingInput} />
-      {editor.view.viewModel.isReadOnly ? null : (
+      {editor.view.viewModel.isReadOnly || props.emptySet ? null : (
         <OverviewSubmit
           guidedStep={props.guidedStep}
           pendingInput={pendingInput}

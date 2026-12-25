@@ -9,10 +9,12 @@ import { SetupEmptyState } from "../../../../shared/ui/feedback/admin-states/set
 import { RowActions } from "../../../../shared/ui/row-actions/row-actions";
 import type { AdminUserView } from "../../model/admin-types/admin-types";
 import { ActiveActivityRow } from "../active-activity-row";
+import type { ActivityArchiveScope } from "../products-tab/use-activities-tab-state";
 
 interface ActivitiesTableProps {
   readonly activeActivities: readonly ProjectActivity[];
   readonly isFiltering: boolean;
+  readonly archiveScope: ActivityArchiveScope;
   readonly archivedActivities: readonly ProjectActivity[];
   readonly groupNameById: ReadonlyMap<string, string>;
   readonly users: readonly AdminUserView[];
@@ -30,34 +32,18 @@ export function ActivitiesTable(props: ActivitiesTableProps): JSX.Element {
   const t = useTranslations("adminCore");
   return (
     <>
-      <div className="space-y-3" data-testid="activities-table">
-        <ActiveActivityList
-          activities={props.activeActivities}
-          isFiltering={props.isFiltering}
-          groupNameById={props.groupNameById}
-          users={props.users}
-          expandedId={props.expandedId}
-          onToggleExpand={props.onToggleExpand}
-          onEdit={props.onEdit}
-          onArchive={props.onArchive}
-          isArchiving={props.isArchiving}
-          onAdd={props.onAdd}
-          unknownGroup={t("activities.unknownGroup")}
-        />
-      </div>
-
-      <ArchivedActivityList
-        archivedActivities={props.archivedActivities}
-        onRestore={props.onRestore}
-        isArchiving={props.isArchiving}
-        restoringId={props.restoringId}
-      />
+      {props.archiveScope !== "archived" && (
+        <div className="space-y-3" data-testid="activities-table">
+          <ActiveActivityList {...props} unknownGroup={t("activities.unknownGroup")} />
+        </div>
+      )}
+      <ArchivedActivityList {...props} />
     </>
   );
 }
 
 interface ActiveActivityListProps {
-  readonly activities: readonly ProjectActivity[];
+  readonly activeActivities: readonly ProjectActivity[];
   readonly isFiltering: boolean;
   readonly groupNameById: ReadonlyMap<string, string>;
   readonly users: readonly AdminUserView[];
@@ -71,12 +57,12 @@ interface ActiveActivityListProps {
 }
 
 function ActiveActivityList(props: ActiveActivityListProps) {
-  if (props.activities.length === 0) {
+  if (props.activeActivities.length === 0) {
     return <ActivitiesEmpty isFiltering={props.isFiltering} onAdd={props.onAdd} />;
   }
   return (
     <>
-      {props.activities.map((activity) => (
+      {props.activeActivities.map((activity) => (
         <ActiveActivityRow
           key={activity.id}
           activity={activity}
@@ -108,6 +94,8 @@ function ActivitiesEmpty({ isFiltering, onAdd }: { isFiltering: boolean; onAdd: 
 
 interface ArchivedActivityListProps {
   readonly archivedActivities: readonly ProjectActivity[];
+  readonly archiveScope: ActivityArchiveScope;
+  readonly isFiltering: boolean;
   readonly onRestore: (activity: ProjectActivity) => void;
   readonly isArchiving: boolean;
   readonly restoringId: string | undefined;
@@ -115,7 +103,14 @@ interface ArchivedActivityListProps {
 
 function ArchivedActivityList(props: ArchivedActivityListProps) {
   const t = useTranslations("adminCore");
-  if (props.archivedActivities.length === 0) return null;
+  if (props.archiveScope === "active") return null;
+  if (props.archivedActivities.length === 0) {
+    // The archive-only view has no active list above it, so it keeps its own
+    // empty state instead of leaving the tab blank.
+    return props.archiveScope === "archived" ? (
+      <ArchivedActivitiesEmptyState isFiltering={props.isFiltering} />
+    ) : null;
+  }
   return (
     <div className="space-y-2">
       <h3 className="text-sm font-semibold text-[var(--color-muted-foreground)]">
@@ -131,6 +126,16 @@ function ArchivedActivityList(props: ArchivedActivityListProps) {
         />
       ))}
     </div>
+  );
+}
+
+function ArchivedActivitiesEmptyState({ isFiltering }: { readonly isFiltering: boolean }) {
+  const t = useTranslations("adminCore");
+  return (
+    <EmptyState
+      title={isFiltering ? t("activities.emptySearch") : t("activities.archivedEmpty")}
+      data-testid="activities-archived-empty"
+    />
   );
 }
 

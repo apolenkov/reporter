@@ -38,6 +38,8 @@ export interface ProductFiltersState {
   readonly setLeadFilter: (next: string) => void;
   readonly sortOrder: ProductSortOrder;
   readonly setSortOrder: (next: ProductSortOrder) => void;
+  readonly archiveScope: ProductArchiveScope;
+  readonly setArchiveScope: (next: ProductArchiveScope) => void;
   readonly groupOptions: readonly ProductFilterOption[];
   readonly leadOptions: readonly ProductFilterOption[];
   readonly activeFilterCount: number;
@@ -51,6 +53,12 @@ const UNASSIGNED_VALUES = ["all", "unassigned"] as const;
 
 const PRODUCT_SORT_ORDERS = ["name", "unassigned"] as const;
 export type ProductSortOrder = (typeof PRODUCT_SORT_ORDERS)[number];
+
+// Finding 17·admin1-9: products kept their archive as a permanent list below
+// the active ones, unlike groups, which have an address-backed filter. The
+// same active/archived/all scope now lives in the page URL here as well.
+export const PRODUCT_ARCHIVE_SCOPES = ["active", "archived", "all"] as const;
+export type ProductArchiveScope = (typeof PRODUCT_ARCHIVE_SCOPES)[number];
 
 function unassignedCount(product: AdminProductView, counts: ReadonlyMap<string, number>): number {
   return Math.max(0, STAGE_NAMES.length - (counts.get(product.id) ?? 0));
@@ -94,12 +102,18 @@ const STATIC_URL_FIELDS = [
     allowedValues: UNASSIGNED_VALUES,
   },
   { name: "sort", param: "productsSort", fallback: "name", allowedValues: PRODUCT_SORT_ORDERS },
-] as const satisfies readonly UrlFilterField<"search" | "unassigned" | "sort">[];
+  {
+    name: "archive",
+    param: "productsArchive",
+    fallback: "active",
+    allowedValues: PRODUCT_ARCHIVE_SCOPES,
+  },
+] as const satisfies readonly UrlFilterField<"search" | "unassigned" | "sort" | "archive">[];
 
 function productUrlFields(
   groupOptions: readonly ProductFilterOption[],
   leadOptions: readonly ProductFilterOption[],
-): readonly UrlFilterField<"search" | "unassigned" | "group" | "lead" | "sort">[] {
+): readonly UrlFilterField<"search" | "unassigned" | "group" | "lead" | "sort" | "archive">[] {
   const groupField: UrlFilterField<"group"> = {
     name: "group",
     param: "productsGroup",
@@ -163,10 +177,14 @@ function hasActiveFilters(
   return narrowed || criteria.groupFilter !== "all" || criteria.leadFilter !== "all";
 }
 
-type FilterUrl = UrlFilters<"search" | "unassigned" | "group" | "lead" | "sort">;
+type FilterUrl = UrlFilters<"search" | "unassigned" | "group" | "lead" | "sort" | "archive">;
 
 function sortOrderOf(value: string): ProductSortOrder {
   return PRODUCT_SORT_ORDERS.find((order) => order === value) ?? "name";
+}
+
+function archiveScopeOf(value: string): ProductArchiveScope {
+  return PRODUCT_ARCHIVE_SCOPES.find((scope) => scope === value) ?? "active";
 }
 
 function useFilterUrl(
@@ -188,6 +206,7 @@ interface AddressFilters {
   readonly groupFilter: string;
   readonly leadFilter: string;
   readonly sortOrder: ProductSortOrder;
+  readonly archiveScope: ProductArchiveScope;
 }
 
 function useMatchedProducts(
@@ -252,31 +271,42 @@ function filterSetters(url: FilterUrl) {
     setSortOrder: (next: ProductSortOrder) => {
       url.setFilter("sort", next);
     },
+    setArchiveScope: (next: ProductArchiveScope) => {
+      url.setFilter("archive", next);
+    },
   };
 }
 
 function filterFlags(args: UseProductFiltersArgs, filters: AddressFilters) {
   const { products, productFilter } = args;
-  const { unassignedOnly, groupFilter, leadFilter } = filters;
+  const { unassignedOnly, groupFilter, leadFilter, archiveScope } = filters;
   const criteria = { ...args, ...filters, needle: filters.search.trim().toLowerCase() };
   return {
     activeFilterCount:
-      Number(unassignedOnly) + Number(groupFilter !== "all") + Number(leadFilter !== "all"),
+      Number(unassignedOnly) +
+      Number(groupFilter !== "all") +
+      Number(leadFilter !== "all") +
+      Number(archiveScope !== "active"),
     isFiltering: hasActiveFilters(productFilter, criteria),
     filterMatched:
       Boolean(productFilter) && products.some((product) => product.id === productFilter),
   };
 }
 
-export function useProductFilters(args: UseProductFiltersArgs): ProductFiltersState {
-  const { groupOptions, leadOptions, url } = useFilterUrl(args.users, args.owningGroupByProductId);
-  const filters: AddressFilters = {
+function addressFiltersOf(url: FilterUrl): AddressFilters {
+  return {
     search: url.values.search,
     unassignedOnly: url.values.unassigned === "unassigned",
     groupFilter: url.values.group,
     leadFilter: url.values.lead,
     sortOrder: sortOrderOf(url.values.sort),
+    archiveScope: archiveScopeOf(url.values.archive),
   };
+}
+
+export function useProductFilters(args: UseProductFiltersArgs): ProductFiltersState {
+  const { groupOptions, leadOptions, url } = useFilterUrl(args.users, args.owningGroupByProductId);
+  const filters = addressFiltersOf(url);
   const matchedProducts = useMatchedProducts(args, filters);
   const filteredProducts = useSortedProducts(
     matchedProducts,
@@ -290,6 +320,7 @@ export function useProductFilters(args: UseProductFiltersArgs): ProductFiltersSt
     groupFilter: filters.groupFilter,
     leadFilter: filters.leadFilter,
     sortOrder: filters.sortOrder,
+    archiveScope: filters.archiveScope,
     ...filterSetters(url),
     groupOptions,
     leadOptions,

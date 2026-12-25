@@ -16,9 +16,10 @@ and the shortest reproduction against disposable or synthetic data. Redact
 secrets and personal data from logs and attachments. Include a suggested
 containment step if you have one.
 
-The maintainer acknowledges reports in the advisory thread and uses it to
-coordinate triage, follow-up, and disclosure. Fix timing depends on the impact
-and the work required to verify the fix.
+The maintainer confirms receipt of a report within 7 days and sends a
+substantive response within 30 days. Both happen in the advisory thread, which
+also coordinates triage, follow-up, and disclosure. Fix timing depends on the
+impact and the work required to verify the fix.
 
 ## Application and delivery boundaries
 

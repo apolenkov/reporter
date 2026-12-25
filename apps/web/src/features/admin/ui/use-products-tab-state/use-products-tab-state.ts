@@ -24,6 +24,7 @@ import { useProductDeepLinkExpand } from "../products-tab/use-product-deep-link-
 import { productSaveActions } from "./product-save-actions";
 import { useProductArchive, useProductEditDialog } from "./use-product-edit-dialog";
 import {
+  type ProductArchiveScope,
   type ProductFilterOption,
   type ProductSortOrder,
   useProductFilters,
@@ -124,6 +125,8 @@ interface ProductsTabState {
   setLeadFilter: (next: string) => void;
   sortOrder: ProductSortOrder;
   setSortOrder: (next: ProductSortOrder) => void;
+  archiveScope: ProductArchiveScope;
+  setArchiveScope: (next: ProductArchiveScope) => void;
   groupOptions: readonly ProductFilterOption[];
   leadOptions: readonly ProductFilterOption[];
   activeFilterCount: number;

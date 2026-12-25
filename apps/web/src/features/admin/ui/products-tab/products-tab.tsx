@@ -54,6 +54,8 @@ function ProductsTabHeaderSlot({ state }: ProductsTabSlotProps) {
       onLeadFilterChange={state.setLeadFilter}
       sortOrder={state.sortOrder}
       onSortOrderChange={state.setSortOrder}
+      archiveScope={state.archiveScope}
+      onArchiveScopeChange={state.setArchiveScope}
       stagesLoading={state.countsLoading}
       onAdd={state.openAdd}
     />
@@ -65,6 +67,7 @@ function ProductsTableSlot({ state }: ProductsTabSlotProps) {
     <ProductsTable
       activeProducts={state.activeProducts}
       isFiltering={state.isFiltering}
+      archiveScope={state.archiveScope}
       onAdd={state.openAdd}
       archivedProducts={state.archivedProducts}
       getUserById={state.getUserById}

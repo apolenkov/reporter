@@ -133,6 +133,7 @@ function OverviewPageHeader({ controller }: { readonly controller: OverviewContr
   return (
     <ReadyOverviewHeader
       editor={readyEditor}
+      emptySet={model.units.length === 0}
       pendingInput={controller.pendingInput}
       completionActions={controller.completion.completionActions}
       saveStatus={controller.saveStatus}

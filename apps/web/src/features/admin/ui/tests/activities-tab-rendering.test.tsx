@@ -79,6 +79,7 @@ describe("ActivitiesTab — rendering", () => {
   });
 
   it("separates archived activities and offers a shared restore action", async () => {
+    navigation.search = "activitiesArchive=all";
     renderTab({
       activities: [activity, { ...activity, id: "arch", archived: true }],
     });
@@ -90,6 +91,7 @@ describe("ActivitiesTab — rendering", () => {
   });
 
   it("shows progress on the restored activity only and sends once", async () => {
+    navigation.search = "activitiesArchive=archived";
     const archived = { ...activity, archived: true };
     const { captured } = renderTab({
       activities: [archived, { ...archived, id: "other", name: "Other" }],
@@ -112,6 +114,7 @@ describe("ActivitiesTab — rendering", () => {
   it.each([{ activities: [] }, { activities: [{ ...activity, archived: true }] }])(
     "shows the active empty state without a search even with archived rows",
     async ({ activities }) => {
+      navigation.search = "activitiesArchive=all";
       renderTab({ activities });
       await screen.findByTestId("activities-table");
       if (activities.length > 0) await screen.findByText("Archived (1)");
@@ -129,6 +132,7 @@ describe("ActivitiesTab — rendering", () => {
   });
 
   it("lets accepted unbroken archived names wrap beside the restore action", async () => {
+    navigation.search = "activitiesArchive=archived";
     const name = "x".repeat(200);
     renderTab({ activities: [{ ...activity, name, archived: true }] });
     expect(await screen.findByText(name)).toHaveClass("min-w-0", "break-words");
@@ -196,4 +200,82 @@ describe("ActivitiesTab — rendering", () => {
       });
     },
   );
+
+  // Finding 17·admin1-9: the activities archive is shown through the page
+  // address, the same way the groups tab already filtered it.
+  describe("archive scope in the page address", () => {
+    function lastQuery(): URLSearchParams {
+      const call = navigation.replace.mock.calls.at(-1);
+      expect(call).toBeDefined();
+      const url = String(call?.[0]);
+      expect(url.startsWith("/admin?")).toBe(true);
+      return new URLSearchParams(url.slice("/admin?".length));
+    }
+
+    function renderWithArchive(): void {
+      renderTab({ activities: [activity, { ...activity, id: "arch", archived: true }] });
+    }
+
+    it("keeps the archived list out of the default active view", async () => {
+      renderWithArchive();
+
+      expect(await screen.findByText("Onboarding Revamp")).toBeInTheDocument();
+      expect(screen.queryByText("Archived (1)")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /Restore from archive/ }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("opens the archive straight from a shared link", async () => {
+      navigation.search = "tab=activities&activitiesArchive=archived";
+      renderWithArchive();
+
+      expect(await screen.findByText("Archived (1)")).toBeInTheDocument();
+      expect(screen.queryByText("Onboarding Revamp")).not.toBeInTheDocument();
+      expect(screen.getByRole("combobox", { name: "Filter by archive status" })).toHaveValue(
+        "archived",
+      );
+    });
+
+    it("shows both lists only for the all scope", async () => {
+      navigation.search = "tab=activities&activitiesArchive=all";
+      renderWithArchive();
+
+      expect(await screen.findByText("Archived (1)")).toBeInTheDocument();
+      expect(screen.getByText("Onboarding Revamp")).toBeInTheDocument();
+    });
+
+    it("writes an archive scope change to the address and drops the default", async () => {
+      const user = userEvent.setup();
+      renderWithArchive();
+      await screen.findByText("Onboarding Revamp");
+
+      await user.selectOptions(
+        screen.getByRole("combobox", { name: "Filter by archive status" }),
+        "archived",
+      );
+
+      expect(await screen.findByText("Archived (1)")).toBeInTheDocument();
+      expect(lastQuery().get("activitiesArchive")).toBe("archived");
+
+      await user.selectOptions(
+        screen.getByRole("combobox", { name: "Filter by archive status" }),
+        "active",
+      );
+      // The scope is the only field set, so returning to the default clears
+      // the query string entirely.
+      expect(String(navigation.replace.mock.calls.at(-1)?.[0])).toBe("/admin");
+    });
+
+    it("ignores an unknown archive scope from the address", async () => {
+      navigation.search = "tab=activities&activitiesArchive=trash";
+      renderWithArchive();
+
+      expect(await screen.findByText("Onboarding Revamp")).toBeInTheDocument();
+      expect(screen.queryByText("Archived (1)")).not.toBeInTheDocument();
+      expect(screen.getByRole("combobox", { name: "Filter by archive status" })).toHaveValue(
+        "active",
+      );
+    });
+  });
 });

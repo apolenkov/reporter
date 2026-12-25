@@ -1,3 +1,4 @@
+import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -42,5 +43,21 @@ export function StepsList(): JSX.Element {
       <li>{t("ov.s3")}</li>
       <li>{t("ov.s4")}</li>
     </ol>
+  );
+}
+
+/** `awaitsAssignment`: the lead is editing and an administrator has to act first. */
+export function UnitsEmptyState({
+  awaitsAssignment,
+}: {
+  readonly awaitsAssignment: boolean;
+}): JSX.Element {
+  const t = useTranslations("leadOverview");
+  return (
+    <EmptyState
+      size="compact"
+      title={t(awaitsAssignment ? "ov.na" : "ov.e")}
+      description={awaitsAssignment ? t("ov.nh") : undefined}
+    />
   );
 }
