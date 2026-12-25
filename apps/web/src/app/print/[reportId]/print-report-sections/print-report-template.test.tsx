@@ -271,7 +271,7 @@ describe("PrintReportTemplate selection behind the summary", () => {
     ["draft", "en", "drafts included"],
     ["submitted", "en", "submitted only"],
     ["draft", "ru", "с учётом черновиков"],
-    ["submitted", "ru", "только отправленное"],
+    ["submitted", "ru", "без черновиков"],
   ] as const)("names the selection for a %s section in %s", (status, locale, selection) => {
     const { leadSections } = DATA as { readonly leadSections: readonly object[] };
     const data = {

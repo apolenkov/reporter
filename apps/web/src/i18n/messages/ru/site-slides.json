@@ -48,7 +48,7 @@
   },
   "header": {
     "unknownAuthor": "Неизвестный автор",
-    "priorityBadge": "P{rank}"
+    "priorityBadge": "П{rank}"
   },
   "subsection": {
     "productLevel": "Уровень продукта",

@@ -27,7 +27,7 @@
     "risksAndBlockers": "Риски и блокеры",
     "decisionsNeeded": "Требуются решения",
     "priorities": "Приоритеты",
-    "priorityBadge": "P{rank}",
+    "priorityBadge": "П{rank}",
     "nextCommitment": "Следующее обязательство: {text}",
     "wontDo": "Не будем делать: {reason}",
     "outcomeEvent": "{label}: {actor} · {time}",

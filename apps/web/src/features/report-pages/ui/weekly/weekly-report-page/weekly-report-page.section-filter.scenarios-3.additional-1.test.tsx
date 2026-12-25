@@ -79,7 +79,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
 
     // The signal surfaces (not the misleading empty-state), and clicking
     // "Show all" reveals the activity-only draft section.
-    expect(screen.getByRole("button", { name: "Submitted only" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Only submitted sections" })).toBeInTheDocument();
     expect(screen.queryByTestId("empty-report-state")).not.toBeInTheDocument();
     expect(screen.queryByTestId("activity-status-strip")).not.toBeInTheDocument();
 
@@ -106,7 +106,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
     expect(await screen.findByTestId("empty-report-state")).toBeInTheDocument();
     // No draft is hidden and the toggle lives in the (unrendered) body branch.
     expect(
-      screen.queryByRole("button", { name: /Submitted only|All sections/ }),
+      screen.queryByRole("button", { name: /Only submitted sections|All sections/ }),
     ).not.toBeInTheDocument();
   });
 });

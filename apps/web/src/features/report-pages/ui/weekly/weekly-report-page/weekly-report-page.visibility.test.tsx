@@ -214,7 +214,7 @@ describe("WeeklyReportPage visibility states", () => {
     );
     await waitForReadyPage();
     expect(screen.queryByText("Draft task in progress")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Submitted only" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Only submitted sections" })).toBeInTheDocument();
     expect(screen.queryByTestId("empty-report-state")).not.toBeInTheDocument();
     await showAllSections();
     expect((await screen.findAllByText("Draft task in progress")).length).toBeGreaterThan(0);

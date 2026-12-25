@@ -138,11 +138,11 @@ describe("HeadReportShell layout — 3", () => {
     const line = screen.getByTestId("slides-view-tabs");
     expect(within(line).getByRole("button", { name: "Show full screen" })).toBeInTheDocument();
     const scope = within(line).getByRole("group", { name: "Record scope" });
-    expect(within(scope).getByRole("button", { name: "Product" })).toHaveAttribute(
+    expect(within(scope).getByRole("button", { name: "By product" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
-    expect(within(scope).getByRole("button", { name: "Reporters" })).toBeInTheDocument();
+    expect(within(scope).getByRole("button", { name: "By reporter" })).toBeInTheDocument();
   });
 });
 describe("HeadReportShell slides view tabs", () => {
