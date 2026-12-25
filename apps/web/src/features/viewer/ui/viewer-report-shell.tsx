@@ -187,10 +187,10 @@ function viewerControls(props: ViewerControlsInput): ReportPageControls {
     urlState: props.urlState,
     periods: props.periods,
     currentPeriodId: props.reportId,
-    historyError: props.historyQ.isError,
+    historyError: props.historyQ.isError && props.historyQ.data === undefined,
     historyLoading: props.historyQ.isLoading,
     historyTruncated: props.historyQ.data?.truncated === true,
-    historyLoaded: props.historyQ.data !== undefined,
+    historyStale: props.historyQ.isError && props.historyQ.data !== undefined,
   });
 }
 

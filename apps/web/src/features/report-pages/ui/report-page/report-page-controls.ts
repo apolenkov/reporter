@@ -13,8 +13,8 @@ export interface ReportPageControls {
   readonly historyError: boolean;
   readonly historyLoading: boolean;
   readonly historyTruncated: boolean;
-  /** Weeks loaded earlier are still at hand, even if the last read of them failed. */
-  readonly historyLoaded?: boolean;
+  /** The weeks loaded earlier stay in use, but the last read of them failed. */
+  readonly historyStale?: boolean;
   /** The missing history is part of a page-wide failure, reported by the page's notice. */
   readonly historyQuiet?: boolean;
   readonly scope: "product" | "lead";
@@ -33,7 +33,7 @@ type SurfaceFacts = Pick<
   | "historyError"
   | "historyLoading"
   | "historyTruncated"
-  | "historyLoaded"
+  | "historyStale"
 > & {
   readonly reportId: string;
   /** Where the surface's reports live. */
@@ -41,15 +41,13 @@ type SurfaceFacts = Pick<
   readonly urlState: ReportShellUrlState;
 };
 
-/** Under the page's stale notice kept weeks stay, and missing ones are only "not loaded yet". */
+/** Under the page's stale notice the history does not repeat the failure. */
 export function quietHistoryControls(
   controls: ReportPageControls,
   pageStale: boolean,
 ): ReportPageControls {
-  if (!pageStale || !controls.historyError) return controls;
-  return controls.historyLoaded === true
-    ? { ...controls, historyError: false }
-    : { ...controls, historyQuiet: true };
+  if (!pageStale) return controls;
+  return { ...controls, historyStale: false, historyQuiet: controls.historyError };
 }
 
 /** The controls of one surface: its week links keep the view and leave review behind. */

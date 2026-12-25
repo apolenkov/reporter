@@ -56,18 +56,30 @@ function HistoryMissing({ controls }: { readonly controls: ReportPageControls })
   );
 }
 
+function HistoryNotRefreshed() {
+  const t = useTranslations("headReports");
+  return (
+    <span role="alert" className="ml-2 text-compact font-medium text-[var(--color-destructive)]">
+      {t("viewer.historyNotRefreshed")}
+    </span>
+  );
+}
+
 function WeekArrows({ controls }: { readonly controls: ReportPageControls }) {
   if (controls.historyError) return <HistoryMissing controls={controls} />;
   if (controls.historyLoading) {
     return <ReportPageArrowsSkeleton testId={`${controls.audience}-period-navigation-skeleton`} />;
   }
   return (
-    <PeriodNavigator
-      parts="arrows"
-      periods={controls.periods}
-      currentPeriodId={controls.currentPeriodId}
-      urlBuilder={controls.urlBuilder}
-    />
+    <>
+      <PeriodNavigator
+        parts="arrows"
+        periods={controls.periods}
+        currentPeriodId={controls.currentPeriodId}
+        urlBuilder={controls.urlBuilder}
+      />
+      {controls.historyStale === true ? <HistoryNotRefreshed /> : null}
+    </>
   );
 }
 

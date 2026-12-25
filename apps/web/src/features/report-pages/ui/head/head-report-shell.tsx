@@ -85,8 +85,8 @@ function useHeadPeriodData(reportId: string, includeArchive: boolean) {
     displayed: displayedQ.data,
     displayedQ,
     history: historyQ.data,
-    historyError: historyQ.isError,
-    historyLoaded: historyQ.data !== undefined,
+    historyError: historyQ.isError && historyQ.data === undefined,
+    historyStale: historyQ.isError && historyQ.data !== undefined,
     historyTruncated: historyQ.data?.truncated === true,
     isLoading: historyQ.isLoading || displayedQ.isLoading || activeQ.isLoading,
   };
@@ -175,7 +175,7 @@ function useHeadReportView(reportId: string, mode: HeadReportMode, urlState: Rep
     urlState,
     periods: data.periods,
     historyError: data.historyError,
-    historyLoaded: data.historyLoaded,
+    historyStale: data.historyStale,
     historyLoading: data.isLoading,
     historyTruncated: data.historyTruncated,
   });

@@ -56,7 +56,10 @@ function renderShell(...failing: Read[]) {
   const { proxy } = createMockTRPC([
     { path: ["weeklyReport", "get"], queryByInput: answer("report", REPORT) },
     { path: ["reports", "compiledHistory"], query: answer("history", { entries: [] }) },
-    { path: ["review", "acknowledgements"], queryByInput: answer("roster", []) },
+    {
+      path: ["review", "acknowledgements"],
+      queryByInput: answer("roster", [{ userId: "reader-1", userName: "Reader One" }]),
+    },
     { path: ["review", "acknowledge"], mutation: true },
     { path: ["review", "verdict"], mutation: true },
     { path: ["review", "comment"], mutation: true },
@@ -85,7 +88,13 @@ function renderShell(...failing: Read[]) {
       await client.refetchQueries();
     });
   };
-  return { broken, calls, loseConnection };
+  const refreshOnly = async (read: Read) => {
+    broken.add(read);
+    await act(async () => {
+      await client.refetchQueries();
+    });
+  };
+  return { broken, calls, loseConnection, refreshOnly };
 }
 
 const acknowledge = () => screen.findByRole("button", { name: /mark as read|acknowledge/i });
@@ -103,6 +112,8 @@ describe("one notice for a lost connection", () => {
     expect(screen.queryByText(ROSTER_FAILED)).not.toBeInTheDocument();
     expect(screen.queryByText("not loaded yet")).not.toBeInTheDocument();
     expect(await acknowledge()).toBeEnabled();
+    expect(screen.getByText("Seen by Reader One")).toBeVisible();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
     const before = { ...page.calls };
     page.broken.clear();
@@ -124,6 +135,23 @@ describe("one notice for a lost connection", () => {
     expect(screen.getAllByText("not loaded yet")).toHaveLength(2);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(await acknowledge()).toBeDisabled();
+  });
+
+  it.each([
+    ["history", "Period history not refreshed"],
+    ["roster", "Acknowledgements not refreshed"],
+  ] as const)("keeps the loaded data when only the %s refresh fails", async (read, own) => {
+    const page = renderShell();
+    expect(await screen.findByText("Seen by Reader One")).toBeVisible();
+    await page.refreshOnly(read);
+
+    expect(await screen.findByText(own)).toBeVisible();
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(screen.getByText("Seen by Reader One")).toBeVisible();
+    expect(await acknowledge()).toBeEnabled();
+    expect(screen.queryByText(HISTORY_FAILED)).not.toBeInTheDocument();
+    expect(screen.queryByText(ROSTER_FAILED)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("stale-data-notice")).not.toBeInTheDocument();
   });
 
   it.each([
