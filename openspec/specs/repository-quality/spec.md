@@ -136,10 +136,10 @@ every shard.
 The repository SHALL configure Dependabot version updates for workflow actions,
 container images and npm packages on a twice-monthly schedule, on the 1st and
 the 15th, with a cooldown of seven days before an update pull request opens.
-Workflow actions and npm updates SHALL arrive in one shared grouped pull
-request; minor and patch image updates SHALL arrive in one grouped pull request
-and major image updates in separate pull requests. Packages that must stay on
-their current line SHALL be ignored.
+Version updates of workflow actions, container images and npm packages SHALL
+arrive in one shared grouped pull request. Security updates SHALL NOT wait for
+the schedule and SHALL arrive grouped. Packages that must stay on their current
+line SHALL be ignored.
 
 #### Scenario: A held-back package publishes a release
 
