@@ -2,10 +2,9 @@
 
 ## Purpose
 
-Keep admin screens readable for decisions: search and filtering run on the
-server over the whole history, raw codes, identifiers and server errors stay in
-details, moments use the organization clock, and one failure block with retry
-and unsaved-edit protection replaces silent loss.
+Keep admin screens readable for decisions: raw codes, identifiers and server
+errors stay in details, moments use the organization clock, and one failure
+block with retry and unsaved-edit protection replaces silent loss.
 
 ## Requirements
 
