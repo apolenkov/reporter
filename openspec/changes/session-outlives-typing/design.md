@@ -35,11 +35,14 @@ asks once when it is opened, does not ask again and only warns.
 | more requests than the limit                                       | 429    |
 | no token, a token that fails the checks above, or an ended sign-in | 401    |
 | the person is deactivated or removed                               | 401    |
+| `X-Access-Mark` is missing or is not the person's present mark     | 412    |
 | Redis does not answer                                              | 503    |
 | the sign-in was signed out, or the old token was already renewed   | 401    |
-| `X-Access-Mark` is missing or is not the person's present mark     | 412    |
 
-No refusal sets a cookie, and every answer carries `Cache-Control: no-store`.
+No refusal sets a cookie, and every answer carries `Cache-Control: no-store`. The mark is
+compared before `claimSingleRenewal` (`session-renewal.routes.ts:87-94,151`), so a 412
+does not use up the one renewal of an older token. A 401 here does not mean that there is
+no session: an older token already renewed gets it too.
 
 The person is resolved through `resolveHumanSession`, the gate every request passes.
 The new token is built from its result: the role, the group and the section come from
@@ -104,6 +107,22 @@ organization's clock with its zone label, like every other time of day. The page
 the server times by the `Date` header, so a computer clock that is a few minutes off does
 not hide the warning.
 
+When the sign-in itself ends, the message holds a link to `/?stay=1` that opens in a new
+tab (`target="_blank"`, `rel="noopener"`). With `stay=1` the sign-in page does not send
+a person with a live session back and shows the sign-in button
+(`app/login-page-roles/login-page.client.tsx:78-85,262`,
+`app/login-page-controls.tsx:97-121`). The new sign-in replaces the cookie, the new tab
+renews on opening and the other tabs take the new end from it, so their warning goes and
+their text stays. The texts of `site.sessionEnd` in `i18n/messages` become:
+
+| Key          | English                                                                        | Russian                                                                                          |
+| ------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `signIn`     | Your sign-in ends at {time}. Save, and sign in again in a new tab before then. | Вход закончится в {time}. Сохраните набранное и до этого времени войдите заново в новой вкладке. |
+| `signInLink` | Sign in in a new tab                                                           | Войти в новой вкладке                                                                            |
+
+If the sign-in opens a new week, it also creates a new own section, and the old tab drops
+its text as for any change of the mark.
+
 ## Access mark
 
 A tab holds typed text in memory only: form drafts, autosave queues, comment drafts,
@@ -151,7 +170,9 @@ with the new cookie before `auth.me` has answered (`query-client.ts:24`,
 leaves a document before it knows its mark.
 
 1. The first `auth.me` answer with a session that a document observes fixes the mark of
-   that document. The mark never changes while the document lives.
+   that document. The answer may come from the network or from the server render: the
+   hydrated data alone fixes the mark and releases the held operations, because a fresh
+   answer is not asked again. The mark never changes while the document lives.
 2. Until `auth.me` has answered for the first time, the transport holds every
    protected operation; public ones (`auth.*`, `org.getPublic`, the development ones) go.
    With no session the held ones go without a header and get 401. When the first
@@ -164,13 +185,16 @@ leaves a document before it knows its mark.
    (`shared/lib/query/server-hydration-boundary.tsx:58-80` compares only the user id).
 5. A protected procedure compares the header with the mark of the present session after
    authentication, before the role check and before the input is read or anything is
-   written. `buildProtectedProcedure` runs `isAuthed`, the mark check and only then the
-   role middleware it is given
-   (`infrastructure/trpc/trpc/trpc.middleware.ts:224-231`), so a changed role answers
-   412 and not 403. For a cookie session with a mark, every query and mutation over HTTP
-   without the same mark is refused with `PRECONDITION_FAILED` (412) and a fixed message.
-   A session without a mark (PDF worker, development identity) passes without a header
-   and is refused with one.
+   written. Today a role middleware takes the place of `isAuthed`
+   (`infrastructure/trpc/trpc/trpc.middleware.ts:225-232,276-284`), so the chain is
+   rebuilt: metrics, logging, `isAuthed`, the mark check, the role middleware if the
+   procedure has one, `pdfExportGuard`, mutation audit. `buildProtectedProcedure` takes
+   the role middleware as an optional addition and always starts with `isAuthed`. A
+   changed role then answers 412 and not 403, a request without a session stays 401, and
+   the audit of a denied role stays in the role middleware. For a cookie session with a
+   mark, every query and mutation over HTTP without the same mark is refused with
+   `PRECONDITION_FAILED` (412) and a fixed message. A session without a mark (PDF worker,
+   development identity) passes without a header and is refused with one.
 6. No session stays 401. `auth.me` and other public procedures are not checked.
 
 The client recognizes the refusal by the error code and message of the operation, not by
@@ -185,13 +209,25 @@ The REST routes under `/api/v1` are a development tool that is not mounted in pr
 The tab drops everything, at once, on any of these:
 
 - `auth.me` answers with no session, another `userId` or another `accessMark`;
-- a tRPC request or a renewal answers 401, which covers a deactivated person and a
-  sign-in that was ended;
 - a tRPC request or a renewal answers 412 for changed access;
 - another tab announces another mark or a sign-out on the `BroadcastChannel`
   `weeklyreport:access`. The tab does not wait for `auth.me`, which might fail. A tab
   announces its mark when it fixes it, and announces the sign-out after `/auth/logout`
   has succeeded (`shared/lib/auth/logout-then-redirect.ts:33-36`).
+
+A 401 of a tRPC request or of a renewal is not enough by itself: one request may have left
+with a cookie that a new sign-in has replaced meanwhile. After the first 401:
+
+1. The handler neither navigates nor drops. It asks the provider for a new `auth.me`; a
+   request already under way is cancelled, so the answer is newer than the 401.
+2. The refused operation fails as usual. Its text stays in the tab, an autosave shows its
+   error and can be retried, and every further request is still checked by the server.
+3. `auth.me` with the same mark: nothing is dropped. With no session or another mark: the
+   tab drops everything. When `auth.me` fails, this is not an observation, and the next
+   one decides.
+
+A deactivated person, an ended or expired sign-in and a sign-out answer `auth.me` with no
+session, so they still drop.
 
 A document without a mark (nobody signed in yet, development identity) has nothing to
 drop: a 401 there behaves as today.
@@ -216,7 +252,7 @@ sign-out it behaves as today. Then, in this order:
    latched: a later answer equal to the old one does not undo it.
 2. An effect of that notice removes the stored PDF job ids from `sessionStorage`
    (`features/pdf-export/ui/pdf-export-job/pdf-export-job-storage.ts`) and leaves the
-   document: with no session, after a 401 or a heard sign-out it goes to
+   document: with no session or a heard sign-out it goes to
    `/?next=…&reason=session-ended`, otherwise it reloads.
 
 Leaving the document destroys everything held in memory: component and module stores,
@@ -236,9 +272,10 @@ longer needed.
 A failed `auth.me` alone is not an observation: the page and its input stay, and every
 write is still checked by the server.
 
-The supported way to keep unsaved text over the end of a sign-in is to sign in again in
-another tab before the end, as the warning asks. After a 401 or a sign-out the text is
-dropped, also for the same person.
+The supported way to keep unsaved text over the end of a sign-in is the link of the
+warning: sign in again in a new tab before the end. A sign-in finished after the end comes
+too late when the old tab has already seen that there is no session; then, and after a
+sign-out, the text is dropped, also for the same person.
 
 ## Server drafts
 
@@ -259,8 +296,8 @@ and send the header. The server check gets no exception for them.
 Paths are under `apps/api/src` or `apps/web/src`.
 
 1. Text left on a shared computer after the session ended. Partly closed. The dialog
-   above the page is out of scope, and an `auth.me` answer without a session or a 401 now
-   unmounts the page and leaves it. A visible page nobody touches keeps its text until the next request, as
+   above the page is out of scope, and an `auth.me` answer without a session, also
+   one asked after a 401, now unmounts the page and leaves it. A visible page nobody touches keeps its text until the next request, as
    before this change; blanking it on a timer would also lose the text of a person who
    signs in again in another tab.
 2. Race of focus refetch and autosave after another person signed in. Closed by the
@@ -299,7 +336,8 @@ It read the text of an earlier version of this change.
 
 - Section and authorship outside the server check. Fixed: section ids are in the mark.
   `activeReportSectionId` stays a pointer (`lib/dev-auth-fence/human-session.ts:33`).
-- 401 of a renewal kept the text. Fixed: it drops everything.
+- 401 of a renewal. The tab asks `auth.me` and drops only when the session or the mark is
+  gone, because a 401 of renewal does not prove that.
 - The same person loses text after sign-out or expiry. Accepted, see the supported way
   above.
 - Sign-out not announced, comment drafts. The announcement is in the design; comment
@@ -326,6 +364,7 @@ It read the text of an earlier version of this change.
   chosen strict rule. A changed stage assignment or lead of a product or activity, and a
   new own section, reload the open tabs of that person.
 - A deactivated or signed-out person loses the unsaved text of an open tab.
+- A person who does not sign in again before the end loses the unsaved text.
 - Protected requests of a page now wait for `auth.me`, and server rendering asks it
   before its other prefetches within the same time budget.
 - A change that only the server knows about reaches the screen at the next observation;

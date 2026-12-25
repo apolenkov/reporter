@@ -50,7 +50,8 @@ organization's clock with its zone label, in the language of the interface. The 
 NOT take the focus and MUST stay usable above an open dialog, side sheet or record
 editor without closing it. While
 the sign-in has time left the message MUST offer to go on; when the sign-in itself ends it
-MUST ask to save and sign in again and MUST NOT offer to go on. A successful renewal,
+MUST ask to save and sign in again, MUST link to the sign-in page in a new tab, where a
+live session does not send the person back, and MUST NOT offer to go on. A successful renewal,
 also from another tab, MUST remove the message.
 
 #### Scenario: The person goes on
@@ -67,27 +68,36 @@ also from another tab, MUST remove the message.
 #### Scenario: The sign-in ends
 
 - **WHEN** five minutes remain until one hour after the sign-in
-- **THEN** the message asks to save and sign in again, without a button
+- **THEN** the message asks to save and sign in again, with a link that opens the sign-in
+  page in a new tab and without a button to go on
+
+#### Scenario: The person signs in again from the warning
+
+- **GIVEN** unsaved text and the warning about the end of the sign-in
+- **WHEN** the person follows the link and signs in before the end with the same rights
+- **THEN** the first tab keeps the text, loses the warning and saves it
 
 #### Scenario: Renewal is refused
 
 - **GIVEN** a sign-in that outlasts the session
-- **WHEN** the person chooses to go on and the answer is 401
-- **THEN** the page is unmounted, its input is dropped and the tab goes to the sign-in page
+- **WHEN** the person chooses to go on, the answer is 401 and `auth.me` still names the
+  same access
+- **THEN** the message stays, the page is not reloaded and the typed text stays
 
 ### Requirement: Typed input is used again only by the same person with the same rights
 
 A tab MUST keep typed input only in memory. It MUST go on using it only while the
 observed person, role, reporting group, viewer access, stage assignments, led products
 and activities, authored sections and activity are the ones it was typed under. On any
-other observation, including no session, a 401 or a 412 for changed access from a request
-or a renewal, and another tab announcing other access or a sign-out, the tab MUST at once
+other observation, including no session, a 412 for changed access from a request or a
+renewal, and another tab announcing other access or a sign-out, the tab MUST at once
 unmount the page and only then leave the document, without a "leave the page?" prompt and
 without sending the input, and MUST remove the stored PDF job ids. It MUST NOT keep part
 of the input record by record. A later answer MUST NOT undo this. A renamed group or
 person is not a change. A right taken away and given back between two observations is
 accepted as no change: the rights are the same as when the text was typed. The tab MUST
-observe access when it becomes visible, on window focus, on `pageshow` and after a
+ask for `auth.me` after a 401 of a request or a renewal and drop only when the answer has no
+session or another mark. It MUST also observe access when it becomes visible, on window focus, on `pageshow` and after a
 mutation refused with 403 or 404.
 
 #### Scenario: The same person signs in again in another tab
@@ -113,9 +123,16 @@ mutation refused with 403 or 404.
 #### Scenario: A deactivated person
 
 - **GIVEN** a tab with unsaved text
-- **WHEN** the person is deactivated and the next request is answered with 401
+- **WHEN** the person is deactivated, the next request is answered with 401 and `auth.me`
+  names no session
 - **THEN** the page is unmounted first and the tab then goes to the sign-in page without a
   "leave the page?" prompt
+
+#### Scenario: One request is answered with 401 while the session lives
+
+- **GIVEN** a tab with unsaved text
+- **WHEN** a request is answered with 401 and the new `auth.me` has the same mark
+- **THEN** nothing is dropped and the save can be repeated
 
 #### Scenario: A sign-out in another tab
 
@@ -147,6 +164,12 @@ NOT be part of the token, and `auth.me` MUST NOT be stored by a cache.
 - **GIVEN** a tab of one person while the cookie already belongs to another
 - **WHEN** the autosave of the tab is sent before the tab learnt about the change
 - **THEN** the answer is 412 and nothing is written
+
+#### Scenario: The server render answers who is signed in
+
+- **WHEN** the `auth.me` of the server render enters the browser cache and no request for
+  it is sent
+- **THEN** the document mark is fixed and the held operations are sent with it
 
 #### Scenario: The person changes while a page is opening
 

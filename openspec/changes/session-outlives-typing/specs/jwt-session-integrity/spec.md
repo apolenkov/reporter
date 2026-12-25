@@ -120,6 +120,7 @@ or the email.
 - **GIVEN** a tab whose `X-Access-Mark` is not the present mark of the cookie's person
 - **WHEN** it asks for renewal, or a request for renewal carries no mark
 - **THEN** the answer is 412 and no session cookie is set
+- **AND** the one renewal of a token issued before this change is not used up
 
 #### Scenario: Redis is down during renewal
 

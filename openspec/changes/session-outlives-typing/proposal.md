@@ -20,11 +20,13 @@ text typed before, and may send it under the new person or the new rights.
 - Sign-out ends the renewal: a token copied before it lives out its hour at most
   and cannot be renewed.
 - Renewal has its own request limit, so it never uses up the limit of sign-in.
+- The message about the end of the sign-in links to the sign-in page in a new tab, so the
+  same person can sign in again and keep the typed text.
 - Typed text stays in a tab and is used again only by the same person with the same
   rights. When the person or any right changes (role, group, section, stage
   assignment, led product or activity, viewer access, activity, authorship) or the
-  session is lost, also by a 401 of a request or a renewal, the tab drops all typed input and its private cache
-  and leaves the document. Nothing is kept record by record.
+  session is lost, the tab drops all typed input and its private cache and leaves the
+  document. A 401 alone first makes the tab ask who is signed in. Nothing is kept record by record.
 - The server refuses a request or renewal of a tab that was opened under other access,
   before it is processed. No protected request leaves a page before the page knows the
   access it was opened under.

@@ -27,9 +27,13 @@
   - Accepted when: unit tests show the mark changes with the person, role, group, each
     viewer grant, `canReview`, stage assignment, led product, led activity and authored
     section, does not change with names, and a renewed token does not hold it.
-- [ ] 5.2 The check of `X-Access-Mark` in protected procedures, between `isAuthed` and
-      the role middleware, and in renewal; `auth.me` in `NO_STORE_TRPC_PATHS`
-  - Accepted when: the tests of 7.1 pass over HTTP.
+- [ ] 5.2 Rebuild the protected chain in `trpc.middleware.ts`: today a role middleware
+      replaces `isAuthed` in `buildProtectedProcedure`. New order: metrics, logging,
+      `isAuthed`, check of `X-Access-Mark`, optional role middleware, `pdfExportGuard`,
+      mutation audit. The same check in renewal, before `claimSingleRenewal`; `auth.me`
+      in `NO_STORE_TRPC_PATHS`
+  - Accepted when: the tests of 7.1 pass over HTTP, and the existing tests of roles and
+    of the denied-role audit pass without a change of their expectations.
 
 ## 6. Access mark, web
 
@@ -39,7 +43,7 @@
       a mutation refused with 403 or 404; the announcement of mark and sign-out
   - Accepted when: the tests of 7.2 pass and the first screen still renders on the server.
 - [ ] 6.2 In the session provider unmount first and then reload or go to sign-in, for
-      every cause in the design; remove the stored PDF job ids; remove the code this
+      every cause in the design; after a 401 ask `auth.me` first; remove the stored PDF job ids; remove the code this
       replaces; Russian and English refusal message
   - Accepted when: the tests of 7.3 pass and the old demotion tests of
     `session-provider.test.tsx` expect the reload.
@@ -47,6 +51,12 @@
       `e2e/pdf-export/pdf-export.test.ts` read `accessMark` and send `X-Access-Mark`
   - Accepted when: the PDF export end-to-end test and a crawl scenario pass, and a search
     of `scripts` and `e2e` finds no other call of a protected procedure without it.
+- [ ] 6.4 The link to `/?stay=1` in the sign-in warning (new tab) and the Russian and
+      English texts `site.sessionEnd.signIn` and `signInLink`
+  - Accepted when: `session-end-notice.test.tsx` shows the link with `target="_blank"`
+    and `rel="noopener"` only when the sign-in ends, in both languages, and
+    `login-page.client.test.tsx` shows the sign-in button on `stay=1` with a live session
+    without a redirect.
 
 ## 7. Negative tests
 
@@ -67,6 +77,10 @@ Each test fails when the check it names is removed.
   - a query and a mutation without the header are 412; a header on a session without a
     mark is 412
   - renewal with another mark or none is 412 without `Set-Cookie`
+  - an older token: renewal with another mark is 412, and the next one with the right mark
+    still succeeds
+  - reads with the new mark: a former author is refused the retained records; a person
+    moved to another group reads their own drafts
   - `auth.me`, alone and in a batch, answers with `no-store`
   - control: the same person signs in again, the old mark is accepted
 - [ ] 7.2 `apps/web/src/shared/lib/trpc/trpc-access-mark.test.ts`
@@ -75,6 +89,8 @@ Each test fails when the check it names is removed.
   - both batch links and renewal send the mark; a later `auth.me` with another person,
     other rights or no session does not change it
   - server data with another mark or none is not hydrated
+  - an `auth.me` hydrated from the server render fixes the mark and releases the held
+    operations without a request for `auth.me`
   - a mutation refused with 403 or 404, `focus` and `pageshow` each ask for `auth.me`
     while the cached answer is fresh
   - a successful sign-out is announced, a failed one is not; without `BroadcastChannel`
@@ -82,9 +98,11 @@ Each test fails when the check it names is removed.
 - [ ] 7.3 `apps/web/src/shared/lib/auth/session-access-change.test.tsx`
   - for each cause, the typed field, comment draft, query and mutation data and stored PDF
     job id are gone, with no save call and no unload prompt: another mark (person, group,
-    role, viewer grant, stage assignment, section), no session, 401 of a save, 401 of a
-    renewal, 412, a heard mark and a heard sign-out while `auth.me` fails
+    role, viewer grant, stage assignment, section), no session, 401 of a save and of a
+    renewal followed by an `auth.me` without a session, 412, a heard mark and a heard sign-out while `auth.me` fails
   - a cached retained record open: its text leaves the page
+  - 401 of a save and of a renewal while `auth.me` has the same mark: the typed field
+    stays, nothing is reloaded and the save can be repeated
   - an answer in flight that arrives after the change brings nothing back, and an answer
     equal to the first does not undo the drop
   - controls: the same mark, a renamed person or group and a failed `auth.me` keep the
