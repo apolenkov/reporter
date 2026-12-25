@@ -216,7 +216,7 @@ describe("foreignCoveringRisks", () => {
     ["an empty stage set", { ...risk, stageNames: [] }],
     ["another stage", { ...risk, stageNames: ["Testing"] }],
     ["another product", { ...risk, projectId: PROJECT_2 }],
-    // Tuple order.
+    // Case tuple.
   ])("leaves out a risk with %s", (_reason, other) => {
     expect(foreignCoveringRisks(dev, PROJECT_1, [other])).toEqual([]);
   });

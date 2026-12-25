@@ -219,7 +219,7 @@ describe("ReportsPage history recovery", () => {
     async (role) => {
       const result =
         role === "lead" ? { items: [historyEntry(1)], nextCursor: null } : compiledResult();
-      // Express passes request, response and next by position; the unused ones must keep their slots.
+      // Callback arguments are positional; the unused one keeps its slot.
       const { requests } = renderHistory(role, (_request, count) =>
         count === 1
           ? Promise.reject(new Error("History backend unavailable"))
@@ -245,7 +245,7 @@ describe("ReportsPage history recovery", () => {
   it("keeps loaded rows after a failed next page and retries only on request", async () => {
     const nextPage = Promise.withResolvers<Response>();
     let allowRetry = false;
-    // Express passes request, response and next by position; the unused ones must keep their slots.
+    // Callback arguments are positional; the unused one keeps its slot.
     const { requests, rerender } = renderHistory("lead", (_request, count) => {
       if (count === 1)
         return Promise.resolve(
@@ -325,7 +325,7 @@ describe("ReportsPage history recovery", () => {
     async (role) => {
       const result =
         role === "lead" ? { items: [historyEntry(1)], nextCursor: null } : compiledResult();
-      // Express passes request, response and next by position; the unused ones must keep their slots.
+      // Callback arguments are positional; the unused one keeps its slot.
       const { requests, client } = renderHistory(role, (_request, count) =>
         count === 2
           ? Promise.reject(new Error("History refresh unavailable"))
@@ -353,7 +353,7 @@ describe("ReportsPage history recovery", () => {
     "retains %s rows when switching archive scope fails and retries the selected scope",
     async (role) => {
       const archiveRequest = Promise.withResolvers<Response>();
-      // Express passes request, response and next by position; the unused ones must keep their slots.
+      // Callback arguments are positional; the unused one keeps its slot.
       const { requests, rerender } = renderHistory(role, (_request, count) =>
         count === 2 ? archiveRequest.promise : Promise.resolve(response(compiledResult())),
       );

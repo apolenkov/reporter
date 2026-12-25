@@ -135,7 +135,6 @@ function makeFixture(job: PdfJob | null): Fixture {
     PRODUCT_FEEDBACK_ENABLED: false,
   } as unknown as EnvConfig;
   // Express fixes the (req, res, next) middleware shape; req and res stay as placeholders.
-  // Express passes request, response and next by position; the unused ones must keep their slots.
   const passThrough: RequestHandler = (_req, _res, next) => {
     next();
   };
