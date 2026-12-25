@@ -41,7 +41,7 @@ function BrandHomeLink({ role }: { readonly role: Role | null }) {
   return (
     <Link
       href={role ? getLogoHref(role) : "/"}
-      className="inline-flex min-h-6 max-w-full items-center self-start rounded-sm text-sm font-bold tracking-wide text-[var(--color-brand-accent)]"
+      className="inline-flex min-h-6 max-w-full items-center self-start whitespace-nowrap rounded-sm text-sm font-bold tracking-wide text-[var(--color-brand-accent)]"
     >
       {site("brand.name")} <span className="sr-only">— {nav("brand.home")}</span>
     </Link>
@@ -61,9 +61,9 @@ export function NavBrand({
   readonly sessionLoading: boolean;
   readonly appearance?: "default" | "quiet" | undefined;
 }): JSX.Element {
-  // min-w-0 lets the identity shrink instead of covering the menu.
+  // min-w-0 lets the identity shrink; the header row reserves the height.
   return (
-    <div className="flex min-w-0 flex-col justify-center py-2">
+    <div className="flex min-w-0 flex-col justify-center">
       <BrandHomeLink role={role} />
       {/* The quiet header keeps one row: the name moves to the menu button. */}
       {appearance === "default" && sessionLoading && (

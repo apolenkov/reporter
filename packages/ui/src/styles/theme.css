@@ -51,6 +51,14 @@
   /* Neutral selection avoids conflating selected state with brand-green actions. */
   --color-toggle-active: light-dark(#3f4a44, #a3b0a9);
   --toolbar-control-h: 2rem;
+
+  /* One application header on every page: the row is this tall at least, and
+     the hairline or the accent lies over its bottom edge rather than adding
+     to it. One page edge on both sides of the header and of every page. Both
+     grow with a large reader font; from 48rem (768px) they take the desktop
+     values. */
+  --app-header-h: 3.75rem;
+  --app-gutter: 1.75rem;
   --dashboard-action-h: var(--touch-target-min);
   --dashboard-detail-action-w: 14rem;
   --color-skeleton: light-dark(#d8ddd4, #2e3432);
@@ -279,5 +287,7 @@
 @media (width < 48rem) {
   :root {
     --toolbar-control-h: var(--touch-target-min);
+    --app-header-h: 3.375rem;
+    --app-gutter: 0.75rem;
   }
 }

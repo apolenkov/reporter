@@ -222,6 +222,50 @@
   }
 }
 
+@layer components {
+  /* One header box on every page: both header modes share this row, so the
+     menu keeps the same top and left edge in each. The brand column is held
+     open at `xl` so the name never falls to a second line, the links take
+     only their own width, and the actions keep the rest. The row is a floor:
+     a large reader font grows it and nothing clips; the hairline and the
+     accent overlay its bottom edge instead of adding to the height. */
+  .app-header-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 0.75rem;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--app-header-h);
+    max-width: var(--container-7xl);
+    margin-inline: auto;
+    padding-inline: var(--app-gutter);
+  }
+
+  /* The quiet hairline is drawn over the bottom edge of the row, and the
+     full header pins its own accent there, so both boxes measure exactly the
+     one height and the row centers its controls at the same top. */
+  .app-header-quiet,
+  .app-header-full {
+    position: relative;
+  }
+
+  .app-header-quiet::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 1px;
+    background-color: var(--color-border);
+  }
+
+  @media (width >= 80rem) {
+    .app-header-row {
+      grid-template-columns: 9rem auto minmax(max-content, 1fr);
+    }
+  }
+}
+
 /* Pulsing red dot anchored to risk-summary chips so the eye is drawn to active
    blockers without the user having to read the label. The class lives beside
    the keyframes so reduced-motion users can receive a static risk signal. */

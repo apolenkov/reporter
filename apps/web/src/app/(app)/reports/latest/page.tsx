@@ -17,7 +17,7 @@ import { REPORTS_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-li
 function ReportsLatestShell({ children }: { readonly children: ReactNode }) {
   return (
     <main id="main-content" tabIndex={-1} className="flex-1 bg-[var(--color-background)]">
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">{children}</div>
+      <div className="mx-auto max-w-7xl px-[var(--app-gutter)] py-6">{children}</div>
     </main>
   );
 }

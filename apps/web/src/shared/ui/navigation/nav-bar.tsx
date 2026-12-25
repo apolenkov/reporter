@@ -55,11 +55,8 @@ function NavMenu({
 // One calm row: the brand, plain text links and the lead's name that opens the menu.
 function QuietHeader({ model, links }: NavHeaderProps): JSX.Element {
   return (
-    <header
-      className="w-full border-b border-[var(--color-border)] bg-[var(--color-card)]"
-      data-testid="nav-bar"
-    >
-      <div className="mx-auto flex min-h-14 max-w-7xl items-center gap-x-6 px-4 sm:px-6 lg:px-8">
+    <header className="app-header-quiet w-full bg-[var(--color-card)]" data-testid="nav-bar">
+      <div className="app-header-row">
         <NavBrand
           role={model.role}
           userName={model.userName}
@@ -68,7 +65,7 @@ function QuietHeader({ model, links }: NavHeaderProps): JSX.Element {
           appearance="quiet"
         />
         <DesktopNav links={links} appearance="quiet" />
-        <div className="ml-auto flex min-w-0 items-center justify-end gap-2">
+        <div className="flex min-w-0 items-center justify-end gap-2">
           <NavRightRail
             sessionLoading={model.sessionLoading}
             hasUser={model.userName !== null}
@@ -81,11 +78,23 @@ function QuietHeader({ model, links }: NavHeaderProps): JSX.Element {
   );
 }
 
+// Teal bottom accent — 3px tealA, rounded top corners. It lies over the
+// bottom edge of the row, so it never changes the header height.
+function NavAccent(): JSX.Element {
+  return (
+    <div className="absolute inset-x-0 bottom-0">
+      <div className="mx-auto max-w-7xl px-[var(--app-gutter)]">
+        <div className="h-0.75 rounded-t bg-[var(--color-brand-accent)]" data-testid="nav-accent" />
+      </div>
+    </div>
+  );
+}
+
 function DefaultHeader({ model, links }: NavHeaderProps): JSX.Element {
   return (
-    <header className="w-full bg-[var(--color-card)]" data-testid="nav-bar">
+    <header className="app-header-full w-full bg-[var(--color-card)]" data-testid="nav-bar">
       {/* The actions keep their full width and the identity gives way, so nothing covers the links. */}
-      <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 sm:px-6 lg:px-8 xl:grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)]">
+      <div className="app-header-row">
         <NavBrand
           role={model.role}
           userName={model.userName}
@@ -102,10 +111,7 @@ function DefaultHeader({ model, links }: NavHeaderProps): JSX.Element {
         />
       </div>
 
-      {/* Teal bottom accent — 3px tealA, rounded top corners. */}
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="h-0.75 rounded-t bg-[var(--color-brand-accent)]" data-testid="nav-accent" />
-      </div>
+      <NavAccent />
     </header>
   );
 }
