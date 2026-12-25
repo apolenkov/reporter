@@ -146,9 +146,7 @@ function RiskDetail({ label, value }: { readonly label: string; readonly value: 
       <span className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--color-muted-foreground)]">
         {label}
       </span>
-      <div className="mt-0.5 break-words hyphens-auto text-[var(--color-muted-foreground)]">
-        {value || "—"}
-      </div>
+      <div className="mt-0.5 break-words text-[var(--color-muted-foreground)]">{value || "—"}</div>
     </div>
   );
 }
@@ -162,7 +160,7 @@ export function RiskCardSummary({ risk }: RiskCardSummaryProps): JSX.Element {
         <span className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--color-muted-foreground)]">
           {t("review.riskCard.risk")}
         </span>
-        <div className="mt-0.5 break-words hyphens-auto">
+        <div className="mt-0.5 break-words">
           {risk.text || (
             <em className="text-[var(--color-muted-foreground)]">{t("review.riskCard.pending")}</em>
           )}

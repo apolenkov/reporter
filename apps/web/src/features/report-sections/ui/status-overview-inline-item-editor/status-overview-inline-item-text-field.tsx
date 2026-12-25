@@ -129,7 +129,7 @@ function OwnedStageChoice({ stage, stageNames, view, onStagesChange }: OwnedStag
   const t = useTranslations("leadOverview");
   const locale = useAppLocale();
   return (
-    <label className="relative inline-flex min-h-11 cursor-pointer items-center rounded-md border border-border px-3 text-sm has-checked:border-primary has-checked:bg-muted has-checked:text-primary has-focus-visible:ring-2 [overflow-wrap:anywhere] hyphens-auto">
+    <label className="relative inline-flex min-h-11 cursor-pointer items-center rounded-md border border-border px-3 text-sm has-checked:border-primary has-checked:bg-muted has-checked:text-primary has-focus-visible:ring-2 [overflow-wrap:anywhere]">
       <Checkbox
         className="absolute inset-0 size-full cursor-pointer opacity-0"
         name="stageNames"

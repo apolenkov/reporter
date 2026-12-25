@@ -37,7 +37,7 @@
     "stateOpen": "открыт",
     "statePublished": "опубликован",
     "stateArchived": "в архиве",
-    "progressPending": "Отправили {submitted} из {total, plural, one {# лида} few {# лидов} many {# лидов} other {# лида}}, ожидают: {pending}",
+    "progressPending": "Отправили {submitted}\u00a0из\u00a0{total, plural, one {# лида} few {# лидов} many {# лидов} other {# лида}}, ожидают: {pending}",
     "progressAll": "Отправили все лиды ({total})",
     "progressNotStarted": "Ещё не начат"
   },

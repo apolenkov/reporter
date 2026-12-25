@@ -34,7 +34,7 @@ describe("KpiCards — figures", () => {
     render(<KpiCards data={baseData} />);
 
     const region = screen.getByRole("region", {
-      name: "Reporter submissions: my group 5 of 8, whole organization 5 of 10, 3 awaiting in my group",
+      name: "Reporter submissions: my group 5\u00A0of\u00A08, whole organization 5\u00A0of\u00A010, 3 awaiting in my group",
     });
     expect(region).toHaveTextContent("5 of 8");
     expect(region).toHaveTextContent("sent in my group; whole organization 5 of 10");
@@ -88,7 +88,7 @@ describe("KpiCards — figures", () => {
     render(<KpiCards data={{ ...baseData, groupScopeVisible: false }} />);
 
     const region = screen.getByRole("region", {
-      name: "Reporter submissions: whole organization 5 of 10",
+      name: "Reporter submissions: whole organization 5\u00A0of\u00A010",
     });
     expect(region).toHaveTextContent("5 of 10");
     expect(region).toHaveTextContent("sent across the organization");

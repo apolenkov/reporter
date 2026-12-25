@@ -26,7 +26,7 @@ export function CommentFeedbackMessage({
       role={isError ? "alert" : "status"}
       aria-live={isError ? "assertive" : "polite"}
       aria-atomic="true"
-      className={`break-words text-compact [overflow-wrap:anywhere] hyphens-auto ${
+      className={`break-words text-compact [overflow-wrap:anywhere] ${
         isError ? "text-[var(--color-destructive)]" : "text-[var(--color-muted-foreground)]"
       }`}
     >

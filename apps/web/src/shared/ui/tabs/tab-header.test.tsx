@@ -96,12 +96,8 @@ describe("TabHeader composition", () => {
     const description = screen.getByText("Manage group members and their roles.");
     const row = title.parentElement?.parentElement?.parentElement;
     expect(row).toHaveClass("grid", "grid-cols-[minmax(0,1fr)_auto]", "sm:flex");
-    expect(title).toHaveClass(
-      "col-start-1",
-      "row-start-1",
-      "hyphens-auto",
-      "[hyphenate-limit-chars:8_4_4]",
-    );
+    expect(title).toHaveClass("col-start-1", "row-start-1", "break-words");
+    expect(title).not.toHaveClass("hyphens-auto");
     expect(add.parentElement).toHaveClass("col-start-2", "row-start-1");
     expect(count).toHaveClass("col-span-2", "row-start-2");
     expect(description).toHaveClass("col-span-2", "row-start-3");

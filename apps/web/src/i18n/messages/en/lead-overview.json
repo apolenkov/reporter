@@ -36,7 +36,7 @@
   "gr": {
     "rw": "Reporting week",
     "rp": "Reporting periods",
-    "ao": "{answered} of {total} answered",
+    "ao": "{answered}\u00a0of\u00a0{total} answered",
     "hn": "Unanswered plans without a continuation are submitted as Not answered. Carried items need a status before submission.",
     "sc": "Save or cancel your changes to answer another plan.",
     "pa": "{count, plural, one {# plan} other {# plans}} to answer"

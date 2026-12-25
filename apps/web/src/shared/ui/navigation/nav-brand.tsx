@@ -24,7 +24,7 @@ function IdentityLine({
   return (
     <HintTooltip content={identity} onlyWhenClipped>
       <p
-        className="min-w-0 text-xs font-semibold text-[var(--color-muted-foreground)] [overflow-wrap:anywhere] hyphens-auto xl:truncate"
+        className="min-w-0 text-xs font-semibold text-[var(--color-muted-foreground)] [overflow-wrap:anywhere] xl:truncate"
         data-testid="nav-identity"
       >
         <span className="text-[var(--color-foreground)]">{shortNameFromName(userName)}</span>

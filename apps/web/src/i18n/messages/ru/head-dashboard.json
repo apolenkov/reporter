@@ -30,15 +30,15 @@
     }
   },
   "kpi": {
-    "submissionsAria": "Отчёты лидов: моя группа {groupSubmitted} из {groupTotal}, вся организация {submitted} из {total}, ожидают в моей группе: {pendingCount}",
+    "submissionsAria": "Отчёты лидов: моя группа {groupSubmitted}\u00a0из\u00a0{groupTotal}, вся организация {submitted}\u00a0из\u00a0{total}, ожидают в моей группе: {pendingCount}",
     "deadlinePast": "Прошёл",
     "deadlineClosed": "Закрыт",
     "deadlineNone": "Без срока",
     "deadlineDaysHours": "{days} дн. {hours} ч",
     "deadlineHours": "{hours} ч",
-    "submissionsOrgAria": "Отчёты лидов: вся организация {submitted} из {total}",
-    "scopeCount": "{submitted} из {total}",
-    "sentGroup": "отправили в моей группе; по организации {submitted} из {total}",
+    "submissionsOrgAria": "Отчёты лидов: вся организация {submitted}\u00a0из\u00a0{total}",
+    "scopeCount": "{submitted}\u00a0из\u00a0{total}",
+    "sentGroup": "отправили в моей группе; по организации {submitted}\u00a0из\u00a0{total}",
     "sentOrg": "отправили по организации",
     "blockerWord": "{count, plural, one {блокер} few {блокера} many {блокеров} other {блокеров}}",
     "riskWord": "{count, plural, one {риск} few {риска} many {рисков} other {рисков}}",
@@ -114,7 +114,7 @@
     "emptyPending": "Все лиды группы отправили отчёт.",
     "groupCountLabel": "моя группа:",
     "orgCountLabel": "организация:",
-    "filterPending": "Показаны ожидающие отчёта: {listed} из {total}",
+    "filterPending": "Показаны ожидающие отчёта: {listed}\u00a0из\u00a0{total}",
     "showAll": "Показать всех",
     "needsAttention": "Требует внимания",
     "attentionReopenRequest": "Просит возврат",
@@ -206,7 +206,7 @@
     "submitted": "Отправлено",
     "missing": "Не отправлено",
     "submissionsTotalRow": "Итого",
-    "submissionsTotal": "Отправили {submitted} из {total}",
+    "submissionsTotal": "Отправили {submitted}\u00a0из\u00a0{total}",
     "latestWeek": "Последняя",
     "noReports": "Нет отчётов",
     "openRisks": "Открытые риски",
@@ -241,7 +241,9 @@
     "slipped": "Ухудшился",
     "periodSummary": "Период {range}: {counts}",
     "summaryFirstItem": "{count, plural, one {# продукт} few {# продукта} many {# продуктов} other {# продуктов}}: {status}",
-    "summaryOtherItem": "{count}: {status}"
+    "summaryOtherItem": "{count}: {status}",
+    "summaryFirstNoStatus": "у {count, plural, one {# продукта} few {# продуктов} many {# продуктов} other {# продуктов}} нет статуса",
+    "summaryOtherNoStatus": "у {count} нет статуса"
   },
   "hot": {
     "title": "Горит",

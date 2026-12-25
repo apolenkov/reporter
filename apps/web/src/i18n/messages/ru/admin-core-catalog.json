@@ -36,7 +36,7 @@
     "fieldReporter": "Лид",
     "selectReporter": "Выберите лида…",
     "unavailableReporter": "Лид недоступен, выберите другого",
-    "leadProductCount": "Продуктов: {count} из {max}",
+    "leadProductCount": "Продуктов: {count}\u00a0из\u00a0{max}",
     "leadProductOvercap": "Достигнут или превышен рекомендуемый лимит ({max, plural, one {{max} продукт} few {{max} продукта} many {{max} продуктов} other {{max} продукта}}), но сохранить можно.",
     "unresolvedLeadToast": "Лид больше недоступен. Выберите другого лида и попробуйте снова.",
     "toastSaved": "Продукт сохранён",

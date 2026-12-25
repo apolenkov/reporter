@@ -25,7 +25,7 @@
     "readinessSubmitted": "Submitted",
     "readinessApproved": "Approved",
     "readinessRequests": "Reopen requests",
-    "readinessOf": "{count} of {total}",
+    "readinessOf": "{count}\u00a0of\u00a0{total}",
     "readinessRequestsNote": "Publishing does not close reopen requests.",
     "readinessLoading": "Loading readiness…",
     "readinessError": "Readiness could not be loaded. You cannot publish from here without it.",
