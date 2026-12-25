@@ -4,6 +4,7 @@ import type { JSX } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { stageDisplayName } from "../../../../shared/lib/format/stage/stage-label";
+import { useFormKeys } from "../../../../shared/lib/keyboard/form-keys";
 import type { ItemComposerProps } from "../../model/contextual-entry-contract";
 import { fieldHelpers, type FieldProps } from "./status-overview-inline-item-text-field";
 
@@ -34,6 +35,7 @@ export function statusLabel(
 function PausedReasonField({ value, view, onChange, id }: FieldProps) {
   const t = useTranslations("leadOverview");
   const { error, describedBy, fieldError } = fieldHelpers(view, id);
+  const onKeyDown = useFormKeys();
   return (
     <>
       <label className="block space-y-1 text-sm">
@@ -44,6 +46,7 @@ function PausedReasonField({ value, view, onChange, id }: FieldProps) {
           value={value.pausedReason}
           aria-invalid={!!error("pausedReason")}
           aria-describedby={describedBy("pausedReason")}
+          onKeyDown={onKeyDown}
           onChange={(event) => {
             onChange({ ...value, pausedReason: event.target.value });
           }}
@@ -73,6 +76,7 @@ export function ProgressFields(props: FieldProps): JSX.Element {
   const t = useTranslations("leadOverview");
   const { target, value, view, onChange, id } = props;
   const { error, describedBy, fieldError } = fieldHelpers(view, id);
+  const onKeyDown = useFormKeys();
   return (
     <>
       <label className="block space-y-1 text-sm">
@@ -81,6 +85,7 @@ export function ProgressFields(props: FieldProps): JSX.Element {
           value={value.status}
           aria-invalid={!!error("status")}
           aria-describedby={describedBy("status")}
+          onKeyDown={onKeyDown}
           onChange={(event) => {
             onChange({
               ...value,
@@ -101,10 +106,12 @@ type StageChoiceProps = Pick<ItemComposerProps, "value" | "onChange"> & { readon
 
 function EligibleStage({ stage, value, onChange }: StageChoiceProps) {
   const locale = useAppLocale();
+  const onKeyDown = useFormKeys();
   return (
     <label className="flex min-h-11 items-center gap-2">
       <Checkbox
         name="stageNames"
+        onKeyDown={onKeyDown}
         checked={value.stageNames.includes(stage)}
         onChange={(event) => {
           onChange({
@@ -124,6 +131,7 @@ function UnavailableStage({ stage, value, onChange }: StageChoiceProps) {
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
   const locale = useAppLocale();
+  const onKeyDown = useFormKeys();
   return (
     <div className="flex min-h-11 flex-wrap items-center gap-2">
       <span>{t("if.us", { stage: stageDisplayName(stage, locale) })}</span>
@@ -132,6 +140,7 @@ function UnavailableStage({ stage, value, onChange }: StageChoiceProps) {
         variant="outline"
         size="touch"
         aria-label={t("if.ru", { stage: stageDisplayName(stage, locale) })}
+        onKeyDown={onKeyDown}
         onClick={() => {
           onChange({
             ...value,

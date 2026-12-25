@@ -3,6 +3,7 @@
 import { type JSX, type RefObject, useState } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { useFormKeys } from "../../../../shared/lib/keyboard/form-keys";
 import type { ParentActivityOption } from "../../model/lead-submit-readiness/record-parent";
 import {
   ItemDescriptionField,
@@ -90,8 +91,12 @@ export function InlineEditPrimaryFields({
 
 function DetailsSummary() {
   const t = useTranslations("leadOverview");
+  const onKeyDown = useFormKeys();
   return (
-    <summary className="min-h-[var(--touch-target-min)] cursor-pointer py-3 text-compact font-semibold text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]">
+    <summary
+      onKeyDown={onKeyDown}
+      className="min-h-[var(--touch-target-min)] cursor-pointer py-3 text-compact font-semibold text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+    >
       {t("ii.ed")}
     </summary>
   );
