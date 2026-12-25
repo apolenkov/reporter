@@ -11,6 +11,8 @@ import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-e
 import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-error-message";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { PageStaleContext } from "../../../../shared/ui/feedback/stale-data/page-stale";
+import { StaleDataNotice } from "../../../../shared/ui/feedback/stale-data/stale-data-notice";
+import { staleReads } from "../../../../shared/ui/feedback/stale-data/stale-reads";
 
 export interface AcknowledgeGroup {
   readonly groupId: string;
@@ -89,7 +91,7 @@ function useAcknowledgeGroup(reportId: string, groupId: string, currentUserId: s
     acknowledged: acks.some((ack) => ack.userId === currentUserId),
     rosterUnavailable,
     rosterQuiet: rosterUnavailable && pageStale,
-    rosterStale: acksQ.isError && acksQ.data !== undefined && !pageStale,
+    rosterStale: pageStale ? null : staleReads([acksQ]),
     rosterLoading: acksQ.isPending,
     ackMut,
   };
@@ -132,15 +134,6 @@ function SeenBy({ acks }: { readonly acks: readonly ReviewAcknowledgementView[] 
   );
 }
 
-function RosterNotRefreshed(): JSX.Element {
-  const t = useTranslations("leadRecords");
-  return (
-    <span className="text-compact text-[var(--color-destructive)]" role="alert">
-      {t("review.acknowledge.notRefreshed")}
-    </span>
-  );
-}
-
 function AcknowledgementRoster({
   rosterUnavailable,
   rosterQuiet,
@@ -150,7 +143,7 @@ function AcknowledgementRoster({
 }: {
   readonly rosterUnavailable: boolean;
   readonly rosterQuiet: boolean;
-  readonly rosterStale: boolean;
+  readonly rosterStale: ReturnType<typeof staleReads>;
   readonly isHeadOrAdmin: boolean;
   readonly acks: readonly ReviewAcknowledgementView[];
 }): JSX.Element {
@@ -158,7 +151,14 @@ function AcknowledgementRoster({
   return (
     <>
       {isHeadOrAdmin && acks.length > 0 ? <SeenBy acks={acks} /> : null}
-      {rosterStale ? <RosterNotRefreshed /> : null}
+      {rosterStale ? (
+        <StaleDataNotice
+          compact
+          updatedAt={rosterStale.updatedAt}
+          retrying={rosterStale.retrying}
+          onRetry={rosterStale.retry}
+        />
+      ) : null}
     </>
   );
 }

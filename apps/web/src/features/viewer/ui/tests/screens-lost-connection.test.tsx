@@ -150,7 +150,9 @@ const FAILURE = /could not|couldn.t|unavailable|failed to|not refreshed|did not 
 
 function messages(): string[] {
   const blocks = [
-    ...document.querySelectorAll("[data-testid='stale-data-notice'], [role='alert']"),
+    ...document.querySelectorAll(
+      "[data-testid='stale-data-notice'], [data-testid='stale-data-line'], [role='alert']",
+    ),
   ];
   const loose = [...document.querySelectorAll("body *")].filter(
     (element) =>

@@ -19,7 +19,6 @@
   },
   "viewer": {
     "historyUnavailable": "История периодов недоступна",
-    "historyNotRefreshed": "История периодов не обновилась",
     "notLoadedYet": "пока не загружено",
     "showingLatest": "{count, plural, one {Показан последний {count} период.} few {Показаны последние {count} периода.} many {Показаны последние {count} периодов.} other {Показаны последние {count} периода.}}",
     "recordScopeAria": "Группировка записей"

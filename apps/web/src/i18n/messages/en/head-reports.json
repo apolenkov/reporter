@@ -19,7 +19,6 @@
   },
   "viewer": {
     "historyUnavailable": "Period history unavailable",
-    "historyNotRefreshed": "Period history not refreshed",
     "notLoadedYet": "not loaded yet",
     "showingLatest": "Showing the latest {count} periods.",
     "recordScopeAria": "Record scope"

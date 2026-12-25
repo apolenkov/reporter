@@ -137,22 +137,32 @@ describe("one notice for a lost connection", () => {
     expect(await acknowledge()).toBeDisabled();
   });
 
-  it.each([
-    ["history", "Period history not refreshed"],
-    ["roster", "Acknowledgements not refreshed"],
-  ] as const)("keeps the loaded data when only the %s refresh fails", async (read, own) => {
-    const page = renderShell();
-    expect(await screen.findByText("Seen by Reader One")).toBeVisible();
-    await page.refreshOnly(read);
+  it.each([["history"], ["roster"]] as const)(
+    "keeps the loaded data when only the %s refresh fails",
+    async (read) => {
+      const page = renderShell();
+      expect(await screen.findByText("Seen by Reader One")).toBeVisible();
+      await page.refreshOnly(read);
 
-    expect(await screen.findByText(own)).toBeVisible();
-    expect(screen.getAllByRole("alert")).toHaveLength(1);
-    expect(screen.getByText("Seen by Reader One")).toBeVisible();
-    expect(await acknowledge()).toBeEnabled();
-    expect(screen.queryByText(HISTORY_FAILED)).not.toBeInTheDocument();
-    expect(screen.queryByText(ROSTER_FAILED)).not.toBeInTheDocument();
-    expect(screen.queryByTestId("stale-data-notice")).not.toBeInTheDocument();
-  });
+      const line = await screen.findByTestId("stale-data-line");
+      expect(line).toHaveTextContent(/data as of .+ ·\s*Retry/);
+      expect(screen.getAllByTestId("stale-data-line")).toHaveLength(1);
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.getByText("Seen by Reader One")).toBeVisible();
+      expect(await acknowledge()).toBeEnabled();
+      expect(screen.queryByText(HISTORY_FAILED)).not.toBeInTheDocument();
+      expect(screen.queryByText(ROSTER_FAILED)).not.toBeInTheDocument();
+      expect(screen.queryByTestId("stale-data-notice")).not.toBeInTheDocument();
+
+      const before = page.calls[read];
+      page.broken.clear();
+      await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+      await waitFor(() => {
+        expect(screen.queryByTestId("stale-data-line")).not.toBeInTheDocument();
+      });
+      expect(page.calls[read]).toBeGreaterThan(before);
+    },
+  );
 
   it.each([
     ["history", HISTORY_FAILED, ROSTER_FAILED],

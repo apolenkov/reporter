@@ -98,7 +98,6 @@
       "loading": "Loading…",
       "action": "Mark as read",
       "couldNotLoad": "Could not load acknowledgements",
-      "notRefreshed": "Acknowledgements not refreshed",
       "notLoadedYet": "not loaded yet",
       "seenBy": "Seen by {names}"
     },

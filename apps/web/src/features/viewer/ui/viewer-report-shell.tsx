@@ -11,6 +11,7 @@ import { isLead } from "../../../shared/lib/auth/role-predicates";
 import { useSession } from "../../../shared/lib/auth/session-provider";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { useMissingSlidesReport } from "../../../shared/ui/feedback/page-state/use-missing-slides-report";
+import { staleReads } from "../../../shared/ui/feedback/stale-data/stale-reads";
 import { REPORTS_ROUTE } from "../../../shared/ui/navigation/nav-links/nav-links";
 import type { ReportShellUrlState } from "../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
 import { useReportShellUrlState } from "../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
@@ -166,11 +167,10 @@ function useViewerReportReads(props: ViewerReportReadsInput) {
   };
 }
 
-interface ViewerHistoryState {
-  readonly isError: boolean;
+type ViewerHistoryState = Parameters<typeof staleReads>[0][number] & {
   readonly isLoading: boolean;
   readonly data: { readonly truncated: boolean } | undefined;
-}
+};
 
 interface ViewerControlsInput {
   readonly reportId: string;
@@ -190,7 +190,7 @@ function viewerControls(props: ViewerControlsInput): ReportPageControls {
     historyError: props.historyQ.isError && props.historyQ.data === undefined,
     historyLoading: props.historyQ.isLoading,
     historyTruncated: props.historyQ.data?.truncated === true,
-    historyStale: props.historyQ.isError && props.historyQ.data !== undefined,
+    historyStale: staleReads([props.historyQ]) ?? undefined,
   });
 }
 

@@ -5,6 +5,7 @@ import { type JSX, type ReactNode } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { formatWeekRange } from "../../../../shared/lib/format/week-range";
+import { StaleDataNotice } from "../../../../shared/ui/feedback/stale-data/stale-data-notice";
 import { DocumentActionGroup } from "../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
 import { PeriodNavigator } from "../../../period";
 import type { ReportPageControls } from "./report-page-controls";
@@ -56,15 +57,6 @@ function HistoryMissing({ controls }: { readonly controls: ReportPageControls })
   );
 }
 
-function HistoryNotRefreshed() {
-  const t = useTranslations("headReports");
-  return (
-    <span role="alert" className="ml-2 text-compact font-medium text-[var(--color-destructive)]">
-      {t("viewer.historyNotRefreshed")}
-    </span>
-  );
-}
-
 function WeekArrows({ controls }: { readonly controls: ReportPageControls }) {
   if (controls.historyError) return <HistoryMissing controls={controls} />;
   if (controls.historyLoading) {
@@ -78,7 +70,16 @@ function WeekArrows({ controls }: { readonly controls: ReportPageControls }) {
         currentPeriodId={controls.currentPeriodId}
         urlBuilder={controls.urlBuilder}
       />
-      {controls.historyStale === true ? <HistoryNotRefreshed /> : null}
+      {controls.historyStale ? (
+        <span className="ml-2">
+          <StaleDataNotice
+            compact
+            updatedAt={controls.historyStale.updatedAt}
+            retrying={controls.historyStale.retrying}
+            onRetry={controls.historyStale.retry}
+          />
+        </span>
+      ) : null}
     </>
   );
 }
