@@ -102,7 +102,132 @@ organization's clock with its zone label, like every other time of day. The page
 the server times by the `Date` header, so a computer clock that is a few minutes off does
 not hide the warning.
 
+## Access mark
+
+A tab holds typed text in memory only: form drafts, autosave queues, comment drafts,
+the query and mutation caches. The text may be used again only under the access it was
+typed under. A person who signs in again in another tab with the same rights finds the
+first tab as it was, and its autosave goes on.
+
+The server computes `accessMark`, a SHA-256 over the user id, the role, the reporting
+group, the sorted viewer grants with their `canReview` flag and the sorted stage
+assignments. It is built in the read every request already makes
+(`readLiveAccess`, `modules/auth/saml/session-deactivation.ts:85-100`), from the
+database and never from the token. Names are not part of it: renaming a group or a
+person changes nothing. Activity needs no field: an inactive person has no session
+(`session-deactivation.ts:95-98`). The role carries the right to author.
+
+The section is not in the mark, because a new week creates a new section and that is
+not a change of rights. `auth.me` lists the person's `ownSectionIds` instead; a section
+that was listed before and is missing now is a change. A new section is not.
+
+A right taken away and given back between two observations leaves the same mark and is
+not seen. The rights are then the same as when the text was typed.
+
+`userSessionSchema` gets both fields as optional, so the server-side decoder of
+`auth.me` keeps them (`packages/shared/src/schemas/auth/auth.ts:42-63`).
+`sessionClaimsSchema` omits both (`session-token.ts:37-41`), so renewal does not sign
+them.
+
+## Requests of a tab under other access
+
+The client cannot close the race alone: a focus refetch or an autosave timer may run
+with the new cookie before `auth.me` has answered (`query-client.ts:24`,
+`use-lead-form-autosave.ts:99-105`). So the server decides.
+
+1. The first `auth.me` answer with a session that a document observes fixes the mark of
+   that document. The mark never changes while the document lives.
+2. Every tRPC request sends it as `X-Access-Mark`.
+3. A protected procedure compares it with the mark of the present session after
+   authentication and before the input is read or anything is written. A different
+   mark, or a mark sent to a session that has none, is refused with
+   `PRECONDITION_FAILED` (412). A mutation of a cookie session without the header is
+   refused the same way; a query without it passes, because the first queries of a page
+   start before `auth.me` answers.
+4. No session stays 401. `auth.me` and other public procedures are not checked. Server
+   rendering and the PDF worker send no header and only read.
+
+A tab loaded before this change has no mark, so its first write is refused and it asks
+for `auth.me`, which gives it nothing to compare. It must be reloaded once; the refusal
+message says so.
+
+## When a tab drops what it holds
+
+The tab observes access on every `auth.me` answer. It asks for one on focus even when
+the cached answer is fresh (`refetchOnWindowFocus: "always"`; the default waits 30
+seconds, `query-constants.ts`), after a 412, and when another tab of the browser
+announces a different mark on the `BroadcastChannel` `weeklyreport:access`. A tab
+announces its mark when it fixes it. The channel only makes the reaction faster; the
+server check does not depend on it.
+
+A change is: no session, another `userId`, another `accessMark`, or a missing section
+id. Then, in this order:
+
+1. The session provider stops rendering its children and shows the notice it has today
+   (`session-provider.tsx:183`). This disposes the autosave engines, which cancels
+   their timers and sends nothing (`autosave-live-state.ts:204-211`), and removes the
+   "leave the page?" guards. The decision is latched: a later answer equal to the old one
+   does not undo it.
+2. An effect of that notice reloads the document. This destroys every store, the query
+   and mutation caches and the callbacks of requests still in flight, so a late answer
+   cannot bring old data back.
+
+No list of caches to clear is kept, and there is one path for every kind of change.
+After the reload the server returns what the current rights allow. The first
+observation of a document is not a change; the existing removal of private queries
+found there stays (`use-private-draft-cache-boundary.ts:41-55`).
+`clearAccountCache` and keeping complete history in place
+(`private-draft-cache.ts:46-76`) are no longer needed.
+
+A failed `auth.me` is not an observation: the page and its input stay, and every write
+is still checked by the server.
+
+## Findings of the earlier review
+
+Paths are under `apps/api/src` or `apps/web/src`.
+
+1. Text left on a shared computer after the session ended. Partly closed. The dialog
+   above the page is out of scope, and an `auth.me` answer without a session now reloads
+   the page. A visible page nobody touches keeps its text until the next request, as
+   before this change; blanking it on a timer would also lose the text of a person who
+   signs in again in another tab.
+2. Race of focus refetch and autosave after another person signed in. Closed by the
+   server check and the reload above. Its deadlock and replay parts are rejected: no
+   requests are queued for a new sign-in, and the transition link holds requests only
+   during sign-out (`shared/lib/trpc/trpc.ts:99-105`,
+   `shared/lib/auth/logout-then-redirect.ts:21`).
+3. Renewal signing hydrated fields, `iat` and `exp` lost. Rejected:
+   `modules/auth/session-renewal/session-token.ts:37-41` strips them,
+   `session-renewal.routes.ts:82-85` drops the old section, and
+   `session-token.ts:92-104` reads the times.
+4. A copied cookie living ten hours after sign-out. Rejected: the sign-in lasts one hour
+   (`session-token.ts:8`), sign-out ends its renewal (`modules/auth/auth.routes.ts:208-213`,
+   `session-renewal.routes.ts:87-94`), and the base requirement is modified in this change.
+5. Renewal under the sign-in limit per address. Rejected: it is mounted before that
+   limiter (`bootstrap/auth-ingress.ts`, `mountSessionRenewal`) with a bucket per person
+   (`infrastructure/throttler/rate-limit.middleware.ts:238`).
+6. Incomplete comparison of rights. Closed by the access mark and the section list.
+7. Validation of token times and of nothing left to renew. Rejected:
+   `session-token.ts:45-54` and `78-89`, `session-renewal.routes.ts:143-145`.
+8. Missing Origin, simple-request CSRF, caching. Origin, header and renewal caching are
+   rejected as done (`session-renewal.routes.ts:48-62`). Accepted: `auth.me` joins
+   `NO_STORE_TRPC_PATHS` (`bootstrap/api-ingress.ts:32`).
+9. Four points. The `auth.me` shape only gains optional fields. No second window is
+   opened by this change. No list of unsaved forms is needed: a change of access drops
+   everything. The development identity after an expired cookie is left as it is: it is
+   closed in production (`infrastructure/trpc/trpc/trpc.context.ts:197-200`), a test
+   fixes it (`trpc.context.test.ts:273`), and it has no mark, so a tab of a real person
+   is refused and reloads.
+10. Idle time of an hour for personal data. Rejected here: it is the sign-in length that
+    was there before (`session-token.ts:6-9`); shortening it is a separate decision.
+
 ## Risks
+
+- A reload after a change of rights loses unsaved text of the same person. That is the
+  chosen strict rule. An administrator who changes a stage assignment makes the open
+  tabs of that lead reload.
+- A change that only another tab or the server knows about reaches the screen at the
+  next observation; until then the text already shown stays visible.
 
 - A stolen cookie can be renewed, but only until the sign-in ends, so it lives no longer
   than before. A longer sign-in would lengthen that time. Sign-out, deactivation and the

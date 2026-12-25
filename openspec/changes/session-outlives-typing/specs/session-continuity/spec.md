@@ -74,3 +74,59 @@ also from another tab, MUST remove the message.
 - **GIVEN** a sign-in that outlasts the session
 - **WHEN** the person chooses to go on and the answer is 401
 - **THEN** the message stays, the page is not reloaded and the typed text stays
+
+### Requirement: Typed input is used again only by the same person with the same rights
+
+A tab MUST keep typed input only in memory. It MUST go on using it only while the
+observed person, role, reporting group, viewer access, stage assignments, activity and
+authorship are the ones it was typed under and no own section seen before is gone. On
+any other observation, including no session, the tab MUST drop all typed input and its
+private caches by reloading the document, without a "leave the page?" prompt and without
+sending the input. It MUST NOT keep part of it record by record. A later answer MUST NOT
+undo a started reload. A renamed group or person and a new own section are not a change.
+The tab MUST observe access on every focus, after a refusal for changed access and when
+another tab announces other access.
+
+#### Scenario: The same person signs in again in another tab
+
+- **GIVEN** a tab with unsaved text
+- **WHEN** the same person with the same rights signs in again in another tab and returns
+- **THEN** the text is still there and its save is accepted
+
+#### Scenario: Another person signs in
+
+- **GIVEN** a tab with text typed by one person
+- **WHEN** another person signs in in the same browser and the tab observes it
+- **THEN** the page is reloaded and none of the text or cached private data is left
+- **AND** the text is not saved under anyone
+
+#### Scenario: A right changes
+
+- **GIVEN** a tab with unsaved text
+- **WHEN** the role, group, viewer access, stage assignment or activity of the person
+  changes, or an own section is removed
+- **THEN** all typed input of the tab is dropped, also of records the person may still edit
+
+#### Scenario: The check of the session fails
+
+- **WHEN** `auth.me` cannot be read
+- **THEN** the page and its input stay until an answer arrives
+
+### Requirement: A request made under other access is refused
+
+Every tRPC request of a tab MUST carry the access mark the tab first observed. A
+protected procedure MUST refuse with 412, before the input is used or anything is
+written, a request whose mark differs from that of the present session, and a mutation
+of a cookie session without a mark. The mark MUST be computed from the database, MUST
+NOT be part of the token, and `auth.me` MUST NOT be stored by a cache.
+
+#### Scenario: A save overtakes the answer about the new person
+
+- **GIVEN** a tab of one person while the cookie already belongs to another
+- **WHEN** the autosave of the tab is sent before the tab learnt about the change
+- **THEN** the answer is 412 and nothing is written
+
+#### Scenario: A write without a mark
+
+- **WHEN** a mutation of a cookie session arrives without `X-Access-Mark`
+- **THEN** the answer is 412 and nothing is written
