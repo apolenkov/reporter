@@ -11,8 +11,11 @@ minute, and only when the person has typed, pressed or scrolled since the last r
 Background requests MUST NOT renew the session. Several tabs MUST
 renew one at a time and share the result; without the browser features for that a tab
 MUST work on its own. Until the page knows when the session ends it MUST ask again
-every minute while it is seen, because without that time it cannot warn; after a final
-refusal, 401 or 403, it MUST NOT ask again by itself. Signing out MUST wait for a renewal
+every minute while it is seen, because without that time it cannot warn. After a 403 it
+MUST NOT ask again by itself. After a 401 it MUST NOT ask by timer or activity; while
+`auth.me` still has the same mark it MUST ask when it becomes visible or focused, at most
+once a minute, also when the end is not known. This rule has priority over the others of
+this requirement. Signing out MUST wait for a renewal
 under way in any tab, so that a renewed cookie never replaces the cleared one.
 
 #### Scenario: A lead types until the sign-in ends
@@ -40,6 +43,12 @@ under way in any tab, so that a renewed cookie never replaces the cleared one.
   the tab heard nothing
 - **WHEN** it becomes visible or gets focus
 - **THEN** it asks for renewal, at most once a minute, and warns by the new end
+
+#### Scenario: Renewal answered 401 while the session lives
+
+- **GIVEN** a tab whose renewal got 401 and whose `auth.me` has the same mark
+- **WHEN** it becomes visible or gets focus
+- **THEN** it asks for renewal once a minute at most, and by no timer or activity
 
 #### Scenario: Two tabs are due at once
 
@@ -142,6 +151,12 @@ mutation refused with 403 or 404.
 - **GIVEN** a tab with unsaved text
 - **WHEN** a request is answered with 401 and the new `auth.me` has the same mark
 - **THEN** nothing is dropped and the save can be repeated
+
+#### Scenario: A record save or a discussion read gets 401
+
+- **WHEN** a record save or the read of a discussion is answered with 401 and `auth.me`
+  has the same mark
+- **THEN** the save can be repeated and the typed reply stays
 
 #### Scenario: A sign-out in another tab
 

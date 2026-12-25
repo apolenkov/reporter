@@ -50,7 +50,9 @@
     procedure.
 - [ ] 6.2 In the session provider unmount first and then reload or go to sign-in, for
       every cause in the design; after a 401 ask `auth.me` first; remove the stored PDF job ids; remove the code this
-      replaces; Russian and English refusal message
+      replaces; Russian and English refusal message; a 401 of a record save is `ambiguous` in the write adapter;
+      `UNAUTHORIZED` no longer drops a discussion reply; renewal tells 401 from 403 and
+      after a 401 asks only on visibility or focus
   - Accepted when: the tests of 7.3 pass and the old demotion tests of
     `session-provider.test.tsx` expect the reload.
 - [ ] 6.3 `scripts/ui-crawl/report/scenario-api.ts` and
@@ -130,6 +132,12 @@ Each test fails when the check it names is removed.
     not read
   - the page is unmounted and its "leave the page?" guard removed before `reload` or
     `assign` is called
+  - a record save answered 401 with the same mark: the record keeps its text and the same
+    attempt can be repeated
+  - a discussion read answered 401 with the same mark: the typed reply stays; answered
+    403 it is dropped
+  - a renewal 401 with the same mark: no ask by timer or activity, one on focus a minute
+    at most; after a 403 none
   - controls: the same mark, a renamed person or group and a failed `auth.me` keep the
     typed field
 

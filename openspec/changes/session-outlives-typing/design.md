@@ -86,7 +86,8 @@ open would stay signed in until the sign-in ends, however long that is. The page
 when it is first seen. While the sign-in outlasts the session it then renews at most once
 in ten minutes, and only if the person has typed, pressed or scrolled since the last
 renewal. A tab opened in the background waits until somebody looks at it. After
-a 401 or a 403 the page does not ask again by itself.
+a 401 or a 403 the page does not ask again by itself; for the one case where a 401 is
+followed by an ask on focus see the warning below.
 
 In the last five minutes the pause is one minute: after a failed renewal the next
 ten-minute turn could come after the end. An open dialog keeps the keyboard inside it, so
@@ -129,6 +130,13 @@ also asks for renewal when it becomes visible or gets focus, at most once a minu
 answer for the same mark carries the new ends; the warning is replaced by one for the new
 end. This is the one exception to not asking once the session lasts to the end of the
 sign-in.
+
+After a renewal answered 401 while `auth.me` keeps the same mark, this exception has
+priority over the final refusal: timers and activity no longer ask (today
+`session-keeper.ts:100-101`), but becoming visible or focused asks, at most once a
+minute, also when the end is not known yet. A 403 is final: the tab never asks again by
+itself. So the renewal outcome tells 401 and 403 apart
+(`session-continuity/renewal-request.ts:10`).
 
 If the sign-in opens a new week, it also creates a new own section, and the old tab drops
 its text as for any change of the mark.
@@ -247,6 +255,17 @@ with a cookie that a new sign-in has replaced meanwhile. After the first 401:
 3. `auth.me` with the same mark: nothing is dropped. With no session or another mark: the
    tab drops everything. When `auth.me` fails, this is not an observation, and the next
    one decides.
+
+Two places turn a 401 into a loss today and change with this rule:
+
+- A record save takes every 4xx as settled, so recovery goes to `reconciliation` and the
+  attempt cannot be repeated (`lead-form-write-port.trpc-adapter.ts:49-51`,
+  `autosave-recovery.ts:107,117`). A 401 is refused before any write: the adapter makes it
+  `ambiguous`, and the same attempt stays repeatable.
+- A 401 of the discussion read counts as denied access and drops the typed reply
+  (`use-item-reply-composer.ts:15,137-139`). `UNAUTHORIZED` leaves the denied codes: the
+  read is shown as stale and the reply stays. `FORBIDDEN` and an unavailable discussion
+  drop it as today; a lost session drops the whole page.
 
 A deactivated person, an ended or expired sign-in and a sign-out answer `auth.me` with no
 session, so they still drop.
