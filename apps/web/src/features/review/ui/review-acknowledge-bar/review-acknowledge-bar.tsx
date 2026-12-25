@@ -3,13 +3,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReviewAcknowledgementView } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import type { JSX } from "react";
+import { type JSX, useContext } from "react";
 import { toast } from "sonner";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-error-message";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
+import { PageStaleContext } from "../../../../shared/ui/feedback/stale-data/page-stale";
+import { StaleDataNotice } from "../../../../shared/ui/feedback/stale-data/stale-data-notice";
+import { staleReads } from "../../../../shared/ui/feedback/stale-data/stale-reads";
 
 export interface AcknowledgeGroup {
   readonly groupId: string;
@@ -58,17 +61,18 @@ function useAcknowledgementsQuery(reportId: string, groupId: string) {
   return { trpc, qc, acksQ };
 }
 
-// A failed roster must not read as "nobody acknowledged" — withhold it and inert the control.
+// A roster that never loaded must not read as "nobody acknowledged" — inert the control.
 // Own status is unknown until the roster loads: no click, no pressed state.
 // Awaiting the refetch keeps the mutation pending until the roster shows
 // the receipt, so the control never re-enables in between.
+// A loaded roster stays in use after a failed refresh; the page's stale notice speaks for it.
 function useAcknowledgeGroup(reportId: string, groupId: string, currentUserId: string) {
   const t = useTranslations("leadRecords");
   const errors = useTranslations("leadErrors");
   const { trpc, qc, acksQ } = useAcknowledgementsQuery(reportId, groupId);
-  const rosterUnavailable = acksQ.isError;
-  const acks: ReviewAcknowledgementView[] = rosterUnavailable ? [] : (acksQ.data ?? []);
-  const rosterLoading = acksQ.isPending;
+  const pageStale = useContext(PageStaleContext);
+  const rosterUnavailable = acksQ.isError && acksQ.data === undefined;
+  const acks: ReviewAcknowledgementView[] = acksQ.data ?? [];
   const ackMut = useMutation(
     trpc.review.acknowledge.mutationOptions({
       onSuccess: async () => {
@@ -86,7 +90,9 @@ function useAcknowledgeGroup(reportId: string, groupId: string, currentUserId: s
     acks,
     acknowledged: acks.some((ack) => ack.userId === currentUserId),
     rosterUnavailable,
-    rosterLoading,
+    rosterQuiet: rosterUnavailable && pageStale,
+    rosterStale: pageStale ? null : staleReads([acksQ]),
+    rosterLoading: acksQ.isPending,
     ackMut,
   };
 }
@@ -104,33 +110,57 @@ function acknowledgeLabel(
   return state.acknowledged ? t("review.acknowledge.acknowledged") : t("review.acknowledge.action");
 }
 
+function RosterMissing({ quiet }: { readonly quiet: boolean }): JSX.Element {
+  const t = useTranslations("leadRecords");
+  return quiet ? (
+    <span className="text-compact text-[var(--color-muted-foreground)]">
+      {t("review.acknowledge.notLoadedYet")}
+    </span>
+  ) : (
+    <span className="text-compact text-[var(--color-destructive)]" role="alert">
+      {t("review.acknowledge.couldNotLoad")}
+    </span>
+  );
+}
+
+function SeenBy({ acks }: { readonly acks: readonly ReviewAcknowledgementView[] }): JSX.Element {
+  const t = useTranslations("leadRecords");
+  return (
+    <span className="text-compact text-[var(--color-muted-foreground)]">
+      {t("review.acknowledge.seenBy", {
+        names: acks.map((ack) => ack.userName ?? "—").join(", "),
+      })}
+    </span>
+  );
+}
+
 function AcknowledgementRoster({
   rosterUnavailable,
+  rosterQuiet,
+  rosterStale,
   isHeadOrAdmin,
   acks,
 }: {
   readonly rosterUnavailable: boolean;
+  readonly rosterQuiet: boolean;
+  readonly rosterStale: ReturnType<typeof staleReads>;
   readonly isHeadOrAdmin: boolean;
   readonly acks: readonly ReviewAcknowledgementView[];
-}): JSX.Element | null {
-  const t = useTranslations("leadRecords");
-  if (rosterUnavailable) {
-    return (
-      <span className="text-compact text-[var(--color-destructive)]" role="alert">
-        {t("review.acknowledge.couldNotLoad")}
-      </span>
-    );
-  }
-  if (isHeadOrAdmin && acks.length > 0) {
-    return (
-      <span className="text-compact text-[var(--color-muted-foreground)]">
-        {t("review.acknowledge.seenBy", {
-          names: acks.map((ack) => ack.userName ?? "—").join(", "),
-        })}
-      </span>
-    );
-  }
-  return null;
+}): JSX.Element {
+  if (rosterUnavailable) return <RosterMissing quiet={rosterQuiet} />;
+  return (
+    <>
+      {isHeadOrAdmin && acks.length > 0 ? <SeenBy acks={acks} /> : null}
+      {rosterStale ? (
+        <StaleDataNotice
+          compact
+          updatedAt={rosterStale.updatedAt}
+          retrying={rosterStale.retrying}
+          onRetry={rosterStale.retry}
+        />
+      ) : null}
+    </>
+  );
 }
 
 interface AcknowledgeControlButtonProps {
@@ -196,6 +226,8 @@ function AcknowledgeGroupControl(props: AcknowledgeGroupControlProps) {
       />
       <AcknowledgementRoster
         rosterUnavailable={state.rosterUnavailable}
+        rosterQuiet={state.rosterQuiet}
+        rosterStale={state.rosterStale}
         isHeadOrAdmin={props.isHeadOrAdmin}
         acks={state.acks}
       />

@@ -4,6 +4,7 @@ import type { JSX } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../../../i18n/provider";
 import { shortItemLabel } from "../../../../../../shared/lib/format/short-label";
+import { QuietStaleLine } from "../../../../../../shared/ui/feedback/stale-data/quiet-stale-line";
 import type { OpenWorkRegisterQuery } from "../use-open-work-register/use-open-work-register";
 import type { OpenWorkRegisterItem } from "./open-work-register-model";
 
@@ -301,6 +302,7 @@ export function OpenWorkRegister(props: OpenWorkRegisterProps): JSX.Element | nu
       {props.query.error ? (
         <OpenWorkError error={props.query.error} onRetry={props.query.retry} />
       ) : null}
+      <QuietStaleLine stale={props.query.stale} onRetry={props.query.retry} />
       {hasItems ? (
         <OpenWorkDetails
           query={props.query}

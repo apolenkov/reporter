@@ -6,12 +6,19 @@ When a repeated load of the head dashboard, a report, the trends page or an Admi
 already shows, MUST say once when that data was loaded and MUST offer to repeat the request. The notice MUST
 disappear after a successful repeat. The page MUST NOT lose typed text or the chosen tab. The load time MUST be
 on the organization's clock with its zone label: the time alone when it falls on today's date in that zone, the
-date and time otherwise. The browser's time zone MUST NOT change the text.
+date and time otherwise. The browser's time zone MUST NOT change the text. A report MUST NOT be published
+from data that could not be refreshed.
 
 #### Scenario: The connection is lost on an open report
 
 - **WHEN** a report is open and its refresh fails
 - **THEN** the report stays on screen with a notice of the time it was loaded and a Retry button
+
+#### Scenario: Publishing waits for fresh data
+
+- **WHEN** the refresh of an open report or of its slides fails
+- **THEN** publishing is disabled with the advice to refresh the data first and a Retry button beside it
+- **AND** it becomes available again after a successful repeat
 
 #### Scenario: A lead form refresh fails
 

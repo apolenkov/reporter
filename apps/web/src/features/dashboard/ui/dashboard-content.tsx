@@ -13,6 +13,10 @@ import { SessionContext } from "../../../shared/lib/auth/session-provider";
 import type { DashboardQueueFilter } from "../../../shared/lib/navigation/dashboard-view-state";
 import { StaleDataNotice } from "../../../shared/ui/feedback/stale-data/stale-data-notice";
 import {
+  StaleReadsProvider,
+  useStaleReadEntries,
+} from "../../../shared/ui/feedback/stale-data/stale-reads-registry";
+import {
   dashboardPanelModel,
   groupScopeAvailable,
   revealEscalationsBlock,
@@ -50,13 +54,20 @@ function DashboardStaleNotice({
   readonly sources: readonly DashboardSourceState[];
   readonly onRetry: () => void;
 }) {
-  const stale = sources.filter((source) => source.isError && source.updatedAt > 0);
+  const nested = useStaleReadEntries();
+  const failed = sources.filter((source) => source.isError && source.updatedAt > 0);
+  const stale = [...failed, ...nested];
   if (stale.length === 0) return null;
   return (
     <StaleDataNotice
-      updatedAt={Math.min(...stale.map((source) => source.updatedAt))}
-      retrying={stale.some((source) => source.isFetching)}
-      onRetry={onRetry}
+      updatedAt={Math.min(...stale.map((entry) => entry.updatedAt))}
+      retrying={
+        failed.some((source) => source.isFetching) || nested.some((entry) => entry.retrying)
+      }
+      onRetry={() => {
+        onRetry();
+        for (const entry of nested) entry.retry();
+      }}
     />
   );
 }
@@ -131,6 +142,14 @@ function DashboardHeading({
 }
 
 export function DashboardContent(props: DashboardContentProps): JSX.Element {
+  return (
+    <StaleReadsProvider>
+      <DashboardReads {...props} />
+    </StaleReadsProvider>
+  );
+}
+
+function DashboardReads(props: DashboardContentProps): JSX.Element {
   const { panelModel, now } = useDashboardPanelModel(props);
   const submittedCount = props.weeklyReport?.submissionCount ?? 0;
   const isLoading = dashboardIsLoading(panelModel);

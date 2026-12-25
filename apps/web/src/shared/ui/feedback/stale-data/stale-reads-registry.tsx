@@ -63,6 +63,11 @@ export function useStaleReadRegistration(id: string, read: StaleReadSource): voi
   }, [report, id]);
 }
 
+/** True inside a `StaleReadsProvider`: its one notice speaks for the failed refreshes here. */
+export function useStaleReadsCovered(): boolean {
+  return useContext(ReportStaleReadContext) !== null;
+}
+
 /** Every read reported to the nearest provider; empty outside one. */
 export function useStaleReadEntries(): readonly StaleReadEntry[] {
   const entries = useContext(StaleReadEntriesContext);

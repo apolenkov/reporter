@@ -8,6 +8,7 @@ import type { AppLocale } from "../../../../i18n/config";
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../i18n/translate";
 import { formatClientErrorMessage } from "../../../../shared/lib/errors/client-error-reporting";
+import { useStaleReadsCovered } from "../../../../shared/ui/feedback/stale-data/stale-reads-registry";
 
 interface ReopenRequestsListQuery {
   readonly error: unknown;
@@ -59,12 +60,19 @@ function retryListQuery(listQuery: ReopenRequestsListQuery) {
   void listQuery.refetch({ cancelRefetch: false });
 }
 
+// On the dashboard a failed refresh is the page notice's to report, not the queue's.
+function useShowsOwnIssue(listQuery: ReopenRequestsListQuery): boolean {
+  const covered = useStaleReadsCovered();
+  return listQuery.isError && (listQuery.isFetchNextPageError || !covered);
+}
+
 export function ReopenRequestsPaging({
   listQuery,
 }: {
   readonly listQuery: ReopenRequestsListQuery;
 }): JSX.Element | null {
-  if (listQuery.isError) {
+  const showsIssue = useShowsOwnIssue(listQuery);
+  if (showsIssue) {
     return (
       <DashboardNextPageIssue
         focusOnMount={listQuery.isFetchNextPageError}

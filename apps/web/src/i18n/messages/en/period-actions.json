@@ -8,6 +8,7 @@
     "archivePending": "Archiving…"
   },
   "publishLock": {
+    "refreshFirst": "Refresh the data first",
     "requirementHint": "Publish requires at least one submitted section.",
     "reopenButton": "Reopen period",
     "reopenTitle": "Reopen this period?",

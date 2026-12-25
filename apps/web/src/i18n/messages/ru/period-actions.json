@@ -8,6 +8,7 @@
     "archivePending": "Архивируем…"
   },
   "publishLock": {
+    "refreshFirst": "Сначала обновите данные",
     "requirementHint": "Для публикации нужен хотя бы один отправленный раздел.",
     "reopenButton": "Открыть период заново",
     "reopenTitle": "Открыть этот период заново?",

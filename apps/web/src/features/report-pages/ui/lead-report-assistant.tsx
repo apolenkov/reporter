@@ -152,7 +152,8 @@ function useAssistantAvailability() {
   const presentation = getAvailabilityPresentation({
     isAvailable: availability.data?.availability === "available",
     isChecking: availability.isPending,
-    failed: availability.isError,
+    // A failed repeat of a known answer keeps that answer: the page says the rest.
+    failed: availability.isError && availability.data === undefined,
     t,
   });
   return { availability, presentation };
@@ -239,7 +240,7 @@ export function LeadReportAssistant({
         isChecking={availability.isPending}
         asMenuLine={asMenuLine}
       />
-      {availability.isError && (
+      {availability.isError && availability.data === undefined && (
         <AvailabilityRetryButton
           isFetching={availability.isFetching}
           onRetry={() => void availability.refetch()}

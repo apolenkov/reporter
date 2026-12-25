@@ -10,6 +10,7 @@ import type { JSX } from "react";
 import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { ConfirmationDialog } from "../../../shared/ui/dialogs/confirmation-dialog";
 import { StaleDataNotice } from "../../../shared/ui/feedback/stale-data/stale-data-notice";
+import { useStaleReadsCovered } from "../../../shared/ui/feedback/stale-data/stale-reads-registry";
 import { AiProviderCardFeedback } from "./ai-provider-card-feedback";
 import {
   type AiProviderCardState,
@@ -217,7 +218,8 @@ type AiProviderCardProps = Readonly<{
 }>;
 
 function StaleProvider({ aiQ }: Readonly<{ aiQ: AiProviderCardState["aiQ"] }>) {
-  if (!aiQ.isError) return null;
+  const covered = useStaleReadsCovered();
+  if (covered || !aiQ.isError) return null;
   return (
     <StaleDataNotice
       updatedAt={aiQ.dataUpdatedAt}

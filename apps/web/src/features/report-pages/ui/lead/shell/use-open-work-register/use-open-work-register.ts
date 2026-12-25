@@ -40,6 +40,8 @@ export interface OpenWorkRegisterQuery {
   readonly isLoading: boolean;
   readonly error: string | null;
   readonly retry: () => void;
+  // The loaded register stays on screen and only its refresh failed.
+  readonly stale?: { readonly updatedAt: number; readonly retrying: boolean } | undefined;
 }
 
 function repeatedCursor(
@@ -78,8 +80,21 @@ function useOpenWorkQuery(reportId: string) {
   );
 }
 
+// A refresh that failed over loaded pages is not a missing register.
+function keptRegister(query: {
+  readonly data: unknown;
+  readonly dataUpdatedAt: number;
+  readonly isError: boolean;
+  readonly isFetching: boolean;
+  readonly isFetchNextPageError: boolean;
+}) {
+  if (!query.isError || !query.data || query.isFetchNextPageError) return undefined;
+  return { updatedAt: query.dataUpdatedAt, retrying: query.isFetching };
+}
+
 // Reads every page: the next one is requested as soon as the previous one lands.
 function useOpenWorkPages(reportId: string) {
+  const query = useOpenWorkQuery(reportId);
   const {
     data,
     error: queryError,
@@ -89,9 +104,9 @@ function useOpenWorkPages(reportId: string) {
     isFetchingNextPage,
     isFetchNextPageError,
     isLoading,
-    refetch,
-  } = useOpenWorkQuery(reportId);
+  } = query;
   const cursorLoop = repeatedCursor(data?.pages, data?.pageParams);
+  const stale = keptRegister(query);
   const pageFailed = isError || isFetchNextPageError;
 
   useEffect(() => {
@@ -102,9 +117,10 @@ function useOpenWorkPages(reportId: string) {
 
   return {
     pages: data?.pages,
-    failure: { cursorLoop, pageFailed, queryError },
+    failure: { cursorLoop, pageFailed: pageFailed && !stale, queryError },
+    stale,
     isLoading: isLoading || isFetchingNextPage,
-    refetch,
+    refetch: query.refetch,
   };
 }
 
@@ -140,7 +156,7 @@ export function useOpenWorkRegister(
   currentItems: readonly CurrentItem[],
 ): OpenWorkRegisterQuery {
   const locale = useAppLocale();
-  const { pages, failure, isLoading, refetch } = useOpenWorkPages(reportId);
+  const { pages, failure, stale, isLoading, refetch } = useOpenWorkPages(reportId);
   const { register, priorOpenStableIds } = useRegisterProjection(pages, currentItems, locale);
   const error = openWorkError(failure, locale);
 
@@ -150,6 +166,7 @@ export function useOpenWorkRegister(
     priorOpenStableIds,
     isLoading,
     error,
+    stale,
     retry: () => {
       void refetch();
     },

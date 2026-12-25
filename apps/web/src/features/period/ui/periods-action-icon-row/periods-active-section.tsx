@@ -6,7 +6,7 @@ import { useTranslations } from "../../../../i18n/provider";
 import { AdminQueryIssue } from "../../../../shared/ui/feedback/admin-states/admin-query-issue";
 import { AdminTabSkeleton } from "../../../../shared/ui/feedback/admin-states/admin-skeleton";
 import { SetupEmptyState } from "../../../../shared/ui/feedback/admin-states/setup-empty-state";
-import { StaleDataNotice } from "../../../../shared/ui/feedback/stale-data/stale-data-notice";
+import { SharedStaleNotice } from "../../../../shared/ui/feedback/stale-data/shared-stale-notice";
 import { PeriodTable, type PeriodTableProps } from "./periods-tab-table";
 
 interface PeriodsActiveContentProps {
@@ -89,23 +89,33 @@ interface PeriodsActiveSectionProps extends Omit<PeriodTableProps, "rows" | "tes
   readonly onAdd?: (() => void) | undefined;
 }
 
+function ActiveHeading() {
+  const t = useTranslations("adminPeriod");
+  return (
+    <header>
+      <h3
+        id="periods-active-heading"
+        className="text-base font-semibold text-[var(--color-foreground)]"
+      >
+        {t("active.heading")}
+      </h3>
+    </header>
+  );
+}
+
 // Always rendered (unlike the collapsed-by-default archive section).
 export function PeriodsActiveSection(props: PeriodsActiveSectionProps): JSX.Element {
-  const t = useTranslations("adminPeriod");
   const { isLoading, isError, rows, stale, onRetry, onAdd, ...rowActions } = props;
   return (
     <section aria-labelledby="periods-active-heading" className="space-y-3">
-      <header>
-        <h3
-          id="periods-active-heading"
-          className="text-base font-semibold text-[var(--color-foreground)]"
-        >
-          {t("active.heading")}
-        </h3>
-      </header>
+      <ActiveHeading />
 
       {stale && onRetry ? (
-        <StaleDataNotice updatedAt={stale.updatedAt} retrying={stale.retrying} onRetry={onRetry} />
+        <SharedStaleNotice
+          updatedAt={stale.updatedAt}
+          retrying={stale.retrying}
+          onRetry={onRetry}
+        />
       ) : null}
 
       <PeriodsActiveContent

@@ -9,7 +9,9 @@ import {
   ReportNotFoundState,
 } from "../../../../../shared/ui/feedback/page-state/report-states";
 import { RecordOmissionNotice } from "../../../../../shared/ui/feedback/record-omission-notice";
+import { PageStaleContext } from "../../../../../shared/ui/feedback/stale-data/page-stale";
 import { StaleDataNotice } from "../../../../../shared/ui/feedback/stale-data/stale-data-notice";
+import { quietHistoryControls } from "../../report-page/report-page-controls";
 import { ReportPageHeader } from "../../report-page/report-page-header";
 import { ReportPageTabs } from "../../report-page/report-page-tabs";
 import { useWeeklyReportPage } from "../use-weekly-report-page";
@@ -47,7 +49,7 @@ function WeeklyReportHeader(props: WeeklyReportHeaderProps) {
     <ReportPageHeader
       periodStart={props.page.periods[0]?.periodStart}
       periodLabel={props.page.periodLabel}
-      controls={props.controls}
+      controls={props.controls && quietHistoryControls(props.controls, props.page.stale !== null)}
       status={{
         periodStatus: props.page.periodStatus,
         archived: props.page.archived,
@@ -193,7 +195,7 @@ function WeeklyReportBody(props: WeeklyReportBodyProps) {
   const { overviewNavigation, navigateOverview } = useOverviewNavigation(props);
   const body = reportBodyModel(props, overviewNavigation, navigateOverview);
   return (
-    <>
+    <PageStaleContext.Provider value={props.page.stale !== null}>
       <RecordOmissionNotice summary={props.page.shownRecordOmissions} />
       <WeeklyReportContentView
         page={props.page}
@@ -201,7 +203,7 @@ function WeeklyReportBody(props: WeeklyReportBodyProps) {
         body={body}
         onNavigateAuthor={props.onNavigateAuthor}
       />
-    </>
+    </PageStaleContext.Provider>
   );
 }
 

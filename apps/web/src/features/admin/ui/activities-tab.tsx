@@ -4,7 +4,7 @@ import { type JSX, useMemo } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
 import { ConfirmDeleteDialog } from "../../../shared/ui/dialogs/confirm-delete-dialog";
-import { StaleDataNotice } from "../../../shared/ui/feedback/stale-data/stale-data-notice";
+import { SharedStaleNotice } from "../../../shared/ui/feedback/stale-data/shared-stale-notice";
 import { PlusIcon } from "../../../shared/ui/icons/action-icons";
 import {
   TabCountParts,
@@ -87,7 +87,7 @@ interface ActivitiesTabContentProps {
 function ActivitiesTabContent({ state, users, groupNameById }: ActivitiesTabContentProps) {
   return (
     <div className="space-y-4">
-      {state.stale ? <StaleDataNotice {...state.stale} onRetry={state.retry} /> : null}
+      {state.stale ? <SharedStaleNotice {...state.stale} onRetry={state.retry} /> : null}
       <ActivitiesTabHeader
         activeCount={state.activeActivities.length}
         archivedCount={state.archivedActivities.length}
