@@ -291,11 +291,25 @@ function blockedState(
   return null;
 }
 
+// One "Retry" repeats every read the stale notice speaks for: the report,
+// the week history and the acknowledgement rosters.
+function useStaleRefresh(): () => void {
+  const trpc = useTRPC();
+  const qc = useQueryClient();
+  return () => {
+    const active = { type: "active" } as const;
+    void qc.refetchQueries(trpc.weeklyReport.get.pathFilter(active));
+    void qc.refetchQueries(trpc.reports.compiledHistory.pathFilter(active));
+    void qc.refetchQueries(trpc.review.acknowledgements.pathFilter(active));
+  };
+}
+
 // Discriminated-union return keeps early-return shell semantics: hooks always
 // run; only the final derivation is gated on loaded, non-terminal data.
 export function useWeeklyReportPage(params: UseWeeklyReportPageParams): WeeklyReportPageState {
   const t = useTranslations("headReports");
   const mutations = useWeeklyReportMutations();
+  const refreshAll = useStaleRefresh();
   const preferences = useReportViewPreferences();
   const { weeklyQ, reportData, view } = useLoadedReport(params, preferences.submissionFilter);
 
@@ -311,7 +325,9 @@ export function useWeeklyReportPage(params: UseWeeklyReportPageParams): WeeklyRe
   const localMode = preferences.reviewMode;
   return readyState({
     view,
-    stale: weeklyQ.isError ? { ...refresh(), updatedAt: weeklyQ.dataUpdatedAt } : null,
+    stale: weeklyQ.isError
+      ? { ...refresh(), retry: refreshAll, updatedAt: weeklyQ.dataUpdatedAt }
+      : null,
     mutations,
     t,
     ...preferences,

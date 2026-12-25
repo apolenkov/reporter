@@ -190,6 +190,7 @@ function viewerControls(props: ViewerControlsInput): ReportPageControls {
     historyError: props.historyQ.isError,
     historyLoading: props.historyQ.isLoading,
     historyTruncated: props.historyQ.data?.truncated === true,
+    historyLoaded: props.historyQ.data !== undefined,
   });
 }
 

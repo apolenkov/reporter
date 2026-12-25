@@ -86,6 +86,7 @@ function useHeadPeriodData(reportId: string, includeArchive: boolean) {
     displayedQ,
     history: historyQ.data,
     historyError: historyQ.isError,
+    historyLoaded: historyQ.data !== undefined,
     historyTruncated: historyQ.data?.truncated === true,
     isLoading: historyQ.isLoading || displayedQ.isLoading || activeQ.isLoading,
   };
@@ -174,6 +175,7 @@ function useHeadReportView(reportId: string, mode: HeadReportMode, urlState: Rep
     urlState,
     periods: data.periods,
     historyError: data.historyError,
+    historyLoaded: data.historyLoaded,
     historyLoading: data.isLoading,
     historyTruncated: data.historyTruncated,
   });
