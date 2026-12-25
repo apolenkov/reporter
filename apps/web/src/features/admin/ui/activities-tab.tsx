@@ -256,7 +256,7 @@ interface ActivitiesArchiveScopeFilterProps {
   readonly onArchiveScopeChange: (next: ActivityArchiveScope) => void;
 }
 
-// Finding 17·admin1-9: the archive used to sit below the active rows with no
+// The archive used to sit below the active rows with no
 // way to address it; it now shares the groups' address-backed archive filter.
 function ActivitiesArchiveScopeFilter({
   archiveScope,

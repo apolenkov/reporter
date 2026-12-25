@@ -148,7 +148,11 @@ describe("one notice for a lost connection", () => {
       await page.refreshOnly(read);
 
       const line = await screen.findByTestId("stale-data-line");
-      expect(line).toHaveTextContent(/data as of .+ ·\s*Retry/);
+      // The eye sees the shorthand and the retry; the live region says the
+      // refresh itself failed, not just how old the data is.
+      expect(line).toHaveTextContent(/data as of .+/);
+      expect(within(line).getByRole("status")).toHaveTextContent("Could not refresh.");
+      expect(within(line).getByRole("button", { name: "Retry" })).toBeInTheDocument();
       expect(screen.getAllByTestId("stale-data-line")).toHaveLength(1);
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
       expect(screen.getByText("Seen by Reader One")).toBeVisible();

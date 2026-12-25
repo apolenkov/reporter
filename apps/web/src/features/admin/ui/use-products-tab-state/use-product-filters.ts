@@ -54,7 +54,7 @@ const UNASSIGNED_VALUES = ["all", "unassigned"] as const;
 const PRODUCT_SORT_ORDERS = ["name", "unassigned"] as const;
 export type ProductSortOrder = (typeof PRODUCT_SORT_ORDERS)[number];
 
-// Finding 17·admin1-9: products kept their archive as a permanent list below
+// Products kept their archive as a permanent list below
 // the active ones, unlike groups, which have an address-backed filter. The
 // same active/archived/all scope now lives in the page URL here as well.
 export const PRODUCT_ARCHIVE_SCOPES = ["active", "archived", "all"] as const;

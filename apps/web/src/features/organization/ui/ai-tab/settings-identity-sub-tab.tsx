@@ -37,7 +37,7 @@ const GROWING_FIELD_CLASS =
   "max-h-[10lh] md:max-h-9 md:min-h-9";
 
 // Enter saves like it did on the input; a line break must never reach the value,
-// so pasted or dropped breaks are stripped while typing.
+// so pasted or dropped breaks become the spaces between the words they split.
 function submitOnEnter(event: KeyboardEvent<HTMLTextAreaElement>): void {
   if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
   event.preventDefault();
@@ -45,7 +45,7 @@ function submitOnEnter(event: KeyboardEvent<HTMLTextAreaElement>): void {
 }
 
 function withoutLineBreaks(value: string): string {
-  return value.replaceAll(/[\r\n]+/g, "");
+  return value.replaceAll(/[\r\n]+/g, " ");
 }
 
 // The field's control: the single-line Input, or the shared growing textarea

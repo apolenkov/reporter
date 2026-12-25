@@ -1,3 +1,5 @@
+"use client";
+
 import { useFieldControl } from "@weeklyreport/ui/components/ui/forms/field";
 import { cn } from "@weeklyreport/ui/lib/utils";
 import type { ComponentProps } from "react";

@@ -445,7 +445,7 @@ describe("ProductsTab — retained owner in edit dialog", () => {
     const other = { ...secondProduct, status: "archived" as const };
     const user = userEvent.setup();
     const { captured } = renderTab({ products: [archived, other] });
-    // Finding 17·admin1-9: the archive list is opened through the filter.
+    // The archive list is opened through the filter.
     await user.selectOptions(
       screen.getByRole("combobox", { name: "Filter by archive status" }),
       "archived",

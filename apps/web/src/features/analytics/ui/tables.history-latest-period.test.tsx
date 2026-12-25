@@ -515,8 +515,9 @@ describe("Trends table layout", () => {
     // Russian "Blocked" is the widest label — so the pill scrolls inside the
     // region instead of overlapping the neighbouring cell.
     expect(Number(phoneColumn?.[1])).toBeGreaterThanOrEqual(MIN_STATUS_COL_REM);
-    // Wider screens keep the widths they had before.
-    expect(table.className).toContain("sm:[--analytics-data-col:7.5rem]");
+    // The badge stays one unbroken pill from `sm` on, so `sm` keeps the same
+    // minimum; only `lg` widens the column further.
+    expect(table.className).toContain("sm:[--analytics-data-col:9rem]");
     expect(table.className).toContain("lg:[--analytics-data-col:9.5rem]");
   });
 

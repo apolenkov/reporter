@@ -1,3 +1,5 @@
+"use client";
+
 import { type JSX, useContext } from "react";
 
 import { PageStaleContext } from "./page-stale";

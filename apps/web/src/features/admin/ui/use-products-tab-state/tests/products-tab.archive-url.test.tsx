@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdminProductView } from "../../../model/admin-types/admin-types";
 import { mockProduct, renderTab, secondProduct } from "../../jobs-tab/products-tab.fixtures";
 
-// Finding 17·admin1-9: the products archive became an address-backed scope,
+// The products archive became an address-backed scope,
 // the same rule the groups tab already followed.
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },

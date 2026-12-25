@@ -12,7 +12,7 @@
     "emptySearch": "Нет продуктов, подходящих под поиск.",
     "empty": "Активных продуктов пока нет.",
     "archivedEmpty": "Архивных продуктов пока нет.",
-    "archivedHeading": "В архиве ({count})",
+    "archivedHeading": "В\u00a0архиве ({count})",
     "restoreAria": "Вернуть из архива: {name}",
     "collapseStagesAria": "Свернуть назначения этапов для «{name}»",
     "expandStagesAria": "Развернуть назначения этапов для «{name}»",

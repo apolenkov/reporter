@@ -20,9 +20,13 @@ const TABLE_CLASS = [
   // Dates in the headings are text: a tabular "1" reads as "1 4".
   "[&_td]:tabular-nums",
   "[--analytics-first-col:min(7.5rem,48cqw)] sm:[--analytics-first-col:min(12rem,48cqw)] lg:[--analytics-first-col:16rem]",
-  // Below `sm` every data column keeps the badge-fit width above; from `sm`
-  // the columns shrink back, one data column still fits beside the names.
-  `[--analytics-data-col:${String(MIN_STATUS_COL_REM)}rem] sm:[--analytics-data-col:7.5rem] lg:[--analytics-data-col:9.5rem]`,
+  // Below `sm` every data column keeps the badge-fit width above. The badge
+  // is one unbroken pill from `sm` on (`sm:whitespace-nowrap`), so `sm` keeps
+  // the same minimum and only `lg` widens past it. The widths are written out
+  // in full: Tailwind's scanner reads class names as literal text, so a value
+  // interpolated into the string would never reach the CSS and the columns
+  // would lose their width. Keep these in step with `MIN_STATUS_COL_REM`.
+  "[--analytics-data-col:9rem] sm:[--analytics-data-col:9rem] lg:[--analytics-data-col:9.5rem]",
   "[--analytics-gap-col:1.25rem] sm:[--analytics-gap-col:4.5rem]",
   "[&_tr]:border-b [&_tr]:border-[var(--color-border)]",
   "[&_tbody_tr:last-child]:border-b-0",

@@ -118,6 +118,8 @@ describe("ActivitiesTab — rendering", () => {
       renderTab({ activities });
       await screen.findByTestId("activities-table");
       if (activities.length > 0) await screen.findByText("Archived (1)");
+      // openspec: list-empty-state-fidelity keeps the active message while
+      // the archive shows its own rows.
       expect(screen.getByText("No active activities yet.")).toBeInTheDocument();
       expect(screen.queryByText("No activities match the search.")).not.toBeInTheDocument();
     },
@@ -201,7 +203,7 @@ describe("ActivitiesTab — rendering", () => {
     },
   );
 
-  // Finding 17·admin1-9: the activities archive is shown through the page
+  // The activities archive is shown through the page
   // address, the same way the groups tab already filtered it.
   describe("archive scope in the page address", () => {
     function lastQuery(): URLSearchParams {

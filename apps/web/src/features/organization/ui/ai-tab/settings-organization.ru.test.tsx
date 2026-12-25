@@ -165,10 +165,12 @@ describe("Identity — full name on a narrow screen", () => {
     renderWithLocale("ru", <IdentitySubTab />);
     const fullName = await screen.findByLabelText("Полное название");
 
+    // The breaks split words, so they leave spaces behind rather than gluing
+    // the halves of the name together.
     fireEvent.change(fullName, { target: { value: "Альфа\nБета\r\nВ" } });
 
-    expect(fullName).toHaveValue("АльфаБетаВ");
-    expect(screen.getByText("10/200")).toBeInTheDocument();
+    expect(fullName).toHaveValue("Альфа Бета В");
+    expect(screen.getByText("11/200")).toBeInTheDocument();
   });
 
   it("saves the full name on Enter without a line break in the value", async () => {

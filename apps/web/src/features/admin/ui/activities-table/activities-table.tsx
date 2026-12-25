@@ -58,6 +58,10 @@ interface ActiveActivityListProps {
 
 function ActiveActivityList(props: ActiveActivityListProps) {
   if (props.activeActivities.length === 0) {
+    // The message stays even while the archive lists its own rows
+    // (openspec: list-empty-state-fidelity, "Active Activity empty state
+    // follows the search filter"): the reader must learn that no active
+    // activity exists or matches, not infer it from an empty stretch above.
     return <ActivitiesEmpty isFiltering={props.isFiltering} onAdd={props.onAdd} />;
   }
   return (

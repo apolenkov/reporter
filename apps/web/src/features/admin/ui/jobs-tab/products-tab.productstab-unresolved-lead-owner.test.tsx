@@ -188,7 +188,7 @@ describe("ProductsTab — truthful empty states", () => {
     if (search) await user.type(screen.getByTestId("products-local-search"), search);
     expect(screen.getByTestId("products-table")).toHaveTextContent(expected);
     if (products.some((product) => product.status === "archived")) {
-      // Finding 17·admin1-9: the archive shows once the scope includes it.
+      // The archive shows once the scope includes it.
       await user.selectOptions(
         screen.getByRole("combobox", { name: "Filter by archive status" }),
         "all",

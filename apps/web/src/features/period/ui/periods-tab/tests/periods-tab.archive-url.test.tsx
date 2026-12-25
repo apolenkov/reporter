@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { archivedRow, openRow, renderTab } from "../periods-tab.test-harness";
 
-// Finding 17·admin1-9: the archive section opens through the page address,
+// The archive section opens through the page address,
 // so an archive view of the periods tab can be shared by a link.
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },

@@ -118,7 +118,7 @@ interface PeriodsTabModel {
   readonly rows: PeriodRowQueries;
 }
 
-// Finding 17·admin1-9: the archive section had a local-only toggle, so an
+// The archive section had a local-only toggle, so an
 // archive view could not be shared by an address. The expanded state now
 // lives in the page URL under the same tab-scoped naming as the filters.
 const PERIODS_ARCHIVE_VALUES = ["active", "archived"] as const;

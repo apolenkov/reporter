@@ -73,7 +73,7 @@ function useActivityDialog() {
   };
 }
 
-// Finding 17·admin1-9: the archive scope lives in the page URL, like on groups.
+// The archive scope lives in the page URL, like on groups.
 const ACTIVITY_ARCHIVE_SCOPES = ["active", "archived", "all"] as const;
 export type ActivityArchiveScope = (typeof ACTIVITY_ARCHIVE_SCOPES)[number];
 const ACTIVITY_URL_FILTERS = [

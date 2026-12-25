@@ -121,16 +121,17 @@ function ReopenPageFailure({ listQuery }: { readonly listQuery: ReopenListQuery 
   );
 }
 
-function ReopenPagination({
-  listQuery,
-  hasRequests,
-}: {
-  readonly listQuery: ReopenListQuery;
-  readonly hasRequests: boolean;
-}) {
+function ReopenPagination({ listQuery }: { readonly listQuery: ReopenListQuery }) {
   const covered = useStaleReadsCovered();
+  // A failure before the first page belongs to `ReopenListState`; once any
+  // page has loaded, a failed next page or refresh belongs here — even when
+  // no row shows: an empty or searched page must not bury the error in silence.
   // Inside the panel a failed refresh is the panel notice's to report, not the list's.
-  if (listQuery.isError && hasRequests && (listQuery.isFetchNextPageError || !covered)) {
+  if (
+    listQuery.isError &&
+    listQuery.data !== undefined &&
+    (listQuery.isFetchNextPageError || !covered)
+  ) {
     return <ReopenPageFailure listQuery={listQuery} />;
   }
   if (listQuery.hasNextPage) {
@@ -211,7 +212,7 @@ export function ReopenTab({ timeZone }: { readonly timeZone: string }): JSX.Elem
 
       <ReopenResults state={state} timeZone={timeZone} resultsRef={resultsRef} />
 
-      <ReopenPagination listQuery={listQuery} hasRequests={requests.length > 0} />
+      <ReopenPagination listQuery={listQuery} />
     </div>
   );
 }

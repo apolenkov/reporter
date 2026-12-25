@@ -128,7 +128,7 @@ interface ArchiveScopeFilterProps {
   readonly onChange: (next: ProductArchiveScope) => void;
 }
 
-// Finding 17·admin1-9: products used to show the archive as a fixed list below
+// Products used to show the archive as a fixed list below
 // the active ones; now they share the groups' address-backed archive filter.
 function ArchiveScopeFilter({ value, onChange }: ArchiveScopeFilterProps) {
   const t = useTranslations("adminCore");

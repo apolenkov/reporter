@@ -2,7 +2,7 @@
 
 import "@testing-library/jest-dom/vitest";
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SessionContext, type SessionState } from "../../../lib/auth/session-provider";
@@ -15,10 +15,15 @@ const SESSION: SessionState = {
   isAuthenticated: true,
 };
 
-function renderNotice(updatedAt: string): void {
+function renderNotice(updatedAt: string, compact = false): void {
   render(
     <SessionContext.Provider value={SESSION}>
-      <StaleDataNotice updatedAt={Date.parse(updatedAt)} retrying={false} onRetry={vi.fn()} />
+      <StaleDataNotice
+        compact={compact}
+        updatedAt={Date.parse(updatedAt)}
+        retrying={false}
+        onRetry={vi.fn()}
+      />
     </SessionContext.Provider>,
   );
 }
@@ -42,5 +47,18 @@ describe("StaleDataNotice", () => {
 
     expect(screen.getByRole("status")).toHaveTextContent("2025");
     expect(screen.getByRole("status")).toHaveTextContent("12:30 AM MSK");
+  });
+
+  it("speaks the failed refresh itself on the compact line", () => {
+    renderNotice("2026-12-23T20:30:00.000Z", true);
+
+    const status = screen.getByRole("status");
+    // The live region carries the fact of the failure, not just the age.
+    expect(within(status).getByText(/^Could not refresh\./)).toBeInTheDocument();
+    // The visual shorthand and its separator stay decorative for the reader.
+    expect(within(status).getByText(/^data as of/)).toHaveAttribute("aria-hidden", "true");
+    expect(
+      screen.getByTestId("stale-data-line").querySelector('[aria-hidden="true"]'),
+    ).not.toBeNull();
   });
 });

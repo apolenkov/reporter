@@ -1,3 +1,5 @@
+"use client";
+
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { RefreshCw } from "lucide-react";
 import type { JSX } from "react";
@@ -24,7 +26,14 @@ function StaleDataLine(
       data-testid="stale-data-line"
       className="inline-flex flex-wrap items-center gap-x-1 text-compact text-status-at-risk-fg"
     >
-      <span role="status">{t("staleDataShort", { moment: props.moment })} ·</span>
+      {/* The eye gets the shorthand with its dot; the live region has to speak
+          the failed refresh itself, which color and a lone Retry button cannot
+          carry. */}
+      <span role="status">
+        <span className="sr-only">{t("staleData", { moment: props.moment })}</span>
+        <span aria-hidden="true">{t("staleDataShort", { moment: props.moment })}</span>
+      </span>
+      <span aria-hidden="true">·</span>
       <Button type="button" variant="ghost" size="sm" busy={props.retrying} onClick={props.onRetry}>
         {t("actions.retry")}
       </Button>

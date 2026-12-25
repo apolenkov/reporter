@@ -326,7 +326,7 @@ describe("ActivitiesTab — archive and restore", () => {
     const { captured } = renderTab({
       activities: [{ ...activity, archived: true }],
     });
-    // Finding 17·admin1-9: the archive list is opened through the filter.
+    // The archive list is opened through the filter.
     await user.selectOptions(
       screen.getByRole("combobox", { name: "Filter by archive status" }),
       "archived",

@@ -82,15 +82,19 @@ export function ProductsTable(props: ProductsTableProps): JSX.Element {
   const activeVisible = props.archiveScope !== "archived";
   return (
     <>
-      <div className="space-y-3" data-testid="products-table">
-        {activeVisible && props.countsError && (
-          <p className="text-compact text-[var(--color-destructive)]" role="alert">
-            {t("products.countsError")}
-          </p>
-        )}
-        {activeVisible && <ActiveProductList table={props} />}
-        {activeVisible && <ProductsEmptyState table={props} />}
-      </div>
+      {/* An archive-only view has nothing for this container to hold, and an
+          empty one would only pad the space between the sections. */}
+      {activeVisible && (
+        <div className="space-y-3" data-testid="products-table">
+          {props.countsError && (
+            <p className="text-compact text-[var(--color-destructive)]" role="alert">
+              {t("products.countsError")}
+            </p>
+          )}
+          <ActiveProductList table={props} />
+          <ProductsEmptyState table={props} />
+        </div>
+      )}
 
       <ArchivedProductList
         archivedProducts={props.archivedProducts}
