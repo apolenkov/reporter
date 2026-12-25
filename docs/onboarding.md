@@ -1,238 +1,254 @@
-# Онбординг разработчика
+# Developer onboarding
 
-Гайд для того, кто впервые открыл этот репозиторий. Цель — быстро понять,
-что это за проект, как он устроен, как его запустить и где что искать.
+A guide for anyone opening this repository for the first time. The goal is to
+quickly understand what the project is, how it is arranged, how to run it and
+where to look for things.
 
-Если коротко: сначала прочитай [`README.md`](../README.md) и запусти проект по
-[`quick-start.md`](./quick-start.md). Этот документ объясняет то, что стоит за командами.
+In short: first read [`README.md`](../README.md) and run the project following
+[`quick-start.md`](./quick-start.md). This document explains what stands behind
+the commands.
 
-## 1. Что за продукт
+## 1. The product
 
-WeeklyReport автоматизирует еженедельные статус-отчёты отдела.
+WeeklyReport automates a department's weekly status reports.
 
-Бизнес-сценарий по ролям:
+The business scenario by role:
 
-1. **lead** — заполняет свою секцию отчёта за текущий отчётный период.
-2. **head** — просматривает секции всех лидов, публикует и экспортирует единый
-   сводный отчёт (в том числе в PDF).
-3. **admin** — администрирование: продукты, настройки, фоновые задачи.
-4. **viewer** — открывает текущий доступный отчёт в режиме просмотра. В открытом
-   периоде по умолчанию видит только отправленные секции, а через «Show all»
-   может раскрыть остальные доступные ему секции. Опубликованные отчёты читаются из
-   неизменяемого снимка, поэтому «Show all» к ним не применяется. Назначенный
-   viewer также может выполнять review-действия (подтверждение, комментарий и
-   verdict), но не изменяет содержание отчёта.
+1. **lead** — fills in their own section of the report for the current
+   reporting period.
+2. **head** — reviews the sections of all leads, publishes and exports the
+   shared report (including to PDF).
+3. **admin** — administration: products, settings, background jobs.
+4. **viewer** — opens the current available report in read-only mode. In an
+   open period they see only submitted sections by default, and through
+   "Show all" they can expand the other sections available to them. Published
+   reports are read from an immutable snapshot, so "Show all" does not apply to
+   them. An assigned viewer can also perform review actions (an
+   acknowledgement, a comment and a verdict), but does not change the report
+   content.
 
-Ключевые термины («отчётный период», «submission», «архивный период» и т.д.)
-строго определены в [`../CONTEXT.md`](../CONTEXT.md). Это не формальность: эти
-слова фиксируют единый язык. Прочитай его до того, как
-начнёшь спорить о названиях в коде или ревью.
+Key terms ("reporting period", "submission", "archived period" and so on) are
+strictly defined in [`../CONTEXT.md`](../CONTEXT.md). This is not a formality:
+these words fix a shared language. Read it before you start arguing about names
+in code or in review.
 
-### Что умеет MVP
+### What the MVP does
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../assets/readme/lifecycle-dark.svg">
-  <img src="../assets/readme/lifecycle.svg" alt="Жизненный цикл отчета. Лид заполняет секцию (draft, затем submitted). Глава проверяет и сводит секции (approved или changes), публикует период и экспортирует его в PDF (published, затем pdf)" width="100%">
+  <img src="../assets/readme/lifecycle.svg" alt="Report lifecycle. A lead fills in a section (draft, then submitted). The head reviews and combines the sections (approved or changes), publishes the period and exports it to PDF (published, then pdf)" width="100%">
 </picture>
 
-Лиды (`lead`) заполняют свои секции отчёта независимо друг от друга. Глава отдела
-(`head`) просматривает, публикует и экспортирует единый сводный отчёт. Есть ещё
-роли `admin` (администрирование) и `viewer` (наблюдение отчёта; назначенные
-review-действия доступны отдельно).
+Leads (`lead`) fill in their report sections independently of one another. The
+department head (`head`) reviews, publishes and exports the shared report.
+There are also the `admin` (administration) and `viewer` (report watching;
+assigned review actions are available separately) roles.
 
-- **Лид** заполняет свою секцию: статусы продуктов и активностей, задачи на
-  текущую и следующую недели, риски, решения и приоритеты. Черновик сохраняется
-  автоматически; лид может перенести незавершённую работу, отправить секцию и
-  запросить повторное открытие.
-- **Глава отдела** видит сводный дашборд и секции лидов, проверяет записи,
-  оставляет комментарии и вердикты, публикует или повторно открывает период,
-  показывает слайды и экспортирует отчёт в PDF.
-- **Наблюдатель** читает доступный текущий или опубликованный отчёт, ищет записи
-  в опубликованных периодах, открывает историю, слайды и PDF. Контент отчёта
-  недоступен для изменения; назначенные reviewer-действия (acknowledgements,
-  comments и verdicts) остаются отдельными операциями.
-- **Администратор** управляет пользователями, группами, продуктами, этапами,
-  активностями, отчётными периодами, напоминаниями, настройками организации,
-  AI-провайдером и версиями системных инструкций ассистента.
-- **Система** поддерживает SAML-вход, автоматический перенос незавершённой
-  работы, доставку напоминаний, неизменяемые опубликованные снимки,
-  авторизованный поиск по отчётам, помощника для лида, наблюдаемость и
-  защищённые процедуры резервного копирования и восстановления.
+- **A lead** fills in their section: product and activity statuses, tasks for
+  the current and the next week, risks, decisions and priorities. The draft
+  saves automatically; a lead can carry over unfinished work, submit the
+  section and request a reopen.
+- **The department head** sees the shared dashboard and the lead sections,
+  reviews the entries, leaves comments and verdicts, publishes or reopens the
+  period, shows the slides and exports the report to PDF.
+- **A viewer** reads the available current or published report, searches
+  entries in published periods, and opens the history, the slides and the PDF.
+  Report content cannot be changed; assigned reviewer actions
+  (acknowledgements, comments and verdicts) stay separate operations.
+- **An admin** manages users, groups, products, stages, activities, reporting
+  periods, reminders, organization settings, the AI provider and the versions
+  of the assistant's system instructions.
+- **The system** supports SAML sign-in, automatic carry-over of unfinished
+  work, reminder delivery, immutable published snapshots, authorized search
+  over reports, an assistant for the lead, observability, and protected backup
+  and restore procedures.
 
-Актуальные контракты поведения находятся в `openspec/specs/`. Репозиторий
-доказывает реализацию и сборку, но не заменяет проверку конкретного
-production-развёртывания.
+The current behaviour contracts live in `openspec/specs/`. The repository
+proves the implementation and the build, but it does not replace checking a
+specific production deployment.
 
-## 2. Архитектура
+## 2. Architecture
 
-Это монорепо на pnpm workspaces + Turborepo. Главные части:
+This is a monorepo on pnpm workspaces + Turborepo. The main parts:
 
-- **`apps/web`** — фронтенд на Next.js 16 / React 19. App Router.
-- **`apps/api`** — бэкенд на NestJS. Слой API — tRPC. Доступ к БД — Prisma.
-- **`packages/shared`** — Zod-схемы, типы, enum-ы. Общий контракт между web и api.
-- **`packages/report-persistence`** — серверный Prisma include/mapper и сборка
-  immutable published snapshots, общая для API и seed-профилей.
-- **`packages/migrator-runtime`** — зафиксированный manifest Prisma CLI и dotenv
-  для production migration image; продуктового кода здесь нет.
-- Production API собирается через изолированный `pnpm deploy --prod`. После
-  deploy скрипт [`scripts/gates/production-deps-prune.ts`](../scripts/gates/production-deps-prune.ts)
-  удаляет из virtual store миграторный и компиляторный payload по фактической
-  symlink-достижимости и проверяет отсутствие битых runtime-ссылок. Поэтому
-  Prisma CLI и TypeScript не попадают в API runner даже при peer-контекстах
-  общего lockfile.
-- **`packages/ui`** — компоненты shadcn/ui и токены Tailwind.
-- **`prisma`** — схема БД, canonical migration history (init плюс только
-  forward-only additive migrations), сиды,
-  защитные guard-ы.
-- **`openspec`** — спецификации поведения продукта (см. раздел 8).
+- **`apps/web`** — the frontend on Next.js 16 / React 19. App Router.
+- **`apps/api`** — the backend on NestJS. The API layer is tRPC. Database
+  access goes through Prisma.
+- **`packages/shared`** — Zod schemas, types, enums. The shared contract
+  between web and api.
+- **`packages/report-persistence`** — the server-side Prisma include/mapper
+  and the assembly of immutable published snapshots, shared by the API and the
+  seed profiles.
+- **`packages/migrator-runtime`** — the pinned Prisma CLI manifest and dotenv
+  for the production migration image; there is no product code here.
+- The production API is built through an isolated `pnpm deploy --prod`. After
+  deploy, the script
+  [`scripts/gates/production-deps-prune.ts`](../scripts/gates/production-deps-prune.ts)
+  removes the migration and compiler payload from the virtual store by actual
+  symlink reachability and checks that no runtime links are broken. That is
+  why the Prisma CLI and TypeScript do not reach the API runner even through
+  peer contexts of the shared lockfile.
+- **`packages/ui`** — shadcn/ui components and Tailwind tokens.
+- **`prisma`** — the database schema, the canonical migration history (the
+  init plus forward-only additive migrations only), seeds, destructive guards.
+- **`openspec`** — the product behaviour specifications (see section 8).
 
-Граница доменов на бэкенде — это Nest-модули (`apps/api/src/modules/*`) плюс
-репозитории Prisma. Бизнес-логика живёт в сервисах модулей, а не в роутере.
+The domain boundary on the backend is Nest modules
+(`apps/api/src/modules/*`) plus Prisma repositories. Business logic lives in
+module services, not in the router.
 
-### Стек
+### Stack
 
-- **Фронтенд** — Next.js 16 / React 19 (`apps/web`).
-- **Бэкенд** — NestJS + tRPC + Prisma (`apps/api`).
-- **БД** — PostgreSQL; общие схемы и контракты — `packages/shared`.
-- **Наблюдаемость** — структурированные логи, внутренние метрики на `/metrics`
-  и ошибки в подключённом внешнем Sentry.
-- **Монорепо** — pnpm workspaces + Turborepo.
+- **Frontend** — Next.js 16 / React 19 (`apps/web`).
+- **Backend** — NestJS + tRPC + Prisma (`apps/api`).
+- **Database** — PostgreSQL; shared schemas and contracts —
+  `packages/shared`.
+- **Observability** — structured logs, internal metrics on `/metrics` and
+  errors in a connected external Sentry.
+- **Monorepo** — pnpm workspaces + Turborepo.
 
-### Структура репозитория
+### Repository structure
 
 ```text
 weeklyreport
-├── apps/{web,api}               # UI и API; тесты рядом с владельцем
-├── packages/{shared,ui}         # общие контракты и UI
-├── packages/report-persistence  # серверный Prisma mapper и snapshots
-├── packages/migrator-runtime    # зависимости минимального migration image
-├── prisma/                      # schema, guards, migrations и seed
-├── deploy/                      # локальная инфраструктура, Helm и операции
-├── scripts/                     # автоматизация, gates и анализ результатов
-├── e2e/                         # пользовательские проверки и их setup
-├── eslint-config/               # правила для корневого eslint.config.ts
-├── assets/readme/               # изображения корневого README
-├── docs/                        # актуальные гайды и ADR
-└── openspec/                    # требования и активные изменения
+├── apps/{web,api}               # UI and API; tests live next to their owner
+├── packages/{shared,ui}         # shared contracts and UI
+├── packages/report-persistence  # server-side Prisma mapper and snapshots
+├── packages/migrator-runtime    # dependencies of the minimal migration image
+├── prisma/                      # schema, guards, migrations and seed
+├── deploy/                      # local infrastructure, Helm and operations
+├── scripts/                     # automation, gates and result analysis
+├── e2e/                         # user checks and their setup
+├── eslint-config/               # rules for the root eslint.config.ts
+├── assets/readme/               # images for the root README
+├── docs/                        # current guides and ADRs
+└── openspec/                    # requirements and active changes
 ```
 
-Исходники и тесты с действующими потребителями остаются в своих областях.
-Рабочие копии `.worktrees/`, кэши, логи и готовые отчёты — локальное состояние.
-[Карта артефактов](./artifacts.md) объясняет, что входит в Git и образы,
-что выгружает CI и где хранится экспорт PDF; [AGENTS.md](../AGENTS.md) задаёт
-правила для агентов и параллельных сессий.
+Sources and tests with active consumers stay in their own areas. Working
+copies in `.worktrees/`, caches, logs and finished reports are local state.
+[The artifact map](./artifacts.md) explains what goes into Git and the images,
+what CI uploads and where the PDF export is stored;
+[AGENTS.md](../AGENTS.md) sets the rules for agents and parallel sessions.
 
-## 3. Как данные ходят между web и api
+## 3. How data travels between web and api
 
-Поток одного запроса с фронтенда:
+The path of one request from the frontend:
 
-1. Браузер вызывает tRPC-клиент. URL запроса — относительный `/trpc`
-   (`apps/web/src/shared/lib/trpc/trpc.ts`), то есть same-origin к web-серверу.
-2. Next.js по правилам из `apps/web/next.config.ts` (`rewrites`) проксирует
-   `/trpc`, `/auth`, `/health`, `/api` на бэкенд через обязательный `API_URL`.
-3. На бэкенде tRPC примонтирован как Express-middleware на `/trpc`
-   (`apps/api/src/bootstrap/api-ingress.ts`), который вызывается bootstrap-слоем;
-   роутер собирается в
-   `apps/api/src/infrastructure/trpc/`.
-4. Процедура вызывает сервис нужного модуля → Prisma → PostgreSQL.
+1. The browser calls the tRPC client. The request URL is the relative
+   `/trpc` (`apps/web/src/shared/lib/trpc/trpc.ts`), that is same-origin to
+   the web server.
+2. Following the rules in `apps/web/next.config.ts` (`rewrites`), Next.js
+   proxies `/trpc`, `/auth`, `/health`, `/api` to the backend through the
+   required `API_URL`.
+3. On the backend, tRPC is mounted as Express middleware on `/trpc`
+   (`apps/api/src/bootstrap/api-ingress.ts`), which the bootstrap layer calls;
+   the router is assembled in `apps/api/src/infrastructure/trpc/`.
+4. The procedure calls the service of the right module → Prisma → PostgreSQL.
 
-Почему так, а не прямой вызов браузер→api: тот же origin упрощает куки/CORS, а
-проброс через Next даёт единую точку входа. Типобезопасность сквозная — типы
-роутера импортируются на фронт из `@weeklyreport/api`.
+Why this way and not a direct browser→api call: the same origin simplifies
+cookies/CORS, and the proxy through Next gives one entry point. Type safety is
+end to end — the frontend imports the router types from `@weeklyreport/api`.
 
-## 4. Окружение и переменные
+## 4. Environment and variables
 
-Moved to [Окружение и переменные](onboarding-environment.md#4-окружение-и-переменные).
+Moved to [Environment and variables](onboarding-environment.md#4-environment-and-variables).
 
-## 5. База данных
+## 5. Database
 
-Moved to [База данных](onboarding-database.md#5-база-данных).
+Moved to [Database](onboarding-database.md#5-database).
 
-## 6. Наблюдаемость (логи, метрики, ошибки)
+## 6. Observability (logs, metrics, errors)
 
-- При локальном запуске API пишет структурированные логи в
-  `apps/api/.logs/app.log` (без ротации). В production Kubernetes API пишет
-  в stdout, ротацию делает kubelet. В обоих случаях записи содержат `traceId` и
-  `spanId`, если они есть в контексте запроса.
-- `GET /metrics` отдаёт внутренние метрики API. Production Caddy не публикует
-  этот endpoint во внешний интернет.
-- Sentry-совместимый сервис получает ошибки API и Web, когда заданы
-  `SENTRY_DSN` и `NEXT_PUBLIC_SENTRY_DSN`. Локального стека Grafana/OTel и
-  Bugsink в репозитории нет; дашборды и правила алертов лежат в
-  `deploy/helm/weeklyreport/observability/` как материал для DevOps. Dev-запуск
-  работает без DSN и без коллектора.
+- On a local run the API writes structured logs to `apps/api/.logs/app.log`
+  (without rotation). In production Kubernetes the API writes to stdout, and
+  kubelet does the rotation. In both cases the records carry `traceId` and
+  `spanId` when the request context has them.
+- `GET /metrics` returns the internal API metrics. The production Caddy does
+  not publish this endpoint to the external internet.
+- A Sentry-compatible service receives API and Web errors when `SENTRY_DSN`
+  and `NEXT_PUBLIC_SENTRY_DSN` are set. The repository has no local
+  Grafana/OTel stack or Bugsink; the dashboards and alert rules lie in
+  `deploy/helm/weeklyreport/observability/` as material for DevOps. The dev
+  run works without a DSN and without a collector.
 
-## 7. Гейты и стиль кода
+## 7. Gates and code style
 
-Перед коммитом должны быть зелёными шесть обязательных гейтов:
+Six required gates must be green before a commit:
 
 ```bash
 pnpm check && pnpm build && pnpm spec:check
 ```
 
-Перед отправкой запускается `pnpm check:push`: адреса авторов и поиск секретов
-в новых коммитах, формат и линтеры изменённых файлов; типы и тесты он не
-запускает. Полный прогон идёт один раз на волну перед слиянием:
-`pnpm check:full` и короткий набор интеграционных и браузерных тестов
-([команды](operations.md#full-run-before-a-merge)). Покрытие, все браузерные
-сценарии, PDF, образы и скорость — [перед выпуском](operations.md#full-run-before-a-release). Без сравнения с
-`origin/main` `check:push` печатает причину и запускает весь набор.
+Before pushing, `pnpm check:push` runs: the author addresses and a secret
+search in the new commits, and the format and linters of the changed files; it
+runs no types and no tests. The full run happens once per wave before the
+merge: `pnpm check:full` and the short set of integration and browser tests
+([the commands](operations.md#full-run-before-a-merge)). Coverage, every
+browser scenario, PDF, images and speed run
+[before a release](operations.md#full-run-before-a-release). Without a
+comparison with `origin/main`, `check:push` prints the reason and runs the
+whole set.
 
-Инструменты:
+The tools:
 
-- **ESLint** (`eslint.config.ts`) — логический линт TS/JS. Строгие правила:
-  `no-explicit-any: error`, `no-floating-promises: error`, неиспользуемые
-  переменные — ошибка.
-- **Prettier** (`prettier.config.ts`) — форматирование всего (TS/JS/JSON/CSS/YAML/
-  Markdown); `pnpm format:check` проверяет результат.
-- **stylelint** (`.stylelintrc.yml`) — линт CSS.
+- **ESLint** (`eslint.config.ts`) — the logical lint of TS/JS. Strict rules:
+  `no-explicit-any: error`, `no-floating-promises: error`, unused variables
+  are an error.
+- **Prettier** (`prettier.config.ts`) — the formatting of everything
+  (TS/JS/JSON/CSS/YAML/Markdown); `pnpm format:check` checks the result.
+- **stylelint** (`.stylelintrc.yml`) — the lint of CSS.
 
-Правила, о которые легко споткнуться:
+Rules that are easy to trip over:
 
-- **UI-строки — русские основными, английские вторыми, только в словарях.**
-  В переведённых файлах фронта (`apps/web/src`) нет вшитого текста: JSX, toast,
-  aria-label, placeholder берутся из типизированных словарей `ru` и `en`.
-  Значения из БД и введённый человеком текст не переводятся; русский допустим
-  как данные из БД/сидов/фикстур, в комментариях и тестах.
-- **Conventional Commits**: формат и типы — в
-  [`CONTRIBUTING.md`](../CONTRIBUTING.md#commit-conventions), повелительное
-  наклонение.
-- Язык артефактов: код и коммиты — английские; комментарии — английские или
-  русские; прозовые доки (`README`, `docs/**`, ADR) — на языке файла (русский
-  допустим).
+- **UI strings are Russian first, English second, and live only in the
+  dictionaries.** The translated frontend files (`apps/web/src`) carry no
+  baked-in text: JSX, toasts, aria-labels and placeholders come from the typed
+  `ru` and `en` dictionaries. Values from the database and text typed by a
+  person are not translated; Russian is allowed as data from the
+  database/seeds/fixtures, in comments and in tests.
+- **Conventional Commits**: the format and types are in
+  [`CONTRIBUTING.md`](../CONTRIBUTING.md#commit-conventions), imperative mood.
+- The language of artifacts: code and commits are English; comments are
+  English or Russian; project docs (`README`, `docs/**`, ADR) are in the
+  language of the file (Russian is allowed).
 
-## 8. Рабочий процесс: OpenSpec
+## 8. Workflow: OpenSpec
 
-Moved to [Рабочий процесс: OpenSpec](onboarding-openspec.md#8-рабочий-процесс-openspec).
+Moved to [Workflow: OpenSpec](onboarding-openspec.md#8-workflow-openspec).
 
-## 9. Отладка
+## 9. Debugging
 
-- Локальные логи API — `pnpm logs` (хвост `apps/api/.logs/app.log`), только
-  ошибки — `pnpm logs:errors`. Production-логи читаются из stdout контейнера:
+- Local API logs — `pnpm logs` (the tail of `apps/api/.logs/app.log`), errors
+  only — `pnpm logs:errors`. Production logs are read from the container
+  stdout:
 
   ```bash
   kubectl -n <ns> logs -f deployment/api -c api
   ```
 
-  Лог миграций доступен через `kubectl -n <ns> logs deployment/api -c migrate`.
-  В строках структурированного лога есть `traceId`/`spanId`.
+  The migration log is available through `kubectl -n <ns> logs deployment/api -c migrate`.
+  The structured log lines carry `traceId`/`spanId`.
 
-- Трассировка запроса начинается со структурированного лога и его `traceId`.
-- Ошибки с фронта и бэка — во внешнем Sentry.
-- Сломалась локальная disposable-база или нужны другие демо-данные — останови
-  API и повтори guarded bootstrap с профилем `demo`.
-- `pnpm exec prisma generate`, если TypeScript «не видит» модель Prisma (клиент мог
-  быть затёрт pnpm-операцией) — это регенерация, а не реальная ошибка.
+- The trace of a request starts from its structured log line and the
+  `traceId`.
+- Errors from the frontend and the backend go to the external Sentry.
+- If the local disposable database breaks or you need other demo data, stop
+  the API and repeat the guarded bootstrap with the `demo` profile.
+- Run `pnpm exec prisma generate` if TypeScript "does not see" a Prisma model
+  (a pnpm operation may have overwritten the client) — this is a regeneration,
+  not a real error.
 
-## 10. Первые шаги
+## 10. First steps
 
-1. Запусти проект по [`quick-start.md`](./quick-start.md) и зайди под каждой ролью через
-   переключатель ролей. Он выключен по умолчанию: поставь в `.env`
-   `NEXT_PUBLIC_DEV_ROLE_SWITCHER=true` и перезапусти `pnpm dev`. Без
-   переключателя обычный `Sign in` в dev входит под администратором.
-2. Прочитай `CONTEXT.md` целиком — это язык, на котором написан проект.
-3. Пройди один поток данных в коде: открой `apps/web/src/shared/lib/trpc/trpc.ts`, найди
-   вызов процедуры, проследи его до сервиса модуля в `apps/api/src/modules/*` и
-   до Prisma.
-4. Открой нужную спецификацию поведения в `openspec/specs/`.
-5. Перед любым PR прогоняй шесть гейтов из раздела 7.
+1. Run the project following [`quick-start.md`](./quick-start.md) and sign in
+   under every role through the role switcher. It is off by default: set
+   `NEXT_PUBLIC_DEV_ROLE_SWITCHER=true` in `.env` and restart `pnpm dev`.
+   Without the switcher, the plain `Sign in` in dev signs you in as the
+   administrator.
+2. Read `CONTEXT.md` in full — it is the language the project is written in.
+3. Walk one data flow in the code: open `apps/web/src/shared/lib/trpc/trpc.ts`,
+   find a procedure call, trace it to the module service in
+   `apps/api/src/modules/*` and to Prisma.
+4. Open the behaviour specification you need in `openspec/specs/`.
+5. Before any PR, run the six gates from section 7.

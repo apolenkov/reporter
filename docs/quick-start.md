@@ -1,113 +1,122 @@
-# Быстрый старт и основные команды
+# Quick start and the main commands
 
-Подробная версия раздела "Быстрый старт" из [`README.md`](../README.md).
-Что стоит за командами, объясняет [`onboarding.md`](./onboarding.md).
+The detailed version of the "Quick start" section from
+[`README.md`](../README.md). [`onboarding.md`](./onboarding.md) explains what
+stands behind the commands.
 
-> Разрушительные операции с БД не считаются безопасными по умолчанию. Точный
-> список одноразовых целей и обязательный guard описаны в
-> [`AGENTS.md`](../AGENTS.md), раздел «Database safety».
+> Database destructive operations are not safe by default. The exact list of
+> disposable targets and the required guard are described in the
+> "Database safety" section of [`AGENTS.md`](../AGENTS.md).
 
-## Требования
+## Requirements
 
-- Node.js **26.13.0 Current** (`>=26.0.0 <27.0.0`, версия `.nvmrc`)
-- pnpm — версия из поля `packageManager` в `package.json` (`npm install -g pnpm@<версия>`; Node 26 не поставляет Corepack)
-- OrbStack с включённым Kubernetes и `kubectl` (локальные Postgres, Redis, Mailpit и Gotenberg живут в namespace `wr-dev`)
-- Текущий контекст `kubectl` должен быть `orbstack`, иначе `pnpm deps:up` и
-  `pnpm deps:down` откажутся работать. Проверить: `kubectl config current-context`,
-  переключить: `kubectl config use-context orbstack`.
+- Node.js **26.13.0 Current** (`>=26.0.0 <27.0.0`, the `.nvmrc` version)
+- pnpm — the version from the `packageManager` field in `package.json` (`npm install -g pnpm@<version>`; Node 26 does not ship Corepack)
+- OrbStack with Kubernetes and `kubectl` enabled (the local Postgres, Redis,
+  Mailpit and Gotenberg live in the `wr-dev` namespace)
+- The current `kubectl` context must be `orbstack`, otherwise `pnpm deps:up`
+  and `pnpm deps:down` refuse to work. Check: `kubectl config current-context`,
+  switch: `kubectl config use-context orbstack`.
 
-## Запуск
+## Running
 
 ```bash
-# 1. Зависимости
+# 1. Dependencies
 pnpm install
 
-# 2. Окружение: скопировать пример и при необходимости поправить
+# 2. Environment: copy the example and adjust it if needed
 cp .env.example .env
-# Для `pnpm dev` достаточно значений из примера и локальных зависимостей.
+# The example values and the local dependencies are enough for `pnpm dev`.
 
-# 3. Поднять локальные зависимости (Postgres, Redis, Mailpit, Gotenberg в Kubernetes)
+# 3. Start the local dependencies (Postgres, Redis, Mailpit, Gotenberg in Kubernetes)
 pnpm deps:up
 
-# 4. Создать точную disposable-базу, применить миграции и залить профиль
+# 4. Create the exact disposable database, apply the migrations and load a profile
 PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='e2e test database only' \
   pnpm db:bootstrap:local demo
-# stress — тот же продуктовый набор с большим объёмом данных
+# stress — the same product set with a larger data volume
 
-# 5. Запустить web + api одной командой (параллельные процессы)
+# 5. Start web + api with one command (parallel processes)
 pnpm dev
 ```
 
-## После старта
+## After the start
 
-Все опубликованные dev-порты привязаны к `127.0.0.1` и недоступны напрямую
-с других машин в сети.
+All published dev ports are bound to `127.0.0.1` and are not directly
+reachable from other machines on the network.
 
-- Веб — http://localhost:3000
+- Web — http://localhost:3000
 - API — http://localhost:3002
-- Метрики API — http://localhost:3002/metrics (в production endpoint закрыт
-  внешним Caddy)
+- API metrics — http://localhost:3002/metrics (in production the endpoint is
+  closed by the external Caddy)
 
-## Вход без реального SSO (dev)
+## Sign-in without a real SSO (dev)
 
-Локально аутентификация идёт через dev-режим: `AUTH_DEV_MODE=true` и эндпоинт
-`/auth/dev-login`. Переключатель ролей в UI включается флагом
-`NEXT_PUBLIC_DEV_ROLE_SWITCHER=true`. В продакшене эти флаги запрещены — там
-только Keycloak SAML.
+Locally, authentication goes through the dev mode: `AUTH_DEV_MODE=true` and
+the `/auth/dev-login` endpoint. The role switcher in the UI is turned on with
+the `NEXT_PUBLIC_DEV_ROLE_SWITCHER=true` flag. In production these flags are
+forbidden — there is only Keycloak SAML.
 
-## Основные команды
+## The main commands
 
 ```bash
-pnpm dev            # web + api в dev-режиме через persistent Turbo tasks
+pnpm dev            # web + api in dev mode through persistent Turbo tasks
 pnpm db:bootstrap:local demo    # guarded create + migrate + seed
-pnpm typecheck      # проверка типов во всех пакетах
-pnpm lint           # полный набор проверок качества, отчёт по каждой
-pnpm test           # unit-тесты workspace + Prisma, cleanliness и operations checks
-pnpm build          # production-сборка
-pnpm format         # Prettier по всему дереву
-pnpm spec:check     # строгая проверка всех спецификаций OpenSpec
-pnpm check:push     # перед отправкой: авторы, секреты, формат и линтеры изменённого
-pnpm check:full     # весь набор, один раз на волну перед слиянием
+pnpm typecheck      # type check across all packages
+pnpm lint           # the full set of quality checks, a report for each
+pnpm test           # workspace unit tests + Prisma, cleanliness and operations checks
+pnpm build          # production build
+pnpm format         # Prettier across the whole tree
+pnpm spec:check     # strict check of all OpenSpec specifications
+pnpm check:push     # before pushing: authors, secrets, format and linters of the changes
+pnpm check:full     # the whole set, once per wave before the merge
 ```
 
-Перед отправкой Lefthook запускает `pnpm check:push`: адреса авторов и поиск
-секретов в новых коммитах, формат и линтеры изменённых файлов. Без сравнения с `origin/main` он запускает весь набор. Один раз на
-волну перед слиянием запускайте `pnpm check:full`: он добавляет все
-статические проверки, типы, все тесты, сборку, поиск секретов по истории и аудит зависимостей. Вместе с ним идут
-изменённые интеграционные тесты и сценарии изменённых экранов:
-[команды](operations.md#full-run-before-a-merge). Покрытие, все браузерные
-сценарии, PDF, образы и скорость проверяют
-[перед выпуском](operations.md#full-run-before-a-release). Проверки на GitHub не
-запускаются, `ci.yml` остаётся запасным ([ADR 0032](adr/0032-each-check-runs-in-one-place.md)).
+Before pushing, Lefthook runs `pnpm check:push`: the author addresses and a
+secret search in the new commits, and the format and linters of the changed
+files. Without a comparison with `origin/main` it runs the whole set. Once per
+wave before the merge, run `pnpm check:full`: it adds all static checks, types,
+all tests, the build, the secret search over history and the dependency audit.
+Together with it run the changed integration tests and the scenarios of the
+changed screens: [the commands](operations.md#full-run-before-a-merge).
+Coverage, every browser scenario, PDF, images and speed are checked
+[before a release](operations.md#full-run-before-a-release). The checks on
+GitHub do not run, `ci.yml` stays a backup
+([ADR 0032](adr/0032-each-check-runs-in-one-place.md)).
 
-Корневой `pnpm test` запускает unit-тесты workspace, Prisma-тесты и проверки
-repository cleanliness и operations. Интеграционные тесты API с базой данных в
-него не входят: запускайте их отдельно через
+The root `pnpm test` runs the workspace unit tests, the Prisma tests and the
+repository cleanliness and operations checks. The database-backed API
+integration tests are not part of it: run them separately through
 `pnpm --filter @weeklyreport/api test:integration`.
 
-`pnpm test` подставляет URL, который использует CI,
-`postgresql://ci:ci@localhost:5432/weeklyreport_ci`, если `DATABASE_URL` не задан.
-Настоящий URL PostgreSQL в окружении или в `.env` важнее. К базе эти проверки не
-подключаются. `pnpm check:push` и `pnpm check:full` перед проверками генерируют
-Prisma-клиент с Turbo-кэшем по входам схемы, как CI.
+`pnpm test` substitutes the URL that CI uses,
+`postgresql://ci:ci@localhost:5432/weeklyreport_ci`, when `DATABASE_URL` is not
+set. A real PostgreSQL URL in the environment or in `.env` still wins. These
+checks do not connect to the database. Before the checks, `pnpm check:push` and
+`pnpm check:full` generate the Prisma client with a Turbo cache keyed by the
+schema inputs, like CI does.
 
-## Отладка
+## Debugging
 
-Полезное при локальной отладке: читай структурированный лог API в
-`apps/api/.logs/app.log`; в production Kubernetes API пишет в stdout
-(`kubectl -n <ns> logs deployment/api -c api`, точные команды — в `docs/onboarding.md`). Готовность проверяй через `/health/ready`, а метрики —
-через `/metrics`.
+Useful for local debugging: read the structured API log in
+`apps/api/.logs/app.log`; in production Kubernetes the API writes to stdout
+(`kubectl -n <ns> logs deployment/api -c api`, the exact commands are in
+`docs/onboarding.md`). Check readiness through `/health/ready`, and the metrics
+through `/metrics`.
 
-## Куда смотреть дальше
+## Where to look next
 
-- **[`docs/onboarding.md`](./onboarding.md)** — подробный гайд для новых
-  разработчиков: архитектура, поток данных, роли, окружение, наблюдаемость,
-  гейты, отладка, рабочий процесс.
-- **[`CONTEXT.md`](../CONTEXT.md)** — словарь терминов проекта (отчётный период,
-  submission, сценарии и т.д.). Читать до того, как спорить о названиях.
-- **[`docs/adr/`](./adr/)** — архитектурные решения (почему так, а не иначе).
-- **`openspec/specs/`** — источник истины для актуальных контрактов поведения;
-  проверяется командой `pnpm spec:check`.
-- **[`docs/coming-soon.md`](./coming-soon.md)** — единый реестр отложенных
-  продуктовых идей; ни одна из них не реализуется без прямой команды владельца.
-- **[`CONTRIBUTING.md`](../CONTRIBUTING.md)** — правила контрибьюции.
+- **[`docs/onboarding.md`](./onboarding.md)** — the detailed guide for new
+  developers: architecture, the data flow, roles, the environment,
+  observability, gates, debugging, the workflow.
+- **[`CONTEXT.md`](../CONTEXT.md)** — the dictionary of the project's terms
+  (the reporting period, submission, scenarios and so on). Read it before
+  arguing about names.
+- **[`docs/adr/`](./adr/)** — the architecture decisions (why this way and not
+  another).
+- **`openspec/specs/`** — the source of truth for the current behaviour
+  contracts; checked by `pnpm spec:check`.
+- **[`docs/coming-soon.md`](./coming-soon.md)** — the single register of
+  deferred product ideas; none of them is implemented without a direct command
+  from the owner.
+- **[`CONTRIBUTING.md`](../CONTRIBUTING.md)** — the contribution rules.

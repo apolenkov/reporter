@@ -49,7 +49,7 @@ pnpm dev
 `pnpm deps:down` removes them and keeps their data volumes.
 
 Open [localhost:3000](http://localhost:3000). The [quick-start guide](docs/quick-start.md)
-(in Russian) covers sign-in without SSO and checking the disposable database.
+covers sign-in without SSO and checking the disposable database.
 
 ## How it is built
 
@@ -158,7 +158,7 @@ More: [how it was built](docs/how-it-was-built.md).
 
 ## Documentation
 
-- The [developer onboarding](docs/onboarding.md) (in Russian) describes roles, the environment and tests.
+- The [developer onboarding](docs/onboarding.md) describes roles, the environment and tests.
 - The [glossary](CONTEXT.md) explains the terms used in the interface and the code.
 - The [documentation index](docs/README.md) leads to the operations guides and the architecture decisions.
 

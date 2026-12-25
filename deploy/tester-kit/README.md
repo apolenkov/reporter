@@ -1,103 +1,129 @@
-# WeeklyReport: стенд для тестировщиков
+# WeeklyReport: the stand for testers
 
-Своё приложение на своём компьютере: Kubernetes, свой вход через Keycloak, почта в Mailpit, PDF.
-Образы собираются на вашей машине одной командой, реестр образов не нужен.
+Your own application on your own computer: Kubernetes, your own sign-in
+through Keycloak, mail in Mailpit, PDF. The images build on your machine with
+one command; you do not need an image registry.
 
-## Что нужно
+## What you need
 
-- **OrbStack** или **Docker Desktop** с включённым Kubernetes.
-- Свободно **6 ГБ ОЗУ** для кластера и **25 ГБ** на диске (с образами и кэшем сборки), доступ в интернет для первой сборки.
-- `kubectl`, `helm`, `openssl`, `envsubst`, `curl`, а также Node 26 и `pnpm` (они нужны для загрузки демо-данных).
-- Копия репозитория: `git clone https://github.com/apolenkov/reporter.git`.
-- `docker` (он есть в OrbStack и Docker Desktop).
-- Свободные порты `8080`, `8081`, `8026`. Если на машине уже работает другой стенд, остановите его —
-  или поднимите второй рядом на других портах и в другом namespace:
+- **OrbStack** or **Docker Desktop** with Kubernetes enabled.
+- **6 GB of RAM** free for the cluster and **25 GB** on disk (with the images
+  and the build cache), and internet access for the first build.
+- `kubectl`, `helm`, `openssl`, `envsubst`, `curl`, and also Node 26 and
+  `pnpm` (you need them to load the demo data).
+- A copy of the repository: `git clone https://github.com/apolenkov/reporter.git`.
+- `docker` (OrbStack and Docker Desktop both have it).
+- Free ports `8080`, `8081`, `8026`. If another stand already runs on the
+  machine, stop it — or start a second one next to it on other ports and in
+  another namespace:
 
   ```bash
   NS=wr-tester-2 STATE_DIR=~/.local/state/wr-tester-2 \
     APP_PORT=9080 KC_PORT=9081 MAIL_PORT=9026 deploy/tester-kit/start.ts
   ```
 
-## Запуск
+## Starting
 
 ```bash
 cd weeklyreport
-deploy/tester-kit/build-images.ts          # соберёт wr/{api,migrate,web,backup}, тег = коммит вашей копии (10–15 минут)
-deploy/tester-kit/start.ts                 # поднимет стенд на самых свежих собранных образах
-deploy/tester-kit/start.ts --tag <sha>     # образы другого коммита (сначала build-images.ts --tag <sha>)
-deploy/tester-kit/start.ts --registry <префикс>   # образы из своего реестра вместо локальных
+deploy/tester-kit/build-images.ts          # builds wr/{api,migrate,web,backup}; the tag = the commit of your copy (10–15 minutes)
+deploy/tester-kit/start.ts                 # raises the stand on the freshest built images
+deploy/tester-kit/start.ts --tag <sha>     # images of another commit (first build-images.ts --tag <sha>)
+deploy/tester-kit/start.ts --registry <prefix>   # images from your own registry instead of local ones
 ```
 
-Первый запуск занимает несколько минут. В конце скрипт печатает адреса и пароли. Он безопасно запускается повторно:
-заново поднимает доступ к страницам, если он пропал.
+The first start takes several minutes. At the end the script prints the
+addresses and the passwords. It is safe to run again: it re-establishes page
+access if that was lost.
 
-## Адреса и пользователи
+## Addresses and users
 
-| Что      | Адрес                                                       |
-| -------- | ----------------------------------------------------------- |
-| Стенд    | http://localhost:8080 (кнопка **Sign in**, вход через SAML) |
-| Почта    | http://localhost:8026 (Mailpit, все письма стенда)          |
-| Keycloak | http://localhost:8081 (`admin`, пароль в `secrets.env`)     |
+| What     | Address                                                              |
+| -------- | -------------------------------------------------------------------- |
+| Stand    | http://localhost:8080 (the **Sign in** button, sign-in through SAML) |
+| Mail     | http://localhost:8026 (Mailpit, every letter of the stand)           |
+| Keycloak | http://localhost:8081 (`admin`, the password is in `secrets.env`)    |
 
-Пользователи: `lead1@weeklyreport.local` (лид), `head@weeklyreport.local` (руководитель),
-`viewer@weeklyreport.local` (наблюдатель), `admin@weeklyreport.local` (администратор).
-Пароли печатает `start.ts` и сохраняет в файл `~/.local/state/wr-tester/secrets.env`.
+Users: `lead1@weeklyreport.local` (a lead), `head@weeklyreport.local` (the
+head), `viewer@weeklyreport.local` (a viewer), `admin@weeklyreport.local` (an
+admin). The passwords are printed by `start.ts` and saved in the file
+`~/.local/state/wr-tester/secrets.env`.
 
-## Вход кнопкой роли
+## Sign-in with a role button
 
-На странице входа Keycloak над формой стоят четыре кнопки: **Lead**, **Head**, **Viewer**, **Admin**. Кнопка подставляет
-логин и пароль роли в форму и отправляет её, то есть вход идёт обычным SAML, пароль вводить не нужно. Тема
-`weeklyreport-test` лежит в `keycloak-theme/`; `setup.ts` подставляет в неё пароли из `secrets.env` и кладёт в Kubernetes
-как ConfigMap `keycloak-theme`, так что в Git пароли не попадают. Тема работает только на этом локальном стенде.
-Если нужен другой пользователь, введите логин и пароль вручную в форму ниже кнопок.
+On the Keycloak sign-in page, above the form, there are four buttons:
+**Lead**, **Head**, **Viewer**, **Admin**. A button puts the role's login and
+password into the form and submits it, that is the sign-in goes through
+ordinary SAML, and you do not need to type a password. The theme
+`weeklyreport-test` lies in `keycloak-theme/`; `setup.ts` substitutes the
+passwords from `secrets.env` into it and puts it into Kubernetes as the
+ConfigMap `keycloak-theme`, so the passwords never reach Git. The theme works
+only on this local stand. If you need another user, type the login and the
+password by hand into the form below the buttons.
 
-Частые входы подряд с одного адреса упираются в лимит приложения («rate_limit_exceeded», подождите минуту).
+Frequent sign-ins one after another from one address hit the application limit
+(`rate_limit_exceeded`, wait a minute).
 
-## Сброс и остановка
+## Reset and stop
 
-- `deploy/tester-kit/reset.ts` стирает базу стенда и загружает демо-данные заново (спросит «yes»).
-  Перед сбросом он приостанавливает CronJob `backup` и ждёт до 10 минут, пока закончится идущий бэкап; если бэкап не закончился, сброс отказывает до изменения базы. По выходе прежнее состояние CronJob возвращается.
-- `deploy/tester-kit/stop.ts` удаляет стенд вместе с данными. Пароли остаются в `~/.local/state/wr-tester`.
-- После переименования продукта стенд использует роль и базу `weeklyreport`. Старый стенд пересоздайте (`stop.ts` удаляет namespace) либо создайте роль `weeklyreport` на существующей базе вручную (`CREATE ROLE weeklyreport …`).
+- `deploy/tester-kit/reset.ts` erases the stand's database and loads the demo
+  data again (it will ask for "yes"). Before a reset it suspends the CronJob
+  `backup` and waits up to 10 minutes for a running backup to finish; if the
+  backup has not finished, the reset refuses before touching the database. On
+  exit the CronJob returns to its previous state.
+- `deploy/tester-kit/stop.ts` removes the stand together with its data. The
+  passwords stay in `~/.local/state/wr-tester`.
+- After the product rename the stand uses the role and the database
+  `weeklyreport`. Recreate the old stand (`stop.ts` removes the namespace) or
+  create the role `weeklyreport` on the existing database by hand
+  (`CREATE ROLE weeklyreport …`).
 
-## Автопроход интерфейса
+## Interface walk
 
-Moved to [Автопроход интерфейса](ui-crawl.md#автопроход-интерфейса).
+Moved to [Interface walk](ui-crawl.md#interface-walk).
 
-## Полный прогон с анализом базы и обработчиков (`full-run.ts`)
+## Full run with database and handler analysis (`full-run.ts`)
 
-Moved to [Полный прогон с анализом базы и обработчиков (`full-run.ts`)](full-run.md#полный-прогон-с-анализом-базы-и-обработчиков-full-runts).
+Moved to [Full run with database and handler analysis (`full-run.ts`)](full-run.md#full-run-with-database-and-handler-analysis-full-runts).
 
-## Почему на стенде нет e2e
+## Why the stand has no e2e
 
-e2e (`pnpm test:e2e`) с этим стендом несовместим. Он работает только с приложением, запущенным из исходников (`pnpm dev`) в режиме dev-входа
-на базе `weeklyreport_e2e`. Адрес приложения задаёт `E2E_BASE_URL`, но e2e по-прежнему входит через `/auth/dev-login`, вызывает `dev.runtimeTarget`
-и сам сбрасывает базу. На стенде вход идёт через SAML, dev-режима нет, поэтому e2e здесь не запустится.
+e2e (`pnpm test:e2e`) is incompatible with this stand. It works only with the
+application started from sources (`pnpm dev`) in the dev sign-in mode on the
+`weeklyreport_e2e` database. `E2E_BASE_URL` sets the application address, but
+e2e still signs in through `/auth/dev-login`, calls `dev.runtimeTarget` and
+resets the database itself. On the stand the sign-in goes through SAML, there
+is no dev mode, so e2e will not run here.
 
-Браузерные проверки на стенде — это `walk.ts` (автопроход) и `full-run.ts` (полный прогон с анализом базы). Шаг `e2e` в `full-run.ts` всегда
-пропускается с этим объяснением; флаг `--no-e2e` убирает только саму запись.
+The browser checks on the stand are `walk.ts` (the interface walk) and
+`full-run.ts` (the full run with database analysis). The `e2e` step in
+`full-run.ts` is always skipped with this explanation; the `--no-e2e` flag
+removes only the record itself.
 
-## Если что-то не работает
+## When something does not work
 
-| Симптом                       | Что делать                                                                            |
-| ----------------------------- | ------------------------------------------------------------------------------------- |
-| «Kubernetes context is …»     | Включите Kubernetes в OrbStack или Docker Desktop, выберите его контекст.             |
-| «Image wr/… is missing»       | Запустите `build-images.ts` (с тем же `--tag`, что и у `start.ts`).                   |
-| Стенд падает на миграции      | Пересоберите образы `build-images.ts`: он сам проверяет движок Prisma в `wr/migrate`. |
-| «Port … is busy»              | Освободите порт и запустите `start.ts` снова.                                         |
-| Страница не открывается       | Запустите `start.ts` ещё раз.                                                         |
-| «Too many requests» при входе | Подождите минуту: запросы к `/auth` ограничены по частоте.                            |
+| Symptom                        | What to do                                                                                     |
+| ------------------------------ | ---------------------------------------------------------------------------------------------- |
+| "Kubernetes context is …"      | Turn on Kubernetes in OrbStack or Docker Desktop and choose its context.                       |
+| "Image wr/… is missing"        | Run `build-images.ts` (with the same `--tag` as `start.ts`).                                   |
+| The stand fails on a migration | Rebuild the images with `build-images.ts`: it checks the Prisma engine in `wr/migrate` itself. |
+| "Port … is busy"               | Free the port and run `start.ts` again.                                                        |
+| The page does not open         | Run `start.ts` once more.                                                                      |
+| "Too many requests" on sign-in | Wait a minute: requests to `/auth` are rate limited.                                           |
 
-## Как сообщить о проблеме
+## How to report a problem
 
-Приложите к сообщению: что делали, ожидали и получили, скриншот и вывод команд:
+Attach to your report: what you did, expected and got, a screenshot and the
+output of the commands:
 
 ```bash
 kubectl -n wr-tester get pods
 kubectl -n wr-tester logs deploy/api --tail=100
 ```
 
-## Нагрузка
+## Load
 
-`deploy/tester-kit/load/read-pages.ts` — k6-сценарий чтения страниц (лид и руководитель, 20 пользователей, 3 минуты):
-`LEAD_PW=… HEAD_PW=… k6 run deploy/tester-kit/load/read-pages.ts` (пароли PW_LEAD1 и PW_HEAD из `secrets.env`).
+`deploy/tester-kit/load/read-pages.ts` — a k6 scenario that reads pages (the
+lead and the head, 20 users, 3 minutes):
+`LEAD_PW=… HEAD_PW=… k6 run deploy/tester-kit/load/read-pages.ts` (the
+passwords are `PW_LEAD1` and `PW_HEAD` from `secrets.env`).
