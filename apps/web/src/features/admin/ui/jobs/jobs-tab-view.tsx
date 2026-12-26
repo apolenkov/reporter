@@ -25,7 +25,9 @@ interface JobsTabViewProps {
   readonly jobs: readonly FailedJob[];
   readonly filteredJobs: readonly FailedJob[];
   readonly isLoading: boolean;
-  readonly query: ComponentProps<typeof LoadProblem>["query"];
+  readonly query: ComponentProps<typeof LoadProblem>["query"] & {
+    readonly isFetchNextPageError: boolean;
+  };
   readonly hasNextPage: boolean;
   readonly isFetchingNextPage: boolean;
   readonly fetchNextPage: () => void;
@@ -42,15 +44,18 @@ interface JobsTabViewProps {
 function JobsEmptyState({
   queue,
   queueIsClean,
+  hasNextPage,
 }: {
   readonly queue: QueueName;
   readonly queueIsClean: boolean;
+  readonly hasNextPage: boolean;
 }) {
   const t = useTranslations("adminOps");
+  const completeTitle = queueIsClean ? t(`jobs.queues.${queue}.empty`) : t("jobs.emptySearch");
   return (
     <EmptyState
       data-testid="jobs-empty-state"
-      title={queueIsClean ? t(`jobs.queues.${queue}.empty`) : t("jobs.emptySearch")}
+      title={hasNextPage ? t("jobs.partialSearch") : completeTitle}
     />
   );
 }
@@ -61,10 +66,16 @@ function JobsListState({
   jobs,
   filteredJobs,
   queue,
-}: Pick<JobsTabViewProps, "isLoading" | "query" | "jobs" | "filteredJobs" | "queue">) {
+  hasNextPage,
+}: Pick<
+  JobsTabViewProps,
+  "isLoading" | "query" | "jobs" | "filteredJobs" | "queue" | "hasNextPage"
+>) {
   if (isLoading) return <JobsSkeleton />;
   if (query.data === undefined || filteredJobs.length > 0) return null;
-  return <JobsEmptyState queue={queue} queueIsClean={jobs.length === 0} />;
+  return (
+    <JobsEmptyState queue={queue} queueIsClean={jobs.length === 0} hasNextPage={hasNextPage} />
+  );
 }
 
 type JobsTableProps = Pick<
@@ -121,16 +132,24 @@ function JobsTable(props: JobsTableProps) {
 }
 
 function JobsLoadMore({
+  query,
   hasNextPage,
   isFetchingNextPage,
   fetchNextPage,
-}: Pick<JobsTabViewProps, "hasNextPage" | "isFetchingNextPage" | "fetchNextPage">) {
+}: Pick<JobsTabViewProps, "query" | "hasNextPage" | "isFetchingNextPage" | "fetchNextPage">) {
   const t = useTranslations("adminOps");
+  const common = useTranslations("common");
+  const label = query.isFetchNextPageError ? common("actions.retry") : t("jobs.loadMore");
   if (!hasNextPage) return null;
   return (
-    <div className="flex justify-center">
+    <div className="flex flex-wrap items-center justify-center gap-2">
+      {query.isFetchNextPageError && (
+        <p role="alert" className="text-sm text-[var(--color-destructive)]">
+          {t("jobs.loadMoreError")}
+        </p>
+      )}
       <Button type="button" variant="outline" onClick={fetchNextPage} busy={isFetchingNextPage}>
-        {isFetchingNextPage ? t("jobs.loading") : t("jobs.loadMore")}
+        {isFetchingNextPage ? t("jobs.loading") : label}
       </Button>
     </div>
   );
@@ -170,7 +189,12 @@ function JobsSearch(props: JobsTabViewProps) {
         testId="jobs-search"
         ariaLabel={t("jobs.searchAria")}
         // R54: nothing to search in an empty queue.
-        disabled={props.query.data !== undefined && props.jobs.length === 0 && props.search === ""}
+        disabled={
+          props.query.data !== undefined &&
+          props.jobs.length === 0 &&
+          !props.hasNextPage &&
+          props.search === ""
+        }
       />
     </div>
   );
@@ -183,10 +207,16 @@ export function JobsTabView(props: JobsTabViewProps): JSX.Element {
       <TabHeader
         title={t("jobs.title")}
         description={t(`jobs.queues.${props.queue}.description`)}
-        count={jobsCount(props, t)}
+        count={
+          <span className="min-w-0 max-sm:grid max-sm:min-h-[2lh] max-sm:items-center">
+            {props.query.isError && props.query.data === undefined ? null : jobsCount(props, t)}
+          </span>
+        }
         search={<JobsSearch {...props} />}
       />
-      <LoadProblem query={props.query} title={t("jobs.loadError")} />
+      {!props.query.isFetchNextPageError && (
+        <LoadProblem query={props.query} title={t("jobs.loadError")} />
+      )}
       <JobsListState {...props} />
       {props.filteredJobs.length > 0 && <JobsTable {...props} jobs={props.filteredJobs} />}
       <JobsLoadMore {...props} />
