@@ -60,18 +60,19 @@ function PeriodsActiveContent(props: PeriodsActiveContentProps) {
     );
   }
   if (props.rows.length === 0) {
-    return <PeriodsEmpty title={t("active.empty")} onAdd={props.onAdd} />;
+    return <PeriodsEmpty onAdd={props.onAdd} />;
   }
   return <ActivePeriodTable rows={props.rows} rowActions={props.rowActions} />;
 }
 
 // Without `onAdd` the list is only filtered out, so there is nothing to add.
-function PeriodsEmpty({ title, onAdd }: { title: string; onAdd?: (() => void) | undefined }) {
+function PeriodsEmpty({ onAdd }: { onAdd?: (() => void) | undefined }) {
   const t = useTranslations("adminPeriod");
-  if (!onAdd) return <EmptyState title={title} data-testid="periods-active-empty" />;
+  if (!onAdd)
+    return <EmptyState title={t("active.emptySearch")} data-testid="periods-active-empty" />;
   return (
     <SetupEmptyState
-      title={title}
+      title={t("active.empty")}
       needs={["groups", "users", "products"]}
       addLabel={t("tab.newPeriod")}
       onAdd={onAdd}

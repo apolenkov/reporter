@@ -66,7 +66,9 @@ describe("Dashboard Russian locale", () => {
     expect(reports).toHaveTextContent("отправили в моей группе; по организации 1 из 3");
     expect(screen.getAllByText("нет, с учётом черновиков")).toHaveLength(2);
     expect(screen.getByRole("heading", { name: "Очередь проверки" })).toBeInTheDocument();
-    expect(screen.getByText("Показаны все лиды: 2")).toBeVisible();
+    const queueRegion = screen.getByRole("region", { name: "Очередь проверки" });
+    expect(queueRegion).toHaveTextContent("моя группа: 2 лида; организация: 3");
+    expect(screen.queryByText(/Показаны все лиды/)).toBeNull();
     expect(
       screen.getByRole("link", { name: "Показать тех, кто ещё не отправил отчёт" }),
     ).toHaveAttribute("href", "/head/dashboard?queue=pending");

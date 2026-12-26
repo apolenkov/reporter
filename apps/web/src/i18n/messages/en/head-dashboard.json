@@ -114,7 +114,6 @@
     "emptyPending": "Every reporter in my group has submitted.",
     "groupCountLabel": "my group:",
     "orgCountLabel": "organization:",
-    "filterAll": "Showing all reporters: {total}",
     "showPending": "Show awaiting reports",
     "filterPending": "Showing reporters awaiting a report: {listed}\u00a0of\u00a0{total}",
     "showAll": "Show all",

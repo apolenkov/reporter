@@ -286,7 +286,8 @@ describe("LeadSummaryTable action queue", () => {
     );
 
     const queue = screen.getByRole("region", { name: "Review queue" });
-    expect(within(queue).getByText("Showing all reporters: 1")).toBeVisible();
+    expect(queue).toHaveTextContent("my group: 1 reporter");
+    expect(within(queue).queryByText(/Showing all reporters/)).toBeNull();
     const filter = within(queue).getByRole("link", { name: "Show awaiting reports" });
     expect(filter).toHaveAttribute("href", "/head/dashboard?queue=pending&risks=1");
     expect(filter).toHaveAttribute("data-size", "touch");

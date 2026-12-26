@@ -250,7 +250,7 @@ function PeriodsTabLayout({ tab }: PeriodsTabPartProps) {
   return (
     <div className="space-y-6">
       <PeriodsTabHeader
-        activeCount={tab.rows.allActiveRows.length}
+        activeCount={tab.rows.activeRows.length}
         search={tab.search}
         onSearchChange={tab.setSearch}
         onNewPeriod={tab.dialogs.openCreate}
