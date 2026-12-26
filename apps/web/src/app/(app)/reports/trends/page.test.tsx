@@ -234,6 +234,20 @@ describe("TrendsPage — three-section analytics shell", () => {
     expect(input.periodTo).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
   });
 
+  it("uses the dashboard week for both trends queries", () => {
+    navigation.searchParams = new URLSearchParams("periodTo=2026-07-19");
+    render(<TrendsPage />);
+    const queryWindow = { periodFrom: "2026-04-26", periodTo: "2026-07-19" };
+    expect(trpcInputs.trafficLightHistory).toHaveBeenCalledWith(queryWindow);
+    expect(trpcInputs.leadVelocity).toHaveBeenCalledWith(queryWindow);
+    expect(screen.getByText(/Published reports through/u)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Year" }));
+    expect(navigation.replace).toHaveBeenCalledWith(
+      "/reports/trends?periodTo=2026-07-19&range=year",
+      { scroll: false },
+    );
+  });
+
   it("defaults to a 12-week window and switches to a year kept in the address", () => {
     const { unmount } = render(<TrendsPage />);
     const defaultInput = trpcInputs.trafficLightHistory.mock.lastCall?.[0] as {

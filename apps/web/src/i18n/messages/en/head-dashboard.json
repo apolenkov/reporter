@@ -192,6 +192,8 @@
     "someFailed": "Some requests could not be loaded"
   },
   "trends": {
+    "weekChanges": "Changes this week",
+    "through": "Published reports through {date}.",
     "title": "Trends",
     "subtitle": "How product statuses and risks changed over recent periods.",
     "trafficLightTitle": "Status history",

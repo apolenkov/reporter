@@ -1,4 +1,5 @@
 import { DAYS_PER_WEEK } from "@weeklyreport/shared";
+import { z } from "zod";
 
 import { toIsoDateString, toZonedDayString } from "../../../../shared/lib/format/format-date";
 
@@ -34,17 +35,22 @@ function deriveWeeksWindow(now: Date): { periodFrom: string; periodTo: string } 
   return { periodFrom: toIsoDateString(from), periodTo: toIsoDateString(now) };
 }
 
-// The window ends on the organization's calendar day and stays a pair of UTC
-// dates; the year window clamps month length so Feb 29 does not overflow into
-// March and drop the oldest report.
+// The dashboard passes the UTC period label used by published analytics.
+// Ordinary visits and malformed links keep the organization's rolling window.
+const periodDate = z.iso.date();
 export function deriveTrendsWindow(
   now: Date,
   timeZone: string,
-  range: TrendsWindowRange = "weeks",
+  options:
+    | TrendsWindowRange
+    | { readonly range: TrendsWindowRange; readonly periodTo: string | null } = "weeks",
 ): {
   periodFrom: string;
   periodTo: string;
 } {
-  const today = new Date(toZonedDayString(now, timeZone));
-  return range === "year" ? deriveYearWindow(today) : deriveWeeksWindow(today);
+  const { range, periodTo } =
+    typeof options === "string" ? { range: options, periodTo: null } : options;
+  const end = periodDate.safeParse(periodTo);
+  const anchor = new Date(end.success ? end.data : toZonedDayString(now, timeZone));
+  return range === "year" ? deriveYearWindow(anchor) : deriveWeeksWindow(anchor);
 }

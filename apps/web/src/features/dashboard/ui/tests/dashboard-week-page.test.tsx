@@ -232,3 +232,11 @@ describe("head week page", () => {
     expect(screen.getByTestId("reopen-requests-error")).toBeVisible();
   });
 });
+
+it("links weekly changes to the dashboard period rather than today's date", () => {
+  render(page());
+  expect(screen.getByRole("link", { name: "Changes this week" })).toHaveAttribute(
+    "href",
+    "/reports/trends?periodTo=2026-07-19",
+  );
+});
