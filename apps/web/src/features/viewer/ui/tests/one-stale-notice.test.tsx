@@ -17,6 +17,7 @@ vi.mock("next/navigation", () => ({
 import { SessionContext, type SessionState } from "../../../../shared/lib/auth/session-provider";
 import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../../test-utils/mock-trpc";
+import { HeadReportShell } from "../../../report-pages/ui/head/head-report-shell";
 import {
   makeWeeklyReportData,
   REPORT_ID,
@@ -47,6 +48,10 @@ const ROSTER_FAILED = "Could not load acknowledgements";
 type Read = "report" | "history" | "roster";
 
 function renderShell(...failing: Read[]) {
+  return renderReport(ViewerReportShell, failing);
+}
+
+function renderReport(Shell: typeof ViewerReportShell, failing: Read[]) {
   const broken = new Set<Read>(failing);
   const calls = { report: 0, history: 0, roster: 0 };
   const answer = (read: Read, data: unknown) => () => {
@@ -81,7 +86,7 @@ function renderShell(...failing: Read[]) {
       </SessionContext.Provider>
     </QueryClientProvider>
   );
-  render(<ViewerReportShell reportId={REPORT_ID} mode="form" />, { wrapper });
+  render(<Shell reportId={REPORT_ID} mode="form" />, { wrapper });
   const loseConnection = async () => {
     broken.add("report").add("history").add("roster");
     await act(async () => {
@@ -186,4 +191,39 @@ describe("one notice for a lost connection", () => {
     expect(screen.queryByText("Period history not loaded yet")).not.toBeInTheDocument();
     expect(screen.queryByText("not loaded yet")).not.toBeInTheDocument();
   });
+});
+
+it("retries history and roster together when the report itself still refreshes", async () => {
+  const page = renderShell();
+  expect(await screen.findByText("Seen by Reader One")).toBeVisible();
+  page.broken.add("history");
+  await page.refreshOnly("roster");
+  await waitFor(() => {
+    expect(screen.getAllByTestId("stale-data-line")).toHaveLength(1);
+  });
+  const before = { ...page.calls };
+  page.broken.clear();
+  await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+  await waitFor(() => {
+    expect(screen.queryByTestId("stale-data-line")).not.toBeInTheDocument();
+  });
+  expect(page.calls.history).toBeGreaterThan(before.history);
+  expect(page.calls.roster).toBeGreaterThan(before.roster);
+});
+
+it.each([
+  ["head", HeadReportShell],
+  ["viewer", ViewerReportShell],
+] as const)("keeps the %s period menu open through a lost connection", async (_audience, Shell) => {
+  const page = renderReport(Shell, []);
+  expect(await screen.findByText("Seen by Reader One")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Periods and more actions" }));
+  const toggle = await screen.findByRole("switch");
+  toggle.focus();
+  await page.loseConnection();
+  expect(await screen.findByTestId("stale-data-notice")).toBeVisible();
+  expect(screen.queryByTestId("stale-data-line")).toBeNull();
+  expect(screen.getByRole("switch")).toBe(toggle);
+  expect(toggle).toHaveFocus();
+  expect(screen.getByText("Seen by Reader One")).toBeVisible();
 });

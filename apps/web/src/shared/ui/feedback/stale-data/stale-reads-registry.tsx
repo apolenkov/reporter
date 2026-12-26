@@ -124,3 +124,17 @@ export function StaleReadsProvider({ children }: { readonly children: ReactNode 
     </ReportStaleReadContext.Provider>
   );
 }
+
+/** Fold a panel's own failure and its registered reads into a single retry. */
+export function useCombinedStaleRead(own?: StaleReadEntry): StaleReadEntry | undefined {
+  const nested = useStaleReadEntries();
+  if (nested.length === 0) return own;
+  const reads = own ? [own, ...nested] : nested;
+  return {
+    updatedAt: Math.min(...reads.map((read) => read.updatedAt)),
+    retrying: reads.some((read) => read.retrying),
+    retry: () => {
+      for (const read of reads) read.retry();
+    },
+  };
+}
