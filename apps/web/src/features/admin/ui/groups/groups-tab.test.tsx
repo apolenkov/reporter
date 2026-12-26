@@ -533,3 +533,17 @@ describe("GroupsTab — last active group protection", () => {
     expect(screen.getByLabelText(/^name$/i)).toBeEnabled();
   });
 });
+
+it("resets empty group filters together", () => {
+  renderTab();
+  const search = screen.getByRole("searchbox", { name: "Search groups" });
+  fireEvent.change(search, { target: { value: "missing" } });
+  fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
+  expect(search).toHaveValue("");
+  expect(screen.getByText("Alpha Group")).toBeInTheDocument();
+});
+
+it("keeps the initial action for an empty group directory", () => {
+  renderTab({ groups: [] });
+  expect(screen.queryByRole("button", { name: "Reset filters" })).toBeNull();
+});

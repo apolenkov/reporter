@@ -408,3 +408,17 @@ describe("UsersTab — invalidation contract", () => {
     });
   });
 });
+
+it("resets empty user filters", () => {
+  renderTab();
+  fireEvent.change(screen.getByRole("searchbox", { name: "Search users" }), {
+    target: { value: "missing" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
+  expect(screen.getByRole("searchbox", { name: "Search users" })).toHaveValue("");
+});
+
+it("keeps the initial action for an empty user directory", () => {
+  renderTab([]);
+  expect(screen.queryByRole("button", { name: "Reset filters" })).toBeNull();
+});

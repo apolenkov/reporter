@@ -18,6 +18,7 @@ import {
 } from "./user-table-filters";
 
 export interface UsersFilterState {
+  readonly resetFilters: () => void;
   readonly search: string;
   readonly setSearch: (next: string) => void;
   readonly roleFilter: UserRoleFilter;
@@ -58,11 +59,17 @@ function userFilterDescriptors(
   ];
 }
 
-/** The four setters writing a filter value back to the same URL state. */
+/** Write individual choices and the full reset to the same URL state. */
 function usersFilterSetters(
   url: UrlFilters<UserFilterName>,
-): Pick<UsersFilterState, "setSearch" | "setRoleFilter" | "setGroupFilter" | "setStatusFilter"> {
+): Pick<
+  UsersFilterState,
+  "resetFilters" | "setSearch" | "setRoleFilter" | "setGroupFilter" | "setStatusFilter"
+> {
   return {
+    resetFilters: () => {
+      url.resetFilters({ status: "all" });
+    },
     setSearch: (next) => {
       url.setFilter("search", next);
     },

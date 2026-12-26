@@ -28,6 +28,7 @@ interface UseProductFiltersArgs {
 }
 
 export interface ProductFiltersState {
+  readonly resetFilters: () => void;
   readonly localSearch: string;
   readonly setLocalSearch: (next: string) => void;
   readonly unassignedOnly: boolean;
@@ -95,7 +96,10 @@ function leadOptionsFromUsers(users: readonly AdminUserView[]): readonly Product
     .map((user) => ({ id: user.id, name: user.name }));
 }
 
+type FilterKey = "search" | "unassigned" | "group" | "lead" | "sort" | "archive" | "product";
+
 const STATIC_URL_FIELDS = [
+  { name: "product", param: "product", fallback: "" },
   { name: "search", param: "productsSearch", fallback: "" },
   {
     name: "unassigned",
@@ -110,12 +114,12 @@ const STATIC_URL_FIELDS = [
     fallback: "active",
     allowedValues: PRODUCT_ARCHIVE_SCOPES,
   },
-] as const satisfies readonly UrlFilterField<"search" | "unassigned" | "sort" | "archive">[];
+] as const satisfies readonly UrlFilterField<FilterKey>[];
 
 function productUrlFields(
   groupOptions: readonly ProductFilterOption[],
   leadOptions: readonly ProductFilterOption[],
-): readonly UrlFilterField<"search" | "unassigned" | "group" | "lead" | "sort" | "archive">[] {
+): readonly UrlFilterField<FilterKey>[] {
   const groupField: UrlFilterField<"group"> = {
     name: "group",
     param: "productsGroup",
@@ -179,7 +183,7 @@ function hasActiveFilters(
   return narrowed || criteria.groupFilter !== "all" || criteria.leadFilter !== "all";
 }
 
-type FilterUrl = UrlFilters<"search" | "unassigned" | "group" | "lead" | "sort" | "archive">;
+type FilterUrl = UrlFilters<FilterKey>;
 
 function sortOrderOf(value: string): ProductSortOrder {
   return PRODUCT_SORT_ORDERS.find((order) => order === value) ?? "name";
@@ -258,24 +262,14 @@ function useSortedProducts(
 
 function filterSetters(url: FilterUrl) {
   return {
-    setLocalSearch: (next: string) => {
-      url.setFilter("search", next);
-    },
+    setLocalSearch: url.setFilter.bind(null, "search"),
     setUnassignedOnly: (next: boolean) => {
       url.setFilter("unassigned", next ? "unassigned" : "all");
     },
-    setGroupFilter: (next: string) => {
-      url.setFilter("group", next);
-    },
-    setLeadFilter: (next: string) => {
-      url.setFilter("lead", next);
-    },
-    setSortOrder: (next: ProductSortOrder) => {
-      url.setFilter("sort", next);
-    },
-    setArchiveScope: (next: ProductArchiveScope) => {
-      url.setFilter("archive", next);
-    },
+    setGroupFilter: url.setFilter.bind(null, "group"),
+    setLeadFilter: url.setFilter.bind(null, "lead"),
+    setSortOrder: url.setFilter.bind(null, "sort"),
+    setArchiveScope: url.setFilter.bind(null, "archive"),
   };
 }
 
@@ -330,6 +324,9 @@ export function useProductFilters(args: UseProductFiltersArgs): ProductFiltersSt
     sortOrder: filters.sortOrder,
     archiveScope: filters.archiveScope,
     ...filterSetters(url),
+    resetFilters: () => {
+      url.resetFilters({ archive: "all" });
+    },
     groupOptions,
     leadOptions,
     ...filterFlags(args, filters),

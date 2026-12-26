@@ -491,3 +491,23 @@ describe("ProductsTab — retained owner in edit dialog", () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 });
+
+it("resets empty product filters", () => {
+  renderTab({ products: [mockProduct], productFilter: "missing" });
+  expect(screen.getByRole("button", { name: "Reset filters" })).toBeInTheDocument();
+});
+
+it("keeps the initial action for an empty product directory", () => {
+  renderTab({ products: [] });
+  expect(screen.queryByRole("button", { name: "Reset filters" })).toBeNull();
+});
+
+it("resets an empty archive to the whole product directory", () => {
+  renderTab({ products: [mockProduct] });
+  fireEvent.change(screen.getByRole("combobox", { name: "Filter by archive status" }), {
+    target: { value: "archived" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
+  expect(screen.getByRole("combobox", { name: "Filter by archive status" })).toHaveValue("all");
+  expect(screen.getByRole("button", { name: `Edit ${mockProduct.name}` })).toBeInTheDocument();
+});

@@ -131,6 +131,8 @@ interface ProductsTabState {
   leadOptions: readonly ProductFilterOption[];
   activeFilterCount: number;
   isFiltering: boolean;
+  hasProducts: boolean;
+  resetFilters: () => void;
   filterMatched: boolean;
   deepLinkArchived: boolean;
   activeProducts: AdminProductView[];
@@ -184,6 +186,7 @@ function useProductCatalog({ products, users, productFilter }: UseProductsTabSta
   });
   return {
     ...filters,
+    hasProducts: products.length > 0,
     stageCountByProject,
     countsError,
     countsLoading,
@@ -268,10 +271,7 @@ export function useProductsTabState(args: UseProductsTabStateArgs): ProductsTabS
   const dialog = useProductEditDialog();
   const catalog = useProductCatalog(args);
   const writes = useProductWrites(dialog, getUserById);
-  const dialogActions = dialogActionsWithReset(dialog, () => {
-    writes.saveProjectMut.reset();
-  });
-  const leadProductCount = useLeadProductCount(args.products, dialog.form.leadId);
+  const dialogActions = dialogActionsWithReset(dialog, writes.saveProjectMut.reset);
   return {
     ...dialog,
     ...dialogActions,
@@ -283,12 +283,11 @@ export function useProductsTabState(args: UseProductsTabStateArgs): ProductsTabS
     showLatest: writes.showLatest,
     leads,
     getUserById,
-    leadProductCount,
+    leadProductCount: useLeadProductCount(args.products, dialog.form.leadId),
     // A product still owned by a deactivated lead keeps that owner as a retained
     // disabled option; active-only `leads` are the replacement choices.
     retainedOwner: retainedOwnerFor(leads, getUserById, dialog.editingProduct),
-    // leadOwnerId is a required uuid on the wire — an unselected owner must
-    // not submit.
+    // A lead owner is required on the wire.
     canSave: dialog.form.name.trim().length > 0 && dialog.form.leadId !== "",
   };
 }
