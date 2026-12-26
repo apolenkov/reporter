@@ -1,4 +1,11 @@
-import { findRoot, presentFiles, readChangedFiles, resolveCommit, runGit } from "./git-context.ts";
+import {
+  assertOutgoingWorktree,
+  findRoot,
+  presentFiles,
+  readChangedFiles,
+  resolveCommit,
+  runGit,
+} from "./git-context.ts";
 import { decidePushRefs, parsePushRefs } from "./push-refs.ts";
 import { mergeParts, runParts } from "./runner.ts";
 import { type PushPlan, selectPushPlan } from "./selection.ts";
@@ -48,7 +55,7 @@ const readPartRequest = (args: readonly string[]): PartRequest => {
   return { part };
 };
 
-const readRepoContext = (root: string): RepoContext => {
+const readRepoContext = (root: string, commit: string): RepoContext => {
   const originMain = runGit(root, [
     "rev-parse",
     "--verify",
@@ -58,7 +65,7 @@ const readRepoContext = (root: string): RepoContext => {
   if (!originMain.ok) {
     return { changedFiles: [], originMainAvailable: false };
   }
-  const diff = readChangedFiles(root, "origin/main");
+  const diff = readChangedFiles(root, "origin/main", commit);
   if (!diff.ok) {
     return {
       changedFiles: [],
@@ -78,42 +85,48 @@ const fullPlanResult = (part: CheckPart | undefined): PlanResult => ({
   changedCount: 0,
 });
 
-const pushPlanResult = (root: string): PlanResult => {
-  const context = readRepoContext(root);
+const pushPlanResult = (root: string, commit: string): PlanResult => {
+  const context = readRepoContext(root, commit);
   const changedFiles = presentFiles(root, context.changedFiles);
   const plan = selectPushPlan({ ...context, changedFiles });
   return { plan, changedCount: changedFiles.length };
 };
 
-const preparePlan = (
-  root: string,
-  fullRequested: boolean,
-  part: CheckPart | undefined,
-): PlanResult => (fullRequested ? fullPlanResult(part) : pushPlanResult(root));
+interface PlanRequest {
+  readonly fullRequested: boolean;
+  readonly part: CheckPart | undefined;
+}
+
+const preparePlan = (root: string, commit: string, request: PlanRequest): PlanResult =>
+  request.fullRequested ? fullPlanResult(request.part) : pushPlanResult(root, commit);
 
 const rejectPush = (message: string): void => {
   console.error(`check:push: ${message}`);
   process.exitCode = 1;
 };
 
-/** Reports whether the pushed refs call for checks; a rejected push is reported here. */
-const pushNeedsChecks = (root: string, args: readonly string[]): boolean => {
+/** Returns the commit to check, or reports why no checks are needed. */
+const outgoingCommit = (root: string, args: readonly string[]): string | undefined => {
   const parsedRefs = parsePushRefs(readPushRefsArg(args));
   if (parsedRefs.error !== undefined) {
     rejectPush(parsedRefs.error);
-    return false;
+    return undefined;
   }
-  const headSha = runGit(root, ["rev-parse", "HEAD"]).stdout;
+  const headSha = resolveCommit(root, "HEAD");
+  if (headSha === undefined) {
+    rejectPush("cannot resolve HEAD");
+    return undefined;
+  }
   const decision = decidePushRefs(parsedRefs.refs, headSha, (sha) => resolveCommit(root, sha));
   if (decision.kind === "reject") {
     rejectPush(decision.reason ?? "push rejected");
-    return false;
+    return undefined;
   }
   if (decision.kind === "deletions-only") {
     console.log("check:push: push contains only branch deletions; no checks required");
-    return false;
+    return undefined;
   }
-  return true;
+  return headSha;
 };
 
 const announcePlan = ({ plan, changedCount }: PlanResult): void => {
@@ -137,6 +150,20 @@ const runPlan = async (plan: PushPlan): Promise<void> => {
   }
 };
 
+const verifyOutgoingWorktree = (root: string, commit: string): boolean => {
+  try {
+    assertOutgoingWorktree(root, commit);
+    console.log(`check:push: working files and index match ${commit}`);
+    return true;
+  } catch (error) {
+    rejectPush(error instanceof Error ? error.message : "cannot verify the outgoing tree");
+    return false;
+  }
+};
+
+const shouldVerifyTree = (args: readonly string[]): boolean =>
+  !args.includes("--full") || args.includes("--push-refs");
+
 const main = async (): Promise<void> => {
   const args = process.argv.slice(2);
   const root = findRoot();
@@ -146,10 +173,16 @@ const main = async (): Promise<void> => {
     rejectPush(request.error);
     return;
   }
-  if (!pushNeedsChecks(root, args)) return;
-  const prepared = preparePlan(root, args.includes("--full"), request.part);
+  const commit = outgoingCommit(root, args);
+  if (commit === undefined) return;
+  const fullRequested = args.includes("--full");
+  const verifyTree = shouldVerifyTree(args);
+  if (verifyTree && !verifyOutgoingWorktree(root, commit)) return;
+  const prepared = preparePlan(root, commit, { fullRequested, part: request.part });
   announcePlan(prepared);
   await runPlan(prepared.plan);
+  // Refuse a concurrent change or one left by the checks themselves.
+  if (verifyTree) verifyOutgoingWorktree(root, commit);
 };
 
 await main();

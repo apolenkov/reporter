@@ -9,7 +9,7 @@ import {
 } from "@weeklyreport/ui/components/ui/sheet/sheet";
 import { describe, expect, it, vi } from "vitest";
 
-import { MobileNav } from "../navigation/mobile-nav";
+import { MobileNav } from "../../navigation/mobile-nav";
 
 // SheetHeader must provide right clearance for the absolute close
 // button (top-2 right-2 size-11) so long titles do not underlap the close control.

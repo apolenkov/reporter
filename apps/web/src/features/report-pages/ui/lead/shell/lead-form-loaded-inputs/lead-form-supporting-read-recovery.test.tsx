@@ -5,8 +5,8 @@ import { z } from "zod";
 
 import { logClientError } from "../../../../../../shared/lib/errors/client-error-reporting";
 import { makeReportSectionFixture } from "../../../../../../test-utils/report-section-fixtures";
-import { buildLeadLoadHarness, makeAssignedSection } from "../lead-form-load-test-harness";
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
+import { buildLeadLoadHarness, makeAssignedSection } from "../tests/lead-form-load-test-harness";
 import { useLeadFormData } from "../use-lead-form-data/use-lead-form-data";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));

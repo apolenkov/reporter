@@ -1,12 +1,12 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { ErrorState } from "@weeklyreport/ui/components/ui/data/states";
-import type { JSX } from "react";
+import { type JSX, useContext } from "react";
 
-import { type AppTranslator, useTranslations } from "../../../../../../i18n/provider";
-import { shortItemLabel } from "../../../../../../shared/lib/format/short-label";
-import { QuietStaleLine } from "../../../../../../shared/ui/feedback/stale-data/quiet-stale-line";
-import type { OpenWorkRegisterQuery } from "../use-open-work-register/use-open-work-register";
+import { type AppTranslator, useTranslations } from "../../../../../../../i18n/provider";
+import { shortItemLabel } from "../../../../../../../shared/lib/format/short-label";
+import { PageStaleContext } from "../../../../../../../shared/ui/feedback/stale-data/page-stale";
+import type { OpenWorkRegisterQuery } from "../../use-open-work-register/use-open-work-register";
 import type { OpenWorkRegisterItem } from "./open-work-register-model";
+import { OpenWorkStatus } from "./open-work-status";
 
 const ACTION_BUTTON =
   "min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-3 text-sm font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:text-[var(--color-muted-foreground)] disabled:hover:bg-transparent";
@@ -250,24 +250,6 @@ function OpenWorkDetails(props: OpenWorkDetailsProps) {
   );
 }
 
-interface OpenWorkErrorProps {
-  readonly error: string;
-  readonly onRetry: () => void;
-}
-
-function OpenWorkError(props: OpenWorkErrorProps) {
-  const t = useTranslations("leadRecords");
-  return (
-    <ErrorState
-      size="compact"
-      className="border-0 px-0"
-      title={props.error}
-      retryLabel={t("overview.openWork.retry")}
-      onRetry={props.onRetry}
-    />
-  );
-}
-
 function OpenWorkDisabledNote({ reason }: { readonly reason: string | null }) {
   if (!reason) return null;
   return (
@@ -284,25 +266,42 @@ interface OpenWorkRegisterProps {
   readonly onOpen: (item: OpenWorkRegisterItem) => void;
 }
 
-function hasRegisterContent(query: OpenWorkRegisterQuery) {
+function hasRegisterContent(query: OpenWorkRegisterQuery, showsStaleLine: boolean) {
   const items = query.openItems.length + query.terminalItems.length;
-  return items > 0 || Boolean(query.error);
+  return items > 0 || Boolean(query.error) || showsStaleLine || query.isLoading;
+}
+
+// Most reports have no earlier work: until the read answers, the check is only
+// announced, so no card flashes and pushes the page down.
+function isFirstCheck(query: OpenWorkRegisterQuery) {
+  const items = query.openItems.length + query.terminalItems.length;
+  return query.isLoading && items === 0 && !query.error && query.stale === undefined;
+}
+
+function OpenWorkChecking() {
+  const t = useTranslations("leadRecords");
+  return (
+    <p role="status" className="sr-only">
+      {t("overview.openWork.loading")}
+    </p>
+  );
 }
 
 export function OpenWorkRegister(props: OpenWorkRegisterProps): JSX.Element | null {
   const t = useTranslations("leadRecords");
+  // A failed refresh of a loaded empty register still has something to say: its own line,
+  // unless the page's notice already speaks for it.
+  const quiet = useContext(PageStaleContext);
   const hasItems = props.query.openItems.length + props.query.terminalItems.length > 0;
-  if (!hasRegisterContent(props.query)) return null;
+  if (!hasRegisterContent(props.query, props.query.stale !== undefined && !quiet)) return null;
+  if (isFirstCheck(props.query)) return <OpenWorkChecking />;
   return (
     <section
       aria-label={t("overview.openWork.sectionLabel")}
       aria-busy={props.query.isLoading}
       className="card-surface px-4"
     >
-      {props.query.error ? (
-        <OpenWorkError error={props.query.error} onRetry={props.query.retry} />
-      ) : null}
-      <QuietStaleLine stale={props.query.stale} onRetry={props.query.retry} />
+      <OpenWorkStatus query={props.query} quiet={quiet} />
       {hasItems ? (
         <OpenWorkDetails
           query={props.query}

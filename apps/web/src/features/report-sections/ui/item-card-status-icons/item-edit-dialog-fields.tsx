@@ -18,7 +18,7 @@ import { NextStepField } from "../item-inline-editor/item-next-step-field";
 import { PausedReasonField } from "../item-inline-editor/item-paused-reason-field";
 import { StatusSlotView } from "../item-status/item-status-slot";
 import { ParentPicker } from "../overview-week-grid/parent-picker";
-import { StageStep } from "../overview-week-grid/stage-step";
+import { StageStep } from "../overview-week-grid/stage-step/stage-step";
 import type { StatusSlot } from "./item-edit-dialog-helpers";
 
 export interface ItemEditDialogFieldsProps {

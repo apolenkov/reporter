@@ -22,6 +22,8 @@
     "publishAnyway": "Publish anyway",
     "publishAndLock": "Publish",
     "nothingToPublish": "Nothing to publish",
+    "reviewIncompleteNote": "{count, plural, one {# submitted section has} other {# submitted sections have}} not been approved. Publishing now leaves the review incomplete.",
+    "reviewUnavailableNote": "Review readiness is unavailable. Publishing now does not confirm that all submitted sections have been reviewed.",
     "readinessTitle": "Readiness across all groups",
     "readinessSubmitted": "Submitted",
     "readinessApproved": "Approved",

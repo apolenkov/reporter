@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
 
 import type { StatusOverviewItem, StatusOverviewModel } from "../../../../../report-sections";
-import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register-model";
+import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register/open-work-register-model";
 import { OverviewInputProvider } from "../overview-input-provider/overview-input-provider";
 import { stageRequiredError } from "../overview-placement-confirmation/overview-plan-command";
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";

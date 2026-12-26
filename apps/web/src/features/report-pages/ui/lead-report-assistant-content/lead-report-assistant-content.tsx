@@ -10,9 +10,9 @@ import { AlertCircle, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import type { JSX } from "react";
 
-import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
-import { assistantOmissionNote } from "../../../shared/lib/format/record-omission-text";
-import { LEAD_REPORT_ROUTE } from "../../../shared/ui/navigation/nav-links/nav-links";
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { assistantOmissionNote } from "../../../../shared/lib/format/record-omission-text";
+import { LEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import { LeadReportAssistantMarkdown } from "./lead-report-assistant-markdown";
 
 type AssistantOutcome = Exclude<ReportAssistantOutcome, { kind: "ok" }>;

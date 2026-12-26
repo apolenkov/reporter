@@ -3,16 +3,16 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { type JSX, useState } from "react";
 
-import { useSession } from "../../lib/auth/session-provider";
-import { getScalarSearchParam } from "../../lib/navigation/scalar-search-param";
-import { webEnv } from "../../lib/runtime/web-env";
-import { DesktopNav } from "./desktop-nav";
-import { MobileNav } from "./mobile-nav";
-import { isActiveLink } from "./nav-active";
+import { useSession } from "../../../lib/auth/session-provider";
+import { getScalarSearchParam } from "../../../lib/navigation/scalar-search-param";
+import { webEnv } from "../../../lib/runtime/web-env";
+import { DesktopNav } from "../desktop-nav";
+import { MobileNav } from "../mobile-nav";
+import { isActiveLink } from "../nav-active";
+import { NavBrand } from "../nav-brand";
+import type { ActiveNavLink } from "../nav-links/nav-links";
+import { NavRightRail } from "../nav-links/nav-right-rail";
 import { buildNavBarModel, type LeadReportNotice, navLinkMark } from "./nav-bar-model";
-import { NavBrand } from "./nav-brand";
-import type { ActiveNavLink } from "./nav-links/nav-links";
-import { NavRightRail } from "./nav-links/nav-right-rail";
 
 // The report controls drop the one-shot `source` marker from the URL, so the menu
 // keeps the origin until the reader leaves that report.

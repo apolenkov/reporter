@@ -1,13 +1,13 @@
 import type { ReportSectionReadModel, Role } from "@weeklyreport/shared";
 
-import type { SessionState } from "../../lib/auth/session-provider";
-import { initialsFromParts } from "../../lib/format/user-initials";
+import type { SessionState } from "../../../lib/auth/session-provider";
+import { initialsFromParts } from "../../../lib/format/user-initials";
 import {
   LEAD_REPORT_ROUTE,
   NAV_LINKS,
   type NavLink,
   type NavLinkMark,
-} from "./nav-links/nav-links";
+} from "../nav-links/nav-links";
 
 /** The data a returned-section mark in the lead menu needs. */
 export interface LeadReportNotice {

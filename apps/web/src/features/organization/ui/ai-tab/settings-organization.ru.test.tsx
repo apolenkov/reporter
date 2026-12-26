@@ -156,7 +156,10 @@ describe("Identity — full name on a narrow screen", () => {
     // A textarea is the multiline control: it shows a long value on several lines.
     const fullName = await screen.findByLabelText("Полное название");
     expect(fullName.tagName).toBe("TEXTAREA");
-    expect(fullName).toHaveClass("field-sizing-content", "md:max-h-9");
+    // The height grows with the value up to ten lines at every width, so a long
+    // full name is visible whole above the md breakpoint as well.
+    expect(fullName).toHaveClass("field-sizing-content", "max-h-[10lh]", "md:min-h-9");
+    expect(fullName).not.toHaveClass("md:max-h-9");
     expect(fullName).toHaveAttribute("maxlength", String(MAX_FULL_NAME_LENGTH));
     expect(screen.getByLabelText("Короткое название").tagName).toBe("INPUT");
   });

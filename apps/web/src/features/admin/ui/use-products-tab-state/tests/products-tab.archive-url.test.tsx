@@ -63,6 +63,15 @@ describe("ProductsTab — archive scope in the page address", () => {
     expect(screen.queryByRole("heading", { name: "Archived (1)" })).not.toBeInTheDocument();
   });
 
+  it("surfaces a deep-linked archived product the default active scope would hide", async () => {
+    renderTab({ products: [activeProduct, archivedProduct], productFilter: archivedProduct.id });
+
+    expect(await screen.findByText("Old Tool")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Archived (1)" })).toBeInTheDocument();
+    // The empty active container steps aside: the deep link named an archived product.
+    expect(screen.queryByTestId("products-table")).not.toBeInTheDocument();
+  });
+
   it("opens the archive straight from a shared link", async () => {
     navigation.search = "tab=products&productsArchive=archived";
     renderCatalog();

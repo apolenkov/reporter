@@ -1,8 +1,8 @@
 import type { JSX } from "react";
 
-import { useTranslations } from "../../../../../../i18n/provider";
-import { PageState } from "../../../../../../shared/ui/feedback/page-state/page-state";
-import { REPORTS_ROUTE } from "../../../../../../shared/ui/navigation/nav-links/nav-links";
+import { useTranslations } from "../../../../../../../i18n/provider";
+import { PageState } from "../../../../../../../shared/ui/feedback/page-state/page-state";
+import { REPORTS_ROUTE } from "../../../../../../../shared/ui/navigation/nav-links/nav-links";
 
 /**
  * Nothing is assigned for the week: the page shows the next step and the way to

@@ -242,6 +242,10 @@
     min-height: var(--app-header-h);
     max-width: var(--container-7xl);
     margin-inline: auto;
+
+    /* The block padding keeps a wrapped second line off the accent drawn over
+       the bottom edge; one line still fits inside the minimum height. */
+    padding-block: 0.25rem;
     padding-inline: var(--app-gutter);
   }
 

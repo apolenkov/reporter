@@ -53,28 +53,50 @@ export function LeadCountBadge({
   );
 }
 
-export function QueueFilterNotice({
-  listed,
-  total,
-  clearHref,
-  onShowAll,
-}: {
+interface QueueFilterNoticeProps {
+  readonly awaitingOnly: boolean;
+  readonly loaded: boolean;
   readonly listed: number;
   readonly total: number;
   readonly clearHref: string | undefined;
   readonly onShowAll: () => void;
-}): JSX.Element {
+}
+
+function QueueFilterLink({ awaitingOnly, clearHref, onShowAll }: QueueFilterNoticeProps) {
+  const t = useTranslations("headDashboard");
+  if (!clearHref) return null;
+  return (
+    <Button asChild variant="outline" size="touch">
+      <Link href={clearHref} scroll={false} onClick={onShowAll}>
+        {t(awaitingOnly ? "queue.showAll" : "queue.showPending")}
+      </Link>
+    </Button>
+  );
+}
+
+// An applied filter is always named and clearable, even if a data source fails;
+// only the offer to apply it waits for the queue.
+function filterNoticeHidden({ awaitingOnly, loaded, total, clearHref }: QueueFilterNoticeProps) {
+  if (loaded && total === 0) return true;
+  return !awaitingOnly && (!loaded || !clearHref);
+}
+
+// Before every source arrives the rows can be partial, so no number is claimed.
+function QueueFilterLabel({ loaded, listed, total }: QueueFilterNoticeProps) {
   const t = useTranslations("headDashboard");
   return (
+    <span>
+      {loaded ? t("queue.filterPending", { listed, total }) : t("queue.filterPendingUncounted")}
+    </span>
+  );
+}
+
+export function QueueFilterNotice(props: QueueFilterNoticeProps): JSX.Element | null {
+  if (filterNoticeHidden(props)) return null;
+  return (
     <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-compact text-[var(--color-muted-foreground)]">
-      <span>{t("queue.filterPending", { listed, total })}</span>
-      {clearHref ? (
-        <Button asChild variant="outline" size="touch">
-          <Link href={clearHref} scroll={false} onClick={onShowAll}>
-            {t("queue.showAll")}
-          </Link>
-        </Button>
-      ) : null}
+      {props.awaitingOnly ? <QueueFilterLabel {...props} /> : null}
+      <QueueFilterLink {...props} />
     </div>
   );
 }

@@ -1,8 +1,8 @@
 import type { LeadOpenWorkHistoryOccurrence, ReportSectionReadModel } from "@weeklyreport/shared";
 
-import type { AppLocale } from "../../../../../../i18n/config";
-import { createTranslatorFor } from "../../../../../../i18n/translate";
-import { formatPeriodRangeWithYear } from "../../../../../../shared/lib/format/format-date";
+import type { AppLocale } from "../../../../../../../i18n/config";
+import { createTranslatorFor } from "../../../../../../../i18n/translate";
+import { formatPeriodRangeWithYear } from "../../../../../../../shared/lib/format/format-date";
 
 type SectionItem = ReportSectionReadModel["items"][number];
 

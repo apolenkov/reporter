@@ -4,13 +4,12 @@
 // toggles inside at 390 and 768 in both themes while both filters fit at 320.
 import assert from "node:assert/strict";
 
-import { LEAD_FORM_FIXTURE } from "../setup/fixture-data.js";
+import { EXAMPLE_WORDS, LEAD_FORM_FIXTURE } from "../setup/fixture-data.js";
 import type { ShotBrowser } from "./browser-runner.js";
 import {
   bodyText,
   boxesOf,
   buttonInViewport,
-  EXAMPLE_WORDS,
   horizontalOverflow,
   longestWords,
   wordBreaks,
@@ -137,7 +136,7 @@ export async function checkRiskNames(
       shots,
       measured: found
         ? report
-        : { ...report, reason: "имён со статусом блокировки или риска на экранах нет" }, // allow-cyrillic: report value for the owner
+        : { ...report, reason: "no blocked or at-risk names on the screens" },
       pass: found && !seen.clipped,
     });
     return shots;

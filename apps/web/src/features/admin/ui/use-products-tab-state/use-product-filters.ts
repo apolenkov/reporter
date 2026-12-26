@@ -45,6 +45,8 @@ export interface ProductFiltersState {
   readonly activeFilterCount: number;
   readonly isFiltering: boolean;
   readonly filterMatched: boolean;
+  /** The `?product=` link names an archived product: its row must surface even in the active scope. */
+  readonly deepLinkArchived: boolean;
   readonly activeProducts: AdminProductView[];
   readonly archivedProducts: AdminProductView[];
 }
@@ -57,7 +59,7 @@ export type ProductSortOrder = (typeof PRODUCT_SORT_ORDERS)[number];
 // Products kept their archive as a permanent list below
 // the active ones, unlike groups, which have an address-backed filter. The
 // same active/archived/all scope now lives in the page URL here as well.
-export const PRODUCT_ARCHIVE_SCOPES = ["active", "archived", "all"] as const;
+const PRODUCT_ARCHIVE_SCOPES = ["active", "archived", "all"] as const;
 export type ProductArchiveScope = (typeof PRODUCT_ARCHIVE_SCOPES)[number];
 
 function unassignedCount(product: AdminProductView, counts: ReadonlyMap<string, number>): number {
@@ -291,6 +293,11 @@ function filterFlags(args: UseProductFiltersArgs, filters: AddressFilters) {
     isFiltering: hasActiveFilters(productFilter, criteria),
     filterMatched:
       Boolean(productFilter) && products.some((product) => product.id === productFilter),
+    // A deep link to an archived product outranks the default scope: the banner
+    // already promises that product, so the table has to show it.
+    deepLinkArchived:
+      Boolean(productFilter) &&
+      products.some((product) => product.id === productFilter && product.status === "archived"),
   };
 }
 

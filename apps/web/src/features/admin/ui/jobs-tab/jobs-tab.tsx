@@ -63,7 +63,7 @@ function useFailedJobsPagination(queue: QueueName): FailedJobsPagination {
     hasNextPage: query.hasNextPage,
     isFetchingNextPage: query.isFetchingNextPage,
     fetchNextPage: () => {
-      void query.fetchNextPage();
+      void query.fetchNextPage({ cancelRefetch: false });
     },
   };
 }

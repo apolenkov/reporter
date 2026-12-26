@@ -226,7 +226,7 @@ export interface ShotPart {
   readonly widths: readonly number[];
 }
 
-export const FULL_PART: ShotPart = { themes: SHOT_THEMES, widths: SHOT_WIDTHS };
+const FULL_PART: ShotPart = { themes: SHOT_THEMES, widths: SHOT_WIDTHS };
 
 export const SHOT_THEME_ENV = "SHOT_THEME" as const;
 export const SHOT_WIDTHS_ENV = "SHOT_WIDTHS" as const;

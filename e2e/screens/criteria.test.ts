@@ -67,7 +67,7 @@ async function phaseAdmin(sessions: Sessions, results: Results, directory: strin
   const created = await createCatalogProduct(sessions.admin, LONG_WORD);
   results.row({
     card: "admin-users",
-    criterion: "longname-данные", // allow-cyrillic: report value for the owner
+    criterion: "longname-data",
     shots: [],
     measured: created,
     pass: created.created,
@@ -75,7 +75,7 @@ async function phaseAdmin(sessions: Sessions, results: Results, directory: strin
   const example = await createCatalogProduct(sessions.admin, EXAMPLE_PRODUCT);
   results.row({
     card: "risk-cards",
-    criterion: "№5-данные",
+    criterion: "№5-data",
     shots: [],
     measured: example,
     pass: example.created,

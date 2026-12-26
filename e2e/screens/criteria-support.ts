@@ -111,7 +111,7 @@ function formatRow(entry: Row): string {
   const measured =
     typeof entry.measured === "string" ? entry.measured : JSON.stringify(entry.measured ?? null);
   const shot = entry.shots.length > 0 ? entry.shots.join(" ") : "—"; // allow-cyrillic: verdict separator
-  const verdict = entry.pass ? "да" : "нет"; // allow-cyrillic: verdict words are the file format
+  const verdict = entry.pass ? "yes" : "no"; // the verdict words are the file format
   return [entry.card, entry.criterion, shot, measured.replaceAll("\n", " "), verdict].join("\t");
 }
 
@@ -319,7 +319,7 @@ export async function createCatalogProduct(
       "product dialog closed",
       (observed) => refsWith(observed, "dialog").length === 0,
     );
-    return { created: true, reason: "создан" }; // allow-cyrillic: report value for the owner
+    return { created: true, reason: "created" };
   } catch (error: unknown) {
     const reason = error instanceof Error ? error.message : String(error);
     return { created: false, reason: reason.slice(0, REASON_LIMIT) };

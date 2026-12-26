@@ -106,11 +106,9 @@ export function HeadPublishLockAction({
   const refreshRequired = useRefreshRequired(weeklyQ);
 
   if (!canMutatePeriod) return null;
-  // A failed reload must not take away the dialog of a publish or reopen that
-  // still waits for its answer or shows a refusal.
-  const hasOpenOutcome = mutations.isPublishOrReopenPending || mutations.failure !== undefined;
-  // A loaded report keeps its controls after a failed refresh; the page's notice reports it.
-  if (weeklyQ.isError && weeklyQ.data === undefined && !hasOpenOutcome) {
+  // A loaded report keeps its controls and an open publish or reopen dialog after a
+  // failed refresh; the page's notice reports it.
+  if (weeklyQ.isError && weeklyQ.data === undefined) {
     return <PublishLoadError query={weeklyQ} />;
   }
   if (!weeklyQ.data || weeklyQ.data.status === "no-period") return null;

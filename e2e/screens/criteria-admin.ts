@@ -41,7 +41,6 @@ const ROW_MIN = 13;
 const ROW_VISIBLE_MIN = 9;
 const VIEWPORT_HEIGHT = 900;
 const ROW_SELECTOR = "[data-testid=users-table] tbody tr";
-const ADD_LABEL_FRAGMENT = "Добавить"; // allow-cyrillic: button fragment under test
 const EMAIL_PAD = 3;
 
 interface SameRow {
@@ -83,7 +82,7 @@ export async function checkHeaderRow(
     for (const width of HEADER_WIDTHS) {
       await openAt(browser, USERS_PATH, width);
       const overflow = await horizontalOverflow(browser);
-      const row = await sameRow(browser, ADD_LABEL_FRAGMENT);
+      const row = await sameRow(browser, LABELS.adminUsers.add);
       shots.push(await shoot(browser, directory, `admin-users-1-users-${String(width)}`));
       widths.push(width);
       if (overflow !== null || !row.sameRow) {
@@ -131,8 +130,8 @@ async function addUser(browser: ShotBrowser, index: number): Promise<void> {
     "add-user dialog",
     (observed) => refsWith(observed, "dialog", LABELS.adminUsers.addTitle).length === 1,
   );
-  await fillUserField(browser, LABELS.adminUsers.lastName, "Критерий"); // allow-cyrillic: test data
-  await fillUserField(browser, LABELS.adminUsers.firstName, `Тест ${String(index)}`); // allow-cyrillic: test data
+  await fillUserField(browser, LABELS.adminUsers.lastName, "Criteria");
+  await fillUserField(browser, LABELS.adminUsers.firstName, `Test ${String(index)}`);
   await fillUserField(browser, LABELS.adminUsers.email, email);
   await pickComboboxes(browser);
   await browser.run([
@@ -315,7 +314,7 @@ export async function checkLongName(
       shots,
       measured: allPresent
         ? report
-        : { ...report, reason: `слово «${LONG_WORD}» есть не на всех четырёх страницах` }, // allow-cyrillic: the tested word is Russian
+        : { ...report, reason: `the word "${LONG_WORD}" is missing on some of the four pages` },
       pass: allPresent && allWhole,
     });
     return shots;

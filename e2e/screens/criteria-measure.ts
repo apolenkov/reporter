@@ -5,11 +5,8 @@ import assert from "node:assert/strict";
 import type { ShotBrowser } from "./browser-runner.js";
 import { evalIn } from "./criteria-support.js";
 
-/** The example product names whose words must survive 320 and 390 pixels. */
-export const EXAMPLE_WORDS = ["Платёжный", "безопасности", "конвейер"] as const;
-
-/** The long word without spaces that must show whole (admin-users №4). */
-export const LONG_WORD = "КритерииПроверкаДлинноеНазваниеПродукта";
+/** The long word without spaces that must show whole (admin-users №4), same length. */
+export const LONG_WORD = "CriteriaCheckReallyLongProductNamesData";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

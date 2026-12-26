@@ -1,0 +1,98 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { commandSender } from "./cdp-command.js";
+
+function harness(onSend?: () => void) {
+  let receive: ((event: MessageEvent) => void) | undefined;
+  const sent: string[] = [];
+  const send = commandSender({
+    addEventListener(_type, listener) {
+      receive = listener;
+    },
+    send(data) {
+      onSend?.();
+      sent.push(data);
+    },
+  });
+  return {
+    send,
+    sent,
+    receive(data: string): void {
+      assert.ok(receive);
+      receive(new MessageEvent("message", { data }));
+    },
+  };
+}
+
+void test("CDP command sender rejects malformed JSON instead of throwing from the message listener", async () => {
+  const connection = harness();
+  const pending = connection.send("Input.dispatchKeyEvent", {});
+  const rejected = assert.rejects(pending, /Malformed CDP reply/u);
+  assert.doesNotThrow(() => {
+    connection.receive("{");
+  });
+  await rejected;
+});
+
+void test("CDP command sender does not mistake a malformed error object for success", async () => {
+  const connection = harness();
+  const pending = connection.send("Input.dispatchKeyEvent", {});
+  const rejected = assert.rejects(pending, /Malformed CDP reply/u);
+  connection.receive('{"id":1,"error":{}}');
+  await rejected;
+});
+
+void test("CDP command sender pairs replies with pending commands and ignores notifications", async () => {
+  const connection = harness();
+  const first = connection.send("Input.dispatchKeyEvent", {});
+  const second = connection.send("Input.dispatchKeyEvent", {});
+  const rejected = assert.rejects(second, /Input\.dispatchKeyEvent: synthetic failure/u);
+  assert.deepEqual(
+    connection.sent.map((message) => {
+      const decoded: unknown = JSON.parse(message);
+      return decoded;
+    }),
+    [
+      { id: 1, method: "Input.dispatchKeyEvent", params: {} },
+      { id: 2, method: "Input.dispatchKeyEvent", params: {} },
+    ],
+  );
+  connection.receive('{"method":"Page.frameNavigated","params":{}}');
+  connection.receive('{"id":99,"result":{}}');
+  connection.receive('{"id":2,"error":{"message":"synthetic failure"}}');
+  await rejected;
+  connection.receive('{"id":2,"result":{}}');
+  connection.receive('{"id":1,"result":{}}');
+  await first;
+});
+
+void test("CDP command sender rejects invalid response ids and incomplete replies", async () => {
+  for (const data of ['{"id":"1","result":{}}', '{"id":1}', '{"id":1,"result":null}']) {
+    const connection = harness();
+    const pending = connection.send("Input.dispatchKeyEvent", {});
+    const rejected = assert.rejects(pending, /Malformed CDP reply/u);
+    connection.receive(data);
+    await rejected;
+  }
+});
+
+void test("CDP command sender fails all pending commands after a broken protocol message", async () => {
+  const connection = harness();
+  const first = assert.rejects(connection.send("First", {}), /First: Malformed CDP reply/u);
+  const second = assert.rejects(connection.send("Second", {}), /Second: Malformed CDP reply/u);
+  connection.receive("null");
+  await Promise.all([first, second]);
+});
+
+void test("CDP command sender normalizes a synchronous non-Error send failure", async () => {
+  const failure: unknown = "synthetic send failure";
+  const connection = harness(() => {
+    throw failure;
+  });
+  await assert.rejects(connection.send("Input.dispatchKeyEvent", {}), {
+    name: "Error",
+    message: "CDP send failed",
+    cause: failure,
+  });
+});

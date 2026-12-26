@@ -151,6 +151,13 @@ test("native Web root environment preserves explicit shell precedence", () => {
   );
 });
 
+test("a clean local environment enables both documented demo sign-in flags", () => {
+  const environment = mergeNextEnvironment(localEnvironment, {}, "dev");
+  assert.equal(environment.NODE_ENV, "development");
+  assert.equal(environment.AUTH_DEV_MODE, "true");
+  assert.equal(environment.NEXT_PUBLIC_AUTH_STUB, "true");
+});
+
 test("native Web uses the standard NODE_ENV for each Next command", () => {
   assert.equal(mergeNextEnvironment("NODE_ENV=development\n", {}, "build").NODE_ENV, "production");
   assert.equal(mergeNextEnvironment("NODE_ENV=production\n", {}, "dev").NODE_ENV, "development");

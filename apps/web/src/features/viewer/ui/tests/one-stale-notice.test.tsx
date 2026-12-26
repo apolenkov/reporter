@@ -110,6 +110,7 @@ describe("one notice for a lost connection", () => {
     expect(await screen.findByTestId("stale-data-notice")).toBeVisible();
     expect(screen.queryByText(HISTORY_FAILED)).not.toBeInTheDocument();
     expect(screen.queryByText(ROSTER_FAILED)).not.toBeInTheDocument();
+    expect(screen.queryByText("Period history not loaded yet")).not.toBeInTheDocument();
     expect(screen.queryByText("not loaded yet")).not.toBeInTheDocument();
     expect(await acknowledge()).toBeEnabled();
     expect(screen.getByText("Seen by Reader One")).toBeVisible();
@@ -135,7 +136,9 @@ describe("one notice for a lost connection", () => {
     await page.loseConnection();
 
     expect(await screen.findByTestId("stale-data-notice")).toBeVisible();
-    expect(screen.getAllByText("not loaded yet")).toHaveLength(2);
+    // Each part names what is missing: the history by its own object, the roster by its label.
+    expect(screen.getByText("Period history not loaded yet")).toBeInTheDocument();
+    expect(screen.getAllByText("not loaded yet")).toHaveLength(1);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(await acknowledge()).toBeDisabled();
   });
@@ -180,6 +183,7 @@ describe("one notice for a lost connection", () => {
     expect(await screen.findByText(own)).toBeVisible();
     expect(screen.queryByText(other)).not.toBeInTheDocument();
     expect(screen.queryByTestId("stale-data-notice")).not.toBeInTheDocument();
+    expect(screen.queryByText("Period history not loaded yet")).not.toBeInTheDocument();
     expect(screen.queryByText("not loaded yet")).not.toBeInTheDocument();
   });
 });

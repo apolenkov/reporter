@@ -3,9 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { LeadReviewFeedback } from "../../../review";
-import type { StatusOverviewLineageRow } from "../../model/stage-ownership/status-overview-lineage";
-import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
+import { LeadReviewFeedback } from "../../../../review";
+import type { StatusOverviewLineageRow } from "../../../model/stage-ownership/status-overview-lineage";
+import type { StatusOverviewItem } from "../../../model/status-overview-next-step/status-overview";
 import { LineageRowList, MobilePeriodsSummary } from "./status-overview-lineage-row";
 
 const periods = {

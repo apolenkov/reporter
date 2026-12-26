@@ -109,6 +109,14 @@ describe("Period admin screens — Russian locale", () => {
     expect(screen.getByTestId("state-badge-published")).toHaveTextContent("опубликован");
   });
 
+  it("distinguishes a missing search match from an empty period list in Russian", async () => {
+    renderWithLocale("ru", <PeriodsTab timeZone="Europe/Moscow" />);
+    await screen.findByTestId(`periods-active-row-${openRow.id}`);
+    await userEvent.setup().type(screen.getByTestId("periods-search"), "нет совпадений");
+    expect(screen.getByText("По запросу не найдено активных периодов.")).toBeVisible();
+    expect(screen.getByText("Активных: 0")).toBeVisible();
+  });
+
   it("uses a distinct Russian verb in the archive confirmation", async () => {
     const user = userEvent.setup();
     renderWithLocale("ru", <PeriodsTab timeZone="Europe/Moscow" />);

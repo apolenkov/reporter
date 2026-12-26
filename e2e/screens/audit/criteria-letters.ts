@@ -2,6 +2,7 @@
 // in the browser at 390 and 1440 in light and dark, for the lead and the head.
 import assert from "node:assert/strict";
 
+import { EMAIL_COPY } from "../../../apps/api/src/modules/email/email-copy.js";
 import { LEAD_FORM_FIXTURE } from "../../setup/fixture-data.js";
 import type { ShotBrowser } from "../browser-runner.js";
 import { type Results, shoot } from "../criteria-support.js";
@@ -11,7 +12,13 @@ const FULL_HD = 1440;
 const LETTER_WIDTHS = [MOBILE, FULL_HD] as const;
 const LETTER_HEIGHT = 900;
 const REMINDER_SUBJECT = "Напоминание: срок отправки раздела отчёта"; // allow-cyrillic: subject under test, from email-copy.ts
-const RETURN_SUBJECT = "вернули на доработку"; // allow-cyrillic: subject under test, from email-copy.ts
+/** A Latin stand-in for the period slot, so the searched phrase stays the app's copy. */
+const PERIOD_SLOT = "@period@";
+const RETURN_SUBJECT_HEAD = EMAIL_COPY.ru.returnedSection.subject(PERIOD_SLOT);
+/** The subject after the period: the stable tail Mailpit is searched with. */
+const RETURN_SUBJECT = RETURN_SUBJECT_HEAD.slice(
+  RETURN_SUBJECT_HEAD.lastIndexOf(PERIOD_SLOT) + PERIOD_SLOT.length,
+).trim();
 const LEAD_EMAIL = LEAD_FORM_FIXTURE.leadEmail;
 const HEAD_EMAIL = LEAD_FORM_FIXTURE.headEmail;
 
@@ -69,8 +76,8 @@ async function shootMessage(
 }
 
 const LETTERS: readonly { label: string; phrase: string; kind: string }[] = [
-  { label: "return", phrase: RETURN_SUBJECT, kind: "возврат" }, // allow-cyrillic: report value in Russian
-  { label: "reminder", phrase: REMINDER_SUBJECT, kind: "напоминание" }, // allow-cyrillic: report value in Russian
+  { label: "return", phrase: RETURN_SUBJECT, kind: "return" },
+  { label: "reminder", phrase: REMINDER_SUBJECT, kind: "reminder" },
 ];
 const SIDES: readonly { who: string; email: string }[] = [
   { who: "lead", email: LEAD_EMAIL },

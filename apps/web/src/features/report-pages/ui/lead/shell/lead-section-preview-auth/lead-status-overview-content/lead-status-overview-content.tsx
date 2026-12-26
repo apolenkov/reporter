@@ -3,28 +3,28 @@
 import { useSearchParams } from "next/navigation";
 import type { JSX } from "react";
 
-import { SdlcTooltipProvider } from "../../../../../../shared/ui/feedback/sdlc-tooltip";
-import { StickyWeekTabsProvider } from "../../../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
-import { countPendingPlans, type projectStatusOverview } from "../../../../../report-sections";
-import { LeadFormDialogsLazy } from "../../chrome/lazy/lead-form-dialogs-lazy";
-import { LeadCompletionLayout } from "../../chrome/lead-completion-layout";
+import { SdlcTooltipProvider } from "../../../../../../../shared/ui/feedback/sdlc-tooltip";
+import { StickyWeekTabsProvider } from "../../../../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
+import { countPendingPlans, type projectStatusOverview } from "../../../../../../report-sections";
+import { LeadFormDialogsLazy } from "../../../chrome/lazy/lead-form-dialogs-lazy";
+import { LeadCompletionLayout } from "../../../chrome/lead-completion-layout";
 import {
   LeadOverviewDetails,
   OverviewReadiness,
-} from "../lead-form-unfinished-save/lead-overview-details";
-import { OverviewPlacementConfirmation } from "../overview-placement-confirmation/overview-placement-confirmation";
+} from "../../lead-form-unfinished-save/lead-overview-details";
+import { OverviewPlacementConfirmation } from "../../overview-placement-confirmation/overview-placement-confirmation";
 export { buildStatusOverviewDetailsHref } from "./lead-status-overview-content-helpers";
-import { GuidedWeeklyShell } from "../guided-weekly-flow/guided-weekly-shell";
-import { OverviewGrid } from "../lead-form-unfinished-save/lead-overview-grid";
-import { OpenWorkRegister } from "../lead-status-overview-2/open-work-register";
-import { openWorkOutsideTimeline } from "../lead-status-overview-2/open-work-register-model";
-import { useLandingEntryFocus } from "../retained-record-copy-form/use-landing-entry-focus";
+import { GuidedWeeklyShell } from "../../guided-weekly-flow/guided-weekly-shell";
+import { OverviewGrid } from "../../lead-form-unfinished-save/lead-overview-grid";
+import { OpenWorkRegister } from "../../lead-status-overview-2/open-work-register/open-work-register";
+import { openWorkOutsideTimeline } from "../../lead-status-overview-2/open-work-register/open-work-register-model";
+import { useLandingEntryFocus } from "../../retained-record-copy-form/use-landing-entry-focus";
 import {
   type AvailableEditor,
   type OverviewControllerResult,
   type ReadyEditor,
   useOverviewController,
-} from "../use-open-work-register/use-overview-controller";
+} from "../../use-open-work-register/use-overview-controller";
 import { buildStatusOverviewDetailsHref } from "./lead-status-overview-content-helpers";
 import { ReadyOverviewHeader } from "./lead-status-overview-header";
 import { OverviewStatusBanners } from "./lead-status-overview-notices";
@@ -207,7 +207,15 @@ function unassignedWeek(controller: OverviewControllerResult): boolean {
 function OverviewPage(props: OverviewPageProps) {
   const { controller, detailsHref } = props;
   const hasUnansweredPlans = countPendingPlans(controller.lineage) > 0;
-  if (unassignedWeek(controller)) return <UnassignedWeekState />;
+  // Nothing to teach, but the banners stay: a failed refresh is worth saying, and
+  // text typed before the last assignment was removed must remain on screen.
+  if (unassignedWeek(controller))
+    return (
+      <>
+        <OverviewStatusBanners {...props} />
+        <UnassignedWeekState />
+      </>
+    );
   return (
     <div
       className="min-w-0 space-y-3 pb-6 md:pb-0"

@@ -2,22 +2,22 @@
 
 import type { JSX, ReactNode, RefObject } from "react";
 
-import { useTranslations } from "../../../../../../i18n/provider";
-import { UnsavedEditsPanel } from "../../../../../report-sections";
+import { useTranslations } from "../../../../../../../i18n/provider";
+import { UnsavedEditsPanel } from "../../../../../../report-sections";
 import {
   EditorAvailabilityNotice,
   OverviewRefreshWarning,
-} from "../lead-editor-availability-notice";
-import { OverviewItemDialogSurface } from "../overview-input-provider/overview-item-dialog-surface";
-import { RetainedRecordCopyRequest } from "../retained-record-copy-form/retained-record-copy-request";
+} from "../../lead-editor-availability-notice";
+import { OverviewItemDialogSurface } from "../../overview-input-provider/overview-item-dialog-surface";
+import { RetainedRecordCopyRequest } from "../../retained-record-copy-form/retained-record-copy-request";
 import type {
   AvailableEditor,
   OverviewControllerResult,
-} from "../use-open-work-register/use-overview-controller";
+} from "../../use-open-work-register/use-overview-controller";
 import {
   OverviewInputRecovery,
   type OverviewItemDialogState,
-} from "./lead-status-overview-item-editor";
+} from "../lead-status-overview-item-editor";
 
 interface OverviewDialogSlice {
   readonly dialog: OverviewItemDialogState | null;

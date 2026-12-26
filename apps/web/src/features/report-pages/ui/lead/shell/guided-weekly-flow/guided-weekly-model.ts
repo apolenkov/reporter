@@ -18,7 +18,7 @@ import {
   type UnconfirmedCarried,
   unconfirmedCarried,
 } from "../guided-weekly-state/unconfirmed-carried";
-import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register-model";
+import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register/open-work-register-model";
 
 export type GuidedWeeklyStep = "carry" | "write" | "preview";
 export type CarryDestination = "current" | "next" | "pause";

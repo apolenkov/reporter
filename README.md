@@ -15,11 +15,9 @@ In WeeklyReport, leads keep their sections of the weekly report. They record
 project status, plans, risks and decisions. The head reviews the sections,
 publishes the shared report and exports it to PDF.
 
-![A weekly report in WeeklyReport: a lead adds a project status, the head reviews and publishes the shared report, the status reaches the PDF](https://github.com/apolenkov/reporter/releases/download/readme-media/demo-en-20261208-3.gif)
+![Illustrated demo: a lead saves a project status, the head reviews and publishes the weekly report, then exports it as a PDF](assets/readme/demo-en.gif)
 
-The recording was made on the seeded demo data (`pnpm db:bootstrap:local demo`),
-which is in Russian.
-The file is an asset of the [readme-media release](https://github.com/apolenkov/reporter/releases/tag/readme-media).
+The illustration uses fictional data to show the workflow, not a recording of the application.
 
 Quick entry with a voiceover in Russian (synthetic voice, 70 seconds):
 [quick-entry-ru.mp4](https://github.com/apolenkov/reporter/releases/download/quick-entry-video/quick-entry-ru.mp4).
@@ -31,11 +29,21 @@ The diagram follows the application sources. Render command:
 
 ## Quick start
 
-You need Node.js 26 (`.nvmrc`), pnpm from the `packageManager` field, and
-OrbStack with Kubernetes. The current `kubectl` context must be `orbstack`.
+This local quick start targets macOS with OrbStack and Kubernetes enabled. Install Git and enter the cloned repository:
+
+```bash
+git clone https://github.com/apolenkov/reporter.git
+cd reporter
+```
+
+Install Node.js
+26.13.0 (from `.nvmrc`, for example with `nvm install && nvm use`) and pnpm 12.16.1
+(from `packageManager`, using `npm install -g pnpm@12.16.1`). The current
+`kubectl` context must be `orbstack`.
 
 ```bash
 kubectl config use-context orbstack
+kubectl config current-context # must print orbstack
 pnpm install
 cp .env.example .env
 pnpm deps:up
@@ -48,8 +56,11 @@ pnpm dev
 `wr-dev` namespace: PostgreSQL, Redis, Mailpit and Gotenberg, all on localhost.
 `pnpm deps:down` removes them and keeps their data volumes.
 
-Open [localhost:3000](http://localhost:3000). The [quick-start guide](docs/quick-start.md)
-(in Russian) covers sign-in without SSO and checking the disposable database.
+Open [localhost:3000](http://localhost:3000). The copied `.env.example` enables local sign-in
+with `AUTH_DEV_MODE=true` (API) and `NEXT_PUBLIC_AUTH_STUB=true` (Web). The interface opens in
+Russian: in the sign-in role picker select «Лид» (“Reporter” in English), enter a status, then sign
+out and select «Руководитель» (“Head”) to review it. The
+[quick-start guide](docs/quick-start.md) (in Russian) also explains how to check the disposable database.
 
 ## Report Assistant and AI providers
 

@@ -89,6 +89,25 @@ describe.each(["vitest", "node"] as const)("%s run result", (runner) => {
   });
 });
 
+describe("documented browser acceptance of changed screens", () => {
+  it("keeps the reporter and a positive planned test count on the selected-file command", () => {
+    const operations = readFileSync(join(root, "docs/operations.md"), "utf8");
+    const command =
+      operations
+        .split("```bash")
+        .map((block) => block.split("```")[0] ?? "")
+        .find(
+          (block) =>
+            block.includes("pnpm exec node --import tsx --test --test-concurrency=1") &&
+            block.includes("<files>"),
+        ) ?? "";
+    expect(command).toMatch(/TEST_MIN_EXECUTED=[1-9]\d* pnpm exec node/u);
+    expect(command).toContain("--test-reporter=spec --test-reporter-destination=stdout");
+    expect(command).toContain("--test-reporter=./scripts/gates/test-run/reporter.ts");
+    expect(command).toContain("--test-reporter-destination=stderr <files>");
+  });
+});
+
 describe("a run of chosen files", () => {
   it("has no floor", () => {
     const result = run("vitest", sources.green, { minimum: 2, filters: ["sample"] });

@@ -6,7 +6,7 @@ import type { Role } from "@weeklyreport/shared";
 import * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { SessionState } from "../../lib/auth/session-provider";
+import type { SessionState } from "../../../lib/auth/session-provider";
 
 const navigationMock = vi.hoisted(() => ({
   pathname: "/reporter/report",
@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const useSessionMock = vi.fn();
-vi.mock("../../lib/auth/session-provider", () => ({
+vi.mock("../../../lib/auth/session-provider", () => ({
   useSession: () => useSessionMock() as SessionState,
 }));
 

@@ -12,7 +12,8 @@
     "tableLabel": "Active periods table",
     "loadingAria": "Loading active periods",
     "error": "Active periods could not be loaded.",
-    "empty": "No active periods."
+    "empty": "No active periods.",
+    "emptySearch": "No active periods match the search."
   },
   "archive": {
     "heading": "Archive",
@@ -23,6 +24,9 @@
     "loadingAria": "Loading archived periods",
     "error": "Archive could not be loaded.",
     "empty": "No archived periods.",
+    "emptySearch": "No archived periods match your search.",
+    "partial": "No matches in the loaded results. Load more.",
+    "refreshError": "Could not refresh the archive. Showing previous data.",
     "count": "{count} archived"
   },
   "table": {

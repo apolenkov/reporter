@@ -21,6 +21,7 @@ export interface RouteOptions extends SectionOptions {
   readonly failOverview?: (() => boolean) | undefined;
   readonly failForm?: (() => boolean) | undefined;
   readonly failOpenWork?: (() => boolean) | undefined;
+  readonly waitForOpenWork?: Promise<void>;
   readonly resolvePlan?:
     ((input: unknown, section: ReportSectionReadModel) => Promise<unknown>) | undefined;
   readonly promotePlan?: (
@@ -109,10 +110,11 @@ function statusOverviewRoute(
   };
 }
 
-function openWorkRoute({ openWork = [], failOpenWork }: RouteOptions): Route {
+function openWorkRoute({ openWork = [], failOpenWork, waitForOpenWork }: RouteOptions): Route {
   return {
     path: ["leadForm", "openWork"],
-    query: () => {
+    query: async () => {
+      if (waitForOpenWork) await waitForOpenWork;
       if (failOpenWork?.()) throw new Error("Open work read failed");
       return { occurrences: openWork, nextCursor: null };
     },

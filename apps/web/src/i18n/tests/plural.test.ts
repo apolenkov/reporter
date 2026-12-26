@@ -106,7 +106,7 @@ describe("Russian plural forms through the i18n library", () => {
 
   it("agrees a fractional number of days left", () => {
     expect(ruTranslator("leadHeader.status.remainingDays", { count: 1.5 })).toBe(
-      "осталось 1,5 дня",
+      "осталось 1,5\u00A0дня",
     );
   });
 

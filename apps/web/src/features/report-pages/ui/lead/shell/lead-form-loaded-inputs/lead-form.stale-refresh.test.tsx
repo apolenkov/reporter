@@ -6,8 +6,8 @@ import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { makeReportSectionFixture } from "../../../../../../test-utils/report-section-fixtures";
-import { buildLeadLoadHarness, makeAssignedSection } from "../lead-form-load-test-harness";
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
+import { buildLeadLoadHarness, makeAssignedSection } from "../tests/lead-form-load-test-harness";
 
 const REPORT_ID = "10000000-0000-4000-8000-000000000001";
 

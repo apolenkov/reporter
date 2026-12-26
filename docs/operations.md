@@ -271,8 +271,15 @@ follows the steps of the next section with two shorter commands:
 3. Reset and seed the database again, start the API and the web app, put `agent-browser` on the path, and run the
    scenarios of the changed screens:
 
+   Record the expected number of scenarios in the selected files before running them.
+   Replace `2` below with that independently counted number (never zero), and replace
+   `<files>` with the selected file paths. Keep the guarded reporter: a skipped, todo,
+   or missing scenario must not produce a successful acceptance run.
+
    ```bash
-   pnpm exec node --import tsx --test --test-concurrency=1 <files>
+   TEST_MIN_EXECUTED=2 pnpm exec node --import tsx --test --test-concurrency=1 \
+     --test-reporter=spec --test-reporter-destination=stdout \
+     --test-reporter=./scripts/gates/test-run/reporter.ts --test-reporter-destination=stderr <files>
    ```
 
 4. Stop the API and the web app and remove the containers with the `docker rm` command below.

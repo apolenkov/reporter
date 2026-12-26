@@ -40,10 +40,12 @@ interface ActiveQueryView {
   readonly isFetching: boolean;
   readonly data: unknown;
   readonly dataUpdatedAt: number;
-  readonly refetch: () => Promise<unknown>;
+  readonly refetch: (options?: { cancelRefetch: boolean }) => Promise<unknown>;
 }
 
 export interface ArchiveQueryView {
+  readonly isFetching: boolean;
+  readonly dataUpdatedAt: number;
   readonly isLoading: boolean;
   readonly isError: boolean;
   readonly hasNextPage: boolean;
@@ -51,7 +53,7 @@ export interface ArchiveQueryView {
   readonly isFetchNextPageError: boolean;
   readonly data: unknown;
   readonly fetchNextPage: (options: { cancelRefetch: boolean }) => unknown;
-  readonly refetch: () => Promise<unknown>;
+  readonly refetch: (options?: { cancelRefetch: boolean }) => Promise<unknown>;
 }
 
 export interface PeriodRowQueries {

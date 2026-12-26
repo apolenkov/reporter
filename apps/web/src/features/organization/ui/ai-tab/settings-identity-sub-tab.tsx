@@ -27,14 +27,14 @@ interface OrgIdentityFieldProps {
   readonly multiline?: boolean;
 }
 
-// The control matches the single-line Input everywhere; on wide screens the
-// height stays pinned to one line (md:min-h-9 + md:max-h-9), below md it grows
-// with the value up to ten lines — 200 characters fit at 320px — then scrolls.
+// The control matches the single-line Input everywhere; a short value stays one line
+// (md:min-h-9 pins that height on wide screens), a long one is visible whole: it grows
+// with the value up to ten lines at every width — 200 characters fit at 320px — then scrolls.
 const GROWING_FIELD_CLASS =
   "min-w-0 rounded-md border border-input bg-card px-3 py-1.5 text-foreground " +
   "transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed " +
   "disabled:opacity-(--opacity-disabled) aria-invalid:border-destructive " +
-  "max-h-[10lh] md:max-h-9 md:min-h-9";
+  "max-h-[10lh] md:min-h-9";
 
 // Enter saves like it did on the input; a line break must never reach the value,
 // so pasted or dropped breaks become the spaces between the words they split.

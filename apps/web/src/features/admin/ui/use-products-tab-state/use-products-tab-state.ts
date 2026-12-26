@@ -132,6 +132,7 @@ interface ProductsTabState {
   activeFilterCount: number;
   isFiltering: boolean;
   filterMatched: boolean;
+  deepLinkArchived: boolean;
   activeProducts: AdminProductView[];
   archivedProducts: AdminProductView[];
   owningGroupByProductId: ReadonlyMap<string, { readonly id: string; readonly name: string }>;

@@ -7,9 +7,19 @@
  * history.
  */
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  copyFileSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 // An empty variable counts as not set.
 const envOr = (name: string, fallback: string): string => {
@@ -146,6 +156,50 @@ function proveScannerFails(control: string, config: string): void {
   proveMergeSecretFails(control, cleanCommit);
 }
 
+// The two reviewed test fixtures are public, self-signed and synthetic. Their
+// SHA-256 digests pin the entire file, not its path or the line of a match.
+// The historical names are covered only by the immutable commit fingerprints.
+const SYNTHETIC_SAML = {
+  idp: "4403009723ad91c2a8eb3cf233e546fa145e4fb1cc2e61f2de336b6adcab5e0b",
+  sp: "c7ddf8bef7070c0ed4fe2b26739030f306b5eea714ccb637d7df5d7fb3f107de",
+} as const;
+
+function omitExactFixture(path: string, expected: string): void {
+  const info = lstatSync(path, { throwIfNoEntry: false });
+  if (info?.isFile() !== true || realpathSync(dirname(path)) !== dirname(path)) return;
+  const actual = createHash("sha256").update(readFileSync(path)).digest("hex");
+  if (actual === expected) rmSync(path);
+}
+
+function omitSyntheticSamlFromArchive(tree: string): void {
+  const root = realpathSync(tree);
+  for (const name of ["fixtures", "__fixtures__"]) {
+    for (const [role, digest] of Object.entries(SYNTHETIC_SAML)) {
+      omitExactFixture(
+        join(root, "apps/api/src/modules/auth", name, "saml", `${role}-key.pem`),
+        digest,
+      );
+    }
+  }
+}
+
+function scanTree(control: string, root: string, revision: string): void {
+  // Match a clean CI checkout, excluding local dependencies and build caches.
+  const tree = join(control, "published-tree");
+  const archive = join(control, "published.tar");
+  mkdirSync(tree);
+  git(root, "archive", "--format=tar", `--output=${archive}`, revision);
+  if (run("tar", ["-xf", archive, "-C", tree]) !== 0) {
+    throw scanFailure(1, "secret-scan: cannot extract the published tree");
+  }
+  // Only remove exact known bytes from this private temporary archive. Any
+  // different content at the same path is left in place for the ordinary scan.
+  omitSyntheticSamlFromArchive(tree);
+  if (run(BIN, treeArgs, tree) !== 0) {
+    throw scanFailure(1, "secret-scan: secrets found in the published tree");
+  }
+}
+
 function scan(control: string): void {
   const root = git(process.cwd(), "rev-parse", "--show-toplevel");
   const shallow = () => git(root, "rev-parse", "--is-shallow-repository");
@@ -157,18 +211,8 @@ function scan(control: string): void {
 
   proveScannerFails(control, join(root, CONFIG_NAME));
 
-  // Match a clean CI checkout, excluding local dependencies and build caches.
-  const tree = join(control, "published-tree");
-  const archive = join(control, "published.tar");
   const revision = envOr("CI_COMMIT_SHA", HEAD);
-  mkdirSync(tree);
-  git(root, "archive", "--format=tar", `--output=${archive}`, revision);
-  if (run("tar", ["-xf", archive, "-C", tree]) !== 0) {
-    throw scanFailure(1, "secret-scan: cannot extract the published tree");
-  }
-  if (run(BIN, treeArgs, tree) !== 0) {
-    throw scanFailure(1, "secret-scan: secrets found in the published tree");
-  }
+  scanTree(control, root, revision);
   if (run(BIN, historyArgs(root, revision)) !== 0) {
     throw scanFailure(1, "secret-scan: secrets found in Git history");
   }

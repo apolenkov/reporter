@@ -29,6 +29,7 @@
     "title": "Review last week",
     "hint": "Where does each record go?",
     "continue": "Continue to this and next week",
+    "historyIncomplete": "Earlier work is not fully loaded yet. Return to this step after the check to review all items.",
     "empty": "No unfinished items remain from last week. Open the “This and next” tab to write this week's report and next week's plan.",
     "listLabel": "Unfinished items from last week",
     "carriedTitle": "Carried into this week's draft ({count})",

@@ -1,7 +1,7 @@
 import type { ResolvePlanInput } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
-import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register-model";
+import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register/open-work-register-model";
 import type { OverviewPlanFields, OverviewPlanState } from "./overview-plan-command";
 import {
   createOpenWorkPlanState,

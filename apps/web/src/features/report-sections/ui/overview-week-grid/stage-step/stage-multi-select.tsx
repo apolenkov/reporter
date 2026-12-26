@@ -3,10 +3,10 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Checkbox } from "@weeklyreport/ui/components/ui/forms/controls";
 import type { JSX } from "react";
 
-import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { stageDisplayName } from "../../../../shared/lib/format/stage/stage-label";
-import { useFormKeys } from "../../../../shared/lib/keyboard/form-keys";
-import { AlertTriangleIcon, RemoveIcon } from "../stage/stage-scope-icons";
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../../i18n/provider";
+import { stageDisplayName } from "../../../../../shared/lib/format/stage/stage-label";
+import { useFormKeys } from "../../../../../shared/lib/keyboard/form-keys";
+import { AlertTriangleIcon, RemoveIcon } from "../../stage/stage-scope-icons";
 
 interface StageMultiSelectProps {
   readonly id: string;

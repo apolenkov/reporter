@@ -68,9 +68,12 @@ const VIEWER_REPORT =
 /** The page-side test of one toggle by its visible text. */
 const PRESSED_BODY = String.raw`(button) => button.textContent?.replace(/\s+/gu, " ").trim() ===`;
 
+/** Labels keep a number and its unit together with a no-break space. */
+const plainSpaces = (label: string): string => label.replaceAll(/\s+/gu, " ");
+
 /** A toggle of the page is pressed: the same button the click must hit. */
 const pressedIs = (label: string): string =>
-  `(() => [...document.querySelectorAll('button[aria-pressed]')].some(${PRESSED_BODY} ${JSON.stringify(label)} && button.getAttribute('aria-pressed') === 'true'))()`;
+  `(() => [...document.querySelectorAll('button[aria-pressed]')].some(${PRESSED_BODY} ${JSON.stringify(plainSpaces(label))} && button.getAttribute('aria-pressed') === 'true'))()`;
 
 const weekSelected = (source: string): string =>
   `document.querySelector('[data-overview-week-tab=${JSON.stringify(source)}]')` +
@@ -259,17 +262,17 @@ interface Item {
 }
 
 const ITEMS: readonly Item[] = [
-  { label: "шапка-верх", value: (s) => s.headerTop }, // allow-cyrillic: TSV item names are the file format
-  { label: "шапка-высота", value: (s) => s.headerHeight }, // allow-cyrillic: TSV item names are the file format
-  { label: "меню-верх", value: (s) => s.menuTop }, // allow-cyrillic: TSV item names are the file format
-  { label: "заголовок-верх", value: (s) => s.headingTop }, // allow-cyrillic: TSV item names are the file format
-  { label: "заголовок-лево", value: (s) => s.headingLeft }, // allow-cyrillic: TSV item names are the file format
-  { label: "блок-верх", value: (s) => s.blockTop }, // allow-cyrillic: TSV item names are the file format
+  { label: "header-top", value: (s) => s.headerTop },
+  { label: "header-height", value: (s) => s.headerHeight },
+  { label: "menu-top", value: (s) => s.menuTop },
+  { label: "heading-top", value: (s) => s.headingTop },
+  { label: "heading-left", value: (s) => s.headingLeft },
+  { label: "block-top", value: (s) => s.blockTop },
 ];
 
-const HEADER_ROW = ["роль", "ширина", "откуда", "куда", "что", "было", "стало", "разница"].join(
+const HEADER_ROW = ["role", "width", "from", "to", "what", "was", "became", "difference"].join(
   "\t",
-); // allow-cyrillic: TSV column names are the file format
+);
 
 /** Where the run writes one role at one width. */
 interface Run {
@@ -480,9 +483,8 @@ void test(
       await disposeBrowserConfig(config.configDir);
     }
     assert(totals.transitions > 0, "the run measured no transition");
-    // allow-cyrillic: the closing summary line is written for the owner
     console.log(
-      `Итог: переходов ${String(totals.transitions)}, с разницей больше ${String(JUMP_LIMIT_PX)} px: ${String(totals.jumped)}`,
+      `Total: ${String(totals.transitions)} transitions, more than ${String(JUMP_LIMIT_PX)} px apart: ${String(totals.jumped)}`,
     );
   },
 );

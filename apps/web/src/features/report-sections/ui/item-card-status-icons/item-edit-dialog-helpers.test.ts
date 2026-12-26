@@ -1,10 +1,7 @@
-import {
-  INVISIBLE_TEXT_MESSAGE,
-  NULL_BYTES_MESSAGE,
-  SAFE_TEXT_MAX_LENGTH,
-} from "@weeklyreport/shared";
+import { INVISIBLE_TEXT_MESSAGE, SAFE_TEXT_MAX_LENGTH } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
+import { createTranslatorFor } from "../../../../i18n/translate";
 import {
   buildActivityItemSave,
   buildProductItemSave,
@@ -84,6 +81,10 @@ describe("item author resolution", () => {
   });
 });
 
+// The editor refuses null bytes with the localized leadErrors copy;
+// the test compares against that same translation source.
+const NULL_BYTES_ERROR = createTranslatorFor("en", "leadErrors")("validation.nullBytes");
+
 // The server's safeText refuses invisible-only text and null bytes, so the
 // editor refuses them before the draft autosave instead of rewriting the value.
 describe("item status text follows the server safeText rule", () => {
@@ -114,7 +115,7 @@ describe("item status text follows the server safeText rule", () => {
         trimmedNextStepText: "",
         trimmedPausedReason: "blocked\u0000upstream",
       }).pausedReason,
-    ).toBe(NULL_BYTES_MESSAGE);
+    ).toBe(NULL_BYTES_ERROR);
   });
 
   it("measures the pause reason in code points like the server schema", () => {

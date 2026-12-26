@@ -55,8 +55,11 @@ describe("StaleDataNotice", () => {
     const status = screen.getByRole("status");
     // The live region carries the fact of the failure, not just the age.
     expect(within(status).getByText(/^Could not refresh\./)).toBeInTheDocument();
-    // The visual shorthand and its separator stay decorative for the reader.
-    expect(within(status).getByText(/^data as of/)).toHaveAttribute("aria-hidden", "true");
+    // The eye gets the same fact: the shorthand opens with the failed refresh.
+    expect(within(status).getByText(/^Not refreshed · data as of/)).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
     expect(
       screen.getByTestId("stale-data-line").querySelector('[aria-hidden="true"]'),
     ).not.toBeNull();

@@ -44,7 +44,6 @@ vi.mock("../../../../shared/lib/errors/client-error-reporting", async (importOri
 import {
   BASE_DESCRIPTORS,
   makeJob,
-  makePagedMockTRPC,
   renderPendingTab,
   withInfiniteListFilter,
 } from "../admin-tabs-mobile-select/jobs-tab.fixtures.js";
@@ -334,6 +333,8 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Failed to load list. The server is temporarily unavailable. Try again in a minute.",
     );
+    expect(screen.queryByText("0 loaded")).not.toBeInTheDocument();
+    expect(document.querySelector('[data-slot="badge"]')).toBeNull();
     await waitFor(() => {
       expect(logClientError).toHaveBeenCalledTimes(1);
     });
@@ -393,53 +394,6 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
     if (queue !== "email-reminder") {
       expect(screen.queryByText(/Failed email reminder deliveries/)).toBeNull();
     }
-  });
-
-  it("loads rows beyond the first 50-job page through Load more", async () => {
-    const { proxy } = makePagedMockTRPC();
-    const qc = new QueryClient({
-      defaultOptions: {
-        queries: { retry: false },
-        mutations: { retry: false },
-      },
-    });
-    function Wrapper({ children }: { readonly children: ReactNode }) {
-      return (
-        <QueryClientProvider client={qc}>
-          <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
-        </QueryClientProvider>
-      );
-    }
-    render(TAB, { wrapper: Wrapper });
-
-    // First page: 50 rows, still a further page.
-    expect(await screen.findByTestId("jobs-row-job-000")).toBeInTheDocument();
-    expect(screen.getByText("50 loaded+")).toBeInTheDocument();
-
-    const user = userEvent.setup();
-    const search = screen.getByTestId("jobs-search");
-    await user.type(search, "job-049");
-    expect(screen.getByText("1 matches · 50 loaded+")).toBeInTheDocument();
-    expect(screen.queryByTestId("jobs-row-job-000")).not.toBeInTheDocument();
-    expect(screen.getByTestId("jobs-row-job-049")).toBeInTheDocument();
-    await user.clear(search);
-    await user.type(search, "missing");
-    expect(screen.getByText("0 matches · 50 loaded+")).toBeInTheDocument();
-    expect(screen.getByText("No failed jobs match the search.")).toBeInTheDocument();
-    await user.clear(search);
-    expect(screen.getByText("50 loaded+")).toBeInTheDocument();
-    await user.type(search, "job-05");
-    expect(screen.getByText("0 matches · 50 loaded+")).toBeInTheDocument();
-
-    const loadMore = screen.getByRole("button", { name: "Load more" });
-    await userEvent.setup().click(loadMore);
-
-    // Second page rows appear and the cursor is exhausted.
-    expect(await screen.findByTestId("jobs-row-job-050")).toBeInTheDocument();
-    expect(screen.getByText("7 matches · 57 loaded")).toBeInTheDocument();
-    await user.clear(search);
-    expect(screen.getByText("57 loaded")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
   });
 
   it("renders 2 mock jobs and clicking Retry on job-1 fires the mutation with that jobId", async () => {

@@ -9,7 +9,7 @@ import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SessionState } from "../../../lib/auth/session-provider";
-import { NavBar } from "../nav-bar";
+import { NavBar } from "../nav-bar/nav-bar";
 import { isQuietLeadPage } from "./quiet-nav";
 
 vi.mock("next/navigation", () => ({

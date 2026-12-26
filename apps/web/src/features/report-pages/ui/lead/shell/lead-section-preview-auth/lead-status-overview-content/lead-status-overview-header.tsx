@@ -4,20 +4,20 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 import { toast } from "sonner";
 
-import type { AppLocale } from "../../../../../../i18n/config";
-import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
-import { createTranslatorFor } from "../../../../../../i18n/translate";
-import { leadPeriodLabel } from "../../../../../report-sections";
-import type { LeadCompletionActionContract } from "../../chrome/lead-completion-actions";
+import type { AppLocale } from "../../../../../../../i18n/config";
+import { useAppLocale, useTranslations } from "../../../../../../../i18n/provider";
+import { createTranslatorFor } from "../../../../../../../i18n/translate";
+import { leadPeriodLabel } from "../../../../../../report-sections";
+import type { LeadCompletionActionContract } from "../../../chrome/lead-completion-actions";
 import {
   SubmittedSectionAction,
   submittedSectionActionVisible,
-} from "../../chrome/lead-form-dialogs/lead-form-header-actions";
-import { LeadOverviewReviewFeedback } from "../../chrome/lead-form-toolbar-layout/lead-overview-review-feedback";
-import { LeadWeekPageHeader } from "../../week-page/header/lead-week-page-header";
-import type { GuidedWeeklyStep } from "../guided-weekly-flow/guided-weekly-model";
-import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
-import type { LatestOverviewUndo } from "../use-overview-record-editor/use-overview-undo";
+} from "../../../chrome/lead-form-dialogs/lead-form-header-actions";
+import { LeadOverviewReviewFeedback } from "../../../chrome/lead-form-toolbar-layout/lead-overview-review-feedback";
+import { LeadWeekPageHeader } from "../../../week-page/header/lead-week-page-header";
+import type { GuidedWeeklyStep } from "../../guided-weekly-flow/guided-weekly-model";
+import type { LeadFormEditorHandle } from "../../use-lead-form-data/use-lead-form-editor";
+import type { LatestOverviewUndo } from "../../use-overview-record-editor/use-overview-undo";
 
 type ReadyEditor = Extract<LeadFormEditorHandle, { status: "ready" }>;
 

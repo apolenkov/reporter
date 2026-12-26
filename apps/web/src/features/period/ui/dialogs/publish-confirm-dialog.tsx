@@ -119,6 +119,24 @@ function submissionNotes(
   return submitted > 0 && submitted < total ? [t("publishLock.publishPendingSubtitle")] : [];
 }
 
+function reviewNote(facts: PublicationFacts, t: AppTranslator<"periodActions">): string | null {
+  if (facts.submitted === 0) return null;
+  if (!facts.readiness) return t("publishLock.reviewUnavailableNote");
+  const unapproved = facts.submitted - facts.readiness.approved;
+  return unapproved > 0 ? t("publishLock.reviewIncompleteNote", { count: unapproved }) : null;
+}
+
+function ReviewNotice({ facts }: { readonly facts: PublicationFacts }) {
+  const t = useTranslations("periodActions");
+  const note = reviewNote(facts, t);
+  if (!note) return null;
+  return (
+    <p className="mt-3 rounded-[var(--radius-sm)] border border-[var(--color-status-at-risk-border)] bg-[var(--color-status-at-risk-bg)] p-3 text-[var(--color-status-at-risk-fg)]">
+      {note}
+    </p>
+  );
+}
+
 function ReadinessNotes({ facts }: { readonly facts: PublicationFacts }) {
   const t = useTranslations("periodActions");
   const notes = [
@@ -128,11 +146,16 @@ function ReadinessNotes({ facts }: { readonly facts: PublicationFacts }) {
       : []),
     ...(facts.omittedRecordsNote === undefined ? [] : [facts.omittedRecordsNote]),
   ];
-  return notes.map((note) => (
-    <p key={note} className="mt-2">
-      {note}
-    </p>
-  ));
+  return (
+    <>
+      <ReviewNotice facts={facts} />
+      {notes.map((note) => (
+        <p key={note} className="mt-2">
+          {note}
+        </p>
+      ))}
+    </>
+  );
 }
 
 function ReadinessError({ onReload }: { readonly onReload: () => void }) {

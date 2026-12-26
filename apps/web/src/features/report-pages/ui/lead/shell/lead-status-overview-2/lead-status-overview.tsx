@@ -32,7 +32,7 @@ import {
 } from "../lead-form-load-error";
 import { LeadFormSkeleton } from "../lead-form-loaded-inputs/skeletons/lead-form-skeleton";
 import { LeadFormUnavailable } from "../lead-form-unavailable";
-import { LeadStatusOverviewContent } from "../lead-section-preview-auth/lead-status-overview-content";
+import { LeadStatusOverviewContent } from "../lead-section-preview-auth/lead-status-overview-content/lead-status-overview-content";
 import {
   deriveActiveIds,
   deriveTargetReportId,
@@ -44,7 +44,7 @@ import {
 import type { LeadFormStaleReads } from "../use-lead-form-data/use-lead-form-required-reads";
 import { useLeadItemReplyPort } from "../use-lead-form-data/use-lead-item-reply-port";
 
-export { buildStatusOverviewDetailsHref } from "../lead-section-preview-auth/lead-status-overview-content";
+export { buildStatusOverviewDetailsHref } from "../lead-section-preview-auth/lead-status-overview-content/lead-status-overview-content";
 
 interface LeadStatusOverviewProps {
   readonly reportId?: string | undefined;
@@ -71,6 +71,8 @@ function OverviewWithoutTarget({
 }
 
 // One lost connection fails the form reads and the overview read together: one notice covers both.
+// The notice speaks for the whole screen and silences the register's own line,
+// so its retry repeats the register read too.
 function overviewStaleReads(
   editor: LeadFormEditorHandle,
   overviewQ: {
@@ -83,24 +85,32 @@ function overviewStaleReads(
 ): LeadFormStaleReads | null {
   if (editor.status !== "ready" && editor.status !== "no-active") return null;
   const { stale } = editor;
-  if (!stale || !overviewQ.isError) return stale ?? null;
+  if (!stale) return null;
+  const failedOverview = overviewQ.isError ? overviewQ : null;
   return {
-    updatedAt: Math.min(stale.updatedAt, overviewQ.dataUpdatedAt),
-    isRetrying: stale.isRetrying || overviewQ.isFetching,
-    retry: () => Promise.all([stale.retry(), overviewQ.refetch(), refreshRegister()]),
+    updatedAt: Math.min(stale.updatedAt, failedOverview?.dataUpdatedAt ?? stale.updatedAt),
+    isRetrying: stale.isRetrying || failedOverview?.isFetching === true,
+    retry: () => Promise.all([stale.retry(), failedOverview?.refetch(), refreshRegister()]),
   };
 }
 
-// The open-work register is read apart from the form, and the one retry repeats it too.
+// The open-work register is read apart from the form. The refresh warning silences its line
+// the same way as the notice does, so that retry repeats the register read too.
 function useOverviewStaleReads(
   editor: LeadFormEditorHandle,
   overviewQ: Parameters<typeof overviewStaleReads>[1],
 ) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
-  return overviewStaleReads(editor, overviewQ, () =>
-    queryClient.refetchQueries(trpc.leadForm.openWork.pathFilter({ type: "active" })),
-  );
+  const refreshRegister = () =>
+    queryClient.refetchQueries(trpc.leadForm.openWork.pathFilter({ type: "active" }));
+  const stale = overviewStaleReads(editor, overviewQ, refreshRegister);
+  return {
+    stale,
+    // One message per screen: the notice when the form itself is stale, the refresh warning otherwise.
+    refreshError: overviewQ.isError && stale === null,
+    refreshAll: () => void Promise.all([overviewQ.refetch(), refreshRegister()]),
+  };
 }
 
 const sharedContentFailure = (editor: LeadFormEditorHandle) =>
@@ -232,20 +242,20 @@ function LoadedOverview({
   readonly output: LeadStatusOverviewOutput;
 }) {
   const { editor, overviewQ, replyPort } = reads;
-  const stale = useOverviewStaleReads(editor, overviewQ);
+  const { stale, refreshError, refreshAll } = useOverviewStaleReads(editor, overviewQ);
   return (
     <DraftStageMemoryProvider memory={editor.status === "ready" ? editor.draft.stageMemory : null}>
       <ItemReplyProvider value={replyPort}>
         <LeadFormStaleNotice stale={stale} />
         <LeadFormSharedContentError query={sharedContentFailure(editor)} />
-        <PageStaleContext.Provider value={stale !== null}>
+        <PageStaleContext.Provider value={stale !== null || refreshError}>
           <LeadStatusOverviewContent
             key={targetReportId}
             targetReportId={targetReportId}
             output={output}
             editor={editor}
-            refreshError={overviewQ.isError && !stale}
-            onRefresh={() => void overviewQ.refetch()}
+            refreshError={refreshError}
+            onRefresh={refreshAll}
           />
         </PageStaleContext.Provider>
       </ItemReplyProvider>

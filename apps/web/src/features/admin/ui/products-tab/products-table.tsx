@@ -15,6 +15,8 @@ interface ProductsTableProps {
   readonly activeProducts: readonly AdminProductView[];
   readonly isFiltering: boolean;
   readonly archiveScope: ProductArchiveScope;
+  /** The `?product=` link names an archived product, which the default scope would hide. */
+  readonly deepLinkArchived: boolean;
   readonly archivedProducts: readonly AdminProductView[];
   readonly getUserById: (id: string) => AdminUserView | undefined;
   readonly stageCountByProject: ReadonlyMap<string, number>;
@@ -77,9 +79,18 @@ function ProductsEmptyState({ table }: ProductsTablePropsWrapper) {
   );
 }
 
+// The `?product=` deep link to an archived product outranks the default scope:
+// showing that one row in the archive beats an empty active container.
+function activeListVisible(props: Pick<ProductsTableProps, "archiveScope" | "deepLinkArchived">) {
+  return (
+    props.archiveScope !== "archived" &&
+    !(props.deepLinkArchived && props.archiveScope === "active")
+  );
+}
+
 export function ProductsTable(props: ProductsTableProps): JSX.Element {
   const t = useTranslations("adminCore");
-  const activeVisible = props.archiveScope !== "archived";
+  const activeVisible = activeListVisible(props);
   return (
     <>
       {/* An archive-only view has nothing for this container to hold, and an
@@ -96,14 +107,7 @@ export function ProductsTable(props: ProductsTableProps): JSX.Element {
         </div>
       )}
 
-      <ArchivedProductList
-        archivedProducts={props.archivedProducts}
-        archiveScope={props.archiveScope}
-        isFiltering={props.isFiltering}
-        onRestore={props.onRestore}
-        isSaving={props.isSaving}
-        restoringId={props.restoringId}
-      />
+      <ArchivedProductList {...props} />
     </>
   );
 }
@@ -111,6 +115,7 @@ export function ProductsTable(props: ProductsTableProps): JSX.Element {
 interface ArchivedProductListProps {
   readonly archivedProducts: readonly AdminProductView[];
   readonly archiveScope: ProductArchiveScope;
+  readonly deepLinkArchived: boolean;
   readonly isFiltering: boolean;
   readonly onRestore: (product: AdminProductView) => void;
   readonly isSaving: boolean;
@@ -119,13 +124,11 @@ interface ArchivedProductListProps {
 
 function ArchivedProductList(props: ArchivedProductListProps) {
   const t = useTranslations("adminCore");
-  if (props.archiveScope === "active") return null;
+  if (props.archiveScope === "active" && !props.deepLinkArchived) return null;
   if (props.archivedProducts.length === 0) {
-    // The archive-only view has no active list above it, so it keeps its own
-    // empty state instead of leaving the tab blank.
-    return props.archiveScope === "archived" ? (
-      <ArchivedEmptyState isFiltering={props.isFiltering} />
-    ) : null;
+    // With no active list above it the archive keeps its own empty state instead
+    // of leaving the tab blank; under an active list one empty state is enough.
+    return activeListVisible(props) ? null : <ArchivedEmptyState isFiltering={props.isFiltering} />;
   }
   return (
     <div className="space-y-2">

@@ -75,7 +75,7 @@ async function reopenPeriod(admin: ShotBrowser): Promise<void> {
 async function growAndRepublish(): Promise<void> {
   await reload();
   for (let index = 1; index <= FILLER_COUNT; index += 1) {
-    await writeRecord(`${RECORD} · заполнение ${String(index)}`); // allow-cyrillic: filler record text in the Russian UI
+    await writeRecord(`${RECORD} · filling ${String(index)}`);
   }
   await confirmSubmit();
   await close(headSession());

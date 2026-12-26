@@ -152,7 +152,8 @@ function useAssistantAvailability() {
   const presentation = getAvailabilityPresentation({
     isAvailable: availability.data?.availability === "available",
     isChecking: availability.isPending,
-    // A failed repeat of a known answer keeps that answer: the page says the rest.
+    // A failed repeat of a known answer keeps that answer; the quiet retry beside
+    // the trigger is all the screen adds, so the page grows no second message.
     failed: availability.isError && availability.data === undefined,
     t,
   });
@@ -240,7 +241,8 @@ export function LeadReportAssistant({
         isChecking={availability.isPending}
         asMenuLine={asMenuLine}
       />
-      {availability.isError && availability.data === undefined && (
+      {/* Any failed check offers its quiet repeat, also over a kept older answer. */}
+      {availability.isError && (
         <AvailabilityRetryButton
           isFetching={availability.isFetching}
           onRetry={() => void availability.refetch()}

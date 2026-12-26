@@ -1,4 +1,4 @@
-import { getScalarSearchParam } from "../../../../../../shared/lib/navigation/scalar-search-param";
+import { getScalarSearchParam } from "../../../../../../../shared/lib/navigation/scalar-search-param";
 
 export function buildStatusOverviewDetailsHref(
   reportId: string,

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { PageStaleContext } from "../../../../../../../shared/ui/feedback/stale-data/page-stale";
 import { OpenWorkRegister } from "./open-work-register";
 import type { OpenWorkRegisterItem } from "./open-work-register-model";
 
@@ -364,4 +365,49 @@ describe("OpenWorkRegister item titles (R56)", () => {
     const title = screen.getByText(/Provider rollout/, { selector: "p" });
     expect(title).toHaveTextContent("Provider rollout · Jul 6–12, 2026");
   });
+});
+
+it("keeps loading audible but suppresses a second stale retry under the page notice", () => {
+  const retry = vi.fn();
+  const query = {
+    openItems: [],
+    terminalItems: [],
+    isLoading: true,
+    error: null,
+    stale: { updatedAt: Date.UTC(2026, 6, 9), retrying: false },
+    retry,
+  };
+  const register = (
+    <OpenWorkRegister
+      query={query}
+      actionsDisabled={false}
+      disabledReason={null}
+      onOpen={vi.fn()}
+    />
+  );
+  const { rerender } = render(
+    <PageStaleContext.Provider value>{register}</PageStaleContext.Provider>,
+  );
+  expect(screen.getByRole("status")).toHaveTextContent("Checking earlier work.");
+  expect(screen.queryByTestId("stale-data-line")).toBeNull();
+  expect(screen.queryByRole("button")).toBeNull();
+  rerender(<PageStaleContext.Provider value={false}>{register}</PageStaleContext.Provider>);
+  expect(screen.getByTestId("stale-data-line")).toBeVisible();
+  fireEvent.click(screen.getByRole("button"));
+  expect(retry).toHaveBeenCalledOnce();
+});
+
+it("announces the first history read without drawing a card", () => {
+  render(
+    <OpenWorkRegister
+      query={{ openItems: [], terminalItems: [], isLoading: true, error: null, retry: vi.fn() }}
+      actionsDisabled={false}
+      disabledReason={null}
+      onOpen={vi.fn()}
+    />,
+  );
+  expect(screen.queryByRole("region", { name: "Open work from earlier periods" })).toBeNull();
+  const status = screen.getByRole("status");
+  expect(status).toHaveTextContent("Checking earlier work. The list may be incomplete.");
+  expect(status).toHaveClass("sr-only");
 });

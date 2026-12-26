@@ -6,8 +6,8 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { describe, expect, it, vi } from "vitest";
 
 import { expectDefined } from "../../../../../../test-utils/expect-defined.js";
-import { buildLeadLoadHarness } from "../lead-form-load-test-harness";
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
+import { buildLeadLoadHarness } from "../tests/lead-form-load-test-harness";
 import { makeLeadFormSectionFixture } from "./lead-form-test-fixtures";
 
 vi.mock("next/navigation", () => ({

@@ -14,7 +14,7 @@ import {
   type VerdictHandler,
   VerdictRail,
 } from "../../../../../report-sections";
-import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register-model";
+import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register/open-work-register-model";
 import type { CarryCandidate, CarryDestination } from "./guided-weekly-model";
 
 const STATUS_KEY = {

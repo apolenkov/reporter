@@ -29,7 +29,7 @@
     "readOnly": "только чтение",
     "deadline": "Отправить до {deadline} · {remaining}",
     "deadlinePast": "Срок прошёл {date}",
-    "remainingDays": "{count, plural, one {остался # день} few {осталось # дня} many {осталось # дней} other {осталось # дня}}",
+    "remainingDays": "{count, plural, one {остался #\u00a0день} few {осталось #\u00a0дня} many {осталось #\u00a0дней} other {осталось #\u00a0дня}}",
     "remainingLessThanDay": "осталось меньше дня"
   },
   "availability": {

@@ -4,12 +4,12 @@ import type { ReactNode } from "react";
 import type { JSX } from "react";
 import { type Mock, vi } from "vitest";
 
-import { SessionContext } from "../../../../../shared/lib/auth/session-provider";
-import { TRPCProxyContext } from "../../../../../shared/lib/trpc/trpc-context";
-import { createMockTRPC } from "../../../../../test-utils/mock-trpc";
-import { makeReportSectionFixture } from "../../../../../test-utils/report-section-fixtures";
-import { LeadReportAssistantStore } from "../../lead-report-assistant-store";
-import { buildOverviewSection } from "./tests/lead-status-overview.section.fixtures";
+import { SessionContext } from "../../../../../../shared/lib/auth/session-provider";
+import { TRPCProxyContext } from "../../../../../../shared/lib/trpc/trpc-context";
+import { createMockTRPC } from "../../../../../../test-utils/mock-trpc";
+import { makeReportSectionFixture } from "../../../../../../test-utils/report-section-fixtures";
+import { LeadReportAssistantStore } from "../../../lead-report-assistant-store";
+import { buildOverviewSection } from "./lead-status-overview.section.fixtures";
 
 interface LeadLoadHarnessOptions {
   /** Give the lead one assigned product in every default read. */

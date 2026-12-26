@@ -83,6 +83,9 @@ function setup({
   const { proxy } = createMockTRPC([
     { path: ["weeklyReport", "get"], queryByInput: weeklyRequest },
     { path: ["activity", "live"], query: liveRequest },
+    // Retry repeats these two reads as well.
+    { path: ["reports", "compiledHistory"], query: [] },
+    { path: ["review", "acknowledgements"], query: [] },
   ]);
   const client = makeQueryClient();
   client.setDefaultOptions({

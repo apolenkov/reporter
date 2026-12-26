@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 
+import { EMAIL_COPY } from "../../../apps/api/src/modules/email/email-copy.js";
 import { LEAD_FORM_FIXTURE } from "../../setup/fixture-data.js";
 import type { ShotBrowser } from "../browser-runner.js";
 import { bodyText } from "../criteria-measure.js";
@@ -106,8 +107,19 @@ export async function checkReviewStates(
   });
 }
 
-const ESCALATION_SUBJECT = "Нужно ваше внимание"; // allow-cyrillic: subject under test, from email-copy.ts
-const ESCALATION_BUTTON = "Открыть очередь"; // allow-cyrillic: button under test, from email-copy.ts
+/** A Latin stand-in for the period slot, so the searched phrase stays the app's copy. */
+const PERIOD_SLOT = "@period@";
+const ESCALATION_SUBJECT_HEAD = EMAIL_COPY.ru.escalation.subject({
+  headName: "E2E Head",
+  reportPeriod: PERIOD_SLOT,
+  count: 1,
+});
+/** The subject before the colon: the stable phrase Mailpit is searched with. */
+const ESCALATION_SUBJECT = ESCALATION_SUBJECT_HEAD.slice(
+  0,
+  ESCALATION_SUBJECT_HEAD.indexOf(":"),
+).trim();
+const ESCALATION_BUTTON = EMAIL_COPY.ru.escalation.button;
 const BRAND_GREEN = "#006241";
 
 async function mailpitText(messageId: string, part: "html" | "text"): Promise<string> {

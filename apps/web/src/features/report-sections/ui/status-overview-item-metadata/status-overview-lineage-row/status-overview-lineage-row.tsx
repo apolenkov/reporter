@@ -2,25 +2,25 @@
 
 import { type JSX, type ReactNode, useState } from "react";
 
-import { useTranslations } from "../../../../i18n/provider";
-import { sortByPriorityRank } from "../../model/priority/priority-sort";
-import type { StatusOverviewLineageRow } from "../../model/stage-ownership/status-overview-lineage";
+import { useTranslations } from "../../../../../i18n/provider";
+import { sortByPriorityRank } from "../../../model/priority/priority-sort";
+import type { StatusOverviewLineageRow } from "../../../model/stage-ownership/status-overview-lineage";
 import type {
   StatusOverviewItem,
   StatusOverviewModel,
-} from "../../model/status-overview-next-step/status-overview";
-import { ReportItemSlot } from "../status-overview-activity-draft/status-overview-additional-updates";
-import type { ItemHandlers } from "../status-overview-inline-item-editor/status-overview-item-handlers";
-import { useOverviewLayout } from "../week-page/overview-layout-context";
-import { WeekColumns } from "../week-page/week-columns";
+} from "../../../model/status-overview-next-step/status-overview";
+import { ReportItemSlot } from "../../status-overview-activity-draft/status-overview-additional-updates";
+import type { ItemHandlers } from "../../status-overview-inline-item-editor/status-overview-item-handlers";
+import { useOverviewLayout } from "../../week-page/overview-layout-context";
+import { WeekColumns } from "../../week-page/week-columns";
 import {
   editorBelongsToWeekItem,
   itemInWeek,
   shouldOfferExistingNext,
   type WeekColumn,
-} from "../week-page/week-lane-entries";
-import { EmptyWeekNote, Lane, WeekHeading } from "./status-overview-lane";
-import { STATUS_OVERVIEW_COLUMNS } from "./status-overview-layout";
+} from "../../week-page/week-lane-entries";
+import { EmptyWeekNote, Lane, WeekHeading } from "../status-overview-lane";
+import { STATUS_OVERVIEW_COLUMNS } from "../status-overview-layout";
 
 export function MobilePeriodsSummary({
   periods,
