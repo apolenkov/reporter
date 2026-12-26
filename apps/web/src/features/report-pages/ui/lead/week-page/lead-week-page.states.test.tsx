@@ -32,6 +32,9 @@ describe("lead week page", () => {
     expect(screen.getAllByTestId("lead-completion-submit")).toHaveLength(1);
     expect(actions).toContainElement(screen.getByTestId("lead-completion-submit"));
     expect(screen.getByTestId("overview-save-state")).toHaveAttribute("role", "status");
+    expect(screen.getByTestId("overview-save-state").closest(".overflow-y-auto")).toHaveClass(
+      "h-12",
+    );
     expect(screen.queryByTestId("report-toolbar")).toBeNull();
     expect(screen.getByTestId("status-overview")).toHaveAttribute(
       "data-overview-variant",
