@@ -29,7 +29,7 @@
 // Nothing else is skipped here: doubtful gaps stay in the TSV for the owner.
 import assert from "node:assert/strict";
 import { appendFile, mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import test from "node:test";
 
 import { LOCALE_COOKIE } from "@weeklyreport/shared";
@@ -43,17 +43,20 @@ import {
   openSession,
   type ShotBrowser,
 } from "../browser-runner.js";
-import { evalIn, signIn, waitFn } from "../criteria-support.js";
+import { evalIn, shoot, signIn, waitFn } from "../criteria-support.js";
 import {
   APP_SCREENS,
+  parseShotScreens,
   type Screen,
   sessionsFor,
+  SHOT_SCREENS_ENV,
   SHOTS_DIR_ENV,
   shotsDirectory,
   type ShotSession,
   shotUrl,
 } from "../screen-catalog.js";
 
+const screens = parseShotScreens(process.env[SHOT_SCREENS_ENV], APP_SCREENS);
 const VIEWPORT_HEIGHT = 900;
 const TEST_TIMEOUT_MS = 60 * 60_000;
 const VERSION_TIMEOUT_MS = 60_000;
@@ -281,6 +284,10 @@ async function measureAt(browser: ShotBrowser, job: Job): Promise<Counts> {
     );
   }
   const entries = await evalIn<PairRow[]>(browser, MEASURE_SCRIPT);
+  if (process.env[SHOT_SCREENS_ENV]) {
+    const name = `gaps-${job.screen.id}-${String(job.variant.width)}-${job.variant.font}`;
+    await shoot(browser, dirname(job.file), name);
+  }
   const lines = entries.map((entry) => tsvRow(job, entry));
   await appendFile(job.file, `${lines.map((line) => line.row).join("\n")}\n`, "utf8");
   return {
@@ -303,7 +310,7 @@ async function measureScreens(
   file: string,
 ): Promise<Counts> {
   let total: Counts = { rows: 0, below: 0, overlap: 0 };
-  for (const screen of APP_SCREENS.filter((candidate) => candidate.session === session)) {
+  for (const screen of screens.filter((candidate) => candidate.session === session)) {
     for (const variant of VARIANTS) {
       total = addCounts(total, await measureAt(browser, { session, screen, variant, file }));
     }
@@ -339,7 +346,7 @@ void test(
     await mkdir(directory, { recursive: true });
     const file = join(directory, "element-gaps.tsv");
     await writeFile(file, `${HEADER_ROW}\n`, "utf8");
-    const sessions: ShotSession[] = [...sessionsFor(APP_SCREENS)];
+    const sessions: ShotSession[] = [...sessionsFor(screens)];
     const config = await createBrowserConfig();
     let total: Counts = { rows: 0, below: 0, overlap: 0 };
     try {
