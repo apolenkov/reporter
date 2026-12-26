@@ -77,6 +77,7 @@ it("captions the outcome rows apart from the destination rows", async () => {
     name: "Unfinished items from last week",
   });
   expect(within(outcomeList).getByText("Next work")).toBeVisible();
+  expect(within(outcomeList).getByRole("group").parentElement).toHaveClass("max-w-full");
   expect(within(destinationList).getByText("Finish gateway migration")).toBeVisible();
   for (const list of [outcomeList, destinationList]) {
     const facts = list.querySelector("p.flex-wrap");

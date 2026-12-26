@@ -109,7 +109,7 @@ export function ProductsTable(props: ProductsTableProps): JSX.Element {
       {/* An archive-only view has nothing for this container to hold, and an
           empty one would only pad the space between the sections. */}
       {activeVisible && (
-        <div className="space-y-3" data-testid="products-table">
+        <div className="space-y-4" data-testid="products-table">
           {props.countsError && (
             <p className="text-compact text-[var(--color-destructive)]" role="alert">
               {t("products.countsError")}

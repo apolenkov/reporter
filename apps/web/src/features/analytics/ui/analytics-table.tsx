@@ -27,6 +27,8 @@ const TABLE_CLASS = [
   // interpolated into the string would never reach the CSS and the columns
   // would lose their width. Keep these in step with `MIN_STATUS_COL_REM`.
   "[--analytics-data-col:9rem] sm:[--analytics-data-col:9rem] lg:[--analytics-data-col:9.5rem]",
+  // History adds a change label beside the latest badge from sm onwards.
+  "sm:[--analytics-change-col:16rem]",
   "[--analytics-gap-col:1.25rem] sm:[--analytics-gap-col:4.5rem]",
   "[&_tr]:border-b [&_tr]:border-[var(--color-border)]",
   "[&_tbody_tr:last-child]:border-b-0",
@@ -38,7 +40,7 @@ const STICKY =
  * it (the change marker falls to a second line), never inside the label. */
 export const STATUS_CELL_CLASS = "max-sm:break-words sm:whitespace-nowrap";
 
-export type AnalyticsColumnKind = "data" | "gap";
+export type AnalyticsColumnKind = "data" | "gap" | "change";
 
 // The trends window spans a year, so the table can outgrow the card at any
 // width: hide the hint only where this many columns still fit.
@@ -53,8 +55,11 @@ function scrollHintVisibility(columns: number): string {
 function columnMinWidth(columns: readonly AnalyticsColumnKind[]): string {
   const dataColumns = columns.filter((column) => column === "data").length;
   const gapColumns = columns.length - dataColumns;
+  const changePart = columns.includes("change")
+    ? " + var(--analytics-change-col, var(--analytics-data-col))"
+    : "";
   const gapPart = gapColumns > 0 ? ` + ${String(gapColumns)} * var(--analytics-gap-col)` : "";
-  return `calc(var(--analytics-first-col) + ${String(dataColumns)} * var(--analytics-data-col)${gapPart})`;
+  return `calc(var(--analytics-first-col) + ${String(dataColumns)} * var(--analytics-data-col)${changePart}${gapPart})`;
 }
 
 // Skeleton uses the same table grid and column variables as loaded tables so
@@ -161,15 +166,18 @@ export function AnalyticsTableSkeleton({
   );
 }
 
+const COLUMN_WIDTH: Record<AnalyticsColumnKind, string | undefined> = {
+  change: "sm:w-[var(--analytics-change-col)]",
+  data: undefined,
+  gap: "w-[var(--analytics-gap-col)]",
+};
+
 function TableColumns({ columns }: { readonly columns: readonly AnalyticsColumnKind[] }) {
   return (
     <colgroup>
       <col className="w-[var(--analytics-first-col)]" />
       {columns.map((column, index) => (
-        <col
-          key={`column-${String(index)}`}
-          className={column === "gap" ? "w-[var(--analytics-gap-col)]" : undefined}
-        />
+        <col key={`column-${String(index)}`} className={COLUMN_WIDTH[column]} />
       ))}
     </colgroup>
   );

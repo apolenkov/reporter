@@ -74,6 +74,22 @@ function expectUnwrappedStatuses(table: HTMLElement): void {
 }
 
 describe("History latest period", () => {
+  it("reserves room for the change marker only in the latest column", () => {
+    render(
+      <TrafficLightHistoryTable
+        headingId="history-heading"
+        periods={periods}
+        rows={[transitionRow("green", "red")]}
+        openRisks={noRisks}
+      />,
+    );
+    const table = screen.getByRole("table");
+    const columns = table.querySelectorAll("col");
+    expect(columns[1]).toHaveClass("sm:w-[var(--analytics-change-col)]");
+    expect(columns[2]).not.toHaveClass("sm:w-[var(--analytics-change-col)]");
+    expect(table.style.minWidth).toContain("--analytics-change-col");
+  });
+
   it("counts every latest status with product badges, including missing values", () => {
     render(
       <TrafficLightHistoryTable

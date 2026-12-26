@@ -67,7 +67,7 @@ function PolicyRows(props: RemindersPolicyListProps) {
 export function RemindersPolicyList(props: RemindersPolicyListProps): JSX.Element {
   const { policies, filteredPolicies, editor } = props;
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {filteredPolicies.length === 0 && (policies.length > 0 || editor.mode !== "add") && (
         <RemindersEmptyState hasNoPolicies={policies.length === 0} onCreate={props.onNewReminder} />
       )}

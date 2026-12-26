@@ -36,7 +36,7 @@ export function AdminTabGroupLabel({
   return (
     <span
       id={id}
-      className="block px-3 pb-1 text-xs font-medium text-[var(--color-muted-foreground)]"
+      className="block px-3 pb-2 text-xs font-medium text-[var(--color-muted-foreground)]"
     >
       {t(`tabGroups.${group}`)}
     </span>

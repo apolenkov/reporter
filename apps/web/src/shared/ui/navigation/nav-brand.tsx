@@ -66,7 +66,7 @@ export function NavBrand({
 }): JSX.Element {
   // min-w-0 lets the identity shrink; the header row reserves the height.
   return (
-    <div className="flex min-w-0 flex-col justify-center">
+    <div className="flex min-w-0 flex-col justify-center gap-1.5">
       <BrandHomeLink role={role} />
       {/* The quiet header keeps one row: the name moves to the menu button. */}
       {appearance === "default" && sessionLoading && (

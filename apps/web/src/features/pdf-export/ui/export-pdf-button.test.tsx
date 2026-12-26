@@ -155,6 +155,8 @@ describe("ExportPdfButton", () => {
     const caption = screen.getByTestId("export-pdf-disabled-caption");
     expect(caption).toHaveTextContent("Available after publish");
     expect(caption).toHaveClass("lg:hidden");
+    expect(caption.parentElement).toHaveClass("flex", "flex-wrap", "gap-2");
+    expect(caption.parentElement).toContainElement(button);
   });
 
   it("drops the reason caption once the report is published", () => {

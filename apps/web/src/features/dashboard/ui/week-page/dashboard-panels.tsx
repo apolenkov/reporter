@@ -167,7 +167,7 @@ export function DashboardPanels({
   readonly queueMenu: ReactNode;
 }): JSX.Element {
   return (
-    <div className="flex flex-col gap-3 md:gap-4">
+    <div className="flex flex-col gap-4">
       <DashboardFigures model={model} />
       <DashboardHotBlock
         items={model.weekly?.blockedAtRisk}

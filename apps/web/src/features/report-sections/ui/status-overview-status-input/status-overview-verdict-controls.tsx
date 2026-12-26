@@ -214,9 +214,7 @@ export function VerdictRail(props: VerdictRailProps): JSX.Element {
   if (asking !== null) return <AskingReason item={item} asking={asking} flow={flow} />;
   return (
     <div
-      className={
-        compact ? "min-w-0 sm:shrink-0 [&_button]:rounded-md" : "order-last w-full min-w-0"
-      }
+      className={compact ? "min-w-0 max-w-full [&_button]:rounded-md" : "order-last w-full min-w-0"}
     >
       <VerdictButtons
         item={item}
