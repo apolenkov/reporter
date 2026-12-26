@@ -63,7 +63,8 @@ function useDeckKeys(
   useEffect(() => {
     const root = rootRef.current;
     if (root === null) return;
-    const onKey = (event: KeyboardEvent): void => {
+    const onKey = (event: Event): void => {
+      if (!(event instanceof KeyboardEvent)) return;
       if (total === 0 || keyBelongsElsewhere(event)) return;
       const match = KEY_TARGETS.find(([id]) => matchesShortcut(event, id));
       if (match === undefined) return;

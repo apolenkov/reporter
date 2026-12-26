@@ -86,6 +86,16 @@ describe("useDeckNavigation keys", () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
+  it("ignores a non-keyboard event carrying the keydown name", () => {
+    const { onSelect, root } = setup();
+    const event = Object.assign(new Event("keydown", { bubbles: true, cancelable: true }), {
+      key: "End",
+    });
+    fireEvent(root, event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
   it("emits nothing on an empty deck", () => {
     const { onSelect, root } = setup(0, []);
 
