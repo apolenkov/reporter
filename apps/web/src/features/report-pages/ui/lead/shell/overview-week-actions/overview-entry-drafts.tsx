@@ -131,34 +131,58 @@ function submit(target: Target) {
   document.querySelector<HTMLTextAreaElement>(selector)?.form?.requestSubmit();
 }
 
+interface WaitingEntry {
+  readonly target: Target;
+  readonly text: string;
+  submit: boolean;
+}
+
+function canResume({ unitKind, unitId, source }: Target) {
+  const key = `add:${unitKind}:${unitId}${source === "next" ? ":next" : ""}`;
+  const field = document.querySelector(`textarea[data-overview-focus="${CSS.escape(key)}"]`);
+  return field && (document.activeElement === field || document.activeElement === document.body);
+}
+
+function useWaiting(reportId: string) {
+  const pending = useRef(new Map<string, WaitingEntry>());
+  const remember = (target: Target, text: string) => {
+    const key = entryKey(reportId, target);
+    if (text) pending.current.set(key, { target, text, submit: false });
+    else pending.current.delete(key);
+  };
+  const enter = (target: Target) => {
+    const next = pending.current.get(entryKey(reportId, target));
+    if (next) next.submit = true;
+    return Boolean(next);
+  };
+  return { pending, enter, remember };
+}
+
 function useEntryActions(controller: Controller, memory: Memory) {
   const { reportId } = controller.guided;
   const ready = controller.readyEditor?.draft;
   const recovery = ready?.saveRecovery;
   const current = (target: Target) => memory.read(entryKey(reportId, target));
   const read = (target: Target) => readEntry(current(target), ready);
-  const pending = useRef<{ target: Target; text: string; submit: boolean } | null>(null);
+  const { pending, enter, remember } = useWaiting(reportId);
   const edit = (target: Target, text: string, composing = false) => {
     const single = !composing && !text.includes("\n") && controller.canStartAction;
-    pending.current = single && recovery && text ? { target, text, submit: false } : null;
+    remember(target, single && recovery ? text : "");
     const opened = single && !recovery && text && controller.dialog.addItem(target, text);
     writeEntry(memory, controller, { target, text: opened ? "" : text });
     return opened;
   };
-  const enter = (target: Target) => {
-    const next = pending.current;
-    if (next && current(target) === current(next.target)) next.submit = true;
-    return Boolean(next?.submit);
+  const resume = (target: Target) => {
+    const next = pending.current.get(entryKey(reportId, target));
+    if (!next || recovery || !controller.canStartAction) return;
+    if (read(target).value !== next.text) return;
+    if (edit(target, next.text) && next.submit) requestAnimationFrame(submit.bind(null, target));
   };
   useLayoutEffect(() => {
-    const next = pending.current;
-    if (!next || recovery || !controller.canStartAction) return;
-    pending.current = null;
-    if (read(next.target).value !== next.text) return;
-    if (edit(next.target, next.text) && next.submit)
-      requestAnimationFrame(submit.bind(null, next.target));
+    const next = Array.from(pending.current.values()).find(({ target }) => canResume(target));
+    if (next) resume(next.target);
   });
-  return { read, edit, enter, paste: pasteAction(controller, memory) };
+  return { read, edit, enter, resume, paste: pasteAction(controller, memory) };
 }
 
 interface EntryProps {
@@ -205,7 +229,7 @@ function EntryIssue({ controller, draft, memory, restored }: EntryProps) {
   useLayoutEffect(() => {
     if (saved) {
       clear();
-      if (!restored) restoreEntryFocus(focus);
+      if (!restored) requestAnimationFrame(restoreEntryFocus.bind(null, focus));
       return;
     }
     if (recovering) return;

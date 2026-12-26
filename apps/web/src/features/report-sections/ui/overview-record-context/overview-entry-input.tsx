@@ -22,6 +22,7 @@ export type PasteStatus =
 type Target = StatusOverviewCreateTarget;
 export const OverviewEntryContext = createContext<{
   readonly read: (target: Target) => { value: string; busy: boolean };
+  readonly resume?: (target: Target) => void;
   readonly enter?: (target: Target) => boolean;
   readonly edit: (target: Target, text: string, composing?: boolean) => void;
   readonly paste: (target: Target, text: string, lines: readonly string[]) => void;
@@ -117,6 +118,9 @@ export function UnitEntryInput(props: UnitEntryInputProps): JSX.Element | null {
       aria-describedby={describedBy}
       placeholder={placeholder}
       data-overview-focus={source === "current" ? `add:${unit.key}` : `add:${unit.key}:next`}
+      onFocus={() => {
+        entry?.resume?.(target);
+      }}
       onKeyDown={(event) => {
         enter(event, target, entry);
         if (quiet) entryFieldArrows(event);
