@@ -35,13 +35,22 @@ interface OverviewSubmitProps {
 const submitOpensPreview = ({ guidedStep }: OverviewSubmitProps) =>
   guidedStep !== undefined && guidedStep !== "preview";
 
+// With fixes pending Submit leads to the fix list on Review; with none it confirms.
 function pressSubmit(props: OverviewSubmitProps, locale: AppLocale) {
-  if (!submitOpensPreview(props)) props.completionActions.onSubmit();
-  else if (props.onOpenPreview) props.onOpenPreview();
-  else focusBlockers(props.blockers, locale);
+  if (submitOpensPreview(props)) {
+    if (props.onOpenPreview) props.onOpenPreview();
+    else focusBlockers(props.blockers, locale);
+    return;
+  }
+  if (props.blockers > 0) {
+    focusBlockers(props.blockers, locale);
+    return;
+  }
+  props.completionActions.onSubmit();
 }
 
-// One Submit on every tab: before Review it opens Review, there it asks to confirm.
+// One Submit on every tab, no blocker count on it (Review's badge carries the number):
+// with fixes pending it opens or focuses the Review list, with none it asks to confirm.
 function OverviewSubmit(props: OverviewSubmitProps) {
   const { pendingInput, blockers, completionActions } = props;
   const t = useTranslations("leadHeader");
@@ -52,15 +61,21 @@ function OverviewSubmit(props: OverviewSubmitProps) {
       type="button"
       className={PRIMARY_CLASS}
       data-testid="lead-completion-submit"
-      aria-disabled={opensPreview ? pendingInput : !!blockers || completionActions.submitDisabled}
+      aria-disabled={
+        opensPreview
+          ? pendingInput
+          : pendingInput || (blockers === 0 && completionActions.submitDisabled)
+      }
       onUnavailable={() => {
-        focusBlockers(blockers, locale);
+        if (pendingInput)
+          toast.info(completionActions.submitDisabledReason ?? t("header.pendingInputHint"));
+        else focusBlockers(blockers, locale);
       }}
       onClick={() => {
         pressSubmit(props, locale);
       }}
     >
-      {blockers > 0 ? t("header.submitWithFix", { count: blockers }) : t("header.submit")}
+      {t("header.submit")}
     </Button>
   );
 }
@@ -214,6 +229,7 @@ function RetryOverviewSave({
   return (
     <Button
       variant="ghost"
+      data-overview-retry=""
       aria-disabled={!!reason}
       title={reason}
       aria-description={reason}

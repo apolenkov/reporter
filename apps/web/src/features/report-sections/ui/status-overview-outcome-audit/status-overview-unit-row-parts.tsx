@@ -112,6 +112,7 @@ export function UnitWeekSections(props: UnitWeekSectionsProps): JSX.Element {
       <UnitRecordSlot unit={unit} recordSlot={recordSlot} />
       <SavedRecords unit={unit} editable={editable} panel={recordsPanel} />
       <LineageRowList
+        readOnly={!editable}
         rows={rows}
         periods={periods}
         editorSlot={editorSlot}

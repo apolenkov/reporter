@@ -44,7 +44,7 @@
     "noActiveSlideTitle": "No active slide",
     "noActiveSlideMessage": "Open a report once an administrator opens the period and assigns you a section.",
     "noSlidesTitle": "No slides available",
-    "noSlidesMessage": "There is no report section in the current scope."
+    "noSlidesMessage": "There is no report section in the current scope. Return to the week and choose another period."
   },
   "header": {
     "unknownAuthor": "Unknown author",

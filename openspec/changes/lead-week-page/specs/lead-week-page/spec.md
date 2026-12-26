@@ -26,7 +26,19 @@ The three steps of the lead page MUST be thin tabs, and this applies instead of 
 
 ### Requirement: The lead week cards MUST show two weeks and quiet records
 
-An editable unit card MUST show the unit name, its status as a dot and a word, a count of risks and decisions that opens them in place, `+ Risk` and `+ Decision`, and two columns `This week` and `Next week` with rows and an entry input in each. Priority MUST be quiet text under or beside the record. Green MUST be used only for actions, and the page background MUST be plain, without grid or colour spots.
+An editable unit card MUST show the unit name, its status as a dot and a word, a count of risks and decisions that opens them in place, `+ Risk` and `+ Decision`, and two columns `This week` and `Next week` with an entry input directly under each column heading, above that column's rows. The input MUST keep the same size and place in both states (the plain field and the opened creation editor), a confirmed Enter MUST leave it in place, empty and focused, and a new record MUST join the list where the report's record order puts it — never reordered by the page — flash once in a token colour and be announced through a live region, without motion when the reader asked for reduced motion. Priority MUST be quiet text under or beside the record. Green MUST be used only for actions, and the page background MUST be plain, without grid or colour spots.
+
+#### Scenario: The lead writes at the top of a column
+
+- **WHEN** the lead opens a card and starts typing under `This week`
+- **THEN** the field is the first thing under the column title, above the records, and opening or saving does not move it or the rows
+- **AND** after a save with Enter the same field is empty and still focused
+
+#### Scenario: A record was just added
+
+- **WHEN** the new record appears in its column
+- **THEN** its row is tinted for about a second and the screen reader hears it announced
+- **AND** a reader with reduced motion gets the tint without the animation
 
 #### Scenario: A unit with saved risks and decisions
 
@@ -85,3 +97,53 @@ A lead on the report page in Report view MUST see a single-row application heade
 
 - **WHEN** the lead activates their name and then closes the menu
 - **THEN** focus returns to the name button
+
+### Requirement: Card commands MUST rest visible and hold their place
+
+On the lead week page every card command MUST be visible at rest, in a quiet colour, and MUST keep one place: the fold control sits at the same edge of the card header whatever counts and buttons appear beside it, and a collapsed card still shows the unit name, its status and its record counts. Above the cards, one button with a switching label (`Collapse all sections` / `Expand all sections`) folds and opens them all and shows only when the report has more than one card; the choice of folded cards MUST be remembered for the person and the report across a page reload, and a link to a record or a jump from `Review` MUST open the card that holds its target. A row's hover band MUST stay inside its column and MUST NOT cross into the neighbouring one.
+
+#### Scenario: The lead folds every card
+
+- **WHEN** a week with three cards is open and the lead presses `Collapse all sections`
+- **THEN** all three cards are folded and the button now reads `Expand all sections`
+- **AND** after a reload the same cards come back folded
+
+#### Scenario: A link opens a folded card
+
+- **WHEN** a record link or a `Review` entry points into a folded card
+- **THEN** that card opens before the browser looks for its anchor
+- **AND** the other cards keep their state
+
+#### Scenario: Hovering a record in one column
+
+- **WHEN** the pointer rests on an editable record
+- **THEN** its highlight covers the record's own column only
+
+#### Scenario: A record joins while its card is folded
+
+- **WHEN** a record arrives at a folded card from the record panel or another tab
+- **THEN** the fold shows how many records joined since the lead folded
+- **AND** opening the card clears the count
+
+### Requirement: The bare arrows MUST walk one column between its field and records
+
+On the lead week page, while the entry field of a column is empty, `ArrowDown` MUST move focus to the first record of that column and `ArrowUp` back to it from the first record; from a record, the bare arrows MUST move focus to the next or previous record of the same column and to the entry field. As soon as the field holds text its arrows belong to the caret again. This applies to the week page only.
+
+#### Scenario: Writing is finished and the lead checks the list
+
+- **WHEN** the lead has saved a record and the field is empty again
+- **THEN** `ArrowDown` puts the focus on the first record of the column
+
+#### Scenario: A draft holds the field
+
+- **WHEN** the field contains an unsent draft and the lead presses `ArrowDown`
+- **THEN** the caret moves inside the draft and the focus stays in the field
+
+### Requirement: Entry-form controls MUST reach the touch size
+
+On the lead week page the `Details` and `Save` buttons of the entry form MUST be at least 44 px tall on every screen width.
+
+#### Scenario: A thumb saves the record
+
+- **WHEN** the lead opens the entry form on any screen
+- **THEN** both `Details` and `Save` measure at least 44 px tall

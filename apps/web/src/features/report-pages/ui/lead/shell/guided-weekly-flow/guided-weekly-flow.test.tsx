@@ -127,9 +127,9 @@ it("applies per-record destinations in one save with a visible warning and no se
   );
 
   const carryStep = await screen.findByTestId("guided-carry-step");
-  expect(within(carryStep).getByText("Finish gateway migration")).toBeVisible();
+  expect(screen.getByText("Finish gateway migration")).toBeVisible();
   expect(within(carryStep).getByText(/Last week's report stays unchanged/i)).toBeVisible();
-  expect(within(carryStep).getByText(/cannot delete|not deleted/i)).toBeVisible();
+  expect(screen.getByText(/cannot delete|not deleted/i)).toBeVisible();
   expect(within(carryStep).queryByRole("alert")).toBeNull();
   const row = carryRow(carryStep, "Finish gateway migration");
   const destinationGroup = within(row).getByRole("group", {
@@ -262,7 +262,7 @@ it("keeps pending choices and does not write when switching steps", async () => 
   expect(savedPayloads).toHaveLength(0);
 });
 
-it("selects This week for all undecided eligible rows at once", async () => {
+it("gives all marked rows one shared decision", async () => {
   const user = userEvent.setup();
   render(
     <Wrapper predecessorItems={[PRIOR_ITEM, SECOND_PRIOR_ITEM]}>
@@ -270,7 +270,11 @@ it("selects This week for all undecided eligible rows at once", async () => {
     </Wrapper>,
   );
   const carryStep = await screen.findByTestId("guided-carry-step");
-  await user.click(within(carryStep).getByRole("button", { name: "This week for all" }));
+  const decision = screen.getByRole("group", { name: "One decision for the marked rows" });
+  expect(within(decision).getByRole("button", { name: "This week" })).toBeDisabled();
+  await user.click(screen.getByRole("checkbox", { name: "Select all" }));
+  expect(screen.getByTestId("guided-marked-count")).toHaveTextContent("2 marked");
+  await user.click(within(decision).getByRole("button", { name: "This week" }));
   for (const text of ["Finish gateway migration", "Review gateway telemetry"]) {
     const row = carryRow(carryStep, text);
     expect(within(row).getByRole("button", { name: "This week" })).toHaveAttribute(

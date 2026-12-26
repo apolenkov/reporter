@@ -84,3 +84,11 @@ describe("lead-week.css", () => {
     );
   });
 });
+
+it("keeps the phone bar pinned during entry and leaves room for the focused field", () => {
+  const actions = rules().filter((rule) => rule.selector.endsWith(".lead-week-actions"));
+  expect(actions.map((rule) => rule.selector)).toEqual([".lead-week-actions"]);
+  const field = rules().find((rule) => rule.selector.endsWith("[data-overview-focus]"));
+  expect(field?.toString()).toContain("scroll-margin-bottom: 1rem");
+  expect(actions[0]?.toString()).toContain("safe-area-inset-bottom");
+});

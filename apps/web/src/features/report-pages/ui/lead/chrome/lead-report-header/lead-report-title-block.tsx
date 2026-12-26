@@ -42,7 +42,7 @@ export function LeadReportTitleBlock({
       <h1
         tabIndex={-1}
         data-report-heading=""
-        className="font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-primary)] focus-visible:outline-none"
+        className="app-page-heading text-[var(--color-primary)] focus-visible:outline-none"
       >
         {t("header.myReport")}
       </h1>

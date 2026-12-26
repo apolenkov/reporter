@@ -244,7 +244,7 @@ function TrendsPageHeader({
   const locale = useAppLocale();
   return (
     <header className="space-y-3">
-      <h1 className="break-words font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-primary)]">
+      <h1 className="app-page-heading break-words text-[var(--color-primary)]">
         {t("trends.title")}
       </h1>
       <p className="mt-1 break-words text-sm text-[var(--color-muted-foreground)]">
@@ -280,11 +280,7 @@ export function TrendsPageClient(): JSX.Element {
   const queries = useTrendsQueries(range, end);
 
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="mx-auto w-full min-w-0 max-w-7xl space-y-8 px-[var(--app-gutter)] py-6"
-    >
+    <main id="main-content" tabIndex={-1} className="app-page-frame w-full min-w-0 space-y-8">
       <TrendsPageHeader
         end={end === queries.today ? end : null}
         range={range}

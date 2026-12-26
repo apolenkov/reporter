@@ -42,7 +42,7 @@ function CompletionActions({ flow, firstRef }: CompletionActionsProps) {
   const tc = useTranslations("common");
   const cancelKey = escapeCanceller(flow);
   return (
-    <div className="flex flex-wrap gap-1">
+    <div className="flex flex-wrap gap-2">
       <Button
         ref={firstRef}
         type="button"

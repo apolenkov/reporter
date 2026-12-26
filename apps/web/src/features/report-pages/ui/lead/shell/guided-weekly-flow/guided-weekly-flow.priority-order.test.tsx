@@ -7,6 +7,7 @@ import { makeReportSectionFixture } from "../../../../../../test-utils/report-se
 import { WON_T_DO_RESOLUTION } from "../../../../../report-sections/model/status-overview-next-step/status-overview.fixtures";
 import { groupItemsByProject } from "../../../../../report-sections/model/weekly-report-groupers/weekly-report-groupers";
 import { AccordionSections } from "../../../product/accordion-sections";
+import { markableStableIds, markedRows } from "../guided-weekly-state/guided-flow-lists";
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
 import {
   openMoveMenu,
@@ -267,7 +268,12 @@ it("preserves priorityRank order after Step 1 carry and after moving an item bet
 
   // Carry both last-week items into This week on Step 1.
   const carryStep = await screen.findByTestId("guided-carry-step");
-  await user.click(within(carryStep).getByRole("button", { name: "This week for all" }));
+  await user.click(within(carryStep).getByRole("checkbox", { name: "Select all" }));
+  await user.click(
+    within(
+      within(carryStep).getByRole("group", { name: "One decision for the marked rows" }),
+    ).getByRole("button", { name: "This week" }),
+  );
   await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
   await waitFor(() => {
     expect(within(carryStep).getByTestId("guided-carried-summary")).toBeVisible();
@@ -416,4 +422,16 @@ it("refuses to create another row for a stableId already in the section", () => 
   expect(built.failures).toEqual([
     { stableId: "stable-1", text: "Ship the importer", reason: "exists" },
   ]);
+});
+
+it("includes unconfirmed automatic carries in Select all and shared decisions", () => {
+  const row = carryCandidate({ storedDestination: "current" });
+  const rows = [
+    row,
+    carryCandidate({ stableId: "locked", batchEligible: false }),
+    carryCandidate({ stableId: "paused", workflowStatus: "paused" }),
+  ];
+  const ids = markableStableIds(rows);
+  expect(ids).toEqual([row.stableId, "paused"]);
+  expect(markedRows(rows, new Set(ids))).toEqual([row, rows[2]]);
 });

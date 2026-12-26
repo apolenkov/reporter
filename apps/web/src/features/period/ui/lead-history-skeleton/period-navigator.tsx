@@ -39,7 +39,7 @@ interface PeriodNavigatorProps {
 
 const NAVIGATOR_CLASS = {
   all: "grid min-w-0 max-w-full shrink-0 basis-full grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-1.5 md:flex md:basis-auto",
-  arrows: "flex shrink-0 items-center md:gap-1",
+  arrows: "flex shrink-0 items-center md:gap-2",
   picker: "flex min-w-0 max-w-full flex-wrap items-center gap-1.5",
 } as const;
 

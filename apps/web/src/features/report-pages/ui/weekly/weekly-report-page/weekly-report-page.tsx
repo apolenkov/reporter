@@ -273,7 +273,7 @@ function noticeState(notice: "not-found" | "no-period") {
 function WeeklyReportReadyView(props: WeeklyReportReadyViewProps) {
   return (
     <div
-      className="head-dashboard-route space-y-4"
+      className="head-dashboard-route app-page-stack"
       data-layout-key="report-page"
       data-layout-stability="position-width"
     >

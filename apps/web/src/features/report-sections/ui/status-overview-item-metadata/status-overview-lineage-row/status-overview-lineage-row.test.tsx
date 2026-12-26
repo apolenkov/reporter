@@ -68,6 +68,10 @@ function Rows({
 }
 
 describe("mobile lineage layout", () => {
+  it("describes a closed empty week without suggesting future entries", () => {
+    render(<LineageRowList rows={[]} editorSlot={undefined} handlers={{}} readOnly />);
+    expect(screen.getByText("No entries")).toBeVisible();
+  });
   it("anchors feedback only to the commented occurrence, not its derived Next projection", () => {
     const current = row(1);
     if (!current.current) throw new Error("Expected a current item");

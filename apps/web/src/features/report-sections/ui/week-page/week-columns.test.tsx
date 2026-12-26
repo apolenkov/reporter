@@ -19,6 +19,7 @@ function renderWeek(items: readonly StatusOverviewItem[], onPasteLines = vi.fn()
     <StatusOverview
       variant="week-page"
       editable
+      onEditItemText={vi.fn()}
       hidePreviousColumn
       onAddItem={onAddItem}
       onPasteLines={onPasteLines}
@@ -39,6 +40,9 @@ function renderWeek(items: readonly StatusOverviewItem[], onPasteLines = vi.fn()
 describe("week-page columns", () => {
   it("gives each week its title, rows and field", () => {
     const { name } = renderWeek([overviewItem(1)]);
+    const text = document.querySelector('.overview-record-trigger[data-editable="true"] > span');
+    expect(text).toBeInTheDocument();
+    expect(text).not.toHaveClass("decoration-transparent!");
     const columns = document.querySelector(".overview-week-columns");
     expect(columns?.children).toHaveLength(2);
     expect(screen.getByText("This week", { selector: "p" })).toBeInTheDocument();

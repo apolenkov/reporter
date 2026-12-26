@@ -52,7 +52,7 @@ export function ReviewCommentList({
   if (comments.length === 0) return null;
   return (
     <ul
-      className={`flex flex-col gap-1.5 ${className ?? ""}`}
+      className={`flex flex-col gap-2 ${className ?? ""}`}
       aria-label={t("shared.feedback.commentsAria")}
     >
       {comments.map((comment) => (

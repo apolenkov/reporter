@@ -53,7 +53,7 @@ On the lead week page a unit card MUST instead show two columns, `This week` and
 
 ### Requirement: Make editing visible before interaction
 
-An editable unit MUST be a distinct card on a plain canvas with its name and actions in the card header. An editable record MUST show a dotted underline on hover and keyboard focus and MUST offer the detail pencil on hover and focus, and at rest on touch devices. An empty entry MUST show a bordered input. Unanswered prior plans MUST show the five individual verdicts beside the question. Unit creation MUST remain discoverable while editing is temporarily unavailable and MUST respect read-only permissions.
+An editable unit MUST be a distinct card on a plain canvas with its name and actions in the card header. An editable record MUST show a dotted underline on hover and keyboard focus and MUST offer the detail pencil on hover and focus, and at rest on touch devices; on the lead week page the pencil rests visible in a quiet colour at every pointer type and brightens on hover or focus. An empty entry MUST show a bordered input. Unanswered prior plans MUST show the five individual verdicts beside the question. Unit creation MUST remain discoverable while editing is temporarily unavailable and MUST respect read-only permissions.
 
 #### Scenario: A Lead scans a week on a phone
 

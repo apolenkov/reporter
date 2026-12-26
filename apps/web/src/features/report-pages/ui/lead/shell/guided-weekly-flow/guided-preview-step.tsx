@@ -3,10 +3,12 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import { type JSX, type MouseEvent, useId } from "react";
+import { flushSync } from "react-dom";
 
 import { useTranslations } from "../../../../../../i18n/provider";
 import {
   buildStatusOverviewLineage,
+  duplicateLineIndexes,
   type LeadSubmitReadiness,
   StatusOverviewColumnHeadings,
   type StatusOverviewItem,
@@ -24,6 +26,7 @@ interface GuidedPreviewStepProps {
   readonly pendingInput: boolean;
   readonly submitDisabled: boolean;
   readonly onBackToEdit: () => void;
+  readonly onReturn?: () => void;
   readonly onClarifyRecord: (target: NonNullable<StatusOverviewItem["editTarget"]>) => void;
   readonly onRequestSubmit: () => void;
 }
@@ -31,11 +34,22 @@ interface GuidedPreviewStepProps {
 const noop = () => undefined;
 
 function clarifyRecord(
+  unitKey: string,
   item: StatusOverviewItem,
-  onBackToEdit: () => void,
-  onClarifyRecord: (target: NonNullable<StatusOverviewItem["editTarget"]>) => void,
+  {
+    onBackToEdit,
+    onClarifyRecord,
+  }: Pick<GuidedPreviewStepProps, "onBackToEdit" | "onClarifyRecord">,
 ): void {
-  onBackToEdit();
+  flushSync(onBackToEdit);
+  const card = document.getElementById(unitKey);
+  const fold = card?.querySelector<HTMLButtonElement>(
+    'button[data-unit-collapse][aria-expanded="false"]',
+  );
+  if (fold)
+    flushSync(() => {
+      fold.click();
+    });
   if (item.editTarget) onClarifyRecord(item.editTarget);
 }
 
@@ -46,10 +60,36 @@ function followCompletionLink(event: MouseEvent<HTMLDivElement>, onBackToEdit: (
   const targetId = link?.getAttribute("href")?.slice(1);
   if (!targetId) return;
   event.preventDefault();
-  onBackToEdit();
-  requestAnimationFrame(() => {
-    focusCompletionIssue(targetId);
-  });
+  event.stopPropagation();
+  flushSync(onBackToEdit);
+  focusCompletionIssue(targetId);
+}
+
+function RepeatedEntries({ model }: Pick<GuidedPreviewStepProps, "model">) {
+  const t = useTranslations("leadHeader");
+  return model.units.flatMap((unit) =>
+    (["currentWeek", "nextWeek"] as const).map((week) => {
+      const { items } = unit.columns[week];
+      const indexes = duplicateLineIndexes(
+        items.map((item) => item.text),
+        [],
+      );
+      const first = indexes.at(0);
+      if (first === undefined) return null;
+      const item = items[first];
+      if (!item) return null;
+      return (
+        <a
+          key={`${unit.key}:${week}`}
+          href={`#title:${item.source}:${item.stableId ?? item.key}`}
+          className="block min-h-11 content-center text-sm text-[var(--color-muted-foreground)] underline underline-offset-4"
+        >
+          {t("readiness.duplicates", { count: indexes.length })} · {unit.name} ·{" "}
+          {model.periods[week]}
+        </a>
+      );
+    }),
+  );
 }
 
 function PreviewReadinessPanel(props: GuidedPreviewStepProps) {
@@ -63,6 +103,7 @@ function PreviewReadinessPanel(props: GuidedPreviewStepProps) {
       }}
     >
       <LeadSubmitReadinessSummary
+        reminder={<RepeatedEntries model={props.model} />}
         hasUnansweredPlans={props.hasUnansweredPlans}
         pendingInput={props.pendingInput}
         readiness={props.readiness}
@@ -117,7 +158,7 @@ function PreviewUnits({ model, onBackToEdit, onClarifyRecord }: PreviewUnitsProp
           onInspect={noop}
           onCloseHealth={noop}
           onClarify={(item) => {
-            clarifyRecord(item, onBackToEdit, onClarifyRecord);
+            clarifyRecord(unit.key, item, { onBackToEdit, onClarifyRecord });
           }}
         />
       ))}
@@ -173,7 +214,7 @@ export function GuidedPreviewStep(props: GuidedPreviewStepProps): JSX.Element {
         emptySet={model.units.length === 0}
         blockers={readiness.blockingIssues.length}
         submitDisabled={props.submitDisabled}
-        onBackToEdit={onBackToEdit}
+        onBackToEdit={props.onReturn ?? onBackToEdit}
         onRequestSubmit={onRequestSubmit}
       />
     </section>

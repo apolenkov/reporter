@@ -98,8 +98,14 @@ declares; Stylelint applies the colour and custom-property rules to CSS.
   768px, 54px below it. The 1px quiet hairline and the 3px accent overlay its
   bottom edge instead of adding to it, so both header modes measure the same
   box on every page; a large reader font grows the row and nothing clips.
-- Report shells use vertical `space-y-4`; page headers wrap with `gap-4` and
-  document actions stay in a labelled `DocumentActionGroup`.
+- Every page with a heading uses `app-page-frame` (`--app-page-indent: 1.5rem` below
+  the header row and the `--app-gutter` edge) and the h1 carries `app-page-heading`
+  (one 24px/2rem semibold line box, hung at its row's top edge): the heading box top
+  measures 84px on a wide screen and 78px on a phone on every page. The block under
+  the page header hangs one `--app-heading-gap: 1.5rem` below it via `app-page-stack`.
+- Report shells stack their page header and content with `app-page-stack`; page
+  headers wrap with `gap-4` and document actions stay in a labelled
+  `DocumentActionGroup`.
 - Context controls live in a separately bordered `ReportToolbar`: `px-2`,
   `py-1.5`, and `gap-1.5`. The toolbar and its labelled groups wrap at narrow
   widths so every action stays visible; a consumer may add an explicitly

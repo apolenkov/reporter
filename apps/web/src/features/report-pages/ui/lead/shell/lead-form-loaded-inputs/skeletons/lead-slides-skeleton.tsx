@@ -11,7 +11,7 @@ function SlidesHeaderSkeleton() {
       data-testid="lead-skeleton-header"
       data-layout-key="lead-report-header"
       data-layout-stability="position-size"
-      className="lead-week-header flex min-w-0 flex-col gap-0.5 pb-2 md:pt-2"
+      className="lead-week-header flex min-w-0 flex-col gap-0.5 pb-2"
     >
       <div className="flex min-h-[var(--touch-target-min)] min-w-0 items-center justify-between gap-x-3">
         <div className="flex min-w-0 items-center gap-x-1 md:gap-x-2">

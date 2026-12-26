@@ -1,13 +1,6 @@
-import { toast } from "sonner";
-
 import type { AppTranslator } from "../../../../../../i18n/provider";
-import type { StatusOverviewCreateTarget } from "../../../../../report-sections";
-import { buildPastedWeekItems } from "../guided-weekly-state/guided-weekly-carry-support";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
-import type {
-  OverviewCommitChange,
-  OverviewUndoWrite,
-} from "../use-overview-record-editor/use-overview-undo";
+import type { OverviewCommitChange } from "../use-overview-record-editor/use-overview-undo";
 import type { CarryCandidate, CarryDestination, CarryTally } from "./guided-weekly-model";
 import {
   buildCarryApplyPatches,
@@ -15,7 +8,6 @@ import {
   type CarryFailureReason,
 } from "./guided-weekly-patches";
 
-const WEEK_ITEMS_PATCH_KIND = "week-items" as const;
 const PRIOR_PLAN_SOURCE = "prior-plan" as const;
 
 export interface CarryPlacement {
@@ -113,6 +105,12 @@ function isEditableDestinationRow(candidate: CarryCandidate): boolean {
   return candidate.source !== PRIOR_PLAN_SOURCE && candidate.batchEligible;
 }
 
+// A row whose destination the lead (or one shared decision) can still set:
+// automatic carries still need confirmation. Prior plans use a verdict.
+export function awaitsDestinationRow(candidate: CarryCandidate): boolean {
+  return isEditableDestinationRow(candidate);
+}
+
 export function isAwaitingDecision(candidate: CarryCandidate): boolean {
   if (candidate.source === PRIOR_PLAN_SOURCE) return true;
   return candidate.storedDestination === null;
@@ -162,109 +160,6 @@ export function pendingPlacements(
   });
 }
 
-function pasteSummaryMessage(
-  rawCount: number,
-  addedCount: number,
-  t: AppTranslator<"leadPeriod">,
-): string {
-  const skipped = Math.max(0, rawCount - addedCount);
-  const skippedNote = skipped > 0 ? t("guided.pasteSkipped", { count: skipped }) : "";
-  return `${t("guided.pasteSummary", { raw: rawCount, count: addedCount })}${skippedNote}`;
-}
-
-interface PasteReversal {
-  readonly source: StatusOverviewCreateTarget["source"];
-  readonly addedStableIds: readonly string[];
-  readonly clearStatus: () => void;
-}
-
-// Removes exactly the pasted rows, unless one of them is already published.
-function pasteReversal({
-  source,
-  addedStableIds,
-  clearStatus,
-}: PasteReversal): OverviewUndoWrite["reverse"] {
-  const addedSet = new Set(addedStableIds);
-  return (ready) => {
-    const latestItems =
-      source === "current"
-        ? ready.view.viewModel.ownCurrentWeekItems
-        : ready.view.viewModel.ownNextWeekItems;
-    const locked = ready.view.viewModel.publishedLockedItemIds;
-    const matched = latestItems.filter(
-      (entry) => entry.stableId !== undefined && addedSet.has(entry.stableId),
-    );
-    if (matched.length === 0 || matched.some((entry) => entry.id && locked.has(entry.id))) {
-      return null;
-    }
-    clearStatus();
-    return {
-      kind: WEEK_ITEMS_PATCH_KIND,
-      week: source,
-      items: latestItems.filter(
-        (entry) => !(entry.stableId !== undefined && addedSet.has(entry.stableId)),
-      ),
-    };
-  };
-}
-
-interface PasteRequest {
-  readonly editor: ReadyEditor | null;
-  readonly target: StatusOverviewCreateTarget;
-  readonly lines: readonly string[];
-  readonly rawCount: number;
-  readonly pendingInput: boolean;
-  readonly writeWithUndo: (change: OverviewUndoWrite) => Promise<boolean>;
-  readonly onStatus: (key: string, message: string | null) => void;
-  readonly t: AppTranslator<"leadPeriod">;
-  readonly locale: "en" | "ru";
-}
-
-interface PasteWrite extends PasteRequest {
-  readonly editor: ReadyEditor;
-  readonly key: string;
-  readonly built: ReturnType<typeof buildPastedWeekItems>;
-}
-
-function pasteChange({ editor, target, key, built, onStatus, t }: PasteWrite): OverviewUndoWrite {
-  return {
-    section: editor.draft.section,
-    target: {
-      kind: "batch",
-      stableId: `paste:${key}`,
-      stableIds: built.addedStableIds,
-      week: target.source,
-    },
-    patch: { kind: WEEK_ITEMS_PATCH_KIND, week: target.source, items: built.nextItems },
-    message: t("guided.addedFromPaste", { count: built.addedCount }),
-    reverse: pasteReversal({
-      source: target.source,
-      addedStableIds: built.addedStableIds,
-      clearStatus: () => {
-        onStatus(key, null);
-      },
-    }),
-  };
-}
-
-export function runPasteLines(request: PasteRequest): void {
-  const { editor, target, lines, rawCount, onStatus, t, locale } = request;
-  if (!editor || request.pendingInput) return;
-  const built = buildPastedWeekItems(editor, target, { lines, locale });
-  const key = `${target.unitKind}:${target.unitId}:${target.source}`;
-  if (built.error) {
-    toast.error(built.error);
-    onStatus(key, built.error);
-    return;
-  }
-  void request.writeWithUndo(pasteChange({ ...request, editor, key, built })).then((saved) => {
-    onStatus(
-      key,
-      saved ? pasteSummaryMessage(rawCount, built.addedCount, t) : t("guided.pasteSaveFailed"),
-    );
-  });
-}
-
 export function applyKeptIds(
   prev: ReadonlySet<string>,
   ids: readonly string[],
@@ -276,15 +171,4 @@ export function applyKeptIds(
     else next.delete(id);
   }
   return next;
-}
-
-export function applyPasteStatus(
-  prev: Readonly<Record<string, string>>,
-  key: string,
-  message: string | null,
-): Readonly<Record<string, string>> {
-  if (message === null) {
-    return Object.fromEntries(Object.entries(prev).filter(([name]) => name !== key));
-  }
-  return { ...prev, [key]: message };
 }

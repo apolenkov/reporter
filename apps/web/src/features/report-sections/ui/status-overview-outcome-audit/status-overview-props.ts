@@ -7,6 +7,7 @@ import type {
   StatusOverviewModel,
   StatusOverviewRecordTarget,
 } from "../../model/status-overview-next-step/status-overview";
+import type { PasteStatus } from "../overview-record-context/overview-entry-input";
 import type { StatusOverviewActivityFieldsChange } from "../status-overview-activity-draft/status-overview-activity-editor";
 import type {
   StatusOverviewEditorSlot,
@@ -33,7 +34,7 @@ export interface StatusOverviewProps {
   readonly onPasteLines?:
     | ((target: StatusOverviewCreateTarget, lines: readonly string[], rawCount: number) => void)
     | undefined;
-  readonly pasteStatusByKey?: Readonly<Record<string, string>> | undefined;
+  readonly pasteStatusByKey?: Readonly<Record<string, PasteStatus>> | undefined;
   /** Hides the read-only Last week column for the focused 2-column authoring step. */
   readonly hidePreviousColumn?: boolean | undefined;
   /** Hides the static steps strip when an interactive stepper is rendered above. */

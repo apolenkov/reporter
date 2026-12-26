@@ -1,9 +1,11 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import { expect, it, vi } from "vitest";
 
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
 import { itemPreview, REPORT_ID, Wrapper } from "../tests/lead-status-overview.fixtures";
+vi.mock("sonner", () => ({ toast: { info: vi.fn(), error: vi.fn(), success: vi.fn() } }));
 vi.mock("next/navigation", () => ({
   usePathname: () => `/reporter/report/${REPORT_ID}`,
   useRouter: () => ({ replace: vi.fn() }),
@@ -41,9 +43,10 @@ it("retains newer popover text and one blocker when an earlier write fails", asy
   expect(within(panel).getByRole("button", { name: "Retry" })).toBeEnabled();
   expect(within(panel).getByRole("button", { name: "Discard" })).toBeEnabled();
   await user.click(screen.getByTestId("lead-completion-submit"));
-  expect(
-    within(screen.getByTestId("lead-submit-readiness")).getByText(
-      /Unsaved update: Current work dispatched later/,
-    ),
-  ).toBeVisible();
+  expect(screen.queryByTestId("guided-preview-step")).toBeNull();
+  expect(field).toBeVisible();
+  expect(field).toHaveValue("Current work dispatched later");
+  expect(toast.info).toHaveBeenCalledWith(
+    expect.stringMatching(/Unsaved update: Current work dispatched later/),
+  );
 });

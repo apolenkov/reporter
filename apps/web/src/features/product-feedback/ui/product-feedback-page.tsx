@@ -266,7 +266,7 @@ function PageHeading() {
         <h1
           id={FEEDBACK_LIST_HEADING_ID}
           tabIndex={-1}
-          className="text-2xl font-semibold tracking-tight text-[var(--color-primary)]"
+          className="app-page-heading text-[var(--color-primary)]"
         >
           {t("page.title")}
         </h1>
@@ -286,11 +286,7 @@ export function ProductFeedbackPage(): JSX.Element {
   });
 
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="mx-auto w-full max-w-7xl px-[var(--app-gutter)] py-6"
-    >
+    <main id="main-content" tabIndex={-1} className="app-page-frame w-full">
       <PageHeading />
 
       <div className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm">

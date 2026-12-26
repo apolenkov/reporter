@@ -17,6 +17,18 @@ On an editable `/reporter/report/:reportId` overview, `LeadStatusOverviewContent
 - **THEN** `This and next` is active by default
 - **AND** landing focus stays on the first `This week` entry input
 
+#### Scenario: Blocked Submit leads to the fix list, not to a count
+
+- **WHEN** the lead is on `This and next` and the report has two submission blockers
+- **THEN** the header button reads just `Submit` and only the `Review` tab badge shows `2 to fix`
+- **AND** the first click opens `Review` and the next click moves focus to the readiness list instead of opening the confirmation dialog
+
+#### Scenario: Readiness is shown on the Review step only
+
+- **WHEN** the lead opens `Last week` or `This and next`
+- **THEN** the readiness fix list is absent below the step content
+- **AND** opening `Review` shows the fix list between the preview and its actions
+
 ### Requirement: Step 1 MUST support selective batch carry-over without duplicates
 
 In `Last week`, the lead MUST be able to select one or more eligible unfinished items from the predecessor or open-work register, choose `Select all` or `Clear`, and carry the selection into `This week` or `Next week` behind one explicit inline confirmation that clearly explains before saving that carried published items can later be edited, moved, or closed, but not deleted or undone. Batch carry MUST write through the canonical draft save pipeline, preserve each carried item's `stableId`, skip any item whose `stableId` already exists in the selected draft, leave the predecessor report unmodified, and respect the published-record retention guard (`PUBLISHED_RECORD_LOCKED`). After carrying, Step 1 MUST display both remaining open items and a separate calm list of carried items showing each item's destination week (`In This week` or `In Next week`). Each open row MUST show the record and one line of its details, with one choice beside it and the rare answers in a row menu; the explanation above the rows MUST be one short paragraph, and the tally MUST be visible once a choice waits to be applied.
@@ -27,6 +39,18 @@ In `Last week`, the lead MUST be able to select one or more eligible unfinished 
 - **THEN** both items are added to `This week` with their original `stableId` values in a single draft save
 - **AND** the predecessor items remain read-only and cannot be duplicated on repeat carry
 - **AND** carried published items respect the published-record retention guard and remain editable, movable, or resolvable on the `This and next` tab
+
+#### Scenario: The two button sets read as two questions
+
+- **WHEN** last week's rows include both an unanswered prior plan and unfinished work
+- **THEN** the prior-plan rows sit under an outcome caption and the carry rows under a destination caption
+- **AND** both control columns are right-aligned to the same width
+
+#### Scenario: Pending choices are counted beside Apply
+
+- **WHEN** the lead chooses a destination for one carry row and has not applied
+- **THEN** a count beside `Apply` states that one choice waits
+- **AND** the count disappears once the choice is applied
 
 ### Requirement: Step 3 MUST show a read-only Head preview before submission
 

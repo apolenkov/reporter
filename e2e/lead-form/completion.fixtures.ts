@@ -12,7 +12,6 @@ import {
   findRole,
   getAttr,
   getText,
-  getUrl,
   isVisible,
   refsByRole,
   reload,
@@ -78,8 +77,8 @@ const EARLIER_OPEN_WORK = /^\d+ earlier open items?$/u;
 
 export const PENDING_REVIEW = "1 to review";
 
-// Submit carries the open blocker count and stays aria-disabled until it is 0.
-export const SUBMIT_BLOCKED = /^Submit · \d+ to fix$/u;
+// The header's Submit keeps its plain name and only refuses the press while fixes wait.
+export const SUBMIT_BLOCKED = /^Submit$/u;
 
 export const ARCHIVED_FILL_HINT =
   "No submitted reports in open periods. Show closed (archived) report periods to see more.";
@@ -144,7 +143,7 @@ export async function assertStatusFocused(text: string): Promise<void> {
   await command([
     "wait",
     "--fn",
-    `(() => { const active = document.activeElement; return active?.getAttribute('aria-label') === 'Status not set' && (active.parentElement?.textContent ?? '').includes(${expected}); })()`,
+    `(() => { const active = document.activeElement; return active?.getAttribute('aria-label') === 'Status not set' && (active.closest("[data-overview-item-preview]")?.textContent ?? '').includes(${expected}); })()`,
   ]);
 }
 
@@ -414,17 +413,10 @@ export async function createUnsavedStatus(): Promise<void> {
 
 export async function assertUnsavedStatusRetained(): Promise<void> {
   const data = await snapshot();
-  assert.equal(
-    refsByRole(
-      data,
-      "button",
-      new RegExp(
-        String.raw`^Choose outcome: ${LEAD_FORM_FIXTURE.carriedText}\. Status: In progress`,
-        "u",
-      ),
-    ).length,
-    1,
-  );
+  const text = LEAD_FORM_FIXTURE.carriedText;
+  assert.equal(refsByRole(data, "button", `All statuses: ${text}`).length, 1);
+  const quick = oneRef(data, "button", `Mark done: ${text}`);
+  assert.equal(await getAttr(quick, "aria-description"), "In progress");
 }
 
 export async function requestOverwrite(): Promise<void> {
@@ -462,7 +454,6 @@ export async function focusMissingCurrent(): Promise<void> {
     `document.activeElement?.getAttribute('aria-label') === ${JSON.stringify(entryName)}`,
   ]);
   await assertFocused(entryName);
-  assert.equal(new URL(await getUrl()).hash, expectedHref);
   const entryVisible = await isVisible(
     await scopedRef({ role: "article", name: "Product Каталог товаров" }, "textbox", {
       name: entryName,

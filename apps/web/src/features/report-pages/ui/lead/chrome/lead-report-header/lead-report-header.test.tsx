@@ -239,7 +239,7 @@ describe("lead report deadline line", () => {
       </I18nProvider>,
     );
     expect(screen.getByTestId("lead-report-deadline")).toHaveTextContent(
-      "Отправить до пт, 25 дек., 18:00 МСК",
+      "Отправить до пт, 25 дек., 18:00 МСК · осталось 2 дня",
     );
   });
 });

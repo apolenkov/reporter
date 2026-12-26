@@ -14,6 +14,7 @@ import { createMockTRPC } from "../../../../../../test-utils/mock-trpc";
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
 
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/reporter/report/report-1",
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));

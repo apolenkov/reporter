@@ -7,11 +7,7 @@ import type { AdminTab, AdminTabGroupId } from "../../../model/admin-tab-depende
 
 export function AdminPageHeading(): JSX.Element {
   const t = useTranslations("adminCore");
-  return (
-    <h1 className="font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-brand-green)]">
-      {t("shell.title")}
-    </h1>
-  );
+  return <h1 className="app-page-heading text-[var(--color-brand-green)]">{t("shell.title")}</h1>;
 }
 
 export function AdminTabsNavLabel({ id }: { readonly id: string }): JSX.Element {

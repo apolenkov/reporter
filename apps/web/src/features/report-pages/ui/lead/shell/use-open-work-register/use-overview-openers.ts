@@ -50,7 +50,7 @@ interface UseOverviewEditOpenersResult {
 }
 
 interface UseOverviewCreateOpenersResult {
-  addItem: (target: StatusOverviewCreateTarget, text: string) => void;
+  addItem: (target: StatusOverviewCreateTarget, text: string) => boolean;
   planItem: (item: StatusOverviewItem) => void;
   changeWeek: (week: "current" | "next") => void;
 }
@@ -222,12 +222,12 @@ function itemAdder({
   rememberFocus,
   resetAttempt,
 }: OpenersArgs) {
-  return (target: StatusOverviewCreateTarget, text: string): void => {
-    if (!editor || isReadOnly || dialog) return;
+  return (target: StatusOverviewCreateTarget, text: string): boolean => {
+    if (!editor || isReadOnly || dialog) return false;
     const unit = model.units.find(
       (candidate) => candidate.kind === target.unitKind && candidate.id === target.unitId,
     );
-    if (!unit || unit.historical) return;
+    if (!unit || unit.historical) return false;
     rememberFocus(target.source === "current" ? `add:${unit.key}` : `add:${unit.key}:next`);
     resetAttempt();
     const state = createOverviewComposerState(editor, target, null);
@@ -238,6 +238,7 @@ function itemAdder({
       contextual: true,
       target,
     });
+    return true;
   };
 }
 

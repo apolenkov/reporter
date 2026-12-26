@@ -86,9 +86,11 @@ it("confirms a Current item with a saved next step in place and clears carriedOv
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByText("Current work")).toBeVisible();
   expect(screen.queryByRole("button", { name: "Current work: Edit text, Next week" })).toBeNull();
+  // The marker is cleared, so the row is writable again: the icon offers the
+  // quick Done beside the all-statuses menu.
   expect(
     screen.getByRole("button", {
-      name: "Choose outcome: Current work. Status: In progress",
+      name: "Mark done: Current work",
     }),
   ).toBeVisible();
   expect(success.mock.calls.some(([message]) => message === "Already planned for next week")).toBe(
