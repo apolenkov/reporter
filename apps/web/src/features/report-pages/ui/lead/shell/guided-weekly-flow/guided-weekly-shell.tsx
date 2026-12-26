@@ -144,7 +144,7 @@ function GuidedPreview(props: GuidedWeeklyShellProps): JSX.Element {
 export function GuidedWeeklyShell(props: GuidedWeeklyShellProps): JSX.Element {
   const { guided, pendingInput, writeBody } = props;
   useProductJump(guided.reportId, pendingInput, guided.setStep);
-  const chooseStep = useStepStart(guided.step, guided.setStep, props.active);
+  const chooseStep = useStepStart(guided.step, guided.setStep, props.active && !pendingInput);
   if (!props.active) return writeBody;
   return (
     <>

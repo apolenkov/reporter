@@ -34,6 +34,9 @@ describe("Overview inline status input", () => {
     const user = userEvent.setup();
     const onSetStatus = vi.fn().mockResolvedValue(null);
     render(<StatusOverviewItemPreview item={item} onSetStatus={onSetStatus} />);
+    expect(
+      screen.getByRole("button", { name: "Mark done: Ship importer" }),
+    ).toHaveAccessibleDescription("In progress");
     await user.click(screen.getByRole("button", { name: "Mark done: Ship importer" }));
     expect(onSetStatus).toHaveBeenCalledWith(item, "done", {
       focusKey: "edit:current:stable-1",

@@ -116,7 +116,13 @@ function OverviewPageHeader({ controller }: { readonly controller: OverviewContr
       editor={readyEditor}
       emptySet={model.units.length === 0}
       pendingInput={controller.pendingInput}
-      completionActions={controller.completion.completionActions}
+      completionActions={{
+        ...controller.completion.completionActions,
+        submitDisabledReason: controller.pendingInput
+          ? controller.readiness.blockingIssues.find((issue) => issue.id.startsWith("unsaved:"))
+              ?.label
+          : controller.completion.completionActions.submitDisabledReason,
+      }}
       saveStatus={controller.saveStatus}
       blockers={controller.readiness.blockingIssues.length}
       latestUndo={controller.latestUndo}

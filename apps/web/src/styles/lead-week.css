@@ -11,6 +11,7 @@ main.lead-overview-route {
 
 /* The status icon and the last control line up with the column edges. */
 [data-overview-variant="week-page"] .overview-record {
+  isolation: isolate;
   margin-inline: calc((1.25rem - var(--touch-target-min)) / 2);
 }
 

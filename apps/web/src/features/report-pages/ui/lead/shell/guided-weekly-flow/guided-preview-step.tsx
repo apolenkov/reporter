@@ -32,11 +32,22 @@ interface GuidedPreviewStepProps {
 const noop = () => undefined;
 
 function clarifyRecord(
+  unitKey: string,
   item: StatusOverviewItem,
-  onBackToEdit: () => void,
-  onClarifyRecord: (target: NonNullable<StatusOverviewItem["editTarget"]>) => void,
+  {
+    onBackToEdit,
+    onClarifyRecord,
+  }: Pick<GuidedPreviewStepProps, "onBackToEdit" | "onClarifyRecord">,
 ): void {
-  onBackToEdit();
+  flushSync(onBackToEdit);
+  const card = document.getElementById(unitKey);
+  const fold = card?.querySelector<HTMLButtonElement>(
+    'button[data-unit-collapse][aria-expanded="false"]',
+  );
+  if (fold)
+    flushSync(() => {
+      fold.click();
+    });
   if (item.editTarget) onClarifyRecord(item.editTarget);
 }
 
@@ -117,7 +128,7 @@ function PreviewUnits({ model, onBackToEdit, onClarifyRecord }: PreviewUnitsProp
           onInspect={noop}
           onCloseHealth={noop}
           onClarify={(item) => {
-            clarifyRecord(item, onBackToEdit, onClarifyRecord);
+            clarifyRecord(unit.key, item, { onBackToEdit, onClarifyRecord });
           }}
         />
       ))}

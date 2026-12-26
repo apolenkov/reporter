@@ -26,12 +26,17 @@ function stepAddress(
   return `${pathname}?${next.toString()}`;
 }
 
-function consumeEcho(
+function addressAction(
   written: Set<GuidedWeeklyStep>,
-  step: GuidedWeeklyStep | null,
-  moved: boolean,
-): boolean {
-  return step !== null && moved && written.delete(step);
+  step: GuidedWeeklyStep,
+  { url, moved }: { url: GuidedWeeklyStep | null; moved: boolean },
+) {
+  if (url === step) {
+    if (moved) written.clear();
+    return "stay";
+  }
+  if (url !== null && moved && !written.delete(url)) return "open";
+  return "write";
 }
 
 // The open step and the address stay in step with each other. An address that
@@ -53,12 +58,9 @@ function useStepAddress(
     const moved = seen.current?.urlStep !== urlStep;
     seen.current = { urlStep };
     if (!enabled) return;
-    if (urlStep === step) {
-      written.current.clear();
-      return;
-    }
-    if (consumeEcho(written.current, urlStep, moved)) return;
-    if (urlStep !== null && moved) {
+    const action = addressAction(written.current, step, { url: urlStep, moved });
+    if (action === "stay") return;
+    if (action === "open" && urlStep) {
       setStep(urlStep);
       return;
     }
@@ -88,6 +90,7 @@ export function useStepStart(
   }, [step]);
   useStepAddress(step, setStep, enabled);
   return (next) => {
+    if (!enabled) return;
     chosen.current = next === step ? null : next;
     setStep(next);
   };

@@ -114,9 +114,9 @@ function isEditableDestinationRow(candidate: CarryCandidate): boolean {
 }
 
 // A row whose destination the lead (or one shared decision) can still set:
-// prior-plan rows answer a verdict instead, stored rows already sit somewhere.
+// automatic carries still need confirmation. Prior plans use a verdict.
 export function awaitsDestinationRow(candidate: CarryCandidate): boolean {
-  return isEditableDestinationRow(candidate) && candidate.storedDestination === null;
+  return isEditableDestinationRow(candidate);
 }
 
 export function isAwaitingDecision(candidate: CarryCandidate): boolean {

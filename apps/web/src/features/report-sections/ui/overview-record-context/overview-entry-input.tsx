@@ -6,6 +6,9 @@ import {
   type CompositionEvent,
   type JSX,
   type RefObject,
+  useContext,
+  useEffect,
+  useId,
   useRef,
   useState,
 } from "react";
@@ -19,6 +22,7 @@ import { overviewEntryLabel, useEntryPlaceholder } from "../item-inline-editor/o
 import { entryFieldArrows } from "../week-page/column-entry/week-column-nav";
 import { useOverviewLayout } from "../week-page/overview-layout-context";
 import { pastedDuplicateCount } from "./overview-duplicate-entry-text";
+import { OverviewRecordContext } from "./overview-record-context";
 
 export type PasteLines = (
   target: StatusOverviewCreateTarget,
@@ -130,15 +134,33 @@ function PendingPaste({
 }
 
 interface PasteGuardArgs {
+  readonly onAddItem: EntryWriters["onAddItem"];
   readonly target: StatusOverviewCreateTarget;
   readonly week: string;
   readonly onPasteLines?: PasteLines | undefined;
 }
 
+function useHeldPaste(block: PastedBlock | null, target: StatusOverviewCreateTarget) {
+  const { onReasonDraft } = useContext(OverviewRecordContext);
+  const t = useTranslations("leadErrors");
+  const id = useId();
+  const key = `unsaved:paste:${id}`;
+  const focus = `add:${target.unitKind}:${target.unitId}${target.source === "current" ? "" : ":next"}`;
+  useEffect(() => {
+    if (!block) return;
+    onReasonDraft?.(key, {
+      label: t("overview.unsavedUpdate", { text: block.lines.join("\n") }),
+      overviewFocus: focus,
+    });
+    return () => onReasonDraft?.(key, null);
+  }, [block, focus, key, onReasonDraft, t]);
+}
+
 /** Holds a paste the week already has until the lead chooses add-anyway or keep. */
-function usePasteGuard({ target, week, onPasteLines }: PasteGuardArgs) {
+function usePasteGuard({ target, week, onPasteLines, onAddItem }: PasteGuardArgs) {
   const field = useRef<HTMLTextAreaElement>(null);
   const [pending, setPending] = useState<PastedBlock | null>(null);
+  useHeldPaste(pending, target);
   const notice =
     pending === null ? null : (
       <PendingPaste
@@ -154,6 +176,7 @@ function usePasteGuard({ target, week, onPasteLines }: PasteGuardArgs) {
           if (node) {
             node.value = pending.lines.join("\n");
             node.focus();
+            onAddItem(target, node.value);
           }
           setPending(null);
         }}
@@ -200,16 +223,18 @@ function EntryField({
 }
 
 export function UnitEntryInput(props: UnitEntryInputProps): JSX.Element | null {
-  const { unit, source, readOnly = false } = props;
+  const { unit, source } = props;
   const t = useTranslations("leadOverview");
   const target: StatusOverviewCreateTarget = { source, unitKind: unit.kind, unitId: unit.id };
   const column = source === "current" ? unit.columns.currentWeek : unit.columns.nextWeek;
   const guard = usePasteGuard({
+    onAddItem: props.onAddItem,
     target,
     week: t(source === "current" ? "dp.wc" : "dp.wn"),
     onPasteLines: props.onPasteLines,
   });
   if (unit.historical) return null;
+  const readOnly = props.readOnly === true || guard.notice !== null;
   const handlers = {
     paste: pasteHandler({
       target,
@@ -222,7 +247,7 @@ export function UnitEntryInput(props: UnitEntryInputProps): JSX.Element | null {
   };
   return (
     <>
-      <EntryField {...props} field={guard.field} handlers={handlers} />
+      <EntryField {...props} readOnly={readOnly} field={guard.field} handlers={handlers} />
       {guard.notice}
     </>
   );

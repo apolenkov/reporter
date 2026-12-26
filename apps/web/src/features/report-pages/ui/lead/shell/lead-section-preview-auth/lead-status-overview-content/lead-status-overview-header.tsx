@@ -67,7 +67,8 @@ function OverviewSubmit(props: OverviewSubmitProps) {
           : pendingInput || (blockers === 0 && completionActions.submitDisabled)
       }
       onUnavailable={() => {
-        if (opensPreview && blockers > 0) pressSubmit(props, locale);
+        if (pendingInput)
+          toast.info(completionActions.submitDisabledReason ?? t("header.pendingInputHint"));
         else focusBlockers(blockers, locale);
       }}
       onClick={() => {

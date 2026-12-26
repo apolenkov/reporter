@@ -325,3 +325,51 @@ describe("duplicate entry guard", () => {
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ text: "SHIP importer" }));
   });
 });
+
+it.each([true, false])(
+  "uses current input once after a duplicate warning, saved first %s",
+  (saved) => {
+    const onSave = vi.fn();
+    const { result } = createDraftHook(onSave, "current");
+    act(() => {
+      result.current.onTextChange("Ship importer");
+      result.current.onStageChange(["Build"]);
+    });
+    act(() => {
+      result.current.handleSave();
+    });
+    const warning = lastDuplicateWarning();
+    act(() => {
+      result.current.onTextChange("Ship importer tomorrow");
+    });
+    if (saved)
+      act(() => {
+        result.current.handleSave();
+      });
+    act(() => {
+      warning.offer.action.onClick();
+    });
+    expect(onSave).toHaveBeenCalledOnce();
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ text: "Ship importer tomorrow" }),
+    );
+  },
+);
+
+it("retires a duplicate offer when the draft closes", () => {
+  const onSave = vi.fn();
+  const { result, unmount } = createDraftHook(onSave, "current");
+  act(() => {
+    result.current.onTextChange("Ship importer");
+    result.current.onStageChange(["Build"]);
+  });
+  act(() => {
+    result.current.handleSave();
+  });
+  const warning = lastDuplicateWarning();
+  unmount();
+  act(() => {
+    warning.offer.action.onClick();
+  });
+  expect(onSave).not.toHaveBeenCalled();
+});

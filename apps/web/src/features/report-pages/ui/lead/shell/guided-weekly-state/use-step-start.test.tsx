@@ -122,3 +122,23 @@ it("leaves the address as it is when there is no step flow to keep", () => {
   expect(nav.replace).not.toHaveBeenCalled();
   expect(setStep).not.toHaveBeenCalled();
 });
+
+it("ignores a delayed preview after returning to the current address", () => {
+  nav.params.set("step", "write");
+  const { rerender, setStep } = renderStep("write");
+  rerender({ step: "preview" });
+  rerender({ step: "write" });
+  nav.params.set("step", "preview");
+  rerender({ step: "write" });
+  expect(setStep).not.toHaveBeenCalled();
+  expect(nav.replace).toHaveBeenLastCalledWith("/reporter/report/r-1?step=write", {
+    scroll: false,
+  });
+});
+
+it("keeps a draft on its step when Continue is invoked while navigation is disabled", () => {
+  const setStep = vi.fn<(step: GuidedWeeklyStep) => void>();
+  const { result } = renderHook(() => useStepStart("carry", setStep, false));
+  result.current("write");
+  expect(setStep).not.toHaveBeenCalled();
+});

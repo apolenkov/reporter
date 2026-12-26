@@ -1,5 +1,5 @@
 import type { Dispatch, RefObject, SetStateAction } from "react";
-import { useContext, useRef } from "react";
+import { useContext, useLayoutEffect, useRef } from "react";
 import { toast } from "sonner";
 
 import type { AppLocale } from "../../../../i18n/config";
@@ -164,7 +164,8 @@ interface SaveSession extends SaveWording {
   readonly args: UseItemEditSaveArgs;
   readonly weekEntryTexts: ReadonlyMap<string, readonly string[]> | null;
   readonly addAnyway: RefObject<string | null>;
-  readonly saveNow: RefObject<(() => void) | null>;
+  readonly latest: RefObject<SaveSession | null>;
+  readonly offer: RefObject<symbol | null>;
 }
 
 // The create-only identity of a repeated entry: the same text in the same
@@ -176,22 +177,29 @@ function duplicateEntryIdentity(
 ): string | null {
   if (args.item !== null || weekEntryTexts === null) return null;
   if (args.parent.kind === "unresolved") return null;
-  const existing = weekEntryTexts.get(
-    weekEntryTextsKey(args.parent.kind, args.parent.id, args.week),
-  );
+  const key = weekEntryTextsKey(args.parent.kind, args.parent.id, args.week);
+  const existing = weekEntryTexts.get(key);
   if (existing === undefined || !isDuplicateEntryText(text.trimmed, existing)) return null;
-  return normalizeEntryText(text.trimmed);
+  return JSON.stringify([key, normalizeEntryText(text.trimmed)]);
 }
 
-function offerDuplicateSave(session: SaveSession, duplicate: string): void {
-  const { args, t, addAnyway, saveNow } = session;
+function offerDuplicateSave(session: SaveSession, duplicate: string, another: boolean): void {
+  const { args, t, addAnyway, offer, latest } = session;
+  const id = Symbol();
+  offer.current = id;
   toast.warning(t("dp.dup", { week: t(args.week === "current" ? "dp.wc" : "dp.wn") }), {
     duration: 8000,
     action: {
       label: t("dp.anyway"),
       onClick: () => {
+        const current = latest.current;
+        if (!current || offer.current !== id) return;
+        offer.current = null;
+        const deliver = another ? current.args.onSaveAndAddAnother : current.args.onSave;
+        if (!deliver) return;
         addAnyway.current = duplicate;
-        saveNow.current?.();
+        saveThroughDeadEnd(current, deliver);
+        addAnyway.current = null;
       },
     },
   });
@@ -199,14 +207,14 @@ function offerDuplicateSave(session: SaveSession, duplicate: string): void {
 
 // The typed entry is never lost: the form stays open with its text while the
 // toast asks; only the explicit choice writes the repeat. True means held.
-function guardDuplicate(session: SaveSession, text: TrimmedSaveText): boolean {
+function guardDuplicate(session: SaveSession, text: TrimmedSaveText, another: boolean): boolean {
   const { addAnyway } = session;
   const duplicate = duplicateEntryIdentity(session, text);
   if (duplicate === null || addAnyway.current === duplicate) {
     addAnyway.current = null;
     return false;
   }
-  offerDuplicateSave(session, duplicate);
+  offerDuplicateSave(session, duplicate, another);
   return true;
 }
 
@@ -218,12 +226,9 @@ function saveThroughDeadEnd(session: SaveSession, deliver: (next: KanbanItem) =>
 }
 
 function executeSave(session: SaveSession, deliver: (next: KanbanItem) => void): void {
-  const { args, locale, t, saveNow } = session;
-  // The toast's choice replays the newest save, so input typed while it was up
-  // is never written as a stale payload.
-  saveNow.current = () => {
-    executeSave(session, deliver);
-  };
+  const { args, locale, t } = session;
+  const { offer } = session;
+  offer.current = null;
   const text: TrimmedSaveText = {
     trimmed: args.text.trim(),
     trimmedNextStepText: args.nextStepText.trim(),
@@ -234,7 +239,7 @@ function executeSave(session: SaveSession, deliver: (next: KanbanItem) => void):
     rejectSave(args, errors);
     return;
   }
-  if (guardDuplicate(session, text)) return;
+  if (guardDuplicate(session, text, deliver === args.onSaveAndAddAnother)) return;
   const payload = buildSavePayload(args, text);
   if (payload) deliver(payload);
   else rejectSave(args, { parent: t("ed.np") });
@@ -275,14 +280,25 @@ interface ItemEditSaveHandle {
   handleKeyDown: (e: React.KeyboardEvent) => void;
 }
 
-export function useItemEditSave(args: UseItemEditSaveArgs): ItemEditSaveHandle {
+function useSaveSession(args: UseItemEditSaveArgs): SaveSession {
   const locale = useAppLocale();
   const t = useTranslations("leadOverview");
   const weekEntryTexts = useContext(OverviewWeekEntryTexts);
   const addAnyway = useRef<string | null>(null);
-  const saveNow = useRef<(() => void) | null>(null);
-  const session: SaveSession = { args, locale, t, weekEntryTexts, addAnyway, saveNow };
+  const latest = useRef<SaveSession | null>(null);
+  const offer = useRef<symbol | null>(null);
+  const session: SaveSession = { args, locale, t, weekEntryTexts, addAnyway, latest, offer };
+  useLayoutEffect(() => {
+    latest.current = session;
+    return () => {
+      latest.current = null;
+    };
+  });
 
+  return session;
+}
+export function useItemEditSave(args: UseItemEditSaveArgs): ItemEditSaveHandle {
+  const session = useSaveSession(args);
   const handleSave = () => {
     saveThroughDeadEnd(session, args.onSave);
   };

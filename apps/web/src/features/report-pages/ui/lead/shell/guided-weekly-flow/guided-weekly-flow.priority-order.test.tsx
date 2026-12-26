@@ -7,6 +7,7 @@ import { makeReportSectionFixture } from "../../../../../../test-utils/report-se
 import { WON_T_DO_RESOLUTION } from "../../../../../report-sections/model/status-overview-next-step/status-overview.fixtures";
 import { groupItemsByProject } from "../../../../../report-sections/model/weekly-report-groupers/weekly-report-groupers";
 import { AccordionSections } from "../../../product/accordion-sections";
+import { markableStableIds, markedRows } from "../guided-weekly-state/guided-flow-lists";
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
 import {
   openMoveMenu,
@@ -421,4 +422,16 @@ it("refuses to create another row for a stableId already in the section", () => 
   expect(built.failures).toEqual([
     { stableId: "stable-1", text: "Ship the importer", reason: "exists" },
   ]);
+});
+
+it("includes unconfirmed automatic carries in Select all and shared decisions", () => {
+  const row = carryCandidate({ storedDestination: "current" });
+  const rows = [
+    row,
+    carryCandidate({ stableId: "locked", batchEligible: false }),
+    carryCandidate({ stableId: "paused", workflowStatus: "paused" }),
+  ];
+  const ids = markableStableIds(rows);
+  expect(ids).toEqual([row.stableId]);
+  expect(markedRows(rows, new Set(ids))).toEqual([row]);
 });

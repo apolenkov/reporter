@@ -186,6 +186,7 @@ function StatusIconButton({
   icon,
   onMenu,
 }: StatusIconButtonProps): JSX.Element {
+  const locale = useAppLocale();
   return (
     <Button
       // The submit-readiness summary deep-links to this id and focus key.
@@ -193,6 +194,7 @@ function StatusIconButton({
       id={actions.item.needsConfirmation === true ? actions.focusKey : undefined}
       type="button"
       data-print-content="true"
+      aria-description={quick ? statusOverviewProgressLabel(actions.item, locale) : undefined}
       aria-label={label}
       title={label}
       data-overview-focus={actions.focusKey}
