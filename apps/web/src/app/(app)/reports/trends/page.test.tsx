@@ -234,6 +234,15 @@ describe("TrendsPage — three-section analytics shell", () => {
     expect(input.periodTo).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
   });
 
+  it("includes a Sunday-ending report already published on Friday in both queries", () => {
+    vi.setSystemTime(new Date("2026-07-17T12:00:00.000Z"));
+    navigation.searchParams = new URLSearchParams("periodTo=2026-07-19");
+    render(<TrendsPage />);
+    const bounds = { periodFrom: "2026-04-26", periodTo: "2026-07-19" };
+    expect(trpcInputs.trafficLightHistory).toHaveBeenCalledWith(bounds);
+    expect(trpcInputs.leadVelocity).toHaveBeenCalledWith(bounds);
+  });
+
   it("uses the dashboard week for both trends queries", () => {
     navigation.searchParams = new URLSearchParams("periodTo=2026-07-19");
     render(<TrendsPage />);

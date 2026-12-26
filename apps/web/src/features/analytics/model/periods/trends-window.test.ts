@@ -92,9 +92,22 @@ describe("trends window address value", () => {
   });
 });
 
-it("ignores a week end later than today in the organization", () => {
-  const now = new Date("2026-01-02T02:00:00Z");
-  expect(
-    deriveTrendsWindow(now, "America/New_York", { range: "year", periodTo: "2026-01-02" }),
-  ).toEqual(deriveTrendsWindow(now, "America/New_York", "year"));
+it("uses the local Sunday as the limit even when UTC has reached Monday", () => {
+  const now = new Date("2026-01-05T02:00:00Z");
+  const zone = "America/New_York";
+  const options = { range: "year", periodTo: "2026-01-05" } as const;
+  expect(deriveTrendsWindow(now, zone, options)).toEqual(deriveTrendsWindow(now, zone, "year"));
+  expect(deriveTrendsWindow(now, "UTC", { range: "year", periodTo: "2026-01-11" }).periodTo).toBe(
+    "2026-01-11",
+  );
+});
+
+it("keeps the Sunday of an early publication across a year boundary", () => {
+  const now = new Date("2025-12-31T12:00:00Z");
+  expect(deriveTrendsWindow(now, "UTC", { range: "weeks", periodTo: "2026-01-04" }).periodTo).toBe(
+    "2026-01-04",
+  );
+  expect(deriveTrendsWindow(now, "UTC", { range: "weeks", periodTo: "2026-01-05" })).toEqual(
+    deriveTrendsWindow(now, "UTC"),
+  );
 });

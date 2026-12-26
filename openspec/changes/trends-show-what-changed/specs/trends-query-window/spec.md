@@ -4,9 +4,10 @@
 
 The Trends page SHALL use today's date in the organization's time zone as the
 default end for both `trafficLightHistory` and `leadVelocity`. A single valid
-`periodTo=YYYY-MM-DD` calendar date no later than today MUST anchor both
-windows to that date. Missing, malformed, duplicate or future values MUST
-use today. The server and client MUST derive identical bounds.
+`periodTo=YYYY-MM-DD` calendar date through Sunday of the organization's
+current Monday–Sunday week (inclusive) MUST anchor both windows to that date.
+Missing, malformed, duplicate or later values MUST use today. The server
+and client MUST derive identical bounds.
 
 The default span MUST be 12 weeks (84 days). A single `range=year` selects
 12 calendar months. Missing, duplicate or unknown ranges MUST use 12 weeks.
@@ -20,10 +21,17 @@ The rolling window MUST remain valid across calendar years and leap days.
 - **THEN** both queries cover 2026-04-26 through 2026-07-19
 - **AND** choosing Year keeps 2026-07-19 as the end
 
+#### Scenario: A report published on Friday ends on Sunday
+
+- **GIVEN** the organization publishes the July 13–19 report on Friday, 2026-07-17
+- **WHEN** the dashboard opens Trends with `periodTo=2026-07-19`
+- **THEN** both queries include the published report through the end of Sunday
+- **AND** a link ending on Monday, 2026-07-20, falls back to Friday
+
 #### Scenario: Invalid end falls back to today
 
 - **GIVEN** today is 2026-01-01 in the organization
-- **WHEN** the end is 2026-01-02, 2025-02-29 or repeated
+- **WHEN** the end is 2026-01-05, 2025-02-29 or repeated
 - **THEN** both queries end on 2026-01-01
 
 #### Scenario: Window rolls forward with the current date

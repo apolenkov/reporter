@@ -247,5 +247,6 @@ it("reserves a phone touch target below the figures on the heading side", () => 
     "size-[var(--touch-target-min)]",
     "self-start",
     "-mt-3",
+    "-mb-[var(--touch-target-min)]",
   );
 });
