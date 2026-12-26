@@ -19,7 +19,7 @@ vi.mock("../../../lib/auth/session-provider", () => ({
   }),
 }));
 
-import { NavBar } from "../nav-bar";
+import { NavBar } from "../nav-bar/nav-bar";
 
 describe("NavBar on the server page", () => {
   it("has the reader and the links at once, so the header keeps its height", () => {

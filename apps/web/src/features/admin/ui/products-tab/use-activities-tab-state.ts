@@ -73,9 +73,24 @@ function useActivityDialog() {
   };
 }
 
+// The archive scope lives in the page URL, like on groups.
+const ACTIVITY_ARCHIVE_SCOPES = ["active", "archived", "all"] as const;
+export type ActivityArchiveScope = (typeof ACTIVITY_ARCHIVE_SCOPES)[number];
+const ACTIVITY_URL_FILTERS = [
+  { name: "search", param: "activitiesSearch", fallback: "" },
+  {
+    name: "archive",
+    param: "activitiesArchive",
+    fallback: "active",
+    allowedValues: ACTIVITY_ARCHIVE_SCOPES,
+  },
+] as const;
+
 function useActivityFilters(activities: readonly ProjectActivity[]) {
-  const url = useUrlFilters([{ name: "search", param: "activitiesSearch", fallback: "" }]);
+  const url = useUrlFilters(ACTIVITY_URL_FILTERS);
   const localSearch = url.values.search;
+  const archiveScope =
+    ACTIVITY_ARCHIVE_SCOPES.find((scope) => scope === url.values.archive) ?? "active";
 
   const needle = localSearch.trim().toLowerCase();
   const filtered = useMemo(() => {
@@ -87,6 +102,10 @@ function useActivityFilters(activities: readonly ProjectActivity[]) {
     isFiltering: needle !== "",
     setLocalSearch: (next: string) => {
       url.setFilter("search", next);
+    },
+    archiveScope,
+    setArchiveScope: (next: ActivityArchiveScope) => {
+      url.setFilter("archive", next);
     },
     activeActivities: filtered.filter((a) => !a.archived),
     archivedActivities: filtered.filter((a) => a.archived),
@@ -167,6 +186,8 @@ interface ActivitiesTabState {
   readonly localSearch: string;
   readonly isFiltering: boolean;
   readonly setLocalSearch: (next: string) => void;
+  readonly archiveScope: ActivityArchiveScope;
+  readonly setArchiveScope: (next: ActivityArchiveScope) => void;
   readonly activeActivities: ProjectActivity[];
   readonly archivedActivities: ProjectActivity[];
   readonly expandedId: string | null;

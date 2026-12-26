@@ -7,7 +7,7 @@ import { useTranslations } from "../../../../../../i18n/provider";
 import type { StatusOverviewItem, VerdictHandler } from "../../../../../report-sections";
 import { CarriedItemsList } from "../guided-weekly-state/guided-carried-list";
 import { useApplyFocus, useApplyResultFocus } from "../guided-weekly-state/use-apply-focus";
-import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register-model";
+import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register/open-work-register-model";
 import { CandidateRow } from "./guided-carry-parts";
 import { type CarryApplyResult, destinationChoice } from "./guided-weekly-actions";
 import type {
@@ -27,6 +27,7 @@ interface GuidedCarryStepProps {
   readonly tally: CarryTally;
   readonly pendingCount: number;
   readonly busy: boolean;
+  readonly historyIncomplete?: boolean;
   readonly actionsDisabled: boolean;
   readonly onChoose: (stableId: string, destination: CarryDestination) => void;
   readonly onPauseReason: (stableId: string, reason: string) => void;
@@ -212,13 +213,38 @@ function CarryPending(props: CarryPendingProps): JSX.Element {
   );
 }
 
+function HistoryStatus({ incomplete }: { readonly incomplete: boolean }) {
+  const t = useTranslations("guided");
+  if (!incomplete) return null;
+  return (
+    <p
+      role="status"
+      className="border-b border-[var(--color-border-subtle)] px-4 py-3 text-sm text-[var(--color-muted-foreground)]"
+    >
+      {t("carry.historyIncomplete")}
+    </p>
+  );
+}
+
+function CarryBody(props: CarryPendingProps): JSX.Element | null {
+  const t = useTranslations("guided");
+  const { candidates, busy, failureMessage, historyIncomplete = false } = props;
+  if (candidates.length > 0) return <CarryPending {...props} />;
+  // Rows can leave the list before the server confirms the write.
+  const settled = !failureMessage && !historyIncomplete;
+  if (!busy && !settled) return null;
+  return (
+    <div className="px-4 py-6 text-sm text-[var(--color-muted-foreground)]">
+      {busy ? <CarryWarning /> : t("carry.empty")}
+    </div>
+  );
+}
+
 export function GuidedCarryStep(props: GuidedCarryStepProps): JSX.Element {
-  const { candidates, failureMessage, busy } = props;
+  const { candidates, failureMessage, historyIncomplete = false } = props;
   const t = useTranslations("guided");
   const applyRef = useApplyFocus(props.pendingCount);
   const { listRef, summaryRef, apply } = useApplyResultFocus(props.onApply);
-  // Rows leave the list before the server confirms them: nothing is done until then.
-  const settled = !busy && !failureMessage;
   return (
     <section
       aria-label={t("carry.sectionLabel")}
@@ -227,18 +253,13 @@ export function GuidedCarryStep(props: GuidedCarryStepProps): JSX.Element {
     >
       <h2 className="sr-only">{t("carry.title")}</h2>
       <CarryFailures message={failureMessage} />
-      {candidates.length === 0 ? (
-        // With no rows left the write may still be running: its warning stays until it ends.
-        (busy || settled) && (
-          <div className="px-4 py-6 text-sm text-[var(--color-muted-foreground)]">
-            {busy ? <CarryWarning /> : t("carry.empty")}
-          </div>
-        )
-      ) : (
-        <CarryPending {...props} applyRef={applyRef} listRef={listRef} onApplyClick={apply} />
-      )}
+      <HistoryStatus incomplete={historyIncomplete} />
+      <CarryBody {...props} applyRef={applyRef} listRef={listRef} onApplyClick={apply} />
       <CarriedItemsList items={props.carriedItems} summaryRef={summaryRef} />
-      <CarryStepFooter onContinue={props.onContinue} primary={candidates.length === 0} />
+      <CarryStepFooter
+        onContinue={props.onContinue}
+        primary={candidates.length === 0 && !historyIncomplete}
+      />
     </section>
   );
 }

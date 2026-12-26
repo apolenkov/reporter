@@ -49,7 +49,7 @@ function FoldToggle({ label, detail, line, expanded, panelId, onToggle }: FoldTo
       onClick={onToggle}
       className={`flex min-h-[var(--touch-target-min)] w-full items-center justify-between gap-2 text-left text-compact disabled:opacity-100 hover:bg-[var(--color-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] ${line ? LINE_CLASS : BOX_CLASS}`}
     >
-      <span className="min-w-0 [overflow-wrap:anywhere] hyphens-auto">
+      <span className="min-w-0 [overflow-wrap:anywhere]">
         {line ? <b className="font-semibold text-[var(--color-foreground)]">{label}</b> : label}
         {detail === undefined ? null : ` — ${detail}`}
       </span>

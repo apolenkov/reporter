@@ -2,6 +2,14 @@ import type { ReactNode } from "react";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
+import { WholeWords } from "../../../shared/ui/layout/whole-words";
+
+// A status badge is an atomic pill: its word never wraps and never breaks, so
+// on a phone the data column grows to fit it instead. `9rem` holds the longest
+// screen label ("Blocked" in Russian, thirteen letters) with its glyph, gap and
+// padding whole, and the table scrolls horizontally rather than the badge
+// overlapping the next cell.
+export const MIN_STATUS_COL_REM = 9;
 
 // Every Trends table shares one fixed grid: a sticky name column, equal data
 // columns and narrow gap columns. Below `sm` the table keeps its minimum width
@@ -12,17 +20,23 @@ const TABLE_CLASS = [
   // Dates in the headings are text: a tabular "1" reads as "1 4".
   "[&_td]:tabular-nums",
   "[--analytics-first-col:min(7.5rem,48cqw)] sm:[--analytics-first-col:min(12rem,48cqw)] lg:[--analytics-first-col:16rem]",
-  // One data column always fits beside the names, also with large text on a phone.
-  "[--analytics-data-col:min(7.25rem,calc(100cqw-var(--analytics-first-col)))] sm:[--analytics-data-col:7.5rem] lg:[--analytics-data-col:9.5rem]",
+  // Below `sm` every data column keeps the badge-fit width above. The badge
+  // is one unbroken pill from `sm` on (`sm:whitespace-nowrap`), so `sm` keeps
+  // the same minimum and only `lg` widens past it. The widths are written out
+  // in full: Tailwind's scanner reads class names as literal text, so a value
+  // interpolated into the string would never reach the CSS and the columns
+  // would lose their width. Keep these in step with `MIN_STATUS_COL_REM`.
+  "[--analytics-data-col:9rem] sm:[--analytics-data-col:9rem] lg:[--analytics-data-col:9.5rem]",
   "[--analytics-gap-col:1.25rem] sm:[--analytics-gap-col:4.5rem]",
   "[&_tr]:border-b [&_tr]:border-[var(--color-border)]",
   "[&_tbody_tr:last-child]:border-b-0",
 ].join(" ");
 const STICKY =
-  "sticky left-0 whitespace-normal break-words hyphens-auto bg-[var(--color-background)] px-1.5 py-2 text-left sm:px-3 shadow-[0.0625rem_0_0_var(--color-border)]";
+  "sticky left-0 whitespace-normal break-words bg-[var(--color-background)] px-1.5 py-2 text-left sm:px-3 shadow-[0.0625rem_0_0_var(--color-border)]";
 
-/** Status words stay on one line, except on a phone, where they may wrap instead of being cut. */
-export const STATUS_CELL_CLASS = "max-sm:break-words max-sm:hyphens-auto sm:whitespace-nowrap";
+/** The badge stays one atomic pill; below `sm` the cell may still wrap after
+ * it (the change marker falls to a second line), never inside the label. */
+export const STATUS_CELL_CLASS = "max-sm:break-words sm:whitespace-nowrap";
 
 export type AnalyticsColumnKind = "data" | "gap";
 
@@ -222,25 +236,10 @@ export function StickyColumnHeader({ children }: { readonly children: ReactNode 
   );
 }
 
-// A hyphenated word stays on one line while it fits; the inline-block only
-// wraps inside itself, after the hyphen, when the cell is narrower than the
-// whole word. Other long words hyphenate by syllables.
-function keepHyphenatedWordsTogether(name: string): ReactNode[] {
-  return [...name.matchAll(/\S+|\s+/g)].map(({ 0: token, index }) =>
-    token.includes("-") ? (
-      <span key={index} className="inline-block max-w-full break-words">
-        {token}
-      </span>
-    ) : (
-      token
-    ),
-  );
-}
-
 export function StickyRowHeader({ children }: { readonly children: string }): JSX.Element {
   return (
     <th scope="row" className={`${STICKY} z-10 font-medium`}>
-      {keepHyphenatedWordsTogether(children)}
+      <WholeWords text={children} />
     </th>
   );
 }

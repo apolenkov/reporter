@@ -14,6 +14,7 @@ import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { useHydratedClient } from "../../../../shared/hooks/browser/use-hydrated-client";
 import { figureScopeText } from "../../../../shared/lib/format/figure-scope";
 import { FoldedGroup } from "../../../../shared/ui/layout/folded-group";
+import { WholeWords } from "../../../../shared/ui/layout/whole-words";
 import type { WeeklyProductReport } from "../../../report-sections";
 import type { AccordionReviewContext, SubmissionFilter } from "../../../review";
 import {
@@ -172,9 +173,9 @@ function QuietItem({
         <h3
           id={anchorOf(state, product.id)}
           tabIndex={-1}
-          className="m-0 scroll-mt-28 border-t border-[var(--color-border-subtle)] py-2.5 text-compact font-normal [overflow-wrap:anywhere] hyphens-auto focus-visible:outline-2 focus-visible:outline-[var(--color-ring)]"
+          className="m-0 scroll-mt-28 border-t border-[var(--color-border-subtle)] py-2.5 text-compact font-normal [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-[var(--color-ring)]"
         >
-          {product.name}
+          <WholeWords text={product.name} />
         </h3>
       )}
     </li>

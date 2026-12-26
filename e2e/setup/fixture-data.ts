@@ -75,6 +75,9 @@ export const ARCHIVED_FILL_FIXTURE = {
   productName: "Маркетинговый портал",
 } as const;
 
+/** Product-name words whose line breaks on the screen the narrow-width probes track. */
+export const EXAMPLE_WORDS = ["Платёжный", "безопасности", "конвейер"] as const;
+
 /** Text that the Russian circle journeys type themselves, so no dictionary holds it. */
 export const CIRCLE_TEXTS = {
   inputRecord: "E2E ввод: обновили справочник",

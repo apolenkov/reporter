@@ -443,11 +443,17 @@ describe("ProductsTab — retained owner in edit dialog", () => {
   it("shows progress on the restored product only and sends once", async () => {
     const archived = { ...mockProduct, status: "archived" as const };
     const other = { ...secondProduct, status: "archived" as const };
+    const user = userEvent.setup();
     const { captured } = renderTab({ products: [archived, other] });
+    // The archive list is opened through the filter.
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Filter by archive status" }),
+      "archived",
+    );
     captured["admin.saveProject"]?.mutationFn.mockReturnValue(new Promise(() => undefined));
     const restore = screen.getByRole("button", { name: `Restore from archive: ${archived.name}` });
 
-    await userEvent.dblClick(restore);
+    await user.dblClick(restore);
 
     await waitFor(() => {
       expect(restore).toHaveAttribute("aria-busy", "true");
@@ -468,6 +474,10 @@ describe("ProductsTab — retained owner in edit dialog", () => {
       products: [product],
       users: [mockLead, inactiveLead],
     });
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Filter by archive status" }),
+      "archived",
+    );
     await user.click(screen.getByRole("button", { name: `Restore from archive: ${product.name}` }));
     await waitFor(() => {
       expect(captured["admin.saveProject"]?.calls).toHaveLength(1);

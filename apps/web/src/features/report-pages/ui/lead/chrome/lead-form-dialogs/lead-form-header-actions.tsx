@@ -92,6 +92,23 @@ function ReopenRequestedPill() {
   );
 }
 
+export interface SubmittedSectionActionGate {
+  readonly authorRole: LeadFormLoadedViewModel["currentUser"]["authorRole"];
+  readonly canRequestReopen: boolean;
+  readonly hasPendingReopen: boolean;
+}
+
+// Headers that must know whether this control paints anything (the pinned
+// phone bar, for one) read this instead of guessing from the element tree.
+/** True when SubmittedSectionAction shows a control or a status pill. */
+export function submittedSectionActionVisible({
+  authorRole,
+  canRequestReopen,
+  hasPendingReopen,
+}: SubmittedSectionActionGate): boolean {
+  return !isLead(authorRole) || hasPendingReopen || canRequestReopen;
+}
+
 // A lead can only ask the Head to unlock; head/admin revoke directly. Both
 // gates are server-computed — the client never rebuilds the policy.
 export function SubmittedSectionAction({
@@ -99,10 +116,7 @@ export function SubmittedSectionAction({
   canRequestReopen,
   hasPendingReopen,
   writeActions,
-}: {
-  readonly authorRole: LeadFormLoadedViewModel["currentUser"]["authorRole"];
-  readonly canRequestReopen: boolean;
-  readonly hasPendingReopen: boolean;
+}: SubmittedSectionActionGate & {
   readonly writeActions: LeadFormHeaderWriteActions;
 }): JSX.Element | null {
   const t = useTranslations("leadHeader");

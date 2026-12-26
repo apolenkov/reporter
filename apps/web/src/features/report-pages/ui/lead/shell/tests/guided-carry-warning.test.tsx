@@ -8,7 +8,7 @@ import { GuidedCarryStep } from "../guided-weekly-flow/guided-carry-step";
 
 const WARNING = /Last week's report stays unchanged/i;
 
-function renderEmptyStep(busy: boolean) {
+function renderEmptyStep(busy: boolean, historyIncomplete = false) {
   return render(
     <GuidedCarryStep
       candidates={[]}
@@ -19,6 +19,7 @@ function renderEmptyStep(busy: boolean) {
       tally={{ current: 0, next: 0, pause: 0 }}
       pendingCount={0}
       busy={busy}
+      historyIncomplete={historyIncomplete}
       actionsDisabled={false}
       onChoose={vi.fn()}
       onPauseReason={vi.fn()}
@@ -40,4 +41,14 @@ it("keeps the carry warning on screen until the write of the last rows ends", ()
 
   renderEmptyStep(false);
   expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
+});
+
+it("does not claim that no work remains while the earlier work read is incomplete", () => {
+  renderEmptyStep(false, true);
+  expect(screen.getByRole("status")).toHaveTextContent("Earlier work is not fully loaded yet");
+  expect(screen.queryByText(/No unfinished items remain from last week/)).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /this and next week/i })).toHaveAttribute(
+    "data-variant",
+    "outline",
+  );
 });

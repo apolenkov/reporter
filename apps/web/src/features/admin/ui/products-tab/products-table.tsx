@@ -8,11 +8,15 @@ import { SetupEmptyState } from "../../../../shared/ui/feedback/admin-states/set
 import { RowActions } from "../../../../shared/ui/row-actions/row-actions";
 import type { AdminProductView, AdminUserView } from "../../model/admin-types/admin-types";
 import { ActiveProductRow } from "../active-product-row";
+import type { ProductArchiveScope } from "../use-products-tab-state/use-product-filters";
 import type { OwningGroup } from "./use-group-products";
 
 interface ProductsTableProps {
   readonly activeProducts: readonly AdminProductView[];
   readonly isFiltering: boolean;
+  readonly archiveScope: ProductArchiveScope;
+  /** The `?product=` link names an archived product, which the default scope would hide. */
+  readonly deepLinkArchived: boolean;
   readonly archivedProducts: readonly AdminProductView[];
   readonly getUserById: (id: string) => AdminUserView | undefined;
   readonly stageCountByProject: ReadonlyMap<string, number>;
@@ -75,32 +79,44 @@ function ProductsEmptyState({ table }: ProductsTablePropsWrapper) {
   );
 }
 
+// The `?product=` deep link to an archived product outranks the default scope:
+// showing that one row in the archive beats an empty active container.
+function activeListVisible(props: Pick<ProductsTableProps, "archiveScope" | "deepLinkArchived">) {
+  return (
+    props.archiveScope !== "archived" &&
+    !(props.deepLinkArchived && props.archiveScope === "active")
+  );
+}
+
 export function ProductsTable(props: ProductsTableProps): JSX.Element {
   const t = useTranslations("adminCore");
+  const activeVisible = activeListVisible(props);
   return (
     <>
-      <div className="space-y-3" data-testid="products-table">
-        {props.countsError && (
-          <p className="text-compact text-[var(--color-destructive)]" role="alert">
-            {t("products.countsError")}
-          </p>
-        )}
-        <ActiveProductList table={props} />
-        <ProductsEmptyState table={props} />
-      </div>
+      {/* An archive-only view has nothing for this container to hold, and an
+          empty one would only pad the space between the sections. */}
+      {activeVisible && (
+        <div className="space-y-3" data-testid="products-table">
+          {props.countsError && (
+            <p className="text-compact text-[var(--color-destructive)]" role="alert">
+              {t("products.countsError")}
+            </p>
+          )}
+          <ActiveProductList table={props} />
+          <ProductsEmptyState table={props} />
+        </div>
+      )}
 
-      <ArchivedProductList
-        archivedProducts={props.archivedProducts}
-        onRestore={props.onRestore}
-        isSaving={props.isSaving}
-        restoringId={props.restoringId}
-      />
+      <ArchivedProductList {...props} />
     </>
   );
 }
 
 interface ArchivedProductListProps {
   readonly archivedProducts: readonly AdminProductView[];
+  readonly archiveScope: ProductArchiveScope;
+  readonly deepLinkArchived: boolean;
+  readonly isFiltering: boolean;
   readonly onRestore: (product: AdminProductView) => void;
   readonly isSaving: boolean;
   readonly restoringId: string | undefined;
@@ -108,7 +124,12 @@ interface ArchivedProductListProps {
 
 function ArchivedProductList(props: ArchivedProductListProps) {
   const t = useTranslations("adminCore");
-  if (props.archivedProducts.length === 0) return null;
+  if (props.archiveScope === "active" && !props.deepLinkArchived) return null;
+  if (props.archivedProducts.length === 0) {
+    // With no active list above it the archive keeps its own empty state instead
+    // of leaving the tab blank; under an active list one empty state is enough.
+    return activeListVisible(props) ? null : <ArchivedEmptyState isFiltering={props.isFiltering} />;
+  }
   return (
     <div className="space-y-2">
       <h3 className="text-sm font-semibold text-[var(--color-muted-foreground)]">
@@ -124,6 +145,16 @@ function ArchivedProductList(props: ArchivedProductListProps) {
         />
       ))}
     </div>
+  );
+}
+
+function ArchivedEmptyState({ isFiltering }: { readonly isFiltering: boolean }) {
+  const t = useTranslations("adminCore");
+  return (
+    <EmptyState
+      title={isFiltering ? t("products.emptySearch") : t("products.archivedEmpty")}
+      data-testid="products-archived-empty"
+    />
   );
 }
 

@@ -29,6 +29,8 @@ export interface SectionOptions {
   readonly submitted?: boolean;
   readonly reviewerFeedback?: boolean;
   readonly extraCurrentRow?: boolean;
+  /** A lead with no product or activity: the section holds nothing. */
+  readonly unassigned?: boolean;
   readonly unsetAnalyticsStatus?: boolean;
 }
 
@@ -201,6 +203,14 @@ function submissionFields(submitted: boolean | undefined) {
     : {};
 }
 
+function assignedContent(options: SectionOptions) {
+  if (options.unassigned) return { projects: [], items: [] };
+  return {
+    projects: [paymentsProject(), analyticsProject(options.unsetAnalyticsStatus ?? false)],
+    items: sectionItems(options),
+  };
+}
+
 export function buildOverviewSection(
   options: SectionOptions,
 ): ReturnType<typeof makeReportSectionFixture> {
@@ -210,9 +220,8 @@ export function buildOverviewSection(
     reportId,
     reviews: options.reviewerFeedback ? changeRequest() : [],
     ...(reportId === REPORT_ID ? {} : { reportSectionId: "a0000000-0000-4000-8000-000000000061" }),
-    projects: [paymentsProject(), analyticsProject(options.unsetAnalyticsStatus ?? false)],
     risks: options.coveringRisk ? accessRisk() : [],
     activities: options.withActivity ? operationalDuty() : [],
-    items: sectionItems(options),
+    ...assignedContent(options),
   });
 }

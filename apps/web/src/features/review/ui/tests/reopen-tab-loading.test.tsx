@@ -54,4 +54,13 @@ describe("ReopenTab loading semantics", () => {
     expect(screen.getByText("No pending reopen requests.")).toBeInTheDocument();
     expect(document.querySelector('[aria-busy="true"]')).toBeNull();
   });
+
+  it("counts the default «Pending» scope as an applied filter", () => {
+    // The scope is restrictive from the first paint: decided requests are
+    // hidden, so the badge must not read as «no filters».
+    useReopenTabStateMock.mockReturnValue(state(false));
+    render(<ReopenTab timeZone="Europe/Moscow" />);
+
+    expect(screen.getByRole("button", { name: "Filters (1)" })).toBeInTheDocument();
+  });
 });

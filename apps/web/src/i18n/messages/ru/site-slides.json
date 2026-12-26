@@ -18,7 +18,7 @@
       "decisions": "Решения"
     },
     "continued": "{heading}, продолжение",
-    "part": "{part} из {total}",
+    "part": "{part}\u00a0из\u00a0{total}",
     "currentCount": "<num>{count}</num> {count, plural, one {текущая} few {текущие} many {текущих} other {текущих}}",
     "riskCount": "<num>{count}</num> {count, plural, one {риск} few {риска} many {рисков} other {рисков}}",
     "blockerCount": ", из них <num>{count}</num> {count, plural, one {блокер} few {блокера} many {блокеров} other {блокеров}}",
@@ -27,7 +27,7 @@
     "empty": "За этот период нет записей",
     "noRecordsTitle": "Без записей на этой неделе",
     "pending": "Записи появятся, когда лид отправит раздел",
-    "slideNumber": "Слайд {current} из {total}",
+    "slideNumber": "Слайд {current}\u00a0из\u00a0{total}",
     "exit": "Выйти из показа (Esc)",
     "exitShort": "Выход"
   },
@@ -48,7 +48,7 @@
   },
   "header": {
     "unknownAuthor": "Неизвестный автор",
-    "priorityBadge": "P{rank}"
+    "priorityBadge": "П{rank}"
   },
   "subsection": {
     "productLevel": "Уровень продукта",

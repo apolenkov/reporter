@@ -105,7 +105,9 @@ describe("ReportContent — Sections heading", () => {
   it("offers no section filter or review mode on a published report", () => {
     render(<ReportContent {...baseProps} />);
 
-    expect(screen.queryByRole("button", { name: "Submitted only" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Only submitted sections" }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Report mode" })).not.toBeInTheDocument();
   });
 });

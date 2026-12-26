@@ -4,10 +4,11 @@ import { type JSX, useMemo } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
 import { ConfirmDeleteDialog } from "../../../shared/ui/dialogs/confirm-delete-dialog";
-import { StaleDataNotice } from "../../../shared/ui/feedback/stale-data/stale-data-notice";
+import { SharedStaleNotice } from "../../../shared/ui/feedback/stale-data/shared-stale-notice";
 import { PlusIcon } from "../../../shared/ui/icons/action-icons";
 import {
   TabCountParts,
+  TabFilter,
   TabHeader,
   TabPrimaryButton,
   TabSearch,
@@ -21,7 +22,10 @@ import { ActivitiesTable } from "./activities-table/activities-table";
 import { ActivityEditDialog } from "./activities-table/activity-edit-dialog";
 import { AdminQueryIssue } from "./activities-table/admin-query-issue";
 import { AdminTabSkeleton } from "./activities-table/admin-skeleton";
-import { useActivitiesTabState } from "./products-tab/use-activities-tab-state";
+import {
+  type ActivityArchiveScope,
+  useActivitiesTabState,
+} from "./products-tab/use-activities-tab-state";
 
 interface ActivitiesTabProps {
   readonly groups: readonly AdminGroupView[];
@@ -87,12 +91,14 @@ interface ActivitiesTabContentProps {
 function ActivitiesTabContent({ state, users, groupNameById }: ActivitiesTabContentProps) {
   return (
     <div className="space-y-4">
-      {state.stale ? <StaleDataNotice {...state.stale} onRetry={state.retry} /> : null}
+      {state.stale ? <SharedStaleNotice {...state.stale} onRetry={state.retry} /> : null}
       <ActivitiesTabHeader
         activeCount={state.activeActivities.length}
         archivedCount={state.archivedActivities.length}
         localSearch={state.localSearch}
         onLocalSearchChange={state.setLocalSearch}
+        archiveScope={state.archiveScope}
+        onArchiveScopeChange={state.setArchiveScope}
         onAdd={state.openAdd}
       />
       {state.isLoading ? (
@@ -115,6 +121,7 @@ function ActivitiesTabList({ state, users, groupNameById }: ActivitiesTabListPro
     <ActivitiesTable
       activeActivities={state.activeActivities}
       isFiltering={state.isFiltering}
+      archiveScope={state.archiveScope}
       onAdd={state.openAdd}
       archivedActivities={state.archivedActivities}
       groupNameById={groupNameById}
@@ -204,6 +211,8 @@ interface ActivitiesTabHeaderProps {
   readonly archivedCount: number;
   readonly localSearch: string;
   readonly onLocalSearchChange: (next: string) => void;
+  readonly archiveScope: ActivityArchiveScope;
+  readonly onArchiveScopeChange: (next: ActivityArchiveScope) => void;
   readonly onAdd: () => void;
 }
 
@@ -242,26 +251,61 @@ function ActivitiesTabSearch({ value, onChange }: ActivitiesTabSearchProps) {
   );
 }
 
-function ActivitiesTabHeader({
-  activeCount,
-  archivedCount,
-  localSearch,
-  onLocalSearchChange,
-  onAdd,
-}: ActivitiesTabHeaderProps) {
+interface ActivitiesArchiveScopeFilterProps {
+  readonly archiveScope: ActivityArchiveScope;
+  readonly onArchiveScopeChange: (next: ActivityArchiveScope) => void;
+}
+
+// The archive used to sit below the active rows with no
+// way to address it; it now shares the groups' address-backed archive filter.
+function ActivitiesArchiveScopeFilter({
+  archiveScope,
+  onArchiveScopeChange,
+}: ActivitiesArchiveScopeFilterProps) {
+  const t = useTranslations("adminCore");
+  const scopeOptions = [
+    { value: "active", label: t("activities.filterActive") },
+    { value: "archived", label: t("activities.filterArchived") },
+    { value: "all", label: t("activities.filterAll") },
+  ] as const;
+  return (
+    <TabFilter
+      value={archiveScope}
+      onChange={(next) => {
+        onArchiveScopeChange(
+          scopeOptions.find((option) => option.value === next)?.value ?? "active",
+        );
+      }}
+      options={scopeOptions}
+      testId="activities-archive-filter"
+      ariaLabel={t("activities.filterArchiveAria")}
+    />
+  );
+}
+
+function ActivitiesTabHeader(props: ActivitiesTabHeaderProps) {
   const t = useTranslations("adminCore");
   return (
     <TabHeader
       title={t("activities.title")}
       description={t("activities.description")}
-      count={<ActivitiesTabCount activeCount={activeCount} archivedCount={archivedCount} />}
-      search={<ActivitiesTabSearch value={localSearch} onChange={onLocalSearchChange} />}
+      count={
+        <ActivitiesTabCount activeCount={props.activeCount} archivedCount={props.archivedCount} />
+      }
+      filters={<ActivitiesArchiveScopeFilter {...props} />}
+      filtersActiveCount={
+        // The default «Active» scope already hides archived activities: it counts.
+        props.archiveScope === "all" ? 0 : 1
+      }
+      search={
+        <ActivitiesTabSearch value={props.localSearch} onChange={props.onLocalSearchChange} />
+      }
       actions={
         <TabPrimaryButton
           label={t("activities.add")}
           ariaLabel={t("activities.addAria")}
           icon={<PlusIcon />}
-          onClick={onAdd}
+          onClick={props.onAdd}
         />
       }
     />

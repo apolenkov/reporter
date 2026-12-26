@@ -4,6 +4,7 @@ import { type JSX, type RefObject, useState } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { stageDisplayName } from "../../../../shared/lib/format/stage/stage-label";
+import { useFormKeys } from "../../../../shared/lib/keyboard/form-keys";
 import type { ItemComposerProps, RiskComposerProps } from "../../model/contextual-entry-contract";
 import { useFocusOnMount } from "../inline-focus/use-focus-on-mount";
 
@@ -34,6 +35,7 @@ export function TextFields(props: FieldProps): JSX.Element {
   const { value, view, onChange, id } = props;
   const description = useFocusOnMount<HTMLTextAreaElement>();
   const { error, describedBy, fieldError } = fieldHelpers(view, id);
+  const onKeyDown = useFormKeys();
   return (
     <>
       <label className="block space-y-1 text-sm">
@@ -45,6 +47,7 @@ export function TextFields(props: FieldProps): JSX.Element {
           value={value.text}
           aria-invalid={!!error("text")}
           aria-describedby={describedBy("text")}
+          onKeyDown={onKeyDown}
           onChange={(event) => {
             onChange({ ...value, text: event.target.value });
           }}
@@ -129,7 +132,7 @@ function OwnedStageChoice({ stage, stageNames, view, onStagesChange }: OwnedStag
   const t = useTranslations("leadOverview");
   const locale = useAppLocale();
   return (
-    <label className="relative inline-flex min-h-11 cursor-pointer items-center rounded-md border border-border px-3 text-sm has-checked:border-primary has-checked:bg-muted has-checked:text-primary has-focus-visible:ring-2 [overflow-wrap:anywhere] hyphens-auto">
+    <label className="relative inline-flex min-h-11 cursor-pointer items-center rounded-md border border-border px-3 text-sm has-checked:border-primary has-checked:bg-muted has-checked:text-primary has-focus-visible:ring-2 [overflow-wrap:anywhere]">
       <Checkbox
         className="absolute inset-0 size-full cursor-pointer opacity-0"
         name="stageNames"

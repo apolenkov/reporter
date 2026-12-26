@@ -4,7 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
-import { LeadReportAssistantContent } from "./lead-report-assistant-content";
+import { LeadReportAssistantContent } from "./lead-report-assistant-content/lead-report-assistant-content";
 
 interface LeadReportAssistantBodyProps {
   readonly outcome: ReportAssistantOutcome | null;

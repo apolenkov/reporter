@@ -26,10 +26,7 @@ describe("NavBrand identity", () => {
     expect(identity).not.toHaveAttribute("title");
     expect(identity).not.toHaveAttribute("aria-describedby");
     expect(identity).not.toHaveAttribute("tabindex");
-    expect(within(identity).getByText(/Software Development/)).toHaveClass(
-      "sr-only",
-      "xl:not-sr-only",
-    );
+    expect(within(identity).getByText(/Software Development/)).toHaveClass("max-xl:sr-only");
     Object.defineProperty(identity, "scrollWidth", { configurable: true, value: 400 });
     Object.defineProperty(identity, "clientWidth", { configurable: true, value: 120 });
     rerender(brand());

@@ -360,6 +360,7 @@ const folderTree: FolderTree = {
           },
           "report-pages": {
             ui: {
+              "lead-report-assistant-content": {},
               head: {},
               lead: {
                 bridges: {},
@@ -378,9 +379,9 @@ const folderTree: FolderTree = {
                   "lead-form-unfinished-save": {
                     snapshots: {},
                   },
-                  "lead-section-preview-auth": {},
+                  "lead-section-preview-auth": { "lead-status-overview-content": {} },
                   "lead-status-overview": {},
-                  "lead-status-overview-2": {},
+                  "lead-status-overview-2": { "open-work-register": {} },
                   "overview-active-record": {},
                   "overview-input-provider": {},
                   "overview-placement-confirmation": {},
@@ -451,7 +452,7 @@ const folderTree: FolderTree = {
               "next-week": {},
               "overview-record-context": {},
               "overview-record-panel": {},
-              "overview-week-grid": {},
+              "overview-week-grid": { "stage-step": {} },
               records: {},
               stage: {},
               "status-overview": {},
@@ -459,7 +460,7 @@ const folderTree: FolderTree = {
               "status-overview-comments-view": {},
               "status-overview-inline-item-editor": {},
               "status-overview-inline-risk-form": {},
-              "status-overview-item-metadata": {},
+              "status-overview-item-metadata": { "status-overview-lineage-row": {} },
               "status-overview-outcome-audit": {},
               "status-overview-record-comments": {},
               "status-overview-status-input": {},
@@ -557,6 +558,7 @@ const folderTree: FolderTree = {
             icons: {},
             layout: {},
             navigation: {
+              "nav-bar": {},
               "nav-links": {},
               tests: {},
             },
@@ -569,7 +571,7 @@ const folderTree: FolderTree = {
             "row-actions": {},
             search: {},
             settings: {},
-            style: {},
+            style: { "component-styles": {} },
             tabs: {},
           },
         },
@@ -615,7 +617,9 @@ const folderTree: FolderTree = {
       },
     },
     "pdf-export": {},
-    screens: {},
+    screens: {
+      audit: {},
+    },
     setup: {
       environment: {},
       lane: {},

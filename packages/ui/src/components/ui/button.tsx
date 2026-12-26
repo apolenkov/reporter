@@ -7,9 +7,19 @@ import type * as React from "react";
 const PAINTED_CLASS =
   "btn-press inline-flex max-w-full shrink-0 items-center justify-center gap-2 rounded-pill border border-transparent text-center font-semibold transition-colors aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
 
+// A painted button that cannot act shows the neutral disabled pair at full
+// opacity; fading the variant's own paint below AA is what this replaces.
+// aria-disabled buttons keep pointer events, so the hover paints are pinned too.
+const UNAVAILABLE_PAINT_CLASS =
+  "disabled:border-transparent disabled:bg-disabled disabled:text-disabled-foreground aria-disabled:border-transparent aria-disabled:bg-disabled aria-disabled:text-disabled-foreground aria-disabled:hover:bg-disabled aria-disabled:hover:text-disabled-foreground";
+
+// A bare button wears the caller's surface, so the caller keeps fading it.
+const UNAVAILABLE_FADE_CLASS =
+  "disabled:opacity-(--opacity-disabled) aria-disabled:opacity-(--opacity-disabled)";
+
 /** Generates the shared visual contract for button variant and size combinations. */
 const buttonVariants = cva(
-  "cursor-pointer disabled:pointer-events-none disabled:opacity-(--opacity-disabled) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--opacity-disabled) aria-busy:cursor-wait",
+  "cursor-pointer disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-busy:cursor-wait",
   {
     variants: {
       variant: {
@@ -56,7 +66,11 @@ function buttonClassName({
   size,
   className,
 }: Pick<ButtonProps, "variant" | "size" | "className">): string {
-  return cn(variant !== "bare" && PAINTED_CLASS, buttonVariants({ variant, size, className }));
+  return cn(
+    variant !== "bare" && PAINTED_CLASS,
+    variant === "bare" ? UNAVAILABLE_FADE_CLASS : UNAVAILABLE_PAINT_CLASS,
+    buttonVariants({ variant, size, className }),
+  );
 }
 
 function isUnavailable(busy: boolean, ariaDisabled: ButtonProps["aria-disabled"]): boolean {

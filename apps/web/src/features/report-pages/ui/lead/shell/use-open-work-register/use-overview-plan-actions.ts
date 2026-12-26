@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import type { AppLocale } from "../../../../../../i18n/config";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import type { StatusOverviewItem, StatusOverviewModel } from "../../../../../report-sections";
-import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register-model";
+import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register/open-work-register-model";
 import { useRetainedOverviewState } from "../overview-input-provider/overview-input-provider";
 import {
   createOpenWorkPlanState,

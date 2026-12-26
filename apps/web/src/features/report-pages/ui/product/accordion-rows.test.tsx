@@ -5,7 +5,7 @@ import type { ItemOutcomeEvent } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import type { WeeklyReportItem, WeeklyReportRisk } from "../../../report-sections";
-import { RankMark } from "./accordion-row-primitives";
+import { Gutter, RankMark } from "./accordion-row-primitives";
 import { ItemRow, RiskRow } from "./accordion-rows";
 
 const risk: WeeklyReportRisk = {
@@ -114,5 +114,50 @@ describe("ItemRow", () => {
     const marker = screen.getByText("1.");
     expect(marker).toHaveClass("leading-none");
     expect(marker.parentElement).toHaveClass("flex", "min-h-5.5", "items-center");
+  });
+});
+
+describe("Gutter stage list", () => {
+  it("glues the dot inside each non-last stage and splits words wider than the column", () => {
+    render(<Gutter stage={"Analysis \u00B7 Development"} owner="AL" />);
+
+    const analysis = screen.getByText("Analysis");
+    const development = screen.getByText("Development");
+    // A stage wraps at its own spaces; `overflow-wrap: anywhere` shrinks the
+    // box min-content too, so a word wider than the column breaks inside the
+    // box instead of inflating the wrapper over the neighbour.
+    for (const stage of [analysis, development]) {
+      expect(stage).not.toHaveClass("whitespace-nowrap");
+      expect(stage).toHaveClass("inline-block", "max-w-full", "[overflow-wrap:anywhere]");
+    }
+    // The wrapper caps the width the stage boxes are measured against.
+    expect(development.parentElement).toHaveClass("min-w-0", "max-w-full");
+    expect(development.parentElement).not.toHaveClass("hyphens-auto", "[overflow-wrap:anywhere]");
+    // The visible middot travels inside the non-last stage box, glued to the
+    // stage end by a non-breaking space, so a wrapped stage cannot strand it
+    // past the column edge; the last stage carries no dot.
+    const dot = analysis.querySelector("[aria-hidden='true']");
+    expect(dot).not.toBeNull();
+    expect(dot?.textContent).toBe("\u00A0\u00B7");
+    expect(development.querySelector("[aria-hidden='true']")).toBeNull();
+    // The visible dot is aria-hidden: an sr-only comma keeps the stages apart.
+    const comma = dot?.previousElementSibling;
+    expect(comma).not.toBeNull();
+    expect(comma).toHaveClass("sr-only");
+    expect(comma?.textContent).toBe(",");
+    // Only a plain space sits between the boxes: the line breaks there.
+    expect(analysis.nextSibling?.nodeType).toBe(3); // text node
+    expect(analysis.nextSibling?.textContent).toBe(" ");
+  });
+
+  it("keeps a single stage as plain text with the owner beside it", () => {
+    render(<Gutter stage="Development" owner="AL" />);
+
+    expect(screen.getByText("Development")).toHaveClass(
+      "inline-block",
+      "max-w-full",
+      "[overflow-wrap:anywhere]",
+    );
+    expect(screen.getByText("AL")).toBeInTheDocument();
   });
 });

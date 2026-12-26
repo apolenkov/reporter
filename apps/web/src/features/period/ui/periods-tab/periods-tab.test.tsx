@@ -237,6 +237,8 @@ describe("PeriodsTab", () => {
       expect(screen.queryByTestId(`periods-archive-row-${archivedRow.id}`)).not.toBeInTheDocument();
     });
     expect(screen.getByTestId(`periods-archive-row-${archiveOnly.id}`)).toBeInTheDocument();
+    expect(screen.getByText("No active periods match the search.")).toBeVisible();
+    expect(screen.getByText("0 active")).toBeVisible();
   });
 
   it("surfaces an active-periods query failure instead of rendering an empty list", async () => {

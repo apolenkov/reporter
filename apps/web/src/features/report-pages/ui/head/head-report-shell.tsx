@@ -9,6 +9,7 @@ import { useAppLocale } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { useMissingSlidesReport } from "../../../../shared/ui/feedback/page-state/use-missing-slides-report";
+import { staleReads } from "../../../../shared/ui/feedback/stale-data/stale-reads";
 import { HEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import {
   type ReportShellUrlState,
@@ -85,7 +86,8 @@ function useHeadPeriodData(reportId: string, includeArchive: boolean) {
     displayed: displayedQ.data,
     displayedQ,
     history: historyQ.data,
-    historyError: historyQ.isError,
+    historyError: historyQ.isError && historyQ.data === undefined,
+    historyStale: staleReads([historyQ]) ?? undefined,
     historyTruncated: historyQ.data?.truncated === true,
     isLoading: historyQ.isLoading || displayedQ.isLoading || activeQ.isLoading,
   };
@@ -174,6 +176,7 @@ function useHeadReportView(reportId: string, mode: HeadReportMode, urlState: Rep
     urlState,
     periods: data.periods,
     historyError: data.historyError,
+    historyStale: data.historyStale,
     historyLoading: data.isLoading,
     historyTruncated: data.historyTruncated,
   });

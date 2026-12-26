@@ -127,7 +127,7 @@ function PeriodNameCell({ row }: { readonly row: PeriodListItem }) {
   const locale = useAppLocale();
   return (
     <TableCell className="align-middle col-span-full min-w-0 px-3 py-1 font-medium text-[var(--color-foreground)] sm:px-4 sm:py-3 sm:max-lg:px-2 lg:min-w-48">
-      <span className="block break-words hyphens-auto">
+      <span className="block break-words">
         {formatStoredWeekLabel(row.periodStart, row.weekLabel, locale)}
       </span>
       <span className="mt-1 block text-xs text-[var(--color-muted-foreground)]">

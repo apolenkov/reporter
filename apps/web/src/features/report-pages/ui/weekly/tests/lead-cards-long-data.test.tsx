@@ -87,13 +87,13 @@ describe("lead cards with a full portfolio of longest allowed texts", () => {
     expect(leadSections()).toHaveLength(GROUP_COUNT);
 
     const first = screen.getByRole("region", { name: leadName(0) });
-    expect(within(first).getByText(productName(0))).toBeInTheDocument();
+    expect(first).toHaveTextContent(productName(0));
     expect(within(first).getAllByText(LONG_TEXT)).toHaveLength(1);
     const firstHeading = screen.getByRole("heading", { level: 2, name: leadName(0) });
     expect(firstHeading.parentElement).toHaveTextContent("1 blocked");
 
     const calm = screen.getByRole("region", { name: leadName(GROUP_COUNT - 1) });
-    expect(within(calm).getByText(productName(GROUP_COUNT - 1))).toBeInTheDocument();
+    expect(calm).toHaveTextContent(productName(GROUP_COUNT - 1));
     expect(within(calm).getAllByText(LONG_TEXT)).toHaveLength(1);
     const calmHeading = screen.getByRole("heading", { level: 2, name: leadName(GROUP_COUNT - 1) });
     const lastName = leadName(GROUP_COUNT - 1).replace(".", String.raw`\.`);

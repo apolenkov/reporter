@@ -275,7 +275,7 @@ export function TrendsPageClient(): JSX.Element {
     <main
       id="main-content"
       tabIndex={-1}
-      className="mx-auto w-full min-w-0 max-w-7xl space-y-8 px-4 py-6 hyphens-auto sm:px-6 lg:px-8"
+      className="mx-auto w-full min-w-0 max-w-7xl space-y-8 px-[var(--app-gutter)] py-6"
     >
       <TrendsPageHeader range={range} onRangeChange={changeRange} />
       <TrendsStaleNotice {...queries} />

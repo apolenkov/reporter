@@ -8,7 +8,7 @@ import { PAUSED_PROGRESS } from "../../../../shared/lib/status/item-progress-pre
 import { RowChevron } from "../../../../shared/ui/layout/folded-group";
 import type { HeadActivityRecords } from "../../model/head-activity-records";
 import type { deriveItemStatus } from "../../model/item-status/item-status";
-import { RowOrderNumber } from "../status-overview-item-metadata/status-overview-lineage-row";
+import { RowOrderNumber } from "../status-overview-item-metadata/status-overview-lineage-row/status-overview-lineage-row";
 
 export interface ActivityItemMetaProps {
   readonly item: HeadActivityRecords["currentItems"][number];

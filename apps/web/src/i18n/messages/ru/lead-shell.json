@@ -53,7 +53,7 @@
     "seconds": "{count, plural, one {# секунду} few {# секунды} many {# секунд} other {# секунд}}",
     "omissionAria": "Записи, которые помощник не учитывает",
     "clarification": "Найдено несколько подходящих объектов. Какой использовать?",
-    "clarificationTruncated": "Показано {shown} из {total, plural, one {# совпадения} few {# совпадений} many {# совпадений} other {# совпадения}}. Уточните вопрос, чтобы сократить список.",
+    "clarificationTruncated": "Показано {shown}\u00a0из\u00a0{total, plural, one {# совпадения} few {# совпадений} many {# совпадений} other {# совпадения}}. Уточните вопрос, чтобы сократить список.",
     "sources": "Источники",
     "insufficientTitle": "Недостаточно подтверждений",
     "boundedTitle": "Показан ограниченный результат",

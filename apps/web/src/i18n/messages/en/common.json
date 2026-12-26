@@ -28,7 +28,7 @@
     "onTrack": "On track",
     "markedRed": "Blocked status without a blocker",
     "markedYellow": "At-risk status without a risk",
-    "markedCount": "Products with a status without a risk: {count}"
+    "markedCount": "Products with a status but without a risk or blocker: {count}"
   },
   "progress": {
     "planned": "Planned",
@@ -121,6 +121,7 @@
     "support": "Support"
   },
   "staleData": "Could not refresh. Showing data as of {moment}.",
+  "staleDataShort": "Not refreshed · data as of {moment}",
   "clientErrors": {
     "unreachable": "The server is temporarily unavailable. Try again in a minute.",
     "invalidLink": "This link is invalid or the report no longer exists.",

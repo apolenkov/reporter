@@ -64,7 +64,7 @@ function SubmissionsTotalsRow({
           column.kind === "gap" ? (
             <GapCell key={column.key} />
           ) : (
-            <DataCell key={column.period.periodEnd} className="hyphens-auto break-words">
+            <DataCell key={column.period.periodEnd} className="break-words">
               {t("trends.submissionsTotal", {
                 submitted: countSubmittedLeads(column.period, series),
                 total: series.length,

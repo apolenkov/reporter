@@ -8,8 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { logClientError } from "../../../../../shared/lib/errors/client-error-reporting";
 import { makeReportSectionFixture } from "../../../../../test-utils/report-section-fixtures";
-import { buildLeadLoadHarness } from "./lead-form-load-test-harness";
 import { LeadForm } from "./lead-form-unfinished-save/lead-form";
+import { buildLeadLoadHarness } from "./tests/lead-form-load-test-harness";
 
 vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn() },

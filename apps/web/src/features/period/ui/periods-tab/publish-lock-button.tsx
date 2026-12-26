@@ -38,6 +38,13 @@ interface PublishLockButtonProps {
   readonly readiness?: PublicationReadiness | undefined;
   // Unfinished risks and decisions that publishing leaves out, already worded.
   readonly omittedRecordsNote?: string | undefined;
+  // The report on screen could not be refreshed: nothing is published from old data.
+  readonly refreshRequired?: RefreshRequired | undefined;
+}
+
+interface RefreshRequired {
+  readonly retrying: boolean;
+  readonly onRetry: () => void;
 }
 
 // Publishing and reopening swap one button for the other. Each hand-off is armed
@@ -132,7 +139,7 @@ function usePublishDialog(button: PublishLockButtonProps) {
   const { isPending = false, canPublish = true } = button;
   const [showDialog, setShowDialog] = useState(false);
   const handOff = useFocusHandOff(periodStatus, canPublish);
-  const canConfirm = canPublish && periodStatus !== "published";
+  const canConfirm = canPublish && !button.refreshRequired && periodStatus !== "published";
   function confirm() {
     if (!canConfirm) return;
     onPublish(() => {
@@ -163,18 +170,47 @@ interface PublishFlowProps {
   readonly dialog: ReturnType<typeof usePublishDialog>;
 }
 
+// Natively disabled: there is nothing to explain on hover, the reason stands beside it.
+function PublishWaitsForRefresh({ refresh }: { readonly refresh: RefreshRequired }) {
+  const t = useTranslations("periodActions");
+  const tc = useTranslations("common");
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <Button type="button" size="sm" disabled>
+        {t("publishLock.publishAndLock")}
+      </Button>
+      <span className="text-compact text-[var(--color-muted-foreground)]">
+        {t("publishLock.refreshFirst")}
+      </span>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        busy={refresh.retrying}
+        onClick={refresh.onRetry}
+      >
+        {tc("actions.retry")}
+      </Button>
+    </span>
+  );
+}
+
 function PublishFlow({ button, dialog }: PublishFlowProps): JSX.Element {
   const { pendingCount, totalLeads, readiness, omittedRecordsNote, failure } = button;
   const { isPending = false, canPublish = true } = button;
   return (
     <>
-      <PublishTrigger
-        buttonRef={dialog.handOff.publishButtonRef}
-        canPublish={canPublish}
-        isPending={isPending}
-        disabledReason={button.publishDisabledReason}
-        onOpen={dialog.open}
-      />
+      {button.refreshRequired ? (
+        <PublishWaitsForRefresh refresh={button.refreshRequired} />
+      ) : (
+        <PublishTrigger
+          buttonRef={dialog.handOff.publishButtonRef}
+          canPublish={canPublish}
+          isPending={isPending}
+          disabledReason={button.publishDisabledReason}
+          onOpen={dialog.open}
+        />
+      )}
 
       <PublishConfirmDialog
         open={dialog.showDialog}

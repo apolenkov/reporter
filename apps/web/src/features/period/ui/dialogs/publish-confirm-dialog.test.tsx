@@ -8,20 +8,23 @@ import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { I18nProvider } from "../../../../i18n/provider";
 import { PublishConfirmDialog } from "./publish-confirm-dialog";
 
 type State = ComponentProps<typeof PublishConfirmDialog>["state"];
 
-function renderDialog(state: State) {
+function renderDialog(state: State, locale: "en" | "ru" = "en") {
   render(
-    <PublishConfirmDialog
-      open
-      periodLabel="Week 16, 13–19 Apr, 2026"
-      state={state}
-      isPending={false}
-      onConfirm={vi.fn()}
-      onCancel={vi.fn()}
-    />,
+    <I18nProvider initialLocale={locale}>
+      <PublishConfirmDialog
+        open
+        periodLabel="Week 16, 13–19 Apr, 2026"
+        state={state}
+        isPending={false}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    </I18nProvider>,
   );
   return screen.getByRole("alertdialog");
 }
@@ -40,12 +43,13 @@ describe("PublishConfirmDialog", () => {
     expect(dialog).toHaveTextContent("Submitted5 of 10");
     expect(dialog).toHaveTextContent("Approved0 of 5");
     expect(dialog).toHaveTextContent("Reopen requests1");
+    expect(dialog).toHaveTextContent("5 submitted sections have not been approved.");
     expect(dialog).toHaveTextContent("Publishing does not close reopen requests.");
     expect(screen.getByRole("button", { name: "Publish anyway" })).toBeEnabled();
   });
 
   it("reads the counts out with the dialog", () => {
-    expect(renderDialog(gaps)).toHaveAccessibleDescription(/5 of 10.*0 of 5/u);
+    expect(renderDialog(gaps)).toHaveAccessibleDescription(/5\s+of\s+10.*0\s+of\s+5/u);
   });
 
   it("confirms a complete week without a warning", () => {
@@ -55,6 +59,7 @@ describe("PublishConfirmDialog", () => {
     });
 
     expect(dialog).not.toHaveTextContent("will appear empty");
+    expect(dialog).not.toHaveTextContent("not been approved");
     expect(screen.getByRole("button", { name: "Publish" })).toBeEnabled();
   });
 
@@ -63,7 +68,31 @@ describe("PublishConfirmDialog", () => {
 
     expect(dialog).toHaveTextContent("ApprovedUnavailable");
     expect(dialog).toHaveTextContent("Reopen requestsUnavailable");
+    expect(dialog).toHaveTextContent("Review readiness is unavailable.");
     expect(screen.getByRole("button", { name: "Publish anyway" })).toBeEnabled();
+  });
+
+  it("does not warn about reviewing submitted sections when there are none to review", () => {
+    const dialog = renderDialog({ status: "ready", facts: { submitted: 0, total: 6 } });
+    expect(dialog).not.toHaveTextContent("Review readiness is unavailable.");
+    expect(dialog).toHaveTextContent("Publish requires at least one submitted section.");
+    expect(dialog).toHaveTextContent("ApprovedUnavailable");
+    expect(screen.getByRole("button", { name: "Publish anyway" })).toBeDisabled();
+  });
+
+  it.each([
+    [1, "Не проверен 1 отправленный раздел."],
+    [2, "Не проверено 2 отправленных раздела."],
+    [5, "Не проверено 5 отправленных разделов."],
+    [11, "Не проверено 11 отправленных разделов."],
+    [21, "Не проверен 21 отправленный раздел."],
+  ] as const)("agrees with the Russian count of unapproved sections (%i)", (count, expected) => {
+    const facts = {
+      submitted: 22,
+      total: 22,
+      readiness: { approved: 22 - count, reopenRequests: 0 },
+    };
+    expect(renderDialog({ status: "ready", facts }, "ru")).toHaveTextContent(expected);
   });
 
   it("cannot confirm while the counts load", () => {

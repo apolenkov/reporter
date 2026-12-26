@@ -79,7 +79,10 @@ async function publishAndReopenPeriod(): Promise<void> {
     name: "Publish report?",
   };
   await waitModal("Publish report?", "alertdialog", session);
-  assert.match(await roleText("alertdialog", "Publish report?", session), /Submitted\s*1 of 2/u);
+  assert.match(
+    await roleText("alertdialog", "Publish report?", session),
+    /Submitted\s*1\s+of\s+2/u,
+  );
   await scopedClick(publishDialog, "Publish anyway", session);
   await waitText("Period published and closed for edits", session);
   await waitNoModals(session);

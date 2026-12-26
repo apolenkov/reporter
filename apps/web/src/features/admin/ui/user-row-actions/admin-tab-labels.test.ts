@@ -48,7 +48,34 @@ function prefixes(locale: Locale): { readonly add: string; readonly search: stri
     : { add: "Add ", search: "Search " };
 }
 
+function editLabels(messages: Messages): readonly string[] {
+  const { adminCore, adminOps, adminPeriod } = messages;
+  return [
+    adminCore.users.editAria,
+    adminCore.groups.editAria,
+    adminCore.products.editAria,
+    adminCore.activities.editAria,
+    adminPeriod.actions.editPeriod,
+    adminOps.reminders.row.editAria,
+  ];
+}
+
 describe("admin tab labels", () => {
+  it.each(LOCALES)("names the edit, archive and restore actions alike in %s", (locale) => {
+    const messages = messagesForLocale(locale);
+    const { adminCore, adminPeriod } = messages;
+    const { users, groups, products, activities } = adminCore;
+    const [verb] = users.editAria.split(/[\s:]/u);
+    for (const label of editLabels(messages)) {
+      expect(label.split(/[\s:]/u)[0], label).toBe(verb);
+    }
+    expect(new Set([groups.archive, products.archive, activities.archive]).size).toBe(1);
+    const restore = [groups.restoreAria, products.restoreAria, activities.restoreAria].map(
+      (label) => label.replace(/:? \{name\}$/u, ""),
+    );
+    expect(new Set([...restore, adminPeriod.actions.unarchivePeriod]).size).toBe(1);
+  });
+
   it.each(LOCALES)("names every add action alike in %s", (locale) => {
     const prefix = prefixes(locale).add;
     for (const label of addLabels(messagesForLocale(locale))) {

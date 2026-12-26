@@ -3,6 +3,7 @@
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { WholeWords } from "../../../../shared/ui/layout/whole-words";
 import type { OwningGroup } from "../products-tab/use-group-products";
 
 function ProductGroupChipsMessage({
@@ -45,8 +46,9 @@ function OwningGroupList({ group }: { readonly group: OwningGroup }) {
       data-testid="product-group-chips"
       aria-label={t("products.groupsListAria")}
     >
-      <li className="inline-block max-w-full break-words hyphens-auto rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-0.5 text-xs font-medium text-[var(--color-foreground)]">
-        {group.name}
+      {/* Long group names read as flat tags: a small radius, not a pill. */}
+      <li className="inline-block max-w-full break-words rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-0.5 text-xs font-medium text-[var(--color-foreground)]">
+        <WholeWords text={group.name} />
       </li>
     </ul>
   );

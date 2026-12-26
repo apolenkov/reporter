@@ -99,6 +99,7 @@
       "lastNextStep": "Last confirmed next step: {text}",
       "earlierOpen": "{count, plural, one {# earlier open item} other {# earlier open items}}",
       "resumeBody": "Resume or replan work without changing its published history.",
+      "loading": "Checking earlier work. The list may be incomplete.",
       "sectionLabel": "Open work from earlier periods",
       "retry": "Retry open work",
       "notScheduled": "Not scheduled for the new week",

@@ -40,6 +40,7 @@ interface LeadSummaryHeadingProps {
 interface LeadSummaryHeaderProps extends LeadSummaryHeadingProps {
   readonly awaitingOnly: boolean;
   readonly visibleCount: number;
+  readonly queueLoaded: boolean;
   readonly clearFilterHref: string | undefined;
   readonly onShowAll: () => void;
 }
@@ -134,14 +135,14 @@ function LeadSummaryHeader(props: LeadSummaryHeaderProps) {
         showGroupScope={props.showGroupScope}
         menu={props.menu}
       />
-      {props.awaitingOnly ? (
-        <QueueFilterNotice
-          listed={props.visibleCount}
-          total={props.leadsCount}
-          clearHref={props.clearFilterHref}
-          onShowAll={props.onShowAll}
-        />
-      ) : null}
+      <QueueFilterNotice
+        awaitingOnly={props.awaitingOnly}
+        loaded={props.queueLoaded}
+        listed={props.visibleCount}
+        total={props.leadsCount}
+        clearHref={props.clearFilterHref}
+        onShowAll={props.onShowAll}
+      />
     </header>
   );
 }
@@ -173,6 +174,7 @@ export function LeadSummaryTable(props: LeadSummaryTableProps): JSX.Element {
         menu={props.menu}
         awaitingOnly={props.awaitingOnly ?? false}
         visibleCount={summary.visibleLeads.length}
+        queueLoaded={props.queueLoaded ?? true}
         clearFilterHref={props.clearFilterHref}
         onShowAll={summary.focusHeading}
       />

@@ -173,7 +173,16 @@ describe("PrintReportTemplate — static CSS safety", () => {
                       break-inside: avoid;
                       page-break-inside: avoid;
                     }
-                    table { page-break-inside: avoid; }
+                    .print-table-caption {
+                      break-after: avoid-page;
+                      page-break-after: avoid;
+                    }
+                    /* The caption and the headings above keep the start of the table
+                       on their page; the table itself may span pages while every
+                       row stays whole and the head repeats on each page. */
+                    table { break-inside: auto; page-break-inside: auto; }
+                    thead { display: table-header-group; }
+                    tr { break-inside: avoid; page-break-inside: avoid; }
                   }
                   @page {
                     size: A4;
@@ -271,7 +280,7 @@ describe("PrintReportTemplate selection behind the summary", () => {
     ["draft", "en", "drafts included"],
     ["submitted", "en", "submitted only"],
     ["draft", "ru", "с учётом черновиков"],
-    ["submitted", "ru", "только отправленное"],
+    ["submitted", "ru", "без черновиков"],
   ] as const)("names the selection for a %s section in %s", (status, locale, selection) => {
     const { leadSections } = DATA as { readonly leadSections: readonly object[] };
     const data = {

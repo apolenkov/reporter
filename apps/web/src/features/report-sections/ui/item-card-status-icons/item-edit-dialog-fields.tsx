@@ -6,6 +6,7 @@ import type { RefObject } from "react";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { useFormKeys } from "../../../../shared/lib/keyboard/form-keys";
 import type { ChipChoice } from "../../../../shared/ui/forms/choice-chip-row";
 import { RecordTextareaField } from "../../../../shared/ui/forms/record-textarea-field";
 import type {
@@ -17,7 +18,7 @@ import { NextStepField } from "../item-inline-editor/item-next-step-field";
 import { PausedReasonField } from "../item-inline-editor/item-paused-reason-field";
 import { StatusSlotView } from "../item-status/item-status-slot";
 import { ParentPicker } from "../overview-week-grid/parent-picker";
-import { StageStep } from "../overview-week-grid/stage-step";
+import { StageStep } from "../overview-week-grid/stage-step/stage-step";
 import type { StatusSlot } from "./item-edit-dialog-helpers";
 
 export interface ItemEditDialogFieldsProps {
@@ -127,12 +128,32 @@ function RankOption({ rank, taken }: { readonly rank: number; readonly taken: bo
   );
 }
 
-export function ItemPriorityRankField({
+function PriorityRankSelect({
   priorityRank,
   onPriorityRankChange,
   rankOptions,
   takenRanks,
-}: ItemPriorityRankProps): JSX.Element {
+}: ItemPriorityRankProps) {
+  const t = useTranslations("leadOverview");
+  const onKeyDown = useFormKeys();
+  return (
+    <Select
+      id="item-priority-rank"
+      value={priorityRank ?? ""}
+      onKeyDown={onKeyDown}
+      onChange={(e) => {
+        onPriorityRankChange(parsePriorityRank(e.target.value));
+      }}
+    >
+      <option value="">{t("fd.no")}</option>
+      {rankOptions.map((r) => (
+        <RankOption key={r} rank={r} taken={takenRanks.has(r)} />
+      ))}
+    </Select>
+  );
+}
+
+export function ItemPriorityRankField(props: ItemPriorityRankProps): JSX.Element {
   const t = useTranslations("leadOverview");
   return (
     <div>
@@ -142,18 +163,7 @@ export function ItemPriorityRankField({
       >
         {t("fd.pr")} <span className="font-normal">{t("fd.ph")}</span>
       </label>
-      <Select
-        id="item-priority-rank"
-        value={priorityRank ?? ""}
-        onChange={(e) => {
-          onPriorityRankChange(parsePriorityRank(e.target.value));
-        }}
-      >
-        <option value="">{t("fd.no")}</option>
-        {rankOptions.map((r) => (
-          <RankOption key={r} rank={r} taken={takenRanks.has(r)} />
-        ))}
-      </Select>
+      <PriorityRankSelect {...props} />
     </div>
   );
 }

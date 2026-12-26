@@ -93,9 +93,7 @@ function CopySourceDescription({
         {t("overview.retained.fromReport", { label: sourceLabel })}
       </p>
       <p className="text-sm text-[var(--color-muted-foreground)]">{sourceReason}</p>
-      <p className="text-sm whitespace-pre-wrap [overflow-wrap:anywhere] hyphens-auto">
-        {copy.input.text}
-      </p>
+      <p className="text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">{copy.input.text}</p>
     </>
   );
 }

@@ -16,7 +16,7 @@ import {
   submitQuestion,
   successOutcome,
 } from "./lead-report-assistant.fixtures";
-import { LeadReportAssistantMarkdown } from "./lead-report-assistant-markdown";
+import { LeadReportAssistantMarkdown } from "./lead-report-assistant-content/lead-report-assistant-markdown";
 import { LeadReportAssistantStore } from "./lead-report-assistant-store";
 
 beforeEach(() => vi.clearAllMocks());

@@ -287,4 +287,21 @@ describe("StatusOverviewInlineItemForm", () => {
     });
     expect(p.onSubmit).not.toHaveBeenCalled();
   });
+  it("hears the save-and-add shortcut from every control of the form", () => {
+    const p = props();
+    render(
+      <StatusOverviewInlineItemForm
+        {...p}
+        value={{ ...p.value, status: "paused", stageNames: ["Build", "Gone"] }}
+      />,
+    );
+    const controls = screen
+      .getByRole("form")
+      .querySelectorAll<HTMLElement>("button, input, select, textarea");
+    expect(controls.length).toBeGreaterThan(9);
+    for (const control of controls) {
+      fireEvent.keyDown(control, { key: "Enter", ctrlKey: true, shiftKey: true });
+    }
+    expect(p.onSubmit).toHaveBeenCalledTimes(controls.length);
+  });
 });

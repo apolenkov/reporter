@@ -16,7 +16,7 @@ describe("Russian dates and numbers via the i18n library", () => {
     const end = new Date("2026-04-20T00:00:00.000Z");
     expect(formatWeekLabel(start, "ru")).toBe("Неделя 16");
     expect(formatPeriodRangeWithYear(start, end, "ru")).toContain("апр.");
-    expect(formatPeriodLabel(start, end, "ru")).toBe("Неделя 16, 14–20 апр., 2026");
+    expect(formatPeriodLabel(start, end, "ru")).toBe("Неделя 16, 14–20 апр. 2026");
     expect(formatPeriodRangeWithYear(start, end, "en")).toBe("Apr 14–20, 2026");
   });
 

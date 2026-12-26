@@ -13,6 +13,7 @@ function control(
     readonly isPending?: boolean;
     readonly periodStatus?: "open" | "published";
     readonly failure?: string;
+    readonly refreshRequired?: { readonly retrying: boolean; readonly onRetry: () => void };
     readonly onPublish?: (onSuccess: () => void) => void;
     readonly onClearFailure?: () => void;
   } = {},
@@ -27,6 +28,7 @@ function control(
       canPublish={props.canPublish ?? true}
       isPending={props.isPending ?? false}
       failure={props.failure}
+      refreshRequired={props.refreshRequired}
       onClearFailure={props.onClearFailure}
     />
   );
@@ -50,6 +52,20 @@ it("returns focus to the publish control when eligibility is lost", async () => 
   );
   await userEvent.click(trigger);
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+});
+
+it("closes the open confirmation when a refresh is demanded while it is shown", async () => {
+  const refreshRequired = { retrying: false, onRetry: vi.fn() };
+  const { rerender } = render(control());
+  await userEvent.click(screen.getByRole("button", { name: "Publish" }));
+
+  rerender(control({ refreshRequired }));
+
+  // Nothing was sent and nothing was refused, so the confirmation retires and
+  // the disabled publish beside the retry stays as the only publish control.
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  expect(screen.getByText("Refresh the data first")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Publish" })).toBeDisabled();
 });
 
 it("keeps a sent confirmation open when eligibility is lost before the answer", async () => {

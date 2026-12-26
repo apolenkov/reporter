@@ -12,7 +12,8 @@
     "tableLabel": "Active periods table",
     "loadingAria": "Loading active periods",
     "error": "Active periods could not be loaded.",
-    "empty": "No active periods."
+    "empty": "No active periods.",
+    "emptySearch": "No active periods match the search."
   },
   "archive": {
     "heading": "Archive",
@@ -37,7 +38,7 @@
     "stateOpen": "open",
     "statePublished": "published",
     "stateArchived": "archived",
-    "progressPending": "{submitted} of {total} reporters submitted — {pending} pending",
+    "progressPending": "{submitted}\u00a0of\u00a0{total} reporters submitted — {pending} pending",
     "progressAll": "All {total} reporters submitted",
     "progressNotStarted": "Not started"
   },

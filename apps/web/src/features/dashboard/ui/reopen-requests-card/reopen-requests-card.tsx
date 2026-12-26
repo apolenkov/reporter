@@ -21,6 +21,7 @@ import {
 } from "../../../../shared/lib/query/cache-keys";
 import type { TRPCProxy } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
+import { useStaleReadRegistration } from "../../../../shared/ui/feedback/stale-data/stale-reads-registry";
 import { DashboardPanelIssue } from "../dashboard-panel-state";
 import { ReopenRequestRow } from "../dashboard-source-slot/reopen-request-row";
 import {
@@ -163,12 +164,8 @@ function ReopenRequestsHeader({ countLabel }: { readonly countLabel: string }) {
   );
 }
 
-function useReopenRequestsCard() {
-  const locale = useAppLocale();
-  const t = useTranslations("headDashboard");
+function usePendingReopenList() {
   const trpc = useTRPC();
-  const draft = useKeyedNotes<string>();
-
   const listQuery = useInfiniteQuery(
     trpc.admin.listReopenRequests.infiniteQueryOptions(
       { status: "pending" },
@@ -177,6 +174,17 @@ function useReopenRequestsCard() {
       },
     ),
   );
+  useStaleReadRegistration("dashboard.reopenRequests", listQuery);
+  return listQuery;
+}
+
+function useReopenRequestsCard() {
+  const locale = useAppLocale();
+  const t = useTranslations("headDashboard");
+  const trpc = useTRPC();
+  const draft = useKeyedNotes<string>();
+
+  const listQuery = usePendingReopenList();
   const countQuery = useQuery(trpc.admin.pendingReopenCount.queryOptions(undefined));
   const requests = useMemo(
     () => listQuery.data?.pages.flatMap((page) => page.items) ?? [],
@@ -239,7 +247,7 @@ export function ReopenRequestsCard(props: { readonly timeZone: string }): JSX.El
   if (summary.listQuery.isPending) {
     return <ReopenRequestsLoading />;
   }
-  if (summary.listQuery.isError && summary.requests.length === 0) {
+  if (summary.listQuery.isError && summary.listQuery.data === undefined) {
     return (
       <ReopenRequestsFailure error={summary.listQuery.error} refetch={summary.listQuery.refetch} />
     );

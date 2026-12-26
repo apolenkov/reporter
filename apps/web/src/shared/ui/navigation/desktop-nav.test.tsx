@@ -12,13 +12,15 @@ vi.mock("next/link", () => ({
   default: ({
     href,
     children,
+    className,
     scroll,
   }: {
     readonly href: string;
     readonly children: ReactNode;
+    readonly className?: string;
     readonly scroll?: boolean;
   }) => (
-    <a href={href} data-next-scroll={scroll === false ? "false" : "default"}>
+    <a href={href} className={className} data-next-scroll={scroll === false ? "false" : "default"}>
       {children}
     </a>
   ),
@@ -40,5 +42,19 @@ describe("DesktopNav route transition contract", () => {
     for (const link of primaryLinks) {
       expect(link).toHaveAttribute("data-next-scroll", "false");
     }
+  });
+
+  it("gives the links one row height in both header appearances", () => {
+    const wide = render(<DesktopNav links={links} appearance="default" />);
+    for (const link of wide.getAllByRole("link")) {
+      expect(link).toHaveClass("min-h-11");
+    }
+    wide.unmount();
+
+    const quiet = render(<DesktopNav links={links} appearance="quiet" />);
+    for (const link of quiet.getAllByRole("link")) {
+      expect(link).toHaveClass("min-h-11");
+    }
+    quiet.unmount();
   });
 });

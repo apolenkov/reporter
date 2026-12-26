@@ -85,8 +85,9 @@ counted per file and rule. The counts only go down: after a fix run
 The canonical remote is [apolenkov/reporter](https://github.com/apolenkov/reporter)
 (`origin`). Work on a branch and open a pull request to `main`.
 
-Dependabot proposes weekly, grouped updates of
-workflow actions, container images and npm packages
+Dependabot proposes grouped updates of
+workflow actions, container images and npm packages twice a month, on the 1st
+and the 15th, with a seven-day cooldown
 ([config](.github/dependabot.yml)); the versions it ignores are held on purpose.
 
 Merge after review and a recorded full run on the pull request head; repeat it

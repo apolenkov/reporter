@@ -3,6 +3,7 @@ import { Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
 import { type JSX, type ReactNode, useId, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { FormKeysContext, useFormKeys } from "../../../../shared/lib/keyboard/form-keys";
 import { matchesShortcut } from "../../../../shared/lib/keyboard/shortcut-registry";
 import type { ItemComposerProps } from "../../model/contextual-entry-contract";
 import { ProgressFields, StageFields, statusLabel } from "./status-overview-inline-item-fields";
@@ -39,14 +40,17 @@ function ComposerForm({ target, view, onSubmit, disabled, children }: ComposerFo
         event.preventDefault();
         if (!disabled) onSubmit("save");
       }}
-      onKeyDown={(event) => {
-        if (matchesShortcut(event, "saveAndAdd")) {
-          event.preventDefault();
-          if (!disabled) onSubmit("save-and-add-another");
-        }
-      }}
     >
-      {children}
+      <FormKeysContext
+        value={(event) => {
+          if (matchesShortcut(event, "saveAndAdd")) {
+            event.preventDefault();
+            if (!disabled) onSubmit("save-and-add-another");
+          }
+        }}
+      >
+        {children}
+      </FormKeysContext>
     </form>
   );
 }
@@ -88,26 +92,46 @@ function StatusLine({ target, value }: Pick<ItemComposerProps, "target" | "value
   );
 }
 
-function AdvancedSection(props: FieldProps) {
+function DetailsToggle({
+  id,
+  expanded,
+  onToggle,
+}: {
+  readonly id: string;
+  readonly expanded: boolean;
+  readonly onToggle: () => void;
+}) {
   const t = useTranslations("leadOverview");
+  const onKeyDown = useFormKeys();
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="touch"
+      aria-expanded={expanded}
+      aria-controls={`${id}-details`}
+      onKeyDown={onKeyDown}
+      onClick={onToggle}
+    >
+      {t("if.d")}
+    </Button>
+  );
+}
+
+function AdvancedSection(props: FieldProps) {
   const { target, value, id } = props;
   const [detailsOpen, setDetailsOpen] = useState(false);
   const expanded = detailsOpen || needsAdvanced(props);
   return (
     <>
       <StatusLine target={target} value={value} />
-      <Button
-        type="button"
-        variant="outline"
-        size="touch"
-        aria-expanded={expanded}
-        aria-controls={`${id}-details`}
-        onClick={() => {
+      <DetailsToggle
+        id={id}
+        expanded={expanded}
+        onToggle={() => {
           setDetailsOpen(!expanded);
         }}
-      >
-        {t("if.d")}
-      </Button>
+      />
       {expanded && (
         <div id={`${id}-details`} className="space-y-3">
           <AdvancedFields {...props} />
@@ -149,12 +173,13 @@ interface ActionsProps extends Pick<ItemComposerProps, "onCancel" | "onSubmit"> 
 function Actions({ disabled, onCancel, onSubmit }: ActionsProps) {
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
+  const onKeyDown = useFormKeys();
   return (
     <div className="flex flex-wrap gap-2">
-      <Button type="button" variant="outline" size="touch" onClick={onCancel}>
+      <Button type="button" variant="outline" size="touch" onClick={onCancel} onKeyDown={onKeyDown}>
         {tc("actions.cancel")}
       </Button>
-      <Button type="submit" size="touch" disabled={disabled}>
+      <Button type="submit" size="touch" disabled={disabled} onKeyDown={onKeyDown}>
         {tc("actions.save")}
       </Button>
       <Button
@@ -162,6 +187,7 @@ function Actions({ disabled, onCancel, onSubmit }: ActionsProps) {
         variant="outline"
         size="touch"
         disabled={disabled}
+        onKeyDown={onKeyDown}
         onClick={() => {
           onSubmit("save-and-add-another");
         }}
@@ -176,6 +202,7 @@ function AdvancedFields(props: FieldProps) {
   const t = useTranslations("leadOverview");
   const { value, view, onChange, id } = props;
   const { error, describedBy, fieldError } = fieldHelpers(view, id);
+  const onKeyDown = useFormKeys();
   return (
     <>
       <label className="block space-y-1 text-sm">
@@ -185,6 +212,7 @@ function AdvancedFields(props: FieldProps) {
           value={value.nextStepText}
           aria-invalid={!!error("nextStepText")}
           aria-describedby={describedBy("nextStepText")}
+          onKeyDown={onKeyDown}
           onChange={(event) => {
             onChange({ ...value, nextStepText: event.target.value });
           }}

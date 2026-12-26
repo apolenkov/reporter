@@ -2,7 +2,10 @@ import { render, screen, within } from "@testing-library/react";
 import type { TrafficLightHistoryOutput, TrafficLightStatus } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
+import enCommon from "../../../i18n/messages/en/common.json";
+import ruCommon from "../../../i18n/messages/ru/common.json";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
+import { MIN_STATUS_COL_REM } from "./analytics-table";
 import { LeadSubmissionsTable } from "./lead-submissions.table";
 import { PeriodComparisonTable } from "./period-comparison.table";
 import { TrafficLightHistoryTable } from "./traffic-light-history.table";
@@ -56,8 +59,8 @@ function expectStickyNames(table: HTMLElement): void {
       "bg-[var(--color-background)]",
       "whitespace-normal",
       "break-words",
-      "hyphens-auto",
     );
+    expect(name).not.toHaveClass("hyphens-auto");
     expect(name?.className).toMatch(/z-10|z-20/);
   }
 }
@@ -66,7 +69,7 @@ function expectStickyNames(table: HTMLElement): void {
 function expectUnwrappedStatuses(table: HTMLElement): void {
   for (const cell of table.querySelectorAll("tbody td")) {
     if (/On track|At risk|Blocked|No status|Submitted|Missing/.test(cell.textContent))
-      expect(cell).toHaveClass("sm:whitespace-nowrap", "max-sm:hyphens-auto");
+      expect(cell).toHaveClass("sm:whitespace-nowrap", "max-sm:break-words");
   }
 }
 
@@ -449,7 +452,7 @@ describe("Trends table layout", () => {
         rows={[row("Platform e-commerce", ["green", "red"])]}
       />,
     );
-    expect(screen.getByText("e-commerce")).toHaveClass("inline-block");
+    expect(screen.getByText("e-commerce")).toHaveClass("whole-word");
   });
 
   it("orders comparison rows by latest status severity, then name", () => {
@@ -496,5 +499,34 @@ describe("Trends table layout", () => {
       />,
     );
     expect(container.querySelector("details")).toBeNull();
+  });
+
+  it("keeps the phone data column wide enough for the widest status badge", () => {
+    render(
+      <PeriodComparisonTable
+        headingId="comparison-heading"
+        {...periodPair}
+        rows={[row("Alpha", ["green", "red"])]}
+      />,
+    );
+    const table = screen.getByRole("table");
+    const phoneColumn = /\[--analytics-data-col:(\d+(?:\.\d+)?)rem\]/.exec(table.className);
+    // Below `sm` every data column fits the whole badge — the thirteen-letter
+    // Russian "Blocked" is the widest label — so the pill scrolls inside the
+    // region instead of overlapping the neighbouring cell.
+    expect(Number(phoneColumn?.[1])).toBeGreaterThanOrEqual(MIN_STATUS_COL_REM);
+    // The badge stays one unbroken pill from `sm` on, so `sm` keeps the same
+    // minimum; only `lg` widens the column further.
+    expect(table.className).toContain("sm:[--analytics-data-col:9rem]");
+    expect(table.className).toContain("lg:[--analytics-data-col:9.5rem]");
+  });
+
+  it("keeps every screen status label short enough to fit the phone column", () => {
+    const screenLabels = [enCommon, ruCommon].flatMap((messages) =>
+      Object.values(messages.statusLabels).map((labels) => labels.screen),
+    );
+    // Fourteen text-xs characters plus glyph, gap and badge padding still fit
+    // inside the phone column of MIN_STATUS_COL_REM.
+    expect(Math.max(...screenLabels.map((label) => label.length))).toBeLessThanOrEqual(14);
   });
 });

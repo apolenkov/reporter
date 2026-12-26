@@ -27,7 +27,9 @@
   }
 
   /* Containing block for the absolutely positioned sr-only labels, so they
-     never stretch the document's scroll height. */
+     never stretch the document's scroll height. The inset leaves
+     room for focus rings, which a scroll container clips; the inline margin
+     takes it back, so the heading keeps the edge every other page has. */
   .lead-completion-scrollport {
     position: relative;
     min-height: 0;
@@ -35,6 +37,7 @@
     scroll-padding-block: var(--sticky-toolbar-offset, 5rem) 1rem;
     scrollbar-gutter: stable;
     padding: 0.25rem;
+    margin-inline: -0.25rem;
 
     /* Sticky bars stop at the padding; pulling them up by it leaves no strip
        where the records show through above the bar. */
@@ -218,6 +221,54 @@
 
     .app-viewport:has(.lead-completion-layout) .lead-completion-layout {
       flex: 1 1 0;
+    }
+  }
+}
+
+@layer components {
+  /* One header box on every page: both header modes share this row, so the
+     menu keeps the same top and left edge in each. The brand column is held
+     open at `xl` so the name never falls to a second line, the links take
+     only their own width, and the actions keep the rest. The row is a floor:
+     a large reader font grows it and nothing clips; the hairline and the
+     accent overlay its bottom edge instead of adding to the height. */
+  .app-header-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 0.75rem;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--app-header-h);
+    max-width: var(--container-7xl);
+    margin-inline: auto;
+
+    /* The block padding keeps a wrapped second line off the accent drawn over
+       the bottom edge; one line still fits inside the minimum height. */
+    padding-block: 0.25rem;
+    padding-inline: var(--app-gutter);
+  }
+
+  /* The quiet hairline is drawn over the bottom edge of the row, and the
+     full header pins its own accent there, so both boxes measure exactly the
+     one height and the row centers its controls at the same top. */
+  .app-header-quiet,
+  .app-header-full {
+    position: relative;
+  }
+
+  .app-header-quiet::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 1px;
+    background-color: var(--color-border);
+  }
+
+  @media (width >= 80rem) {
+    .app-header-row {
+      grid-template-columns: 9rem auto minmax(max-content, 1fr);
     }
   }
 }

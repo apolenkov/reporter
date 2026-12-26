@@ -14,6 +14,7 @@ import {
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { PersonName } from "../../../../shared/ui/layout/person-name";
 import type { MeetingRecord } from "../../model/product-scope/meeting-slide-products";
 import { RecordEditButton } from "./record-edit";
 
@@ -48,7 +49,11 @@ function RecordText({ record }: { readonly record: MeetingRecord }) {
           </b>{" "}
         </>
       )}
-      {record.text} <span className={MUTED}>{`· ${record.author}`.replaceAll(" ", "\u00A0")}</span>
+      {record.text}{" "}
+      <span className={MUTED}>
+        {"·\u00A0"}
+        <PersonName name={record.author.replaceAll(" ", "\u00A0")} />
+      </span>
     </span>
   );
 }

@@ -10,8 +10,8 @@ import { type ReviewMode, ReviewModeToggle } from "../../../review";
 import type { ReportPageControls } from "./report-page-controls";
 
 const SCOPES = [
-  { value: "product", labelKey: "page.byProduct", slidesKey: "page.product" },
-  { value: "lead", labelKey: "page.byLead", slidesKey: "page.leads" },
+  { value: "product", labelKey: "page.byProduct" },
+  { value: "lead", labelKey: "page.byLead" },
 ] as const;
 
 export function tabClass(active: boolean): string {
@@ -41,13 +41,7 @@ export function ReportPageTabLink({
   );
 }
 
-export function ScopeTabs({
-  controls,
-  labels,
-}: {
-  readonly controls: ReportPageControls;
-  readonly labels: "labelKey" | "slidesKey";
-}): JSX.Element {
+export function ScopeTabs({ controls }: { readonly controls: ReportPageControls }): JSX.Element {
   const t = useTranslations("headReports");
   const hydrated = useHydratedClient();
   return (
@@ -64,7 +58,7 @@ export function ScopeTabs({
             controls.setScope(scope.value);
           }}
         >
-          {t(scope[labels])}
+          {t(scope.labelKey)}
         </Button>
       ))}
     </div>
@@ -86,7 +80,7 @@ export function ReportPageTabs({
       data-print-hide="true"
       className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-[var(--color-border-subtle)]"
     >
-      {controls ? <ScopeTabs controls={controls} labels="labelKey" /> : null}
+      {controls ? <ScopeTabs controls={controls} /> : null}
       {review ? (
         <div className="max-md:basis-full max-md:py-2 md:-mb-px">
           <ReviewModeToggle value={review.value} onChange={review.onChange} />

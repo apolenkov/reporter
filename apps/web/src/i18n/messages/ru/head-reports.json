@@ -15,10 +15,11 @@
     "unavailableBody": "Не удалось загрузить сводный отчёт.",
     "tryAgain": "Попробовать снова",
     "emptyTitle": "Сводного отчёта пока нет",
-    "emptyBody": "Он появится здесь, когда руководитель опубликует первую неделю."
+    "emptyBody": "Он появится здесь, когда руководитель опубликует первую неделю. Если сводный отчёт нужен сейчас, обратитесь к руководителю или администратору."
   },
   "viewer": {
     "historyUnavailable": "История периодов недоступна",
+    "notLoadedYet": "История периодов пока не загружена",
     "showingLatest": "{count, plural, one {Показан последний {count} период.} few {Показаны последние {count} периода.} many {Показаны последние {count} периодов.} other {Показаны последние {count} периода.}}",
     "recordScopeAria": "Группировка записей"
   },
@@ -84,7 +85,7 @@
   "reportSummary": {
     "missingReason": "Причина не указана",
     "noOutcome": "Итога за неделю нет",
-    "submittedRatio": "отправили {submitted} из {total, plural, one {# лида} few {# лидов} many {# лидов} other {# лида}}",
+    "submittedRatio": "отправили {submitted}\u00a0из\u00a0{total, plural, one {# лида} few {# лидов} many {# лидов} other {# лида}}",
     "otherGroupProduct": "продукт другой группы"
   },
   "page": {
@@ -101,13 +102,11 @@
     "noRecords": "Без записей: {count}",
     "noEvents": "Без событий: {count}",
     "noReason": "Под риском, причина не указана: {count}",
-    "unbacked": "Статусов продуктов без записи о риске: {count} — отмечены внутри разделов",
-    "filterSubmitted": "Только отправленные",
+    "unbacked": "Статусов продуктов без риска или блокера: {count} — отмечены внутри разделов",
+    "filterSubmitted": "Только отправленные разделы",
     "filterAll": "Все разделы",
     "filterAria": "Фильтр разделов",
     "slides": "Слайды",
-    "product": "Продукт",
-    "leads": "Лиды",
     "report": "Отчёт",
     "viewAria": "Вид отчёта",
     "more": "Периоды и другие действия",
@@ -116,7 +115,7 @@
     "byLead": "По лидам",
     "stateLive": "в работе, данные ещё изменятся",
     "stateReopened": "открыт заново, данные ещё изменятся",
-    "sentStart": "Отправили {submitted} из {total}",
+    "sentStart": "Отправили {submitted}\u00a0из\u00a0{total}",
     "sentEnd": "{total, plural, one {лида} other {лидов}}",
     "approvedStart": "Проверено {count}",
     "approvedEnd": "{count, plural, one {раздел} few {раздела} other {разделов}}",
