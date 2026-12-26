@@ -234,6 +234,19 @@ describe("TrendsPage — three-section analytics shell", () => {
     expect(input.periodTo).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
   });
 
+  it.each([
+    ["periodTo=2026-07-26", "2026-05-03", "2026-07-26"],
+    ["periodTo=2026-02-29", "2026-04-24", "2026-07-17"],
+    ["periodTo=2026-07-26&periodTo=2026-07-26", "2026-04-24", "2026-07-17"],
+  ])("applies a single calendar end to both queries for %s", (search, periodFrom, periodTo) => {
+    vi.setSystemTime(new Date("2026-07-17T12:00:00.000Z"));
+    navigation.searchParams = new URLSearchParams(search);
+    render(<TrendsPage />);
+    const bounds = { periodFrom, periodTo };
+    expect(trpcInputs.trafficLightHistory).toHaveBeenCalledWith(bounds);
+    expect(trpcInputs.leadVelocity).toHaveBeenCalledWith(bounds);
+  });
+
   it("includes a Sunday-ending report already published on Friday in both queries", () => {
     vi.setSystemTime(new Date("2026-07-17T12:00:00.000Z"));
     navigation.searchParams = new URLSearchParams("periodTo=2026-07-19");

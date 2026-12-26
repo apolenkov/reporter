@@ -92,22 +92,20 @@ describe("trends window address value", () => {
   });
 });
 
-it("uses the local Sunday as the limit even when UTC has reached Monday", () => {
-  const now = new Date("2026-01-05T02:00:00Z");
-  const zone = "America/New_York";
-  const options = { range: "year", periodTo: "2026-01-05" } as const;
-  expect(deriveTrendsWindow(now, zone, options)).toEqual(deriveTrendsWindow(now, zone, "year"));
-  expect(deriveTrendsWindow(now, "UTC", { range: "year", periodTo: "2026-01-11" }).periodTo).toBe(
-    "2026-01-11",
-  );
+it("keeps the full 14-day reporting period in a bounded dashboard window", () => {
+  const now = new Date("2026-07-17T12:00:00Z");
+  const periodTo = "2026-07-26";
+  expect(deriveTrendsWindow(now, "America/New_York", { range: "weeks", periodTo })).toEqual({
+    periodFrom: "2026-05-03",
+    periodTo,
+  });
 });
 
-it("keeps the Sunday of an early publication across a year boundary", () => {
+it("uses the end of a 31-day period across a year boundary for the annual window", () => {
   const now = new Date("2025-12-31T12:00:00Z");
-  expect(deriveTrendsWindow(now, "UTC", { range: "weeks", periodTo: "2026-01-04" }).periodTo).toBe(
-    "2026-01-04",
-  );
-  expect(deriveTrendsWindow(now, "UTC", { range: "weeks", periodTo: "2026-01-05" })).toEqual(
-    deriveTrendsWindow(now, "UTC"),
-  );
+  const periodTo = "2026-01-30";
+  expect(deriveTrendsWindow(now, "UTC", { range: "year", periodTo })).toEqual({
+    periodFrom: "2025-01-30",
+    periodTo,
+  });
 });
