@@ -218,6 +218,7 @@ function HeadSlidesDeck(props: HeadSlidesDeckProps): JSX.Element {
       {props.staleNotice}
       {recordOmissions === null ? null : <RecordOmissionNotice summary={recordOmissions} />}
       <MeetingSlideDeck
+        pageKeys
         slides={props.deck.slides}
         selectedKey={props.selectedKey}
         onSelect={props.onSelect}

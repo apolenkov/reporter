@@ -16,6 +16,7 @@ import { SlideStrip } from "../slide-strip";
 import { useDeckNavigation } from "./use-deck-navigation";
 
 interface MeetingSlideDeckProps {
+  readonly pageKeys?: boolean;
   readonly slides: readonly MeetingSlide[];
   readonly selectedKey: string | null;
   readonly onSelect: (key: string) => void;

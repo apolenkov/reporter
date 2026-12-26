@@ -44,7 +44,7 @@ function Deck({
 }) {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   return (
-    <MeetingSlideDeck slides={slides} selectedKey={selectedKey} onSelect={setSelectedKey}>
+    <MeetingSlideDeck pageKeys slides={slides} selectedKey={selectedKey} onSelect={setSelectedKey}>
       {children}
     </MeetingSlideDeck>
   );
@@ -90,6 +90,34 @@ describe("MeetingSlideDeck", () => {
       ),
     );
     expect(shown).toHaveLength(source.length);
+  });
+
+  it("pages immediately but leaves fields, menus and dialogs alone", () => {
+    render(
+      <Deck>
+        <input aria-label="Search" />
+        <div role="menu" aria-label="Actions" />
+        <div role="dialog" aria-label="Details" />
+      </Deck>,
+    );
+    const active = (index: number) => {
+      expect(screen.getByTestId(`slide-card-${String(index)}`)).toHaveAttribute(
+        "aria-current",
+        "true",
+      );
+    };
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    active(1);
+    for (const role of ["textbox", "menu", "dialog"]) {
+      fireEvent.keyDown(screen.getByRole(role), { key: "End" });
+      active(1);
+    }
+    fireEvent.keyDown(document.body, { key: "End" });
+    active(2);
+    fireEvent.keyDown(document.body, { key: "ArrowLeft" });
+    active(1);
+    fireEvent.keyDown(document.body, { key: "Home" });
+    active(0);
   });
 
   it("offers no editing", () => {

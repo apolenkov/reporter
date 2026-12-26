@@ -46,11 +46,17 @@ function keyBelongsElsewhere(event: KeyboardEvent): boolean {
   }
   const { target } = event;
   if (isEditableTarget(target)) return true;
-  return target instanceof Element && target.closest('[role$="dialog"]') !== null;
+  return (
+    target instanceof Element &&
+    target.closest(
+      'dialog, [role$="dialog"], [role="menu"], [role="menubar"], [role="listbox"], [role="combobox"], [role="textbox"], details[open]',
+    ) !== null
+  );
 }
 
 function useDeckKeys(
   rootRef: RefObject<HTMLElement | null>,
+  pageKeys: boolean,
   { index, total, go }: Position & { readonly go: (index: number) => void },
 ): void {
   useEffect(() => {
@@ -63,9 +69,10 @@ function useDeckKeys(
       event.preventDefault();
       go(match[1]({ index, total }));
     };
-    root.addEventListener("keydown", onKey);
+    const target = pageKeys ? root.ownerDocument : root;
+    target.addEventListener("keydown", onKey);
     return () => {
-      root.removeEventListener("keydown", onKey);
+      target.removeEventListener("keydown", onKey);
     };
   });
 }
@@ -112,11 +119,13 @@ export function useDeckNavigation({
   selectedKey,
   onSelect,
   rootRef,
+  pageKeys = false,
   surfaceRef,
 }: {
   readonly slides: readonly MeetingSlide[];
   readonly selectedKey: string | null;
   readonly onSelect: (key: string) => void;
+  readonly pageKeys?: boolean;
   readonly rootRef: RefObject<HTMLElement | null>;
   readonly surfaceRef: RefObject<HTMLElement | null>;
 }): { readonly index: number; readonly go: (index: number) => void } {
@@ -125,7 +134,7 @@ export function useDeckNavigation({
     const slide = slides[Math.min(Math.max(next, 0), slides.length - 1)];
     if (slide !== undefined) onSelect(slide.key);
   };
-  useDeckKeys(rootRef, { index, total: slides.length, go });
+  useDeckKeys(rootRef, pageKeys, { index, total: slides.length, go });
   useDeckSwipe(surfaceRef, (step) => {
     go(index + step);
   });
