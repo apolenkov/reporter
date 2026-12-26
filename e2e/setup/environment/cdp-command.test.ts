@@ -108,3 +108,11 @@ for (const event of ["close", "error"]) {
     assert.equal(connection.sent.length, 2);
   });
 }
+
+void test("CDP returns target results and forwards the attached session", async () => {
+  const connection = harness();
+  const result = connection.send("Target.getTargets", {}, "page");
+  connection.receive('{"id":1,"result":{"targetInfos":[]}}');
+  assert.deepEqual(await result, { targetInfos: [] });
+  assert.match(connection.sent.join(""), /"sessionId":"page"/u);
+});

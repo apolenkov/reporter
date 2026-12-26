@@ -3,12 +3,14 @@ interface CdpSocket {
   send(data: string): void;
 }
 
-type CdpSender = (method: string, params: object) => Promise<void>;
-type PendingCommands = Map<number, (error: string | undefined) => void>;
+type Result = Record<string, unknown>;
+type CdpSender = (method: string, params: object, sessionId?: string) => Promise<Result>;
+type PendingCommands = Map<number, (error: string | undefined, result?: Result) => void>;
 
 interface CdpReply {
   readonly id: number;
   readonly error: string | undefined;
+  readonly result?: Result;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -27,6 +29,10 @@ function responseError(reply: Record<string, unknown>): string | undefined {
   throw malformedReply();
 }
 
+function replyResult(result: unknown) {
+  return isRecord(result) ? { result } : {};
+}
+
 function parseReply(data: unknown): CdpReply | null {
   if (typeof data !== "string") throw malformedReply();
   const value: unknown = JSON.parse(data);
@@ -34,7 +40,11 @@ function parseReply(data: unknown): CdpReply | null {
   if (!("id" in value) && typeof value.method === "string") return null;
   const { id } = value;
   if (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0) throw malformedReply();
-  return { id, error: responseError(value) };
+  return {
+    id,
+    error: responseError(value),
+    ...replyResult(value.result),
+  };
 }
 
 function failPending(waiting: PendingCommands, reason: string): void {
@@ -54,7 +64,7 @@ function receiveReply(waiting: PendingCommands, data: unknown): void {
   const complete = waiting.get(reply.id);
   if (complete === undefined) return;
   waiting.delete(reply.id);
-  complete(reply.error);
+  complete(reply.error, reply.result);
 }
 
 /** Pairs each CDP command with one validated reply that carries the same id. */
@@ -71,10 +81,15 @@ export function commandSender(socket: CdpSocket): CdpSender {
   socket.addEventListener("message", (event) => {
     receiveReply(waiting, event instanceof MessageEvent ? event.data : undefined);
   });
-  return (method, params) => {
+  return (method, params, sessionId) => {
     if (failure !== undefined) return Promise.reject(new Error(`${method}: ${failure}`));
     counter += 1;
-    return sendCommand(socket, waiting, { id: counter, method, params });
+    return sendCommand(socket, waiting, {
+      id: counter,
+      method,
+      params,
+      ...(sessionId ? { sessionId } : {}),
+    });
   };
 }
 
@@ -82,13 +97,18 @@ interface Command {
   readonly id: number;
   readonly method: string;
   readonly params: object;
+  readonly sessionId?: string;
 }
 
-function sendCommand(socket: CdpSocket, waiting: PendingCommands, command: Command): Promise<void> {
+function sendCommand(
+  socket: CdpSocket,
+  waiting: PendingCommands,
+  command: Command,
+): Promise<Result> {
   const { id, method } = command;
-  return new Promise<void>((resolve, reject) => {
-    waiting.set(id, (error) => {
-      if (error === undefined) resolve();
+  return new Promise<Result>((resolve, reject) => {
+    waiting.set(id, (error, result) => {
+      if (error === undefined) resolve(result ?? {});
       else reject(new Error(`${method}: ${error}`));
     });
     try {
@@ -97,5 +117,35 @@ function sendCommand(socket: CdpSocket, waiting: PendingCommands, command: Comma
       waiting.delete(id);
       reject(error instanceof Error ? error : new Error("CDP send failed", { cause: error }));
     }
+  });
+}
+
+function abortError(signal: AbortSignal): Error {
+  return signal.reason instanceof Error
+    ? signal.reason
+    : new Error("CDP connect aborted", { cause: signal.reason });
+}
+
+export function awaitSocketOpen(socket: WebSocket, signal?: AbortSignal): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const failed = () => {
+      reject(new Error("CDP connect"));
+    };
+    socket.addEventListener(
+      "open",
+      () => {
+        resolve();
+      },
+      { once: true },
+    );
+    socket.addEventListener("close", failed, { once: true });
+    socket.addEventListener("error", failed, { once: true });
+    signal?.addEventListener(
+      "abort",
+      () => {
+        reject(abortError(signal));
+      },
+      { once: true },
+    );
   });
 }
