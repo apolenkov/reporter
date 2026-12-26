@@ -19,7 +19,7 @@ import { REPORT_CARD_CLASS, ReportProducts } from "../../report-page/product-lis
 import { countStatuses } from "../../report-page/product-list-model";
 import { leadNames } from "../../report-summary/product-summary";
 import { orderLeadCards } from "./lead-card-order";
-import type { LeadGroup } from "./weekly-report-page-helpers";
+import { isSubmittedSection, type LeadGroup } from "./weekly-report-page-helpers";
 
 function SectionVerdict({
   groupId,
@@ -77,6 +77,7 @@ function LeadContent({
 }: ReportLeadBodyProps & { readonly group: LeadGroup; readonly focused: boolean }) {
   const { review, activitySections = [] } = props;
   const name = shortNameFromName(group.name);
+  const sections = activitySections.filter((section) => section.authorId === group.id);
   return (
     <>
       <ReportProducts
@@ -90,7 +91,8 @@ function LeadContent({
         includesDrafts={props.includesDrafts ?? false}
       />
       <DirectionsCard
-        sections={activitySections.filter((section) => section.authorId === group.id)}
+        sections={sections}
+        includesDrafts={!sections.every(isSubmittedSection)}
         review={review}
         lead={name}
       />

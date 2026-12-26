@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { I18nProvider } from "../../../../../i18n/provider";
@@ -393,4 +393,30 @@ it.each([
   rerender(report(false));
   expect(strip()).toHaveTextContent(all);
   expect(strip()).not.toHaveTextContent(submitted);
+});
+
+it("names the directions scope separately for each person", () => {
+  const leadGroups = ["Ada", "Bob"].map((name) => ({ id: name, name, products: [] }));
+  const activitySections = leadGroups.map(({ id }, index) =>
+    makeReportSectionFixture({
+      authorId: id,
+      status: index === 0 ? "submitted" : "draft",
+      activities: [{ activityId: id, activityName: id, status: "green" }],
+    }),
+  );
+  render(
+    <ReportContent
+      {...baseProps}
+      scope="lead"
+      submissionFilter="all"
+      activitySections={activitySections}
+      accordion={{ ...baseProps.accordion, leadGroups }}
+    />,
+  );
+  const strip = (name: string) =>
+    within(screen.getByRole("region", { name })).getByTestId("activity-status-strip");
+  expect(strip("Ada")).toHaveTextContent("submitted only");
+  expect(strip("Ada")).not.toHaveTextContent("drafts included");
+  expect(strip("Bob")).toHaveTextContent("drafts included");
+  expect(strip("Bob")).not.toHaveTextContent("submitted only");
 });

@@ -197,12 +197,13 @@ describe("UsersTable responsive rows", () => {
   });
 });
 
-it("keeps the full group accessible and limits its width only on larger screens", () => {
+it("keeps the full group and position accessible and limits their width only on larger screens", () => {
+  const position = "Senior engineer for international customer support and platform integrations";
   const department =
     "Platform engineering, integrations and customer support for international teams";
   render(
     <UsersTable
-      users={[{ ...USER, department }]}
+      users={[{ ...USER, department, position }]}
       activatePending={false}
       deactivatePending={false}
       onEdit={vi.fn()}
@@ -212,6 +213,10 @@ it("keeps the full group accessible and limits its width only on larger screens"
     />,
   );
   const group = screen.getByText(department);
+  const job = screen.getByText(position);
+  expect(job).toHaveAttribute("title", position);
+  expect(job).toHaveClass("lg:truncate", "lg:max-w-40", "break-words");
+  expect(job).not.toHaveClass("truncate");
   expect(group).toHaveAttribute("title", department);
   expect(group).toHaveClass("lg:truncate", "lg:max-w-40", "break-words");
   expect(group).not.toHaveClass("truncate");

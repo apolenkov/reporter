@@ -183,7 +183,12 @@ function PositionCell({ position }: { readonly position: string }) {
   if (position) {
     return (
       <UserMetadataCell label={t("users.colPosition")} fullWidth>
-        {position}
+        <span
+          className="block break-words [overflow-wrap:anywhere] lg:max-w-40 lg:truncate"
+          title={position}
+        >
+          {position}
+        </span>
       </UserMetadataCell>
     );
   }
@@ -201,7 +206,10 @@ function GroupCell({ department }: { readonly department: string }) {
   const t = useTranslations("adminCore");
   return (
     <UserMetadataCell label={t("users.colGroup")} fullWidth>
-      <span className="block break-words lg:max-w-40 lg:truncate" title={department}>
+      <span
+        className="block break-words [overflow-wrap:anywhere] lg:max-w-40 lg:truncate"
+        title={department}
+      >
         {department}
       </span>
     </UserMetadataCell>
