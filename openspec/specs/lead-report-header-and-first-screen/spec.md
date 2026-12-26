@@ -2,7 +2,7 @@
 
 ## Purpose
 
-State the lead report’s lifecycle, deadline and time left once in the header, and keep the first screen lean: a stage legend collapsed behind a named button, the first record visible without scrolling, and equal-height guided step cards.
+The report header shows the lifecycle and deadline. The first screen keeps the stage legend collapsed. The week page uses the header and step tabs specified in `lead-week-page`.
 
 ## Requirements
 

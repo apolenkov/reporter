@@ -2,7 +2,7 @@
 
 ## Purpose
 
-One canonical Period Summary review queue per period lead: a compact expandable action queue that shows each lead’s own section status, signals and valid actions once, stays readable from phone to desktop, and puts the queue first on a phone.
+The Review queue shows each reporter once per period. Each expandable row names the section status, signals and available actions on phones and desktops.
 
 ## Requirements
 

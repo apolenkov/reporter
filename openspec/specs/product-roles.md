@@ -8,8 +8,8 @@ The other product capabilities are listed in [README.md](README.md).
 
 #### Review
 
-- [head-dashboard-clarity](./head-dashboard-clarity/spec.md) — The dashboard emphasizes triage through KPI cards, scope labeling and deduplicated product-grouped risks; the per-lead review queue lives in dashboard-review-queue. `[roles: Head, Admin]`
-- [dashboard-review-queue](./dashboard-review-queue/spec.md) — One canonical Period Summary review queue per lead: compact rows with own-section status, signal labels and valid actions, readable from phone to desktop. `[roles: Head, Admin]`
+- [head-dashboard-clarity](./head-dashboard-clarity/spec.md) — The dashboard names the scope of its figures and highlights urgent issues. See `dashboard-review-queue` for individual reports. `[roles: Head, Admin]`
+- [dashboard-review-queue](./dashboard-review-queue/spec.md) — The Review queue shows one expandable row per reporter with section status, signals and available actions. `[roles: Head, Admin]`
 - [head-report-visibility](./head-report-visibility/spec.md) — Heads see live drafts before submission while submission continues to gate publish and rollback; overview disclosure lives in report-overview-disclosure. `[roles: Head, Admin]`
 - [report-overview-disclosure](./report-overview-disclosure/spec.md) — Overview surfaces disclose delivered content: the no-content empty state, every delivered product, what drafts add, and what count lines include. `[roles: Head, Viewer, Admin]`
 - [report-card-clarity](./report-card-clarity/spec.md) — Product cards remain scannable, scope-correct, aligned, owner-attributed, and free of duplicated attention signals; the overview band lives in report-overview-navigation. `[roles: Lead, Head, Viewer]`
@@ -21,7 +21,7 @@ The other product capabilities are listed in [README.md](README.md).
 #### Publish
 
 - [period-lifecycle-ui](./period-lifecycle-ui/spec.md) — Only heads and admins receive confirmed publish and reopen controls backed by canonical period status. `[roles: Head, Admin]`
-- [review-acknowledge-placement](./review-acknowledge-placement/spec.md) — Review acknowledgement sits inside publish-and-lock as supporting context rather than a separate gate. `[roles: Head, Admin]`
+- [review-acknowledge-placement](./review-acknowledge-placement/spec.md) — Reviewers mark a report as read after its content. Publication does not require acknowledgement. `[roles: Head, Admin]`
 
 #### Consume/Search
 

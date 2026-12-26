@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Place review acknowledgement inside the head's publish-and-lock flow as supporting context rather than a separate gate.
+Reviewers can mark a report as read after its content. Publication remains available independently of acknowledgement.
 
 ## Requirements
 

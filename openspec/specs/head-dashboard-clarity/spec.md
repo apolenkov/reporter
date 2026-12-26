@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Keep the head dashboard focused on triage: placeholder-free KPI cards, submission and scope labeling, unbacked-mark accounting, and the deduplicated Blocked & At Risk block. The canonical per-lead Period Summary review queue — its rows, labels, actions and phone layout — lives in `dashboard-review-queue`.
+The dashboard shows submission progress, the scope of each count and the risks that need attention. The Review queue is specified in `dashboard-review-queue`.
 
 ## Requirements
 

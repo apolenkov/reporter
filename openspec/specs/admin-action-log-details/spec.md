@@ -2,9 +2,7 @@
 
 ## Purpose
 
-Define the admin-only Action Log as a privacy-bounded audit inspection surface
-with complete safe metadata, accessible detail disclosure, useful loaded-page
-search, and stable cursor pagination.
+Administrators can search the full Action Log on the server, inspect safe metadata and page through results in a stable order.
 
 ## Requirements
 
