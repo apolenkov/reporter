@@ -333,6 +333,7 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Failed to load list. The server is temporarily unavailable. Try again in a minute.",
     );
+    expect(screen.queryByText("0 loaded")).not.toBeInTheDocument();
     await waitFor(() => {
       expect(logClientError).toHaveBeenCalledTimes(1);
     });

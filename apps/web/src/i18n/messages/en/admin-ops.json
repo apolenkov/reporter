@@ -25,6 +25,7 @@
     "removeAria": "Delete failed job from {time}",
     "removing": "Deleting…",
     "loadMore": "Load more",
+    "loadMoreError": "Could not load more jobs.",
     "removeTitle": "Delete failed job?",
     "removeConsequence": "This permanently deletes the failed job from the queue.",
     "toastRemoved": "Job “{name}” from {time} (error: {error}) deleted from failed jobs.",

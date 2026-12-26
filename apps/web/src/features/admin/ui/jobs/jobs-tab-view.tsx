@@ -25,7 +25,9 @@ interface JobsTabViewProps {
   readonly jobs: readonly FailedJob[];
   readonly filteredJobs: readonly FailedJob[];
   readonly isLoading: boolean;
-  readonly query: ComponentProps<typeof LoadProblem>["query"];
+  readonly query: ComponentProps<typeof LoadProblem>["query"] & {
+    readonly isFetchNextPageError: boolean;
+  };
   readonly hasNextPage: boolean;
   readonly isFetchingNextPage: boolean;
   readonly fetchNextPage: () => void;
@@ -130,16 +132,24 @@ function JobsTable(props: JobsTableProps) {
 }
 
 function JobsLoadMore({
+  query,
   hasNextPage,
   isFetchingNextPage,
   fetchNextPage,
-}: Pick<JobsTabViewProps, "hasNextPage" | "isFetchingNextPage" | "fetchNextPage">) {
+}: Pick<JobsTabViewProps, "query" | "hasNextPage" | "isFetchingNextPage" | "fetchNextPage">) {
   const t = useTranslations("adminOps");
+  const common = useTranslations("common");
+  const label = query.isFetchNextPageError ? common("actions.retry") : t("jobs.loadMore");
   if (!hasNextPage) return null;
   return (
-    <div className="flex justify-center">
+    <div className="flex flex-wrap items-center justify-center gap-2">
+      {query.isFetchNextPageError && (
+        <p role="alert" className="text-sm text-[var(--color-destructive)]">
+          {t("jobs.loadMoreError")}
+        </p>
+      )}
       <Button type="button" variant="outline" onClick={fetchNextPage} busy={isFetchingNextPage}>
-        {isFetchingNextPage ? t("jobs.loading") : t("jobs.loadMore")}
+        {isFetchingNextPage ? t("jobs.loading") : label}
       </Button>
     </div>
   );
@@ -199,12 +209,14 @@ export function JobsTabView(props: JobsTabViewProps): JSX.Element {
         description={t(`jobs.queues.${props.queue}.description`)}
         count={
           <span className="min-w-0 max-sm:grid max-sm:min-h-[2lh] max-sm:items-center">
-            {jobsCount(props, t)}
+            {props.query.isError && props.query.data === undefined ? null : jobsCount(props, t)}
           </span>
         }
         search={<JobsSearch {...props} />}
       />
-      <LoadProblem query={props.query} title={t("jobs.loadError")} />
+      {!props.query.isFetchNextPageError && (
+        <LoadProblem query={props.query} title={t("jobs.loadError")} />
+      )}
       <JobsListState {...props} />
       {props.filteredJobs.length > 0 && <JobsTable {...props} jobs={props.filteredJobs} />}
       <JobsLoadMore {...props} />

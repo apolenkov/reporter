@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -34,6 +34,7 @@ describe("JobsTab — truthful partial search", () => {
         </QueryClientProvider>
       ),
     });
+    return qc;
   }
 
   it("loads rows beyond the first 50-job page through Load more", async () => {
@@ -113,5 +114,48 @@ describe("JobsTab — truthful partial search", () => {
     expect(screen.queryByText(/Queue is clean/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Load more" }));
     expect(await screen.findByTestId("jobs-row-job-050")).toBeInTheDocument();
+  });
+  function renderPages(query: (input: { cursor?: number }) => unknown) {
+    return renderPagedTab(
+      withInfiniteListFilter(
+        createMockTRPC([{ path: ["admin", "jobs", "listFailed"], query }, ...BASE_DESCRIPTORS]),
+      ),
+    );
+  }
+  it("retries only the failed page while retaining rows", async () => {
+    const cursors: (number | null)[] = [];
+    renderPages(({ cursor }) => {
+      cursors.push(cursor ?? null);
+      if (cursors.length === 2) throw new Error("page failed");
+      return {
+        jobs: [makeJob(cursor === 50 ? "older" : "first")],
+        nextCursor: cursor === 50 ? null : 50,
+      };
+    });
+    await screen.findByTestId("jobs-row-first");
+    await userEvent.click(screen.getByRole("button", { name: "Load more" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not load more jobs.");
+    expect(screen.getByTestId("jobs-row-first")).toBeVisible();
+    expect(screen.queryByTestId("stale-data-notice")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await screen.findByTestId("jobs-row-older");
+    expect(cursors).toEqual([null, 50, 50]);
+  });
+  it("does not cancel a pending refresh when loading more", async () => {
+    const pending = Promise.withResolvers<undefined>();
+    const cursors: (number | null)[] = [];
+    const qc = renderPages(async ({ cursor }) => {
+      cursors.push(cursor ?? null);
+      if (cursors.length === 2) await pending.promise;
+      return { jobs: [makeJob(cursors.length === 1 ? "first" : "updated")], nextCursor: 50 };
+    });
+    await screen.findByTestId("jobs-row-first");
+    act(() => {
+      void qc.invalidateQueries();
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Load more" }));
+    pending.resolve(undefined);
+    await screen.findByTestId("jobs-row-updated");
+    expect(cursors).toEqual([null, null]);
   });
 });

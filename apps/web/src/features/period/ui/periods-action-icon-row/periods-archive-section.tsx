@@ -83,7 +83,13 @@ function ArchivePagingFooter({ paging }: { readonly paging: ArchivePaging | unde
   );
 }
 
-function ArchiveRefreshNotice({ onRetry }: { readonly onRetry: (() => void) | undefined }) {
+function ArchiveRefreshNotice({
+  onRetry,
+  retrying,
+}: {
+  readonly retrying: boolean;
+  readonly onRetry: (() => void) | undefined;
+}) {
   const t = useTranslations("adminPeriod");
   const common = useTranslations("common");
   return (
@@ -92,7 +98,7 @@ function ArchiveRefreshNotice({ onRetry }: { readonly onRetry: (() => void) | un
         {t("archive.refreshError")}
       </p>
       {onRetry && (
-        <Button type="button" size="touch" variant="outline" onClick={onRetry}>
+        <Button type="button" size="touch" variant="outline" busy={retrying} onClick={onRetry}>
           {common("actions.retry")}
         </Button>
       )}
@@ -115,10 +121,12 @@ interface ArchiveBodyState {
 }
 
 interface PeriodsArchiveSectionProps extends ArchiveHeaderProps, ArchiveBodyProps {
+  readonly retrying?: boolean;
   readonly paging?: ArchivePaging;
 }
 
 function ArchiveContents({
+  retrying = false,
   archiveCount,
   isLoading,
   isError,
@@ -140,7 +148,7 @@ function ArchiveContents({
         onRetry={onRetry}
         {...rowActions}
       />
-      {refreshFailed && <ArchiveRefreshNotice onRetry={onRetry} />}
+      {refreshFailed && <ArchiveRefreshNotice retrying={retrying} onRetry={onRetry} />}
       <ArchivePagingFooter paging={paging} />
     </div>
   );
