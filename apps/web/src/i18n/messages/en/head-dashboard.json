@@ -81,6 +81,7 @@
     "statusNotStarted": "Not started",
     "reviewChangesRequested": "Changes requested",
     "reviewApproved": "Approved",
+    "reviewCorrected": "Corrected, needs review",
     "reviewAwaiting": "Awaiting review",
     "reviewNone": "Not reviewed",
     "attentionNoSignal": "No status",

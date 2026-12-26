@@ -81,6 +81,7 @@
     "statusNotStarted": "Не начато",
     "reviewChangesRequested": "Возвращено на доработку",
     "reviewApproved": "Согласовано",
+    "reviewCorrected": "Исправлено, требует проверки",
     "reviewAwaiting": "Ожидает проверки",
     "reviewNone": "Не проверено",
     "attentionNoSignal": "Нет статуса",

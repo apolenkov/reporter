@@ -121,7 +121,7 @@ export function deriveLeadQueueState(
   const contentCount = leadContentCount(section, activity);
   const status = leadStatus(row, { section, activity, contentCount });
   const reviews = section?.reviews ?? [];
-  const review = reviewPresentation(reviews, context.locale);
+  const review = reviewPresentation(reviews, context.locale, status);
   const editable = ["open", "reopened"].includes(context.weeklyReport.periodStatus);
   const lastEditAt = activity?.lastEditAt ?? null;
   const reviewer = Boolean(section?.canReview);
