@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { LeadOpenWorkHistoryOccurrence } from "@weeklyreport/shared";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { TRPCProxyContext } from "../../../../../../shared/lib/trpc/trpc-context";
@@ -48,10 +48,71 @@ function renderRegister(query: (input: unknown) => unknown) {
       <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
     </QueryClientProvider>
   );
-  return renderHook(() => useOpenWorkRegister(TARGET_REPORT_ID, []), { wrapper });
+  const states: { loading: boolean; items: number; stale: boolean }[] = [];
+  const hook = renderHook(
+    () => {
+      const register = useOpenWorkRegister(TARGET_REPORT_ID, []);
+      useEffect(() => {
+        states.push({
+          loading: register.isLoading,
+          items: register.openItems.length,
+          stale: Boolean(register.stale),
+        });
+      }, [register]);
+      return register;
+    },
+    { wrapper },
+  );
+  return { ...hook, states };
 }
 
 describe("useOpenWorkRegister", () => {
+  it("never declares a partial read complete before fetching the next page", async () => {
+    const page = Promise.withResolvers<undefined>();
+    const nextPage = vi.fn(async () => {
+      await page.promise;
+      return { occurrences: [occurrence()], nextCursor: null };
+    });
+    const { result, states } = renderRegister((input) =>
+      (input as { cursor?: string }).cursor ? nextPage() : { occurrences: [], nextCursor: "older" },
+    );
+    await waitFor(() => {
+      expect(nextPage).toHaveBeenCalledOnce();
+    });
+    expect(result.current.isLoading).toBe(true);
+    expect(result.current.stale).toBeUndefined();
+    page.resolve(undefined);
+    await waitFor(() => {
+      expect(result.current.openItems).toHaveLength(1);
+    });
+    expect(states).toContainEqual({ loading: true, items: 0, stale: false });
+    expect(
+      states.filter((state) => state.items === 0).every((state) => state.loading && !state.stale),
+    ).toBe(true);
+    expect(result.current.isLoading).toBe(false);
+  });
+
+  it("retains a complete list as stale after a failed refresh with no unread page", async () => {
+    let offline = false;
+    const { result } = renderRegister(() => {
+      if (offline) throw new Error("Refresh unavailable");
+      return { occurrences: [occurrence()], nextCursor: null };
+    });
+    await waitFor(() => {
+      expect(result.current.openItems).toHaveLength(1);
+    });
+    offline = true;
+    act(() => {
+      result.current.retry();
+    });
+    await waitFor(() => {
+      expect(result.current.stale?.retrying).toBe(false);
+    });
+    expect(result.current.openItems).toHaveLength(1);
+    expect(result.current.error).toBeNull();
+    expect(result.current.isLoading).toBe(false);
+  });
+
   it("automatically exhausts every cursor page before declaring completeness", async () => {
     const { result } = renderRegister((input) => {
       const cursor = (input as { readonly cursor?: string }).cursor;

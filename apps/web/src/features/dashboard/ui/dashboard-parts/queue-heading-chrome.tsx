@@ -62,9 +62,8 @@ interface QueueFilterNoticeProps {
   readonly onShowAll: () => void;
 }
 
-function QueueFilterText({ awaitingOnly, loaded, listed, total }: QueueFilterNoticeProps) {
+function QueueFilterText({ awaitingOnly, listed, total }: QueueFilterNoticeProps) {
   const t = useTranslations("headDashboard");
-  if (!loaded) return null;
   return (
     <span>
       {awaitingOnly ? t("queue.filterPending", { listed, total }) : t("queue.filterAll", { total })}
@@ -85,6 +84,7 @@ function QueueFilterLink({ awaitingOnly, clearHref, onShowAll }: QueueFilterNoti
 }
 
 export function QueueFilterNotice(props: QueueFilterNoticeProps): JSX.Element | null {
+  if (!props.loaded || props.total === 0) return null;
   if (!props.awaitingOnly && !props.clearHref) return null;
   return (
     <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-compact text-[var(--color-muted-foreground)]">

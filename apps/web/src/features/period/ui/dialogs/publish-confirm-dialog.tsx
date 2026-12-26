@@ -120,6 +120,7 @@ function submissionNotes(
 }
 
 function reviewNote(facts: PublicationFacts, t: AppTranslator<"periodActions">): string | null {
+  if (facts.submitted === 0) return null;
   if (!facts.readiness) return t("publishLock.reviewUnavailableNote");
   const unapproved = facts.submitted - facts.readiness.approved;
   return unapproved > 0 ? t("publishLock.reviewIncompleteNote", { count: unapproved }) : null;

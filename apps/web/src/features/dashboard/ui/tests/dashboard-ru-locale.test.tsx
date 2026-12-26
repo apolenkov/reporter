@@ -53,6 +53,7 @@ describe("Dashboard Russian locale", () => {
           <LeadSummaryTable
             leads={queue.leads}
             expectedLeads={weekly.kpi.total}
+            clearFilterHref="/head/dashboard?queue=pending"
             reportId={weeklyReport.reportId}
             onMutated={vi.fn()}
           />
@@ -65,6 +66,10 @@ describe("Dashboard Russian locale", () => {
     expect(reports).toHaveTextContent("отправили в моей группе; по организации 1 из 3");
     expect(screen.getAllByText("нет, с учётом черновиков")).toHaveLength(2);
     expect(screen.getByRole("heading", { name: "Очередь проверки" })).toBeInTheDocument();
+    expect(screen.getByText("Показаны все лиды: 2")).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Показать тех, кто ещё не отправил отчёт" }),
+    ).toHaveAttribute("href", "/head/dashboard?queue=pending");
     expect(screen.getByRole("heading", { name: "Ещё в работе: 2" })).toBeInTheDocument();
     expect(screen.getByText("моя группа:")).toBeInTheDocument();
   });

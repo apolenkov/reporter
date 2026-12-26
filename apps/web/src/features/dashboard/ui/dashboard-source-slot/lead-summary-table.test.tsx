@@ -4,6 +4,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { LeadInfo } from "../../model/dashboard";
+import { QueueFilterNotice } from "../dashboard-parts/queue-heading-chrome";
 import { LeadSummaryTable } from "./lead-summary-table";
 
 vi.mock("./lead-queue-actions", async () => {
@@ -355,6 +356,53 @@ describe("LeadSummaryTable action queue", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("omits even the filter wrapper when the pending queue and its link are unavailable", () => {
+    const { container } = render(
+      <QueueFilterNotice
+        awaitingOnly
+        loaded={false}
+        listed={0}
+        total={0}
+        clearHref={undefined}
+        onShowAll={vi.fn()}
+      />,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it.each([false, true])(
+    "waits for queue data before offering a filter (pending: %s)",
+    (awaitingOnly) => {
+      render(
+        <LeadSummaryTable
+          leads={[makeLead()]}
+          queueLoaded={false}
+          reportId="10000000-0000-4000-8000-000000000001"
+          onMutated={vi.fn()}
+          awaitingOnly={awaitingOnly}
+          clearFilterHref="/head/dashboard"
+        />,
+      );
+      expect(screen.queryByRole("link", { name: /Show all|Show awaiting reports/i })).toBeNull();
+      expect(screen.queryByText(/Showing .*reporters/i)).toBeNull();
+    },
+  );
+
+  it("omits both the count and the pending link when the period has no reporters", () => {
+    render(
+      <LeadSummaryTable
+        leads={[]}
+        queueLoaded
+        reportId="10000000-0000-4000-8000-000000000001"
+        onMutated={vi.fn()}
+        clearFilterHref="/head/dashboard?queue=pending"
+      />,
+    );
+    expect(screen.getByText("No reporters in the current period.")).toBeVisible();
+    expect(screen.queryByText("Showing all reporters: 0")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Show awaiting reports" })).toBeNull();
+  });
+
   it("shows every reporter submitted only for a loaded non-empty queue", () => {
     const submitted = makeLead({ status: "submitted" });
     const props = {
@@ -365,6 +413,10 @@ describe("LeadSummaryTable action queue", () => {
     };
     const { rerender } = render(<LeadSummaryTable leads={[submitted]} queueLoaded {...props} />);
     expect(screen.getByText("Every reporter in my group has submitted.")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Show all" })).toHaveAttribute(
+      "href",
+      "/head/dashboard",
+    );
 
     rerender(<LeadSummaryTable leads={[submitted]} queueLoaded={false} {...props} />);
     expect(screen.queryByText("No reporters in the current period.")).toBeNull();
@@ -376,6 +428,7 @@ describe("LeadSummaryTable action queue", () => {
 
     rerender(<LeadSummaryTable leads={[]} queueLoaded {...props} />);
     expect(screen.getByText("No reporters in the current period.")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Show all" })).toBeNull();
   });
 
   it("shows only the whole-organization count when group scope is hidden", () => {
