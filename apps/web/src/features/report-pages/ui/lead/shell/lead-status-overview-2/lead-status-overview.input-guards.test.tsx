@@ -271,7 +271,7 @@ it("keeps the composition visible until the keyboard commits it", async () => {
   expect(screen.getByDisplayValue("你")).toBeVisible();
 });
 
-it("keeps only fresh typing after the paste settles off screen", async () => {
+it("restores the saved rows and no list draft after leaving during a write", async () => {
   const pending = Promise.withResolvers<undefined>();
   const echo = echoSaveDraft();
   const save = echoSaveDraft().mockImplementationOnce(async (input, current) => {
@@ -306,6 +306,7 @@ it("keeps only fresh typing after the paste settles off screen", async () => {
     expect(save).toHaveBeenCalledOnce();
   });
   fireEvent.change(field, { target: { value: "Alpha\nBetaZ" } });
+  expect(field).toHaveValue("Alpha\nBeta");
   fireEvent.click(toggle);
   await act(async () => {
     pending.resolve(undefined);
@@ -313,9 +314,10 @@ it("keeps only fresh typing after the paste settles off screen", async () => {
   });
   fireEvent.click(toggle);
   await waitFor(() => {
-    expect(screen.getByRole("textbox", { name: fieldName })).toHaveValue("Z");
+    expect(screen.getByRole("textbox", { name: fieldName })).toHaveValue("");
   });
-  expect(save).toHaveBeenCalledOnce();
+  expectBatch(save);
+  expect(unloadBlocked()).toBe(false);
 });
 
 it("replaces a selected failed list with a new batch", async () => {
@@ -370,4 +372,116 @@ it("dismisses both batch actions after the active editor refuses removal", async
   expect(screen.getByDisplayValue("Z")).toHaveFocus();
   expect(screen.getByText("more WORK")).toBeVisible();
   expect(save).toHaveBeenCalledOnce();
+});
+
+const list = "Alpha\nBeta";
+type Save = ReturnType<typeof echoSaveDraft>;
+
+function expectBatch(save: Save) {
+  const ids = save.mock.calls.map(([input]) => {
+    const { items } = input as { items: { text: string; stableId: string }[] };
+    const rows = items.filter((row) => ["Alpha", "Beta"].includes(row.text));
+    expect(rows.map((row) => row.text)).toEqual(["Alpha", "Beta"]);
+    return rows.map((row) => row.stableId);
+  });
+  expect(new Set(ids[0]).size).toBe(2);
+  for (const pair of ids) expect(pair).toEqual(ids[0]);
+  expect(screen.getAllByText("Alpha")).toHaveLength(1);
+  expect(screen.getAllByText("Beta")).toHaveLength(1);
+}
+
+it.each(["Enter", "paste", "composition", "CRLF"])(
+  "holds a slow batch through %s",
+  async (action) => {
+    const wait = Promise.withResolvers<undefined>();
+    const echo = echoSaveDraft();
+    const save = echoSaveDraft().mockImplementationOnce(async (input, current) => {
+      await wait.promise;
+      return echo(input, current);
+    });
+    showWeek(save);
+    const field = await screen.findByRole("textbox", { name: fieldName });
+    paste(field, action === "CRLF" ? "Alpha\r\nBeta" : list);
+    if (action === "paste") paste(field, "Gamma\nDelta");
+    await waitFor(() => {
+      expect(save).toHaveBeenCalledOnce();
+    });
+    if (action === "Enter") fireEvent.keyDown(field, { key: "Enter" });
+    if (action === "composition") {
+      fireEvent.input(field, { target: { value: "X" }, isComposing: true });
+      fireEvent.compositionEnd(field, { data: "Y" });
+    }
+    expect(field).toHaveAttribute("readonly");
+    expect(field).toHaveAttribute("aria-busy", "true");
+    expect(field).toHaveValue(list);
+    await act(async () => {
+      wait.resolve(undefined);
+      await wait.promise;
+    });
+    await waitFor(() => {
+      expect(field).toHaveValue("");
+    });
+    expect(field).not.toHaveAttribute("readonly");
+    expect(field).toHaveFocus();
+    expect(save).toHaveBeenCalledOnce();
+    expectBatch(save);
+    expect(unloadBlocked()).toBe(false);
+  },
+);
+
+it.each(["Enter", "paste"])(
+  "reuses the refused batch for %s, Retry save and Enter",
+  async (action) => {
+    const save = echoSaveDraft()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockRejectedValueOnce(new Error("offline"));
+    const user = showWeek(save);
+    const field = await screen.findByRole("textbox", { name: fieldName });
+    paste(field, list);
+    await screen.findByRole("button", { name: "Retry save" });
+    expect(field).not.toHaveAttribute("readonly");
+    expect(field).toHaveValue(list);
+    if (action === "Enter") fireEvent.keyDown(field, { key: "Enter" });
+    else paste(field, list);
+    await waitFor(() => {
+      expect(save).toHaveBeenCalledTimes(2);
+    });
+    expect(field).toHaveValue(list);
+    await user.click(await screen.findByRole("button", { name: "Retry save" }));
+    await waitFor(() => {
+      expect(field).toHaveValue("");
+    });
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(save).toHaveBeenCalledTimes(3);
+    expectBatch(save);
+    expect(unloadBlocked()).toBe(false);
+  },
+);
+
+it("keeps a changed list separate until the outstanding request is resolved", async () => {
+  const save = echoSaveDraft().mockRejectedValueOnce(new Error("offline"));
+  const user = showWeek(save);
+  const field = await screen.findByRole("textbox", { name: fieldName });
+  paste(field, list);
+  const retry = await screen.findByRole("button", { name: "Retry save" });
+  fireEvent.change(field, { target: { value: "Gamma\nDelta" } });
+  fireEvent.keyDown(field, { key: "Enter" });
+  expect(save).toHaveBeenCalledOnce();
+  expect(field).toHaveValue("Gamma\nDelta");
+  await user.click(retry);
+  await waitFor(() => {
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+  await waitFor(() => {
+    expect(screen.queryByRole("button", { name: "Retry save" })).toBeNull();
+  });
+  expect(field).toHaveValue("Gamma\nDelta");
+  fireEvent.keyDown(field, { key: "Enter" });
+  await waitFor(() => {
+    expect(field).toHaveValue("");
+  });
+  expectBatch(save);
+  expect(screen.getAllByText("Gamma")).toHaveLength(1);
+  expect(screen.getAllByText("Delta")).toHaveLength(1);
+  expect(save).toHaveBeenCalledTimes(3);
 });

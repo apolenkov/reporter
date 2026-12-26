@@ -2,6 +2,7 @@ import { GrowingTextarea } from "@weeklyreport/ui/components/ui/growing-textarea
 import {
   type ChangeEvent,
   type ClipboardEvent,
+  type CompositionEvent,
   createContext,
   type JSX,
   type KeyboardEvent,
@@ -20,7 +21,7 @@ export type PasteStatus =
   string | { readonly message: string; readonly undo: () => void; readonly remove: () => void };
 type Target = StatusOverviewCreateTarget;
 export const OverviewEntryContext = createContext<{
-  readonly read: (target: Target) => string;
+  readonly read: (target: Target) => { value: string; busy: boolean };
   readonly edit: (target: Target, text: string, composing?: boolean) => void;
   readonly paste: (target: Target, text: string, lines: readonly string[]) => void;
 } | null>(null);
@@ -44,100 +45,81 @@ export interface UnitEntryInputProps extends EntryWriters {
 
 type Entry = React.ContextType<typeof OverviewEntryContext>;
 
-function writeList(
-  target: Target,
-  text: string,
-  { entry, paste }: { entry: Entry; paste?: PasteLines | undefined },
-) {
-  const raw = text.split(/\r\n|\r|\n/u);
+function send(target: Target, text: string, writer: Entry | PasteLines | undefined) {
+  const raw = text.split("\n");
   const lines = raw.map((line) => line.trim()).filter(Boolean);
   if (lines.length === 0) return;
-  if (entry) entry.paste(target, text, lines);
-  else paste?.(target, lines, raw.length);
+  if (typeof writer === "function") writer(target, lines, raw.length);
+  else writer?.paste(target, text, lines);
 }
 
 function replaceSelection(field: HTMLTextAreaElement, text: string): string {
+  if (field.value === text) return text;
   return field.value.slice(0, field.selectionStart) + text + field.value.slice(field.selectionEnd);
 }
 
-function entryHandlers(props: UnitEntryInputProps, target: Target, entry: Entry) {
+function handlers(props: UnitEntryInputProps, target: Target, entry: Entry) {
+  const { value, busy } = entry?.read(target) ?? { value: undefined, busy: props.readOnly };
   const begin = (text: string, composing = false) => {
+    if (busy) return;
     if (entry) entry.edit(target, text, composing);
-    else if (text && !composing && !props.readOnly) props.onAddItem(target, text);
+    else if (text && !composing) props.onAddItem(target, text);
   };
-  const change = (event: ChangeEvent<HTMLTextAreaElement>) => {
-    const native = event.nativeEvent;
-    begin(event.currentTarget.value, native instanceof InputEvent && native.isComposing);
-  };
-  const enabled = entry ?? (!props.readOnly && props.onPasteLines);
   const paste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
-    const text = event.clipboardData.getData("text/plain");
-    if (!/[\r\n]/u.test(text)) return;
-    if (!enabled) return;
+    if (busy) {
+      event.preventDefault();
+      return;
+    }
+    const text = event.clipboardData.getData("text/plain").replaceAll(/\r\n?/gu, "\n");
+    const writer = entry ?? props.onPasteLines;
+    if (!writer || !text.includes("\n")) return;
     event.preventDefault();
     if (!text.trim()) return;
-    const value = entry ? replaceSelection(event.currentTarget, text) : text;
-    writeList(target, value, { entry, paste: props.onPasteLines });
+    const input = entry ? replaceSelection(event.currentTarget, text) : text;
+    send(target, input, writer);
   };
-  return { begin, paste, change, keyDown: retryList(target, entry) };
+  return { value, readOnly: busy, "aria-busy": busy, onPaste: paste, ...typing(begin) };
 }
 
-function retryList(target: Target, entry: Entry) {
-  return (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    const text = event.currentTarget.value;
-    if (
-      entry &&
-      event.key === "Enter" &&
-      !event.shiftKey &&
-      !event.nativeEvent.isComposing &&
-      text.includes("\n")
-    ) {
-      event.preventDefault();
-      writeList(target, text, { entry });
-    }
+function typing(begin: (text: string, composing?: boolean) => void) {
+  return {
+    onChange: ({ currentTarget, nativeEvent }: ChangeEvent<HTMLTextAreaElement>) => {
+      begin(currentTarget.value, nativeEvent instanceof InputEvent && nativeEvent.isComposing);
+    },
+    onCompositionEnd: (event: CompositionEvent<HTMLTextAreaElement>) => {
+      begin(event.currentTarget.value);
+    },
   };
 }
 
-interface EntryFieldProps extends UnitEntryInputProps {
-  readonly value: string | undefined;
-  readonly handlers: ReturnType<typeof entryHandlers>;
+function enter(event: KeyboardEvent<HTMLTextAreaElement>, target: Target, entry: Entry) {
+  if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+  const field = event.currentTarget;
+  if (!entry || !field.value.includes("\n")) return;
+  event.preventDefault();
+  if (!field.readOnly) send(target, field.value, entry);
 }
 
-function EntryField(props: EntryFieldProps) {
-  const { unit, source, describedBy, readOnly = false, value, handlers } = props;
+export function UnitEntryInput(props: UnitEntryInputProps): JSX.Element | null {
+  const { unit, source, describedBy } = props;
   const locale = useAppLocale();
   const placeholder = useEntryPlaceholder(source);
   const quiet = useOverviewLayout() === "week-page";
+  const entry = useContext(OverviewEntryContext);
+  if (unit.historical) return null;
+  const target = { source, unitKind: unit.kind, unitId: unit.id };
   return (
     <GrowingTextarea
-      value={value}
+      {...handlers(props, target, entry)}
       aria-label={overviewEntryLabel(unit.name, source, locale)}
       aria-describedby={describedBy}
       placeholder={placeholder}
       data-overview-focus={source === "current" ? `add:${unit.key}` : `add:${unit.key}:next`}
-      readOnly={readOnly}
-      onPaste={handlers.paste}
-      onChange={handlers.change}
-      onCompositionEnd={(event) => {
-        handlers.begin(event.currentTarget.value);
-      }}
       onKeyDown={(event) => {
-        handlers.keyDown(event);
+        enter(event, target, entry);
         if (quiet) entryFieldArrows(event);
       }}
       className="min-h-11 max-h-11 min-w-11 rounded-md border border-[var(--color-border-strong)] bg-card px-3 py-2 text-base focus-visible:ring-1 focus-visible:ring-ring md:text-sm"
     />
   );
-}
-
-export function UnitEntryInput(props: UnitEntryInputProps): JSX.Element | null {
-  const { unit, source } = props;
-  const entry = useContext(OverviewEntryContext);
-  if (unit.historical) return null;
-  const target: Target = { source, unitKind: unit.kind, unitId: unit.id };
-  const value = entry?.read(target);
-  // Keep a paste target while a different composer owns the write action.
-  const readOnly = !entry && props.readOnly === true;
-  const handlers = entryHandlers(props, target, entry);
-  return <EntryField {...props} readOnly={readOnly} value={value} handlers={handlers} />;
 }

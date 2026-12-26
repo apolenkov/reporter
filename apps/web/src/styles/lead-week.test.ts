@@ -85,11 +85,10 @@ describe("lead-week.css", () => {
   });
 });
 
-it("keeps the bottom actions in flow while a mobile keyboard can cover the editor", () => {
-  const editing = rules().find(
-    (rule) => rule.selector === "body:has(:read-write:focus) .lead-week-actions",
-  );
-  if (!editing) throw new Error("Missing editing layout");
-  expect(editing.toString()).toContain("position: static");
-  expect(atRuleParams(editing)).toContain("width < 48rem");
+it("keeps the phone bar pinned during entry and leaves room for the focused field", () => {
+  const actions = rules().filter((rule) => rule.selector.endsWith(".lead-week-actions"));
+  expect(actions.map((rule) => rule.selector)).toEqual([".lead-week-actions"]);
+  const field = rules().find((rule) => rule.selector.endsWith("[data-overview-focus]"));
+  expect(field?.toString()).toContain("scroll-margin-bottom: 1rem");
+  expect(actions[0]?.toString()).toContain("safe-area-inset-bottom");
 });

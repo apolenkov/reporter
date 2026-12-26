@@ -165,7 +165,7 @@ function RefusedEntry() {
   return (
     <OverviewEntryContext.Provider
       value={{
-        read: () => text,
+        read: () => ({ value: text, busy: false }),
         paste: vi.fn(),
         edit: (_, value) => {
           if (!add()) setText(value);
