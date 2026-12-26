@@ -11,11 +11,11 @@ import { isLead } from "../../../shared/lib/auth/role-predicates";
 import { useSession } from "../../../shared/lib/auth/session-provider";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { useMissingSlidesReport } from "../../../shared/ui/feedback/page-state/use-missing-slides-report";
-import { StaleDataNotice } from "../../../shared/ui/feedback/stale-data/stale-data-notice";
-import { staleReads } from "../../../shared/ui/feedback/stale-data/stale-reads";
+import type { staleReads } from "../../../shared/ui/feedback/stale-data/stale-reads";
 import {
   StaleReadsProvider,
   useCombinedStaleRead,
+  useStaleReadRegistration,
 } from "../../../shared/ui/feedback/stale-data/stale-reads-registry";
 import { REPORTS_ROUTE } from "../../../shared/ui/navigation/nav-links/nav-links";
 import type { ReportShellUrlState } from "../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
@@ -99,25 +99,14 @@ function ViewerReportBody(props: ViewerReportBodyProps) {
 }
 
 function ViewerWeeklyReport(props: ViewerReportBodyProps) {
-  const stale = useCombinedStaleRead(props.controls.historyStale);
   return (
     <div className="min-w-0">
-      {!props.controls.historyStale && stale ? (
-        <StaleDataNotice
-          compact
-          updatedAt={stale.updatedAt}
-          retrying={stale.retrying}
-          onRetry={stale.retry}
-        />
-      ) : null}
       <WeeklyReportPage
         reportId={props.reportId}
         authorId={props.authorId}
         scope={props.controls.scope}
         exportAction={props.exportPdf ?? null}
-        controls={
-          props.controls.historyStale ? { ...props.controls, historyStale: stale } : props.controls
-        }
+        controls={props.controls}
         publication={props.publication}
         loadingAudience="viewer"
         titlePage={props.titlePage}
@@ -163,6 +152,7 @@ function useViewerReportReads(props: ViewerReportReadsInput) {
   const historyQ = useQuery(
     trpc.reports.compiledHistory.queryOptions({ includeArchive: urlState.includeArchive }),
   );
+  useStaleReadRegistration("history", { ...historyQ, retryMissing: true });
   const displayedQ = useQuery(trpc.weeklyReport.get.queryOptions({ reportId: props.reportId }));
   const shouldRecover = useStatusEntryRecovery(displayedQ);
   const missingReport = useMissingSlidesReport(displayedQ, props.mode, "ViewerReportShell");
@@ -175,7 +165,6 @@ function useViewerReportReads(props: ViewerReportReadsInput) {
       }),
     [historyQ.data, displayedQ.data, props.reportId, locale],
   );
-  const publication = useReportPublication(historyQ.data, displayedQ.data);
   return {
     urlState,
     historyQ,
@@ -183,7 +172,7 @@ function useViewerReportReads(props: ViewerReportReadsInput) {
     shouldRecover,
     missingReport,
     periods,
-    publication,
+    publication: useReportPublication(historyQ.data, displayedQ.data),
   };
 }
 
@@ -199,7 +188,7 @@ interface ViewerControlsInput {
   readonly historyQ: ViewerHistoryState;
 }
 
-function viewerControls(props: ViewerControlsInput): ReportPageControls {
+function useViewerControls(props: ViewerControlsInput): ReportPageControls {
   return buildReportPageControls({
     audience: "viewer",
     basePath: REPORTS_ROUTE,
@@ -210,7 +199,7 @@ function viewerControls(props: ViewerControlsInput): ReportPageControls {
     historyError: props.historyQ.isError && props.historyQ.data === undefined,
     historyLoading: props.historyQ.isLoading,
     historyTruncated: props.historyQ.data?.truncated === true,
-    historyStale: staleReads([props.historyQ]) ?? undefined,
+    historyStale: useCombinedStaleRead(),
   });
 }
 
@@ -236,7 +225,7 @@ function useViewerReportState(reportId: string, mode: "form" | "slides"): Viewer
   return {
     shouldRecover: reads.shouldRecover,
     missingReport: reads.missingReport,
-    controls: viewerControls({
+    controls: useViewerControls({
       reportId,
       urlState: reads.urlState,
       periods: reads.periods,
@@ -255,7 +244,15 @@ function useViewerReportState(reportId: string, mode: "form" | "slides"): Viewer
   };
 }
 
-export function ViewerReportShell({
+export function ViewerReportShell(props: ViewerReportShellProps): JSX.Element {
+  return (
+    <StaleReadsProvider>
+      <ViewerReportShellContent {...props} />
+    </StaleReadsProvider>
+  );
+}
+
+function ViewerReportShellContent({
   reportId,
   mode,
   authorId,
@@ -264,19 +261,17 @@ export function ViewerReportShell({
   if (state.shouldRecover) return <ViewerRecoveryNotice />;
   if (state.missingReport) return state.missingReport;
   return (
-    <StaleReadsProvider>
-      <ViewerReportBody
-        controls={state.controls}
-        reportId={reportId}
-        mode={mode}
-        authorId={authorId}
-        publication={state.publication}
-        report={state.report}
-        isLoading={state.isLoading}
-        documentActionsLoading={state.documentActionsLoading}
-        exportPdf={state.exportPdf}
-        titlePage={state.titlePage}
-      />
-    </StaleReadsProvider>
+    <ViewerReportBody
+      controls={state.controls}
+      reportId={reportId}
+      mode={mode}
+      authorId={authorId}
+      publication={state.publication}
+      report={state.report}
+      isLoading={state.isLoading}
+      documentActionsLoading={state.documentActionsLoading}
+      exportPdf={state.exportPdf}
+      titlePage={state.titlePage}
+    />
   );
 }

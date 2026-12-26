@@ -20,6 +20,7 @@ export interface StaleReadEntry {
 }
 
 interface StaleReadSource {
+  readonly retryMissing?: boolean;
   readonly isError: boolean;
   readonly data: unknown;
   readonly dataUpdatedAt: number;
@@ -52,8 +53,12 @@ export function useStaleReadRegistration(id: string, read: StaleReadSource): voi
   const retry = useCallback(() => {
     void refetchRef.current();
   }, []);
-  const stale = read.isError && read.data !== undefined && read.isFetchNextPageError !== true;
-  const { dataUpdatedAt, isFetching } = read;
+  const stale =
+    read.isError &&
+    (read.data !== undefined || read.retryMissing === true) &&
+    read.isFetchNextPageError !== true;
+  const dataUpdatedAt = read.data === undefined ? 0 : read.dataUpdatedAt;
+  const { isFetching } = read;
 
   useEffect(() => {
     if (report === null) return;
@@ -130,8 +135,11 @@ export function useCombinedStaleRead(own?: StaleReadEntry): StaleReadEntry | und
   const nested = useStaleReadEntries();
   if (nested.length === 0) return own;
   const reads = own ? [own, ...nested] : nested;
+  // Missing panels join the retry without supplying a fictitious timestamp.
+  const loaded = reads.filter((read) => read.updatedAt > 0);
+  if (loaded.length === 0) return undefined;
   return {
-    updatedAt: Math.min(...reads.map((read) => read.updatedAt)),
+    updatedAt: Math.min(...loaded.map((read) => read.updatedAt)),
     retrying: reads.some((read) => read.retrying),
     retry: () => {
       for (const read of reads) read.retry();

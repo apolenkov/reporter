@@ -45,22 +45,40 @@ const REPORT = {
 const HISTORY_FAILED = "Period history unavailable";
 const ROSTER_FAILED = "Could not load acknowledgements";
 
-type Read = "report" | "history" | "roster";
+type Read = "active" | "publication" | "report" | "history" | "roster";
 
 function renderShell(...failing: Read[]) {
   return renderReport(ViewerReportShell, failing);
 }
 
-function renderReport(Shell: typeof ViewerReportShell, failing: Read[]) {
+function renderReport(Shell: typeof ViewerReportShell, failing: Read[], archived = false) {
   const broken = new Set<Read>(failing);
-  const calls = { report: 0, history: 0, roster: 0 };
+  const calls = { active: 0, publication: 0, report: 0, history: 0, roster: 0 };
   const answer = (read: Read, data: unknown) => () => {
     calls[read] += 1;
     return broken.has(read) ? Promise.reject(new Error("offline")) : data;
   };
+  const hasReport = (input: unknown) =>
+    typeof input === "object" && input !== null && "reportId" in input;
   const { proxy } = createMockTRPC([
-    { path: ["weeklyReport", "get"], queryByInput: answer("report", REPORT) },
-    { path: ["reports", "compiledHistory"], query: answer("history", { entries: [] }) },
+    {
+      path: ["weeklyReport", "get"],
+      queryByInput: (input) =>
+        answer(
+          hasReport(input) ? "report" : "active",
+          archived ? { ...REPORT, status: "active", archived: true } : REPORT,
+        )(),
+    },
+    {
+      path: ["reports", "compiledHistory"],
+      queryByInput: (input) =>
+        answer(hasReport(input) ? "publication" : "history", {
+          organizationTimeZone: "UTC",
+          entries: hasReport(input)
+            ? [{ reportId: REPORT_ID, publishedAt: new Date("2026-04-20T00:00:00Z") }]
+            : [],
+        })(),
+    },
     {
       path: ["review", "acknowledgements"],
       queryByInput: answer("roster", [{ userId: "reader-1", userName: "Reader One" }]),
@@ -233,4 +251,64 @@ it.each([
   expect(screen.getByRole("switch")).toBe(toggle);
   expect(toggle).toHaveFocus();
   expect(screen.getByText("Seen by Reader One")).toBeVisible();
+});
+
+describe.each([
+  ["head", HeadReportShell],
+  ["viewer", ViewerReportShell],
+] as const)("%s partial failures", (_role, Shell) => {
+  it.each([
+    ["history", "roster"],
+    ["roster", "history"],
+  ] as const)("retries missing %s alongside stale %s", async (missing, stale) => {
+    const page = renderReport(Shell, [missing]);
+    await screen.findByText(missing === "history" ? HISTORY_FAILED : ROSTER_FAILED);
+    await waitFor(() => {
+      expect(page.calls[stale]).toBeGreaterThan(0);
+    });
+    await page.refreshOnly(stale);
+    await screen.findByTestId("stale-data-line");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText(ROSTER_FAILED)).toBeNull();
+    const before = { ...page.calls };
+    page.broken.clear();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => {
+      expect(page.calls[missing]).toBeGreaterThan(before[missing]);
+    });
+    expect(page.calls[stale]).toBeGreaterThan(before[stale]);
+    expect(await screen.findByText("Seen by Reader One")).toBeVisible();
+  });
+
+  it("keeps the retry button focused after history recovers", async () => {
+    const page = renderReport(Shell, []);
+    await screen.findByText("Seen by Reader One");
+    page.broken.add("history");
+    await page.refreshOnly("roster");
+    const button = await screen.findByRole("button", { name: "Retry" });
+    const line = screen.getByTestId("stale-data-line");
+    page.broken.delete("history");
+    const before = page.calls.roster;
+    await userEvent.click(button);
+    await waitFor(() => {
+      expect(page.calls.roster).toBeGreaterThan(before);
+    });
+    expect(screen.getByTestId("stale-data-line")).toBe(line);
+    expect(button).toHaveFocus();
+  });
+});
+
+it.each(["active", "publication"] as const)("retries an isolated %s refresh", async (read) => {
+  const page = renderReport(HeadReportShell, [], read === "publication");
+  await waitFor(() => {
+    expect(page.calls[read]).toBeGreaterThan(0);
+  });
+  await page.refreshOnly(read);
+  const before = page.calls[read];
+  const button = await screen.findByRole("button", { name: "Retry" });
+  page.broken.clear();
+  await userEvent.click(button);
+  await waitFor(() => {
+    expect(page.calls[read]).toBeGreaterThan(before);
+  });
 });

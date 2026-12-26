@@ -80,6 +80,7 @@ function useAcknowledgementsQuery(reportId: string, groupId: string) {
   });
   const pageStale = useContext(PageStaleContext);
   useStaleReadRegistration(`roster:${reportId}:${groupId}`, {
+    retryMissing: true,
     isError: acksQ.isError && !pageStale,
     data: acksQ.data,
     dataUpdatedAt: acksQ.dataUpdatedAt,
@@ -98,6 +99,7 @@ function useAcknowledgeGroup(reportId: string, groupId: string, currentUserId: s
   const t = useTranslations("leadRecords");
   const errors = useTranslations("leadErrors");
   const { trpc, qc, acksQ, pageStale } = useAcknowledgementsQuery(reportId, groupId);
+  const combined = useCombinedStaleRead();
   const rosterUnavailable = acksQ.isError && acksQ.data === undefined;
   const acks: ReviewAcknowledgementView[] = acksQ.data ?? [];
   const ackMut = useMutation(
@@ -117,7 +119,7 @@ function useAcknowledgeGroup(reportId: string, groupId: string, currentUserId: s
     acks,
     acknowledged: acks.some((ack) => ack.userId === currentUserId),
     rosterUnavailable,
-    rosterQuiet: rosterUnavailable && pageStale,
+    rosterQuiet: rosterUnavailable && (pageStale || combined !== undefined),
     rosterLoading: acksQ.isPending,
     ackMut,
   };

@@ -9,11 +9,10 @@ import { useAppLocale } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { useMissingSlidesReport } from "../../../../shared/ui/feedback/page-state/use-missing-slides-report";
-import { StaleDataNotice } from "../../../../shared/ui/feedback/stale-data/stale-data-notice";
-import { staleReads } from "../../../../shared/ui/feedback/stale-data/stale-reads";
 import {
   StaleReadsProvider,
   useCombinedStaleRead,
+  useStaleReadRegistration,
 } from "../../../../shared/ui/feedback/stale-data/stale-reads-registry";
 import { HEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import {
@@ -74,8 +73,10 @@ function useHeadPeriodData(reportId: string, includeArchive: boolean) {
   const locale = useAppLocale();
   const trpc = useTRPC();
   const historyQ = useQuery(trpc.reports.compiledHistory.queryOptions({ includeArchive }));
+  useStaleReadRegistration("history", { ...historyQ, retryMissing: true });
   const displayedQ = useQuery(trpc.weeklyReport.get.queryOptions({ reportId }));
   const activeQ = useQuery(trpc.weeklyReport.get.queryOptions({}));
+  useStaleReadRegistration("active-week", { ...activeQ, retryMissing: true });
   useHeadPeriodErrors(historyQ, activeQ);
   const periods: readonly ReportPeriod[] = useMemo(
     () =>
@@ -92,7 +93,6 @@ function useHeadPeriodData(reportId: string, includeArchive: boolean) {
     displayedQ,
     history: historyQ.data,
     historyError: historyQ.isError && historyQ.data === undefined,
-    historyStale: staleReads([historyQ]) ?? undefined,
     historyTruncated: historyQ.data?.truncated === true,
     isLoading: historyQ.isLoading || displayedQ.isLoading || activeQ.isLoading,
   };
@@ -146,25 +146,12 @@ function HeadReportBody(props: HeadReportBodyProps) {
       />
     );
   }
-  return (
-    <StaleReadsProvider>
-      <HeadWeeklyReport {...props} />
-    </StaleReadsProvider>
-  );
+  return <HeadWeeklyReport {...props} />;
 }
 
 function HeadWeeklyReport(props: HeadReportBodyProps) {
-  const stale = useCombinedStaleRead(props.controls.historyStale);
   return (
     <div className="min-w-0">
-      {!props.controls.historyStale && stale ? (
-        <StaleDataNotice
-          compact
-          updatedAt={stale.updatedAt}
-          retrying={stale.retrying}
-          onRetry={stale.retry}
-        />
-      ) : null}
       <WeeklyReportPage
         reportId={props.reportId}
         reviewIntent={props.reviewIntent}
@@ -173,9 +160,7 @@ function HeadWeeklyReport(props: HeadReportBodyProps) {
         authorId={props.authorId}
         scope={props.controls.scope}
         exportAction={props.exportPdf}
-        controls={
-          props.controls.historyStale ? { ...props.controls, historyStale: stale } : props.controls
-        }
+        controls={props.controls}
         publication={props.publication}
         loadingAudience="head"
       />
@@ -200,7 +185,7 @@ function useHeadReportView(reportId: string, mode: HeadReportMode, urlState: Rep
     urlState,
     periods: data.periods,
     historyError: data.historyError,
-    historyStale: data.historyStale,
+    historyStale: useCombinedStaleRead(),
     historyLoading: data.isLoading,
     historyTruncated: data.historyTruncated,
   });
@@ -214,7 +199,15 @@ function useHeadReportView(reportId: string, mode: HeadReportMode, urlState: Rep
   };
 }
 
-export function HeadReportShell({ reportId, mode, authorId }: HeadReportShellProps): JSX.Element {
+export function HeadReportShell(props: HeadReportShellProps): JSX.Element {
+  return (
+    <StaleReadsProvider>
+      <HeadReportShellContent {...props} />
+    </StaleReadsProvider>
+  );
+}
+
+function HeadReportShellContent({ reportId, mode, authorId }: HeadReportShellProps): JSX.Element {
   // Scope + archive filter in the URL so refresh/shared links restore them.
   const urlState = useReportShellUrlState({ stripParams: HEAD_STRIP_PARAMS });
   useSlidesPreload("head");
