@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
 import { GuidedCarryStep } from "../guided-weekly-flow/guided-carry-step";
+import { GuidedWeeklyShell } from "../guided-weekly-flow/guided-weekly-shell";
+import type { GuidedWeeklyFlowHandle } from "../guided-weekly-flow/use-guided-weekly-flow";
+import { REPORT_ID } from "./lead-status-overview.fixtures";
 
 const WARNING = /Last week's report stays unchanged/i;
 
@@ -51,4 +54,54 @@ it("does not claim that no work remains while the earlier work read is incomplet
     "data-variant",
     "outline",
   );
+});
+
+const CARRY_STEP = {
+  reportId: REPORT_ID,
+  step: "carry",
+  setStep: vi.fn(),
+  candidates: [],
+  carriedItems: [],
+  choices: {},
+  pauseReasons: {},
+  pauseReasonsChecked: false,
+  applyFailureMessage: null,
+  tally: { current: 0, next: 0, pause: 0 },
+  pendingCount: 0,
+  pendingCarryCount: 0,
+  placedCarryCount: 0,
+  carryBusy: false,
+} as unknown as GuidedWeeklyFlowHandle;
+
+it("shows the failed history read with a retry instead of asking to come back", () => {
+  const retry = vi.fn();
+  render(
+    <GuidedWeeklyShell
+      active
+      guided={CARRY_STEP}
+      model={{ units: [] } as never}
+      readiness={{ blockingIssues: [] } as never}
+      hasUnansweredPlans={false}
+      pendingInput={false}
+      canStartAction
+      submitDisabled={false}
+      onVerdict={vi.fn()}
+      onOpenWork={vi.fn()}
+      onClarifyRecord={vi.fn()}
+      onRequestSubmit={vi.fn()}
+      openWork={{
+        openItems: [],
+        terminalItems: [],
+        isLoading: false,
+        error: "Earlier work could not be loaded.",
+        retry,
+      }}
+      writeBody={<p>Step 2 body</p>}
+    />,
+  );
+  expect(screen.getByText("Earlier work could not be loaded.")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Retry open work" }));
+  expect(retry).toHaveBeenCalledOnce();
+  expect(screen.queryByText(/Earlier work is not fully loaded yet/)).toBeNull();
+  expect(screen.queryByText(/No unfinished items remain from last week/)).toBeNull();
 });

@@ -186,8 +186,11 @@ The Period Summary "Show all" control MUST use the shared button component with
 a 44px touch target. Activating it MUST clear the awaiting filter and move
 keyboard focus to the Period Summary heading. When the queue is loaded, contains
 more than zero reporters, and every reporter has submitted, the filtered empty
-state MUST say every reporter submitted; an empty or not-yet-loaded queue MUST
-show the previous empty-queue state instead.
+state MUST say every reporter submitted; an empty loaded queue MUST show the
+previous empty-queue state instead. While the queue is not loaded, including a
+failed source, an applied filter MUST still be named with its "Show all"
+control, MUST NOT show reporter counts, and an empty filtered list MUST say in
+text that it may be incomplete.
 
 #### Scenario: Head shows every reporter again
 
@@ -203,8 +206,14 @@ show the previous empty-queue state instead.
 
 #### Scenario: Queue is empty or still loading
 
-- **WHEN** the filtered queue has no reporters or its data has not loaded
+- **WHEN** the loaded filtered queue has no reporters
 - **THEN** the filtered empty state shows the previous empty-queue message
+
+#### Scenario: Queue data is missing or failed
+
+- **WHEN** the filter is applied and a queue source has not loaded or failed
+- **THEN** the filter is named without counts and "Show all" is available
+- **AND** an empty filtered list says that it may be incomplete
 
 ### Requirement: The Blocked & At Risk dashboard block previews the first three issues
 
