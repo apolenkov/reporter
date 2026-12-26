@@ -69,6 +69,34 @@ main.lead-overview-route {
   }
 }
 
+/* A large reading size leaves too little room beside the two controls. */
+@container overview (width < 16rem) {
+  [data-overview-variant="week-page"] .overview-record:has(.overview-record-detail-action) {
+    margin-inline: 0;
+  }
+
+  [data-overview-variant="week-page"]
+    .overview-record:has(.overview-record-detail-action)
+    .overview-record-trigger[data-editable="true"] {
+    order: 1;
+    flex: 0 0 100%;
+    display: block;
+  }
+
+  .overview-record-detail-action {
+    position: static;
+    margin-inline-start: auto;
+  }
+
+  .overview-record:has(.overview-record-detail-action) .overview-edit-cue {
+    display: none;
+  }
+
+  .overview-record > p {
+    order: 2;
+  }
+}
+
 .overview-week-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

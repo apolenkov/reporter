@@ -136,6 +136,7 @@ describe("lead week header", () => {
     render(
       <LeadWeekHeader
         title="Week of December 21–27"
+        range="December 21–27"
         titleHint="Week 52"
         arrows={null}
         stateLine={null}
@@ -151,6 +152,8 @@ describe("lead week header", () => {
     );
 
     const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading).toHaveAccessibleName("Week of December 21–27");
+    expect(screen.getByText("Week of")).toHaveClass("max-md:sr-only");
     expect(heading).toHaveAttribute("tabindex", "-1");
     expect(heading).toHaveAttribute("data-report-heading");
     expect(heading).toHaveAttribute("title", "Week 52");

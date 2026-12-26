@@ -162,7 +162,9 @@ describe("LeadSlidesPageTop", () => {
   it("shows the week header, the tabs line and no old report title", () => {
     renderTop(makeView());
 
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Week of December 21–27");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Week of December 21–\u206027",
+    );
     expect(screen.getByRole("button", { name: "Previous period" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Next period" })).toBeInTheDocument();
     expect(screen.queryByText("My Report")).not.toBeInTheDocument();

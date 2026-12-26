@@ -20,8 +20,6 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-// ----- mocks ---------------------------------------------------------
-
 const toastSuccess = vi.fn();
 const toastError = vi.fn();
 
@@ -45,8 +43,6 @@ import {
   renderTab,
 } from "./periods-tab.test-harness";
 
-// ----- tests ---------------------------------------------------------
-
 const fieldError = (id: string) => document.getElementById(`${id}-error`);
 
 type CloseWay = "Cancel" | "Escape" | "backdrop";
@@ -56,10 +52,6 @@ const closeDialog = async (user: ReturnType<typeof userEvent.setup>, way: CloseW
   else if (way === "Escape") await user.keyboard("{Escape}");
   else await user.click(screen.getByTestId("periods-create-dialog"));
 };
-
-// ---------------------------------------------------------------------
-// «Edit period» dialog (mode='edit') + inline-icon Edit action
-// ---------------------------------------------------------------------
 
 describe("PeriodsTab — «Edit period» dialog", () => {
   beforeEach(() => {
@@ -446,8 +438,13 @@ it("shows an inclusive period overlap before saving", async () => {
   renderTab({ active: [openRow] });
   await userEvent.click(await screen.findByTestId("periods-new-button"));
   const start = screen.getByTestId("periods-create-start");
+  start.focus();
+  const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
   fireEvent.change(start, { target: { value: "2026-05-10" } });
   fireEvent.change(screen.getByTestId("periods-create-end"), { target: { value: "2026-05-15" } });
+  expect(scroll.mock.contexts).toContain(fieldError("period-end")?.closest('[data-slot="field"]'));
+  expect(start).toHaveFocus();
+  scroll.mockRestore();
   expect(fieldError("period-end")).toHaveTextContent(
     "A period already exists for these dates: May 4–10, 2026.",
   );

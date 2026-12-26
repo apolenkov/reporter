@@ -113,6 +113,12 @@ const MARKED_DECISIONS: readonly {
   { value: "pause", labelKey: "carry.destinationPause" },
 ];
 
+const CARRY_BUTTON = {
+  type: "button",
+  size: "sm",
+  className: "max-sm:w-full max-sm:px-2 max-sm:whitespace-normal",
+} as const;
+
 // One decision answering every marked row at once; inert until a row is marked.
 function MarkedDecisions({
   disabled,
@@ -125,14 +131,13 @@ function MarkedDecisions({
     <div
       role="group"
       aria-label={t("carry.decisionForMarked")}
-      className="flex flex-wrap items-center gap-2"
+      className="flex flex-wrap items-center gap-2 max-sm:contents"
     >
       {MARKED_DECISIONS.map((option) => (
         <Button
           key={option.value}
-          type="button"
           variant="outline"
-          size="sm"
+          {...CARRY_BUTTON}
           disabled={disabled}
           onClick={() => {
             onChooseForSelected(option.value);
@@ -156,19 +161,20 @@ function CarryActionButtons({ applyRef, ...props }: CarryActionBarProps): JSX.El
         onSelectAllRows={props.onSelectAllRows}
       />
       <MarkedCount count={props.selectionCount} />
-      <MarkedDecisions
-        disabled={disabled || props.selectionCount === 0}
-        onChooseForSelected={props.onChooseForSelected}
-      />
-      <Button
-        ref={applyRef}
-        type="button"
-        size="sm"
-        disabled={disabled || props.pendingCount === 0}
-        onClick={props.onApply}
-      >
-        {t("carry.apply")}
-      </Button>
+      <div className="flex flex-wrap items-center gap-2 max-sm:grid max-sm:w-full max-sm:grid-cols-2 max-sm:items-stretch">
+        <MarkedDecisions
+          disabled={disabled || props.selectionCount === 0}
+          onChooseForSelected={props.onChooseForSelected}
+        />
+        <Button
+          ref={applyRef}
+          {...CARRY_BUTTON}
+          disabled={disabled || props.pendingCount === 0}
+          onClick={props.onApply}
+        >
+          {t("carry.apply")}
+        </Button>
+      </div>
       <PendingCount count={props.pendingCount} />
     </div>
   );

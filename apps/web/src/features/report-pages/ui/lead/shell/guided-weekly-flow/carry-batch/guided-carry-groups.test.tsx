@@ -138,6 +138,9 @@ it("gives every marked row one decision, written in one save with one shared und
   const decision = within(carryStep).getByRole("group", {
     name: "One decision for the marked rows",
   });
+  expect(decision).toHaveClass("max-sm:contents");
+  expect(decision.parentElement).toHaveClass("max-sm:grid", "max-sm:grid-cols-2", "gap-2");
+  expect(within(decision).getByRole("button", { name: "Next week" })).toHaveClass("max-sm:w-full");
   // The shared decision sits on the bar from the start, inert until a row is marked.
   expect(within(decision).getByRole("button", { name: "Next week" })).toBeDisabled();
 

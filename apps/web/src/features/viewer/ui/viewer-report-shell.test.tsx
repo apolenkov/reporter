@@ -444,10 +444,9 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
     expect(deck).toBeInTheDocument();
     expect(deck).toHaveAttribute("data-enable-activity", "false");
     expect(deck.closest("[data-layout-key]")).toHaveAttribute("data-layout-key", "report-page");
-    expect(screen.getByRole("heading", { name: /June 8–14/ }).closest("header")).toHaveAttribute(
-      "data-layout-key",
-      "weekly-report-header",
-    );
+    expect(
+      screen.getByRole("heading", { name: /June 8–\u206014/ }).closest("header"),
+    ).toHaveAttribute("data-layout-key", "weekly-report-header");
     expect(screen.getByTestId("slides-view-tabs")).toHaveAttribute(
       "data-layout-key",
       "report-context-toolbar",

@@ -20,6 +20,16 @@ function atRuleParams(rule: Rule): string {
 }
 
 describe("lead-week.css", () => {
+  it("moves editable text under the controls only in narrow week columns", () => {
+    const row = rules().find(
+      (rule) =>
+        rule.selector.includes(".overview-record-trigger") &&
+        atRuleParams(rule) === "overview (width < 16rem)",
+    );
+    expect(row?.toString()).toContain("flex: 0 0 100%");
+    expect(row?.toString()).toContain("order: 1");
+  });
+
   it("is imported by app.css", () => {
     const app = readFileSync(resolve(process.cwd(), "src/styles/app.css"), "utf8");
 

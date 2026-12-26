@@ -6,27 +6,36 @@ import { WholeWords } from "../../../../../../shared/ui/layout/whole-words";
 
 export interface LeadWeekHeaderProps {
   readonly title: string;
+  readonly range?: string | undefined;
   readonly titleHint?: string | undefined; // week number, goes to the title attribute
   readonly arrows: ReactNode;
   readonly stateLine: ReactNode;
   readonly actions: ReactNode;
 }
 
-function WeekTitle({ title, titleHint }: Pick<LeadWeekHeaderProps, "title" | "titleHint">) {
+function WeekTitle({
+  title,
+  titleHint,
+  range,
+}: Pick<LeadWeekHeaderProps, "title" | "titleHint" | "range">) {
+  const prefix = range && title.endsWith(range) ? title.slice(0, -range.length) : "";
   return (
     <h1
       tabIndex={-1}
       data-report-heading=""
       title={titleHint}
+      aria-label={title}
       className="app-page-heading text-[var(--color-foreground)] focus-visible:outline-none"
     >
-      <WholeWords text={title} />
+      {prefix && <span className="max-md:sr-only">{prefix}</span>}
+      <WholeWords text={title.slice(prefix.length)} />
     </h1>
   );
 }
 
 export function LeadWeekHeader({
   title,
+  range,
   titleHint,
   arrows,
   stateLine,
@@ -41,7 +50,7 @@ export function LeadWeekHeader({
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2">
         {/* On a phone a long title wraps beside the arrows and keeps the first field high. */}
         <div className="flex min-w-0 items-center gap-2 md:flex-wrap">
-          <WeekTitle title={title} titleHint={titleHint} />
+          <WeekTitle range={range} title={title} titleHint={titleHint} />
           {arrows}
         </div>
         {actions}

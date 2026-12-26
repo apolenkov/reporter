@@ -53,6 +53,7 @@ function useWeekTitle(view: ReadyView, fallback: string | undefined) {
     reportId == null ? visiblePeriods[0] : visiblePeriods.find((entry) => entry.id === reportId);
   const range = period ? formatLeadWeekRange(period.periodStart, locale, now) : "";
   return {
+    range,
     title: range ? t("week.title", { range }) : (fallback ?? t("header.myReport")),
     hint: period?.weekLabel,
   };
@@ -240,9 +241,10 @@ function HeaderActions({ header }: { readonly header: LeadWeekPageHeaderProps })
 
 export function LeadWeekPageHeader(header: LeadWeekPageHeaderProps): JSX.Element {
   const { view, fallbackPeriodLabel } = header;
-  const { title, hint } = useWeekTitle(view, fallbackPeriodLabel);
+  const { title, hint, range } = useWeekTitle(view, fallbackPeriodLabel);
   return (
     <LeadWeekHeader
+      range={range}
       title={title}
       titleHint={hint}
       arrows={
