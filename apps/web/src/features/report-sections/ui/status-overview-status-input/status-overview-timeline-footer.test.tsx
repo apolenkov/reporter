@@ -1,12 +1,16 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import type {
   StatusOverviewItem,
   StatusOverviewUnit,
 } from "../../model/status-overview-next-step/status-overview";
-import { UnitEntryInput } from "../overview-record-context/overview-entry-input";
+import {
+  OverviewEntryContext,
+  UnitEntryInput,
+} from "../overview-record-context/overview-entry-input";
 import { StatusOverviewTimelineFooter } from "./status-overview-timeline-footer";
 
 function overviewUnit(overrides: Partial<StatusOverviewUnit> = {}): StatusOverviewUnit {
@@ -153,4 +157,33 @@ describe("pasted-line de-duplication", () => {
       2,
     );
   });
+});
+
+function RefusedEntry() {
+  const [text, setText] = useState("");
+  const add = () => false;
+  return (
+    <OverviewEntryContext.Provider
+      value={{
+        read: () => text,
+        paste: vi.fn(),
+        edit: (_, value) => {
+          if (!add()) setText(value);
+        },
+      }}
+    >
+      <UnitEntryInput unit={overviewUnit()} source="current" onAddItem={add} />
+    </OverviewEntryContext.Provider>
+  );
+}
+
+it("retains a refused first character and a refused single-line paste", async () => {
+  const user = userEvent.setup();
+  render(<RefusedEntry />);
+  const field = screen.getByRole("textbox");
+  await user.type(field, "X");
+  expect(field).toHaveValue("X");
+  await user.clear(field);
+  await user.paste("One line");
+  expect(field).toHaveValue("One line");
 });

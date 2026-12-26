@@ -1,11 +1,11 @@
 import type { AppTranslator } from "../../../../../../i18n/provider";
 import { shortItemLabel } from "../../../../../../shared/lib/format/short-label";
-import type { PasteStatus } from "../../../../../report-sections";
 import {
   type CarryApplyResult,
   carryFailureMessage,
 } from "../guided-weekly-flow/guided-weekly-actions";
 import type { CarryDestination, GuidedWeeklyStep } from "../guided-weekly-flow/guided-weekly-model";
+import type { BatchStatus } from "../overview-week-actions/guided-weekly-paste";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
 
 interface UnsavedPlacement {
@@ -28,7 +28,7 @@ export interface ReportFlowState {
   readonly chosenStep: GuidedWeeklyStep | null;
   readonly keptNextIds: ReadonlySet<string>;
   readonly sessionCarriedIds: ReadonlySet<string>;
-  readonly pasteStatusByKey: Readonly<Record<string, PasteStatus>>;
+  readonly pasteStatusByKey: Readonly<Record<string, BatchStatus>>;
   readonly choices: Readonly<Record<string, CarryDestination>>;
   readonly pauseReasons: Readonly<Record<string, string>>;
   // Rows the lead marked to receive one shared decision and one shared undo.

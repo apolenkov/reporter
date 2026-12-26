@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { expect, it, vi } from "vitest";
 
 import { I18nProvider } from "../../../../../../i18n/provider";
@@ -230,13 +231,18 @@ it("refuses a stale duplicate removal after the lead edits a pasted line", async
   const user = showWeek(save);
   paste(await screen.findByRole("textbox", { name: fieldName }), `${block}\nmore WORK`);
   const notice = await summary();
+  const stale = notice.getByRole("button", { name: "Remove duplicates" });
   await user.click(screen.getByRole("button", { name: /^more WORK: Edit text, This week$/u }));
   const inline = screen.getByRole("textbox", { name: "Edit item text" });
   await user.type(inline, " changed{Enter}");
   await waitFor(() => {
     expect(save).toHaveBeenCalledTimes(2);
   });
-  await user.click(notice.getByRole("button", { name: "Remove duplicates" }));
+  await waitFor(() => {
+    expect(stale).not.toBeInTheDocument();
+  });
+  expect(screen.queryByRole("button", { name: "Remove duplicates" })).toBeNull();
+  expect(notice.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
   expect(screen.getByText("more WORK changed")).toBeVisible();
   expect(save).toHaveBeenCalledTimes(2);
 });
@@ -253,4 +259,115 @@ it("localizes the same-field duplicate actions in Russian", async () => {
   paste(field);
   expect(await screen.findByText("Добавлено 2, уже было 1")).toBeVisible();
   expect(screen.getByRole("button", { name: "Убрать повторы" })).toBeVisible();
+});
+
+it("keeps the composition visible until the keyboard commits it", async () => {
+  showWeek();
+  const field = await screen.findByRole("textbox", { name: fieldName });
+  fireEvent.compositionStart(field);
+  fireEvent.input(field, { target: { value: "ni" }, isComposing: true });
+  expect(field).toHaveValue("ni");
+  fireEvent.compositionEnd(field, { target: { value: "你" } });
+  expect(screen.getByDisplayValue("你")).toBeVisible();
+});
+
+it("keeps only fresh typing after the paste settles off screen", async () => {
+  const pending = Promise.withResolvers<undefined>();
+  const echo = echoSaveDraft();
+  const save = echoSaveDraft().mockImplementationOnce(async (input, current) => {
+    await pending.promise;
+    return echo(input, current);
+  });
+  function Route() {
+    const [open, setOpen] = useState(true);
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(!open);
+          }}
+        >
+          Switch route
+        </button>
+        {open && <LeadForm reportId={REPORT_ID} mode="overview" />}
+      </>
+    );
+  }
+  render(
+    <Wrapper inputProvider saveDraft={save}>
+      <Route />
+    </Wrapper>,
+  );
+  const toggle = screen.getByText("Switch route");
+  const field = await screen.findByRole("textbox", { name: fieldName });
+  paste(field, "Alpha\nBeta");
+  await waitFor(() => {
+    expect(save).toHaveBeenCalledOnce();
+  });
+  fireEvent.change(field, { target: { value: "Alpha\nBetaZ" } });
+  fireEvent.click(toggle);
+  await act(async () => {
+    pending.resolve(undefined);
+    await pending.promise;
+  });
+  fireEvent.click(toggle);
+  await waitFor(() => {
+    expect(screen.getByRole("textbox", { name: fieldName })).toHaveValue("Z");
+  });
+  expect(save).toHaveBeenCalledOnce();
+});
+
+it("replaces a selected failed list with a new batch", async () => {
+  const save = echoSaveDraft();
+  showWeek(save);
+  const field = await screen.findByRole("textbox", { name: fieldName });
+  paste(field, invalid);
+  if (!(field instanceof HTMLTextAreaElement)) throw new TypeError("Missing entry field");
+  field.select();
+  paste(field, "First\nSecond");
+  expect(await screen.findByText("First")).toBeVisible();
+  expect(screen.getByText("Second")).toBeVisible();
+  expect(save).toHaveBeenCalledOnce();
+  expect(field).toHaveValue("");
+});
+
+it("retries a corrected retained list as rows on Enter", async () => {
+  const save = echoSaveDraft();
+  showWeek(save);
+  const field = await screen.findByRole("textbox", { name: fieldName });
+  paste(field, invalid);
+  fireEvent.change(field, { target: { value: "Alpha\nBeta" } });
+  fireEvent.keyDown(field, { key: "Enter" });
+  expect(await screen.findByText("Alpha")).toBeVisible();
+  expect(screen.getByText("Beta")).toBeVisible();
+  expect(save).toHaveBeenCalledOnce();
+});
+
+it("ignores clipboard lines containing only whitespace", async () => {
+  const save = echoSaveDraft();
+  showWeek(save);
+  const field = await screen.findByRole("textbox", { name: fieldName });
+  paste(field, " \n  \n");
+  expect(field).toHaveValue("");
+  expect(unloadBlocked()).toBe(false);
+  expect(save).not.toHaveBeenCalled();
+});
+
+it("dismisses both batch actions after the active editor refuses removal", async () => {
+  const save = echoSaveDraft();
+  const user = showWeek(save);
+  paste(await screen.findByRole("textbox", { name: fieldName }), `${block}\nmore WORK`);
+  await summary();
+  await user.type(screen.getByRole("textbox", { name: nextName }), "Z");
+  expect(screen.getByDisplayValue("Z")).toBeVisible();
+  const notice = await summary();
+  // Activate without blurring the entry: blur itself writes the pending next plan.
+  fireEvent.click(notice.getByRole("button", { name: "Remove duplicates" }));
+  expect(notice.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
+  expect(notice.queryByRole("button", { name: "Remove duplicates" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Remove duplicates" })).toBeNull();
+  expect(screen.getByDisplayValue("Z")).toHaveFocus();
+  expect(screen.getByText("more WORK")).toBeVisible();
+  expect(save).toHaveBeenCalledOnce();
 });

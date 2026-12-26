@@ -41,6 +41,7 @@ export interface UseOverviewUndoResult {
 }
 
 interface ConfirmedActions {
+  readonly valid: (editor: ReadyEditor | null) => boolean;
   readonly undo: () => void;
   readonly current: () => ReadyEditor | null;
 }
@@ -200,6 +201,7 @@ export function useOverviewUndo(
   const announce = ({ message, destination, onConfirmed, ...saved }: UndoOffer) => {
     const offer = confirmedOffer(saved);
     onConfirmed?.({
+      valid: (ready) => isOfferStillValid(offer, ready),
       undo: () => undo(offer),
       current: () => confirmedEditor(run(offer)),
     });

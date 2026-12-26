@@ -26,7 +26,7 @@ function entryKey(reportId: string, target: Target) {
 function writeEntry(
   memory: Memory,
   controller: Controller,
-  input: { target: Target; text: string },
+  input: { target: Target; text: string; batch?: Draft["batch"] },
 ) {
   const { target, text } = input;
   const key = entryKey(controller.guided.reportId, target);
@@ -40,6 +40,7 @@ function writeEntry(
     ...createOverviewComposerState(editor, target, null),
     mode: "create",
     contextual: true,
+    batch: input.batch,
     target,
   };
   draft.draftStore.setters.setText(text);
@@ -47,32 +48,40 @@ function writeEntry(
   return draft;
 }
 
+function keepBatch(previous: OverviewItemDialogState | null, text: string) {
+  if (previous?.mode !== "create" || !previous.batch) return undefined;
+  const sent = previous.draftStore.getSnapshot().text.slice(0, previous.batch.length);
+  return text.startsWith(sent) ? previous.batch : undefined;
+}
+
 function entryActions(controller: Controller, memory: Memory) {
   const { reportId, pasteLines } = controller.guided;
-  const read = (target: Target) =>
-    memory.read(entryKey(reportId, target))?.draftStore.getSnapshot().text ?? "";
-  const edit = (target: Target, text: string) => {
-    if (text && controller.canStartAction && controller.dialog.addItem(target, text)) {
-      memory.write(entryKey(reportId, target), null);
-    } else writeEntry(memory, controller, { target, text });
+  const current = (target: Target) => memory.read(entryKey(reportId, target));
+  const read = (target: Target) => current(target)?.draftStore.getSnapshot().text ?? "";
+  const edit = (target: Target, text: string, composing = false) => {
+    const batch = keepBatch(current(target), text);
+    const single = !composing && !text.includes("\n") && controller.canStartAction;
+    const opened = single && text && controller.dialog.addItem(target, text);
+    writeEntry(memory, controller, { target, text: opened ? "" : text, batch });
   };
   const paste = (target: Target, text: string, lines: readonly string[]) => {
-    const existing = read(target);
-    const raw = existing ? `${existing}\n${text}` : text;
-    const draft = writeEntry(memory, controller, { target, text: raw });
-    if (!draft || !controller.canStartAction || existing) return;
-    void pasteLines(target, lines, text.split(/\r\n|\r|\n/u).length).then((saved) => {
-      // A late response cannot clear text entered since the request began.
-      if (saved)
-        memory.write(entryKey(reportId, target), (current) => (current === draft ? null : current));
+    writeEntry(memory, controller, { target, text });
+    if (!controller.canStartAction) return;
+    const count = text.split(/\r\n|\r|\n/u).length;
+    void pasteLines(target, lines, {
+      rawCount: count,
+      prepared: (ids) => {
+        writeEntry(memory, controller, { target, text, batch: { ids, length: text.length } });
+      },
     });
   };
-  return { read, edit, paste, blocked: !controller.canStartAction };
+  return { read, edit, paste };
 }
 
 interface EntryProps {
   readonly controller: Controller;
   readonly draft: Draft;
+  readonly memory: Memory;
   readonly clear: () => void;
 }
 function hasField(controller: Controller, { unitKind, unitId }: Target) {
@@ -84,7 +93,22 @@ function hasField(controller: Controller, { unitKind, unitId }: Target) {
     (unitKind !== "product" || controller.ownedStageStartsForProduct?.(unitId).length)
   );
 }
-function EntryIssue({ controller, draft, clear }: EntryProps) {
+function useConfirmedBatch({ controller, draft, memory }: EntryProps) {
+  const ready = controller.readyEditor?.draft;
+  useEffect(() => {
+    if (!draft.batch || !ready?.autosave.currentPayloadMatchesSavedBaseline) return;
+    const saved = new Set(ready.section.items.map((item) => item.stableId));
+    if (!draft.batch.ids.every((id) => saved.has(id))) return;
+    const key = entryKey(controller.guided.reportId, draft.target);
+    if (memory.read(key) !== draft) return;
+    const text = draft.draftStore.getSnapshot().text.slice(draft.batch.length);
+    writeEntry(memory, controller, { target: draft.target, text });
+  }, [controller, draft, memory, ready]);
+}
+
+function EntryIssue(props: EntryProps) {
+  useConfirmedBatch(props);
+  const { controller, draft, clear } = props;
   const t = useTranslations("leadErrors");
   const { onReasonDraft, readyEditor } = controller;
   const { unitKind, unitId, source } = draft.target;
@@ -130,6 +154,7 @@ export function OverviewEntryDrafts({
           <EntryIssue
             key={key}
             draft={draft}
+            memory={memory}
             controller={controller}
             clear={() => {
               memory.write(key, null);

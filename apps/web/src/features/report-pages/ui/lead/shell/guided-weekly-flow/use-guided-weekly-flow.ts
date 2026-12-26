@@ -76,7 +76,7 @@ export interface GuidedWeeklyFlowHandle {
   readonly pasteLines: (
     target: StatusOverviewCreateTarget,
     lines: readonly string[],
-    rawCount: number,
+    options: { readonly rawCount: number; readonly prepared: (ids: readonly string[]) => void },
   ) => Promise<boolean>;
 }
 
@@ -225,12 +225,13 @@ interface PasteHandlerArgs extends UseGuidedWeeklyFlowArgs {
 
 function pasteHandler(args: PasteHandlerArgs): GuidedWeeklyFlowHandle["pasteLines"] {
   const { reportId, editor, pendingInput, update, t, locale } = args;
-  return (target, lines, rawCount) => {
+  return (target, lines, { rawCount, prepared }) => {
     return runPasteLines({
       editor,
       target,
       lines,
       rawCount,
+      prepared,
       model: args.model,
       pendingInput,
       writeWithUndo: args.writeWithUndo,
@@ -243,6 +244,14 @@ function pasteHandler(args: PasteHandlerArgs): GuidedWeeklyFlowHandle["pasteLine
       locale,
     });
   };
+}
+
+function visiblePasteStatuses(active: ReportFlowState, editor: ReadyEditor | null) {
+  return Object.fromEntries(
+    Object.entries(active.pasteStatusByKey).filter(
+      ([, status]) => typeof status === "string" || status.valid(editor),
+    ),
+  );
 }
 
 export function useGuidedWeeklyFlow(args: UseGuidedWeeklyFlowArgs): GuidedWeeklyFlowHandle {
@@ -264,7 +273,7 @@ export function useGuidedWeeklyFlow(args: UseGuidedWeeklyFlowArgs): GuidedWeekly
     ...lists,
     placedCarryCount: carriedItems.length + candidates.length - pendingCarryCount,
     keptNextStableIds: active.keptNextIds,
-    pasteStatusByKey: active.pasteStatusByKey,
+    pasteStatusByKey: visiblePasteStatuses(active, editor),
     ...carry,
     markKeptNext: (item) => {
       keepNext(update, reportId, item);

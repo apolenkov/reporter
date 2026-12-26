@@ -57,7 +57,14 @@ function pasteReversal({
   };
 }
 
+export type BatchStatus =
+  | string
+  | (Exclude<PasteStatus, string> & {
+      readonly valid: (editor: ReadyEditor | null) => boolean;
+    });
+
 interface PasteRequest {
+  readonly prepared?: ((ids: readonly string[]) => void) | undefined;
   readonly model: StatusOverviewModel;
   readonly editor: ReadyEditor | null;
   readonly target: StatusOverviewCreateTarget;
@@ -65,7 +72,7 @@ interface PasteRequest {
   readonly rawCount: number;
   readonly pendingInput: boolean;
   readonly writeWithUndo: (change: OverviewUndoWrite) => Promise<boolean>;
-  readonly onStatus: (key: string, message: PasteStatus | null) => void;
+  readonly onStatus: (key: string, message: BatchStatus | null) => void;
   readonly t: AppTranslator<"leadPeriod">;
   readonly locale: "en" | "ru";
 }
@@ -109,16 +116,17 @@ export async function runPasteLines(request: PasteRequest): Promise<boolean> {
     onStatus(key, built.error);
     return false;
   }
+  request.prepared?.(built.addedStableIds);
   const saved = await request.writeWithUndo(pasteChange({ ...request, editor, key, built }));
   if (!saved) onStatus(key, t("guided.pasteSaveFailed"));
   return saved;
 }
 
 export function applyPasteStatus(
-  prev: Readonly<Record<string, PasteStatus>>,
+  prev: Readonly<Record<string, BatchStatus>>,
   key: string,
-  message: PasteStatus | null,
-): Readonly<Record<string, PasteStatus>> {
+  message: BatchStatus | null,
+): Readonly<Record<string, BatchStatus>> {
   if (message === null) {
     return Object.fromEntries(Object.entries(prev).filter(([name]) => name !== key));
   }
@@ -163,22 +171,27 @@ function removalChange(
 function pasteConfirmation(input: PasteWrite): NonNullable<OverviewUndoWrite["onConfirmed"]> {
   const { key, onStatus, t, rawCount, built } = input;
   const ids = repeatedIds(input);
-  return ({ undo, current }) => {
+  return ({ undo, current, valid }) => {
     if (ids.size === 0) {
       onStatus(key, pasteSummaryMessage(rawCount, built.addedCount, t));
       return;
     }
-    const remove = async () => {
-      const ready = current();
-      if (!ready) return;
-      const change = removalChange(ready, input, ids);
-      if (change && (await input.writeWithUndo(change))) onStatus(key, null);
+    const dismiss = () => {
+      onStatus(key, null);
     };
     onStatus(key, {
       message: t("guided.pasteDuplicates", { count: built.addedCount, duplicates: ids.size }),
-      undo,
+      valid,
+      undo: () => {
+        dismiss();
+        undo();
+      },
       remove: () => {
-        void remove();
+        dismiss();
+        const ready = current();
+        if (!ready) return;
+        const change = removalChange(ready, input, ids);
+        if (change) void input.writeWithUndo(change);
       },
     });
   };
