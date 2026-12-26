@@ -1,79 +1,84 @@
-# Окружение и переменные
+# Environment and variables
 
-Part of [Онбординг разработчика](onboarding.md).
+Part of [Developer onboarding](onboarding.md).
 
-## 4. Окружение и переменные
+## 4. Environment and variables
 
-Файлы окружения:
+The environment files:
 
-- **Корневой `.env`** — единый native-контракт. Его явно загружают package
-  scripts API и Web. Образец — `.env.example`, скопируй его в `.env`.
-- **`apps/web/.env*` не требуется** для штатного запуска. Не создавай второй
-  источник значений без отдельной причины: уже экспортированная shell-переменная
-  имеет приоритет над корневым файлом.
+- **The root `.env`** is the single native contract. The package scripts of
+  the API and Web load it explicitly. The sample is `.env.example`; copy it
+  into `.env`.
+- **`apps/web/.env*` is not required** for a normal run. Do not create a
+  second source of values without a separate reason: a shell variable that is
+  already exported has priority over the root file.
 
-Важная тонкость: переменные `NEXT_PUBLIC_*` должны быть доступны процессу web,
-иначе браузер их не увидит. Например, `NEXT_PUBLIC_SENTRY_DSN` нужен в окружении
-web, чтобы заработала корреляция ошибок с трейсами (см. раздел 6). В production
-он компилируется в Web-образ, поэтому изменение требует новой сборки.
+An important subtlety: the `NEXT_PUBLIC_*` variables must be available to the
+web process, otherwise the browser will not see them. For example,
+`NEXT_PUBLIC_SENTRY_DSN` must be in the web environment for error correlation
+with traces to work (see section 6). In production it is compiled into the Web
+image, so changing it needs a new build.
 
-Локальные зависимости (Postgres с pgvector, Redis, Mailpit, Gotenberg) работают в
-Kubernetes OrbStack, namespace `wr-dev`. `pnpm deps:up` применяет
-`deploy/local-dev/deps.yaml`, `pnpm deps:down` останавливает поды, но не трогает
-тома с данными; полный сброс — `kubectl delete namespace wr-dev`. OrbStack
-публикует сервисы на localhost: Postgres `5432`, Redis `6379`, Mailpit SMTP
-`1025` и UI `8025`, Gotenberg `3010`. Рендерер открывает печатную страницу
-через алиас `host.internal`, поэтому в `.env` стоит
-`PDF_BASE_URL=http://host.internal:3000`, а `GOTENBERG_URL=http://localhost:3010`.
+The local dependencies (Postgres with pgvector, Redis, Mailpit, Gotenberg) run
+in the Kubernetes of OrbStack, namespace `wr-dev`. `pnpm deps:up` applies
+`deploy/local-dev/deps.yaml`, `pnpm deps:down` stops the pods but does not
+touch the data volumes; a full reset is `kubectl delete namespace wr-dev`.
+OrbStack publishes the services on localhost: Postgres `5432`, Redis `6379`,
+Mailpit SMTP `1025` and UI `8025`, Gotenberg `3010`. The renderer opens the
+print page through the `host.internal` alias, so `.env` carries
+`PDF_BASE_URL=http://host.internal:3000`, while
+`GOTENBERG_URL=http://localhost:3010`.
 
-Переход со старого Docker Compose: порты выше должны быть свободны. Останови
-старые контейнеры `weeklyreport-postgres-1`, `-redis-1`, `-mailpit-1`,
-`-gotenberg-1` (`docker stop`, без `down -v`), затем `pnpm deps:up` и заново
-`pnpm db:bootstrap:local demo`: данные старого тома не переносятся, это
-синтетическая база. Образец `.env` обновлён (`PDF_BASE_URL`, `GOTENBERG_URL`,
-`OTEL_SDK_DISABLED=true`); перенеси эти строки в свой `.env`.
+Moving from the old Docker Compose: the ports above must be free. Stop the old
+containers `weeklyreport-postgres-1`, `-redis-1`, `-mailpit-1`,
+`-gotenberg-1` (`docker stop`, not `down -v`), then run `pnpm deps:up` and
+again `pnpm db:bootstrap:local demo`: the data of the old volume does not move
+over, this is a synthetic database. The `.env` sample is updated
+(`PDF_BASE_URL`, `GOTENBERG_URL`, `OTEL_SDK_DISABLED=true`); move these lines
+into your `.env`.
 
-Аутентификация локально:
+Authentication locally:
 
-- `AUTH_DEV_MODE=true` включает dev-вход через `/auth/dev-login`.
-- `NEXT_PUBLIC_DEV_ROLE_SWITCHER=true` показывает переключатель ролей в UI.
-- В продакшене dev-флаги запрещены — api не стартует с ними при
-  `NODE_ENV=production` (защита в `apps/api/src/lib/dev-auth-fence/dev-auth-fence.ts`). Там
-  работает только Keycloak SAML.
+- `AUTH_DEV_MODE=true` turns on the dev sign-in through `/auth/dev-login`.
+- `NEXT_PUBLIC_DEV_ROLE_SWITCHER=true` shows the role switcher in the UI.
+- In production the dev flags are forbidden — the api does not start with them
+  under `NODE_ENV=production` (the protection lives in
+  `apps/api/src/lib/dev-auth-fence/dev-auth-fence.ts`). There only Keycloak
+  SAML works.
 
 Run `pnpm demo:feedback` for a [local feedback demo](feedback-demo.md)
 with the authenticated adapter on port 4747.
 
-Для проверки обратной связи с переключением ролей запусти отдельный локальный
-контур:
+To test feedback with role switching on the usual API port (3002), run:
 
 ```bash
 pnpm dev:feedback
 ```
 
-Команда включает dev-only панель Agentation и переключатель в верхнем меню. Через него
-можно войти под любым сидированным Lead, Head, Admin или Viewer и выбрать
-`Wipe + reseed` для профилей minimal, demo, full или stress. Сброс остаётся
-доступен только для точной одноразовой базы, принятой destructive guard;
-первичную базу подготовь штатной командой из следующего раздела.
+The command turns on the dev-only Agentation panel and the switcher in the top
+menu. Through it you can sign in as any seeded Lead, Head, Admin or Viewer and
+choose `Wipe + reseed` for the minimal, demo, full or stress profiles. The
+reset stays available only for the exact disposable database that the
+destructive guard accepts; prepare the first database with the standard
+command from the next section.
 
-Agentation отправляет sessions, annotations, статусы и threads в
-same-origin backend WeeklyReport; источником истины остаётся PostgreSQL.
-Штатный `agentation-mcp` `1.3.2` запускается только как MCP-клиент к этому
-adapter API, без собственного HTTP-сервера и без локальной SQLite:
+Agentation sends sessions, annotations, statuses and threads to the
+same-origin WeeklyReport backend; PostgreSQL stays the source of truth. The
+standard `agentation-mcp` `1.3.2` runs only as an MCP client of this adapter
+API, without its own HTTP server and without a local SQLite:
 
 ```bash
 pnpm agentation:mcp
 ```
 
-Команда эквивалентна
+The command is equivalent to
 `agentation-mcp server --mcp-only --http-url http://127.0.0.1:3002/api/v1/agentation`.
-Браузерная UI-аутентификация идёт через текущую WeeklyReport session-cookie;
-MCP не получает эту cookie автоматически. Для агентского доступа adapter
-должен принимать отдельный agent credential из переменной
-`AGENTATION_API_KEY`, переданной через локальное окружение.
-Adapter принимает этот ключ только от loopback-соединения; совпадающий ключ с
-удалённого адреса получает отказ.
-Само значение ключа не записывай в репозиторий, shell history,
-конфигурацию агента или документацию. Пока ключ не настроен, MCP-команду можно
-использовать только для локального контурного теста, не для production.
+Browser UI authentication goes through the current WeeklyReport
+session-cookie; MCP does not receive this cookie automatically. For agent
+access, the adapter must accept a separate agent credential from the
+`AGENTATION_API_KEY` variable passed through the local environment. The
+adapter accepts this key only from a loopback connection; a matching key from
+a remote address is refused. Do not write the key value itself into the
+repository, shell history, the agent configuration or the documentation. Until
+the key is configured, you can use the MCP command only for a local loop test,
+not for production.

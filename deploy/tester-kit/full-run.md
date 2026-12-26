@@ -1,53 +1,95 @@
-# Полный прогон с анализом базы и обработчиков (`full-run.ts`)
+# Full run with database and handler analysis (`full-run.ts`)
 
-Part of [WeeklyReport: стенд для тестировщиков](README.md).
+Part of [WeeklyReport: the stand for testers](README.md).
 
-## Полный прогон с анализом базы и обработчиков (`full-run.ts`)
+## Full run with database and handler analysis (`full-run.ts`)
 
-Одна команда включает сбор данных, прогоняет обходчик и сводит отчёт:
+One command turns on the collection, runs the walker and assembles the report:
 
 ```bash
-deploy/tester-kit/full-run.ts                      # быстрый обход + полный обход состояния returned на 1280
-deploy/tester-kit/full-run.ts --states all         # все 7 состояний, около 2 часов (оценка: 7 × 16 минут)
-deploy/tester-kit/full-run.ts --walk-args "--roles lead --max-pages 3"   # пробный короткий прогон
+deploy/tester-kit/full-run.ts                      # the quick walk + the full walk of the returned state at 1280
+deploy/tester-kit/full-run.ts --states all         # all 7 states, about 2 hours (estimate: 7 × 16 minutes)
+deploy/tester-kit/full-run.ts --walk-args "--roles lead --max-pages 3"   # a short trial run
 ```
 
-Что происходит:
+What happens:
 
-1. Сбор включён в `values-tester.yaml`, а не в скрипте: `postgres.args` (`pg_stat_statements`, `auto_explain` с `log_min_duration=50ms`,
-   JSON, без analyze, журнал всех запросов `log_statement=all` в `pgdata/log/wr-run.log`) и `api.extraEnv.NODE_V8_COVERAGE`
-   (каталог `cov` тома pdfdata: том переживает перезапуск контейнера, который сбрасывает покрытие на диск; `full-run.ts` очищает его после сбора).
-   Обе точки расширения чарта (`postgres.args`, `api.extraEnv`) по умолчанию пусты и в проде не используются. `start.ts` применяет values;
-   `full-run.ts` проверяет, что стенд работает и сбор включён, и иначе сам запускает `start.ts` с образом, который развёрнут сейчас
-   (образ этого коммита в реестре может ещё не существовать); если ничего не развёрнуто, `start.ts` берёт образ по умолчанию. Ни `ALTER SYSTEM`, ни `kubectl patch` не остаётся:
-   стенд после прогона в том же виде, что задан values. Журнал всех запросов нужен для поиска N+1; значения в нём синтетические.
-2. `reset.ts` вызывает хуки `WR_PRE_RESET_HOOK` / `WR_POST_RESET_HOOK`: перед каждой очисткой базы собираются журнал api, счётчики Prometheus,
-   покрытие V8 и статистика Postgres, после загрузки демо-данных статистика обнуляется. Так ни один отрезок не теряется, а отрезки не пересекаются.
-3. `walk.ts --quick` (все роли, 1280 и 375), пауза 70 с под лимит запросов, затем `walk.ts --full --states returned --widths 1280`.
-   Потом синтетический сценарий (п. 4) и `dogfood.ts`: вход четырёх ролей, ключевые страницы (скриншот, снимок, консоль, ошибки страницы) и Jev.
-   **Роль Jev.** Jev (`@jkudish/jev-browser`) — это модель действий: она ведёт страницу и возвращает шаги, а не текстовый вердикт. Поэтому Jev не судья
-   в смысле «годно / негодно», а второй источник сигналов: нажал (не должен был, это страница чтения), ушёл со страницы, застрял, ошибки запросов в консоли.
-   Сигнал — это повод посмотреть скриншот. `PASS` страницы выносится только по снимку страницы и ошибкам браузера (скрипт `dogfood.ts`).
-   Исследовательский проход навыка `dogfood` агент дописывает в `dogfood/dogfood-notes.md` вручную поверх этих доказательств; он попадает в раздел отчёта.
-   Без `TYPESAFE_API_KEY` `dogfood.ts` сам пропускает Jev (напишет об этом) и выносит `PASS` по снимку и ошибкам.
-4. **Синтетический сценарий** (`scripts/ui-crawl/scenario*.ts`, каталог `scenarios/`): на только что сброшенном стенде от имени администратора,
-   лида и руководителя вызываются обработчики, которые обходчик пропускает как опасные: создание и удаление записей, жизненный цикл отчёта
-   (возврат секции, сохранение, отправка, план, отзыв, публикация, PDF, архив, переоткрытие), напоминания, подсказки и провайдер ИИ (без внешнего вызова).
-   Это вызовы `/trpc` из страницы вошедшей роли, а не нажатия; в отчёте колонка `via` говорит, откуда пришёл успешный вызов (`ui`, `scenario`).
-   Записи создаёт и удаляет сам сценарий (новые uuid), затем стенд сбрасывается. Шаг, который должен быть отклонён защитой, помечен `refused`.
-   Каждая процедура, которую не вызвал ни интерфейс, ни сценарий, получает в отчёте причину из `scripts/full-run/procedures/reasons.ts`
-   (dev-режим, внешний вызов, нужен упавший job); процедура без причины выводится как `unclassified`.
-   e2e (`pnpm test:e2e`) на стенде не запускается (причина в разделе «Почему на стенде нет e2e»); `full-run.ts` пишет об этом в `e2e.txt`.
-5. `explain.ts` до финального сброса: `EXPLAIN (ANALYZE, BUFFERS)` самых тяжёлых запросов на данных стенда и пробный индекс в транзакции с откатом.
-6. Финальный `reset.ts --yes`, затем `analyze.ts` собирает `report.md` и `report.json`.
+1. The collection is on in `values-tester.yaml`, not in the script:
+   `postgres.args` (`pg_stat_statements`, `auto_explain` with
+   `log_min_duration=50ms`, JSON, without analyze, the log of every query
+   `log_statement=all` into `pgdata/log/wr-run.log`) and
+   `api.extraEnv.NODE_V8_COVERAGE` (the `cov` directory of the `pdfdata`
+   volume: the volume survives a container restart, which drops the coverage
+   to disk; `full-run.ts` clears it after the collection). Both chart
+   extension points (`postgres.args`, `api.extraEnv`) are empty by default and
+   unused in production. `start.ts` applies the values; `full-run.ts` checks
+   that the stand runs and that the collection is on, and otherwise starts
+   `start.ts` itself with the image deployed right now (the image of this
+   commit may not exist in the registry yet); if nothing is deployed,
+   `start.ts` takes the default image. Neither `ALTER SYSTEM` nor
+   `kubectl patch` remains: after the run the stand is in the state the values
+   define. The log of every query is needed to find N+1; its values are
+   synthetic.
+2. `reset.ts` calls the hooks `WR_PRE_RESET_HOOK` / `WR_POST_RESET_HOOK`:
+   before each database cleanup the script collects the api log, the Prometheus
+   counters, the V8 coverage and the Postgres statistics, and after the demo
+   data loads the statistics are zeroed. This way no segment is lost, and the
+   segments do not overlap.
+3. `walk.ts --quick` (all roles, 1280 and 375), a 70 s pause under the request
+   limit, then `walk.ts --full --states returned --widths 1280`. Then the
+   synthetic scenario (point 4) and `dogfood.ts`: the sign-in of four roles,
+   the key pages (screenshot, snapshot, console, page errors) and Jev.
+   **The Jev role.** Jev (`@jkudish/jev-browser`) is an action model: it drives
+   the page and returns steps, not a text verdict. So Jev is not a judge in the
+   "usable / not usable" sense, but a second source of signals: clicked
+   (should not have, this is a reading page), left the page, got stuck, request
+   errors in the console. A signal is a reason to look at the screenshot. The
+   page `PASS` is issued only from the page snapshot and the browser errors
+   (the script `dogfood.ts`). The agent appends the exploratory walk of the
+   `dogfood` skill by hand to `dogfood/dogfood-notes.md`, on top of these
+   proofs; it goes into the report section. Without `TYPESAFE_API_KEY`,
+   `dogfood.ts` skips Jev by itself (it says so) and issues the `PASS` from the
+   snapshot and the errors.
+4. **The synthetic scenario** (`scripts/ui-crawl/scenario*.ts`, the directory
+   `scenarios/`): on a freshly reset stand, as the admin, the lead and the
+   head, it calls the handlers the walker skips as dangerous: creating and
+   deleting records, the report lifecycle (returning a section, saving,
+   submitting, the plan, the withdrawal, publishing, PDF, archiving,
+   reopening), reminders, hints and the AI provider (without an external
+   call). These are `/trpc` calls from the page of a signed-in role, not
+   clicks; in the report the `via` column says where a successful call came
+   from (`ui`, `scenario`). The scenario creates and deletes the records
+   itself (new uuids), then the stand resets. A step that the guard must
+   refuse is marked `refused`. Each procedure that neither the interface nor
+   the scenario called gets a reason in the report from
+   `scripts/full-run/procedures/reasons.ts` (dev mode, an external call, a
+   failed job is needed); a procedure without a reason prints as
+   `unclassified`. e2e (`pnpm test:e2e`) does not run on the stand (the reason
+   is in the section "Why the stand has no e2e"); `full-run.ts` writes about
+   this into `e2e.txt`.
+5. `explain.ts` before the final reset: `EXPLAIN (ANALYZE, BUFFERS)` of the
+   heaviest queries on the stand's data, and a trial index in a transaction
+   that rolls back.
+6. The final `reset.ts --yes`, then `analyze.ts` assembles `report.md` and
+   `report.json`.
 
-**Время (замер 5 октября 2026 года, `full-run.ts` без аргументов):** около 24 минут: включение сбора 1 минута, быстрый обход 5 минут, пауза под лимит 70 секунд, полный обход состояния `returned` на 1280 около 16 минут, финальный сброс и анализ 1 минута. Ночной режим `--states all` в 7 раз длиннее полного обхода одного состояния.
+**Time (a measurement of October 5, 2026, `full-run.ts` without arguments):**
+about 24 minutes: turning the collection on 1 minute, the quick walk 5 minutes,
+the pause under the limit 70 seconds, the full walk of the `returned` state at
+1280 about 16 minutes, the final reset and the analysis 1 minute. The night
+mode `--states all` takes 7 times longer than the full walk of one state.
 
-Каталог прогона: `~/.local/state/wr-tester/full-run-<время>/` (`--out` меняет путь): `report.md`, `report.json`, `timings.txt`,
-`quick/` и `full/` (отчёты обходчика, скриншоты, видео, консоль и сеть), `segments/` (api-логи, метрики, покрытие, статистика),
-`logs/` (web, edge, postgres), `explain.json`.
+The run directory: `~/.local/state/wr-tester/full-run-<time>/` (`--out` changes
+the path): `report.md`, `report.json`, `timings.txt`, `quick/` and `full/` (the
+walker's reports, screenshots, video, console and network), `segments/` (api
+logs, metrics, coverage, statistics), `logs/` (web, edge, postgres),
+`explain.json`.
 
-Как определяется «процедура вызвана»: api пишет строки `trpc request start` (процедура, роль) и `trpc request end` (`status: success` или `error`);
-процедура считается проверенной, только если хотя бы один вызов завершился успешно. Отклонённый вход или упавший обработчик — это «вызвана, но не проверена».
-Покрытие V8 даёт только число выполненных функций по файлам роутеров: в сборке нет source maps, поэтому имя процедуры по нему не восстановить.
-Экран-источник берётся из исходников web (кто вызывает процедуру).
+How "a procedure was called" is decided: the api writes the lines
+`trpc request start` (the procedure, the role) and `trpc request end`
+(`status: success` or `error`); a procedure counts as verified only if at least
+one call ended successfully. A rejected input or a failed handler means
+"called, but not verified". The V8 coverage gives only the number of executed
+functions per router file: the build has no source maps, so a procedure name
+cannot be restored from it. The source screen comes from the web sources (who
+calls the procedure).
