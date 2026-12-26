@@ -99,9 +99,11 @@ function isGeneratedNextEnv(root: string, path: string): boolean {
   const file = join(root, path);
   if (!lstatSync(file).isFile()) return false;
   const source = readFileSync(file, "utf8").replaceAll("\r\n", "\n");
-  return (
-    source === generatedNextEnv || source === generatedNextEnv.replaceAll(".next/", ".next/dev/")
-  );
+  const dist =
+    /import "\.\/(\.next(?:-lane_[A-Za-z0-9_-]+)?(?:\/dev)?)\/types\/routes\.d\.ts";/u.exec(
+      source,
+    )?.[1];
+  return dist !== undefined && source === generatedNextEnv.replaceAll(".next/", `${dist}/`);
 }
 
 const isDisposable = (root: string, path: string): boolean =>
@@ -110,11 +112,13 @@ const isDisposable = (root: string, path: string): boolean =>
   path.endsWith(".tsbuildinfo");
 
 const untrackedInputs = (root: string, args: readonly string[]): readonly string[] =>
-  gitPaths(root, args).filter((path) => !isDisposable(root, path));
+  gitPaths(root, [...args, ":(exclude,glob)**/node_modules/**"]).filter(
+    (path) => !isDisposable(root, path),
+  );
 
 const rejectUntrackedInputs = (root: string): void => {
   rejectPaths(
-    untrackedInputs(root, ["ls-files", "--others", "--exclude-standard", "-z"]),
+    untrackedInputs(root, ["ls-files", "--others", "--exclude-standard", "-z", "--"]),
     "untracked files differ from the outgoing commit",
   );
   // Local excludes can hide a source file that still affects the package checks.

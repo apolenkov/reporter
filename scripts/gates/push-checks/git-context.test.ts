@@ -297,35 +297,56 @@ describe("outgoing commit admission", () => {
     }
   });
 
-  test("Finder metadata and generated files do not stop the push", () => {
-    const { root } = createRepo();
-    try {
-      const head = runGit(root, ["rev-parse", "HEAD"]).stdout;
-      writeFile(root, ".git/info/exclude", "apps/web/next-env.d.ts\n*.tsbuildinfo\n");
-      writeFile(
-        root,
-        "apps/web/next-env.d.ts",
-        `/// <reference types="next" />
+  test.each([".next", ".next-lane_a", ".next-lane_b/dev"])(
+    "Finder metadata and generated files for %s do not stop the push",
+    (dist) => {
+      const { root } = createRepo();
+      try {
+        const head = runGit(root, ["rev-parse", "HEAD"]).stdout;
+        writeFile(root, ".git/info/exclude", "apps/web/next-env.d.ts\n*.tsbuildinfo\n");
+        writeFile(
+          root,
+          "apps/web/next-env.d.ts",
+          `/// <reference types="next" />
 /// <reference types="next/image-types/global" />
-import "./.next/types/routes.d.ts";
-import "./.next/types/root-params.d.ts";
+import "./${dist}/types/routes.d.ts";
+import "./${dist}/types/root-params.d.ts";
 
 // NOTE: This file should not be edited
 // see https://nextjs.org/docs/app/api-reference/config/typescript for more information.
 `,
-      );
-      for (const path of [
-        ".DS_Store",
-        "scripts/.DS_Store",
-        "apps/web/.DS_Store",
-        "apps/web/src/.DS_Store",
-        "apps/web/tsconfig.tsbuildinfo",
-      ]) {
-        writeFile(root, path, "local\n");
+        );
+        for (const path of [
+          ".DS_Store",
+          "scripts/.DS_Store",
+          "apps/web/.DS_Store",
+          "apps/web/src/.DS_Store",
+          "apps/web/tsconfig.tsbuildinfo",
+        ]) {
+          writeFile(root, path, "local\n");
+        }
+        expect(() => {
+          assertOutgoingWorktree(root, head);
+        }).not.toThrow();
+      } finally {
+        rmSync(root, { recursive: true, force: true });
       }
+    },
+  );
+
+  test("browser dependencies leave ignored script sources visible to the gate", () => {
+    const { root } = createRepo();
+    try {
+      const head = runGit(root, ["rev-parse", "HEAD"]).stdout;
+      writeFile(root, ".git/info/exclude", "node_modules/\n.hidden.ts\n");
+      writeFile(root, "scripts/tools/browser/node_modules/pkg/index.js", "installed\n");
       expect(() => {
         assertOutgoingWorktree(root, head);
       }).not.toThrow();
+      writeFile(root, "scripts/tools/browser/.hidden.ts", "export const hidden = true;\n");
+      expect(() => {
+        assertOutgoingWorktree(root, head);
+      }).toThrow("ignored source inputs differ");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

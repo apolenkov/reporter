@@ -86,7 +86,7 @@ const CARRY_STEP = {
 
 it("shows the failed history read with a retry instead of asking to come back", () => {
   const retry = vi.fn();
-  render(
+  const step = (isLoading: boolean) => (
     <GuidedWeeklyShell
       active
       guided={CARRY_STEP}
@@ -103,16 +103,25 @@ it("shows the failed history read with a retry instead of asking to come back", 
       openWork={{
         openItems: [],
         terminalItems: [],
-        isLoading: false,
+        isLoading,
         error: "Earlier work could not be loaded.",
         retry,
       }}
       writeBody={<p>Step 2 body</p>}
-    />,
+    />
   );
+  const { rerender } = render(step(false));
   expect(screen.getByText("Earlier work could not be loaded.")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Retry open work" }));
+  const button = screen.getByRole("button", { name: "Retry open work" });
+  button.focus();
+  fireEvent.click(button);
   expect(retry).toHaveBeenCalledOnce();
   expect(screen.queryByText(/Earlier work is not fully loaded yet/)).toBeNull();
   expect(screen.queryByText(/No unfinished items remain from last week/)).toBeNull();
+  rerender(step(true));
+  expect(screen.getByText(/Checking earlier work/u)).toBeVisible();
+  expect(screen.getByRole("button", { name: "Retry open work" })).toBe(button);
+  expect(button).toHaveFocus();
+  rerender(step(false));
+  expect(screen.queryByText(/Checking earlier work/u)).toBeNull();
 });

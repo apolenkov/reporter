@@ -79,7 +79,12 @@ function GuidedCarryPanels({
   return (
     <>
       <OpenWorkRegister
-        query={{ ...openWork, openItems: [], terminalItems: [], isLoading: false }}
+        query={{
+          ...openWork,
+          openItems: [],
+          terminalItems: [],
+          isLoading: openWork.isLoading && Boolean(openWork.error),
+        }}
         actionsDisabled={false}
         disabledReason={null}
         onOpen={carry.onOpenWork}
