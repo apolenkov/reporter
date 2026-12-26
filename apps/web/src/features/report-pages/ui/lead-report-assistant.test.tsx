@@ -81,6 +81,19 @@ describe("LeadReportAssistant", () => {
     );
   });
 
+  it("keeps the availability message visible in the menu while checking", async () => {
+    renderAssistant("pending", false, true);
+    const label = "Checking report chat availability";
+    const trigger = await screen.findByRole("button", { name: label, busy: true });
+    expect(trigger.querySelector("[data-button-content]")).toHaveTextContent(label);
+    expect(trigger.querySelector(".opacity-0")).toBeNull();
+    expect(
+      [...trigger.querySelectorAll<HTMLElement>("[data-reserve-label]")].map(
+        (node) => node.dataset.reserveLabel,
+      ),
+    ).toEqual(expect.arrayContaining([label, "Open report chat", "Report chat unavailable"]));
+  });
+
   it("keeps Chat disabled while availability is pending", async () => {
     renderAssistant("pending");
 

@@ -112,7 +112,8 @@ function SessionLoadError({
         title={t("errors.sessionTitle")}
         description={t("errors.sessionDescription")}
         retry={{
-          label: isRetrying ? t("errors.retrying") : t("errors.tryAgain"),
+          label: t("errors.tryAgain"),
+          pendingLabel: t("errors.retrying"),
           retrying: isRetrying,
           onRetry,
         }}

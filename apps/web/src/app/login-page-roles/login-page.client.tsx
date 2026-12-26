@@ -18,6 +18,7 @@ import { sanitizeNext } from "../../shared/lib/navigation/safe-next";
 import { getScalarSearchParam } from "../../shared/lib/navigation/scalar-search-param";
 import { webEnv } from "../../shared/lib/runtime/web-env";
 import { useTRPC } from "../../shared/lib/trpc/trpc-context";
+import { WholeWords } from "../../shared/ui/layout/whole-words";
 import { LastRoleCard, PrimaryCta, ReturnNotice } from "../login-page-controls";
 import { defaultRedirectFor, getSessionRole } from "./login-page-roles";
 
@@ -155,7 +156,7 @@ function SignInHeading() {
   return (
     <>
       <h1 className="font-display text-2xl font-semibold leading-tight tracking-[-0.02em] lg:sr-only">
-        {t("brand.name")}
+        <WholeWords text={t("brand.name")} />
       </h1>
       <p className="mb-8 mt-2 text-base lg:hidden text-[var(--color-muted-foreground)]">
         {t("login.subtitle")}

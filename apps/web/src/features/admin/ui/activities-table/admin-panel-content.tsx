@@ -52,17 +52,21 @@ function PeriodsContent(props: AdminPanelContentProps) {
   if (props.settingsError) {
     return <AdminQueryIssue description={t(LOAD_SETTINGS_ERROR)} onRetry={props.retrySettings} />;
   }
-  // The list works without the snapshot; only the empty block's next step needs it.
+  const snapshotIssue = (retryLists?: () => void) => (
+    <AdminQueryIssue
+      description={t("shell.loadAdminError")}
+      onRetry={() => {
+        props.retrySnapshot();
+        retryLists?.();
+      }}
+    />
+  );
   return props.settings ? (
-    <>
-      {props.snapshotError && (
-        <AdminQueryIssue description={t("shell.loadAdminError")} onRetry={props.retrySnapshot} />
-      )}
-      <PeriodsTab
-        periodLengthDays={props.settings.periodLengthDays}
-        timeZone={props.settings.defaultTimezone}
-      />
-    </>
+    <PeriodsTab
+      periodLengthDays={props.settings.periodLengthDays}
+      timeZone={props.settings.defaultTimezone}
+      snapshotIssue={props.snapshotError ? snapshotIssue : undefined}
+    />
   ) : (
     <AdminTabSkeleton variant={TABLE_SKELETON} />
   );

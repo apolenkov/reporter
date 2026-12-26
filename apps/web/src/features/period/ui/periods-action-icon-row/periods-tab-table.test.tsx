@@ -45,7 +45,11 @@ describe("PeriodTable responsive rows", () => {
     const actions = renderTable([row]);
     const user = userEvent.setup();
     const record = screen.getByTestId(`periods-active-row-${row.id}`);
-    expect(record).toHaveClass("grid", "sm:table-row");
+    expect(record).toHaveClass(
+      "grid",
+      "sm:table-row",
+      "grid-cols-[repeat(auto-fit,minmax(min(100%,9.75rem),1fr))]",
+    );
     expect(within(record).getByText("Week 19")).toHaveClass("block");
     expect(record).toHaveTextContent("May 4–10, 2026");
     expect(within(record).getByText("State")).toHaveClass("sm:hidden");

@@ -70,10 +70,11 @@ function ComposerSubmit({
         type="submit"
         size="sm"
         busy={isPending}
+        pendingLabel={t("review.comments.adding")}
         disabled={disabled}
         aria-label={isPending ? undefined : label}
       >
-        {isPending ? t("review.comments.adding") : t("review.comments.comment")}
+        {t("review.comments.comment")}
       </Button>
     </div>
   );

@@ -186,7 +186,7 @@ function GroupRow(props: GroupRowProps): JSX.Element {
   const { group, headName } = props;
 
   return (
-    <TableRow className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7.5rem),1fr))] gap-x-3 py-3 hover:bg-[var(--color-surface-hover)] sm:table-row sm:py-0">
+    <TableRow className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-x-3 py-3 hover:bg-[var(--color-surface-hover)] sm:table-row sm:py-0">
       <TableCell
         className={`${CELL_CLASS} col-span-full font-medium text-[var(--color-foreground)]`}
       >

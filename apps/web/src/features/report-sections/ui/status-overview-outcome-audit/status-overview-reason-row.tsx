@@ -18,21 +18,27 @@ import {
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { OverviewRecordContext } from "../overview-record-context/overview-record-context";
 
-function ReasonActions({
-  busy,
-  onCancel,
-  onKeyDown,
-}: {
+interface ReasonActionsProps {
   readonly busy: boolean;
   readonly onCancel: () => void;
   readonly onKeyDown: (event: KeyboardEvent) => void;
-}) {
+}
+
+function ReasonActions(props: ReasonActionsProps) {
+  const { busy, onCancel, onKeyDown } = props;
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
   return (
     <>
-      <Button type="submit" variant="ghost" size="touch" busy={busy} onKeyDown={onKeyDown}>
-        {busy ? t("sh.sv2") : tc("actions.save")}
+      <Button
+        type="submit"
+        variant="ghost"
+        size="touch"
+        busy={busy}
+        pendingLabel={t("sh.sv2")}
+        onKeyDown={onKeyDown}
+      >
+        {tc("actions.save")}
       </Button>
       <Button
         type="button"

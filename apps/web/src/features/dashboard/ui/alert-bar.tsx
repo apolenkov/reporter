@@ -134,9 +134,10 @@ function SendReminderButton({
             if (ruleId) onSend(ruleId);
           }}
           busy={busy}
+          pendingLabel={t("alert.requesting")}
           aria-disabled={ruleId === null}
         >
-          {busy ? t("alert.requesting") : t("alert.sendReminder")}
+          {t("alert.sendReminder")}
         </Button>
       </ReasonTooltip>
     </TooltipProvider>

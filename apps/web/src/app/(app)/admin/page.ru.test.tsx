@@ -32,7 +32,8 @@ describe("AdminPage — Russian and English chrome", () => {
     const page = await AdminPage({ searchParams: Promise.resolve({ tab: "users" }) });
     render(<I18nProvider initialLocale="ru">{page}</I18nProvider>);
 
-    expect(screen.getByRole("heading", { name: "Администрирование" })).toBeInTheDocument();
+    const title = screen.getByRole("heading", { name: "Администрирование" });
+    expect(title.querySelector(".whole-word")).toHaveTextContent("Администрирование");
     expect(
       screen.getByRole("navigation", { name: "Вкладки администрирования" }),
     ).toBeInTheDocument();

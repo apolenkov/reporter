@@ -18,6 +18,7 @@ import { type AppTranslator, useTranslations } from "../../../i18n/provider";
 import { useSession } from "../../../shared/lib/auth/session-provider";
 import { logClientError } from "../../../shared/lib/errors/client-error-reporting";
 import { StaleDataNotice } from "../../../shared/ui/feedback/stale-data/stale-data-notice";
+import { WholeWords } from "../../../shared/ui/layout/whole-words";
 import { useProductFeedbackInbox } from "../model/use-product-feedback-inbox";
 import { FeedbackRecordCard, feedbackStatusLabel, feedbackTypeLabel } from "./feedback-record-card";
 import {
@@ -268,7 +269,7 @@ function PageHeading() {
           tabIndex={-1}
           className="app-page-heading text-[var(--color-primary)]"
         >
-          {t("page.title")}
+          <WholeWords text={t("page.title")} />
         </h1>
         <p className="mt-1 max-w-[65ch] text-sm text-[var(--color-muted-foreground)]">
           {t("page.subtitleWithTool", { scope: scopeLabel })}

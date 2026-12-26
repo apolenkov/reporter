@@ -82,7 +82,7 @@ function PeriodsTabNewButton(props: PeriodsTabNewButtonProps) {
 }
 
 interface PeriodsTabHeaderProps {
-  readonly activeCount: number;
+  readonly activeCount: number | undefined;
   readonly search: string;
   readonly onSearchChange: (next: string) => void;
   readonly onNewPeriod: () => void;
@@ -94,7 +94,11 @@ function PeriodsTabHeader(props: PeriodsTabHeaderProps) {
     <TabHeader
       title={t("tab.title")}
       description={t("tab.description")}
-      count={t("tab.activeCount", { count: props.activeCount })}
+      count={
+        props.activeCount === undefined
+          ? undefined
+          : t("tab.activeCount", { count: props.activeCount })
+      }
       search={<PeriodsTabSearch search={props.search} onSearchChange={props.onSearchChange} />}
       actions={<PeriodsTabNewButton onNewPeriod={props.onNewPeriod} />}
     />
@@ -103,6 +107,7 @@ function PeriodsTabHeader(props: PeriodsTabHeaderProps) {
 
 interface PeriodsTabProps {
   readonly periodLengthDays?: number | undefined;
+  readonly snapshotIssue?: ((retryLists?: () => void) => JSX.Element) | undefined;
   /** The organization's zone: deadlines are entered and shown on its clock. */
   readonly timeZone: string;
 }
@@ -274,7 +279,9 @@ function PeriodsTabLayout({ tab }: PeriodsTabPartProps) {
   return (
     <div className="space-y-6">
       <PeriodsTabHeader
-        activeCount={tab.rows.activeRows.length}
+        activeCount={
+          tab.rows.activeQuery.data === undefined ? undefined : tab.rows.activeRows.length
+        }
         search={tab.search}
         onSearchChange={tab.setSearch}
         onNewPeriod={tab.dialogs.openCreate}
@@ -292,7 +299,27 @@ function PeriodsTabLayout({ tab }: PeriodsTabPartProps) {
   );
 }
 
-export function PeriodsTab({ timeZone, periodLengthDays }: PeriodsTabProps): JSX.Element {
+function initialFailure(query: Pick<ArchiveQueryView, "isError" | "data">) {
+  return query.isError && query.data === undefined;
+}
+
+export function PeriodsTab({
+  timeZone,
+  periodLengthDays,
+  snapshotIssue,
+}: PeriodsTabProps): JSX.Element {
   const tab = usePeriodsTab(timeZone, periodLengthDays);
-  return <PeriodsTabLayout tab={tab} />;
+  const { activeQuery, archiveQuery } = tab.rows;
+  if (snapshotIssue && initialFailure(activeQuery) && initialFailure(archiveQuery)) {
+    return snapshotIssue(() => {
+      void activeQuery.refetch({ cancelRefetch: false }).catch(() => undefined);
+      void archiveQuery.refetch({ cancelRefetch: false }).catch(() => undefined);
+    });
+  }
+  return (
+    <>
+      {snapshotIssue?.()}
+      <PeriodsTabLayout tab={tab} />
+    </>
+  );
 }

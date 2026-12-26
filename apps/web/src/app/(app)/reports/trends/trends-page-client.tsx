@@ -32,6 +32,7 @@ import type {
 } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { StaleDataNotice } from "../../../../shared/ui/feedback/stale-data/stale-data-notice";
+import { WholeWords } from "../../../../shared/ui/layout/whole-words";
 
 interface TrendsQueries {
   readonly history: TRPCQueryResult<TRPCProxy["analytics"]["trafficLightHistory"]>;
@@ -245,7 +246,7 @@ function TrendsPageHeader({
   return (
     <header className="space-y-3">
       <h1 className="app-page-heading break-words text-[var(--color-primary)]">
-        {t("trends.title")}
+        <WholeWords text={t("trends.title")} />
       </h1>
       <p className="mt-1 break-words text-sm text-[var(--color-muted-foreground)]">
         {end

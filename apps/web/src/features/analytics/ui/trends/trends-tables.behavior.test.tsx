@@ -169,6 +169,7 @@ describe("Trends gap columns and weekly risks", () => {
 
     const table = screen.getByRole("table");
     expect(table.className).toContain("[--analytics-first-col:min(7.5rem,48cqw)]");
+    expect(within(table).getByRole("rowheader", { name: "Alpha" })).toHaveClass("px-1", "sm:px-3");
     expect(table.className).toContain("sm:[--analytics-first-col:min(12rem,48cqw)]");
     expect(table.className).toContain("lg:[--analytics-first-col:16rem]");
     // Below `sm` a data column is as wide as the widest status badge, so the

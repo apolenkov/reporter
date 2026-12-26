@@ -139,6 +139,8 @@ describe("ReviewAcknowledgeBar", () => {
     const button = await screen.findByRole("button", {
       name: `Mark as read · ${GROUP_LABEL}`,
     });
+    expect(button).toHaveClass("px-4");
+    expect(button.querySelector("[data-reserve-label]")).toHaveAttribute("aria-hidden", "true");
     // The control is inert until the roster loads.
     await waitFor(() => {
       expect(button).toBeEnabled();
@@ -258,6 +260,21 @@ describe("ReviewAcknowledgeBar", () => {
     });
     expect(button).toHaveAttribute("aria-disabled", "true");
     expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button).toHaveClass("px-4");
+    const reserved = [...button.querySelectorAll<HTMLElement>("[data-reserve-label]")];
+    expect(reserved.map((node) => node.dataset.reserveLabel)).toEqual(
+      ["Mark as read", "Read", "Loading…", "Marking as read…"].map(
+        (label) => `${label} · ${GROUP_LABEL}`,
+      ),
+    );
+    for (const node of reserved) {
+      expect(node).toHaveClass("invisible", "col-start-1", "row-start-1", "ps-6");
+      expect(node).toHaveAttribute("aria-hidden", "true");
+    }
+    expect(button.querySelector("[data-button-content]")).toHaveClass(
+      "min-w-0",
+      "[overflow-wrap:anywhere]",
+    );
     expect(button).not.toHaveAttribute("aria-pressed");
 
     await user.click(button);

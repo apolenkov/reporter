@@ -26,3 +26,17 @@ describe("Russian dates and numbers via the i18n library", () => {
     expect(createFormatterFor("ru").number(1234)).toMatch(/1\s234/u);
   });
 });
+
+it.each([
+  { start: "2026-05-04", end: "2026-05-10", ru: "4–10 мая 2026", en: "May 4–10, 2026" },
+  { start: "2026-05-25", end: "2026-06-01", ru: "25 мая — 1 июн. 2026", en: "May 25–Jun 1, 2026" },
+  {
+    start: "2026-12-28",
+    end: "2027-01-03",
+    ru: "28 дек. 2026 — 3 янв. 2027",
+    en: "Dec 28, 2026–Jan 3, 2027",
+  },
+] as const)("keeps calendar context from $start to $end", ({ start, end, ru, en }) => {
+  expect(formatPeriodRangeWithYear(start, end, "ru")).toBe(ru);
+  expect(formatPeriodRangeWithYear(start, end, "en")).toBe(en);
+});

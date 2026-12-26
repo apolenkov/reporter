@@ -32,7 +32,7 @@ const TABLE_CLASS = [
   "[&_tbody_tr:last-child]:border-b-0",
 ].join(" ");
 const STICKY =
-  "sticky left-0 whitespace-normal break-words bg-[var(--color-background)] px-1.5 py-2 text-left sm:px-3 shadow-[0.0625rem_0_0_var(--color-border)]";
+  "sticky left-0 whitespace-normal break-words bg-[var(--color-background)] px-1 py-2 text-left sm:px-3 shadow-[0.0625rem_0_0_var(--color-border)]";
 
 /** The badge stays one atomic pill; below `sm` the cell may still wrap after
  * it (the change marker falls to a second line), never inside the label. */

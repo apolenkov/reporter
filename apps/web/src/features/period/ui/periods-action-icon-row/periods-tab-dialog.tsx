@@ -277,7 +277,7 @@ function CreatePeriodDialogModal({ dialog }: PeriodDialogPartProps) {
           onSubmit={dialog.submit}
           isPending={dialog.isPending}
           canSubmit={dialog.setup.validation.canSubmit}
-          submitLabel={dialog.setup.copy.submit[dialog.isPending ? "pending" : "idle"]}
+          submitLabel={dialog.setup.copy.submit}
         />
       }
     >

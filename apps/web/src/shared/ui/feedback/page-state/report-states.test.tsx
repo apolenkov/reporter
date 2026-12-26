@@ -139,6 +139,17 @@ it.each(["lead", "viewer"] as const)("does not look up report history for a %s",
 });
 
 describe("PageState with a retry", () => {
+  it("keeps a changing retry label visible and reserves both widths", () => {
+    render(
+      <PageState
+        title="Unavailable"
+        retry={{ label: "Retry", pendingLabel: "Retrying", retrying: true, onRetry: vi.fn() }}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Retrying", busy: true });
+    expect(button.querySelector("[data-button-content]")).toHaveTextContent("Retrying");
+    expect(button.querySelectorAll("[data-reserve-label]")).toHaveLength(2);
+  });
   it("is announced under its title and repeats the load", async () => {
     const onRetry = vi.fn();
     render(

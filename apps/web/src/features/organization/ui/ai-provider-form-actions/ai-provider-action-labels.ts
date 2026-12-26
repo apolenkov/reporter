@@ -27,21 +27,10 @@ export const actionCopy = (
 };
 
 export const testButtonLabel = (
-  testPending: boolean,
   state: NonNullable<RevisionRead["latestExecution"]>["state"] | undefined,
   t: AppTranslator<"adminAi">,
 ): string => {
-  if (testPending) return t("actions.testing");
   if (state === "queued") return t("actions.queued");
   if (state === "running") return t("actions.testing");
   return t("actions.test");
-};
-
-export const activateButtonLabel = (
-  pending: boolean,
-  preparing: boolean,
-  t: AppTranslator<"adminAi">,
-): string => {
-  if (pending) return t("actions.activating");
-  return preparing ? t("actions.resumeActivation") : t("actions.activate");
 };

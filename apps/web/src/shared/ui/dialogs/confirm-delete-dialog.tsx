@@ -195,7 +195,7 @@ function useDeleteActionLabels(props: Omit<ConfirmDeleteActionsProps, "cancelRef
     pendingLabel: props.pendingLabel,
     failure: props.failure,
   });
-  return { cancel: t("actions.cancel"), confirm: confirm.label };
+  return { cancel: t("actions.cancel"), confirm };
 }
 
 function ConfirmDeleteActions({ cancelRef, ...props }: ConfirmDeleteActionsProps) {
@@ -218,8 +218,10 @@ function ConfirmDeleteActions({ cancelRef, ...props }: ConfirmDeleteActionsProps
         onClick={props.onConfirm}
         disabled={isPending}
         busy={isPending}
+        pendingLabel={labels.confirm.pending}
+        reserveLabels={labels.confirm.widths}
       >
-        {labels.confirm}
+        {labels.confirm.label}
       </Button>
     </DialogFooter>
   );

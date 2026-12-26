@@ -81,6 +81,8 @@ function DialogActions({ cancelRef, ...props }: DialogActionsProps) {
         onClick={props.onConfirm}
         disabled={isPending || confirmDisabled}
         busy={isPending}
+        pendingLabel={confirm.pending}
+        reserveLabels={confirm.widths}
       >
         {confirm.label}
       </Button>

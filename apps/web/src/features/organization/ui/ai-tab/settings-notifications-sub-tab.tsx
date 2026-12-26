@@ -110,10 +110,11 @@ function NotificationSaveRow(props: SaveRowProps) {
         onClick={onSave}
         disabled={disabled && !isSaving}
         busy={isSaving}
+        pendingLabel={t("notifications.saving")}
         aria-label={isSaving ? undefined : t("notifications.saveAria")}
         aria-describedby={showNoChanges ? noChangesId : undefined}
       >
-        {isSaving ? t("notifications.saving") : t("notifications.saveLabel")}
+        {t("notifications.saveLabel")}
       </Button>
       {showNoChanges && (
         <span id={noChangesId} className="text-compact text-[var(--color-muted-foreground)]">
