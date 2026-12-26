@@ -42,15 +42,18 @@ interface JobsTabViewProps {
 function JobsEmptyState({
   queue,
   queueIsClean,
+  hasNextPage,
 }: {
   readonly queue: QueueName;
   readonly queueIsClean: boolean;
+  readonly hasNextPage: boolean;
 }) {
   const t = useTranslations("adminOps");
+  const completeTitle = queueIsClean ? t(`jobs.queues.${queue}.empty`) : t("jobs.emptySearch");
   return (
     <EmptyState
       data-testid="jobs-empty-state"
-      title={queueIsClean ? t(`jobs.queues.${queue}.empty`) : t("jobs.emptySearch")}
+      title={hasNextPage ? t("jobs.partialSearch") : completeTitle}
     />
   );
 }
@@ -61,10 +64,16 @@ function JobsListState({
   jobs,
   filteredJobs,
   queue,
-}: Pick<JobsTabViewProps, "isLoading" | "query" | "jobs" | "filteredJobs" | "queue">) {
+  hasNextPage,
+}: Pick<
+  JobsTabViewProps,
+  "isLoading" | "query" | "jobs" | "filteredJobs" | "queue" | "hasNextPage"
+>) {
   if (isLoading) return <JobsSkeleton />;
   if (query.data === undefined || filteredJobs.length > 0) return null;
-  return <JobsEmptyState queue={queue} queueIsClean={jobs.length === 0} />;
+  return (
+    <JobsEmptyState queue={queue} queueIsClean={jobs.length === 0} hasNextPage={hasNextPage} />
+  );
 }
 
 type JobsTableProps = Pick<
@@ -170,7 +179,12 @@ function JobsSearch(props: JobsTabViewProps) {
         testId="jobs-search"
         ariaLabel={t("jobs.searchAria")}
         // R54: nothing to search in an empty queue.
-        disabled={props.query.data !== undefined && props.jobs.length === 0 && props.search === ""}
+        disabled={
+          props.query.data !== undefined &&
+          props.jobs.length === 0 &&
+          !props.hasNextPage &&
+          props.search === ""
+        }
       />
     </div>
   );
@@ -183,7 +197,11 @@ export function JobsTabView(props: JobsTabViewProps): JSX.Element {
       <TabHeader
         title={t("jobs.title")}
         description={t(`jobs.queues.${props.queue}.description`)}
-        count={jobsCount(props, t)}
+        count={
+          <span className="min-w-0 max-sm:grid max-sm:min-h-[2lh] max-sm:items-center">
+            {jobsCount(props, t)}
+          </span>
+        }
         search={<JobsSearch {...props} />}
       />
       <LoadProblem query={props.query} title={t("jobs.loadError")} />

@@ -40,14 +40,15 @@ function RetryButton({ job, time, isRetrying, retryDisabled, onRetry }: JobActio
       type="button"
       variant="outline"
       size="sm"
-      aria-label={isRetrying ? undefined : t("jobs.retryAria", { time })}
+      className="relative [&>svg]:absolute"
+      aria-label={isRetrying ? t("jobs.retrying") : t("jobs.retryAria", { time })}
       onClick={() => {
         onRetry(job);
       }}
       busy={isRetrying}
       disabled={!isRetrying && retryDisabled}
     >
-      {isRetrying ? t("jobs.retrying") : common("actions.retry")}
+      <span className={isRetrying ? "invisible" : undefined}>{common("actions.retry")}</span>
     </Button>
   );
 }
@@ -60,15 +61,15 @@ function RemoveButton({ job, time, isRemoving, removeDisabled, onRemove }: JobAc
       type="button"
       variant="destructive-outline"
       size="sm"
-      className="ml-2"
-      aria-label={isRemoving ? undefined : t("jobs.removeAria", { time })}
+      className="relative [&>svg]:absolute"
+      aria-label={isRemoving ? t("jobs.removing") : t("jobs.removeAria", { time })}
       onClick={() => {
         onRemove(job);
       }}
       busy={isRemoving}
       disabled={!isRemoving && removeDisabled}
     >
-      {isRemoving ? t("jobs.removing") : common("actions.delete")}
+      <span className={isRemoving ? "invisible" : undefined}>{common("actions.delete")}</span>
     </Button>
   );
 }
@@ -149,11 +150,13 @@ export function JobsTableRow(props: JobsTableRowProps): JSX.Element {
         data-testid={`jobs-row-${job.id}`}
       >
         <SummaryCells job={job} time={time} />
-        <TableCell className="text-right">
-          <RetryButton {...props} time={time} />
-          <RemoveButton {...props} time={time} />
+        <TableCell className="pr-2 text-right">
+          <div className="flex justify-end gap-2 whitespace-nowrap">
+            <RetryButton {...props} time={time} />
+            <RemoveButton {...props} time={time} />
+          </div>
         </TableCell>
-        <TableCell className="text-right">
+        <TableCell className="pl-2 text-right">
           <DetailsToggle time={time} open={detailsOpen} detailId={detailId} onToggle={toggle} />
         </TableCell>
       </TableRow>

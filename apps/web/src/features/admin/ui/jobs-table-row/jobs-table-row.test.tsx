@@ -35,6 +35,15 @@ function renderRow(timestamp: number, isRemoving = false): string {
   return (cells[TIMESTAMP_CELL_INDEX]?.textContent ?? "").replaceAll(/\s/g, " ");
 }
 
+it.each([false, true])("keeps action spacing during deletion (%s)", (busy) => {
+  renderRow(1, busy);
+  const group = screen.getByRole("button", { name: /Retry job/ }).parentElement;
+  expect(group).toHaveClass("flex", "gap-2");
+  expect(group?.children).toHaveLength(2);
+  expect(group?.parentElement).toHaveClass("pr-2");
+  expect(group?.parentElement?.nextElementSibling).toHaveClass("pl-2");
+});
+
 describe("JobsTableRow timestamp cell", () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date("2026-12-23T09:00:00.000Z") });
