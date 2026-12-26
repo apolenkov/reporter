@@ -138,3 +138,10 @@ it("shows the failed history read with a retry instead of asking to come back", 
   rerender(step(false));
   expect(screen.queryByText(/Checking earlier work/u)).toBeNull();
 });
+
+it("keeps the carry controls above the transient history notice", () => {
+  renderEmptyStep(true, true);
+  const warning = screen.getByText(WARNING);
+  const notice = screen.getByText(/Earlier work is not fully loaded yet/);
+  expect(warning.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});

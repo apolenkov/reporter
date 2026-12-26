@@ -137,30 +137,37 @@ function SubmitDetails({
   );
 }
 
+// Resolve at close time because submission can replace the draft header.
+const reportHeading = {
+  get current() {
+    return document.querySelector<HTMLElement>("[data-report-heading]");
+  },
+};
+
 function SubmitConfirmDialog(props: SubmitConfirmDialogProps) {
-  const { promotions, submitPending, onCancel } = props;
   const t = useTranslations("leadHeader");
   const statusTarget = useRef<HTMLElement | null>(null);
   const setStatusesRef = useRef<HTMLButtonElement>(null);
   // Every promotion is an unset status, an own stage as much as a product.
-  const hasUnsetStatuses = Boolean(promotions?.length);
+  const hasUnsetStatuses = Boolean(props.promotions?.length);
   const setStatuses = () => {
     statusTarget.current = openStatusEditor();
-    onCancel();
+    props.onCancel();
   };
   return (
     <ConfirmationDialog
       restoreFocusRef={statusTarget}
+      restoreFocusFallbackRef={reportHeading}
       initialFocusRef={hasUnsetStatuses ? setStatusesRef : undefined}
       confirmVariant={hasUnsetStatuses ? "outline" : undefined}
       open
-      onClose={onCancel}
+      onClose={props.onCancel}
       onConfirm={props.onConfirm}
       title={t("confirmDialog.title")}
       description={t("confirmDialog.description")}
       confirmLabel={t(hasUnsetStatuses ? "confirmDialog.confirmPromote" : "confirmDialog.confirm")}
       pendingLabel={t("confirmDialog.pending")}
-      isPending={submitPending}
+      isPending={props.submitPending}
     >
       <SubmitCountList counts={props.counts} />
       <SubmitDetails {...props} buttonRef={setStatusesRef} onSetStatuses={setStatuses} />

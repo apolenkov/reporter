@@ -176,22 +176,19 @@ function pasteConfirmation(input: PasteWrite): NonNullable<OverviewUndoWrite["on
       onStatus(key, pasteSummaryMessage(rawCount, built.addedCount, t));
       return undefined;
     }
-    const dismiss = () => {
-      onStatus(key, null);
-    };
     onStatus(key, {
       message: t("guided.pasteDuplicates", { count: built.addedCount, duplicates: ids.size }),
       valid,
-      undo: () => {
-        dismiss();
-        undo();
-      },
+      // pasteReversal clears the notice only after the undo guards pass.
+      undo,
       remove: () => {
-        dismiss();
         const ready = current();
         if (!ready) return;
         const change = removalChange(ready, input, ids);
-        if (change) void input.writeWithUndo(change);
+        if (change)
+          void input.writeWithUndo(change).then((saved) => {
+            if (saved) onStatus(key, null);
+          });
       },
     });
     return "inline";

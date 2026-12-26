@@ -24,6 +24,7 @@ type ConfirmationActionVariant = "default" | "outline" | "destructive";
 
 interface ConfirmationDialogProps {
   readonly open: boolean;
+  readonly restoreFocusFallbackRef?: React.RefObject<HTMLElement | null> | undefined;
   readonly restoreFocusRef?: React.RefObject<HTMLElement | null>;
   // Overrides the default initial focus on Cancel (for a safer primary action).
   readonly initialFocusRef?: React.RefObject<HTMLElement | null> | undefined;
@@ -143,6 +144,7 @@ function ConfirmationPanel({ dialog, isPending, cancelRef, children }: Confirmat
       portalContainer={portalTarget}
       initialFocusRef={isPending ? undefined : (dialog.initialFocusRef ?? cancelRef)}
       restoreFocusRef={dialog.restoreFocusRef}
+      restoreFocusFallbackRef={dialog.restoreFocusFallbackRef}
       role="alertdialog"
       aria-label={dialog.title}
     >

@@ -65,6 +65,14 @@ afterEach(() => {
 });
 
 describe("lead week state line", () => {
+  it("lets the phone state line grow for the only undo action", () => {
+    renderLine({ undo: <button type="button">Undo</button> });
+    expect(screen.getByRole("button", { name: "Undo" }).parentElement).toHaveClass(
+      "min-h-12",
+      "md:h-12",
+      "md:overflow-y-auto",
+    );
+  });
   it("shows the save status and a short due day in a draft", () => {
     renderLine();
 

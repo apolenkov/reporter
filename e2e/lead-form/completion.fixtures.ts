@@ -75,8 +75,6 @@ export const SOURCE_PRODUCT_COUNT =
 // The earlier-open-work register rests as one collapsed disclosure line.
 const EARLIER_OPEN_WORK = /^\d+ earlier open items?$/u;
 
-export const PENDING_REVIEW = "1 to review";
-
 // The header's Submit keeps its plain name and only refuses the press while fixes wait.
 export const SUBMIT_BLOCKED = /^Submit$/u;
 

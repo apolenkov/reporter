@@ -3,6 +3,7 @@
 import type { JSX, ReactNode } from "react";
 
 import { WholeWords } from "../../../../../../shared/ui/layout/whole-words";
+import { useStickyScrollOffset } from "../../../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
 
 export interface LeadWeekHeaderProps {
   readonly title: string;
@@ -41,8 +42,10 @@ export function LeadWeekHeader({
   stateLine,
   actions,
 }: LeadWeekHeaderProps): JSX.Element {
+  const headerRef = useStickyScrollOffset(true);
   return (
     <header
+      ref={headerRef}
       className="lead-week-header flex min-w-0 flex-col gap-2 pb-2"
       data-layout-key="lead-report-header"
       data-layout-stability="position-size"

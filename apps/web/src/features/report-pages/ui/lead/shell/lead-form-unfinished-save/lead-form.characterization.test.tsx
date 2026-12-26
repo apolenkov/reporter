@@ -167,6 +167,20 @@ function buildHarness(
   return { Wrapper, captured, queryClient };
 }
 
+async function confirmSubmission() {
+  act(() => {
+    screen.getByRole("button", { name: "Submit" }).click();
+  });
+  const dialog = await screen.findByRole("alertdialog", {
+    name: "Confirm submission",
+  });
+  act(() => {
+    within(dialog)
+      .getByRole("button", { name: /^Submit(?: and mark On Track)?$/ })
+      .click();
+  });
+}
+
 function clickEditableStageChip() {
   const chip = screen.getAllByRole("button").find((button) => {
     const label = button.getAttribute("aria-label") ?? "";
@@ -228,17 +242,7 @@ describe("lead-form draft: save-echo + optimistic lock", () => {
     );
     expect(await screen.findByText("Autosaved")).toBeInTheDocument();
 
-    act(() => {
-      screen.getByRole("button", { name: "Submit" }).click();
-    });
-    const dialog = await screen.findByRole("alertdialog", {
-      name: "Confirm submission",
-    });
-    act(() => {
-      within(dialog)
-        .getByRole("button", { name: /^Submit(?: and mark On Track)?$/ })
-        .click();
-    });
+    await confirmSubmission();
 
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("changed elsewhere"));
@@ -295,17 +299,7 @@ describe("lead-form draft: save-echo + optimistic lock", () => {
     });
     expect(screen.getByText("Autosaved")).toBeInTheDocument();
 
-    act(() => {
-      screen.getByRole("button", { name: "Submit" }).click();
-    });
-    const dialog = await screen.findByRole("alertdialog", {
-      name: "Confirm submission",
-    });
-    act(() => {
-      within(dialog)
-        .getByRole("button", { name: /^Submit(?: and mark On Track)?$/ })
-        .click();
-    });
+    await confirmSubmission();
     await waitFor(() => {
       expect(
         expectDefined(captured["reports.submit"]).mutationFn.mock.calls.length,
@@ -415,7 +409,7 @@ describe("lead-form draft: submit gating + dialogs", () => {
     );
 
     expect(
-      await screen.findByText("Complete the items below before submitting."),
+      await screen.findByText("2 to review. Complete the items below before submitting."),
     ).toBeInTheDocument();
     expect(
       screen.getByText("Test Product: specify stages for committed risks."),
@@ -507,41 +501,39 @@ describe("lead-form draft: submit gating + dialogs", () => {
       ...makeSection({ status: "submitted" }),
       version: 2,
     });
-    render(
-      <Wrapper>
-        <LeadForm />
-      </Wrapper>,
-    );
+    render(<LeadForm />, { wrapper: Wrapper });
     expect(await screen.findByText("Autosaved")).toBeInTheDocument();
 
-    act(() => {
-      screen.getByRole("button", { name: "Submit" }).click();
+    // The next frame can run while the closing dialog still owns focus.
+    const frame = vi.spyOn(window, "requestAnimationFrame");
+    vi.mocked(toast.success).mockImplementationOnce(() => {
+      frame.mockImplementationOnce((callback) => {
+        callback(performance.now());
+        return 1;
+      });
+      return 1;
     });
-    const dialog = await screen.findByRole("alertdialog", {
-      name: "Confirm submission",
-    });
-    act(() => {
-      within(dialog)
-        .getByRole("button", { name: /^Submit(?: and mark On Track)?$/ })
-        .click();
-    });
+    try {
+      await confirmSubmission();
+      await waitFor(() => {
+        expect(toast.success).toHaveBeenCalledWith("Report submitted");
+      });
+    } finally {
+      frame.mockRestore();
+    }
 
-    await waitFor(() => {
-      expect(toast.success).toHaveBeenCalledWith("Report submitted");
-    });
     expect(invalidateLeadForm).toHaveBeenCalled();
     expect(invalidateDashboard).toHaveBeenCalled();
     expect(invalidateLeadHistory).toHaveBeenCalled();
     expect(await screen.findByText("Submitted")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+    });
   });
 
   it("a submitted lead can open the Request reopen dialog", async () => {
     const { Wrapper } = buildHarness({ sectionStatus: "submitted" });
-    render(
-      <Wrapper>
-        <LeadForm />
-      </Wrapper>,
-    );
+    render(<LeadForm />, { wrapper: Wrapper });
     const reopen = await screen.findByRole("button", {
       name: /Request reopen/i,
     });
@@ -577,11 +569,7 @@ describe("lead-form draft: submit gating + dialogs", () => {
         },
       ],
     });
-    render(
-      <Wrapper>
-        <LeadForm />
-      </Wrapper>,
-    );
+    render(<LeadForm />, { wrapper: Wrapper });
     expect(await screen.findByText("Autosaved")).toBeInTheDocument();
     clickEditableStageChip();
 

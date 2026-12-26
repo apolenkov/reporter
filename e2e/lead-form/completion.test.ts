@@ -26,7 +26,6 @@ import {
   fillRequests,
   focusMissingCurrent,
   openFillConfirmation,
-  PENDING_REVIEW,
   record,
   requestOverwrite,
   requests,
@@ -60,15 +59,29 @@ import { assertBlockedSubmit, openReviewStep, openWeekMore, openWriteStep } from
 
 registerE2eHooks();
 
+async function assertReviewCount() {
+  const { result } = await command([
+    "eval",
+    `document.querySelectorAll('[data-testid="lead-submit-readiness"] h3 ~ ul > li').length`,
+  ]);
+  assert(typeof result === "number" && result > 0);
+  const readiness = await roleText("region", "Before you submit");
+  assert.match(
+    readiness,
+    new RegExp(
+      String.raw`\b${result} to review\. Complete the items below before submitting\.`,
+      "u",
+    ),
+  );
+  return result;
+}
+
 void test("completion guidance jumps to missing work", async () => {
   await openLeadReport();
   await continueToWriteStep();
   await clearRequests();
   await openReviewStep();
-  assert.match(
-    await roleText("region", "Before you submit"),
-    /1 to review\. Complete the items below before submitting\./u,
-  );
+  await assertReviewCount();
   // The readiness list counts and names every blocker; the header's Submit keeps
   // its plain name and only refuses the press while work waits.
   const blockers = refsByRole(
@@ -125,7 +138,7 @@ void test("completion guidance jumps to missing work", async () => {
   await assertNoReportWrites();
 });
 
-void test("confirming suggested continuations clears the review counter and its blocker", async () => {
+void test("confirming a suggested continuation removes one blocker from the review count", async () => {
   await openLeadReport();
   await continueToWriteStep();
   await clearRequests();
@@ -136,7 +149,7 @@ void test("confirming suggested continuations clears the review counter and its 
   await findRole("link", missingCurrent, { action: "text" });
   // Each carried item gets its own status; there is no bulk confirmation.
   assert.equal(scopeCount(await snapshot(), "button", "Confirm all as continue"), 0);
-  assert.match(await roleText("region", "Before you submit"), new RegExp(PENDING_REVIEW, "u"));
+  const before = await assertReviewCount();
   await openWriteStep();
   await findRole("button", "Status not set", { action: "click" });
   await findRole("menuitem", "In progress", { action: "click" });
@@ -150,9 +163,7 @@ void test("confirming suggested continuations clears the review counter and its 
   assert.equal(refsByRole(data, "link", review).length, 0);
   // The other blocker and the end-of-form explanation stay in flow.
   await findRole("link", missingCurrent, { action: "text" });
-  const readiness = await roleText("region", "Before you submit");
-  assert.doesNotMatch(readiness, /to review/u);
-  assert.match(readiness, /Complete the items below before submitting\./u);
+  assert.equal(await assertReviewCount(), before - 1);
   await openReviewStep();
   await waitScope({ role: "region", name: "Section preview before submission" });
   const submit = oneRef(await snapshot(), "button", SUBMIT_BLOCKED);

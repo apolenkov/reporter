@@ -362,23 +362,25 @@ it("ignores clipboard lines containing only whitespace", async () => {
   expect(save).not.toHaveBeenCalled();
 });
 
-it("dismisses both batch actions after the active editor refuses removal", async () => {
-  const save = echoSaveDraft();
-  const user = showWeek(save);
-  paste(await screen.findByRole("textbox", { name: fieldName }), `${block}\nmore WORK`);
-  await summary();
-  await user.type(screen.getByRole("textbox", { name: nextName }), "Z");
-  expect(screen.getByDisplayValue("Z")).toBeVisible();
-  const notice = await summary();
-  // Activate without blurring the entry: blur itself writes the pending next plan.
-  fireEvent.click(notice.getByRole("button", { name: "Remove duplicates" }));
-  expect(notice.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
-  expect(notice.queryByRole("button", { name: "Remove duplicates" })).not.toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Remove duplicates" })).toBeNull();
-  expect(screen.getByDisplayValue("Z")).toHaveFocus();
-  expect(screen.getByText("more WORK")).toBeVisible();
-  expect(save).toHaveBeenCalledOnce();
-});
+it.each(["Undo", "Remove duplicates"])(
+  "keeps both batch actions when the active editor refuses %s",
+  async (action) => {
+    const save = echoSaveDraft();
+    const user = showWeek(save);
+    paste(await screen.findByRole("textbox", { name: fieldName }), `${block}\nmore WORK`);
+    await summary();
+    await user.type(screen.getByRole("textbox", { name: nextName }), "Z");
+    expect(screen.getByDisplayValue("Z")).toBeVisible();
+    const notice = await summary();
+    // Activate without blurring the entry: blur itself writes the pending next plan.
+    fireEvent.click(notice.getByRole("button", { name: action }));
+    expect(notice.getByRole("button", { name: "Undo" })).toBeVisible();
+    expect(notice.getByRole("button", { name: "Remove duplicates" })).toBeVisible();
+    expect(screen.getByDisplayValue("Z")).toHaveFocus();
+    expect(screen.getByText("more WORK")).toBeVisible();
+    expect(save).toHaveBeenCalledOnce();
+  },
+);
 
 const list = "Alpha\nBeta";
 type Save = ReturnType<typeof echoSaveDraft>;

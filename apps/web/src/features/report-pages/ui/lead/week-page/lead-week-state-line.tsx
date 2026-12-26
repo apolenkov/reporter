@@ -95,6 +95,13 @@ function draftLineState(
   return { plainDraft, deadline: isDraft && !pendingInput ? reportDeadline : null };
 }
 
+function lineSize(isSubmitted: boolean, undo: ReactNode) {
+  if (isSubmitted) return "";
+  return undo
+    ? "min-h-12 md:h-12 md:overflow-y-auto wrap-anywhere"
+    : "h-12 overflow-y-auto wrap-anywhere";
+}
+
 export function LeadWeekStateLine({
   viewModel,
   isSubmitted,
@@ -107,7 +114,7 @@ export function LeadWeekStateLine({
   const { plainDraft, deadline } = draftLineState(viewModel, isSubmitted, pendingInput);
   return (
     <div
-      className={`flex min-w-0 flex-wrap items-center gap-2 text-sm text-[var(--color-muted-foreground)] ${isSubmitted ? "" : "h-12 overflow-y-auto wrap-anywhere"}`}
+      className={`flex min-w-0 flex-wrap items-center gap-2 text-sm text-[var(--color-muted-foreground)] ${lineSize(isSubmitted, undo)}`}
     >
       <div className={plainDraft && saveStatus ? "sr-only" : "min-w-0"}>
         <LeadReportStatusLine viewModel={viewModel} isSubmitted={isSubmitted} />

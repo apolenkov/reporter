@@ -164,7 +164,7 @@ In `Review last week`, every eligible unfinished item from the predecessor or op
 
 ### Requirement: Step 2 MUST split multi-line paste and support persistent Undo
 
-In `Write & plan`, `StatusOverview` MUST display the editable weeks stacked on a narrow viewport — `This week` and `Next week` both visible without week tabs while the section is editable — without the read-only `Last week` section, empty half-row cells or a second header; a submitted or otherwise non-editable section MUST keep its week tabs. The labels and dates follow the labels scenario, and the tabs size to their content. Each reporting unit MUST expose direct `+ Risk` and `+ Decision` actions in the unit header that open the canonical dialogs, and each unit MUST own an entry input under each editable week. Pasting multi-line text into a unit entry field MUST split non-empty trimmed lines into individual items for that reporting unit and week in one draft save, report how many items were added, keep focus ready for further keyboard entry, and offer one Undo action. Repeated lines MUST be saved in the same batch. The lead MUST be able to remove only newly added repeats and undo that removal. A blocked or unconfirmed paste MUST retain its source text in the report draft with unload protection. Clicking item text opens the existing inline text editor in place; inline text edits (`editItemText`) MUST also register an Undo action, and `ReadyOverviewHeader` MUST display a persistent `Undo` button while a reversible action is active so undo remains reachable after the toast closes.
+On narrow screens, `StatusOverview` in `Write & plan` MUST stack editable `This week` and `Next week` without tabs, `Last week`, empty half-rows or a second header. Read-only and submitted reports MUST retain content-sized tabs. Each unit MUST have header actions `+ Risk` and `+ Decision` opening the canonical dialogs and one input per editable week. Multi-line paste MUST save all trimmed non-empty lines, including repeats, in one write for that unit and week, show the added count and keep focus. Leads MUST be able to remove only new repeats and undo removal. Blocked or unconfirmed paste MUST retain the source in the draft with unload protection. Clicking text MUST open inline editing. Paste and `editItemText` MUST offer one persistent Undo in `ReadyOverviewHeader` after the toast closes, except when the field itself shows Undo. In that case neither header nor toast may duplicate it.
 
 #### Scenario: Lead pastes three lines into a unit entry field
 
@@ -177,6 +177,12 @@ In `Write & plan`, `StatusOverview` MUST display the editable weeks stacked on a
 - **WHEN** the lead pastes lines and one of them repeats an entry of the same unit and week
 - **THEN** one save writes all non-empty lines and the field keeps focus
 - **AND** the lead can undo the entire batch or remove only the new duplicates and undo that removal
+
+#### Scenario: An active editor blocks a batch action
+
+- **WHEN** the lead chooses Undo or Remove duplicates while another editor prevents the change
+- **THEN** the field MUST retain the counts and both actions so the lead can retry
+- **AND** the editor keeps focus and its unsaved text, and no batch change is written
 
 #### Scenario: The pasted batch cannot be saved
 
