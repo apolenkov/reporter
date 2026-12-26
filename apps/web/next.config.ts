@@ -23,6 +23,23 @@ const privateTraceDirectories =
   "{.git,.worktrees,.claude,.codegraph,.kilo,.superpowers,.opencode,.playwright-cli,.playwright-mcp,.devin,.devin-artifacts,.pi,.agents,.codex,.planning,.remember,.sisyphus,.idea,.tmp,.results,.turbo,.pnpm-store,.logs}";
 
 const nextConfig: NextConfig = {
+  // The stock widget accepts a user-set webhook. Constrain fetch and SSE in the demo.
+  ...(process.env.NODE_ENV === "development" && process.env.WR_FEEDBACK_DEMO === "true"
+    ? {
+        headers: () =>
+          Promise.resolve([
+            {
+              source: "/:path*",
+              headers: [
+                {
+                  key: "Content-Security-Policy",
+                  value: "connect-src http://127.0.0.1:3000 ws://127.0.0.1:3000",
+                },
+              ],
+            },
+          ]),
+      }
+    : {}),
   reactStrictMode: true,
   devIndicators: false,
   // The repository owns its agent guidance; `next dev` must not create local copies.

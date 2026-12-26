@@ -33,6 +33,10 @@
       "cache": false,
       "env": [
         "AGENTATION_API_KEY",
+        "API_HOST",
+        "API_URL",
+        "PORT",
+        "WR_FEEDBACK_DEMO",
         "AUTH_DEV_MODE",
         "FRONTEND_URL",
         "NEXT_PUBLIC_PRODUCT_FEEDBACK_ENABLED",
