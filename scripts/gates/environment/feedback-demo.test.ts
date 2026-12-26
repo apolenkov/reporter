@@ -37,15 +37,28 @@ test("the production gate requires both trees and rejects either leak in nested 
     assert.throws(check);
     for (const tree of ["static", "server"]) {
       mkdirSync(join(dir, tree, "chunks"), { recursive: true });
-      writeFileSync(join(dir, tree, "chunks", "app.js"), "safe");
+      writeFileSync(join(dir, tree, "chunks", "app.js"), "Agentation agentationSession 127.0.0.1");
     }
+    writeFileSync(
+      join(dir, "server", "chunks", "app.js"),
+      "Agentation /api/v1/agentation 127.0.0.1",
+    );
     check();
     for (const tree of ["static", "server"]) {
       const file = join(dir, tree, "chunks", "app.js");
-      ["Agentation", "http://127.0.0.1:4747", "localhost:4747", "127.0.0.1"].forEach((leak) => {
+      [
+        "data-agentation-toolbar",
+        "data-feedback-toolbar",
+        "data-agentation-portal",
+        "data-agentation-styles",
+        "agentation-rearrange-",
+        "http://127.0.0.1:4747",
+        "localhost:4747",
+        ...(tree === "static" ? ["/api/v1/agentation"] : []),
+      ].forEach((leak) => {
         writeFileSync(file, leak);
         assert.throws(check);
-        writeFileSync(file, "safe");
+        writeFileSync(file, "Agentation agentationSession 127.0.0.1");
         check();
       });
     }

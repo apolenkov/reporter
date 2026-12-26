@@ -2,9 +2,25 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const root = resolve(process.argv[2] ?? "apps/web/.next");
-const forbidden = /agentation|127\.0\.0\.1|:4747(?!\d)/iu;
-function containsMarker(file: string): boolean {
-  return forbidden.test(file.slice(root.length)) || forbidden.test(readFileSync(file, "utf8"));
+const widgetMarkers = [
+  // The portal host keeps popups outside application layout.
+  "data-agentation-portal",
+  // The shadow root identifies its injected style elements with this attribute.
+  "data-agentation-styles",
+  // Layout mode persists drag operations under this stable storage prefix.
+  "agentation-rearrange-",
+  // The native toolbar root identifies itself with both public DOM attributes.
+  "data-agentation-toolbar",
+  "data-feedback-toolbar",
+];
+
+function containsMarker(file: string, tree: string): boolean {
+  const content = readFileSync(file, "utf8");
+  // The demonstration port must never be an address in a shipped artifact.
+  if (/:4747(?!\d)/u.test(content)) return true;
+  // The REST base is a delivery client dependency, not a historical label.
+  if (tree === "static" && content.includes("/api/v1/agentation")) return true;
+  return widgetMarkers.some((marker) => content.includes(marker));
 }
 
 function inspectTree(tree: string): void {
@@ -16,7 +32,7 @@ function inspectTree(tree: string): void {
   files.forEach((entry) => {
     const file = join(entry.parentPath, entry.name);
     if (!entry.isFile()) throw new Error(`Unexpected build entry: ${file}`);
-    if (containsMarker(file)) {
+    if (containsMarker(file, tree)) {
       console.error(`Feedback marker in ${file}`);
       process.exitCode = 1;
     }
