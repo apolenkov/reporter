@@ -86,6 +86,16 @@ describe("useDeckNavigation keys", () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
+  it("ignores a non-keyboard event carrying the keydown name", () => {
+    const { onSelect, root } = setup();
+    const event = Object.assign(new Event("keydown", { bubbles: true, cancelable: true }), {
+      key: "End",
+    });
+    fireEvent(root, event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
   it("emits nothing on an empty deck", () => {
     const { onSelect, root } = setup(0, []);
 
@@ -146,4 +156,24 @@ describe("useDeckNavigation selection", () => {
     expect(select(keyAt(2), SLIDES.slice(0, 1))).toBe(0);
     expect(select(null)).toBe(0);
   });
+});
+
+it("keeps the linked product when refreshed slides move it", () => {
+  const select = vi.fn();
+  const { result, rerender } = renderHook(
+    (slides: typeof SLIDES) =>
+      useDeckNavigation({
+        slides,
+        selectedKey: null,
+        slide: { index: 1, select },
+        onSelect: vi.fn(),
+        rootRef: createRef<HTMLDivElement>(),
+        surfaceRef: createRef<HTMLDivElement>(),
+      }),
+    { initialProps: SLIDES },
+  );
+  expect(result.current.index).toBe(1);
+  rerender(SLIDES.slice(1));
+  expect(result.current.index).toBe(0);
+  expect(select).toHaveBeenCalledWith(0);
 });

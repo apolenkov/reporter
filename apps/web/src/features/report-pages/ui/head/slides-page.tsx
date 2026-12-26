@@ -71,13 +71,17 @@ function useReportStale(reportId: string): boolean {
   return query.isError && query.data !== undefined;
 }
 
+function useSlideControls(controls: ReportPageControls, reportId: string) {
+  const pageStale = useReportStale(reportId);
+  return quietHistoryControls({ ...controls, view: "slides" }, pageStale);
+}
+
 /** The slides under the same header as the report they show. */
 export function SlidesPage({ reportId, enableActivity, ...top }: SlidesPageProps): JSX.Element {
-  const pageStale = useReportStale(reportId);
+  const controls = useSlideControls(top.controls, reportId);
   const deckRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const { isFullscreen, toggle } = useFullscreen(deckRef, { focusOnExitRef: toggleRef });
-  const controls = quietHistoryControls({ ...top.controls, view: "slides" }, pageStale);
   const showButton = (
     <SlideFullscreenButton isFullscreen={isFullscreen} onToggle={toggle} buttonRef={toggleRef} />
   );
@@ -93,6 +97,7 @@ export function SlidesPage({ reportId, enableActivity, ...top }: SlidesPageProps
       <HeadSlidesClient
         reportId={reportId}
         scope={controls.scope}
+        slide={controls.slide}
         {...(enableActivity === undefined ? {} : { enableActivity })}
         deckRef={deckRef}
         fullscreenToggleRef={toggleRef}

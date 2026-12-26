@@ -5,6 +5,7 @@ import { type JSX, type ReactNode, type RefObject, useEffect, useRef } from "rea
 import { useTranslations } from "../../../../i18n/provider";
 import { useFullscreen } from "../../../../shared/hooks/browser/use-fullscreen";
 import { usePrinting } from "../../../../shared/hooks/browser/use-printing";
+import type { SlideAddress } from "../../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
 import { type MeetingSlide, slideHeading } from "../../model/product-scope/meeting-slide-layout";
 import type { MeetingProduct } from "../../model/product-scope/meeting-slide-products";
 import { SlideEmptyState } from "../slide-article-grid/slide-empty-state";
@@ -16,6 +17,8 @@ import { SlideStrip } from "../slide-strip";
 import { useDeckNavigation } from "./use-deck-navigation";
 
 interface MeetingSlideDeckProps {
+  readonly pageKeys?: boolean;
+  readonly slide?: SlideAddress | undefined;
   readonly slides: readonly MeetingSlide[];
   readonly selectedKey: string | null;
   readonly onSelect: (key: string) => void;

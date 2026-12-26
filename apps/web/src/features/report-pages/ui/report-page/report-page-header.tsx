@@ -154,6 +154,15 @@ function HeaderActions({ controls, actions }: Pick<ReportPageHeaderProps, "contr
   );
 }
 
+function ReaderGroup({ controls }: Pick<ReportPageHeaderProps, "controls">) {
+  if (controls?.audience !== "viewer" || !controls.groupName) return null;
+  return (
+    <p className="min-w-0 basis-full wrap-anywhere text-compact text-[var(--color-muted-foreground)] max-md:order-2 xl:hidden">
+      {controls.groupName}
+    </p>
+  );
+}
+
 /** The week as the title, its neighbours, and what can be done with the report. */
 export function ReportPageHeader(props: ReportPageHeaderProps): JSX.Element {
   const { controls } = props;
@@ -170,6 +179,7 @@ export function ReportPageHeader(props: ReportPageHeaderProps): JSX.Element {
         </div>
       ) : null}
       <HeaderActions controls={controls} actions={props.actions} />
+      <ReaderGroup controls={controls} />
       <HeaderStatus status={props.status} audience={controls?.audience} />
       {props.hint === undefined ? null : (
         <p className="basis-full text-compact text-[var(--color-muted-foreground)] max-md:order-2">

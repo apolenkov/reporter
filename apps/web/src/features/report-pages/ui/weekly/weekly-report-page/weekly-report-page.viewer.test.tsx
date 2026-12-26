@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 
-import { screen, waitForElementToBeRemoved } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, screen, waitForElementToBeRemoved, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
@@ -9,6 +9,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/viewer/report",
 }));
 
+import { expectDefined } from "../../../../../test-utils/expect-defined";
 import {
   AUTHOR_ID_A,
   makeWeeklyReportData,
@@ -18,8 +19,41 @@ import {
   renderWeeklyReportPage,
   showAllSections,
 } from "../weekly-report-content/weekly-report-page-test-harness";
+import {
+  submittedSection,
+  TWO_PRODUCT_OVERVIEW,
+} from "./weekly-report-page.section-filter.fixtures";
 
 describe("WeeklyReportPage for an observer on a live week", () => {
+  afterEach(() => {
+    window.sessionStorage.clear();
+  });
+  it("remembers a product across visits without persisting its title", async () => {
+    const data = makeWeeklyReportData("open", {
+      portfolioOverview: TWO_PRODUCT_OVERVIEW,
+      leadSections: [submittedSection()],
+    });
+    const visit = () => renderWeeklyReportPage(data, { role: "viewer" });
+    const toggle = () =>
+      within(expectDefined(document.getElementById(`report-product-${PRODUCT_ID_A}`))).getByRole(
+        "button",
+        { name: /Product Alpha/u },
+      );
+    const first = visit();
+    await waitForElementToBeRemoved(() => screen.queryByTestId("weekly-report-skeleton"));
+    fireEvent.click(toggle());
+    expect(toggle()).toHaveAttribute("aria-expanded", "true");
+    first.unmount();
+    const second = visit();
+    await waitForElementToBeRemoved(() => screen.queryByTestId("weekly-report-skeleton"));
+    expect(toggle()).toHaveAttribute("aria-expanded", "true");
+    expect(JSON.stringify(window.sessionStorage)).not.toContain("Product Alpha");
+    fireEvent.click(toggle());
+    second.unmount();
+    visit();
+    await waitForElementToBeRemoved(() => screen.queryByTestId("weekly-report-skeleton"));
+    expect(toggle()).toHaveAttribute("aria-expanded", "false");
+  });
   it("offers no publish or review control and keeps drafts back until all sections", async () => {
     renderWeeklyReportPage(
       {
