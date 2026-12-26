@@ -1,5 +1,6 @@
 {
   "shell": {
+    "addShort": "Add",
     "title": "Admin Panel",
     "tabsAria": "Admin tabs",
     "mobileTabLabel": "Admin tab",
