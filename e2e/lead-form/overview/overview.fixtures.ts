@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { type BrowserSnapshot, command, refsByRole, snapshot } from "../browser.js";
+import { type BrowserSnapshot, command, getAttr, refsByRole, snapshot } from "../browser.js";
 import { centerControl } from "../focus.js";
 import {
   LEAD_FORM_FIXTURE,
@@ -231,9 +231,9 @@ export async function assertPlacement(week: Week, text: string): Promise<void> {
   }
 }
 
-// The status icon's accessible name is the item's only status text at rest.
+// The adjacent menu stays available even when the primary icon writes Done.
 export function statusButtonName(text: string): RegExp {
-  return new RegExp(String.raw`^Choose outcome: ${escapePattern(text)}\. Status: `, "u");
+  return new RegExp(`^All statuses: ${escapePattern(text)}$`, "u");
 }
 
 function statusLabelPattern(text: string, status: string): RegExp {
@@ -251,23 +251,41 @@ export async function assertStatus(item: WorkItem, status: string): Promise<void
     assert.equal(status, "Planned", "Next week plans carry no status control");
     const block = await weekBlock(column, text, parent);
     assert.equal(
-      block.includes(`Status of ${text}`) || block.includes(`Choose outcome: ${text}`),
+      block.includes(`Status of ${text}`) ||
+        block.includes(`Choose outcome: ${text}`) ||
+        block.includes(`All statuses: ${text}`) ||
+        block.includes(`Mark done: ${text}`),
       false,
       "A Next week plan shows no status control",
     );
     return;
   }
-  assert.match(await weekBlock(column, text, parent), statusLabelPattern(text, status));
+  const group = await weekGroup(column, text, parent);
+  assert.equal(refsByRole(group, "button", statusButtonName(text)).length, 1);
+  const quick = refsByRole(group, "button", `Mark done: ${text}`);
+  if (quick.length === 0) assert.match(group.snapshot, statusLabelPattern(text, status));
+  else {
+    assert.equal(quick.length, 1);
+    const ref = quick.at(0);
+    assert(ref);
+    assert.equal(await getAttr(ref, "aria-description"), status);
+  }
 }
 
 export async function waitStatus(item: WorkItem<Week>, status: string): Promise<void> {
   const { column, text, parent = ACTIVITY } = item;
-  const label = statusLabelPattern(text, status);
-  await waitSnapshot(
-    (data) =>
-      weekGroups(data, { column, text, parent }).some((group) => label.test(group.snapshot)),
-    `Expected ${column} status ${status}: ${text}`,
-  );
+  const quickLabel = JSON.stringify(`Mark done: ${text}`);
+  const menuLabel = statusLabelPattern(text, status).toString();
+  await command([
+    "wait",
+    "--fn",
+    `Array.from(document.querySelectorAll("button")).some(button => {
+       const label = button.getAttribute("aria-label");
+       if (label === ${quickLabel}) return button.getAttribute("aria-description") === ${JSON.stringify(status)};
+       return ${menuLabel}.test(JSON.stringify(label));
+    })`,
+  ]);
+  await assertStatus({ column, text, parent }, status);
 }
 
 // Every record is one "<text>: Edit text, <week>" line, in either week; a ranked

@@ -62,7 +62,7 @@ export type Snapshot = Awaited<ReturnType<typeof snapshot>>;
 export const EARLIER_OPEN_WORK_LINE = /^\d+ earlier open items?$/;
 
 export const OVERVIEW_WRITE_CONTROL =
-  /^(?:Save draft now|Retry saving draft|Submit.*$|Choose outcome: |.+: Edit text, .+ week$|Edit details: |\+ (?:Risk|Decision)|Move to .+ week$|Restore$|Edit weekly fields for )/;
+  /^(?:Save draft now|Retry saving draft|Submit|All statuses: |Mark done: |Choose outcome: |.+: Edit text, .+ week$|Edit details: |\+ (?:Risk|Decision)|Move to .+ week$|Restore$|Edit weekly fields for )/;
 
 export function namedRefs(
   data: Snapshot,

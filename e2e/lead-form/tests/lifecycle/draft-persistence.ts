@@ -71,14 +71,14 @@ export async function saveActivityUpdate(text: string): Promise<void> {
 }
 
 export async function assertPersistedItem(text: string, session?: string): Promise<void> {
-  const prefix = `Choose outcome: ${text}. Status: `;
+  const prefix = `All statuses: ${text}`;
   await reload(session);
   await continueToWriteStep(session);
   await command(
     [
       "wait",
       "--fn",
-      `Array.from(document.getElementsByTagName('button')).some(element => (element.getAttribute('aria-label') ?? '').startsWith(${JSON.stringify(prefix)}))`,
+      `Array.from(document.getElementsByTagName('button')).some(element => (element.getAttribute('aria-label') ?? '') === ${JSON.stringify(prefix)})`,
     ],
     session,
   );

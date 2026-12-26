@@ -1,4 +1,6 @@
-import { command } from "./browser.js";
+import assert from "node:assert/strict";
+
+import { command, getAttr, refsByRole, snapshot } from "./browser.js";
 
 /** The quiet title of the lead week page, on the report and on the slides. */
 export const WEEK_HEADING = { role: "heading", name: /^Week of .+$/u } as const;
@@ -50,4 +52,13 @@ const WRITE_STEP = '[data-guided-step="write"]';
 /** Opens the This-and-next tab, where the week's records are edited. */
 export async function openWriteStep(session?: string): Promise<void> {
   await openTab(WRITE_STEP, session);
+}
+
+export async function assertBlockedSubmit(submit: string): Promise<void> {
+  assert.equal(await getAttr(submit, "aria-disabled"), "false");
+  await command(["click", submit]);
+  await command(["wait", "--fn", "document.activeElement?.id === 'overview-readiness'"]);
+  const data = await snapshot();
+  assert.equal(refsByRole(data, "dialog").length, 0);
+  assert.equal(refsByRole(data, "alertdialog").length, 0);
 }

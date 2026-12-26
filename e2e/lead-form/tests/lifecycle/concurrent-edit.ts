@@ -50,7 +50,10 @@ export function previousPlanData(previous: BrowserSnapshot): { period: string; v
 export function assertPreviousControls(previous: BrowserSnapshot, canPlan: boolean): void {
   // The prior occurrence stays read-only: it has no status control of its own,
   // and the answer group (one button per outcome) only exists while writes are open.
-  assert.equal(refsByRole(previous, "button", /^Choose outcome: /).length, 0);
+  assert.equal(
+    refsByRole(previous, "button", /^(?:All statuses: |Mark done: |Choose outcome: )/).length,
+    0,
+  );
   assert.equal(
     scopeCount(previous, "group", `How did it go? ${LEAD_FORM_FIXTURE.previousText}`),
     canPlan ? 1 : 0,

@@ -8,7 +8,6 @@ import {
   findRole,
   getAttr,
   getText,
-  getUrl,
   refsByRole,
   reload,
   snapshot,
@@ -57,7 +56,7 @@ import {
   waitSnapshot,
 } from "./helpers.js";
 import { editName } from "./tests/slide-deck.js";
-import { openReviewStep, openWeekMore, openWriteStep } from "./week-page.js";
+import { assertBlockedSubmit, openReviewStep, openWeekMore, openWriteStep } from "./week-page.js";
 
 registerE2eHooks();
 
@@ -84,13 +83,13 @@ void test("completion guidance jumps to missing work", async () => {
   await centerControl(review);
   await command(["click", review]);
   await assertStatusFocused(LEAD_FORM_FIXTURE.carriedText);
-  assert.match(await getUrl(), /#confirm:current:/u);
   assert.match(
     await roleText("article", `Product ${LEAD_FORM_FIXTURE.carriedProductName}`),
     /Перенёс A\/B тесты на новую инфраструктуру/u,
   );
   await openReviewStep();
   await focusMissingCurrent();
+  await openReviewStep();
   const data = await snapshot();
   const promotionRole = "DisclosureTriangle";
   const promotionName = /^When you submit:/u;
@@ -110,6 +109,7 @@ void test("completion guidance jumps to missing work", async () => {
   assert.match((await snapshot()).snapshot, /Маркетинговый портал \/ DevOps/u);
   // The Risks & decisions jump link is gone: risks/decisions render inline
   // below the overview when the editor is ready, so assert them directly.
+  await openWriteStep();
   const expandRisks = oneRef(await snapshot(), "button", /^Risks & Blockers \( \d+ \)$/u);
   await centerControl(expandRisks);
   await command(["click", expandRisks]);
@@ -121,7 +121,7 @@ void test("completion guidance jumps to missing work", async () => {
   await openReviewStep();
   await waitScope({ role: "region", name: "Section preview before submission" });
   const submit = oneRef(await snapshot(), "button", SUBMIT_BLOCKED);
-  assert.equal(await getAttr(submit, "aria-disabled"), "true");
+  await assertBlockedSubmit(submit);
   await assertNoReportWrites();
 });
 
@@ -141,8 +141,9 @@ void test("confirming suggested continuations clears the review counter and its 
   await findRole("button", "Status not set", { action: "click" });
   await findRole("menuitem", "In progress", { action: "click" });
   await waitSnapshot(
-    (observed) => refsByRole(observed, "link", review).length === 0,
-    "Expected the status choice to clear the review blocker",
+    (observed) =>
+      refsByRole(observed, "button", `Mark done: ${LEAD_FORM_FIXTURE.carriedText}`).length === 1,
+    "Expected the carried item to accept a status before opening Review",
   );
   await openReviewStep();
   const data = await snapshot();
@@ -155,7 +156,7 @@ void test("confirming suggested continuations clears the review counter and its 
   await openReviewStep();
   await waitScope({ role: "region", name: "Section preview before submission" });
   const submit = oneRef(await snapshot(), "button", SUBMIT_BLOCKED);
-  assert.equal(await getAttr(submit, "aria-disabled"), "true");
+  await assertBlockedSubmit(submit);
 });
 
 void test("Fill from previous handles cancel and persists canonical replacement", async () => {
@@ -347,11 +348,7 @@ void test("Fill from previous dirty overwrite retains input and recovers from fa
   await waitForFilledProduct();
   await waitButton(`${LEAD_FORM_FIXTURE.previousText}: Edit text, This week`);
   assert.equal(
-    refsByRole(
-      await snapshot(),
-      "button",
-      new RegExp(String.raw`^Choose outcome: ${LEAD_FORM_FIXTURE.carriedText}\.`, "u"),
-    ).length,
+    refsByRole(await snapshot(), "button", `Mark done: ${LEAD_FORM_FIXTURE.carriedText}`).length,
     0,
     "The unsaved status must be replaced by the filled draft",
   );

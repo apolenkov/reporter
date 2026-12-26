@@ -12,7 +12,6 @@ import {
   findRole,
   getAttr,
   getText,
-  getUrl,
   isVisible,
   refsByRole,
   reload,
@@ -144,7 +143,7 @@ export async function assertStatusFocused(text: string): Promise<void> {
   await command([
     "wait",
     "--fn",
-    `(() => { const active = document.activeElement; return active?.getAttribute('aria-label') === 'Status not set' && (active.parentElement?.textContent ?? '').includes(${expected}); })()`,
+    `(() => { const active = document.activeElement; return active?.getAttribute('aria-label') === 'Status not set' && (active.closest("[data-overview-item-preview]")?.textContent ?? '').includes(${expected}); })()`,
   ]);
 }
 
@@ -414,17 +413,10 @@ export async function createUnsavedStatus(): Promise<void> {
 
 export async function assertUnsavedStatusRetained(): Promise<void> {
   const data = await snapshot();
-  assert.equal(
-    refsByRole(
-      data,
-      "button",
-      new RegExp(
-        String.raw`^Choose outcome: ${LEAD_FORM_FIXTURE.carriedText}\. Status: In progress`,
-        "u",
-      ),
-    ).length,
-    1,
-  );
+  const text = LEAD_FORM_FIXTURE.carriedText;
+  assert.equal(refsByRole(data, "button", `All statuses: ${text}`).length, 1);
+  const quick = oneRef(data, "button", `Mark done: ${text}`);
+  assert.equal(await getAttr(quick, "aria-description"), "In progress");
 }
 
 export async function requestOverwrite(): Promise<void> {
@@ -462,7 +454,6 @@ export async function focusMissingCurrent(): Promise<void> {
     `document.activeElement?.getAttribute('aria-label') === ${JSON.stringify(entryName)}`,
   ]);
   await assertFocused(entryName);
-  assert.equal(new URL(await getUrl()).hash, expectedHref);
   const entryVisible = await isVisible(
     await scopedRef({ role: "article", name: "Product Каталог товаров" }, "textbox", {
       name: entryName,

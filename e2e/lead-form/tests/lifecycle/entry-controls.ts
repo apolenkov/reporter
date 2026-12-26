@@ -123,7 +123,7 @@ export function scopePredicate(scope: Scope): string {
 /** The item's status control: a button on editable rows named with the full item text. */
 export function statusName(text: string): RegExp {
   const label = text.replaceAll(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`);
-  return new RegExp(String.raw`^Choose outcome: ${label}\. Status: `);
+  return new RegExp(`^All statuses: ${label}$`);
 }
 
 // The accessible name carries a priority suffix, so the page strips it before matching.
