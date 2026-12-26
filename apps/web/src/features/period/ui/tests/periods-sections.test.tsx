@@ -238,3 +238,111 @@ describe("PeriodsArchiveSection loading semantics", () => {
     expect(screen.getByTestId(`periods-archive-row-${row.id}`)).toBeVisible();
   });
 });
+
+describe("PeriodsArchiveSection truthful pagination and refresh states", () => {
+  const paging = {
+    hasLoadedRows: true,
+    hasNextPage: false,
+    isFetchingNextPage: false,
+    isFetchNextPageError: false,
+    onLoadMore: () => undefined,
+  };
+
+  it.each([
+    [0, "No archived periods."],
+    [4, "No archived periods match your search."],
+  ] as const)(
+    "distinguishes an empty complete archive of size %i from a filtered result",
+    (count, title) => {
+      render(
+        <PeriodsArchiveSection
+          expanded
+          onToggle={() => undefined}
+          isLoading={false}
+          isError={false}
+          archiveCount={count}
+          paging={paging}
+          rows={[]}
+          {...rowActions}
+        />,
+      );
+
+      expect(screen.getByTestId("periods-archive-empty")).toHaveTextContent(title);
+      expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
+    },
+  );
+
+  it("does not claim an empty archive or a complete search while more pages can match", async () => {
+    const onLoadMore = vi.fn();
+    render(
+      <PeriodsArchiveSection
+        expanded
+        onToggle={() => undefined}
+        isLoading={false}
+        isError={false}
+        paging={{ ...paging, hasNextPage: true, onLoadMore }}
+        rows={[]}
+        {...rowActions}
+      />,
+    );
+
+    expect(screen.getByText("No matches in the loaded results. Load more.")).toBeInTheDocument();
+    expect(screen.queryByText("No archived periods.")).not.toBeInTheDocument();
+    expect(screen.queryByText("No archived periods match your search.")).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Load more" }));
+    expect(onLoadMore).toHaveBeenCalledOnce();
+  });
+
+  it("retains rows and offers a refresh retry after a background read fails", async () => {
+    const onRetry = vi.fn();
+    render(
+      <PeriodsArchiveSection
+        expanded
+        onToggle={() => undefined}
+        isLoading={false}
+        isError
+        archiveCount={1}
+        rows={[row]}
+        paging={paging}
+        onRetry={onRetry}
+        {...rowActions}
+      />,
+    );
+
+    expect(screen.getByTestId(`periods-archive-row-${row.id}`)).toBeVisible();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Could not refresh the archive. Showing previous data.",
+    );
+    await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it("retries the next-page fetch, not the background refresh, without removing loaded rows", async () => {
+    const onLoadMore = vi.fn();
+    const onRetry = vi.fn();
+    render(
+      <PeriodsArchiveSection
+        expanded
+        onToggle={() => undefined}
+        isLoading={false}
+        isError
+        paging={{
+          ...paging,
+          hasNextPage: true,
+          isFetchNextPageError: true,
+          onLoadMore,
+        }}
+        rows={[row]}
+        onRetry={onRetry}
+        {...rowActions}
+      />,
+    );
+
+    expect(screen.getByText("Failed to load more archived periods.")).toBeVisible();
+    expect(screen.getByTestId(`periods-archive-row-${row.id}`)).toBeVisible();
+    expect(screen.queryByText("Could not refresh the archive. Showing previous data.")).toBeNull();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
+    expect(onLoadMore).toHaveBeenCalledOnce();
+    expect(onRetry).not.toHaveBeenCalled();
+  });
+});
