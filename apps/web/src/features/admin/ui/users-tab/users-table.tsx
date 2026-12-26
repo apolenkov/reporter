@@ -199,11 +199,15 @@ function PositionCell({ position }: { readonly position: string }) {
   );
 }
 
+// The least width between `sm` and `lg` keeps an ordinary long word of a group name whole.
 function GroupCell({ department }: { readonly department: string }) {
   const t = useTranslations("adminCore");
   return (
     <UserMetadataCell label={t("users.colGroup")} fullWidth>
-      <span className="block [overflow-wrap:anywhere] lg:max-w-40 lg:truncate" title={department}>
+      <span
+        className="block [overflow-wrap:anywhere] sm:max-lg:min-w-28 lg:max-w-40 lg:truncate"
+        title={department}
+      >
         {department}
       </span>
     </UserMetadataCell>
