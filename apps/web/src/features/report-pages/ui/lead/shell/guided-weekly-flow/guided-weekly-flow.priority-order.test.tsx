@@ -432,6 +432,6 @@ it("includes unconfirmed automatic carries in Select all and shared decisions", 
     carryCandidate({ stableId: "paused", workflowStatus: "paused" }),
   ];
   const ids = markableStableIds(rows);
-  expect(ids).toEqual([row.stableId]);
-  expect(markedRows(rows, new Set(ids))).toEqual([row]);
+  expect(ids).toEqual([row.stableId, "paused"]);
+  expect(markedRows(rows, new Set(ids))).toEqual([row, rows[2]]);
 });

@@ -260,6 +260,6 @@
     "anyway": "Add anyway",
     "wc": "this",
     "wn": "next",
-    "paste": "{count, plural, one {This record already exists for {week} week.} other {These records already exist for {week} week ({count}).}}"
+    "removeDuplicates": "Remove duplicates"
   }
 }

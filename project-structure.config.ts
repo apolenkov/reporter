@@ -386,6 +386,7 @@ const folderTree: FolderTree = {
                   "overview-input-provider": {},
                   "overview-placement-confirmation": {},
                   "overview-record-state": {},
+                  "overview-week-actions": {},
                   presentation: {},
                   "retained-record-copy-form": {},
                   tests: {},

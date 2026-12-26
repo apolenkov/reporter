@@ -1,3 +1,4 @@
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -5,7 +6,11 @@ import type {
   StatusOverviewRecordTarget,
   StatusOverviewUnit,
 } from "../../model/status-overview-next-step/status-overview";
-import type { EntryWriters, PasteLines } from "../overview-record-context/overview-entry-input";
+import type {
+  EntryWriters,
+  PasteLines,
+  PasteStatus,
+} from "../overview-record-context/overview-entry-input";
 import { UnitEntryInput } from "../overview-record-context/overview-entry-input";
 import type {
   StatusOverviewEditorSlot,
@@ -19,12 +24,29 @@ interface TimelineEntryLaneProps extends EntryWriters {
   readonly source: "current" | "next";
   readonly ineligible: boolean;
   readonly editorSlot?: StatusOverviewEditorSlot | undefined;
-  readonly pasteStatus?: string | undefined;
+  readonly pasteStatus?: PasteStatus | undefined;
 }
 
 function needsCurrentRecord({ unit, source, ineligible }: TimelineEntryLaneProps): boolean {
   if (ineligible || source !== "current") return false;
   return unit.kind === "product" && unit.columns.currentWeek.items.length === 0;
+}
+
+function PasteResult({ status }: { readonly status: PasteStatus }) {
+  const t = useTranslations("leadOverview");
+  const common = useTranslations("common");
+  if (typeof status === "string") return <span>{status}</span>;
+  return (
+    <>
+      <span>{status.message}</span>
+      <Button type="button" variant="ghost" size="touch" onClick={status.remove}>
+        {t("dp.removeDuplicates")}
+      </Button>
+      <Button type="button" variant="ghost" size="touch" onClick={status.undo}>
+        {common("actions.undo")}
+      </Button>
+    </>
+  );
 }
 
 function TimelineEntryStart(props: TimelineEntryLaneProps) {
@@ -46,7 +68,7 @@ function TimelineEntryStart(props: TimelineEntryLaneProps) {
       )}
       {pasteStatus ? (
         <p role="status" className="mt-1 text-compact font-medium text-[var(--color-primary)]">
-          {pasteStatus}
+          <PasteResult status={pasteStatus} />
         </p>
       ) : null}
       {needsCurrentItem && (
@@ -92,7 +114,7 @@ interface TimelineFooterProps {
   readonly hidePreviousColumn?: boolean | undefined;
   readonly onAddItem?: EntryWriters["onAddItem"] | undefined;
   readonly onPasteLines?: PasteLines | undefined;
-  readonly pasteStatusByKey?: Readonly<Record<string, string>> | undefined;
+  readonly pasteStatusByKey?: Readonly<Record<string, PasteStatus>> | undefined;
   readonly onAddRecord?: ((target: StatusOverviewRecordTarget) => void) | undefined;
   readonly editorSlot?: StatusOverviewEditorSlot | undefined;
   readonly recordSlot?: StatusOverviewRecordSlot | undefined;

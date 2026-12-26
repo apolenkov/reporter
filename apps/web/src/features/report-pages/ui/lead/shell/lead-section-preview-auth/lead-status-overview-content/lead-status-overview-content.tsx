@@ -16,6 +16,7 @@ import { GuidedWeeklyShell } from "../../guided-weekly-flow/guided-weekly-shell"
 import { OverviewGrid } from "../../lead-form-unfinished-save/lead-overview-grid";
 import { OpenWorkRegister } from "../../lead-status-overview-2/open-work-register/open-work-register";
 import { openWorkOutsideTimeline } from "../../lead-status-overview-2/open-work-register/open-work-register-model";
+import { OverviewEntryDrafts } from "../../overview-week-actions/overview-entry-drafts";
 import { useLandingEntryFocus } from "../../retained-record-copy-form/use-landing-entry-focus";
 import {
   type AvailableEditor,
@@ -96,8 +97,6 @@ function OverviewWriteBody({
         {...controller}
         hidePreviousColumn={guidedActive}
         hideStepsList={guidedActive}
-        reportId={controller.guided.reportId}
-        onPasteLines={controller.guided.pasteLines}
         pasteStatusByKey={controller.guided.pasteStatusByKey}
         keptNextStableIds={controller.guided.keptNextStableIds}
         detailsHref={detailsHref}
@@ -221,14 +220,9 @@ function OverviewPage(props: OverviewPageProps) {
   );
 }
 
-export function LeadStatusOverviewContent({
-  targetReportId,
-  output,
-  editor,
-  refreshError,
-  onRefresh,
-}: LeadStatusOverviewContentProps): JSX.Element {
-  // The address names the open tab; a link to a step outranks the remembered one.
+export function LeadStatusOverviewContent(props: LeadStatusOverviewContentProps): JSX.Element {
+  const { targetReportId, output, editor, refreshError, onRefresh } = props;
+
   const initialStep = guidedStepFromParam(useSearchParams().get("step")) ?? undefined;
   const controller = useOverviewController({ targetReportId, output, editor, initialStep });
   const { readyEditor, verdict, guided } = controller;
@@ -238,13 +232,15 @@ export function LeadStatusOverviewContent({
     <SdlcTooltipProvider>
       <StickyWeekTabsProvider>
         <LeadCompletionLayout>
-          <OverviewPage
-            controller={controller}
-            editor={editor}
-            refreshError={refreshError}
-            onRefresh={onRefresh}
-            detailsHref={detailsHref}
-          />
+          <OverviewEntryDrafts controller={controller}>
+            <OverviewPage
+              controller={controller}
+              editor={editor}
+              refreshError={refreshError}
+              onRefresh={onRefresh}
+              detailsHref={detailsHref}
+            />
+          </OverviewEntryDrafts>
         </LeadCompletionLayout>
         <OverviewOverlays placement={verdict.placement} editor={readyEditor} />
       </StickyWeekTabsProvider>

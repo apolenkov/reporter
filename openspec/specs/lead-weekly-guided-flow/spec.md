@@ -61,7 +61,7 @@ Rows that answer what became of a prior plan and rows that choose where an unfin
 
 ### Requirement: Step 2 MUST split multi-line paste and support persistent Undo
 
-In `This and next`, `StatusOverview` MUST display `This week` and `Next week` as stacked vertical numbered week sections inside each reporting unit without the read-only `Last week` section or empty half-row cells, and expose direct `+ Risk` and `+ Decision` actions in the unit header that open a compact composer and display saved unit records immediately beneath the header. Pasting multi-line text containing line breaks into a quick-entry textarea MUST split non-empty trimmed lines into individual items for that reporting unit and week in one draft save, report how many items were added, keep focus ready for further keyboard entry, and offer one Undo action. A pasted line that repeats an entry of the same unit and week (ignoring casing and repeated spaces) or an earlier line of the same paste MUST NOT be added quietly: the whole block waits with a visible "already exists" notice that offers to add the lines anyway or to put them back into the field unsaved. Inline text edits (`editItemText`) MUST also register an Undo action, and `ReadyOverviewHeader` MUST display a persistent `Undo` button while a reversible action is active so undo remains reachable after the toast closes.
+In `This and next`, `StatusOverview` MUST display `This week` and `Next week` as stacked vertical numbered week sections inside each reporting unit without the read-only `Last week` section or empty half-row cells, and expose direct `+ Risk` and `+ Decision` actions in the unit header that open a compact composer and display saved unit records immediately beneath the header. Pasting multi-line text containing line breaks into a quick-entry textarea MUST split non-empty trimmed lines into individual items for that reporting unit and week in one draft save, report how many items were added, keep focus ready for further keyboard entry, and offer one Undo action. All lines, including repeats of the same unit and week or an earlier pasted line (ignoring case and repeated spaces), MUST be saved immediately. For repeats the same field MUST show the added and repeated counts with Remove duplicates and Undo. Removal MUST affect only newly pasted repeated rows and MUST itself be reversible. If a write is blocked, rejected or unconfirmed, the original text MUST remain in the existing scoped entry draft with unload protection. Inline text edits (`editItemText`) MUST also register an Undo action, and `ReadyOverviewHeader` MUST display a persistent `Undo` button while a reversible action is active so undo remains reachable after the toast closes.
 
 #### Scenario: Lead pastes three lines into a unit entry field
 
@@ -72,8 +72,14 @@ In `This and next`, `StatusOverview` MUST display `This week` and `Next week` as
 #### Scenario: Lead pastes a line the week already has
 
 - **WHEN** the lead pastes lines and one of them repeats an entry of the same unit and week
-- **THEN** nothing is written silently and a visible notice says the record already exists
-- **AND** `Add anyway` writes the whole block and the cancel choice returns every pasted line to the field untouched
+- **THEN** one save writes all non-empty lines and the field keeps focus
+- **AND** the lead can undo the entire batch or remove only the new duplicates and undo that removal
+
+#### Scenario: The pasted batch cannot be saved
+
+- **WHEN** validation, another open editor or a failed write prevents confirmation
+- **THEN** the source text including line breaks remains available after leaving and returning to this report
+- **AND** a different report does not show it and removal of the assignment leaves it available for copying
 
 #### Scenario: Lead edits item text in place and undoes from the toolbar
 

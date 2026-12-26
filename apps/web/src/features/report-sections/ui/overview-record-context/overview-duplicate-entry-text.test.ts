@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  duplicateLineIndexes,
   isDuplicateEntryText,
   normalizeEntryText,
-  pastedDuplicateCount,
   weekEntryTextsIndex,
   weekEntryTextsKey,
 } from "./overview-duplicate-entry-text";
@@ -28,14 +28,16 @@ describe("isDuplicateEntryText", () => {
   });
 });
 
-describe("pastedDuplicateCount", () => {
-  it("counts lines repeating an existing entry and lines repeating each other", () => {
+describe("duplicateLineIndexes", () => {
+  it("indexes every line repeating an existing entry and lines repeating each other", () => {
     const lines = ["Ship importer", "Fix flaky test", "ship  IMPORTER", "Fix flaky test", " "];
-    expect(pastedDuplicateCount(lines, ["shipped the importer", "ship importer"])).toBe(2);
+    expect(duplicateLineIndexes(lines, ["shipped the importer", "ship importer"])).toEqual([
+      0, 2, 3,
+    ]);
   });
 
-  it("counts nothing when every pasted line is new", () => {
-    expect(pastedDuplicateCount(["One", "Two"], ["Three"])).toBe(0);
+  it("returns no indexes when every pasted line is new", () => {
+    expect(duplicateLineIndexes(["One", "Two"], ["Three"])).toEqual([]);
   });
 });
 

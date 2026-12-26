@@ -1,5 +1,6 @@
 import type { AppTranslator } from "../../../../../../i18n/provider";
 import { shortItemLabel } from "../../../../../../shared/lib/format/short-label";
+import type { PasteStatus } from "../../../../../report-sections";
 import {
   type CarryApplyResult,
   carryFailureMessage,
@@ -27,7 +28,7 @@ export interface ReportFlowState {
   readonly chosenStep: GuidedWeeklyStep | null;
   readonly keptNextIds: ReadonlySet<string>;
   readonly sessionCarriedIds: ReadonlySet<string>;
-  readonly pasteStatusByKey: Readonly<Record<string, string>>;
+  readonly pasteStatusByKey: Readonly<Record<string, PasteStatus>>;
   readonly choices: Readonly<Record<string, CarryDestination>>;
   readonly pauseReasons: Readonly<Record<string, string>>;
   // Rows the lead marked to receive one shared decision and one shared undo.

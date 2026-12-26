@@ -53,12 +53,9 @@ export function carryLists(input: CarryListsInput): CarryLists {
   return { candidates, carriedItems, pendingCarryCount };
 }
 
-// "Select all" marks the rows awaiting a destination and leaves paused rows to a
-// decision of their own: a shared choice must not silently un-pause them.
+// Match every enabled checkbox, including a paused item awaiting a destination.
 export function markableStableIds(candidates: readonly CarryCandidate[]): readonly string[] {
-  return candidates
-    .filter((candidate) => awaitsDestinationRow(candidate) && candidate.workflowStatus !== "paused")
-    .map((candidate) => candidate.stableId);
+  return candidates.filter(awaitsDestinationRow).map((candidate) => candidate.stableId);
 }
 
 // Marked rows whose destination is still free: the targets of one shared decision.

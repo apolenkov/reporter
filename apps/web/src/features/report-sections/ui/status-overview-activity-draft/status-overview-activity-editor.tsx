@@ -3,7 +3,6 @@
 import { type JSX, type RefObject, useEffect, useId, useRef } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { useBlockHeldPastes } from "../overview-record-context/held-pastes";
 import { normalize } from "./status-overview-activity-draft";
 import {
   ActivityDescriptionField,
@@ -153,7 +152,6 @@ function ActivityFieldsForm({
 export function StatusOverviewActivityEditor(
   props: StatusOverviewActivityEditorProps,
 ): JSX.Element {
-  useBlockHeldPastes();
   const { activityId, values, onPendingChange } = props;
   const locale = useAppLocale();
   const formRef = useRef<HTMLFormElement>(null);

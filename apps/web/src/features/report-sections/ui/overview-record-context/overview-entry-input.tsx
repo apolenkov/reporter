@@ -3,14 +3,12 @@ import {
   type ChangeEvent,
   type ClipboardEvent,
   type CompositionEvent,
+  createContext,
   type JSX,
-  type RefObject,
   useContext,
-  useRef,
-  useState,
 } from "react";
 
-import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { useAppLocale } from "../../../../i18n/provider";
 import type {
   StatusOverviewCreateTarget,
   StatusOverviewUnit,
@@ -18,9 +16,15 @@ import type {
 import { overviewEntryLabel, useEntryPlaceholder } from "../item-inline-editor/overview-entry-line";
 import { entryFieldArrows } from "../week-page/column-entry/week-column-nav";
 import { useOverviewLayout } from "../week-page/overview-layout-context";
-import { HeldContext, type PastedBlock, PendingPaste } from "./held-pastes";
-import { pastedDuplicateCount } from "./overview-duplicate-entry-text";
-
+export type PasteStatus =
+  string | { readonly message: string; readonly undo: () => void; readonly remove: () => void };
+type Target = StatusOverviewCreateTarget;
+export const OverviewEntryContext = createContext<{
+  readonly blocked: boolean;
+  readonly read: (target: Target) => string;
+  readonly edit: (target: Target, text: string) => void;
+  readonly paste: (target: Target, text: string, lines: readonly string[]) => void;
+} | null>(null);
 export type PasteLines = (
   target: StatusOverviewCreateTarget,
   lines: readonly string[],
@@ -50,28 +54,22 @@ function splitMultilinePaste(text: string): {
   return { lines, rawCount: raw.length };
 }
 
-interface PasteArgs {
-  readonly target: StatusOverviewCreateTarget;
-  readonly readOnly: boolean;
-  readonly existingTexts: readonly string[];
-  readonly onDuplicated: (block: PastedBlock) => void;
-  readonly onPasteLines?: PasteLines | undefined;
-}
-
-function pasteHandler({ target, readOnly, existingTexts, onDuplicated, onPasteLines }: PasteArgs) {
+function pasteHandler(
+  props: UnitEntryInputProps,
+  target: Target,
+  entry: React.ContextType<typeof OverviewEntryContext>,
+) {
   return (event: ClipboardEvent<HTMLTextAreaElement>) => {
-    if (readOnly || !onPasteLines) return;
-    const pasted = splitMultilinePaste(event.clipboardData.getData("text/plain"));
+    const text = event.clipboardData.getData("text/plain");
+    const pasted = splitMultilinePaste(text);
     if (!pasted) return;
-    event.preventDefault();
-    const duplicates = pastedDuplicateCount(pasted.lines, existingTexts);
-    if (duplicates > 0) {
-      // Same-text lines are never added quietly: the block waits with the
-      // whole paste intact until the lead says whether to write it anyway.
-      onDuplicated({ lines: pasted.lines, rawCount: pasted.rawCount, duplicates });
-      return;
+    if (entry) {
+      event.preventDefault();
+      entry.paste(target, text, pasted.lines);
+    } else if (!props.readOnly && props.onPasteLines) {
+      event.preventDefault();
+      props.onPasteLines(target, pasted.lines, pasted.rawCount);
     }
-    onPasteLines(target, pasted.lines, pasted.rawCount);
   };
 }
 
@@ -81,7 +79,7 @@ function typingHandlers(
   onAddItem: EntryWriters["onAddItem"],
 ) {
   const begin = (text: string) => {
-    if (text && !readOnly) onAddItem(target, text);
+    if (!readOnly) onAddItem(target, text);
   };
   return {
     change: (event: ChangeEvent<HTMLTextAreaElement>) => {
@@ -94,61 +92,8 @@ function typingHandlers(
   };
 }
 
-interface PasteGuardArgs {
-  readonly name: string;
-  readonly onAddItem: EntryWriters["onAddItem"];
-  readonly target: StatusOverviewCreateTarget;
-  readonly week: string;
-  readonly onPasteLines?: PasteLines | undefined;
-}
-
-/** Holds a paste the week already has until the lead chooses add-anyway or keep. */
-function usePasteGuard(args: PasteGuardArgs) {
-  const { name, target } = args;
-  const local = useStandalonePaste(args);
-  const held = useContext(HeldContext);
-  if (!held) return local;
-  return {
-    field: local.field,
-    hold: (block: PastedBlock) => {
-      held.hold({ target, block, name });
-    },
-    notice: null,
-    locked: held.has(target),
-  };
-}
-
-function useStandalonePaste({ target, week, onPasteLines, onAddItem }: PasteGuardArgs) {
-  const field = useRef<HTMLTextAreaElement>(null);
-  const [pending, setPending] = useState<PastedBlock | null>(null);
-
-  const notice =
-    pending === null ? null : (
-      <PendingPaste
-        block={pending}
-        week={week}
-        onAddAnyway={() => {
-          if (!onPasteLines) return;
-          onPasteLines(target, pending.lines, pending.rawCount);
-          setPending(null);
-        }}
-        onKeepText={() => {
-          // Nothing typed is lost: the held lines go back into the field.
-          const node = field.current;
-          if (node) {
-            node.value = pending.lines.join("\n");
-            node.focus();
-            onAddItem(target, node.value);
-          }
-          setPending(null);
-        }}
-      />
-    );
-  return { field, hold: setPending, notice, locked: pending !== null };
-}
-
 interface EntryFieldProps extends UnitEntryInputProps {
-  readonly field: RefObject<HTMLTextAreaElement | null>;
+  readonly value: string | undefined;
   readonly handlers: ReturnType<typeof typingHandlers> & {
     readonly paste: (event: ClipboardEvent<HTMLTextAreaElement>) => void;
   };
@@ -159,7 +104,7 @@ function EntryField({
   source,
   describedBy,
   readOnly = false,
-  field,
+  value,
   handlers,
 }: EntryFieldProps) {
   const locale = useAppLocale();
@@ -167,7 +112,7 @@ function EntryField({
   const quiet = useOverviewLayout() === "week-page";
   return (
     <GrowingTextarea
-      ref={field}
+      value={value}
       aria-label={overviewEntryLabel(unit.name, source, locale)}
       aria-describedby={describedBy}
       placeholder={placeholder}
@@ -179,38 +124,26 @@ function EntryField({
       // An empty field on the week page answers the bare arrows by walking
       // the column; while it holds a draft the arrows stay with the caret.
       onKeyDown={quiet ? entryFieldArrows : undefined}
-      className="min-h-11 min-w-11 rounded-md border border-[var(--color-border-strong)] bg-card px-3 py-2 text-base focus-visible:ring-1 focus-visible:ring-ring md:text-sm"
+      className="min-h-11 max-h-11 min-w-11 rounded-md border border-[var(--color-border-strong)] bg-card px-3 py-2 text-base focus-visible:ring-1 focus-visible:ring-ring md:text-sm"
     />
   );
 }
 
 export function UnitEntryInput(props: UnitEntryInputProps): JSX.Element | null {
   const { unit, source } = props;
-  const t = useTranslations("leadOverview");
-  const target: StatusOverviewCreateTarget = { source, unitKind: unit.kind, unitId: unit.id };
-  const column = source === "current" ? unit.columns.currentWeek : unit.columns.nextWeek;
-  const guard = usePasteGuard({
-    name: unit.name,
-    ...props,
-    target,
-    week: t(source === "current" ? "dp.wc" : "dp.wn"),
-  });
+  const entry = useContext(OverviewEntryContext);
   if (unit.historical) return null;
-  const readOnly = props.readOnly === true || guard.locked;
-  const handlers = {
-    paste: pasteHandler({
-      target,
-      readOnly,
-      existingTexts: column.items.map((item) => item.text),
-      onDuplicated: guard.hold,
-      onPasteLines: props.onPasteLines,
-    }),
-    ...typingHandlers(target, readOnly, props.onAddItem),
+  const target: Target = { source, unitKind: unit.kind, unitId: unit.id };
+  const value = entry?.read(target);
+  // Keep a paste target while a different composer owns the write action.
+  const readOnly = !entry && props.readOnly === true;
+  const begin = (where: Target, text: string) => {
+    if (entry && (value || entry.blocked)) entry.edit(where, text);
+    else if (text) props.onAddItem(where, text);
   };
-  return (
-    <>
-      <EntryField {...props} readOnly={readOnly} field={guard.field} handlers={handlers} />
-      {guard.notice}
-    </>
-  );
+  const handlers = {
+    paste: pasteHandler(props, target, entry),
+    ...typingHandlers(target, readOnly, begin),
+  };
+  return <EntryField {...props} readOnly={readOnly} value={value} handlers={handlers} />;
 }

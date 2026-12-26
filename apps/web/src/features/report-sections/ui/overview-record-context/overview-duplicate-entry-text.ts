@@ -18,21 +18,19 @@ export function isDuplicateEntryText(text: string, existing: Iterable<string>): 
   return false;
 }
 
-/**
- * Lines of a pasted list that repeat an entry of the unit and week or an
- * earlier line of the same paste. The warning names records, not keystrokes:
- * one text repeated three times is one duplicate, so every distinct repeated
- * text — against the week or inside the paste — counts exactly once.
- */
-export function pastedDuplicateCount(lines: readonly string[], existing: Iterable<string>): number {
-  const recorded = new Set<string>(Array.from(existing, normalizeEntryText));
-  const counts = new Map<string, number>();
-  for (const line of lines) {
+/** Indexes into the accepted lines, never into the pre-existing records. */
+export function duplicateLineIndexes(
+  lines: readonly string[],
+  existing: Iterable<string>,
+): number[] {
+  const seen = new Set(Array.from(existing, normalizeEntryText));
+  return lines.flatMap((line, index) => {
     const key = normalizeEntryText(line);
-    if (key.length > 0) counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-  const distinct = Array.from(counts.entries());
-  return distinct.filter(([key, count]) => recorded.has(key) || count > 1).length;
+    if (!key) return [];
+    if (seen.has(key)) return [index];
+    seen.add(key);
+    return [];
+  });
 }
 
 export function weekEntryTextsKey(

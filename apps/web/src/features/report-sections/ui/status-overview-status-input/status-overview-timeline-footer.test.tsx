@@ -99,8 +99,7 @@ it("offers one quiet entry line for each editable week", () => {
 });
 
 describe("pasted-line de-duplication", () => {
-  it("warns and writes the whole block only on Add anyway", async () => {
-    const user = userEvent.setup();
+  it("writes the whole block immediately, including matches", () => {
     const onPasteLines = vi.fn();
     const unit = overviewUnit({
       columns: {
@@ -126,12 +125,6 @@ describe("pasted-line de-duplication", () => {
     });
 
     fireEvent.paste(field, { clipboardData: { getData: () => "SHIP  importer\nFix flaky test" } });
-    expect(onPasteLines).not.toHaveBeenCalled();
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "This record already exists for this week.",
-    );
-
-    await user.click(screen.getByRole("button", { name: "Add anyway" }));
     expect(onPasteLines).toHaveBeenCalledWith(
       expect.anything(),
       ["SHIP  importer", "Fix flaky test"],
@@ -139,41 +132,7 @@ describe("pasted-line de-duplication", () => {
     );
   });
 
-  it("keeps every pasted line in the field when the lead declines", () => {
-    const onPasteLines = vi.fn();
-    const unit = overviewUnit({
-      columns: {
-        lastWeek: { availability: "available", items: [] },
-        priorCommitments: { availability: "available", items: [] },
-        currentWeek: {
-          availability: "available",
-          items: [{ text: "Ship importer" } as unknown as StatusOverviewItem],
-        },
-        nextWeek: { availability: "available", items: [] },
-      },
-    });
-    render(
-      <UnitEntryInput
-        unit={unit}
-        source="current"
-        onAddItem={vi.fn()}
-        onPasteLines={onPasteLines}
-      />,
-    );
-    const field = screen.getByRole("textbox", {
-      name: "Add what happened — Incident duty, This week",
-    });
-
-    fireEvent.paste(field, { clipboardData: { getData: () => "SHIP  importer\nFix flaky test" } });
-    screen.getByRole("status");
-    fireEvent.click(screen.getByRole("button", { name: /Cancel|Discard/ }));
-
-    expect(onPasteLines).not.toHaveBeenCalled();
-    expect(field).toHaveValue("SHIP  importer\nFix flaky test");
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
-  });
-
-  it("counts a line that repeats another line of the same paste", () => {
+  it("includes a line that repeats another line of the same paste", () => {
     const onPasteLines = vi.fn();
     render(
       <UnitEntryInput
@@ -188,7 +147,10 @@ describe("pasted-line de-duplication", () => {
     });
 
     fireEvent.paste(field, { clipboardData: { getData: () => "Fix flaky test\nfix FLAKY test" } });
-    expect(onPasteLines).not.toHaveBeenCalled();
-    expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(onPasteLines).toHaveBeenCalledWith(
+      expect.anything(),
+      ["Fix flaky test", "fix FLAKY test"],
+      2,
+    );
   });
 });

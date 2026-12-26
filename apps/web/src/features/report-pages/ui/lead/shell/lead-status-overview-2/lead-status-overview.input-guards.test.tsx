@@ -1,11 +1,14 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient } from "@tanstack/react-query";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 
+import { I18nProvider } from "../../../../../../i18n/provider";
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
 import {
   ACTIVITY_ID,
   echoSaveDraft,
+  PREDECESSOR_REPORT_ID,
   REPORT_ID,
   Wrapper,
 } from "../tests/lead-status-overview.fixtures";
@@ -33,32 +36,6 @@ it("keeps weekly fields mounted when Submit is pressed", async () => {
   expect(screen.getByTestId("overview-save-state")).toHaveTextContent(/unsaved change/i);
 });
 
-it("keeps a declined duplicate paste as an unsaved draft", async () => {
-  const user = userEvent.setup();
-  render(
-    <Wrapper>
-      <LeadForm reportId={REPORT_ID} mode="overview" />
-    </Wrapper>,
-  );
-  const field = await screen.findByRole("textbox", {
-    name: "Add what happened — Payments, This week",
-  });
-  const block = "Current work\nMore work";
-  fireEvent.paste(field, { clipboardData: { getData: () => block } });
-  expect(screen.getByTestId("overview-save-state")).toHaveTextContent(/unsaved change/i);
-  await user.click(screen.getByTestId("lead-completion-submit"));
-  expect(screen.queryByTestId("guided-preview-step")).toBeNull();
-  await user.click(screen.getByRole("button", { name: "Cancel" }));
-  expect(screen.getByTestId("overview-save-state")).toHaveTextContent(/unsaved change/i);
-  const submit = screen.getByTestId("lead-completion-submit");
-  expect(submit).toHaveAttribute("aria-disabled", "true");
-  await user.click(submit);
-  await user.click(screen.getByRole("button", { name: "Review" }));
-  expect(screen.queryByTestId("guided-preview-step")).toBeNull();
-  expect(screen.getByDisplayValue(block.replace("\n", " "))).toBeVisible();
-  expect(screen.getByDisplayValue(block.replace("\n", " "))).toHaveValue(block);
-});
-
 it("opens a folded card when clarifying a record", async () => {
   const user = userEvent.setup();
   render(
@@ -79,98 +56,201 @@ it("opens a folded card when clarifying a record", async () => {
   expect(within(record).getByRole("textbox", { name: "Item text" })).toHaveValue("Current work");
 });
 
-async function holdList(saveDraft = echoSaveDraft()) {
-  const user = userEvent.setup();
+const fieldName = "Add what happened — Payments, This week";
+const nextName = "Plan something — Payments, Next week";
+const block = "Current work\nMore work";
+const invalid = `  First line  \n\n${"X".repeat(501)}`;
+function paste(field: HTMLElement, text = block) {
+  field.focus();
+  fireEvent.paste(field, { clipboardData: { getData: () => text } });
+}
+function showWeek(saveDraft = echoSaveDraft()) {
   render(
-    <Wrapper withActivity saveDraft={saveDraft}>
+    <Wrapper inputProvider withActivity saveDraft={saveDraft}>
       <LeadForm reportId={REPORT_ID} mode="overview" />
     </Wrapper>,
   );
-  const field = await screen.findByRole("textbox", {
-    name: "Add what happened — Payments, This week",
-  });
-  fireEvent.paste(field, { clipboardData: { getData: () => "Current work\nMore work" } });
-  expect(screen.getByText("Add anyway")).toBeVisible();
-  return user;
+  return userEvent.setup();
 }
-
+function unloadBlocked() {
+  const event = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+async function summary() {
+  const title = await screen.findByText("Added 3, 2 already existed");
+  const panel = title.closest<HTMLElement>('[role="status"]');
+  if (!panel) throw new Error("Missing paste summary");
+  return within(panel);
+}
+it("adds repeats in one save, preserves focus and undoes just this paste", async () => {
+  const save = echoSaveDraft();
+  const user = showWeek(save);
+  const field = await screen.findByRole("textbox", { name: fieldName });
+  paste(field, `${block}\nmore WORK`);
+  const notice = await summary();
+  expect(save).toHaveBeenCalledOnce();
+  expect(screen.getByRole("textbox", { name: fieldName })).toBe(field);
+  expect(field).toHaveFocus();
+  expect(screen.getAllByText("Current work")).toHaveLength(2);
+  expect(unloadBlocked()).toBe(false);
+  await user.click(notice.getByRole("button", { name: "Undo" }));
+  await waitFor(() => {
+    expect(screen.queryByText("More work")).toBeNull();
+  });
+  expect(screen.getByText("Current work")).toBeVisible();
+  expect(save).toHaveBeenCalledTimes(2);
+});
+it("removes just the new matching identities and can undo removal", async () => {
+  const save = echoSaveDraft();
+  const user = showWeek(save);
+  paste(await screen.findByRole("textbox", { name: fieldName }), `${block}\nmore WORK`);
+  await user.click((await summary()).getByRole("button", { name: "Remove duplicates" }));
+  await waitFor(() => {
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+  expect(screen.getByText("More work")).toBeVisible();
+  expect(screen.queryByText("more WORK")).toBeNull();
+  const originals = save.mock.calls[0]?.[1].items;
+  const written = save.mock.calls[1]?.[0] as { items: { stableId: string }[] };
+  for (const row of originals ?? [])
+    expect(written.items.some((item) => item.stableId === row.stableId)).toBe(true);
+  await user.click(await screen.findByTestId("overview-undo-btn"));
+  expect(await screen.findByText("more WORK")).toBeVisible();
+  expect(screen.getAllByText("Current work")).toHaveLength(2);
+});
 it.each(["pencil", "weekly fields", "other draft"])(
-  "protects held lines during %s",
+  "keeps a pasted list through %s",
   async (action) => {
-    const user = await holdList();
+    const user = showWeek();
+    paste(await screen.findByRole("textbox", { name: fieldName }));
+    await screen.findByText("Added 2, 1 already existed");
     if (action === "pencil")
-      await user.click(screen.getByRole("button", { name: "Current work: Edit text, This week" }));
-    if (action === "weekly fields") {
+      await user.click(screen.getByRole("button", { name: "More work: Edit text, This week" }));
+    if (action === "weekly fields")
       await user.click(screen.getByTestId(`activity-fields-edit-${ACTIVITY_ID}`));
-      await user.clear(screen.getByTestId(`activity-title-${ACTIVITY_ID}`));
-    }
     if (action === "other draft")
-      await user.type(
-        screen.getByRole("textbox", { name: "Plan something — Payments, Next week" }),
-        "X",
-      );
-    const panel = screen.getByText("Add anyway").closest<HTMLElement>('[role="status"]');
-    if (!panel) throw new Error("Missing paste notice");
-    const notice = within(panel);
-    expect(notice.getByRole("button", { name: "Add anyway" })).toBeDisabled();
-    expect(notice.getByRole("button", { name: "Cancel" })).toBeDisabled();
-    expect(notice.getByText("Save or discard your changes first.")).toBeVisible();
-    expect(screen.getByTestId("overview-save-state")).toHaveTextContent(/unsaved change/i);
+      await user.type(screen.getByRole("textbox", { name: nextName }), "X");
+    expect(screen.getByText("More work")).toBeVisible();
   },
 );
-
-it("retains held lines after refused persistence", async () => {
-  const response = Promise.withResolvers<never>();
-  const save = echoSaveDraft().mockImplementationOnce(() => response.promise);
-  const user = await holdList(save);
-  await user.click(screen.getByText("Add anyway"));
-  await waitFor(() => {
-    expect(save).toHaveBeenCalled();
-  });
-  expect(screen.getByText("Add anyway")).toBeDisabled();
-  expect(screen.getByText("Cancel")).toBeDisabled();
-  response.reject(new Error("offline"));
-  await waitFor(() => {
-    expect(screen.getByTestId("overview-save-state")).toHaveTextContent(
-      "Some changes are not saved",
-    );
-  });
-  expect(screen.getByText("Add anyway")).toBeDisabled();
-  const panel = screen.getByText("Add anyway").closest<HTMLElement>('[role="status"]');
-  if (!panel) throw new Error("Missing paste notice");
-  await user.click(within(panel).getByRole("button", { name: "Retry save" }));
-  await waitFor(() => {
-    expect(screen.queryByText("Add anyway")).toBeNull();
-  });
-  expect(save).toHaveBeenCalledTimes(2);
-  expect(save.mock.calls[1]?.[0]).toEqual(save.mock.calls[0]?.[0]);
-  expect(screen.getByText("More work")).toBeVisible();
-});
-
-it("releases held lines after a confirmed save", async () => {
+it("preserves a blocked paste separately from the next week draft", async () => {
   const save = echoSaveDraft();
-  const user = await holdList(save);
-  await user.click(screen.getByText("Add anyway"));
-  await waitFor(() => {
-    expect(screen.queryByText("Add anyway")).toBeNull();
-  });
-  expect(save).toHaveBeenCalledOnce();
-  expect(screen.getByText("More work")).toBeVisible();
+  const user = showWeek(save);
+  await user.type(await screen.findByRole("textbox", { name: nextName }), "X");
+  const field = screen.getByRole("textbox", { name: fieldName });
+  expect(field).not.toHaveAttribute("readonly");
+  paste(field);
+  expect(field).toHaveValue(block);
+  expect(screen.getByDisplayValue("X")).toBeVisible();
+  expect(save).not.toHaveBeenCalled();
 });
-
-it("keeps the list when another save refuses the paste", async () => {
-  const response = Promise.withResolvers<never>();
-  const save = echoSaveDraft().mockImplementationOnce(() => response.promise);
-  const user = await holdList(save);
-  const next = screen.getByRole("textbox", { name: "Plan something — Payments, Next week" });
-  fireEvent.paste(next, { clipboardData: { getData: () => "Plan A\nPlan B" } });
+it("keeps raw blank lines and spacing on validation failure and guards refresh", async () => {
+  const save = echoSaveDraft();
+  showWeek(save);
+  const field = await screen.findByRole("textbox", { name: fieldName });
+  paste(field, invalid);
+  await waitFor(() => {
+    expect(field).toHaveValue(invalid);
+  });
+  expect(save).not.toHaveBeenCalled();
+  expect(unloadBlocked()).toBe(true);
+  fireEvent.change(field, { target: { value: "" } });
+  expect(unloadBlocked()).toBe(false);
+});
+it("keeps both source texts during network failure and a concurrent refusal", async () => {
+  const save = echoSaveDraft().mockRejectedValue(new Error("offline"));
+  showWeek(save);
+  const field = await screen.findByRole("textbox", { name: fieldName });
+  paste(field);
   await waitFor(() => {
     expect(save).toHaveBeenCalledOnce();
   });
-  await user.click(screen.getByText("Add anyway"));
-  await screen.findByText(/Could not save pasted items/);
-  expect(screen.getByText("Add anyway")).toBeEnabled();
+  const next = screen.getByRole("textbox", { name: nextName });
+  paste(next, "Plan A\nPlan B");
+  await waitFor(() => {
+    expect(next).toHaveValue("Plan A\nPlan B");
+  });
+  expect(field).toHaveValue(block);
+  expect(unloadBlocked()).toBe(true);
   expect(save).toHaveBeenCalledOnce();
-  await user.click(screen.getByText("Cancel"));
-  expect(screen.getByDisplayValue("Current work More work")).toHaveValue("Current work\nMore work");
+});
+function page(reportId: string | null, unassigned = false) {
+  return (
+    <Wrapper inputProvider reportId={reportId ?? REPORT_ID} unassigned={unassigned}>
+      {reportId && <LeadForm key={reportId} reportId={reportId} mode="overview" />}
+    </Wrapper>
+  );
+}
+it("keeps unsaved lines across leaving and returning, scoped to their report", async () => {
+  const view = render(page(REPORT_ID));
+  paste(await screen.findByRole("textbox", { name: fieldName }), invalid);
+  view.rerender(page(null));
+  expect(unloadBlocked()).toBe(true);
+  view.rerender(page(PREDECESSOR_REPORT_ID));
+  expect(await screen.findByRole("textbox", { name: fieldName })).toHaveValue("");
+  view.rerender(page(REPORT_ID));
+  expect(await screen.findByRole("textbox", { name: fieldName })).toHaveValue(invalid);
+});
+it("keeps text available for copying after refresh removes the product", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const content = (unassigned: boolean) => (
+    <Wrapper inputProvider client={client} unassigned={unassigned}>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>
+  );
+  const view = render(content(false));
+  paste(await screen.findByRole("textbox", { name: fieldName }), invalid);
+  view.rerender(content(true));
+  await act(async () => {
+    await client.refetchQueries();
+  });
+  await screen.findByText("No products or activities are assigned to you");
+  expect(screen.getByRole("textbox")).toHaveValue(invalid);
+  expect(unloadBlocked()).toBe(true);
+});
+
+it("retries the same request after a lost response without duplicating the batch", async () => {
+  const save = echoSaveDraft().mockRejectedValueOnce(new Error("offline"));
+  const user = showWeek(save);
+  const field = await screen.findByRole("textbox", { name: fieldName });
+  paste(field);
+  const retry = await screen.findByRole("button", { name: "Retry save" });
+  expect(field).toHaveValue(block);
+  await user.click(retry);
+  await screen.findByText("Added 2, 1 already existed");
+  expect(save).toHaveBeenCalledTimes(2);
+  expect(save.mock.calls[1]?.[0]).toEqual(save.mock.calls[0]?.[0]);
+  expect(field).toHaveValue("");
+  expect(screen.getByText("More work")).toBeVisible();
+});
+
+it("refuses a stale duplicate removal after the lead edits a pasted line", async () => {
+  const save = echoSaveDraft();
+  const user = showWeek(save);
+  paste(await screen.findByRole("textbox", { name: fieldName }), `${block}\nmore WORK`);
+  const notice = await summary();
+  await user.click(screen.getByRole("button", { name: /^more WORK: Edit text, This week$/u }));
+  const inline = screen.getByRole("textbox", { name: "Edit item text" });
+  await user.type(inline, " changed{Enter}");
+  await waitFor(() => {
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+  await user.click(notice.getByRole("button", { name: "Remove duplicates" }));
+  expect(screen.getByText("more WORK changed")).toBeVisible();
+  expect(save).toHaveBeenCalledTimes(2);
+});
+
+it("localizes the same-field duplicate actions in Russian", async () => {
+  render(
+    <I18nProvider initialLocale="ru">
+      <Wrapper inputProvider>
+        <LeadForm reportId={REPORT_ID} mode="overview" />
+      </Wrapper>
+    </I18nProvider>,
+  );
+  const field = await screen.findByRole("textbox", { name: /На этой неделе.*Payments/ });
+  paste(field);
+  expect(await screen.findByText("Добавлено 2, уже было 1")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Убрать повторы" })).toBeVisible();
 });

@@ -172,7 +172,14 @@ export {
 } from "./ui/item-inline-editor/item-reply-context";
 export { useItemReplyScope } from "./ui/item-inline-editor/item-reply-context";
 export { NextWeekSection } from "./ui/next-week/next-week-section";
-export { HeldPastes } from "./ui/overview-record-context/held-pastes";
+export {
+  duplicateLineIndexes,
+  weekEntryTextsKey,
+} from "./ui/overview-record-context/overview-duplicate-entry-text";
+export {
+  OverviewEntryContext,
+  type PasteStatus,
+} from "./ui/overview-record-context/overview-entry-input";
 export {
   type ActiveRecordEditor,
   OverviewRecordContext,

@@ -6,11 +6,11 @@ import type { DraftPatch, ItemReplyScope } from "../../../../../report-sections"
 import { persistOverviewChange } from "../overview-input-provider/overview-persist-change";
 import {
   restoreOutcome,
-  undoDestinationAction,
   undoRefusal,
   type UndoTarget,
   workSignature,
 } from "../overview-record-state/overview-undo";
+import { announceUndo } from "../overview-week-actions/overview-undo-announcement";
 import { useEditorSettle } from "../retained-record-copy-form/use-editor-settle";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
 import {
@@ -20,6 +20,7 @@ import {
   useUndoOfferRefs,
 } from "./use-overview-record-editor";
 
+const CHANGED = "overview.undoDeletedChanged";
 export interface LatestOverviewUndo {
   readonly label: string;
   readonly trigger: () => void;
@@ -39,7 +40,14 @@ export interface UseOverviewUndoResult {
   latestUndo: LatestOverviewUndo | null;
 }
 
-export interface OverviewUndoWrite extends RestoreConditions {
+interface ConfirmedActions {
+  readonly undo: () => void;
+  readonly current: () => ReadyEditor | null;
+}
+interface Confirmation {
+  readonly onConfirmed?: ((actions: ConfirmedActions) => void) | undefined;
+}
+export interface OverviewUndoWrite extends RestoreConditions, Confirmation {
   destination?: "current" | "next" | undefined;
   section: ReadyEditor["draft"]["section"];
   target: UndoTarget;
@@ -47,10 +55,11 @@ export interface OverviewUndoWrite extends RestoreConditions {
   reverse: Reverse;
   message: string;
 }
-export type UndoOffer = Omit<ConfirmedUndo, "changed" | "invalidate"> & {
-  message: string;
-  destination?: "current" | "next" | undefined;
-};
+export type UndoOffer = Omit<ConfirmedUndo, "changed" | "invalidate"> &
+  Confirmation & {
+    message: string;
+    destination?: "current" | "next" | undefined;
+  };
 interface ActiveHeaderUndo {
   readonly offer: ConfirmedUndo;
   readonly label: string;
@@ -162,7 +171,15 @@ function useUndoState(editor: ReadyEditor | null, editing: boolean, editingId: s
   const { latest, until } = useEditorSettle(editor);
   const persist: Persist = (ready, target, patch) =>
     persistOverviewChange(ready, target, { patch, until });
-  return { t, locale, environment, offers, headerUndo, setHeaderUndo, latest, persist };
+  const run = (offer: ConfirmedUndo) => ({
+    offer,
+    ready: latest.current,
+    environment: environment.current,
+    persist,
+    locale,
+    t,
+  });
+  return { t, locale, run, offers, headerUndo, setHeaderUndo, latest, persist };
 }
 
 export function useOverviewUndo(
@@ -170,17 +187,22 @@ export function useOverviewUndo(
   editing: boolean,
   editingId: string | null,
 ): UseOverviewUndoResult {
-  const { t, locale, environment, offers, headerUndo, setHeaderUndo, latest, persist } =
-    useUndoState(editor, editing, editingId);
+  const { t, locale, run, offers, headerUndo, setHeaderUndo, latest, persist } = useUndoState(
+    editor,
+    editing,
+    editingId,
+  );
   const undo = (offer: ConfirmedUndo) => {
-    const ready = latest.current;
-    const run = { offer, ready, environment: environment.current, persist, locale, t };
-    const handled = executeUndo(run);
+    const handled = executeUndo(run(offer));
     if (handled) setHeaderUndo((current) => (current?.offer === offer ? null : current));
     return handled;
   };
-  const announce = ({ message, destination, ...saved }: UndoOffer) => {
+  const announce = ({ message, destination, onConfirmed, ...saved }: UndoOffer) => {
     const offer = confirmedOffer(saved);
+    onConfirmed?.({
+      undo: () => undo(offer),
+      current: () => confirmedEditor(run(offer)),
+    });
     setHeaderUndo({ offer, label: message });
     const inScope = () => latest.current?.draft.receiptScope === saved.scope;
     const context = { offers: offers.current, undo, inScope };
@@ -238,11 +260,27 @@ function refusalFor(run: ScopedUndoRun, changed: boolean) {
   );
 }
 
+// A follow-up action on an announced batch obeys the same scope, revision,
+// publication and unsent-reply checks as its Undo.
+function confirmedEditor(run: UndoRun) {
+  const { ready, offer, t } = run;
+  if (!ready || !isOfferStillValid(offer, ready)) {
+    toast.error(t(CHANGED));
+    return null;
+  }
+  const refusal = refusalFor({ ...run, ready }, false);
+  if (refusal) {
+    toast.error(refusal);
+    return null;
+  }
+  return ready;
+}
+
 function applyReverse(run: ScopedUndoRun): boolean {
   const { offer, ready, persist, locale, t } = run;
   const patch = offer.reverse(ready);
   if (!patch) {
-    toast.error(t("overview.undoDeletedChanged"));
+    toast.error(t(CHANGED));
     return true;
   }
   if (patch.kind === "restore-input") {
@@ -262,7 +300,7 @@ function applyReverse(run: ScopedUndoRun): boolean {
 function executeUndo(run: UndoRun): boolean {
   const { offer, ready, environment, t } = run;
   if (ready?.draft.receiptScope !== offer.scope || ready.view.viewModel.isReadOnly) {
-    toast.error(t("overview.undoDeletedChanged"));
+    toast.error(t(CHANGED));
     return true;
   }
   const scoped = { ...run, ready };
@@ -274,36 +312,4 @@ function executeUndo(run: UndoRun): boolean {
     return changed;
   }
   return applyReverse(scoped);
-}
-
-interface UndoAnnouncement {
-  readonly offer: ConfirmedUndo;
-  readonly message: string;
-  readonly destination?: "current" | "next" | undefined;
-  readonly context: {
-    readonly offers: Set<ConfirmedUndo>;
-    readonly undo: (offer: ConfirmedUndo) => boolean;
-    readonly inScope: () => boolean;
-  };
-  readonly locale: "en" | "ru";
-  readonly t: AppTranslator<"leadErrors">;
-}
-
-function announceUndo({ offer, message, destination, context, locale, t }: UndoAnnouncement) {
-  context.offers.add(offer);
-  const release = () => {
-    context.offers.delete(offer);
-  };
-  toast.success(message, {
-    duration: 8000,
-    ...undoDestinationAction(destination, offer.target, { inScope: context.inScope, locale }),
-    action: {
-      label: t("overview.undoLabel"),
-      onClick: (event) => {
-        if (!context.undo(offer)) event.preventDefault();
-      },
-    },
-    onAutoClose: release,
-    onDismiss: release,
-  });
 }

@@ -249,7 +249,7 @@ it("does not offer a predecessor whose stableId is already resolved in this week
   expect(within(carryStep).queryByRole("button", { name: "Apply" })).toBeNull();
 });
 
-it("leaves a paused row unmarked under Select all and keeps its paused status and reason", async () => {
+it("marks and clears a paused row with Select all and keeps its paused status and reason", async () => {
   const user = userEvent.setup();
   const saved: { current: ReportSectionReadModel | null } = { current: null };
   const paused: ReportSectionReadModel["items"][number] = {
@@ -276,10 +276,13 @@ it("leaves a paused row unmarked under Select all and keeps its paused status an
     name: "Destination: Waiting migration",
   });
   await user.click(within(carryStep).getByRole("checkbox", { name: "Select all" }));
-  // A shared decision must not silently un-pause: the paused row keeps its own box.
-  expect(
-    within(pausedRow).getByRole("checkbox", { name: "Mark: Waiting migration" }),
-  ).not.toBeChecked();
+  const box = within(pausedRow).getByRole("checkbox", { name: "Mark: Waiting migration" });
+  expect(box).toBeChecked();
+  expect(within(carryStep).getByTestId("guided-marked-count")).toHaveTextContent("2 marked");
+  await user.click(within(carryStep).getByRole("checkbox", { name: "Select all" }));
+  expect(box).not.toBeChecked();
+  await user.click(within(carryStep).getByRole("checkbox", { name: "Select all" }));
+  await user.click(box);
   expect(within(carryStep).getByTestId("guided-marked-count")).toHaveTextContent("1 marked");
   await user.click(
     within(

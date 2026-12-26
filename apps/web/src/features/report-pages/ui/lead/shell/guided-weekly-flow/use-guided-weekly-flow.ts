@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import type {
+  PasteStatus,
   StatusOverviewCreateTarget,
   StatusOverviewItem,
   StatusOverviewModel,
@@ -22,6 +23,7 @@ import {
   unsavedCarryMessage,
 } from "../guided-weekly-state/guided-flow-state";
 import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register/open-work-register-model";
+import { applyPasteStatus, runPasteLines } from "../overview-week-actions/guided-weekly-paste";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
 import type {
   OverviewCommitChange,
@@ -30,10 +32,8 @@ import type {
 import { type CarryApplyArgs, runCarryApply } from "./carry-batch/carry-apply";
 import {
   applyKeptIds,
-  applyPasteStatus,
   type CarryApplyResult,
   isImmediatePredecessorAwaiting,
-  runPasteLines,
   tallyOf,
 } from "./guided-weekly-actions";
 import {
@@ -56,7 +56,7 @@ export interface GuidedWeeklyFlowHandle {
   readonly placedCarryCount: number;
   readonly carryBusy: boolean;
   readonly keptNextStableIds: ReadonlySet<string>;
-  readonly pasteStatusByKey: Readonly<Record<string, string>>;
+  readonly pasteStatusByKey: Readonly<Record<string, PasteStatus>>;
   readonly choices: Readonly<Record<string, CarryDestination>>;
   readonly pauseReasons: Readonly<Record<string, string>>;
   readonly pauseReasonsChecked: boolean;
@@ -231,6 +231,7 @@ function pasteHandler(args: PasteHandlerArgs): GuidedWeeklyFlowHandle["pasteLine
       target,
       lines,
       rawCount,
+      model: args.model,
       pendingInput,
       writeWithUndo: args.writeWithUndo,
       onStatus: (key, message) => {
