@@ -245,7 +245,7 @@ function PlanComposerForm({
       {...handlers}
     >
       <p className="break-words text-sm font-semibold">{title}</p>
-      <p className="break-words text-sm [overflow-wrap:anywhere] hyphens-auto">{state.item.text}</p>
+      <p className="break-words text-sm [overflow-wrap:anywhere]">{state.item.text}</p>
       <PlanOutcomeFieldset composer={composer} firstChoice={firstChoice} />
       <PlanComposerStatus composer={composer} canSubmit={canSubmit} onCancel={requestClose} />
     </form>

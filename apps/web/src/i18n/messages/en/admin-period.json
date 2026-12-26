@@ -37,7 +37,7 @@
     "stateOpen": "open",
     "statePublished": "published",
     "stateArchived": "archived",
-    "progressPending": "{submitted} of {total} reporters submitted — {pending} pending",
+    "progressPending": "{submitted}\u00a0of\u00a0{total} reporters submitted — {pending} pending",
     "progressAll": "All {total} reporters submitted",
     "progressNotStarted": "Not started"
   },

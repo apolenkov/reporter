@@ -53,7 +53,7 @@
     "seconds": "{count, plural, one {# second} other {# seconds}}",
     "omissionAria": "Records the assistant leaves out",
     "clarification": "I found more than one matching entity. Which one should I use?",
-    "clarificationTruncated": "Showing {shown} of {total} matches. Refine your question to narrow them down.",
+    "clarificationTruncated": "Showing {shown}\u00a0of\u00a0{total} matches. Refine your question to narrow them down.",
     "sources": "Sources",
     "insufficientTitle": "Some evidence is insufficient",
     "boundedTitle": "Showing a bounded result",

@@ -7,7 +7,7 @@ import { useTranslations } from "../../../../../../i18n/provider";
 import type { StatusOverviewItem, VerdictHandler } from "../../../../../report-sections";
 import { CarriedItemsList } from "../guided-weekly-state/guided-carried-list";
 import { useApplyFocus, useApplyResultFocus } from "../guided-weekly-state/use-apply-focus";
-import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register-model";
+import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register/open-work-register-model";
 import { CandidateRow } from "./guided-carry-parts";
 import { type CarryApplyResult, destinationChoice } from "./guided-weekly-actions";
 import type {

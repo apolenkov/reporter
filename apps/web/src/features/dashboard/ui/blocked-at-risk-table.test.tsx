@@ -55,7 +55,8 @@ describe("BlockedAtRiskTable — aria-hidden on decorative SVG icons", () => {
     for (const name of ["Billing", "Needs approval", /Testing · Dmitry/]) {
       for (const text of screen.getAllByText(name)) {
         expect(text).not.toHaveClass("truncate");
-        expect(text).toHaveClass("break-words", "hyphens-auto");
+        expect(text).toHaveClass("break-words");
+        expect(text).not.toHaveClass("hyphens-auto");
       }
     }
   });
@@ -75,7 +76,8 @@ describe("BlockedAtRiskTable — aria-hidden on decorative SVG icons", () => {
     for (const name of ["Платёжный шлюз", "Шлюз безопасности", "AI/ML конвейер"]) {
       const text = screen.getByText(name);
       expect(text).toBeVisible();
-      expect(text).toHaveClass("break-words", "hyphens-auto");
+      expect(text).toHaveClass("break-words");
+      expect(text).not.toHaveClass("hyphens-auto");
       expect(text).not.toHaveClass("truncate", "text-ellipsis", "line-clamp-1");
     }
   });

@@ -195,21 +195,29 @@ export const overrideConfig: Linter.Config[] = [
       "apps/api/src/modules/report-sections/infrastructure/item-outcome-source-freshness/item-outcome.transaction.test.ts",
       "apps/web/src/features/admin/model/timezone-options/use-stage-assignments.test.tsx",
       "apps/web/src/features/admin/ui/use-products-tab-state/users-tab.test.tsx",
-      "apps/web/src/features/report-pages/ui/head/head-report-shell.additional-1.test.tsx",
-      "apps/web/src/features/report-pages/ui/head/head-report-shell.scenarios-2.test.tsx",
+      "apps/web/src/features/report-pages/ui/head/head-report-shell.toolbar-controls.test.tsx",
+      "apps/web/src/features/report-pages/ui/head/head-report-shell.period-navigator.test.tsx",
       "apps/web/src/features/report-pages/ui/lead-report-assistant.test.tsx",
       "apps/web/src/features/report-pages/ui/lead/shell/use-overview-record-editor/use-overview-record-editor.test.tsx",
     ],
     rules: { "sonarjs/no-identical-functions": "off" },
   },
-  // Container handlers delegate events from nested interactive controls.
+  // The record line (status-overview-item-preview.tsx, RecordLine) takes focus
+  // itself (tabIndex={-1}: review anchors and a press on empty space), so its
+  // Alt+arrow onKeyDown must sit on the line: a key pressed there never reaches
+  // the controls inside it. No native interactive element can hold them all.
   {
     files: [
-      "apps/web/src/features/report-sections/ui/item-inline-editor/item-inline-editor.tsx",
-      "apps/web/src/features/report-sections/ui/overview-week-grid/report-health-pulse.tsx",
-      "apps/web/src/features/report-sections/ui/status-overview-inline-item-editor/status-overview-inline-item-form.tsx",
       "apps/web/src/features/report-sections/ui/status-overview-item-metadata/status-overview-item-preview.tsx",
     ],
+    rules: { "jsx-a11y/no-noninteractive-element-interactions": "off" },
+  },
+  // The health panel (report-health-pulse.tsx, ReportHealthDetail) takes focus
+  // itself on opening (tabIndex={-1}, status-overview.tsx useHealthInspection),
+  // so Escape is pressed on the region before any control has focus: its
+  // onKeyDown must sit on the section, which is not a dialog.
+  {
+    files: ["apps/web/src/features/report-sections/ui/overview-week-grid/report-health-pulse.tsx"],
     rules: { "jsx-a11y/no-noninteractive-element-interactions": "off" },
   },
   // Conditional rendering and fallback expressions preserve lazy evaluation.

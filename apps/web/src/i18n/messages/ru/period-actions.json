@@ -8,6 +8,7 @@
     "archivePending": "Архивируем…"
   },
   "publishLock": {
+    "refreshFirst": "Сначала обновите данные",
     "requirementHint": "Для публикации нужен хотя бы один отправленный раздел.",
     "reopenButton": "Открыть период заново",
     "reopenTitle": "Открыть этот период заново?",
@@ -25,7 +26,7 @@
     "readinessSubmitted": "Отправлено",
     "readinessApproved": "Проверено",
     "readinessRequests": "Запросов на возврат",
-    "readinessOf": "{count} из {total}",
+    "readinessOf": "{count}\u00a0из\u00a0{total}",
     "readinessRequestsNote": "Публикация не закрывает запросы на возврат.",
     "readinessLoading": "Загружаем готовность…",
     "readinessError": "Не удалось загрузить готовность. Без этих данных опубликовать отсюда нельзя.",

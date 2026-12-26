@@ -1,7 +1,6 @@
 import {
   draftSaveSchema,
   INVISIBLE_TEXT_MESSAGE,
-  NULL_BYTES_MESSAGE,
   SAFE_TEXT_MAX_LENGTH,
   safeText,
 } from "@weeklyreport/shared";
@@ -36,6 +35,9 @@ const LENGTH_MESSAGE = `Pause reason must be ${SAFE_TEXT_MAX_LENGTH} characters 
 // The prompt mirrors the server write rule exactly: acceptance, null bytes and
 // the length metric must agree, or one prompt value rejects the whole draft.
 const PAUSE_REQUIRED = createTranslatorFor("en", "leadErrors")("validation.pauseRequired");
+// Null bytes stay rejected; the user-facing copy comes from leadErrors
+// translations, so the test compares against that same source.
+const NULL_BYTES_ERROR = createTranslatorFor("en", "leadErrors")("validation.nullBytes");
 
 describe("pause reason parity with the server write schema", () => {
   it.each([
@@ -58,7 +60,7 @@ describe("pause reason parity with the server write schema", () => {
     // U+FEFF is ECMAScript whitespace: trimming leaves nothing to persist.
     ["\uFEFF", PAUSE_REQUIRED],
     ["\u200B\u200B", INVISIBLE_TEXT_MESSAGE],
-    ["blocked\u0000upstream", NULL_BYTES_MESSAGE],
+    ["blocked\u0000upstream", NULL_BYTES_ERROR],
     ["A".repeat(SAFE_TEXT_MAX_LENGTH + 1), LENGTH_MESSAGE],
     ["😀".repeat(SAFE_TEXT_MAX_LENGTH + 1), LENGTH_MESSAGE],
   ])("rejects %j on both sides", (reason, message) => {

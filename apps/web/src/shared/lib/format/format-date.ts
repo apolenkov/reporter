@@ -261,7 +261,8 @@ export function formatPeriodRangeWithYear(
   const sYear = s.getUTCFullYear();
   const eYear = e.getUTCFullYear();
   const range = formatPeriodRange(s, e, locale);
-  if (sYear === eYear) return `${range}, ${String(sYear)}`;
+  // Russian puts no comma before the year.
+  if (sYear === eYear) return `${range}${locale === "ru" ? "" : ","} ${String(sYear)}`;
   if (locale === "ru") {
     return `${shortDateLabel(s, locale)} ${String(sYear)} — ${shortDateLabel(e, locale)} ${String(eYear)}`;
   }

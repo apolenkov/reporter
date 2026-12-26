@@ -89,7 +89,8 @@ describe("ProductsTab — filters and URL state", () => {
       expect(screen.queryByText("Alpha Tool")).not.toBeInTheDocument();
     });
     expect(screen.getByText("Beta Tool")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Filters (3)" })).toBeInTheDocument();
+    // The default «Active» archive scope already hides archived products: it counts.
+    expect(screen.getByRole("button", { name: "Filters (4)" })).toBeInTheDocument();
   });
 
   it("filters by unassigned stages, group and lead through the URL", async () => {

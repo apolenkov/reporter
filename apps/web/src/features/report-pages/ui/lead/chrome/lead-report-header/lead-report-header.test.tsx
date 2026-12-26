@@ -3,7 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { I18nProvider } from "../../../../../../i18n/provider";
 import type { LeadFormLoadedViewModel } from "../../../../../report-sections";
@@ -36,7 +36,7 @@ describe("lead report deadline copy", () => {
         locale: "ru",
         now: new Date("2026-12-23T15:00:00.000Z"),
       }),
-    ).toBe("Отправить до пт, 25 дек., 18:00 МСК · осталось 2 дня");
+    ).toBe("Отправить до пт, 25 дек., 18:00 МСК · осталось 2\u00A0дня");
   });
 
   it("says the deadline has passed with its organization date", () => {
@@ -223,7 +223,16 @@ describe("lead report title block deadline", () => {
 });
 
 describe("lead report deadline line", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("renders the organization-clock deadline", () => {
+    // The line reads the wall clock, so an unfixed run after the 2026-12-25
+    // 18:00 MSK deadline showed the expired copy; pin "now" before the
+    // deadline so the future-deadline copy holds regardless of the real date.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-23T15:00:00.000Z"));
     render(
       <I18nProvider initialLocale="ru">
         <LeadReportDeadlineLine deadline={new Date("2026-12-25T15:00:00.000Z")} timeZone={MOSCOW} />

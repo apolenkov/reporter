@@ -19,7 +19,7 @@ export default async function ReportsPage(): Promise<JSX.Element> {
   return (
     <ServerQueryBoundary state={state} ownerUserId={ownerUserId}>
       <main id="main-content" tabIndex={-1} className="flex-1 bg-[var(--color-background)]">
-        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl px-[var(--app-gutter)] py-6">
           <ReportsPageClient />
         </div>
       </main>

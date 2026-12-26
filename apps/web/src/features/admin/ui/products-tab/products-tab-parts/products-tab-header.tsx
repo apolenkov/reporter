@@ -12,6 +12,7 @@ import {
   TabSearch,
 } from "../../../../../shared/ui/tabs/tab-header";
 import type {
+  ProductArchiveScope,
   ProductFilterOption,
   ProductSortOrder,
 } from "../../use-products-tab-state/use-product-filters";
@@ -122,6 +123,33 @@ function SortFilter({ value, onChange }: SortFilterProps) {
   );
 }
 
+interface ArchiveScopeFilterProps {
+  readonly value: ProductArchiveScope;
+  readonly onChange: (next: ProductArchiveScope) => void;
+}
+
+// Products used to show the archive as a fixed list below
+// the active ones; now they share the groups' address-backed archive filter.
+function ArchiveScopeFilter({ value, onChange }: ArchiveScopeFilterProps) {
+  const t = useTranslations("adminCore");
+  const scopeOptions = [
+    { value: "active", label: t("products.filterActive") },
+    { value: "archived", label: t("products.filterArchived") },
+    { value: "all", label: t("products.filterAll") },
+  ] as const;
+  return (
+    <TabFilter
+      value={value}
+      onChange={(next) => {
+        onChange(scopeOptions.find((option) => option.value === next)?.value ?? "active");
+      }}
+      options={scopeOptions}
+      testId="products-archive-filter"
+      ariaLabel={t("products.filterArchiveAria")}
+    />
+  );
+}
+
 interface ProductsTabCountProps {
   readonly activeCount: number;
   readonly archivedCount: number;
@@ -185,6 +213,8 @@ interface ProductsTabFiltersProps {
   readonly onLeadFilterChange: (next: string) => void;
   readonly sortOrder: ProductSortOrder;
   readonly onSortOrderChange: (next: ProductSortOrder) => void;
+  readonly archiveScope: ProductArchiveScope;
+  readonly onArchiveScopeChange: (next: ProductArchiveScope) => void;
 }
 
 function ProductsTabFilters(props: ProductsTabFiltersProps) {
@@ -206,6 +236,7 @@ function ProductsTabFilters(props: ProductsTabFiltersProps) {
         onChange={props.onLeadFilterChange}
       />
       <SortFilter value={props.sortOrder} onChange={props.onSortOrderChange} />
+      <ArchiveScopeFilter value={props.archiveScope} onChange={props.onArchiveScopeChange} />
     </>
   );
 }
@@ -226,6 +257,8 @@ export interface ProductsTabHeaderProps {
   readonly onLeadFilterChange: (next: string) => void;
   readonly sortOrder: ProductSortOrder;
   readonly onSortOrderChange: (next: ProductSortOrder) => void;
+  readonly archiveScope: ProductArchiveScope;
+  readonly onArchiveScopeChange: (next: ProductArchiveScope) => void;
   readonly stagesLoading: boolean;
   readonly onAdd: () => void;
 }
@@ -239,21 +272,7 @@ export function ProductsTabHeader(props: ProductsTabHeaderProps): JSX.Element {
       count={
         <ProductsTabCount activeCount={props.activeCount} archivedCount={props.archivedCount} />
       }
-      filters={
-        <ProductsTabFilters
-          unassignedOnly={props.unassignedOnly}
-          stagesLoading={props.stagesLoading}
-          onUnassignedOnlyChange={props.onUnassignedOnlyChange}
-          groupFilter={props.groupFilter}
-          groupOptions={props.groupOptions}
-          onGroupFilterChange={props.onGroupFilterChange}
-          leadFilter={props.leadFilter}
-          leadOptions={props.leadOptions}
-          onLeadFilterChange={props.onLeadFilterChange}
-          sortOrder={props.sortOrder}
-          onSortOrderChange={props.onSortOrderChange}
-        />
-      }
+      filters={<ProductsTabFilters {...props} />}
       filtersActiveCount={props.filtersActiveCount}
       search={<ProductsSearch value={props.localSearch} onChange={props.onLocalSearchChange} />}
       actions={<ProductsAddButton onAdd={props.onAdd} />}

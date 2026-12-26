@@ -62,9 +62,9 @@ export async function seedReopenRequest(prisma: PrismaClient): Promise<void> {
 
 const ACTION_LOG_PROCEDURES = [
   "admin.updateSettings",
-  "review.publish",
-  "admin.updateUser",
-  "leadForm.saveDraft",
+  "period.publish",
+  "admin.saveUser",
+  "reports.saveDraft",
 ] as const;
 const ACTION_LOG_ROW_COUNT = 22;
 const ACTION_LOG_FAILURE_INTERVAL = 7;
@@ -81,7 +81,7 @@ export const ACTION_LOG_ROWS = Array.from({ length: ACTION_LOG_ROW_COUNT }, (_, 
   const procedure =
     ACTION_LOG_PROCEDURES[index % ACTION_LOG_PROCEDURES.length] ?? "admin.updateSettings";
   const failed = ordinal % ACTION_LOG_FAILURE_INTERVAL === 0;
-  const isHeadAction = procedure === "review.publish";
+  const isHeadAction = procedure === "period.publish";
   return {
     id: `a0000000-0000-4000-8000-000000000e${String(ordinal).padStart(2, "0")}`,
     userId: isHeadAction ? HEAD_ID : ADMIN_ID,

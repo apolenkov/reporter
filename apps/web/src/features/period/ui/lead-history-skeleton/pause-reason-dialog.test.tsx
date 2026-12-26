@@ -3,16 +3,17 @@ import "@testing-library/jest-dom/vitest";
 
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import {
-  INVISIBLE_TEXT_MESSAGE,
-  NULL_BYTES_MESSAGE,
-  SAFE_TEXT_MAX_LENGTH,
-} from "@weeklyreport/shared";
+import { INVISIBLE_TEXT_MESSAGE, SAFE_TEXT_MAX_LENGTH } from "@weeklyreport/shared";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { createTranslatorFor } from "../../../../i18n/translate";
 import { dialogOverlay } from "../../../../test-utils/dialog-overlay";
 import { PauseReasonDialog } from "./pause-reason-dialog";
+
+// The dialog refuses null bytes with the localized leadErrors copy;
+// the test compares against that same translation source.
+const NULL_BYTES_ERROR = createTranslatorFor("en", "leadErrors")("validation.nullBytes");
 
 describe("PauseReasonDialog", () => {
   it("keeps the dialog viewport-bounded with actions outside the scrolling body", () => {
@@ -100,7 +101,7 @@ describe("PauseReasonDialog", () => {
     // whole autosave draft, so the prompt refuses it before confirming.
     fireEvent.change(reason, { target: { value: "blocked\u0000upstream" } });
     expect(pause).toBeDisabled();
-    expect(screen.getByRole("alert")).toHaveTextContent(NULL_BYTES_MESSAGE);
+    expect(screen.getByRole("alert")).toHaveTextContent(NULL_BYTES_ERROR);
     expect(reason).toHaveValue("blocked\u0000upstream");
   });
 

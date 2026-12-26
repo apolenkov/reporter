@@ -45,7 +45,7 @@ describe("PublishConfirmDialog", () => {
   });
 
   it("reads the counts out with the dialog", () => {
-    expect(renderDialog(gaps)).toHaveAccessibleDescription(/5 of 10.*0 of 5/u);
+    expect(renderDialog(gaps)).toHaveAccessibleDescription(/5\s+of\s+10.*0\s+of\s+5/u);
   });
 
   it("confirms a complete week without a warning", () => {

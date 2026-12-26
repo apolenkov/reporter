@@ -90,14 +90,14 @@ function Messages({ comments }: { readonly comments: CommentsViewProps["comments
           className="min-w-0 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-2.5 py-1.5"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-            <span className="min-w-0 font-semibold [overflow-wrap:anywhere] hyphens-auto">
+            <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">
               {comment.reviewerName ?? t("cm.ua")}
             </span>
             <time dateTime={comment.createdAt.toISOString()}>
               {formatOrganizationMomentWithYear(comment.createdAt, timeZone, { locale })}
             </time>
           </div>
-          <p className="mt-0.5 whitespace-pre-wrap text-sm [overflow-wrap:anywhere] hyphens-auto">
+          <p className="mt-0.5 whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
             {comment.text}
           </p>
         </li>

@@ -6,6 +6,7 @@ import type { JSX } from "react";
 import { useTranslations } from "../../../../i18n/provider";
 import { useHydratedClient } from "../../../../shared/hooks/browser/use-hydrated-client";
 import { RowChevron } from "../../../../shared/ui/layout/folded-group";
+import { WholeWords } from "../../../../shared/ui/layout/whole-words";
 import type { WeeklyProductReport } from "../../../report-sections";
 import { leadNames, type ProductEssence, productEssence } from "../report-summary/product-summary";
 
@@ -92,7 +93,7 @@ function SummaryLine({
   return (
     <span
       data-part="summary"
-      className={`block min-w-0 text-compact [overflow-wrap:anywhere] hyphens-auto ${
+      className={`block min-w-0 text-compact [overflow-wrap:anywhere] ${
         draftNote === undefined ? "line-clamp-2" : ""
       }`}
     >
@@ -136,11 +137,8 @@ function HeaderIdentity(props: HeaderIdentityProps) {
         <StatusMark status={props.report.status} label={props.report.statusLabel} />
       </span>
       <span className="col-start-1 flex min-w-0 flex-col gap-0.5 md:col-start-2 md:row-start-1">
-        <span
-          data-part="title"
-          className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere] hyphens-auto"
-        >
-          {props.report.name}
+        <span data-part="title" className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere]">
+          <WholeWords text={props.report.name} />
         </span>
         <SummaryLine
           essence={props.noteOnly ? null : productEssence(props.report)}
@@ -150,7 +148,7 @@ function HeaderIdentity(props: HeaderIdentityProps) {
       </span>
       <span
         data-part="leads"
-        className="col-start-1 min-w-0 text-compact text-[var(--color-muted-foreground)] [overflow-wrap:anywhere] hyphens-auto md:col-start-3 md:row-start-1 md:text-right print:text-left"
+        className="col-start-1 min-w-0 text-compact text-[var(--color-muted-foreground)] [overflow-wrap:anywhere] md:col-start-3 md:row-start-1 md:text-right print:text-left"
       >
         {/* The card heading shows this lead; the button still has to name them. */}
         {props.cardLead === undefined ? null : <span className="sr-only">{props.cardLead} </span>}

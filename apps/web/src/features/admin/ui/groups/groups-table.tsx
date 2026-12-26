@@ -11,6 +11,7 @@ import {
 import type { JSX, ReactNode } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { WholeWords } from "../../../../shared/ui/layout/whole-words";
 import { type RowActionItem, RowActions } from "../../../../shared/ui/row-actions/row-actions";
 import type { AdminGroupView, AdminUserView } from "../../model/admin-types/admin-types";
 
@@ -175,7 +176,7 @@ function DescriptionCell({ description }: { readonly description: string | null 
       className={`${CELL_CLASS} col-span-full text-[var(--color-muted-foreground)]`}
       label={t("groups.colDescription")}
     >
-      <span className="block break-words hyphens-auto">{shown}</span>
+      <span className="block break-words">{shown}</span>
     </LabelledCell>
   );
 }
@@ -189,14 +190,16 @@ function GroupRow(props: GroupRowProps): JSX.Element {
       <TableCell
         className={`${CELL_CLASS} col-span-full font-medium text-[var(--color-foreground)]`}
       >
-        <span className="block break-words hyphens-auto">{group.name}</span>
+        <span className="block break-words">
+          <WholeWords text={group.name} />
+        </span>
       </TableCell>
       <DescriptionCell description={group.description} />
       <LabelledCell
         className={`${CELL_CLASS} text-[var(--color-foreground)]`}
         label={t("groups.colLeader")}
       >
-        <span className="block break-words hyphens-auto">{headName}</span>
+        <span className="block break-words">{headName}</span>
       </LabelledCell>
       <LabelledCell className={CELL_CLASS} label={t("groups.colStatus")}>
         <GroupStatus archived={group.archived} />

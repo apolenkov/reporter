@@ -226,8 +226,8 @@ describe("mapWeeklyReport — grouping, severity & escalation", () => {
     const crmReport = result.products.find((p) => p.id === PROJECT_A);
     expect(crmReport?.currentWeek).toHaveLength(1);
     expect(expectDefined(crmReport?.currentWeek[0]).text).toBe("OAuth integration");
-    // stageLead carries the item's REAL stage tags.
-    expect(expectDefined(crmReport?.currentWeek[0]).stageLead).toBe("Dev+Testing \u00B7 Т1");
+    // stageLead carries the item's REAL stage tags, joined by the shared separator.
+    expect(expectDefined(crmReport?.currentWeek[0]).stageLead).toBe("Dev \u00B7 Testing \u00B7 Т1");
     expect(expectDefined(crmReport?.nextWeek[0]).stageLead).toBe("Planning \u00B7 Т1");
     expect(crmReport?.risks).toHaveLength(1);
     expect(expectDefined(crmReport?.risks[0]).severity).toBe("at-risk");

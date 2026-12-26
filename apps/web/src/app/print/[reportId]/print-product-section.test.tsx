@@ -36,7 +36,7 @@ describe("PrintProductSection — status label/color pins", () => {
 
   it.each([
     ["en", "Blocked status without a blocker"],
-    ["ru", "Статус «Заблокировано» без блокера"],
+    ["ru", "Статус «Заблокировано», но блокера нет"],
   ] as const)("says beside the status that a red mark has no blocker, in %s", (locale, note) => {
     render(
       <PrintProductSection

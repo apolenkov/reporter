@@ -204,10 +204,7 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn(
-        "hyphens-auto break-words text-lg leading-snug font-semibold text-foreground",
-        className,
-      )}
+      className={cn("break-words text-lg leading-snug font-semibold text-foreground", className)}
       {...props}
     />
   );

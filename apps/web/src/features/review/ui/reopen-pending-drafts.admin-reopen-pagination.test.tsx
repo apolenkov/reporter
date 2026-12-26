@@ -170,6 +170,23 @@ describe("Admin reopen pagination", () => {
     expect(screen.getByText("2 requests")).toBeInTheDocument();
   });
 
+  it("reports a failed next page even when the loaded list shows no rows", async () => {
+    renderAdminList((rawInput) => {
+      const input = rawInput as { cursor?: unknown };
+      if (input.cursor === undefined) {
+        return Promise.resolve({ items: [], nextCursor: NEXT_CURSOR });
+      }
+      return Promise.reject(new Error("older requests failed"));
+    });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Load more" }));
+
+    // The empty page must not bury the failure: the issue with its retry takes
+    // the place of the load-more button instead of a silent re-enabled button.
+    expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong. Try again.");
+    expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
+  });
+
   it("starts a fresh server traversal for trimmed search and status changes", async () => {
     const inputs: Record<string, unknown>[] = [];
     renderAdminList((rawInput) => {

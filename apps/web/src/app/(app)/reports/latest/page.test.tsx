@@ -88,10 +88,10 @@ describe("ReportsLatestPage — redirect / empty / error wiring", () => {
     expect(mockReplace).not.toHaveBeenCalled();
     expect(screen.getByText(/once the Head publishes the first week/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "No summary report yet" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Report history" })).toHaveAttribute(
-      "href",
-      "/reports",
-    );
+    // The body names who can publish; the link is gone because the history
+    // behind it is just as empty as this page — a dead end, not a next step.
+    expect(screen.getByText(/ask your Head or an administrator/i)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Report history" })).toBeNull();
   });
 
   it("shows the error copy when the query errors", () => {

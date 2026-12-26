@@ -7,6 +7,7 @@ import {
   type RelativePastOptions,
 } from "../../../../shared/lib/format/format-date";
 import { UnbackedMarkNote } from "../../../../shared/ui/feedback/slide-status-badge";
+import { WholeWords } from "../../../../shared/ui/layout/whole-words";
 import type { LeadInfo } from "../../model/dashboard";
 import { LeadSecondaryActions } from "./lead-queue-actions";
 
@@ -97,8 +98,8 @@ function MarkedProductList({ products }: { readonly products: LeadInfo["markedPr
     >
       {products.map(({ id, name, mark }) => (
         <li key={id} className="min-w-0">
-          <span className="block break-words hyphens-auto font-medium text-[var(--color-foreground)]">
-            {name}
+          <span className="block break-words font-medium text-[var(--color-foreground)]">
+            <WholeWords text={name} />
           </span>
           <UnbackedMarkNote mark={mark} />
         </li>

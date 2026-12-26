@@ -244,25 +244,21 @@ describe("layer entrance", () => {
     expect(css).toContain(`@keyframes ${animation.replace("animate-", "")}`);
   });
 
-  it("hyphenates only long words and leaves no part under four letters", () => {
-    const limits: string[] = [];
+  it("hyphenates by syllables only inside a word wider than its column", () => {
+    const hyphenated: string[] = [];
     const root = postcss.parse(readFileSync(path.join(UI_SRC, "styles/utilities.css"), "utf8"));
-    root.walkDecls("hyphenate-limit-chars", ({ parent, value }) => {
-      if (parent?.type === "rule" && "selector" in parent && parent.selector === "body") {
-        limits.push(value);
-      }
+    root.walkDecls("hyphens", ({ parent, value }) => {
+      if (value === "manual") return;
+      if (parent?.type === "rule" && "selector" in parent) hyphenated.push(parent.selector);
     });
-    expect(limits).toEqual(["8 4 4"]);
+    expect(hyphenated).toEqual([".whole-word"]);
 
-    // A component may repeat the limit under a heading, but never loosen it.
+    // No component switches hyphenation back on for ordinary text or a person's name.
     const overrides = [WEB_SRC, UI_SRC]
       .flatMap((directory) => sources(directory))
-      .filter((file) => file.endsWith(".tsx"))
-      .flatMap(
-        (file) => readFileSync(file, "utf8").match(/\[hyphenate-limit-chars:[^\]]+\]/gu) ?? [],
-      );
-    expect(overrides).not.toHaveLength(0);
-    expect([...new Set(overrides)]).toEqual(["[hyphenate-limit-chars:8_4_4]"]);
+      .filter((file) => file.endsWith(".tsx") && !file.endsWith(".test.tsx"))
+      .filter((file) => /\bhyphens-auto\b/u.test(readFileSync(file, "utf8")));
+    expect(overrides).toEqual([]);
   });
 
   it("covers the rounded corners of the sticky toolbar only where it sticks", () => {

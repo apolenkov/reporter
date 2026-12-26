@@ -94,13 +94,22 @@ main.lead-overview-route {
     background-color: var(--color-card);
   }
 
-  .lead-completion-scrollport:has(.lead-week-actions) {
+  .lead-completion-scrollport:has(.lead-week-actions:not([data-menu-only])) {
     padding-bottom: 5rem;
     scroll-padding-bottom: 5rem;
   }
 
   /* The slides page scrolls the document: the deck gets the same room below. */
-  .lead-slides-page:has(.lead-week-actions) {
+  .lead-slides-page:has(.lead-week-actions:not([data-menu-only])) {
     padding-bottom: 5rem;
+  }
+
+  /* Closed weeks leave only the menu in the bar: the bar is hidden, the menu
+     stays reachable in the header line where it sits on a wide screen. */
+  .lead-week-actions[data-menu-only] {
+    position: static;
+    padding: 0;
+    border-top: 0;
+    background-color: transparent;
   }
 }

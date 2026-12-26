@@ -25,6 +25,11 @@ interface StaleReadSource {
   readonly dataUpdatedAt: number;
   readonly isFetching: boolean;
   readonly refetch: () => Promise<unknown>;
+  /**
+   * The failed fetch asked for the next page: the loaded list is untouched and the
+   * panel's own paging control names that failure, so the page notice stays quiet.
+   */
+  readonly isFetchNextPageError?: boolean;
 }
 
 type ReportRead = (id: string, entry: StaleReadEntry | null) => void;
@@ -47,7 +52,7 @@ export function useStaleReadRegistration(id: string, read: StaleReadSource): voi
   const retry = useCallback(() => {
     void refetchRef.current();
   }, []);
-  const stale = read.isError && read.data !== undefined;
+  const stale = read.isError && read.data !== undefined && read.isFetchNextPageError !== true;
   const { dataUpdatedAt, isFetching } = read;
 
   useEffect(() => {
@@ -61,6 +66,11 @@ export function useStaleReadRegistration(id: string, read: StaleReadSource): voi
       report(id, null);
     };
   }, [report, id]);
+}
+
+/** True inside a `StaleReadsProvider`: its one notice speaks for the failed refreshes here. */
+export function useStaleReadsCovered(): boolean {
+  return useContext(ReportStaleReadContext) !== null;
 }
 
 /** Every read reported to the nearest provider; empty outside one. */

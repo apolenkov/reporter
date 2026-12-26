@@ -39,7 +39,7 @@
   "board": {
     "projectActivities": "Направления",
     "activityItems": "Позиции направлений",
-    "noItemsYet": "Пока нет позиций",
+    "noItemsYet": "Позиций пока нет",
     "addItemTo": "+ Добавить позицию в {name}",
     "addShort": "+ Добавить",
     "addItem": "+ Добавить позицию",

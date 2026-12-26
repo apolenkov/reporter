@@ -12,6 +12,10 @@ import type { JSX } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
+import {
+  useStaleReadRegistration,
+  useStaleReadsCovered,
+} from "../../../../shared/ui/feedback/stale-data/stale-reads-registry";
 import { FeaturesPanel } from "../ai-feature-prompts/ai-features-panel";
 import { AiProviderCard } from "../ai-provider-card";
 import { AiRuntimeFailureNotice } from "../ai-provider-form-actions/ai-runtime-failure-notice";
@@ -178,14 +182,23 @@ function CatalogError({ catalogQ }: Pick<AiTabData, "catalogQ">) {
   );
 }
 
+// Loaded answers stay after a failed refresh; inside the panel its one notice reports them.
+function useShowsCatalogError({ providerQ, catalogQ }: AiTabData): boolean {
+  const covered = useStaleReadsCovered();
+  useStaleReadRegistration("admin.aiProvider", providerQ);
+  useStaleReadRegistration("admin.aiPrompts", catalogQ);
+  return catalogQ.isError && (!covered || catalogQ.data === undefined);
+}
+
 export function AiTab(): JSX.Element {
   const t = useTranslations("adminOrg");
   const data = useAiTabData();
   const { providerQ, catalogQ, guard } = data;
+  const showCatalogError = useShowsCatalogError(data);
   const readiness = aiReadiness({
     provider: providerQ.data,
     catalog: catalogQ.data,
-    providerUnavailable: providerQ.isError,
+    providerUnavailable: providerQ.isError && providerQ.data === undefined,
     t,
   });
 
@@ -195,7 +208,7 @@ export function AiTab(): JSX.Element {
 
       <AiRuntimeFailureNotice provider={providerQ.data} />
 
-      {catalogQ.isError && <CatalogError catalogQ={catalogQ} />}
+      {showCatalogError && <CatalogError catalogQ={catalogQ} />}
 
       <AiTabPanels data={data} />
 

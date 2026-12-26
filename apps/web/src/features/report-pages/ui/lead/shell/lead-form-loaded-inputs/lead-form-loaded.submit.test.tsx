@@ -5,8 +5,8 @@ import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { buildLeadLoadHarness } from "../lead-form-load-test-harness";
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
+import { buildLeadLoadHarness } from "../tests/lead-form-load-test-harness";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),

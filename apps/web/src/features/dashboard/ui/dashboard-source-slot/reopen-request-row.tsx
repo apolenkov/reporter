@@ -47,9 +47,7 @@ function ReopenRequestDetails({
   const t = useTranslations("headDashboard");
   return (
     <div className="min-w-0 basis-full">
-      {r.reason ? (
-        <p className="whitespace-pre-wrap break-words hyphens-auto text-sm">{r.reason}</p>
-      ) : null}
+      {r.reason ? <p className="whitespace-pre-wrap break-words text-sm">{r.reason}</p> : null}
       <p className="text-compact text-[var(--color-muted-foreground)]">
         <span>{formatStoredWeekLabel(r.report.periodStart, r.report.weekLabel, locale)}</span>
         {" · "}
@@ -81,7 +79,7 @@ function ReopenRequestHeader(header: ReopenRequestHeaderProps) {
         <Undo2 aria-hidden="true" className="size-4 shrink-0" />
         {t("queue.attentionReopenRequest")}
       </span>
-      <span className="min-w-0 break-words hyphens-auto text-sm font-semibold">
+      <span className="min-w-0 break-words text-sm font-semibold">
         {shortNameFromName(r.requestedBy.name)}
       </span>
       <ReopenRequestDetails request={r} timeZone={timeZone} />

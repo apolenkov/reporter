@@ -27,7 +27,7 @@ type OutcomeEvent = NonNullable<WeeklyReportItem["outcomeHistory"]>[number];
 function OutcomeEventRow({ event }: { readonly event: OutcomeEvent }) {
   const t = useTranslations("leadOverview");
   return (
-    <li className="[overflow-wrap:anywhere] hyphens-auto">
+    <li className="[overflow-wrap:anywhere]">
       {t("au.eb", {
         label: t(OUTCOME_KEYS[event.outcome]),
         actor: event.actorName,
@@ -55,7 +55,7 @@ function ItemOutcomeDetails({ item }: { readonly item: WeeklyReportItem }) {
           <OutcomeEventRow key={event.id} event={event} />
         ))}
         {resolution != null && !resolutionListed ? (
-          <li className="[overflow-wrap:anywhere] hyphens-auto">
+          <li className="[overflow-wrap:anywhere]">
             {t("au.rb", {
               actor: resolution.actorName,
               time: auditTimestamp(resolution.occurredAt),
@@ -71,14 +71,14 @@ export function ItemRecordContent({ item }: { readonly item: WeeklyReportItem })
   const t = useTranslations("leadOverview");
   return (
     <div className="min-w-0 pt-px text-sm leading-normal text-[var(--color-foreground)]">
-      <p className="[overflow-wrap:anywhere] hyphens-auto">{item.text}</p>
+      <p className="[overflow-wrap:anywhere]">{item.text}</p>
       {item.nextStepText ? (
-        <p className="mt-1 text-compact text-[var(--color-muted-foreground)] [overflow-wrap:anywhere] hyphens-auto">
+        <p className="mt-1 text-compact text-[var(--color-muted-foreground)] [overflow-wrap:anywhere]">
           {t("au.nc", { text: item.nextStepText })}
         </p>
       ) : null}
       {item.resolution ? (
-        <p className="mt-1 text-compact text-[var(--color-muted-foreground)] [overflow-wrap:anywhere] hyphens-auto">
+        <p className="mt-1 text-compact text-[var(--color-muted-foreground)] [overflow-wrap:anywhere]">
           {t("au.wr", { reason: item.resolution.reason })}
         </p>
       ) : null}

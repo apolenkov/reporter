@@ -37,8 +37,8 @@
     "stateOpen": "открыт",
     "statePublished": "опубликован",
     "stateArchived": "в архиве",
-    "progressPending": "Отправили {submitted} из {total, plural, one {# лида} few {# лидов} many {# лидов} other {# лида}}, ожидают: {pending}",
-    "progressAll": "Отправили все лиды ({total})",
+    "progressPending": "Отправили {submitted}\u00a0из\u00a0{total, plural, one {# лида} few {# лидов} many {# лидов} other {# лида}}, ожидают: {pending}",
+    "progressAll": "Все лиды ({total}) отправили отчёт",
     "progressNotStarted": "Ещё не начат"
   },
   "actions": {
@@ -78,7 +78,7 @@
     "reopenDescription": "Опубликованный отчёт снова станет доступен для правок, лиды смогут редактировать свои разделы. Отправленные разделы вернутся в черновик. Прежние отправки не восстановятся: разделы нужно будет отправить заново. При повторной публикации текущая версия заменится новой.",
     "reopenLabel": "Открыть период заново",
     "deleteTitle": "Удалить период?",
-    "deleteDescription": "{label} ({range}) и все его черновики разделов будут удалены безвозвратно. Это действие нельзя отменить.",
+    "deleteDescription": "{label} ({range}) и все его черновики разделов будут удалены. Это действие нельзя отменить.",
     "deletePending": "Удаление…"
   },
   "settings": {

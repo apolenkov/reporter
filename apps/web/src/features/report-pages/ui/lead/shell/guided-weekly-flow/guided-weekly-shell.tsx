@@ -11,8 +11,8 @@ import type {
 import { LeadWeekSteps } from "../../week-page/lead-week-steps";
 import { useProductJump } from "../guided-weekly-state/use-product-jump";
 import { useStepStart } from "../guided-weekly-state/use-step-start";
-import { OpenWorkRegister } from "../lead-status-overview-2/open-work-register";
-import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register-model";
+import { OpenWorkRegister } from "../lead-status-overview-2/open-work-register/open-work-register";
+import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register/open-work-register-model";
 import type { OpenWorkRegisterQuery } from "../use-open-work-register/use-open-work-register";
 import { GuidedCarryStep } from "./guided-carry-step";
 import { GuidedPreviewStep } from "./guided-preview-step";

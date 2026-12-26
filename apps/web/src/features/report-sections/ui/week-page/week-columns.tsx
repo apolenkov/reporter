@@ -56,7 +56,7 @@ export function WeekItemText({
 }): JSX.Element {
   return (
     <>
-      <span className="min-w-0 flex-[1_1_12rem] whitespace-pre-wrap [overflow-wrap:anywhere] hyphens-auto">
+      <span className="min-w-0 flex-[1_1_12rem] whitespace-pre-wrap [overflow-wrap:anywhere]">
         {text}
       </span>{" "}
       {priority === undefined ? null : (

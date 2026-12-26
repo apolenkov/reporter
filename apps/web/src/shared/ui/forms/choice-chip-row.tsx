@@ -5,6 +5,7 @@ import type { LucideIcon } from "lucide-react";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
+import { useFormKeys } from "../../lib/keyboard/form-keys";
 
 export interface ChipChoice<T extends string> {
   readonly value: T;
@@ -25,6 +26,17 @@ interface ChoiceChipRowProps<T extends string> {
 
 const CHIP_IDLE_BORDER = "var(--color-border-strong)";
 
+function chipStyle(
+  choice: ChipChoice<string>,
+  selected: boolean,
+): { readonly background: string; readonly color: string; readonly border: string } {
+  return {
+    background: selected ? choice.bg : "transparent",
+    color: selected ? choice.color : "var(--color-foreground)",
+    border: `1.5px solid ${selected ? choice.border : CHIP_IDLE_BORDER}`,
+  };
+}
+
 function Chip<T extends string>({
   choice,
   selected,
@@ -35,6 +47,7 @@ function Chip<T extends string>({
   readonly onSelect: (value: T) => void;
 }) {
   const { icon: Icon } = choice;
+  const onKeyDown = useFormKeys();
   return (
     <Button
       variant="bare"
@@ -43,12 +56,9 @@ function Chip<T extends string>({
         onSelect(choice.value);
       }}
       className="inline-flex min-h-[var(--touch-target-min)] items-center gap-1 rounded-[var(--radius-pill)] px-3 py-1 text-compact font-semibold transition-[background-color,border-color,color,opacity] motion-reduce:transition-none"
-      style={{
-        background: selected ? choice.bg : "transparent",
-        color: selected ? choice.color : "var(--color-foreground)",
-        border: `1.5px solid ${selected ? choice.border : CHIP_IDLE_BORDER}`,
-      }}
+      style={chipStyle(choice, selected)}
       aria-pressed={selected}
+      onKeyDown={onKeyDown}
     >
       {Icon ? <Icon aria-hidden="true" className="size-3.5" /> : null}
       {choice.label}

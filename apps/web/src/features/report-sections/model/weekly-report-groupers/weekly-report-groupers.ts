@@ -21,6 +21,9 @@ import type {
 type SectionItem = ReportSectionReadModel["items"][number];
 type SectionRisk = ReportSectionReadModel["risks"][number];
 
+/** Joins stage names in one lead: the Gutter may break here but never inside a stage. */
+export const STAGE_SEPARATOR = " · ";
+
 function requireId(record: { readonly id?: string | undefined }): string {
   if (typeof record.id === "string" && record.id.length > 0) return record.id;
   throw new Error("Report record is missing id");
@@ -105,7 +108,11 @@ function deriveWeeklyReportItem(
   { item, section, initials, alarmRisks }: ItemEntry,
   locale: AppLocale,
 ): WeeklyReportItem {
-  const stagePart = item.stageNames.map((name) => stageDisplayName(name, locale)).join("+");
+  // Stages join with one shared separator, so the Gutter can break between
+  // stages but never inside a stage word.
+  const stagePart = item.stageNames
+    .map((name) => stageDisplayName(name, locale))
+    .join(STAGE_SEPARATOR);
   const stageLead = stagePart ? `${stagePart} · ${initials}` : initials;
   return {
     id: requireId(item),
@@ -168,7 +175,9 @@ function deriveWeeklyReportRisk(
     impact: risk.impact,
     mitigation: risk.mitigation,
   });
-  const riskStages = risk.stageNames.map((name) => stageDisplayName(name, locale)).join("+");
+  const riskStages = risk.stageNames
+    .map((name) => stageDisplayName(name, locale))
+    .join(STAGE_SEPARATOR);
   return {
     id: requireId(risk),
     badge: riskStages ? `${productName} · ${riskStages}` : productName,

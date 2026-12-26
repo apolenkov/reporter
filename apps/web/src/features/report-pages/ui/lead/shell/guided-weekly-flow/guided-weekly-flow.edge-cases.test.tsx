@@ -9,7 +9,7 @@ import { useTRPC } from "../../../../../../shared/lib/trpc/trpc-context";
 import { makeReportSectionFixture } from "../../../../../../test-utils/report-section-fixtures";
 import { projectStatusOverview } from "../../../../../report-sections";
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
-import { LeadStatusOverviewContent } from "../lead-section-preview-auth/lead-status-overview-content";
+import { LeadStatusOverviewContent } from "../lead-section-preview-auth/lead-status-overview-content/lead-status-overview-content";
 import { PROJECT_ID, REPORT_ID, Wrapper } from "../tests/lead-status-overview.fixtures";
 import { useLeadFormEditor } from "../use-lead-form-data/use-lead-form-editor";
 import { GuidedCarryStep } from "./guided-carry-step";

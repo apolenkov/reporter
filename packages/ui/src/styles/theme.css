@@ -51,6 +51,14 @@
   /* Neutral selection avoids conflating selected state with brand-green actions. */
   --color-toggle-active: light-dark(#3f4a44, #a3b0a9);
   --toolbar-control-h: 2rem;
+
+  /* One application header on every page: the row is this tall at least, and
+     the hairline or the accent lies over its bottom edge rather than adding
+     to it. One page edge on both sides of the header and of every page. Both
+     grow with a large reader font; from 48rem (768px) they take the desktop
+     values. */
+  --app-header-h: 3.75rem;
+  --app-gutter: 1.75rem;
   --dashboard-action-h: var(--touch-target-min);
   --dashboard-detail-action-w: 14rem;
   --color-skeleton: light-dark(#d8ddd4, #2e3432);
@@ -189,6 +197,12 @@
   --radius-2xl: 1.25rem;
   --radius-pill: 3.125rem;
   --opacity-disabled: 50%;
+
+  /* A disabled control paints with this neutral pair instead of turning
+     transparent: the label keeps ≥4.5:1 against its own fill in both themes
+     (7.5:1 light, 8.0:1 dark), while staying visibly off. */
+  --color-disabled: light-dark(#dfe3db, #2b312e);
+  --color-disabled-foreground: light-dark(#3d463f, #c3ccc6);
   --layer-sticky: 20;
   --layer-overlay: 50;
 
@@ -273,5 +287,7 @@
 @media (width < 48rem) {
   :root {
     --toolbar-control-h: var(--touch-target-min);
+    --app-header-h: 3.375rem;
+    --app-gutter: 0.75rem;
   }
 }

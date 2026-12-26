@@ -36,7 +36,7 @@ function FeedbackRecord({ record }: { readonly record: LeadReviewFeedbackRecord 
           event.preventDefault();
           focusReviewRecord(anchor);
         }}
-        className="flex min-h-[var(--touch-target-min)] min-w-0 items-center break-words rounded-[var(--radius-sm)] text-sm font-medium text-[var(--color-status-at-risk-fg)] underline underline-offset-4 hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] [overflow-wrap:anywhere] hyphens-auto"
+        className="flex min-h-[var(--touch-target-min)] min-w-0 items-center break-words rounded-[var(--radius-sm)] text-sm font-medium text-[var(--color-status-at-risk-fg)] underline underline-offset-4 hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] [overflow-wrap:anywhere]"
       >
         {record.text}
       </a>
@@ -104,7 +104,7 @@ function ReviewReason({
           name: review.reviewerName ?? t("review.leadFeedback.theReviewer"),
         })}
       </span>
-      <p className="min-w-0 whitespace-pre-wrap break-words text-sm font-medium text-[var(--color-foreground)] [overflow-wrap:anywhere] hyphens-auto">
+      <p className="min-w-0 whitespace-pre-wrap break-words text-sm font-medium text-[var(--color-foreground)] [overflow-wrap:anywhere]">
         {review.comment}
       </p>
       {firstRecord ? <ReasonNoteLink record={firstRecord} /> : null}

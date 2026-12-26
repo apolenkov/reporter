@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import type { LeadOpenWorkHistoryOccurrence } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -38,33 +38,67 @@ function occurrence(): LeadOpenWorkHistoryOccurrence {
   };
 }
 
+function renderRegister(query: (input: unknown) => unknown) {
+  const { proxy } = createMockTRPC([{ path: ["leadForm", "openWork"], query: vi.fn(query) }]);
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const wrapper = ({ children }: { readonly children: ReactNode }) => (
+    <QueryClientProvider client={client}>
+      <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
+    </QueryClientProvider>
+  );
+  return renderHook(() => useOpenWorkRegister(TARGET_REPORT_ID, []), { wrapper });
+}
+
 describe("useOpenWorkRegister", () => {
   it("automatically exhausts every cursor page before declaring completeness", async () => {
-    const query = vi.fn((input: unknown) => {
+    const { result } = renderRegister((input) => {
       const cursor = (input as { readonly cursor?: string }).cursor;
       return cursor
         ? { occurrences: [occurrence()], nextCursor: null }
         : { occurrences: [], nextCursor: "older-page" };
     });
-    const { proxy } = createMockTRPC([{ path: ["leadForm", "openWork"], query }]);
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    const wrapper = ({ children }: { readonly children: ReactNode }) => (
-      <QueryClientProvider client={client}>
-        <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
-      </QueryClientProvider>
-    );
-    const { result } = renderHook(() => useOpenWorkRegister(TARGET_REPORT_ID, []), { wrapper });
 
     await waitFor(() => {
-      expect(query).toHaveBeenCalledTimes(2);
-    });
-    await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
+      expect(result.current.openItems).toHaveLength(1);
     });
-    expect(result.current.openItems).toHaveLength(1);
     expect(result.current.openItems[0]?.occurrence.item.stableId).toBe(STABLE_ID);
     expect(result.current.terminalItems).toEqual([]);
+  });
+
+  it("keeps an incomplete register failed after a full retry drops the next-page flag", async () => {
+    let firstPageDown = false;
+    let failedRetries = 0;
+    const { result } = renderRegister((input) => {
+      const cursor = (input as { readonly cursor?: string }).cursor;
+      if (cursor) throw new Error("Older page is down");
+      if (firstPageDown) {
+        failedRetries += 1;
+        throw new Error("The register is down");
+      }
+      return { occurrences: [occurrence()], nextCursor: "older-page" };
+    });
+
+    // The first page loaded and the second is down: the paging failure speaks, not staleness.
+    await waitFor(() => {
+      expect(result.current.error).toMatch(/could not be loaded/u);
+    });
+    expect(result.current.stale).toBeUndefined();
+
+    // A retry offline fails the loaded page too. TanStack then clears the next-page
+    // flag while the kept data stays one page short: relabeling it "stale" would
+    // hide that the register is incomplete, so the failure has to stay a failure.
+    firstPageDown = true;
+    act(() => {
+      result.current.retry();
+    });
+    await waitFor(() => {
+      expect(failedRetries).toBeGreaterThan(0);
+      expect(result.current.isLoading).toBe(false);
+      expect(result.current.error).toMatch(/could not be loaded/u);
+    });
+    expect(result.current.stale).toBeUndefined();
   });
 });

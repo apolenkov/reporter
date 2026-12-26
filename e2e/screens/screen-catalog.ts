@@ -1,4 +1,9 @@
-import { DEV_LOGIN_EMAIL_BY_ROLE, type Role, ROLE_HOME_PATH } from "@weeklyreport/shared";
+import {
+  type AppLocale,
+  DEV_LOGIN_EMAIL_BY_ROLE,
+  type Role,
+  ROLE_HOME_PATH,
+} from "@weeklyreport/shared";
 
 import { LEAD_FORM_FIXTURE } from "../setup/fixture-data.js";
 
@@ -30,7 +35,8 @@ const MAIN_READY =
 const BODY_READY =
   "document.body.textContent.trim().length > 40 && !document.querySelector('.skeleton, .animate-pulse')";
 
-type ScreenReady = Readonly<{ fn: string }> | Readonly<{ text: string }>;
+type ScreenReady =
+  Readonly<{ fn: string }> | Readonly<{ text: Readonly<Record<AppLocale, string>> }>;
 
 /** One screen: an id names its files, a session logs in, a path opens it. */
 export interface Screen {
@@ -93,7 +99,13 @@ export const APP_SCREENS: readonly Screen[] = [
     path: "/head/dashboard?risks=1",
     ready: { fn: MAIN_READY },
   },
-  { id: "head-status", session: "head", path: "/head/report", ready: { fn: MAIN_READY } },
+  // The entry address replaces itself with the week's one; shoot only after that.
+  {
+    id: "head-status",
+    session: "head",
+    path: "/head/report",
+    ready: { fn: `location.pathname.startsWith("/head/report/") && ${MAIN_READY}` },
+  },
   {
     id: "head-status-slides",
     session: "head",
@@ -158,28 +170,35 @@ export const APP_SCREENS: readonly Screen[] = [
  */
 export const EMPTY_SCREENS: readonly Screen[] = [
   {
-    id: "lead-empty",
-    session: "lead",
-    path: ROLE_HOME_PATH.lead,
-    ready: { text: "No open period" },
-  },
-  {
     id: "head-empty",
     session: "head",
     path: ROLE_HOME_PATH.head,
-    ready: { text: "No open period" },
+    ready: { text: { en: "No open period", ru: "Нет открытого периода" } },
   },
   {
     id: "admin-empty",
     session: "admin",
     path: ROLE_HOME_PATH.admin,
-    ready: { text: "First launch" },
+    ready: { text: { en: "First launch", ru: "Первый запуск" } },
   },
   {
     id: "viewer-empty",
     session: "viewer",
     path: ROLE_HOME_PATH.viewer,
-    ready: { text: "No summary report yet" },
+    ready: { text: { en: "No summary report yet", ru: "Сводного отчёта пока нет" } },
+  },
+  // Last on purpose: a Reporter's sign-in opens a period, which the others must not see.
+  // So the Reporter sees that fresh week, with no products and no records.
+  {
+    id: "lead-empty",
+    session: "lead",
+    path: ROLE_HOME_PATH.lead,
+    ready: {
+      text: {
+        en: "No products or activities are assigned to you",
+        ru: "Вам не назначены ни продукты, ни направления",
+      },
+    },
   },
 ];
 
@@ -199,6 +218,72 @@ export function screensFor(scope: ShotScope): readonly Screen[] {
 
 export function sessionsFor(screens: readonly Screen[]): readonly ShotSession[] {
   return [...new Set(screens.map((screen) => screen.session))];
+}
+
+/** The themes and widths one run shoots; a part keeps a long matrix inside a time limit. */
+export interface ShotPart {
+  readonly themes: readonly ShotTheme[];
+  readonly widths: readonly number[];
+}
+
+const FULL_PART: ShotPart = { themes: SHOT_THEMES, widths: SHOT_WIDTHS };
+
+export const SHOT_THEME_ENV = "SHOT_THEME" as const;
+export const SHOT_WIDTHS_ENV = "SHOT_WIDTHS" as const;
+
+/** A comma list taken from `allowed`; unset means all of it, anything else fails closed. */
+function parseSubset<Value extends string | number>(
+  name: string,
+  raw: string | undefined,
+  allowed: readonly Value[],
+): readonly Value[] {
+  if (raw === undefined || raw === "") return allowed;
+  const parts = raw.split(",");
+  const picked = allowed.filter((value) => parts.includes(String(value)));
+  if (picked.length !== parts.length) {
+    throw new Error(
+      `[shot-part] ${name} must list distinct values of ${allowed.join(",")}: ${raw}`,
+    );
+  }
+  return picked;
+}
+
+export function parseShotPart(theme: string | undefined, widths: string | undefined): ShotPart {
+  return {
+    themes: parseSubset<ShotTheme>(SHOT_THEME_ENV, theme, SHOT_THEMES),
+    widths: parseSubset<number>(SHOT_WIDTHS_ENV, widths, SHOT_WIDTHS),
+  };
+}
+
+export const SHOT_SCREENS_ENV = "SHOT_SCREENS" as const;
+
+/** A comma list of screen ids to shoot again; unset keeps all, in catalog order either way. */
+export function parseShotScreens(
+  raw: string | undefined,
+  screens: readonly Screen[],
+): readonly Screen[] {
+  if (raw === undefined || raw === "") return screens;
+  const ids = parseSubset<string>(
+    SHOT_SCREENS_ENV,
+    raw,
+    screens.map((screen) => screen.id),
+  );
+  return screens.filter((screen) => ids.includes(screen.id));
+}
+
+export const SHOT_AXE_ENV = "SHOT_AXE" as const;
+export type AxeMode = "strict" | "record";
+
+/** `record` is for shooting an old build: violations go to a file instead of failing. */
+export function parseAxeMode(raw: string | undefined): AxeMode {
+  if (raw === undefined || raw === "" || raw === "strict") return "strict";
+  if (raw === "record") return "record";
+  throw new Error(`[shot-axe] SHOT_AXE must be strict or record: ${raw}`);
+}
+
+/** Tells a violation report of the shared axe check from any other failure. */
+export function isAxeViolation(error: unknown, label: string): error is Error {
+  return error instanceof Error && error.message.startsWith(`${label}: axe-core violations:`);
 }
 
 export const SHOTS_DIR_ENV = "SHOTS_DIR" as const;
@@ -238,12 +323,16 @@ export function landingPath(session: Exclude<ShotSession, "public">): string {
   return `${ROLE_HOME_PATH[session]}/`;
 }
 
-/** The screenshots one session writes: its screens at every width in every theme. */
-export function sessionShotCount(screens: readonly Screen[]): number {
-  return screens.length * SHOT_WIDTHS.length * SHOT_THEMES.length;
+/** Every screenshot a run will write for these screens; the run asserts this exact count. */
+export function expectedShotCount(screens: readonly Screen[], part: ShotPart = FULL_PART): number {
+  return screens.length * part.widths.length * part.themes.length;
 }
 
-/** Every screenshot a scope will write; the run asserts this exact count. */
-export function expectedShotCount(screens: readonly Screen[]): number {
-  return sessionShotCount(screens);
+export const SHOT_LOCALE_ENV = "SHOT_LOCALE" as const;
+
+/** The frames are accepted in Russian; `en` is for spot checks of the English wording. */
+export function parseShotLocale(raw: string | undefined): AppLocale {
+  if (raw === undefined || raw === "" || raw === "ru") return "ru";
+  if (raw === "en") return "en";
+  throw new Error(`[shot-locale] SHOT_LOCALE must be ru or en: ${raw}`);
 }

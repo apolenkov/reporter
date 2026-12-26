@@ -9,6 +9,8 @@
     "s3": "Plan next week",
     "s4": "Review & submit",
     "e": "No reporting units are available for this period.",
+    "na": "No products or activities are assigned to you",
+    "nh": "Ask an administrator to assign you a product or activity. You can fill in the report after that.",
     "hw": "How it went · read-only",
     "pg": "Progress",
     "pl": "Plan",
@@ -36,7 +38,7 @@
   "gr": {
     "rw": "Reporting week",
     "rp": "Reporting periods",
-    "ao": "{answered} of {total} answered",
+    "ao": "{answered}\u00a0of\u00a0{total} answered",
     "hn": "Unanswered plans without a continuation are submitted as Not answered. Carried items need a status before submission.",
     "sc": "Save or cancel your changes to answer another plan.",
     "pa": "{count, plural, one {# plan} other {# plans}} to answer"

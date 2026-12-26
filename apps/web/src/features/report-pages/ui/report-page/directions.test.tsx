@@ -95,7 +95,7 @@ describe("DirectionsCard", () => {
     expect(screen.getAllByText("Handled the night pages").length).toBeGreaterThan(0);
   });
 
-  it("hyphenates the author name on a narrow row instead of cutting it by letters", () => {
+  it("never hyphenates the author name on a narrow row", () => {
     const section = sectionWith({
       authorName: "Платёжникова",
       activities: [{ activityId: ACTIVITY_ID, activityName: "Incident duty", status: "green" }],
@@ -116,7 +116,8 @@ describe("DirectionsCard", () => {
     render(<DirectionsCard sections={[section]} review={undefined} />);
 
     const name = screen.getByText("Платёжникова");
-    expect(name).toHaveClass("[overflow-wrap:anywhere]", "hyphens-auto");
+    expect(name).toHaveClass("[overflow-wrap:anywhere]");
+    expect(name.closest(".hyphens-auto, .whole-word")).toBeNull();
     expect(name).not.toHaveClass("truncate");
   });
 

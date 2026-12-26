@@ -125,7 +125,8 @@ describe("ReopenTab — address state and filter placement", () => {
     const { listInputs } = await renderTab();
     const user = userEvent.setup();
 
-    const toggle = screen.getByRole("button", { name: "Filters (0)" });
+    // The default «Pending» scope already hides decided requests: it counts.
+    const toggle = screen.getByRole("button", { name: "Filters (1)" });
     const panel = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
     expect(panel).toContainElement(screen.getByRole("button", { name: "Pending" }));
     expect(listInputs[0]).toMatchObject({ status: "pending" });
@@ -133,6 +134,9 @@ describe("ReopenTab — address state and filter placement", () => {
     await user.click(screen.getByRole("button", { name: "Approved" }));
     expect(screen.getByRole("button", { name: "Filters (1)" })).toBeInTheDocument();
     expect(lastQuery().get("reopenFilter")).toBe("approved");
+
+    await user.click(screen.getByRole("button", { name: "All" }));
+    expect(screen.getByRole("button", { name: "Filters (0)" })).toBeInTheDocument();
   });
 });
 

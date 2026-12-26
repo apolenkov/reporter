@@ -26,7 +26,7 @@ export default async function PublishedReportPage({
 
   return (
     <main id="main-content" tabIndex={-1} className="flex-1 bg-[var(--color-background)]">
-      <div className="mx-auto max-w-7xl space-y-4 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl space-y-4 px-[var(--app-gutter)] py-6">
         <Suspense fallback={<WeeklyReportSkeleton mode={mode} audience="viewer" />}>
           <ViewerReportShell reportId={reportId} mode={mode} authorId={resolvedAuthorId} />
         </Suspense>

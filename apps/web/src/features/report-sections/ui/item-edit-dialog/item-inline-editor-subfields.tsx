@@ -3,6 +3,7 @@
 import { type JSX, type RefObject, useState } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { useFormKeys } from "../../../../shared/lib/keyboard/form-keys";
 import type { ParentActivityOption } from "../../model/lead-submit-readiness/record-parent";
 import {
   ItemDescriptionField,
@@ -12,7 +13,7 @@ import {
 } from "../item-card-status-icons/item-edit-dialog-fields";
 import { choicesForWeek } from "../item-status/item-status-choices";
 import { ParentPicker } from "../overview-week-grid/parent-picker";
-import { StageStep } from "../overview-week-grid/stage-step";
+import { StageStep } from "../overview-week-grid/stage-step/stage-step";
 import type { useItemEditDialog } from "../status-overview/use-item-edit-dialog";
 import type { ItemEditDialogProps } from "./item-edit-dialog";
 
@@ -90,8 +91,12 @@ export function InlineEditPrimaryFields({
 
 function DetailsSummary() {
   const t = useTranslations("leadOverview");
+  const onKeyDown = useFormKeys();
   return (
-    <summary className="min-h-[var(--touch-target-min)] cursor-pointer py-3 text-compact font-semibold text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]">
+    <summary
+      onKeyDown={onKeyDown}
+      className="min-h-[var(--touch-target-min)] cursor-pointer py-3 text-compact font-semibold text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+    >
       {t("ii.ed")}
     </summary>
   );

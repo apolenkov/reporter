@@ -17,18 +17,28 @@ select {
   --card-surface-border: var(--color-input);
 }
 
-/* A long word breaks instead of pushing the page sideways when the reader's text is large.
-   Where hyphens are on, short words stay whole and no part is under four letters. */
+/* A long word breaks instead of pushing the page sideways when the reader's text is large. */
 body {
   overflow-wrap: break-word;
+}
+
+/* A word moves to the next line whole; syllables split only a word wider than its column. */
+.whole-word {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+  hyphens: auto;
   hyphenate-limit-chars: 8 4 4;
 }
 
-h1,
-h2,
-h3 {
-  hyphens: auto;
-  hyphenate-limit-chars: 12 4 4;
+/* A person's name word with a hyphen — a double surname above all — moves to
+   the next line whole: its hyphen is no break point. A name is never split by
+   syllables, so manual wins over an inherited auto; only a word wider than its
+   column falls back to the plain letter break of the text around it. */
+.name-whole {
+  display: inline-block;
+  max-width: 100%;
+  hyphens: manual;
 }
 
 :focus-visible {

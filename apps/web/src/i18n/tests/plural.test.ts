@@ -46,6 +46,10 @@ describe("interface terms", () => {
     expect(readableText([adminCore, headDashboard, keyboard])).not.toMatch(/\bleads?\b/iu);
   });
 
+  it("keeps the hours of an expired reopen window on the line of their unit", () => {
+    expect(messagesForLocale("ru").serverErrors.reopenExpired).toContain("{hours}\u00A0ч");
+  });
+
   it("counts positions, not updates, where Russian says a product has none", () => {
     const { headReports, leadOverview } = messagesForLocale("ru");
     expect(headReports.portfolio.noUpdates).toBe("Нет позиций");
@@ -102,14 +106,14 @@ describe("Russian plural forms through the i18n library", () => {
 
   it("agrees a fractional number of days left", () => {
     expect(ruTranslator("leadHeader.status.remainingDays", { count: 1.5 })).toBe(
-      "осталось 1,5 дня",
+      "осталось 1,5\u00A0дня",
     );
   });
 
   it.each([
-    [1, "отправили 1 из 1 лида", "1 of 1 reporter submitted"],
-    [5, "отправили 1 из 5 лидов", "1 of 5 reporters submitted"],
-    [21, "отправили 1 из 21 лида", "1 of 21 reporters submitted"],
+    [1, "отправили 1\u00A0из\u00A01 лида", "1\u00A0of\u00A01 reporter submitted"],
+    [5, "отправили 1\u00A0из\u00A05 лидов", "1\u00A0of\u00A05 reporters submitted"],
+    [21, "отправили 1\u00A0из\u00A021 лида", "1\u00A0of\u00A021 reporters submitted"],
   ] as const)("names the unit of the submitted ratio out of %i", (total, ru, en) => {
     const values = { submitted: 1, total };
     expect(ruTranslator("headReports.reportSummary.submittedRatio", values)).toBe(ru);
@@ -128,13 +132,13 @@ describe("Russian plural forms through the i18n library", () => {
   });
 
   it.each([
-    [1, "лида", "1 of 1 reporter submitted"],
-    [5, "лидов", "1 of 5 reporters submitted"],
-    [21, "лида", "1 of 21 reporters submitted"],
+    [1, "лида", "1\u00A0of\u00A01 reporter submitted"],
+    [5, "лидов", "1\u00A0of\u00A05 reporters submitted"],
+    [21, "лида", "1\u00A0of\u00A021 reporters submitted"],
   ] as const)("agrees the noun in the printed submission line out of %i", (total, lead, en) => {
     const values = { submitted: 1, total };
     expect(ruTranslator("sitePrint.submissionSummary", values)).toBe(
-      `Отправили отчёт: 1 из ${total} ${lead}`,
+      `Отправили отчёт: 1\u00A0из\u00A0${total} ${lead}`,
     );
     expect(enTranslator("sitePrint.submissionSummary", values)).toBe(en);
   });
@@ -170,14 +174,24 @@ describe("Russian plural forms through the i18n library", () => {
   ])("agrees the noun after «из» for $total", ({ total, lead, record, match }) => {
     expect(
       ruTranslator("adminPeriod.table.progressPending", { submitted: 3, total, pending: 2 }),
-    ).toBe(`Отправили 3 из ${total} ${lead}, ожидают: 2`);
+    ).toBe(`Отправили 3\u00A0из\u00A0${total} ${lead}, ожидают: 2`);
     expect(ruTranslator("headFeedback.page.scopeNote", { loaded: 10, total })).toBe(
-      `Показаны последние 10 из ${total} ${record}. Поиск и фильтры применяются к загруженным записям.`,
+      `Показаны последние 10\u00A0из\u00A0${total} ${record}. Поиск и фильтры применяются к загруженным записям.`,
     );
     expect(ruTranslator("leadShell.assistant.clarificationTruncated", { shown: 10, total })).toBe(
-      `Показано 10 из ${total} ${match}. Уточните вопрос, чтобы сократить список.`,
+      `Показано 10\u00A0из\u00A0${total} ${match}. Уточните вопрос, чтобы сократить список.`,
     );
   });
+});
+
+it.each([
+  [1, "у 1 продукта нет статуса", "1 product no status"],
+  [2, "у 2 продуктов нет статуса", "2 products no status"],
+  [5, "у 5 продуктов нет статуса", "5 products no status"],
+  [21, "у 21 продукта нет статуса", "21 products no status"],
+] as const)("says that %i products have no status", (count, ru, en) => {
+  expect(ruTranslator("headDashboard.trends.summaryFirstNoStatus", { count })).toBe(ru);
+  expect(enTranslator("headDashboard.trends.summaryFirstNoStatus", { count })).toBe(en);
 });
 
 // Each row lists the words after the number for 1, 2, 5 and 21.

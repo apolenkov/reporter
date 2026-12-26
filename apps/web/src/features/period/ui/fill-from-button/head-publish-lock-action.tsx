@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { ErrorState } from "@weeklyreport/ui/components/ui/data/states";
-import { type JSX, useContext } from "react";
+import { type ComponentProps, type JSX, useContext } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
@@ -10,6 +10,7 @@ import { isHeadLike } from "../../../../shared/lib/auth/role-predicates";
 import { SessionContext } from "../../../../shared/lib/auth/session-provider";
 import { joinPeriodLabel } from "../../../../shared/lib/format/format-date";
 import { publishOmissionNote } from "../../../../shared/lib/format/record-omission-text";
+import { useReportRefresh } from "../../../../shared/lib/query/use-report-refresh";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { mapWeeklyReport } from "../../../report-sections";
 import { usePeriodReportMutations } from "../../model/use-lead-form-fill-from/use-period-report-mutations";
@@ -37,9 +38,15 @@ function useWeeklyReportForPublish(reportId: string) {
 interface LoadedPublishLockProps {
   readonly data: Exclude<Parameters<typeof mapWeeklyReport>[0], { status: "no-period" }>;
   readonly mutations: ReturnType<typeof usePeriodReportMutations>;
+  readonly refreshRequired: ComponentProps<typeof PublishLockButton>["refreshRequired"];
 }
 
-function LoadedPublishLock({ data, mutations }: LoadedPublishLockProps) {
+function useRefreshRequired(query: { readonly isError: boolean; readonly isFetching: boolean }) {
+  const refreshReport = useReportRefresh();
+  return query.isError ? { retrying: query.isFetching, onRetry: refreshReport } : undefined;
+}
+
+function LoadedPublishLock({ data, mutations, refreshRequired }: LoadedPublishLockProps) {
   const locale = useAppLocale();
   const view = mapWeeklyReport(data, locale);
   const { reportId: periodReportId, periodStatus, weekLabel, dateRange } = view.period;
@@ -62,6 +69,7 @@ function LoadedPublishLock({ data, mutations }: LoadedPublishLockProps) {
       canPublish={view.submissionCount > 0}
       readiness={data.publicationReadiness}
       omittedRecordsNote={publishOmissionNote(data.publicationOmissions, locale)}
+      refreshRequired={refreshRequired}
     />
   );
 }
@@ -95,15 +103,21 @@ export function HeadPublishLockAction({
   const weeklyQ = useWeeklyReportForPublish(reportId);
 
   const mutations = usePeriodReportMutations();
+  const refreshRequired = useRefreshRequired(weeklyQ);
 
   if (!canMutatePeriod) return null;
-  // A failed reload must not take away the dialog of a publish or reopen that
-  // still waits for its answer or shows a refusal.
-  const hasOpenOutcome = mutations.isPublishOrReopenPending || mutations.failure !== undefined;
-  if (weeklyQ.isError && !(weeklyQ.data && hasOpenOutcome)) {
+  // A loaded report keeps its controls and an open publish or reopen dialog after a
+  // failed refresh; the page's notice reports it.
+  if (weeklyQ.isError && weeklyQ.data === undefined) {
     return <PublishLoadError query={weeklyQ} />;
   }
   if (!weeklyQ.data || weeklyQ.data.status === "no-period") return null;
 
-  return <LoadedPublishLock data={weeklyQ.data} mutations={mutations} />;
+  return (
+    <LoadedPublishLock
+      data={weeklyQ.data}
+      mutations={mutations}
+      refreshRequired={refreshRequired}
+    />
+  );
 }

@@ -5,6 +5,7 @@ import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i
 import { stageDisplayList } from "../../../../shared/lib/format/stage/stage-label";
 import { reviewRecordAnchor } from "../../../../shared/ui/feedback/review-record-focus";
 import { StatusGlyph } from "../../../../shared/ui/feedback/slide-status-badge";
+import { WholeWords } from "../../../../shared/ui/layout/whole-words";
 import { MetaRow } from "../../../../shared/ui/report-shell/meta-row";
 import type { RiskEntry, StageStatus } from "../../../report-sections";
 import { hasCompleteRiskDetails, unfinishedRecordLabel } from "../../../report-sections";
@@ -131,8 +132,8 @@ function RiskCardHeader({
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2">
       <RiskSeverityChip isBlocked={isBlocked} />
-      <span className="text-sm font-semibold break-words hyphens-auto">
-        {riskDisplayName(risk, locale)}
+      <span className="text-sm font-semibold break-words">
+        <WholeWords text={riskDisplayName(risk, locale)} />
       </span>
       <RiskCardActions
         risk={risk}

@@ -60,12 +60,12 @@ function WeekTab({ id, column, suffix, period }: WeekTabProps) {
       aria-controls={id}
       className="h-auto min-h-11 min-w-0 flex-col px-1 gap-0 self-stretch rounded-[var(--radius-sm)] data-[state=active]:bg-[var(--color-card)] data-[state=active]:shadow-xs"
     >
-      <span className="max-w-full whitespace-normal text-center leading-tight wrap-anywhere hyphens-auto">
+      <span className="max-w-full whitespace-normal text-center leading-tight wrap-anywhere">
         {tc(column.tabKey)}
         {suffix}
       </span>
       {period && (
-        <span className="max-w-full whitespace-normal text-center text-xs leading-tight wrap-anywhere hyphens-auto">
+        <span className="max-w-full whitespace-normal text-center text-xs leading-tight wrap-anywhere">
           {period}
         </span>
       )}

@@ -34,21 +34,21 @@ describe("the line under the queue", () => {
     render(footnote(3, 2));
 
     expect(screen.getByText("Decisions this week: 3.")).toBeVisible();
-    expect(screen.getByText("Product statuses with no risk recorded: 2.")).toBeVisible();
-    expect(screen.getByText("submitted only")).toBeVisible();
+    expect(screen.getByText("Product statuses without a risk or blocker: 2.")).toBeVisible();
+    expect(screen.getByText("Submitted only")).toBeVisible();
   });
 
   it("says when the figures count drafts too", () => {
     render(footnote(3, 2, true));
 
-    expect(screen.getByText("drafts included")).toBeVisible();
+    expect(screen.getByText("Drafts included")).toBeVisible();
   });
 
   it("leaves the statuses out when there are none", () => {
     render(footnote(0, 0));
 
     expect(screen.getByText("Decisions this week: 0.")).toBeVisible();
-    expect(screen.queryByText(/no risk recorded/)).toBeNull();
+    expect(screen.queryByText(/without a risk or blocker/)).toBeNull();
   });
 });
 

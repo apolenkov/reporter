@@ -106,6 +106,7 @@ make this list appear complete.
 - `openspec/specs/deploy-config-integrity`
 - `openspec/specs/prod-security-hardening`
 
-Dependabot proposes weekly updates of workflow actions, container images and npm
-packages. The versions it must not cross are listed with their reasons in
+Dependabot proposes updates of workflow actions, container images and npm
+packages twice a month, on the 1st and the 15th, after a seven-day cooldown.
+The versions it must not cross are listed with their reasons in
 [dependabot.yml](../.github/dependabot.yml).

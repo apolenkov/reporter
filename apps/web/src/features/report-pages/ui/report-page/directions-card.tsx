@@ -6,6 +6,7 @@ import type { JSX } from "react";
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import { FoldedGroup } from "../../../../shared/ui/layout/folded-group";
+import { WholeWords } from "../../../../shared/ui/layout/whole-words";
 import {
   ActivityRecordDetails,
   type ActivitySectionSlice,
@@ -24,8 +25,10 @@ const ROW_CLASS = "border-t border-[var(--color-border-subtle)] py-2.5";
 function DirectionTitle({ card }: { readonly card: HeadActivityRecords }) {
   const gist = directionGist(card);
   return (
-    <div className="col-start-1 min-w-0 text-sm [overflow-wrap:anywhere] hyphens-auto md:col-start-2 md:row-start-1">
-      <h3 className="inline text-sm font-semibold">{card.activityName}</h3>
+    <div className="col-start-1 min-w-0 text-sm [overflow-wrap:anywhere] md:col-start-2 md:row-start-1">
+      <h3 className="inline text-sm font-semibold">
+        <WholeWords text={card.activityName} />
+      </h3>
       {gist === undefined ? null : (
         <>
           . <span>{gist}</span>
@@ -55,7 +58,7 @@ function DirectionRow({
       </span>
       <DirectionTitle card={card} />
       {named ? (
-        <span className="col-start-1 min-w-0 text-compact text-[var(--color-muted-foreground)] [overflow-wrap:anywhere] hyphens-auto md:col-start-3 md:row-start-1 md:text-right">
+        <span className="col-start-1 min-w-0 text-compact text-[var(--color-muted-foreground)] [overflow-wrap:anywhere] md:col-start-3 md:row-start-1 md:text-right">
           {shortNameFromName(card.authorName)}
         </span>
       ) : null}

@@ -1,7 +1,7 @@
 "use client";
 
 import type { PeriodListItem } from "@weeklyreport/shared";
-import { type Dispatch, type JSX, type SetStateAction, useState } from "react";
+import { type JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { useUrlFilters } from "../../../../shared/lib/navigation/use-url-filters";
@@ -118,26 +118,36 @@ interface PeriodsTabModel {
   readonly rows: PeriodRowQueries;
 }
 
-// Commands pre-bound to this hook's state setters.
-function booleanToggle(setter: Dispatch<SetStateAction<boolean>>): () => void {
-  return () => {
-    setter((current) => !current);
-  };
-}
+// The archive section had a local-only toggle, so an
+// archive view could not be shared by an address. The expanded state now
+// lives in the page URL under the same tab-scoped naming as the filters.
+const PERIODS_ARCHIVE_VALUES = ["active", "archived"] as const;
 
-function searchSetter<K extends string>(
-  setFilter: (name: K, value: string) => void,
-  name: K,
-): (next: string) => void {
-  return (next) => {
-    setFilter(name, next);
+function usePeriodsUrl() {
+  const url = useUrlFilters([
+    { name: "search", param: "periodsSearch", fallback: "" },
+    {
+      name: "archive",
+      param: "periodsArchive",
+      fallback: "active",
+      allowedValues: PERIODS_ARCHIVE_VALUES,
+    },
+  ]);
+  const showArchive = url.values.archive === "archived";
+  return {
+    search: url.values.search,
+    showArchive,
+    setSearch: (next: string) => {
+      url.setFilter("search", next);
+    },
+    onToggleArchive: () => {
+      url.setFilter("archive", showArchive ? "active" : "archived");
+    },
   };
 }
 
 function usePeriodsTab(timeZone: string) {
-  const [showArchive, setShowArchive] = useState(false);
-  const url = useUrlFilters([{ name: "search", param: "periodsSearch", fallback: "" }]);
-  const search = url.values.search;
+  const { search, showArchive, setSearch, onToggleArchive } = usePeriodsUrl();
   const dialogs = usePeriodDialogState();
   const rows = usePeriodRows(search);
   const mutations = usePeriodMutations({
@@ -149,13 +159,12 @@ function usePeriodsTab(timeZone: string) {
     onDeleteSuccess: dialogs.closeDelete,
   });
   const rowActions = buildRowActions(mutations, dialogs);
-  const onToggleArchive = booleanToggle(setShowArchive);
   return {
     timeZone,
     showArchive,
     onToggleArchive,
     search,
-    setSearch: searchSetter(url.setFilter, "search"),
+    setSearch,
     dialogs,
     mutations,
     rowActions,

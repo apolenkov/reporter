@@ -4,7 +4,8 @@ import { MAX_FULL_NAME_LENGTH, MAX_SHORT_NAME_LENGTH } from "@weeklyreport/share
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
 import { Field } from "@weeklyreport/ui/components/ui/forms/field";
-import { type JSX, useId, useState } from "react";
+import { GrowingTextarea } from "@weeklyreport/ui/components/ui/growing-textarea";
+import { type JSX, type KeyboardEvent, useId, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { useReportDirty } from "../../../../shared/hooks/drafts/use-report-dirty";
@@ -22,6 +23,75 @@ interface OrgIdentityFieldProps {
   readonly isOver: boolean;
   readonly error: string | undefined;
   readonly onChange: (next: string) => void;
+  /** Multi-line growing control: on narrow screens a long value stays readable whole. */
+  readonly multiline?: boolean;
+}
+
+// The control matches the single-line Input everywhere; a short value stays one line
+// (md:min-h-9 pins that height on wide screens), a long one is visible whole: it grows
+// with the value up to ten lines at every width — 200 characters fit at 320px — then scrolls.
+const GROWING_FIELD_CLASS =
+  "min-w-0 rounded-md border border-input bg-card px-3 py-1.5 text-foreground " +
+  "transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed " +
+  "disabled:opacity-(--opacity-disabled) aria-invalid:border-destructive " +
+  "max-h-[10lh] md:min-h-9";
+
+// Enter saves like it did on the input; a line break must never reach the value,
+// so pasted or dropped breaks become the spaces between the words they split.
+function submitOnEnter(event: KeyboardEvent<HTMLTextAreaElement>): void {
+  if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+  event.preventDefault();
+  event.currentTarget.form?.requestSubmit();
+}
+
+function withoutLineBreaks(value: string): string {
+  return value.replaceAll(/[\r\n]+/g, " ");
+}
+
+// The field's control: the single-line Input, or the shared growing textarea
+// when multiline; both strip line breaks before the value is stored.
+function PlainIdentityControl({ id, maxLength, value, onChange }: OrgIdentityControlProps) {
+  return (
+    <Input
+      name={id}
+      type="text"
+      autoComplete="off"
+      maxLength={maxLength}
+      value={value}
+      onChange={(e) => {
+        onChange(e.target.value);
+      }}
+    />
+  );
+}
+
+function GrowingIdentityControl({ id, maxLength, value, onChange }: OrgIdentityControlProps) {
+  return (
+    <GrowingTextarea
+      name={id}
+      autoComplete="off"
+      maxLength={maxLength}
+      value={value}
+      className={GROWING_FIELD_CLASS}
+      onChange={(e) => {
+        onChange(withoutLineBreaks(e.target.value));
+      }}
+      onKeyDown={submitOnEnter}
+    />
+  );
+}
+
+type OrgIdentityControlProps = Pick<
+  OrgIdentityFieldProps,
+  "id" | "maxLength" | "value" | "onChange"
+>;
+
+function IdentityControl({ multiline = false, ...control }: OrgIdentityFieldProps) {
+  return multiline ? (
+    <GrowingIdentityControl {...control} />
+  ) : (
+    <PlainIdentityControl {...control} />
+  );
 }
 
 function CountedHint({
@@ -44,32 +114,22 @@ function CountedHint({
 // turns red once the value is past its cap (only reachable from server data —
 // typing is capped by maxLength).
 function OrgIdentityField(props: OrgIdentityFieldProps) {
-  const { id, maxLength, value, onChange } = props;
   return (
     <Field
-      id={id}
+      id={props.id}
       label={props.label}
       required
       error={props.error}
       hint={
         <CountedHint
           hint={props.hint}
-          length={value.length}
-          maxLength={maxLength}
+          length={props.value.length}
+          maxLength={props.maxLength}
           isOver={props.isOver}
         />
       }
     >
-      <Input
-        name={id}
-        type="text"
-        autoComplete="off"
-        maxLength={maxLength}
-        value={value}
-        onChange={(e) => {
-          onChange(e.target.value);
-        }}
-      />
+      <IdentityControl {...props} />
     </Field>
   );
 }
@@ -186,6 +246,7 @@ function IdentityInputs({ form, tried }: IdentityInputProps) {
         isOver={form.fullNameOver}
         error={missing(form.fullName)}
         onChange={form.editFullName}
+        multiline
       />
     </div>
   );

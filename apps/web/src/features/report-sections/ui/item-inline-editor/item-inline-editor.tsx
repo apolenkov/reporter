@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { FormKeysContext } from "../../../../shared/lib/keyboard/form-keys";
 import type { ParentActivityOption } from "../../model/lead-submit-readiness/record-parent";
 import type { ItemEditDialogProps } from "../item-edit-dialog/item-edit-dialog";
 import type { ItemEditDraftStore } from "../item-edit-dialog/item-edit-draft-store";
@@ -104,7 +105,7 @@ function submitInlineForm(event: SyntheticEvent, form: DialogForm): void {
   form.handleSave();
 }
 
-function handleInlineKey(event: KeyboardEvent<HTMLFormElement>, form: DialogForm): void {
+function handleInlineKey(event: KeyboardEvent, form: DialogForm): void {
   if (event.key !== "Escape") {
     form.handleKeyDown(event);
     return;
@@ -146,16 +147,19 @@ function InlineFormView(props: InlineFormViewProps) {
       onSubmit={(event) => {
         submitInlineForm(event, form);
       }}
-      onKeyDown={(event) => {
-        handleInlineKey(event, form);
-      }}
       className="min-w-0 space-y-3"
     >
       <p className="break-words text-xs font-semibold text-[var(--color-muted-foreground)]">
         {form.parentName} · {weekLabel}
       </p>
-      <InlineFormFields {...props} />
-      <InlineFormFooter {...props} />
+      <FormKeysContext
+        value={(event) => {
+          handleInlineKey(event, form);
+        }}
+      >
+        <InlineFormFields {...props} />
+        <InlineFormFooter {...props} />
+      </FormKeysContext>
     </form>
   );
 }

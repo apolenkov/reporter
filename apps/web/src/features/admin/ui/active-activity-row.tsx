@@ -6,6 +6,7 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
+import { WholeWords } from "../../../shared/ui/layout/whole-words";
 import { RotatingChevron } from "../../../shared/ui/report-shell/report-breadcrumb/rotating-chevron";
 import { RowActions } from "../../../shared/ui/row-actions/row-actions";
 import type { AdminUserView } from "../model/admin-types/admin-types";
@@ -50,7 +51,7 @@ function LeadNotice({
   const label = additional <= 0 ? first : `${first} +${additional}`;
   return (
     <span
-      className="min-w-0 break-words hyphens-auto text-xs text-[var(--color-foreground)]"
+      className="min-w-0 break-words text-xs text-[var(--color-foreground)]"
       data-testid="activity-leads"
     >
       {label}
@@ -100,7 +101,7 @@ function ActivityLinks({ activity }: { readonly activity: ProjectActivity }) {
   const t = useTranslations("adminCore");
   const linkedNames = activity.linkedProducts.map((link) => link.productName).join(", ");
   return (
-    <span className="block break-words hyphens-auto text-xs text-[var(--color-muted-foreground)]">
+    <span className="block break-words text-xs text-[var(--color-muted-foreground)]">
       {linkedNames
         ? t("activities.linkedProducts", { names: linkedNames })
         : t("activities.noLinkedProducts")}
@@ -125,11 +126,11 @@ function ActivitySummary({
     <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-1">
       <ExpandLeadsButton {...disclosure} />
       <div className="min-w-0 grow basis-40 space-y-1">
-        <div className="break-words hyphens-auto text-sm font-semibold text-[var(--color-foreground)]">
-          {activity.name}
+        <div className="break-words text-sm font-semibold text-[var(--color-foreground)]">
+          <WholeWords text={activity.name} />
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="min-w-0 break-words hyphens-auto text-xs text-[var(--color-muted-foreground)]">
+          <span className="min-w-0 break-words text-xs text-[var(--color-muted-foreground)]">
             {t("activities.groupLabel", { name: groupName })}
           </span>
           <LeadNotice activity={activity} users={users} />
