@@ -30,6 +30,13 @@
 
 ## Быстрый старт
 
+Установите Git, клонируйте репозиторий и перейдите в его каталог.
+
+```bash
+git clone https://github.com/apolenkov/reporter.git
+cd reporter
+```
+
 Нужны Node.js 26 (`.nvmrc`), pnpm из поля `packageManager` и OrbStack с
 Kubernetes. Текущий контекст `kubectl` должен быть `orbstack`.
 

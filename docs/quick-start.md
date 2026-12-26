@@ -9,6 +9,13 @@
 
 ## Требования
 
+Установите Git, клонируйте репозиторий и перейдите в его каталог.
+
+```bash
+git clone https://github.com/apolenkov/reporter.git
+cd reporter
+```
+
 - Node.js **26.13.0 Current** (`>=26.0.0 <27.0.0`, версия `.nvmrc`)
 - pnpm — версия из поля `packageManager` в `package.json` (`npm install -g pnpm@<версия>`; Node 26 не поставляет Corepack)
 - OrbStack с включённым Kubernetes и `kubectl` (локальные Postgres, Redis, Mailpit и Gotenberg живут в namespace `wr-dev`)
