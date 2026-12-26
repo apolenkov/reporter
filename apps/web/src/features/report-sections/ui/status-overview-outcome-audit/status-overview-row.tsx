@@ -1,6 +1,6 @@
 "use client";
 
-import { type ComponentProps, type JSX, type ReactNode, useState } from "react";
+import { type ComponentProps, type JSX, type ReactNode, useContext, useState } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import type { ReportHealthUnit } from "../../model/lead-submit-readiness/report-health-pulse";
@@ -9,7 +9,10 @@ import type {
   StatusOverviewModel,
   StatusOverviewUnit,
 } from "../../model/status-overview-next-step/status-overview";
-import { OverviewUnitCollapsed } from "../overview-record-context/overview-record-context";
+import {
+  OverviewRecordContext,
+  OverviewUnitCollapsed,
+} from "../overview-record-context/overview-record-context";
 import { OverviewUnitRecords } from "../overview-record-context/overview-unit-records";
 import {
   type OpenHealthDetail,
@@ -193,6 +196,32 @@ function rowSummary(
   };
 }
 
+function unitTargets({ unit, rows }: StatusOverviewUnitRowProps): Set<string> {
+  const targets = new Set([unit.key, `add:${unit.key}`, `add:${unit.key}:next`]);
+  for (const record of unit.records ?? []) targets.add(`finish-${record.key}`);
+  for (const item of rows
+    .flatMap((row) => [row.current, row.next])
+    .filter((entry) => entry !== null)) {
+    const id = item.stableId ?? item.recordId ?? item.key;
+    targets.add(`title:${item.source}:${id}`);
+    targets.add(`edit:${item.source}:${id}`);
+    targets.add(`confirm:${item.source}:${id}`);
+  }
+  return targets;
+}
+
+function FoldSummary({ row }: { readonly row: StatusOverviewUnitRowProps }) {
+  const { blockingIssues = [] } = useContext(OverviewRecordContext);
+  const t = useTranslations("leadOverview");
+  const targets = unitTargets(row);
+  const count = blockingIssues.filter(({ overviewFocus }) =>
+    targets.has(overviewFocus?.split("/")[0] ?? ""),
+  ).length;
+  const label = count ? t("wp.errors", { count }) : t("wp.empty");
+  if (!count && !isEmptyOnPaper(row.unit, row.rows, row.hidePreviousColumn)) return null;
+  return <span className="text-compact text-muted-foreground">{label}</span>;
+}
+
 function UnitRowTop(props: UnitRowTopProps): JSX.Element {
   const { row, records, collapsed, setCollapsed } = props;
   const arrivals = useFoldedArrivals(collapsed, cardRecordIds(row.unit, row.rows));
@@ -200,14 +229,17 @@ function UnitRowTop(props: UnitRowTopProps): JSX.Element {
     <OverviewUnitRecords editable={row.editable} unit={row.unit} onAddRecord={row.onAddRecord} />
   );
   const collapse = (
-    <CollapseUnit
-      collapsed={collapsed}
-      setCollapsed={setCollapsed}
-      panelId={row.panelId}
-      quiet={records.quiet}
-      name={row.unit.name}
-      arrivals={arrivals}
-    />
+    <>
+      {collapsed && records.quiet ? <FoldSummary row={row} /> : null}
+      <CollapseUnit
+        collapsed={collapsed}
+        setCollapsed={setCollapsed}
+        panelId={row.panelId}
+        quiet={records.quiet}
+        name={row.unit.name}
+        arrivals={arrivals}
+      />
+    </>
   );
   return (
     <UnitHeader

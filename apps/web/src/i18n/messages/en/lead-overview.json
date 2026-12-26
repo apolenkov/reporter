@@ -242,6 +242,8 @@
     "done": "What got done?",
     "plan": "What is planned?",
     "added": "Added: {text}",
+    "empty": "Empty",
+    "errors": "{count, plural, one {# error} other {# errors}}",
     "newCount": "{count, plural, one {# new record} other {# new records}}"
   },
   "wc": {

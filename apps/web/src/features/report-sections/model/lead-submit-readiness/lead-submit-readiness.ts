@@ -141,6 +141,28 @@ function unfinishedRecordIssues(
 
 const MISSING_CURRENT_ITEM = "MISSING_CURRENT_ITEM" as const;
 
+function schemaTarget(draft: DraftSaveContent, path: readonly PropertyKey[]): string | undefined {
+  const [group, index] = path;
+  if (typeof index !== "number") return undefined;
+  if (group === "items") {
+    const item = draft.items[index];
+    const identity = item?.stableId ?? item?.id;
+    return item && identity ? `edit:${item.type}:${identity}` : undefined;
+  }
+  return recordTarget(draft, path, index);
+}
+
+function recordTarget(draft: DraftSaveContent, path: readonly PropertyKey[], index: number) {
+  const [group, , field] = path;
+  if (group !== "risks" && group !== "decisions") return undefined;
+  const record = draft[group][index];
+  const id = record?.stableId ?? record?.id;
+  if (!id) return undefined;
+  const kind = group === "risks" ? "risk" : "decision";
+  const name = field === "risk" ? "text" : String(field);
+  return `finish-${kind}:${id}/${name}`;
+}
+
 /** Schema rejections of the payload, each pointing at its row when the row is known. */
 function submitSchemaIssues(
   draftPayload: DraftSaveContent,
@@ -149,13 +171,11 @@ function submitSchemaIssues(
 ): LeadSubmitBlockingIssue[] {
   const t = createTranslatorFor(locale, "leadHeader");
   return issues.map((issue, index) => {
-    const itemIndex = issue.path[0] === "items" ? issue.path[1] : undefined;
-    const item = typeof itemIndex === "number" ? draftPayload.items[itemIndex] : undefined;
-    const identity = item?.stableId ?? item?.id;
+    const overviewFocus = schemaTarget(draftPayload, issue.path);
     return {
       id: `submit-schema:${issue.path.join(".")}:${issue.code}:${index}`,
       label: submitSchemaIssueLabel(issue, t),
-      ...(item && identity ? { overviewFocus: `edit:${item.type}:${identity}` } : {}),
+      ...(overviewFocus ? { overviewFocus } : {}),
     };
   });
 }

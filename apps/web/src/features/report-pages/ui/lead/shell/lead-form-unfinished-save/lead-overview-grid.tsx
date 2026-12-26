@@ -3,6 +3,7 @@ import type { JSX } from "react";
 
 import { useTranslations } from "../../../../../../i18n/provider";
 import {
+  type LeadSubmitReadiness,
   OverviewRecordContext,
   StatusOverview,
   type StatusOverviewItem,
@@ -51,6 +52,7 @@ function overviewDirectActions(
 
 type GridProps = ComponentProps<typeof StatusOverview>;
 interface OverviewGridProps {
+  readonly readiness: LeadSubmitReadiness;
   readonly activeRecord: React.ContextType<typeof OverviewRecordContext>["active"];
   readonly onReasonDraft: NonNullable<
     React.ContextType<typeof OverviewRecordContext>["onReasonDraft"]
@@ -126,6 +128,7 @@ function recordContextValue(
   controller: OverviewGridProps,
 ): React.ContextType<typeof OverviewRecordContext> {
   return {
+    blockingIssues: controller.readiness.blockingIssues,
     active: controller.activeRecord,
     onReasonDraft: controller.onReasonDraft,
     deleteRecord: onlyWhen(controller.canStartAction, controller.deleteUnitRecord),

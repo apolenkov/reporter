@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { StatusOverviewUnit } from "../../../model/status-overview-next-step/status-overview";
+import { OverviewRecordContext } from "../../overview-record-context/overview-record-context";
 import { StatusOverview } from "../../status-overview/status-overview";
 import { model } from "../../status-overview-status-input/status-overview.fixtures";
 
@@ -167,4 +168,31 @@ describe("week-page entry field and new records", () => {
     expect(document.querySelector("[data-new-record]")).toBeNull();
     vi.useRealTimers();
   });
+});
+
+it("distinguishes an empty folded card from one with submission errors", async () => {
+  const user = userEvent.setup();
+  const first = unit(1);
+  const empty = unit(2, {
+    status: "on-track",
+    columns: { ...first.columns, currentWeek: { availability: "available", items: [] } },
+  });
+  render(
+    <OverviewRecordContext.Provider
+      value={{
+        active: null,
+        submitted: false,
+        blockingIssues: [
+          { overviewFocus: first.key },
+          { overviewFocus: "edit:current:item-1" },
+          { overviewFocus: "product:other" },
+        ],
+      }}
+    >
+      {overview([first, empty])}
+    </OverviewRecordContext.Provider>,
+  );
+  await user.click(screen.getByRole("button", { name: "Collapse all sections" }));
+  expect(screen.getByText("2 errors")).toBeVisible();
+  expect(screen.getByText("Empty")).toBeVisible();
 });

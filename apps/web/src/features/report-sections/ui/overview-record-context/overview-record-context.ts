@@ -38,6 +38,7 @@ export interface ActiveRecordEditor {
   readonly move?: () => void;
 }
 export const OverviewRecordContext = createContext<{
+  readonly blockingIssues?: readonly { readonly overviewFocus?: string | undefined }[] | undefined;
   readonly onReasonDraft?: (
     id: string,
     issue: { label: string; overviewFocus: string } | null,

@@ -18,7 +18,6 @@ function kindLabel(record: UnitRecord, t: LeadOverviewT): string {
   return record.kind === "decision" ? t("sv.dk") : t("sv.rk");
 }
 
-/** "2 risks · 1 decision"; a kind without records is left out. */
 export function recordCountsText(
   records: readonly Pick<UnitRecord, "kind">[],
   t: LeadOverviewT,
@@ -195,15 +194,9 @@ interface SavedRecordProps {
   readonly editable?: boolean | undefined;
 }
 
-// A record command bound to this row's kind and stable id.
-function boundUnitAction<K>(
-  action: (kind: K, stableId: string) => void,
-  kind: K,
-  stableId: string,
-): () => void {
-  return () => {
-    action(kind, stableId);
-  };
+function recordField(record: UnitRecord, t: LeadOverviewT): string {
+  if (!detailValue(record, t("sh.i"))) return "impact";
+  return record.kind === "risk" ? "mitigation" : "text";
 }
 
 function SavedRecordActions({ record, editable }: SavedRecordProps): JSX.Element | null {
@@ -219,8 +212,10 @@ function SavedRecordActions({ record, editable }: SavedRecordProps): JSX.Element
           type="button"
           variant="outline"
           size="sm"
+          data-overview-focus={`finish-${record.key}`}
+          data-record-field={recordField(record, t)}
           aria-label={t("sv.er", { kind: kindLabel(record, t), text: record.text })}
-          onClick={boundUnitAction(editRecord, record.kind, stableId)}
+          onClick={editRecord.bind(undefined, record.kind, stableId)}
         >
           {tc("actions.edit")}
         </Button>
@@ -228,7 +223,7 @@ function SavedRecordActions({ record, editable }: SavedRecordProps): JSX.Element
       {deleteRecord ? (
         <DeleteRecordButton
           record={record}
-          onConfirm={boundUnitAction(deleteRecord, record.kind, stableId)}
+          onConfirm={deleteRecord.bind(undefined, record.kind, stableId)}
         />
       ) : null}
     </div>
@@ -270,7 +265,6 @@ interface DeleteRecordButtonProps {
   readonly onConfirm: () => void;
 }
 
-// Binds the confirm dialog's open flag to the delete button and its dismissal.
 function askingSetter(setAsking: Dispatch<SetStateAction<boolean>>, asking: boolean): () => void {
   return () => {
     setAsking(asking);

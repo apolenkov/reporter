@@ -242,6 +242,8 @@
     "done": "Что сделано?",
     "plan": "Что планируете?",
     "added": "Добавлено: {text}",
+    "empty": "Пусто",
+    "errors": "{count, plural, one {# ошибка} few {# ошибки} many {# ошибок} other {# ошибки}}",
     "newCount": "{count, plural, one {Новая запись: {count}} few {Новые записи: {count}} many {Новых записей: {count}} other {Новых записей: {count}}}"
   },
   "wc": {
