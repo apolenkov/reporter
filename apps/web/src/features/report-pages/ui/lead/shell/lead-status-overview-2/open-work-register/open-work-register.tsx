@@ -14,9 +14,8 @@ const REASON_CLASS = "break-words text-compact text-[var(--color-muted-foregroun
 const PLAIN_REASON_CLASS = "text-compact text-[var(--color-muted-foreground)]";
 
 function sourceLabel(item: OpenWorkRegisterItem, t: AppTranslator<"leadRecords">): string {
-  return item.occurrence.source === "published"
-    ? t("overview.openWork.published")
-    : t("overview.openWork.submitted");
+  if (item.occurrence.source === "published") return t("overview.openWork.published");
+  return t("overview.openWork.submitted");
 }
 
 function progressLabel(item: OpenWorkRegisterItem, t: AppTranslator<"leadRecords">): string {
@@ -146,18 +145,19 @@ function OpenWorkRowHeading(props: OpenWorkRowHeadingProps) {
     <>
       <p className="break-words text-sm font-semibold">
         {historical.text}{" "}
-        <span className="font-normal text-[var(--color-muted-foreground)]">
+        <span className="whitespace-nowrap font-normal text-[var(--color-muted-foreground)]">
           · {props.item.periodLabel}
         </span>
       </p>
+      {/* Each separator travels with the fact after it, never dangling alone. */}
       <p className="break-words text-xs text-[var(--color-muted-foreground)]">
         {parent.name ??
           (parent.kind === "product"
             ? props.t("overview.openWork.product")
-            : props.t("overview.openWork.activity"))}
-        {" · "}
-        {progressLabel(props.item, props.t)} · {sourceLabel(props.item, props.t)} ·{" "}
-        {props.item.periodLabel}
+            : props.t("overview.openWork.activity"))}{" "}
+        <span className="whitespace-nowrap">· {progressLabel(props.item, props.t)}</span>{" "}
+        <span className="whitespace-nowrap">· {sourceLabel(props.item, props.t)}</span>{" "}
+        <span className="whitespace-nowrap">· {props.item.periodLabel}</span>
       </p>
     </>
   );

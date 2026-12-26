@@ -34,6 +34,7 @@ const LENGTH_MESSAGE = `Pause reason must be ${SAFE_TEXT_MAX_LENGTH} characters 
 
 // The prompt mirrors the server write rule exactly: acceptance, null bytes and
 // the length metric must agree, or one prompt value rejects the whole draft.
+// What it *says* is the shared readable copy, not the server's schema wording.
 const PAUSE_REQUIRED = createTranslatorFor("en", "leadErrors")("validation.pauseRequired");
 // Null bytes stay rejected; the user-facing copy comes from leadErrors
 // translations, so the test compares against that same source.

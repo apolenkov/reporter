@@ -38,7 +38,7 @@
   "gr": {
     "rw": "Reporting week",
     "rp": "Reporting periods",
-    "ao": "{answered}\u00a0of\u00a0{total} answered",
+    "ao": "{answered} of {total} answered",
     "hn": "Unanswered plans without a continuation are submitted as Not answered. Carried items need a status before submission.",
     "sc": "Save or cancel your changes to answer another plan.",
     "pa": "{count, plural, one {# plan} other {# plans}} to answer"
@@ -122,7 +122,9 @@
     "rr": "Set by risk: {text} — resolve it in Risks & Blockers",
     "cc": "This item cannot be closed here.",
     "wd": "Won’t do…",
-    "cm": "This item cannot be moved."
+    "cm": "This item cannot be moved.",
+    "md": "Mark done: {text}",
+    "am": "All statuses: {text}"
   },
   "in": {
     "rg": "Resolve next step before marking done",
@@ -237,7 +239,9 @@
   },
   "wp": {
     "done": "What got done?",
-    "plan": "What is planned?"
+    "plan": "What is planned?",
+    "added": "Added: {text}",
+    "newCount": "{count, plural, one {# new record} other {# new records}}"
   },
   "wc": {
     "label": "Since last week:",
@@ -250,5 +254,12 @@
   "mark": {
     "red": "Blocked, no reason given",
     "yellow": "At risk, no risk given"
+  },
+  "dp": {
+    "dup": "This record already exists for {week} week.",
+    "anyway": "Add anyway",
+    "wc": "this",
+    "wn": "next",
+    "paste": "{count, plural, one {This record already exists for {week} week.} other {These records already exist for {week} week ({count}).}}"
   }
 }

@@ -57,7 +57,7 @@ import {
   waitSnapshot,
 } from "./helpers.js";
 import { editName } from "./tests/slide-deck.js";
-import { openReviewStep, openWeekMore } from "./week-page.js";
+import { openReviewStep, openWeekMore, openWriteStep } from "./week-page.js";
 
 registerE2eHooks();
 
@@ -65,22 +65,19 @@ void test("completion guidance jumps to missing work", async () => {
   await openLeadReport();
   await continueToWriteStep();
   await clearRequests();
+  await openReviewStep();
   assert.match(
     await roleText("region", "Before you submit"),
     /1 to review\. Complete the items below before submitting\./u,
   );
-  // The blocker count lives in the Submit button and the readiness summary;
-  // the "1 to review" counter is the readiness status line asserted above.
+  // The readiness list counts and names every blocker; the header's Submit keeps
+  // its plain name and only refuses the press while work waits.
   const blockers = refsByRole(
     scopeSnapshot(await snapshot(), "region", "Before you submit"),
     "link",
   ).length;
   assert(blockers > 0, "The readiness list must show blockers");
-  assert.equal(scopeCount(await snapshot(), "button", `Submit · ${blockers} to fix`), 1);
-  assert.equal(
-    scopeCount(await snapshot(), "DisclosureTriangle", `Before you submit · ${blockers} to fix`),
-    1,
-  );
+  assert.equal(scopeCount(await snapshot(), "button", "Submit"), 1);
   await findRole("heading", "Fix before submitting", { action: "text" });
   const reviewName = `Review "${LEAD_FORM_FIXTURE.carriedText}".`;
   const review = oneRef(await snapshot(), "link", reviewName);
@@ -92,6 +89,7 @@ void test("completion guidance jumps to missing work", async () => {
     await roleText("article", `Product ${LEAD_FORM_FIXTURE.carriedProductName}`),
     /Перенёс A\/B тесты на новую инфраструктуру/u,
   );
+  await openReviewStep();
   await focusMissingCurrent();
   const data = await snapshot();
   const promotionRole = "DisclosureTriangle";
@@ -131,6 +129,7 @@ void test("confirming suggested continuations clears the review counter and its 
   await openLeadReport();
   await continueToWriteStep();
   await clearRequests();
+  await openReviewStep();
   const review = `Review "${LEAD_FORM_FIXTURE.carriedText}".`;
   const missingCurrent = "Product Каталог товаров needs at least one Current Week item.";
   await findRole("link", review, { action: "text" });
@@ -138,12 +137,14 @@ void test("confirming suggested continuations clears the review counter and its 
   // Each carried item gets its own status; there is no bulk confirmation.
   assert.equal(scopeCount(await snapshot(), "button", "Confirm all as continue"), 0);
   assert.match(await roleText("region", "Before you submit"), new RegExp(PENDING_REVIEW, "u"));
+  await openWriteStep();
   await findRole("button", "Status not set", { action: "click" });
   await findRole("menuitem", "In progress", { action: "click" });
   await waitSnapshot(
     (observed) => refsByRole(observed, "link", review).length === 0,
     "Expected the status choice to clear the review blocker",
   );
+  await openReviewStep();
   const data = await snapshot();
   assert.equal(refsByRole(data, "link", review).length, 0);
   // The other blocker and the end-of-form explanation stay in flow.

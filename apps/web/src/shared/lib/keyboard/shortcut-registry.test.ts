@@ -76,6 +76,8 @@ describe("shortcut registry", () => {
       "saveAndAdd",
       "moveNext",
       "movePrev",
+      "recordsUp",
+      "recordsDown",
     ]);
     expect(ids("overview", "head")).toEqual(["quickJump", "shortcutsHelp", "saveRecord"]);
     expect(ids("slides", "lead")).toEqual([

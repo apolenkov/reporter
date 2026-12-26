@@ -1,7 +1,5 @@
 "use client";
 
-import { Button } from "@weeklyreport/ui/components/ui/button";
-import { ChevronDown } from "lucide-react";
 import { type ComponentProps, type JSX, type ReactNode, useState } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
@@ -19,8 +17,11 @@ import {
 } from "../overview-week-grid/report-health-pulse";
 import type { ItemHandlers } from "../status-overview-inline-item-editor/status-overview-item-handlers";
 import { StatusOverviewUnitSummary } from "../status-overview-status-input/status-overview-summary";
+import { CollapseUnit } from "../week-page/collapse/status-overview-collapse-unit";
+import { useUnitCollapse } from "../week-page/collapse/unit-collapse-context";
+import { cardRecordIds, useFoldedArrivals } from "../week-page/collapse/week-fold-signal";
 import { useUnitRecords } from "../week-page/week-records-toggle";
-import { REVEAL_ON_DEMAND, WeekUnitHeader } from "../week-page/week-unit-header";
+import { WeekUnitHeader } from "../week-page/week-unit-header";
 import { UnitWeekSections } from "./status-overview-unit-row-parts";
 
 // The header alone is worth paper with a note, an alarm or an unexplained mark,
@@ -72,7 +73,11 @@ function unitLabel(unit: StatusOverviewUnit, t: AppTranslator<"leadOverview">): 
 }
 
 function useUnitRowState(props: StatusOverviewUnitRowProps) {
-  const [collapsed, setCollapsed] = useState(false);
+  const [localCollapsed, setLocalCollapsed] = useState(false);
+  const { collapsed, setCollapsed } = useUnitCollapse(props.unit.key, {
+    collapsed: localCollapsed,
+    setCollapsed: setLocalCollapsed,
+  });
   const records = useUnitRecords({
     unit: props.unit,
     panelId: props.panelId,
@@ -153,9 +158,9 @@ function UnitHeader(props: UnitHeaderProps): JSX.Element {
       readOnly={props.readOnly}
       controls={
         <>
-          {props.collapse}
           {props.toggle}
           {props.starts}
+          {props.collapse}
         </>
       }
     />
@@ -190,6 +195,7 @@ function rowSummary(
 
 function UnitRowTop(props: UnitRowTopProps): JSX.Element {
   const { row, records, collapsed, setCollapsed } = props;
+  const arrivals = useFoldedArrivals(collapsed, cardRecordIds(row.unit, row.rows));
   const starts = (
     <OverviewUnitRecords editable={row.editable} unit={row.unit} onAddRecord={row.onAddRecord} />
   );
@@ -200,7 +206,7 @@ function UnitRowTop(props: UnitRowTopProps): JSX.Element {
       panelId={row.panelId}
       quiet={records.quiet}
       name={row.unit.name}
-      readOnly={!row.editable}
+      arrivals={arrivals}
     />
   );
   return (
@@ -239,47 +245,10 @@ function UnitCardContent(props: UnitCardContentProps): JSX.Element {
   );
 }
 
-const COLLAPSE_CLASS = "ml-auto inline-flex size-11 shrink-0 items-center justify-center";
 const CLASSIC_CARD =
   "mb-3 min-w-0 rounded-lg border border-[var(--color-border-strong)] bg-card shadow-sm last:mb-0";
 const QUIET_CARD =
   "group/unit mb-4 min-w-0 rounded-lg border border-[var(--color-border-subtle)] bg-card";
-
-function collapseClass(state: { quiet: boolean; readOnly: boolean; collapsed: boolean }): string {
-  if (!state.quiet) return COLLAPSE_CLASS;
-  const order = state.readOnly ? "" : " max-md:order-last";
-  const reveal = state.collapsed ? "" : ` ${REVEAL_ON_DEMAND}`;
-  return `${COLLAPSE_CLASS}${order}${reveal}`;
-}
-
-interface CollapseUnitProps {
-  readonly quiet: boolean;
-  readonly readOnly: boolean;
-  readonly collapsed: boolean;
-  readonly setCollapsed: (value: boolean) => void;
-  readonly panelId: string;
-  readonly name: string;
-}
-
-function CollapseUnit(props: CollapseUnitProps): JSX.Element {
-  const t = useTranslations("leadOverview");
-  return (
-    <Button
-      variant="bare"
-      type="button"
-      className={collapseClass(props)}
-      aria-label={t(props.collapsed ? "ln.ex" : "ln.co", { name: props.name })}
-      data-unit-collapse=""
-      aria-expanded={!props.collapsed}
-      aria-controls={`${props.panelId}-body`}
-      onClick={() => {
-        props.setCollapsed(!props.collapsed);
-      }}
-    >
-      <ChevronDown aria-hidden="true" className={props.collapsed ? "-rotate-90" : ""} />
-    </Button>
-  );
-}
 
 export function StatusOverviewUnitRow(props: StatusOverviewUnitRowProps): JSX.Element {
   const t = useTranslations("leadOverview");

@@ -15,6 +15,7 @@ import {
   type StatusOverviewModel,
   type StatusOverviewRecordTarget,
 } from "../../../../../report-sections";
+import type { GuidedWeeklyStep } from "../guided-weekly-flow/guided-weekly-model";
 import type { GuidedWeeklyFlowHandle } from "../guided-weekly-flow/use-guided-weekly-flow";
 import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-status-overview-item-editor";
 import { openWorkDisabledReason } from "../lead-status-overview-2/open-work-register/open-work-register-model";
@@ -115,7 +116,7 @@ interface OverviewControllerInput {
   readonly targetReportId: string;
   readonly output: LeadStatusOverviewOutput;
   readonly editor: AvailableEditor;
-  readonly initialStep?: "preview" | undefined;
+  readonly initialStep?: GuidedWeeklyStep | undefined;
 }
 
 interface OverviewModelView {

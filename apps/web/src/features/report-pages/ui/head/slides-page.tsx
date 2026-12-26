@@ -84,7 +84,7 @@ export function SlidesPage({ reportId, enableActivity, ...top }: SlidesPageProps
   return (
     // The same plain canvas as the report page.
     <div
-      className="head-dashboard-route space-y-4"
+      className="head-dashboard-route app-page-stack"
       data-layout-key="report-page"
       data-layout-stability="position-width"
     >

@@ -5,10 +5,11 @@ import type { ReportHealthUnit } from "../../model/lead-submit-readiness/report-
 import type { StatusOverviewUnit } from "../../model/status-overview-next-step/status-overview";
 import type { OpenHealthDetail } from "../overview-week-grid/report-health-pulse";
 import { UnitFacts, UnitName } from "../status-overview-status-input/status-overview-summary";
+import { useOverviewLayout } from "./overview-layout-context";
 import { WeekStatusMark } from "./week-status-mark";
 
 /** Shown on hover, focus and touch; the control stays in the tab order either way. */
-export const REVEAL_ON_DEMAND =
+const REVEAL_ON_DEMAND =
   "opacity-0 group-hover/unit:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 [@media(hover:none)]:opacity-100";
 
 interface WeekUnitHeaderProps {
@@ -24,15 +25,9 @@ interface WeekUnitHeaderProps {
   readonly controls: ReactNode;
 }
 
-function UnitTitle({
-  unit,
-  health,
-  healthExpanded,
-  healthPanelId,
-  onInspect,
-  headerAction,
-  readOnly,
-}: WeekUnitHeaderProps) {
+function UnitTitle(props: WeekUnitHeaderProps) {
+  const { unit, health, healthExpanded, healthPanelId, onInspect, headerAction, readOnly } = props;
+  const quiet = useOverviewLayout() === "week-page";
   return (
     <div
       className={`flex min-h-[var(--touch-target-min)] min-w-0 items-center gap-2 ${
@@ -47,7 +42,13 @@ function UnitTitle({
         healthPanelId={healthPanelId}
         onInspect={onInspect}
       />
-      {headerAction ? <span className={REVEAL_ON_DEMAND}>{headerAction}</span> : null}
+      {/* On the week page the edit rests visible and quiet: a control found
+          only by hovering is not found. Elsewhere it waits for hover as before. */}
+      {headerAction ? (
+        <span className={quiet ? "shrink-0 text-muted-foreground" : REVEAL_ON_DEMAND}>
+          {headerAction}
+        </span>
+      ) : null}
     </div>
   );
 }

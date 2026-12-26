@@ -57,11 +57,16 @@ function GuidedCarryForm({ guided, canStartAction, ...handlers }: GuidedCarryPro
       failureMessage={guided.applyFailureMessage}
       tally={guided.tally}
       pendingCount={guided.pendingCount}
+      selectedIds={guided.selectedIds}
+      selectionCount={guided.selectionCount}
+      allMarkableSelected={guided.allMarkableSelected}
       busy={guided.carryBusy}
       actionsDisabled={!canStartAction}
       onChoose={guided.choose}
       onPauseReason={guided.setPauseReason}
-      onChooseAllThisWeek={guided.chooseAllThisWeek}
+      onToggleSelected={guided.toggleSelected}
+      onSelectAllRows={guided.selectAllRows}
+      onChooseForSelected={guided.chooseForSelected}
       onApply={guided.applyDestinations}
       onKeptNext={guided.markKeptNext}
       {...handlers}
@@ -139,7 +144,7 @@ function GuidedPreview(props: GuidedWeeklyShellProps): JSX.Element {
 export function GuidedWeeklyShell(props: GuidedWeeklyShellProps): JSX.Element {
   const { guided, pendingInput, writeBody } = props;
   useProductJump(guided.reportId, pendingInput, guided.setStep);
-  const chooseStep = useStepStart(guided.step, guided.setStep);
+  const chooseStep = useStepStart(guided.step, guided.setStep, props.active);
   if (!props.active) return writeBody;
   return (
     <>

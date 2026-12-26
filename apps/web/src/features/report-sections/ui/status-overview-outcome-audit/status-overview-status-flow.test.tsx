@@ -25,15 +25,50 @@ const item: StatusOverviewItem = {
 };
 
 async function choose(user: ReturnType<typeof userEvent.setup>, name: string) {
-  await user.click(
-    screen.getByRole("button", {
-      name: "Choose outcome: Ship importer. Status: In progress",
-    }),
-  );
+  await user.click(screen.getByRole("button", { name: "All statuses: Ship importer" }));
   await user.click(screen.getByRole("menuitem", { name }));
 }
 
 describe("Overview inline status input", () => {
+  it("writes Done in one click on the status icon", async () => {
+    const user = userEvent.setup();
+    const onSetStatus = vi.fn().mockResolvedValue(null);
+    render(<StatusOverviewItemPreview item={item} onSetStatus={onSetStatus} />);
+    await user.click(screen.getByRole("button", { name: "Mark done: Ship importer" }));
+    expect(onSetStatus).toHaveBeenCalledWith(item, "done", {
+      focusKey: "edit:current:stable-1",
+    });
+  });
+
+  it("opens the clear-and-done choice from the one click when a next step is set", async () => {
+    const user = userEvent.setup();
+    const onSetStatus = vi.fn().mockResolvedValue(null);
+    render(
+      <StatusOverviewItemPreview
+        item={{ ...item, nextStepText: "Verify production" }}
+        onSetStatus={onSetStatus}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Mark done: Ship importer" }));
+    expect(screen.getByTestId("overview-status-next-step")).toBeVisible();
+  });
+
+  it("lets a done item's icon open the menu, since Done is already set", async () => {
+    const user = userEvent.setup();
+    const onSetStatus = vi.fn();
+    render(
+      <StatusOverviewItemPreview
+        item={{ ...item, workflowStatus: "done" }}
+        onSetStatus={onSetStatus}
+      />,
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Choose outcome: Ship importer. Status: Done" }),
+    );
+    expect(screen.getByRole("menuitem", { name: "In progress" })).toBeVisible();
+    expect(onSetStatus).not.toHaveBeenCalled();
+  });
+
   it("asks for a pause reason after two clicks and submits on Enter without the full editor", async () => {
     const user = userEvent.setup();
     const onSetStatus = vi.fn().mockResolvedValue(null);
@@ -122,7 +157,7 @@ describe("Overview inline status input", () => {
     await waitFor(() => {
       expect(
         screen.getByRole("button", {
-          name: /^Choose outcome: Ship importer|^Status not set$/,
+          name: /^Choose outcome: Ship importer|^Status not set$|^Mark done: Ship importer$/,
         }),
       ).toHaveFocus();
     });
@@ -229,7 +264,7 @@ describe("Overview inline status input", () => {
     await waitFor(() => {
       expect(
         screen.getByRole("button", {
-          name: /^Choose outcome: Ship importer|^Status not set$/,
+          name: /^Choose outcome: Ship importer|^Status not set$|^Mark done: Ship importer$/,
         }),
       ).toHaveFocus();
     });
@@ -260,7 +295,7 @@ describe("Overview inline status input", () => {
       await waitFor(() => {
         expect(
           screen.getByRole("button", {
-            name: /^Choose outcome: Ship importer|^Status not set$/,
+            name: /^Choose outcome: Ship importer|^Status not set$|^Mark done: Ship importer$/,
           }),
         ).toHaveFocus();
       });
@@ -319,7 +354,7 @@ describe("Overview inline status input", () => {
       );
       await user.click(
         screen.getByRole("button", {
-          name: /^Choose outcome: Ship importer|^Status not set$/,
+          name: /^Choose outcome: Ship importer|^Status not set$|^Mark done: Ship importer$/,
         }),
       );
       await user.click(
@@ -345,7 +380,7 @@ describe("Overview inline status input", () => {
       await waitFor(() => {
         expect(
           screen.getByRole("button", {
-            name: /^Choose outcome: Ship importer|^Status not set$/,
+            name: /^Choose outcome: Ship importer|^Status not set$|^Mark done: Ship importer$/,
           }),
         ).toHaveFocus();
       });

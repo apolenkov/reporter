@@ -94,7 +94,7 @@ for (const kind of ["risk", "decision"] as const) {
         "Unfinished details must block section submission",
       );
       if (context.width >= 768) {
-        const submit = oneRef(await snapshot(), "button", /^Submit · \d+ to fix$/u);
+        const submit = oneRef(await snapshot(), "button", /^Submit$/u);
         assert.equal(
           await getAttr(submit, "aria-disabled"),
           "true",

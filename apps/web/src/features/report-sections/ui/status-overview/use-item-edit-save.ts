@@ -1,4 +1,6 @@
 import type { Dispatch, RefObject, SetStateAction } from "react";
+import { useContext, useRef } from "react";
+import { toast } from "sonner";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -16,6 +18,12 @@ import {
   firstInvalidControl,
   resolveSaveProduct,
 } from "../item-card-status-icons/item-edit-dialog-helpers";
+import {
+  isDuplicateEntryText,
+  normalizeEntryText,
+  weekEntryTextsKey,
+} from "../overview-record-context/overview-duplicate-entry-text";
+import { OverviewWeekEntryTexts } from "../overview-record-context/overview-record-context";
 import type { ItemEditErrors } from "./use-item-edit-form-state";
 
 interface UseItemEditSaveArgs {
@@ -154,11 +162,68 @@ function rejectSave(args: UseItemEditSaveArgs, errors: ItemEditErrors): void {
 
 interface SaveSession extends SaveWording {
   readonly args: UseItemEditSaveArgs;
+  readonly weekEntryTexts: ReadonlyMap<string, readonly string[]> | null;
+  readonly addAnyway: RefObject<string | null>;
+  readonly saveNow: RefObject<(() => void) | null>;
 }
 
-function executeSave({ args, locale, t }: SaveSession, deliver: (next: KanbanItem) => void): void {
-  // Dead-end: never save empty stageNames or show the unsatisfiable stage error.
+// The create-only identity of a repeated entry: the same text in the same
+// parent and week. Edits of an existing record and renders without the
+// Overview texts around them are nobody's business here.
+function duplicateEntryIdentity(
+  { args, weekEntryTexts }: SaveSession,
+  text: TrimmedSaveText,
+): string | null {
+  if (args.item !== null || weekEntryTexts === null) return null;
+  if (args.parent.kind === "unresolved") return null;
+  const existing = weekEntryTexts.get(
+    weekEntryTextsKey(args.parent.kind, args.parent.id, args.week),
+  );
+  if (existing === undefined || !isDuplicateEntryText(text.trimmed, existing)) return null;
+  return normalizeEntryText(text.trimmed);
+}
+
+function offerDuplicateSave(session: SaveSession, duplicate: string): void {
+  const { args, t, addAnyway, saveNow } = session;
+  toast.warning(t("dp.dup", { week: t(args.week === "current" ? "dp.wc" : "dp.wn") }), {
+    duration: 8000,
+    action: {
+      label: t("dp.anyway"),
+      onClick: () => {
+        addAnyway.current = duplicate;
+        saveNow.current?.();
+      },
+    },
+  });
+}
+
+// The typed entry is never lost: the form stays open with its text while the
+// toast asks; only the explicit choice writes the repeat. True means held.
+function guardDuplicate(session: SaveSession, text: TrimmedSaveText): boolean {
+  const { addAnyway } = session;
+  const duplicate = duplicateEntryIdentity(session, text);
+  if (duplicate === null || addAnyway.current === duplicate) {
+    addAnyway.current = null;
+    return false;
+  }
+  offerDuplicateSave(session, duplicate);
+  return true;
+}
+
+// Dead-end: never save empty stageNames or show the unsatisfiable stage error.
+function saveThroughDeadEnd(session: SaveSession, deliver: (next: KanbanItem) => void): void {
+  const { args } = session;
   if (args.isDeadEnd && !args.contextualCreateValidation) return;
+  executeSave(session, deliver);
+}
+
+function executeSave(session: SaveSession, deliver: (next: KanbanItem) => void): void {
+  const { args, locale, t, saveNow } = session;
+  // The toast's choice replays the newest save, so input typed while it was up
+  // is never written as a stale payload.
+  saveNow.current = () => {
+    executeSave(session, deliver);
+  };
   const text: TrimmedSaveText = {
     trimmed: args.text.trim(),
     trimmedNextStepText: args.nextStepText.trim(),
@@ -169,6 +234,7 @@ function executeSave({ args, locale, t }: SaveSession, deliver: (next: KanbanIte
     rejectSave(args, errors);
     return;
   }
+  if (guardDuplicate(session, text)) return;
   const payload = buildSavePayload(args, text);
   if (payload) deliver(payload);
   else rejectSave(args, { parent: t("ed.np") });
@@ -212,16 +278,19 @@ interface ItemEditSaveHandle {
 export function useItemEditSave(args: UseItemEditSaveArgs): ItemEditSaveHandle {
   const locale = useAppLocale();
   const t = useTranslations("leadOverview");
-  const session = { args, locale, t };
+  const weekEntryTexts = useContext(OverviewWeekEntryTexts);
+  const addAnyway = useRef<string | null>(null);
+  const saveNow = useRef<(() => void) | null>(null);
+  const session: SaveSession = { args, locale, t, weekEntryTexts, addAnyway, saveNow };
 
-  function handleSave() {
-    executeSave(session, args.onSave);
-  }
+  const handleSave = () => {
+    saveThroughDeadEnd(session, args.onSave);
+  };
 
   const onSaveAndAddAnother = args.onSaveAndAddAnother;
   const handleSaveAndAddAnother = onSaveAndAddAnother
     ? () => {
-        executeSave(session, onSaveAndAddAnother);
+        saveThroughDeadEnd(session, onSaveAndAddAnother);
       }
     : undefined;
 

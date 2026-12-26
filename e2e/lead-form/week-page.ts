@@ -34,9 +34,20 @@ export async function closeWeekMore(session?: string): Promise<void> {
 
 const REVIEW_STEP = '[data-guided-step="preview"]';
 
+// The week header stays on top while the steps scroll away under it.
+async function openTab(selector: string, session?: string): Promise<void> {
+  await command(["scrollintoview", selector], session);
+  await command(["click", selector], session);
+}
+
 /** Opens the Review tab of the week page. */
 export async function openReviewStep(session?: string): Promise<void> {
-  // The week header stays on top while the steps scroll away under it.
-  await command(["scrollintoview", REVIEW_STEP], session);
-  await command(["click", REVIEW_STEP], session);
+  await openTab(REVIEW_STEP, session);
+}
+
+const WRITE_STEP = '[data-guided-step="write"]';
+
+/** Opens the This-and-next tab, where the week's records are edited. */
+export async function openWriteStep(session?: string): Promise<void> {
+  await openTab(WRITE_STEP, session);
 }

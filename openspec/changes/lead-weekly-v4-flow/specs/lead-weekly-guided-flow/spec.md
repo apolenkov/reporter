@@ -2,7 +2,7 @@
 
 ### Requirement: Editable Lead Overview MUST present three interactive workflow steps
 
-On an editable `/reporter/report/:reportId` overview, `LeadStatusOverviewContent` MUST present an interactive three-step navigation list labelled `Report steps`: `Review last week`, `Write & plan`, and `Review & submit`. The Russian and English step names MUST mean the same thing (`Разобрать прошлую неделю`, `Записать и запланировать`, `Проверить и отправить`). Each step MUST show its current count or readiness badge in plain language and expose `aria-current="step"` when active. Each step MUST have one primary progression action, while the top-toolbar `Submit` control remains secondary on Steps 1 and 2, hides its floating mobile button there, and navigates to Step 3 when activated without open input. When the immediate predecessor has unfinished items awaiting a placement decision (an item with no stored destination in the lead's open section, as Step 1 defines) or unanswered prior plans, the overview MUST open on `Review last week`; on every other entry — including a week with nothing to carry and a reload after a complete apply — it MUST open on `Write & plan` with landing focus preserved on the first `This week` entry input. Switching between steps MUST NOT discard unsaved draft changes and MUST NOT persist a content change as an invisible side effect: navigating away from Step 1 with an unapplied destination distribution keeps it pending, unwritten, and surfaces the apply control focused when the lead returns. Read-only and submitted reports MUST NOT render the editable step flow.
+On an editable `/reporter/report/:reportId` overview, `LeadStatusOverviewContent` MUST present an interactive three-step navigation list labelled `Report steps`: `Review last week`, `Write & plan`, and `Review & submit`. The Russian and English step names MUST mean the same thing. Each step MUST show its current count or readiness badge in plain language and expose `aria-current="step"` when active. Each step MUST have one primary progression action, while the top-toolbar `Submit` control remains secondary on Steps 1 and 2 and hides its floating mobile button there. When the immediate predecessor has unfinished items awaiting a placement decision (an item with no stored destination in the lead's open section, as Step 1 defines) or unanswered prior plans, the overview MUST open on `Review last week`; on every other entry — including a week with nothing to carry — it MUST open on `Write & plan` with landing focus preserved on the first `This week` entry input. The address MUST name the open step in a `step` query parameter: choosing a step rewrites it while preserving other parameters, a reload or Back reopens the step it names, and an address that names a step outranks both the default and the step the lead last opened. Switching between steps MUST NOT discard unsaved draft changes and MUST NOT persist a content change as an invisible side effect, and navigating away from Step 1 never writes an unapplied destination distribution. Read-only and submitted reports MUST NOT render the editable step flow.
 
 #### Scenario: Lead opens a week with unfinished predecessor items
 
@@ -16,12 +16,24 @@ On an editable `/reporter/report/:reportId` overview, `LeadStatusOverviewContent
 - **THEN** `Write & plan` is active by default
 - **AND** landing focus stays on the first `This week` entry input
 
-#### Scenario: A reload after the apply does not reopen Step 1
+#### Scenario: Blocked Submit leads to the fix list, not to a count
 
-- **GIVEN** the lead applied a distribution so that every listed predecessor item has a stored destination and no unanswered prior plans remain
-- **WHEN** the lead reloads the report
-- **THEN** `Write & plan` is active by default and Step 1 is not forced open
-- **AND** an item that stayed in `This week` still counts as unconfirmed until the lead acts on it
+- **WHEN** the lead is on `This and next` and the report has two submission blockers
+- **THEN** the header button reads just `Submit` and only the `Review` tab badge shows `2 to fix`
+- **AND** the first click opens `Review` and the next click moves focus to the readiness list instead of opening the confirmation dialog
+
+#### Scenario: Readiness is shown on the Review step only
+
+- **WHEN** the lead opens `Last week` or `This and next`
+- **THEN** the readiness fix list is absent below the step content
+- **AND** opening `Review` shows the fix list between the preview and its actions
+
+#### Scenario: The address returns the lead to the open step
+
+- **GIVEN** the lead works on Step 1, so the address carries `?step=carry`
+- **WHEN** the lead reloads the report or follows Back into it
+- **THEN** the step the address names opens, and an item that stayed in `This week` still counts as unconfirmed until the lead acts on it
+- **AND** an entry without a `step` parameter still opens the step where work waits
 
 #### Scenario: Step navigation never writes carry decisions silently
 
@@ -32,7 +44,19 @@ On an editable `/reporter/report/:reportId` overview, `LeadStatusOverviewContent
 
 ### Requirement: Step 1 MUST support selective batch carry-over without duplicates
 
-In `Review last week`, every eligible unfinished item from the predecessor or open-work register MUST appear in exactly one row, its kind fixed by what the item awaits. Items planned for the selected week that still await their verdict under `lead-plan-verdict` form verdict rows and MUST expose that spec's canonical verdict controls — `Done` and `Won't do` among them — each in the same single activation the base spec requires; a verdict is recorded immediately through the canonical verdict path, never through the apply and never twice per row, and the Step 1 count includes unanswered verdicts, so this step stays completable when it opens for them. All other items not already stored in the lead's open section, and items that automatic carry-over placed in the selected week and the lead has not confirmed, edited, planned, paused, or closed, are destination rows offering exactly one-press `This week`, `Next week`, and `Pause` destinations as an `aria-pressed` segmented control built from shared `@weeklyreport/ui` controls, with no second status column and no separate repeat confirmation. An unconfirmed carried record MUST show `This week` preselected, and another choice MUST change that same record. Any other item whose `stableId` already appears in the lead's open section in any week (active or resolved) MUST NOT be offered as a destination row, and the apply MUST NOT create another occurrence for it. A record appears either as a destination row or once in the carried summary with its destination pill, never in both; done and resolved records are not offered. No new stored decision field MAY be introduced. A single activation MUST select `This week` for eligible awaiting rows with no manual choice that are not paused, never overwriting manual choices or paused rows. Before any write the step MUST tally the pending destination choices per destination. One explicit apply control MUST then record the distribution through the canonical draft save pipeline of the lead's own editable section in one save, writing only where a choice differs from the stored one: `This week` places an awaiting item as a carried occurrence (`carriedOver` set) and leaves an existing carried occurrence untouched, so it stays unconfirmed until the lead confirms, edits, or records an outcome (base `carry-over-automation`, «Carried work stays unconfirmed until the lead acts on it»); `Next week` places the item into Next or moves it there through the placement branch of `record-status-derivation` and clears `carriedOver`; `Pause` is written only as the canonical paused tuple, prompting for the required non-blank reason (`item-progress-lifecycle`) with the same length and invisible-character validation as the existing pause prompt shown at the field; an apply with a missing reason writes nothing, marks the field invalid, and moves focus to it. Moving a paused item MUST preserve its `paused` status and reason — resuming stays a separate action — and pausing a carried record clears `carriedOver`. A visible warning MUST stay rendered next to the apply until the write completes as plain text without `role="alert"`, stating that the previous week's report is kept unchanged and carried published records can later be edited, moved, or closed but not deleted; no Step 1 control MAY promise Undo of the apply. The apply MUST preserve each item's `stableId`, never create a row for a `stableId` already in the section, dedupe by `stableId` only and never by text, respect the published-record retention guard (`PUBLISHED_RECORD_LOCKED`) and the submitted-section guard, and leave the predecessor report unmodified. A partial apply MUST name failed rows and why, keeping their choices and clearing only written rows' choices. Until the server confirms the save, Step 1 MUST NOT list its rows as carried; a refused or lost save MUST name the unsaved rows in a message that stays on Step 1 until a save succeeds. After a confirmed apply focus moves to the carried summary. Afterwards Step 1 MUST show a per-record summary with each destination pill read from stored state exactly once and MUST NOT re-apply or duplicate rows on revisit, reload, or repeated activation.
+In `Review last week`, every eligible unfinished item from the predecessor or open-work register MUST appear in exactly one row, its kind fixed by what the item awaits. Items planned for the selected week that still await their verdict form verdict rows whose controls and instant recording stay exactly as `lead-plan-verdict` defines them; the Step 1 count includes unanswered verdicts. All other items not already stored in the lead's open section, and items that automatic carry-over placed in the selected week and the lead has not confirmed, edited, planned, paused, or closed, are destination rows offering exactly one-press `This week`, `Next week`, and `Pause` destinations as an `aria-pressed` segmented control built from shared `@weeklyreport/ui` controls, with no second status column and no separate repeat confirmation. An unconfirmed carried record MUST show `This week` preselected, and another choice MUST change that same record. Any other item whose `stableId` already appears in the lead's open section in any week (active or resolved) MUST NOT be offered as a destination row. Destination rows the lead can still move MUST offer a per-row mark control and a `Select all` that marks every such row except paused ones; one fixed action row holds the mark, the marked count, and the destinations, visible without hover. A shared decision sets that destination on every marked row and leaves unmarked rows alone; the toolbar Undo reverses the applied batch as one step. In a row's meta line each separator MUST travel with the fact after it, so no separator dangles at a line edge and a period label is never split off alone; both control columns MUST share one right-aligned width with gaps of at least 8 px, and the step hint MUST say a choice takes effect only through the apply. Before any write the step MUST tally the pending destination choices per destination. One explicit apply control MUST then record the distribution through the canonical draft save pipeline in one save, writing only where a choice differs from the stored one: `This week` places an awaiting item as a carried occurrence (`carriedOver` set) and leaves an existing carried occurrence untouched, so it stays unconfirmed until the lead acts on it (base `carry-over-automation`); `Next week` places the item into Next or moves it there through the placement branch of `record-status-derivation` and clears `carriedOver`; `Pause` is written only as the canonical paused tuple, prompting for the required non-blank reason (`item-progress-lifecycle`) with the pause prompt shown at the field; an apply with a missing reason writes nothing, marks the field invalid, and moves focus to it. Moving a paused item MUST preserve its `paused` status and reason — resuming stays a separate action — and pausing a carried record clears `carriedOver`. A visible plain-text warning without `role="alert"` MUST stay rendered next to the apply until the write completes, stating that the previous week is kept unchanged and carried published records can be edited, moved, or closed but not deleted; no Step 1 control MAY promise Undo of the apply. No new stored decision field MAY be introduced. The apply MUST preserve each item's `stableId`, never create a row for a `stableId` already in the section, dedupe by `stableId` only and never by text, respect the published-record retention guard (`PUBLISHED_RECORD_LOCKED`) and the submitted-section guard, and leave the predecessor report unmodified; a partial apply and a refused or unconfirmed save behave as their scenarios state.
+
+#### Scenario: The two button sets read as two questions
+
+- **WHEN** last week's rows include both an unanswered prior plan and unfinished work
+- **THEN** the prior-plan rows sit under an outcome caption and the carry rows under a destination caption
+- **AND** both control columns are right-aligned to the same width
+
+#### Scenario: Pending choices are counted beside Apply
+
+- **WHEN** the lead chooses a destination for one carry row and has not applied
+- **THEN** a count beside `Apply` states that one choice waits
+- **AND** the count disappears once the choice is applied
 
 #### Scenario: Lead carries multiple unfinished items at once
 
@@ -76,11 +100,12 @@ In `Review last week`, every eligible unfinished item from the predecessor or op
 - **THEN** the verdict is recorded immediately through the canonical `lead-plan-verdict` path, updating the linked `stableId` occurrence and clearing its unconfirmed marker
 - **AND** the pending count drops without the apply and the previous week stays unchanged
 
-#### Scenario: The quick This week choice fills only undecided rows
+#### Scenario: Marked rows receive one shared decision
 
-- **WHEN** the lead activates the quick `This week` choice for all rows still awaiting a decision
-- **THEN** every undecided eligible non-paused row without a manual choice shows `This week` selected and its pending tally count includes it
-- **AND** manually chosen `Next week` or `Pause` rows, paused rows and stored records are not rewritten
+- **WHEN** the lead marks rows awaiting a destination and activates a destination in the marked-row action row
+- **THEN** every marked row shows that destination selected and unmarked rows keep their own choices
+- **AND** the marked count updates in place without moving any control
+- **AND** the apply writes all pending choices in one draft save that one Undo reverses
 
 #### Scenario: A resolved record is not offered
 
@@ -94,11 +119,11 @@ In `Review last week`, every eligible unfinished item from the predecessor or op
 - **WHEN** Step 1 renders
 - **THEN** it appears once in the carried summary as a read-only pill with no write controls
 
-#### Scenario: Paused items stay paused and out of This week for all
+#### Scenario: Paused items stay paused and out of `Select all`
 
 - **GIVEN** a paused predecessor awaits a destination
-- **WHEN** the lead activates `This week for all` or places it
-- **THEN** the shortcut skips it and placing it keeps `paused` with its stored reason
+- **WHEN** the lead activates `Select all` or places it
+- **THEN** the mark skips it and placing it keeps `paused` with its stored reason
 
 #### Scenario: A partial apply keeps failed choices
 
@@ -139,13 +164,19 @@ In `Review last week`, every eligible unfinished item from the predecessor or op
 
 ### Requirement: Step 2 MUST split multi-line paste and support persistent Undo
 
-In `Write & plan`, `StatusOverview` MUST display the editable weeks stacked on a narrow viewport — `This week` and `Next week` both visible without week tabs while the section is editable — without the read-only `Last week` section, empty half-row cells or a second header; a submitted or otherwise non-editable section MUST keep its week tabs. Week tab labels MUST be the short localized `Last` / `This` / `Next` (`Прошлая` / `Эта` / `Следующая`), period dates MUST omit the year (`28 дек – 3 янв`), and the week tabs MUST size to their content so nothing overflows the frame at 320 px. Each reporting unit MUST expose direct `+ Risk` and `+ Decision` actions in the unit header that open the canonical dialogs, and each unit MUST own an entry input under each editable week. Pasting multi-line text containing line breaks into a unit entry field MUST split non-empty trimmed lines into individual items for that reporting unit and week in one draft save, report how many items were added, keep focus ready for further keyboard entry, and offer one Undo action. Clicking item text opens the existing inline text editor in place; inline text edits (`editItemText`) MUST also register an Undo action, and `ReadyOverviewHeader` MUST display a persistent `Undo` button while a reversible action is active so undo remains reachable after the toast closes. Navigating to a record by its link and opening its editor panel MUST work in the stacked narrow layout as well as in the wide layout.
+In `Write & plan`, `StatusOverview` MUST display the editable weeks stacked on a narrow viewport — `This week` and `Next week` both visible without week tabs while the section is editable — without the read-only `Last week` section, empty half-row cells or a second header; a submitted or otherwise non-editable section MUST keep its week tabs. The labels and dates follow the labels scenario, and the tabs size to their content. Each reporting unit MUST expose direct `+ Risk` and `+ Decision` actions in the unit header that open the canonical dialogs, and each unit MUST own an entry input under each editable week. Pasting multi-line text into a unit entry field MUST split non-empty trimmed lines into individual items for that reporting unit and week in one draft save, report how many items were added, keep focus ready for further keyboard entry, and offer one Undo action. Clicking item text opens the existing inline text editor in place; inline text edits (`editItemText`) MUST also register an Undo action, and `ReadyOverviewHeader` MUST display a persistent `Undo` button while a reversible action is active so undo remains reachable after the toast closes.
 
 #### Scenario: Lead pastes three lines into a unit entry field
 
 - **WHEN** the lead pastes three non-empty lines separated by newlines into the `This week` input of one unit
 - **THEN** three separate `This week` items are saved for that unit in one draft write
 - **AND** the count of added items is reported and focus stays on the same input
+
+#### Scenario: Lead pastes a line the week already has
+
+- **WHEN** the lead pastes lines and one of them repeats an entry of the same unit and week
+- **THEN** nothing is written silently and a visible notice says the record already exists
+- **AND** `Add anyway` writes the whole block and the cancel choice returns every pasted line to the field untouched
 
 #### Scenario: Lead edits item text in place and undoes from the toolbar
 
@@ -173,7 +204,7 @@ In `Write & plan`, `StatusOverview` MUST display the editable weeks stacked on a
 
 ### Requirement: Step 3 MUST show a read-only Head preview before submission
 
-In `Review & submit`, `LeadStatusOverviewContent` MUST render a read-only preview of the lead's live draft grouped by reporting unit (`Last week`, `This week`, `Next week`, unit health, Risks, and Decisions) alongside `LeadSubmitReadinessSummary`, ordering and numbering each week section's items by ascending `priorityRank` then durable `stableId` identically to the Head view. Risks and Decisions MUST be visible by their text, not only as a count. Every carried item still awaiting confirmation MUST be listed with an explicit `Clarify` (`Уточнить`) control that routes back to Step 2 opening that item's editor and focusing that record; the marker MUST clear only through a real canonical update. Submit readiness in Step 3, the `Before you submit` blockers of `lead-overview-responsive-shell`, and the server validation codes MUST use one state: with an open blocker (such as `UNCONFIRMED_CARRIED_ITEM`) the submit control is disabled and names the blocker, and a server rejection is still surfaced even if client state claimed readiness. Returning to `Write & plan` via `Back to edit draft` MUST preserve all draft edits and open input. Triggering submission from Step 3 MUST invoke the canonical `SubmitConfirmDialog` flow and MUST NOT simulate or bypass server submission. The address `/reporter/report/:reportId/preview` MUST lead to this step for an editable report and to the overview for a submitted section; no separate section-preview screen MUST remain.
+In `Review & submit`, `LeadStatusOverviewContent` MUST render a read-only preview of the lead's live draft grouped by reporting unit (`Last week`, `This week`, `Next week`, unit health, Risks, and Decisions) alongside `LeadSubmitReadinessSummary`, ordering and numbering each week section's items by ascending `priorityRank` then durable `stableId` identically to the Head view. Every carried item still awaiting confirmation appears in the list with the `Clarify` (`Уточнить`) routing its scenario describes. Submit readiness in Step 3, the `Before you submit` blockers of `lead-overview-responsive-shell`, and the server validation codes MUST use one state: with an open blocker (such as `UNCONFIRMED_CARRIED_ITEM`) the submit control is disabled and names the blocker. Returning to `Write & plan` via `Back to edit draft` MUST preserve all draft edits and open input. The address `/reporter/report/:reportId/preview` MUST lead to this step for an editable report and to the overview for a submitted section; no separate section-preview screen MUST remain.
 
 #### Scenario: Lead reviews the report preview and returns to edit
 

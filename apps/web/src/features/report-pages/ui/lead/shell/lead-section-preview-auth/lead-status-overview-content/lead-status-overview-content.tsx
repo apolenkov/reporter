@@ -8,12 +8,10 @@ import { StickyWeekTabsProvider } from "../../../../../../../shared/ui/report-sh
 import { countPendingPlans, type projectStatusOverview } from "../../../../../../report-sections";
 import { LeadFormDialogsLazy } from "../../../chrome/lazy/lead-form-dialogs-lazy";
 import { LeadCompletionLayout } from "../../../chrome/lead-completion-layout";
-import {
-  LeadOverviewDetails,
-  OverviewReadiness,
-} from "../../lead-form-unfinished-save/lead-overview-details";
+import { LeadOverviewDetails } from "../../lead-form-unfinished-save/lead-overview-details";
 import { OverviewPlacementConfirmation } from "../../overview-placement-confirmation/overview-placement-confirmation";
 export { buildStatusOverviewDetailsHref } from "./lead-status-overview-content-helpers";
+import { guidedStepFromParam } from "../../guided-weekly-flow/guided-weekly-model";
 import { GuidedWeeklyShell } from "../../guided-weekly-flow/guided-weekly-shell";
 import { OverviewGrid } from "../../lead-form-unfinished-save/lead-overview-grid";
 import { OpenWorkRegister } from "../../lead-status-overview-2/open-work-register/open-work-register";
@@ -109,25 +107,7 @@ function OverviewWriteBody({
   );
 }
 
-// Review carries its own readiness summary.
-function ReadinessBelowCards({
-  controller,
-  hasUnansweredPlans,
-}: {
-  readonly controller: OverviewControllerResult;
-  readonly hasUnansweredPlans: boolean;
-}) {
-  if (controller.canEdit && controller.guided.step === "preview") return null;
-  return (
-    <OverviewReadiness
-      hasUnansweredPlans={hasUnansweredPlans}
-      readiness={controller.readiness}
-      editor={controller.readyEditor}
-      pendingInput={controller.pendingInput}
-    />
-  );
-}
-
+// The fix list lives on the Review step only: the guided tabs must not repeat it.
 function OverviewPageHeader({ controller }: { readonly controller: OverviewControllerResult }) {
   const { readyEditor, model, guided } = controller;
   if (!readyEditor) return null;
@@ -230,7 +210,6 @@ function OverviewPage(props: OverviewPageProps) {
         detailsHref={detailsHref}
         hasUnansweredPlans={hasUnansweredPlans}
       />
-      <ReadinessBelowCards controller={controller} hasUnansweredPlans={hasUnansweredPlans} />
     </div>
   );
 }
@@ -242,7 +221,8 @@ export function LeadStatusOverviewContent({
   refreshError,
   onRefresh,
 }: LeadStatusOverviewContentProps): JSX.Element {
-  const initialStep = useSearchParams().get("step") === "preview" ? "preview" : undefined;
+  // The address names the open tab; a link to a step outranks the remembered one.
+  const initialStep = guidedStepFromParam(useSearchParams().get("step")) ?? undefined;
   const controller = useOverviewController({ targetReportId, output, editor, initialStep });
   const { readyEditor, verdict, guided } = controller;
   const detailsHref = useOverviewDetailsHref(readyEditor, targetReportId);

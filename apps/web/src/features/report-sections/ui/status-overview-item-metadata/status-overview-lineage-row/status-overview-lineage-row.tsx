@@ -1,6 +1,6 @@
 "use client";
 
-import { type JSX, type ReactNode, useState } from "react";
+import { type JSX, type ReactNode, useRef, useState } from "react";
 
 import { useTranslations } from "../../../../../i18n/provider";
 import { sortByPriorityRank } from "../../../model/priority/priority-sort";
@@ -9,18 +9,21 @@ import type {
   StatusOverviewItem,
   StatusOverviewModel,
 } from "../../../model/status-overview-next-step/status-overview";
-import { ReportItemSlot } from "../../status-overview-activity-draft/status-overview-additional-updates";
 import type { ItemHandlers } from "../../status-overview-inline-item-editor/status-overview-item-handlers";
+import { useColumnKeys } from "../../week-page/column-entry/week-column-keys";
+import { entryIdentity, useNewEntryKey } from "../../week-page/column-entry/week-new-entry";
 import { useOverviewLayout } from "../../week-page/overview-layout-context";
 import { WeekColumns } from "../../week-page/week-columns";
 import {
-  editorBelongsToWeekItem,
   itemInWeek,
   shouldOfferExistingNext,
   type WeekColumn,
 } from "../../week-page/week-lane-entries";
 import { EmptyWeekNote, Lane, WeekHeading } from "../status-overview-lane";
 import { STATUS_OVERVIEW_COLUMNS } from "../status-overview-layout";
+import { NumberedWeekItemRow } from "./status-overview-week-item-row";
+
+export { RowOrderNumber } from "./status-overview-week-item-row";
 
 export function MobilePeriodsSummary({
   periods,
@@ -50,108 +53,6 @@ export function MobilePeriodsSummary({
   );
 }
 
-export function RowOrderNumber({
-  index,
-  className = "inline-flex min-h-[var(--touch-target-min)] w-5 shrink-0 select-none items-center justify-end text-right text-xs font-semibold leading-none text-[var(--color-muted-foreground)]",
-}: {
-  readonly index: number;
-  readonly className?: string | undefined;
-}): JSX.Element {
-  return (
-    <span aria-hidden="true" className={className}>
-      {index + 1}.
-    </span>
-  );
-}
-
-interface NumberedWeekItemRowProps {
-  readonly index: number;
-  readonly row: StatusOverviewLineageRow;
-  readonly item: StatusOverviewItem;
-  readonly source: WeekColumn["source"];
-  readonly editorSlot: ItemHandlers["editorSlot"];
-  readonly handlers: Omit<ItemHandlers, "editorSlot">;
-  readonly onKeptNext: (rowKey: string) => void;
-}
-
-// Keeping the linked Next has to be remembered by the lane, so the row stays offered there.
-function keptNextVerdict({
-  row,
-  handlers,
-  onKeptNext,
-}: Pick<NumberedWeekItemRowProps, "row" | "handlers" | "onKeptNext">): ItemHandlers["onVerdict"] {
-  const record = handlers.onVerdict;
-  if (!record) return undefined;
-  const nextKey = row.next?.recordId ?? row.next?.key;
-  return async (targetItem, verdict, reason) => {
-    const failure = await record(targetItem, verdict, reason);
-    if (failure === null && verdict === "next" && nextKey) onKeptNext(row.key);
-    return failure;
-  };
-}
-
-function RowItemSlot({ week }: { readonly week: NumberedWeekItemRowProps }) {
-  const { row, item, source, handlers } = week;
-  return (
-    <ReportItemSlot
-      item={item}
-      activity={handlers.ownedStages === undefined}
-      occupied={
-        source === "next" ? !!row.current : !!row.next && row.next.recordId !== item.recordId
-      }
-      published={!!row.last || !!row.priorCommitment}
-      {...handlers}
-      onVerdict={keptNextVerdict(week)}
-    />
-  );
-}
-
-function RowEditor({
-  item,
-  source,
-  editorSlot,
-}: Pick<NumberedWeekItemRowProps, "item" | "source" | "editorSlot">) {
-  if (!editorBelongsToWeekItem(item, source, editorSlot)) return null;
-  return (
-    <div className="mt-2 min-w-0 rounded border border-[var(--color-border-subtle)] bg-[var(--color-card)] px-3 py-2.5">
-      {editorSlot?.content}
-    </div>
-  );
-}
-
-function PreviousParentNote({ parent }: { readonly parent: string }) {
-  const t = useTranslations("leadOverview");
-  return (
-    <p className="mb-1 pl-[1.875rem] break-words text-xs text-[var(--color-muted-foreground)]">
-      {t("ln.pi", { parent })}
-    </p>
-  );
-}
-
-function NumberedWeekItemRow(props: NumberedWeekItemRowProps): JSX.Element {
-  const { index, row, item, source, editorSlot } = props;
-  const quiet = useOverviewLayout() === "week-page";
-  return (
-    <li
-      data-testid="overview-lineage-row"
-      className={`min-w-0 border-[var(--color-border-subtle)] py-1.5 ${
-        quiet ? "border-b py-1" : "border-t px-4 first:border-t-0"
-      }`}
-    >
-      {source === "previous" && row.previousParent ? (
-        <PreviousParentNote parent={row.previousParent} />
-      ) : null}
-      <div className="flex min-w-0 items-start gap-2.5">
-        {quiet ? null : <RowOrderNumber index={index} />}
-        <div className="min-w-0 flex-1">
-          <RowItemSlot week={props} />
-        </div>
-      </div>
-      <RowEditor item={item} source={source} editorSlot={editorSlot} />
-    </li>
-  );
-}
-
 interface WeekSectionProps {
   readonly column: WeekColumn;
   readonly rows: readonly StatusOverviewLineageRow[];
@@ -160,6 +61,86 @@ interface WeekSectionProps {
   readonly handlers: Omit<ItemHandlers, "editorSlot">;
   readonly previousNotice?: string | null | undefined;
   readonly footer?: ReactNode;
+}
+
+// A record the lead has just written is the one the eye has lost among the
+// rows: it rests a second in the hover tone and is announced once.
+function useNewEntryNotice(entries: readonly { readonly item: StatusOverviewItem }[]) {
+  const quiet = useOverviewLayout() === "week-page";
+  const t = useTranslations("leadOverview");
+  const newKey = useNewEntryKey(entries, quiet);
+  const notice = entries.find((entry) => entryIdentity(entry.item) === newKey)?.item.text;
+  return { quiet, newKey, notice, t };
+}
+
+function NewEntryAnnouncement({ text }: { readonly text: string }): JSX.Element {
+  return (
+    <p role="status" className="sr-only">
+      {text}
+    </p>
+  );
+}
+
+interface WeekEntry {
+  readonly row: StatusOverviewLineageRow;
+  readonly item: StatusOverviewItem;
+}
+
+interface ColumnRowsProps {
+  readonly entries: readonly (WeekEntry & { readonly isNew: boolean })[];
+  readonly keepNext: (rowKey: string) => void;
+  readonly week: WeekSectionProps;
+  readonly quiet: boolean;
+}
+
+function ColumnRows({ entries, keepNext, week, quiet }: ColumnRowsProps): JSX.Element {
+  const list = useRef<HTMLOListElement>(null);
+  useColumnKeys(list, quiet);
+  const { column, editorSlot, handlers } = week;
+  return (
+    <ol className="min-w-0" ref={list}>
+      {entries.map(({ row, item, isNew }, index) => (
+        <NumberedWeekItemRow
+          key={`${column.source}:${row.key}`}
+          index={index}
+          row={row}
+          item={item}
+          source={column.source}
+          editorSlot={editorSlot}
+          handlers={handlers}
+          onKeptNext={keepNext}
+          isNew={isNew}
+        />
+      ))}
+    </ol>
+  );
+}
+
+interface WeekEntryListProps {
+  readonly entries: readonly WeekEntry[];
+  readonly keepNext: (rowKey: string) => void;
+  readonly week: WeekSectionProps;
+  readonly fresh: ReturnType<typeof useNewEntryNotice>;
+}
+
+function WeekEntryList({ entries, keepNext, week, fresh }: WeekEntryListProps): JSX.Element {
+  const { quiet, newKey, notice, t } = fresh;
+  return (
+    <>
+      <ColumnRows
+        entries={entries.map((entry) => ({
+          ...entry,
+          isNew: quiet && newKey !== null && entryIdentity(entry.item) === newKey,
+        }))}
+        keepNext={keepNext}
+        week={week}
+        quiet={quiet}
+      />
+      {notice !== undefined ? (
+        <NewEntryAnnouncement text={t("wp.added", { text: notice })} />
+      ) : null}
+    </>
+  );
 }
 
 function useWeekEntries({ column, rows, handlers }: WeekSectionProps) {
@@ -182,33 +163,12 @@ function useWeekEntries({ column, rows, handlers }: WeekSectionProps) {
   return { entries, keepNext };
 }
 
-function WeekEntryList({
-  entries,
-  keepNext,
-  week: { column, editorSlot, handlers },
-}: ReturnType<typeof useWeekEntries> & { readonly week: WeekSectionProps }) {
-  return (
-    <ol className="min-w-0">
-      {entries.map(({ row, item }, index) => (
-        <NumberedWeekItemRow
-          key={`${column.source}:${row.key}`}
-          index={index}
-          row={row}
-          item={item}
-          source={column.source}
-          editorSlot={editorSlot}
-          handlers={handlers}
-          onKeptNext={keepNext}
-        />
-      ))}
-    </ol>
-  );
-}
-
 function WeekSection(props: WeekSectionProps): JSX.Element {
   const { column, periods, previousNotice, footer } = props;
   const quiet = useOverviewLayout() === "week-page";
   const { entries, keepNext } = useWeekEntries(props);
+  // Watched by the section, not the list: the first record of an empty column is new too.
+  const fresh = useNewEntryNotice(entries);
   return (
     <Lane
       column={column}
@@ -217,11 +177,16 @@ function WeekSection(props: WeekSectionProps): JSX.Element {
       }
     >
       <WeekHeading column={column} period={periods?.[column.key]} count={entries.length} />
-      {entries.length > 0 && <WeekEntryList entries={entries} keepNext={keepNext} week={props} />}
+      {/* The week page writes first and reads after: the field sits under the
+          title in one place, so opening it or adding a record shifts nothing. */}
+      {quiet ? footer : null}
+      {entries.length > 0 && (
+        <WeekEntryList entries={entries} keepNext={keepNext} week={props} fresh={fresh} />
+      )}
       {entries.length === 0 && !footer && (
         <EmptyWeekNote source={column.source} previousNotice={previousNotice} />
       )}
-      {footer}
+      {quiet ? null : footer}
     </Lane>
   );
 }

@@ -114,7 +114,7 @@ function WeekTitle({
   const locale = useAppLocale();
   const range = periodStart ? formatWeekRange(periodStart, locale, new Date()) : "";
   return (
-    <h1 className="min-w-0 font-[family-name:var(--font-sans)] text-xl font-semibold tracking-tight md:text-2xl">
+    <h1 className="app-page-heading">
       {range ? (
         <>
           {/* A phone has room for the dates only, with the menu beside them. */}

@@ -220,7 +220,7 @@ describe("StatusOverview", () => {
 
     await user.click(
       within(preview).getByRole("button", {
-        name: /^Choose outcome: Work item 1/,
+        name: "All statuses: Work item 1",
       }),
     );
     await user.click(screen.getByRole("menuitem", { name: "Won’t do…" }));

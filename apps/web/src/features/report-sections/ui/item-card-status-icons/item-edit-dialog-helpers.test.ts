@@ -10,6 +10,10 @@ import {
   resolveInitialItem,
 } from "./item-edit-dialog-helpers";
 
+// The prompt answers a null byte with the shared readable copy, not with the
+// server's schema wording: the same leadErrors text the pause prompt shows.
+const NULL_BYTES_ERROR = createTranslatorFor("en", "leadErrors")("validation.nullBytes");
+
 describe("item description contract", () => {
   const validate = (trimmed: string) =>
     collectItemErrors({
@@ -80,10 +84,6 @@ describe("item author resolution", () => {
     expect(productSave.author).toBe("");
   });
 });
-
-// The editor refuses null bytes with the localized leadErrors copy;
-// the test compares against that same translation source.
-const NULL_BYTES_ERROR = createTranslatorFor("en", "leadErrors")("validation.nullBytes");
 
 // The server's safeText refuses invisible-only text and null bytes, so the
 // editor refuses them before the draft autosave instead of rewriting the value.

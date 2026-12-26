@@ -16,7 +16,7 @@ function WeekTitle({ title, titleHint }: Pick<LeadWeekHeaderProps, "title" | "ti
       tabIndex={-1}
       data-report-heading=""
       title={titleHint}
-      className="min-w-0 font-[family-name:var(--font-sans)] text-lg font-semibold tracking-tight text-[var(--color-foreground)] focus-visible:outline-none md:text-2xl"
+      className="app-page-heading text-[var(--color-foreground)] focus-visible:outline-none"
     >
       {title}
     </h1>
@@ -32,7 +32,7 @@ export function LeadWeekHeader({
 }: LeadWeekHeaderProps): JSX.Element {
   return (
     <header
-      className="lead-week-header flex min-w-0 flex-col gap-0.5 pb-2 md:pt-2"
+      className="lead-week-header flex min-w-0 flex-col gap-0.5 pb-2"
       data-layout-key="lead-report-header"
       data-layout-stability="position-size"
     >

@@ -267,7 +267,12 @@ it("preserves priorityRank order after Step 1 carry and after moving an item bet
 
   // Carry both last-week items into This week on Step 1.
   const carryStep = await screen.findByTestId("guided-carry-step");
-  await user.click(within(carryStep).getByRole("button", { name: "This week for all" }));
+  await user.click(within(carryStep).getByRole("checkbox", { name: "Select all" }));
+  await user.click(
+    within(
+      within(carryStep).getByRole("group", { name: "One decision for the marked rows" }),
+    ).getByRole("button", { name: "This week" }),
+  );
   await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
   await waitFor(() => {
     expect(within(carryStep).getByTestId("guided-carried-summary")).toBeVisible();

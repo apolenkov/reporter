@@ -1,8 +1,30 @@
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { KanbanItem } from "../../model/status-overview-next-step/types";
 import { firstInvalidControl } from "../item-card-status-icons/item-edit-dialog-helpers";
+import { weekEntryTextsKey } from "../overview-record-context/overview-duplicate-entry-text";
+import { OverviewWeekEntryTexts } from "../overview-record-context/overview-record-context";
 import { useItemEditDialog } from "./use-item-edit-dialog";
+
+const sonnerMocks = vi.hoisted(() => ({ warning: vi.fn() }));
+vi.mock("sonner", () => ({
+  toast: { warning: sonnerMocks.warning, success: vi.fn(), error: vi.fn(), info: vi.fn() },
+}));
+
+interface DuplicateOffer {
+  readonly action: { readonly label: string; readonly onClick: () => void };
+}
+
+function lastDuplicateWarning(): { readonly message: string; readonly offer: DuplicateOffer } {
+  const call: unknown[] = sonnerMocks.warning.mock.calls.at(-1) ?? [];
+  return { message: call[0] as string, offer: call[1] as DuplicateOffer };
+}
+
+beforeEach(() => {
+  sonnerMocks.warning.mockClear();
+});
 
 const product = {
   id: "p",
@@ -188,5 +210,118 @@ describe("canonical item validation", () => {
       surface.querySelector('[name="text"]'),
     );
     outer.remove();
+  });
+});
+
+const weekEntryTexts = new Map([[weekEntryTextsKey("product", "p", "current"), ["ship importer"]]]);
+
+function guardWrapper({ children }: { readonly children: ReactNode }) {
+  return (
+    <OverviewWeekEntryTexts.Provider value={weekEntryTexts}>
+      {children}
+    </OverviewWeekEntryTexts.Provider>
+  );
+}
+
+function createDraftHook(onSave: (next: KanbanItem) => void, week: "current" | "next") {
+  return renderHook(
+    () =>
+      useItemEditDialog({
+        item: null,
+        products: [product],
+        activities: [],
+        defaultProductId: "p",
+        stagesForProduct: () => ["Build"],
+        week,
+        contextualCreateValidation: true,
+        onSave,
+        onCancel: vi.fn(),
+      }),
+    { wrapper: guardWrapper },
+  );
+}
+
+describe("duplicate entry guard", () => {
+  it("holds a repeated text back with an Add-anyway choice instead of saving quietly", () => {
+    const onSave = vi.fn();
+    const { result } = createDraftHook(onSave, "current");
+    act(() => {
+      result.current.onTextChange(" Ship  IMPORTER ");
+      result.current.onStageChange(["Build"]);
+    });
+    act(() => {
+      result.current.handleSave();
+    });
+    expect(onSave).not.toHaveBeenCalled();
+    const warning = lastDuplicateWarning();
+    expect(warning.message).toBe("This record already exists for this week.");
+    expect(warning.offer.action.label).toBe("Add anyway");
+    act(() => {
+      warning.offer.action.onClick();
+    });
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ text: "Ship  IMPORTER" }));
+  });
+
+  it("keeps the typed entry in the form while the choice is open", () => {
+    const onSave = vi.fn();
+    const { result } = createDraftHook(onSave, "current");
+    act(() => {
+      result.current.onTextChange("Ship importer");
+      result.current.onStageChange(["Build"]);
+    });
+    act(() => {
+      result.current.handleSave();
+    });
+    expect(result.current.text).toBe("Ship importer");
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("saves a new text without asking and skips the guard for a different week", () => {
+    const onSave = vi.fn();
+    const { result } = createDraftHook(onSave, "next");
+    act(() => {
+      result.current.onTextChange("Ship importer");
+      result.current.onStageChange(["Build"]);
+    });
+    act(() => {
+      result.current.handleSave();
+    });
+    expect(sonnerMocks.warning).not.toHaveBeenCalled();
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ text: "Ship importer" }));
+  });
+
+  it("never asks while editing an existing record", () => {
+    const onSave = vi.fn();
+    const item = {
+      id: "i",
+      parent: { kind: "product" as const, id: "p" },
+      productId: "p",
+      productName: "Product",
+      activityId: null,
+      text: "Earlier wording",
+      status: "in-progress" as const,
+      author: "Lead",
+      stageNames: ["Build"],
+    };
+    const { result } = renderHook(
+      () =>
+        useItemEditDialog({
+          item,
+          products: [product],
+          activities: [],
+          week: "current",
+          onSave,
+          onCancel: vi.fn(),
+        }),
+      { wrapper: guardWrapper },
+    );
+    act(() => {
+      result.current.onTextChange("SHIP importer");
+    });
+    act(() => {
+      result.current.handleSave();
+    });
+    expect(sonnerMocks.warning).not.toHaveBeenCalled();
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ text: "SHIP importer" }));
   });
 });

@@ -193,7 +193,7 @@ export function ItemCardActions(props: ItemCardActionsProps): JSX.Element | null
     ) : null;
   }
   return (
-    <div className="flex min-w-0 max-w-full shrink-0 flex-wrap justify-end gap-1 md:flex-nowrap">
+    <div className="flex min-w-0 max-w-full shrink-0 flex-wrap justify-end gap-2 md:flex-nowrap">
       <StatusActions {...props} />
       <EditDeleteActions {...props} />
     </div>

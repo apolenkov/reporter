@@ -7,8 +7,21 @@ import { useStepStart } from "./use-step-start";
 const SCROLLED = 240;
 const scroll = { port: document.createElement("div") };
 
+const nav = vi.hoisted(() => ({
+  params: new URLSearchParams(),
+  replace: vi.fn<(href: string, options?: { scroll?: boolean }) => void>(),
+}));
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/reporter/report/r-1",
+  useRouter: () => ({ replace: nav.replace }),
+  useSearchParams: () => nav.params,
+}));
+
 // jsdom has no layout and keeps scrollTop at 0, so the position is a plain value.
 beforeEach(() => {
+  nav.params.delete("step");
+  nav.replace.mockClear();
   scroll.port = document.createElement("div");
   scroll.port.className = "lead-completion-scrollport";
   Object.defineProperty(scroll.port, "scrollTop", { writable: true, value: SCROLLED });
@@ -50,4 +63,62 @@ it("keeps the place when the page changes the step itself or the open step is ch
   result.current("write");
   rerender({ step: "write" });
   expect(scroll.port.scrollTop).toBe(SCROLLED);
+});
+
+it("writes the open step into the address so a reload or Back returns to it", () => {
+  const { result, rerender } = renderStep("carry");
+  expect(nav.replace).toHaveBeenLastCalledWith("/reporter/report/r-1?step=carry", {
+    scroll: false,
+  });
+
+  result.current("write");
+  rerender({ step: "write" });
+  expect(nav.replace).toHaveBeenLastCalledWith("/reporter/report/r-1?step=write", {
+    scroll: false,
+  });
+});
+
+it("opens the tab the address names when the address moved without a step change", () => {
+  const { rerender, setStep } = renderStep("carry");
+
+  // A link or Back rewrote the address; the screen still shows the old tab.
+  nav.params.set("step", "preview");
+  rerender({ step: "carry" });
+
+  // The named tab wins over the tab the Lead had open.
+  expect(setStep).toHaveBeenCalledWith("preview");
+});
+
+it("keeps a quick second choice when the address catches up with the first one", () => {
+  nav.params.set("step", "write");
+  const { rerender, setStep } = renderStep("write");
+
+  // Two choices in a row, both made before the address moved.
+  rerender({ step: "carry" });
+  rerender({ step: "preview" });
+  nav.params.set("step", "carry");
+  rerender({ step: "preview" });
+  expect(setStep).not.toHaveBeenCalled();
+
+  nav.params.set("step", "preview");
+  rerender({ step: "preview" });
+  expect(setStep).not.toHaveBeenCalled();
+
+  // A later link to that same tab is a request again, not an echo.
+  nav.params.set("step", "carry");
+  rerender({ step: "preview" });
+  expect(setStep).toHaveBeenCalledWith("carry");
+});
+
+it("leaves the address alone when it already names the open step", () => {
+  nav.params.set("step", "preview");
+  renderStep("preview");
+  expect(nav.replace).not.toHaveBeenCalled();
+});
+
+it("leaves the address as it is when there is no step flow to keep", () => {
+  const setStep = vi.fn<(step: GuidedWeeklyStep) => void>();
+  renderHook(() => useStepStart("write", setStep, false));
+  expect(nav.replace).not.toHaveBeenCalled();
+  expect(setStep).not.toHaveBeenCalled();
 });

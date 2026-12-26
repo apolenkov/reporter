@@ -40,10 +40,12 @@ it("retains newer popover text and one blocker when an earlier write fails", asy
   expect(field).toHaveValue("Current work dispatched later");
   expect(within(panel).getByRole("button", { name: "Retry" })).toBeEnabled();
   expect(within(panel).getByRole("button", { name: "Discard" })).toBeEnabled();
+  // Submit with a blocker opens the Review step, where the fix list lives;
+  // the list mounts with that step, so the walk waits for it.
   await user.click(screen.getByTestId("lead-completion-submit"));
+  expect(await screen.findByTestId("guided-preview-step")).toBeVisible();
+  const readiness = await screen.findByTestId("lead-submit-readiness");
   expect(
-    within(screen.getByTestId("lead-submit-readiness")).getByText(
-      /Unsaved update: Current work dispatched later/,
-    ),
+    within(readiness).getByText(/Unsaved update: Current work dispatched later/),
   ).toBeVisible();
 });

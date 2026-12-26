@@ -3,6 +3,7 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import { type JSX, type MouseEvent, useId } from "react";
+import { flushSync } from "react-dom";
 
 import { useTranslations } from "../../../../../../i18n/provider";
 import {
@@ -46,10 +47,9 @@ function followCompletionLink(event: MouseEvent<HTMLDivElement>, onBackToEdit: (
   const targetId = link?.getAttribute("href")?.slice(1);
   if (!targetId) return;
   event.preventDefault();
-  onBackToEdit();
-  requestAnimationFrame(() => {
-    focusCompletionIssue(targetId);
-  });
+  event.stopPropagation();
+  flushSync(onBackToEdit);
+  focusCompletionIssue(targetId);
 }
 
 function PreviewReadinessPanel(props: GuidedPreviewStepProps) {

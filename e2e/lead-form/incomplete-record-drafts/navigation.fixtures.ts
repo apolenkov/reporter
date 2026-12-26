@@ -195,7 +195,7 @@ export async function assertVisibility(name: "Everyone" | "Mine only"): Promise<
 // The Overview toolbar owns the only completion control. Autosave has no
 // healthy Save action; Submit (with the count still to fix) is the persistent
 // control even when readiness disables it.
-const SUBMIT_BUTTON = /^Submit(?: · \d+ to fix)?$/u;
+const SUBMIT_BUTTON = /^Submit$/u;
 
 export async function submitRef(): Promise<string> {
   const refs = namedRefs(await snapshot(), "button", (name) => SUBMIT_BUTTON.test(name));

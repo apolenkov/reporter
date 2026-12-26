@@ -172,7 +172,8 @@ describe("LeadForm Overview", () => {
     await user.click(screen.getByTestId(`activity-fields-cancel-${ACTIVITY_ID}`));
     expect(screen.getByTestId(`activity-fields-edit-${ACTIVITY_ID}`)).toHaveFocus();
     expect(screen.getByTestId("overview-save-state")).toHaveTextContent("All changes saved");
-    expect(screen.getByText(/^Before you submit/, { selector: "summary" })).toBeVisible();
+    // The fix list lives on the Review step only; the writing step stays clean.
+    expect(screen.queryByTestId("lead-submit-readiness")).toBeNull();
     const unload = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(unload);
     expect(unload.defaultPrevented).toBe(false);
@@ -204,7 +205,8 @@ describe("LeadForm Overview", () => {
           name: `Edit details: ${updated}`,
         }),
       ).toHaveFocus();
-      expect(await screen.findByText(/^Before you submit/, { selector: "summary" })).toBeVisible();
+      // The fix list lives on the Review step only; the writing step stays clean.
+      expect(screen.queryByTestId("lead-submit-readiness")).toBeNull();
       expect(
         screen.queryByText("Save or discard the open changes to edit another item."),
       ).toBeNull();

@@ -30,6 +30,8 @@ export interface ReportFlowState {
   readonly pasteStatusByKey: Readonly<Record<string, string>>;
   readonly choices: Readonly<Record<string, CarryDestination>>;
   readonly pauseReasons: Readonly<Record<string, string>>;
+  // Rows the lead marked to receive one shared decision and one shared undo.
+  readonly selectedIds: ReadonlySet<string>;
   readonly carryFailureMessage: string | null;
   readonly unsavedCarry: UnsavedCarry | null;
   readonly pauseReasonsChecked: boolean;
@@ -49,6 +51,7 @@ export function emptyFlowState(reportId: string): ReportFlowState {
     pasteStatusByKey: {},
     choices: {},
     pauseReasons: {},
+    selectedIds: new Set(),
     carryFailureMessage: null,
     unsavedCarry: null,
     pauseReasonsChecked: false,
@@ -67,6 +70,7 @@ export function clearAppliedChoices(
   return {
     choices: withoutKeys(state.choices, appliedIds),
     pauseReasons: withoutKeys(state.pauseReasons, appliedIds),
+    selectedIds: new Set([...state.selectedIds].filter((id) => !appliedIds.includes(id))),
   };
 }
 

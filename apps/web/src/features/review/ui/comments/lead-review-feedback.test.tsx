@@ -205,6 +205,14 @@ describe("LeadReviewFeedback", () => {
     expect(screen.queryByRole("link", { name: "Go to the note" })).not.toBeInTheDocument();
   });
 
+  it("keeps the reason-only panel free of an empty list and caps labels", () => {
+    render(<LeadReviewFeedback records={[]} reviews={[returned()]} />);
+    const panel = screen.getByTestId("lead-review-feedback");
+    expect(panel.querySelector("ul")).toBeNull();
+    expect(panel.querySelector('[class*="uppercase"]')).toBeNull();
+    expect(panel.querySelector('[class*="tracking-"]')).toBeNull();
+  });
+
   it("links the return reason to the first record note and opens its discussion", async () => {
     const user = userEvent.setup();
     const clicked = vi.fn();

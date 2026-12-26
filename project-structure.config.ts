@@ -373,7 +373,7 @@ const folderTree: FolderTree = {
                   visibility: {},
                 },
                 shell: {
-                  "guided-weekly-flow": {},
+                  "guided-weekly-flow": { "carry-batch": {} },
                   "guided-weekly-state": {},
                   "lead-form-loaded-inputs": { skeletons: {} },
                   "lead-form-unfinished-save": {
@@ -467,7 +467,7 @@ const folderTree: FolderTree = {
               "unsaved-edits": {},
               "week-changes": {},
               "use-item-reply-composer": {},
-              "week-page": { tests: {} },
+              "week-page": { collapse: {}, "column-entry": {}, tests: {} },
             },
           },
           review: {

@@ -63,8 +63,8 @@ export function disabledRef(data: BrowserSnapshot, role: string, name: string | 
 }
 
 // The header owns the only completion cluster; it has no group of its own, so
-// its buttons are found by name. Submit carries the open blocker count.
-export const SUBMIT_BUTTON = /^Submit(?: · \d+ to fix)?$/u;
+// its buttons are found by name. Submit keeps its plain name at any blocker count.
+export const SUBMIT_BUTTON = /^Submit$/u;
 
 export const RETRY_SAVE = "Retry save";
 

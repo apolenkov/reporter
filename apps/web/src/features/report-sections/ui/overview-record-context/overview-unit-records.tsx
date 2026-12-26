@@ -213,7 +213,7 @@ function SavedRecordActions({ record, editable }: SavedRecordProps): JSX.Element
   const stableId = record.stableId;
   if (editable === false || !stableId || (!editRecord && !deleteRecord)) return null;
   return (
-    <div className="flex shrink-0 items-center gap-1.5">
+    <div className="flex shrink-0 items-center gap-2">
       {editRecord ? (
         <Button
           type="button"

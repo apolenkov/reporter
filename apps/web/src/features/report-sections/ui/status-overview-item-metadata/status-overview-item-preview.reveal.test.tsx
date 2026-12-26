@@ -25,8 +25,6 @@ const item: StatusOverviewItem = {
   continuity: "continued",
 };
 
-const STATUS_BUTTON = "Choose outcome: Original text. Status: In progress";
-
 describe("StatusOverviewItemPreview in a week the reader left", () => {
   it("closes the record's panel with its week", async () => {
     const inWeek = (week: string) => (
@@ -71,7 +69,9 @@ describe("StatusOverviewItemPreview reveal and keyboard", () => {
   it("tabs from status to the record without adding stops for its stages", async () => {
     render(<StatusOverviewItemPreview item={item} {...handlers} />);
     await userEvent.tab();
-    expect(screen.getByRole("button", { name: STATUS_BUTTON })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Mark done: Original text" })).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "All statuses: Original text" })).toHaveFocus();
     await userEvent.tab();
     const title = screen.getByRole("button", { name: /Edit text,/ });
     expect(title).toHaveFocus();

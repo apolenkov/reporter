@@ -25,9 +25,7 @@ function HistoryHeader({
   const t = useTranslations("headReports");
   return (
     <header>
-      <h1 className="font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-primary)]">
-        {t("history.title")}
-      </h1>
+      <h1 className="app-page-heading text-[var(--color-primary)]">{t("history.title")}</h1>
       <p className="mt-1 min-h-5 text-sm text-[var(--color-muted-foreground)]">
         {isSessionLoading ? null : historySubtitleForRole(role, t)}
       </p>
@@ -45,7 +43,7 @@ export function ReportsPageClient(): JSX.Element {
   const history = useHistoryData(role);
 
   return (
-    <div className="space-y-6">
+    <div className="app-page-stack">
       <HistoryHeader role={role} isSessionLoading={isSessionLoading} />
 
       <HistoryToolbar

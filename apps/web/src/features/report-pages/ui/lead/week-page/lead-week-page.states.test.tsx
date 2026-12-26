@@ -53,24 +53,23 @@ describe("lead week page", () => {
     expect(within(menu).getByText(/Paste multiple lines/u)).toBeVisible();
   });
 
-  it("puts readiness under the cards", async () => {
+  it("keeps the fix list on the Review tab, not under the writing cards", async () => {
+    const user = userEvent.setup();
     await renderPage();
+    expect(screen.queryByTestId("lead-submit-readiness")).toBeNull();
 
-    const cards = screen.getByTestId("status-overview");
-    const readiness = screen.getByTestId("lead-submit-readiness");
-    expect(
-      cards.compareDocumentPosition(readiness) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Review" }));
+    expect(await screen.findByTestId("lead-submit-readiness")).toBeVisible();
   });
 
   it("moves from the blocked Submit to the list of fixes on the Review tab", async () => {
     const user = userEvent.setup();
     const actions = await renderPage();
-    const submit = within(actions).getByRole("button", { name: /Submit.*to fix/u });
+    const submit = within(actions).getByRole("button", { name: "Submit" });
     await user.click(submit);
     expect(screen.getByRole("button", { current: "step" })).toHaveTextContent("Review");
 
-    await user.click(within(actions).getByRole("button", { name: /Submit.*to fix/u }));
+    await user.click(within(actions).getByRole("button", { name: "Submit" }));
 
     const fixes = document.getElementById("overview-readiness");
     expect(fixes).toHaveFocus();

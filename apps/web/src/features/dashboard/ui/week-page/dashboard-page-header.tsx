@@ -115,9 +115,7 @@ export function DashboardPageHeader({
   const title = useWeekTitle(weeklyReport, now);
   return (
     <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <h1 className="min-w-0 font-[family-name:var(--font-sans)] text-xl font-semibold tracking-tight text-[var(--color-foreground)] md:text-2xl">
-        {title}
-      </h1>
+      <h1 className="app-page-heading text-[var(--color-foreground)]">{title}</h1>
       <ReviewNext weeklyReport={weeklyReport} leads={leads} />
       {weeklyReport === undefined ? (
         <LoadingWeekLine organizationName={organizationName} />
