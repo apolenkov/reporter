@@ -4,12 +4,10 @@ import test from "node:test";
 import { commandSender } from "./cdp-command.js";
 
 function harness(onSend?: () => void) {
-  let receive: ((event: MessageEvent) => void) | undefined;
+  const events = new EventTarget();
   const sent: string[] = [];
   const send = commandSender({
-    addEventListener(_type, listener) {
-      receive = listener;
-    },
+    addEventListener: events.addEventListener.bind(events),
     send(data) {
       onSend?.();
       sent.push(data);
@@ -18,9 +16,9 @@ function harness(onSend?: () => void) {
   return {
     send,
     sent,
+    events,
     receive(data: string): void {
-      assert.ok(receive);
-      receive(new MessageEvent("message", { data }));
+      events.dispatchEvent(new MessageEvent("message", { data }));
     },
   };
 }
@@ -96,3 +94,17 @@ void test("CDP command sender normalizes a synchronous non-Error send failure", 
     cause: failure,
   });
 });
+
+for (const event of ["close", "error"]) {
+  void test(`CDP ${event} rejects every pending and later command`, async () => {
+    const connection = harness();
+    const first = assert.rejects(connection.send("First", {}), /First: CDP socket/u);
+    const second = assert.rejects(connection.send("Second", {}), /Second: CDP socket/u);
+    connection.events.dispatchEvent(new Event(event));
+    connection.receive('{"id":1,"result":{}}');
+    connection.receive('{"id":2,"result":{}}');
+    await Promise.all([first, second]);
+    await assert.rejects(connection.send("Later", {}), /Later: CDP socket/u);
+    assert.equal(connection.sent.length, 2);
+  });
+}

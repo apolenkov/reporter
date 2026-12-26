@@ -1,5 +1,5 @@
 interface CdpSocket {
-  addEventListener(type: "message", listener: (event: MessageEvent) => void): void;
+  readonly addEventListener: EventTarget["addEventListener"];
   send(data: string): void;
 }
 
@@ -37,8 +37,8 @@ function parseReply(data: unknown): CdpReply | null {
   return { id, error: responseError(value) };
 }
 
-function failPending(waiting: PendingCommands): void {
-  for (const complete of waiting.values()) complete("Malformed CDP reply");
+function failPending(waiting: PendingCommands, reason: string): void {
+  for (const complete of waiting.values()) complete(reason);
   waiting.clear();
 }
 
@@ -47,7 +47,7 @@ function receiveReply(waiting: PendingCommands, data: unknown): void {
   try {
     reply = parseReply(data);
   } catch {
-    failPending(waiting);
+    failPending(waiting, "Malformed CDP reply");
     return;
   }
   if (reply === null) return;
@@ -61,22 +61,41 @@ function receiveReply(waiting: PendingCommands, data: unknown): void {
 export function commandSender(socket: CdpSocket): CdpSender {
   let counter = 0;
   const waiting: PendingCommands = new Map();
+  let failure: string | undefined;
+  function disconnect(event: Event): void {
+    failure ??= `CDP socket ${event.type}`;
+    failPending(waiting, failure);
+  }
+  socket.addEventListener("close", disconnect);
+  socket.addEventListener("error", disconnect);
   socket.addEventListener("message", (event) => {
-    receiveReply(waiting, event.data);
+    receiveReply(waiting, event instanceof MessageEvent ? event.data : undefined);
   });
-  return (method, params) =>
-    new Promise<void>((resolve, reject) => {
-      counter += 1;
-      const id = counter;
-      waiting.set(id, (error) => {
-        if (error === undefined) resolve();
-        else reject(new Error(`${method}: ${error}`));
-      });
-      try {
-        socket.send(JSON.stringify({ id, method, params }));
-      } catch (error) {
-        waiting.delete(id);
-        reject(error instanceof Error ? error : new Error("CDP send failed", { cause: error }));
-      }
+  return (method, params) => {
+    if (failure !== undefined) return Promise.reject(new Error(`${method}: ${failure}`));
+    counter += 1;
+    return sendCommand(socket, waiting, { id: counter, method, params });
+  };
+}
+
+interface Command {
+  readonly id: number;
+  readonly method: string;
+  readonly params: object;
+}
+
+function sendCommand(socket: CdpSocket, waiting: PendingCommands, command: Command): Promise<void> {
+  const { id, method } = command;
+  return new Promise<void>((resolve, reject) => {
+    waiting.set(id, (error) => {
+      if (error === undefined) resolve();
+      else reject(new Error(`${method}: ${error}`));
     });
+    try {
+      socket.send(JSON.stringify(command));
+    } catch (error) {
+      waiting.delete(id);
+      reject(error instanceof Error ? error : new Error("CDP send failed", { cause: error }));
+    }
+  });
 }

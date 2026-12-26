@@ -165,7 +165,7 @@ interface PageTarget {
 
 interface CdpConnection {
   readonly send: (method: string, params: object) => Promise<void>;
-  readonly close: () => void;
+  readonly socket: WebSocket;
 }
 
 interface PageSocket extends CdpConnection {
@@ -180,6 +180,9 @@ function abortError(signal: AbortSignal): Error {
 
 function awaitSocketOpen(socket: WebSocket, signal: AbortSignal): Promise<void> {
   return new Promise<void>((resolve, reject) => {
+    const failed = () => {
+      reject(new Error("CDP connect"));
+    };
     socket.addEventListener(
       "open",
       () => {
@@ -187,15 +190,8 @@ function awaitSocketOpen(socket: WebSocket, signal: AbortSignal): Promise<void> 
       },
       { once: true },
     );
-    socket.addEventListener(
-      "error",
-      () => {
-        reject(new Error("CDP connect"));
-      },
-      {
-        once: true,
-      },
-    );
+    socket.addEventListener("close", failed, { once: true });
+    socket.addEventListener("error", failed, { once: true });
     signal.addEventListener(
       "abort",
       () => {
@@ -208,13 +204,13 @@ function awaitSocketOpen(socket: WebSocket, signal: AbortSignal): Promise<void> 
 
 async function connect(webSocketUrl: string, signal: AbortSignal): Promise<CdpConnection> {
   const socket = new WebSocket(webSocketUrl);
-  await awaitSocketOpen(socket, signal);
-  return {
-    send: commandSender(socket),
-    close: () => {
-      socket.close();
-    },
-  };
+  try {
+    await awaitSocketOpen(socket, signal);
+    return { socket, send: commandSender(socket) };
+  } catch (error) {
+    socket.close();
+    throw error;
+  }
 }
 
 const pageSockets = new Map<string, PageSocket>();
@@ -224,7 +220,7 @@ const pageSockets = new Map<string, PageSocket>();
  * keeps one page socket open until its browser closes.
  */
 export function releasePressSocket(session: string): void {
-  pageSockets.get(session)?.close();
+  pageSockets.get(session)?.socket.close();
   pageSockets.delete(session);
 }
 
@@ -250,9 +246,14 @@ async function findPageTarget(session: string, { run, signal }: PressContext): P
 /** Reuses the session's open page socket, replacing it when the page target changed. */
 async function pageSocket(session: string, url: string, signal: AbortSignal): Promise<PageSocket> {
   const existing = pageSockets.get(session);
-  if (existing?.url === url) return existing;
+  if (existing?.url === url && existing.socket.readyState === WebSocket.OPEN) return existing;
   releasePressSocket(session);
   const opened = { ...(await connect(url, signal)), url };
+  const forget = () => {
+    if (pageSockets.get(session) === opened) pageSockets.delete(session);
+  };
+  opened.socket.addEventListener("close", forget);
+  opened.socket.addEventListener("error", forget);
   pageSockets.set(session, opened);
   return opened;
 }
