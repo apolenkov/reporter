@@ -182,7 +182,7 @@ function PositionCell({ position }: { readonly position: string }) {
   const t = useTranslations("adminCore");
   if (position) {
     return (
-      <UserMetadataCell label={t("users.colPosition")} fullWidth>
+      <UserMetadataCell label={t("users.colPosition")} fullWidth className="sm:max-lg:text-compact">
         <span className="block [overflow-wrap:anywhere] lg:max-w-40 lg:truncate" title={position}>
           {position}
         </span>
@@ -199,13 +199,13 @@ function PositionCell({ position }: { readonly position: string }) {
   );
 }
 
-// The least width between `sm` and `lg` keeps an ordinary long word of a group name whole.
+// Between `sm` and `lg` smaller letters and a least width keep an ordinary long word whole.
 function GroupCell({ department }: { readonly department: string }) {
   const t = useTranslations("adminCore");
   return (
-    <UserMetadataCell label={t("users.colGroup")} fullWidth>
+    <UserMetadataCell label={t("users.colGroup")} fullWidth className="sm:max-lg:text-compact">
       <span
-        className="block [overflow-wrap:anywhere] sm:max-lg:min-w-28 lg:max-w-40 lg:truncate"
+        className="block [overflow-wrap:anywhere] sm:max-lg:min-w-25 lg:max-w-40 lg:truncate"
         title={department}
       >
         {department}
