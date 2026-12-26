@@ -3,9 +3,9 @@ import userEvent from "@testing-library/user-event";
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { expect, it, vi } from "vitest";
 
-import { LeadForm } from "../lead-form-unfinished-save/lead-form";
-import { CARRY_ITEM, carryRow, serverSortedSaveDraft } from "../tests/guided-carry.fixtures";
-import { REPORT_ID, Wrapper } from "../tests/lead-status-overview.fixtures";
+import { LeadForm } from "../../lead-form-unfinished-save/lead-form";
+import { CARRY_ITEM, carryRow, serverSortedSaveDraft } from "../../tests/guided-carry.fixtures";
+import { REPORT_ID, Wrapper } from "../../tests/lead-status-overview.fixtures";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => `/reporter/report/${REPORT_ID}`,
