@@ -445,10 +445,14 @@ it("shows an inclusive period overlap before saving", async () => {
   const start = screen.getByTestId("periods-create-start");
   fireEvent.change(start, { target: { value: "2026-05-10" } });
   fireEvent.change(screen.getByTestId("periods-create-end"), { target: { value: "2026-05-15" } });
-  expect(fieldError("period-end")).toHaveTextContent("Dates overlap an existing period.");
+  expect(fieldError("period-end")).toHaveTextContent(
+    "A period already exists for these dates: 2026-05-04…2026-05-10.",
+  );
   expect(screen.getByTestId("periods-create-submit")).toBeDisabled();
   fireEvent.change(start, { target: { value: "2026-05-11" } });
-  expect(screen.queryByText("Dates overlap an existing period.")).toBeNull();
+  expect(
+    screen.queryByText("A period already exists for these dates: 2026-05-04…2026-05-10."),
+  ).toBeNull();
 });
 
 it("uses the configured length for a scheduled period", async () => {
@@ -457,7 +461,9 @@ it("uses the configured length for a scheduled period", async () => {
   await userEvent.click(await screen.findByTestId("periods-new-button"));
   const start = screen.getByTestId("periods-create-start");
   fireEvent.change(start, { target: { value: "2026-05-02" } });
-  expect(fieldError("period-end")).toHaveTextContent("Dates overlap an existing period.");
+  expect(fieldError("period-end")).toHaveTextContent(
+    "A period already exists for these dates: 2026-05-04…2026-05-10.",
+  );
   fireEvent.change(start, { target: { value: "2026-05-01" } });
   expect(fieldError("period-end")).toBeNull();
 });

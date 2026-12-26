@@ -70,20 +70,24 @@ interface PeriodRangeContext {
 
 // The server compares both UTC boundaries inclusively. An omitted end follows
 // the configured length, including the final millisecond of the last day.
-function overlapsExistingPeriod(values: PeriodRange, context: PeriodRangeContext): boolean {
-  if (!values.periodStart || context.mode !== "create") return false;
+function conflictingPeriod(
+  values: PeriodRange,
+  context: PeriodRangeContext,
+): PeriodListItem | undefined {
+  if (!values.periodStart || context.mode !== "create") return undefined;
   const start = Date.parse(`${values.periodStart}T00:00:00.000Z`);
   const end = values.periodEnd
     ? Date.parse(`${values.periodEnd}T23:59:59.999Z`)
     : defaultEnd(start, context.periodLengthDays);
-  return (
-    context.existing?.some(
+  return context.existing
+    ?.filter(
       (row) =>
         (row.periodState === "scheduled" || row.periodState === "open") &&
         row.periodStart.getTime() <= end &&
         row.periodEnd.getTime() >= start,
-    ) ?? false
-  );
+    )
+    .toSorted((left, right) => right.periodStart.getTime() - left.periodStart.getTime())
+    .at(0);
 }
 
 function defaultEnd(start: number, days: number | undefined): number {
@@ -114,5 +118,8 @@ export function computePeriodEndError(
   if (isEndBeforeStart(periodStart, periodEnd)) {
     return t("dialog.periodEndBeforeStart");
   }
-  return overlapsExistingPeriod(values, context) ? t("dialog.periodOverlap") : null;
+  const conflict = conflictingPeriod(values, context);
+  if (!conflict) return null;
+  const dates = `${toIsoDateString(conflict.periodStart)}…${toIsoDateString(conflict.periodEnd)}`;
+  return t("dialog.periodOverlap", { dates });
 }
