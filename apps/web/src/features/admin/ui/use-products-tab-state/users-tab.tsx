@@ -84,6 +84,7 @@ function UsersTabEditDialog({ state }: UsersTabEditDialogProps) {
       <UserEditDialog
         key={state.reloadKey}
         editingUser={state.editingUser}
+        duplicateEmail={state.duplicateEmail}
         form={state.form}
         onFormChange={state.setForm}
         groupOptions={state.groupOptions}

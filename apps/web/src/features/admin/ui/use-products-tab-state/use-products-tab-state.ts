@@ -98,6 +98,7 @@ interface ProductsTabState {
   leadProductCount: number;
   retainedOwner: AdminUserView | undefined;
   canSave: boolean;
+  duplicateName: boolean;
   isSaving: boolean;
   restoringId: string | undefined;
   saveFailure: string | undefined;
@@ -265,6 +266,19 @@ function useWriteStatus({
   };
 }
 
+function hasMatchingProductName(
+  products: AdminProductView[],
+  dialog: ReturnType<typeof useProductEditDialog>,
+): boolean {
+  const name = dialog.form.name.trim().toLowerCase();
+  return (
+    name !== "" &&
+    products.some(
+      (row) => row.id !== dialog.editingProduct?.id && row.name.trim().toLowerCase() === name,
+    )
+  );
+}
+
 export function useProductsTabState(args: UseProductsTabStateArgs): ProductsTabState {
   const { leads, getUserById } = useProductLeads(args.users);
   const expansion = useProductExpansion(args.products, args.productFilter);
@@ -287,6 +301,7 @@ export function useProductsTabState(args: UseProductsTabStateArgs): ProductsTabS
     // A product still owned by a deactivated lead keeps that owner as a retained
     // disabled option; active-only `leads` are the replacement choices.
     retainedOwner: retainedOwnerFor(leads, getUserById, dialog.editingProduct),
+    duplicateName: hasMatchingProductName(args.products, dialog),
     // A lead owner is required on the wire.
     canSave: dialog.form.name.trim().length > 0 && dialog.form.leadId !== "",
   };

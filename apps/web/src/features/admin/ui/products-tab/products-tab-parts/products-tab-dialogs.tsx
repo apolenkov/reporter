@@ -33,6 +33,7 @@ function ProductEditDialogSlot({ state }: ProductEditDialogSlotProps) {
       <ProductEditDialog
         key={state.reloadKey}
         editingProduct={state.editingProduct}
+        duplicateName={state.duplicateName}
         form={state.form}
         onFormChange={state.setForm}
         leads={state.leads}

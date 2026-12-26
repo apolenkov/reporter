@@ -33,6 +33,7 @@
     "addTitle": "Add product",
     "saveChanges": "Save changes",
     "fieldsAria": "Product fields",
+    "duplicateName": "A product with this name already exists.",
     "fieldName": "Product Name",
     "fieldReporter": "Reporter",
     "selectReporter": "Select reporter…",

@@ -56,7 +56,8 @@ function NameFields({ form, onFormChange, showErrors }: FormBinding & ErrorVisib
   ));
 }
 
-function EmailField({ form, onFormChange, showErrors }: FormBinding & ErrorVisibility) {
+type EmailProps = FormBinding & ErrorVisibility & { readonly duplicateEmail: boolean };
+function EmailField({ form, onFormChange, showErrors, duplicateEmail }: EmailProps) {
   const t = useTranslations("adminCore");
   const serverError = useAdminFieldError("email");
   const [visited, setVisited] = useState(false);
@@ -64,6 +65,7 @@ function EmailField({ form, onFormChange, showErrors }: FormBinding & ErrorVisib
   return (
     <Field
       id="user-email"
+      hint={duplicateEmail && !serverError ? t("users.duplicateEmail") : undefined}
       label={t("users.fieldEmail")}
       required
       error={problem ? t(`users.${problem}`) : serverError}
@@ -196,12 +198,14 @@ function GroupField({
 
 type UserEditDialogFieldsProps = FormBinding &
   ErrorVisibility & {
+    readonly duplicateEmail?: boolean;
     readonly groupOptions: readonly AdminGroupView[];
     readonly activeGroups: readonly AdminGroupView[];
     readonly roleLocked: boolean;
   };
 
 export function UserEditDialogFields({
+  duplicateEmail = false,
   form,
   onFormChange,
   groupOptions,
@@ -213,7 +217,7 @@ export function UserEditDialogFields({
   return (
     <>
       <NameFields {...binding} showErrors={showErrors} />
-      <EmailField {...binding} showErrors={showErrors} />
+      <EmailField duplicateEmail={duplicateEmail} {...binding} showErrors={showErrors} />
       <RoleField {...binding} activeGroups={activeGroups} roleLocked={roleLocked} />
       <GroupField {...binding} groupOptions={groupOptions} showErrors={showErrors} />
     </>

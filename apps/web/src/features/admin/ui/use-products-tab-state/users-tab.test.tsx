@@ -422,3 +422,28 @@ it("keeps the initial action for an empty user directory", () => {
   renderTab([]);
   expect(screen.queryByRole("button", { name: "Reset filters" })).toBeNull();
 });
+
+it("shows an email match before saving", () => {
+  renderTab();
+  openDialog();
+  const field = screen.getByLabelText(/^email$/i);
+  fireEvent.change(field, { target: { value: USER.email.toUpperCase() } });
+  expect(screen.getByText("This email is already in use.")).toBeVisible();
+  fireEvent.change(field, { target: { value: "other@example.com" } });
+  expect(screen.queryByText("This email is already in use.")).toBeNull();
+});
+
+it("allows unchanged email and compares against inactive users", () => {
+  const { result } = renderState([
+    USER,
+    { ...USER, id: "inactive", isActive: false, email: "other@example.com" },
+  ]);
+  act(() => {
+    result.current.openEdit(USER);
+  });
+  expect(result.current.duplicateEmail).toBe(false);
+  act(() => {
+    result.current.setForm({ ...result.current.form, email: " OTHER@example.com " });
+  });
+  expect(result.current.duplicateEmail).toBe(true);
+});
