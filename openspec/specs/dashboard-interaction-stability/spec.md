@@ -9,15 +9,15 @@ Keep the desktop Dashboard queue stable while rows disclose details or transitio
 ### Requirement: Dashboard queue actions do not shift during disclosure
 
 At desktop width, every Dashboard queue row MUST reserve a stable track for its
-primary action. Changing `Details` to `Less` MUST NOT move the primary action,
-while the disclosure toggle keeps its leading edge and sizes to its content. The
+primary action. Expanding or collapsing the row MUST NOT move the primary action,
+while the disclosure arrow keeps its own `44px` track and only turns over. The
 expanded detail content MAY increase only the row height.
 
 #### Scenario: Head expands and collapses a lead row
 
-- **WHEN** the Head toggles a queue row from Details to Less and back
+- **WHEN** the Head expands a queue row with its arrow and collapses it again
 - **THEN** the primary action retains its exact horizontal coordinates
-- **AND** the disclosure toggle keeps its leading edge, shows a non-shrinking chevron, and remains keyboard-focusable and linked to its detail region
+- **AND** the disclosure arrow keeps its position and size, and remains keyboard-focusable and linked to its detail region
 
 ### Requirement: Dashboard queue skeleton preserves loaded-row geometry
 
@@ -32,9 +32,9 @@ The Dashboard queue skeleton MUST reserve the same desktop action tracks, contro
 ### Requirement: Dashboard queue action tiers are visually equivalent
 
 At desktop width, Dashboard controls within the same action tier MUST use the
-same outer height and alignment. Summary-row primary actions MUST fill a
-`6.75rem` track; the disclosure control MUST size to its content with a
-non-shrinking chevron. Expanded-row actions MUST each fill a `14rem` cell
+same outer height and alignment. Summary-row primary actions MUST sit in a
+`6.5rem` track; the disclosure control MUST be a `44px` square with an arrow and
+no visible text, named "Details for {name}" or "Less details for {name}". Expanded-row actions MUST each fill a `14rem` cell
 sized to hold the longest Russian action label on one line, and use the shared
 `44px` action height. Different labels, icons, pending copy, and disclosure
 state MUST NOT resize an individual primary or expanded-row control. Below the
@@ -44,7 +44,7 @@ overflowing it.
 #### Scenario: Head compares queue actions in one expanded row
 
 - **WHEN** the Head expands a submitted lead row
-- **THEN** `Review` fills its summary-row track while `Less` fits its content and arrow
+- **THEN** `Review` stays in its summary-row track and the arrow in its own
 - **AND** `Open`, `Request changes`, and `Revoke` use equal expanded-row cells
 - **AND** the longest Russian action label stays on one line
 - **AND** every visible queue action remains vertically centered on the same baseline
@@ -55,10 +55,10 @@ overflowing it.
 - **THEN** the control retains its exact outer width and height
 - **AND** adjacent controls retain their coordinates
 
-#### Scenario: The disclosure label is Russian
+#### Scenario: The disclosure control is Russian
 
-- **WHEN** the summary row shows `Подробнее` with its chevron
-- **THEN** the label and the chevron both fit inside the control
+- **WHEN** the interface language is Russian
+- **THEN** the arrow is named `Подробнее: {name}`, or `Скрыть подробности: {name}` when expanded, and shows no text
 
 ### Requirement: Role-gated alert actions show a placeholder while the session loads
 

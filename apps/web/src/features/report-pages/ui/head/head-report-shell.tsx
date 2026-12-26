@@ -5,7 +5,7 @@ import type { WeeklyReportGetResponse } from "@weeklyreport/shared";
 import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import { type JSX, useMemo } from "react";
 
-import { useAppLocale } from "../../../../i18n/provider";
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { useMissingSlidesReport } from "../../../../shared/ui/feedback/page-state/use-missing-slides-report";
@@ -66,6 +66,18 @@ function useHeadPeriodErrors(historyQ: HeadPeriodQueryState, activeQ: HeadPeriod
   });
 }
 
+function useActiveWeek() {
+  const t = useTranslations("headReports");
+  const trpc = useTRPC();
+  const activeQ = useQuery(trpc.weeklyReport.get.queryOptions({}));
+  useStaleReadRegistration("active-week", {
+    ...activeQ,
+    retryMissing: true,
+    missingLabel: t("viewer.notLoadedYet"),
+  });
+  return activeQ;
+}
+
 // The displayed period shares its query key with WeeklyReportPage (by
 // reportId), so RQ dedupes it. The active period is fetched separately without
 // a reportId so the navigator can always return to the active week.
@@ -75,8 +87,7 @@ function useHeadPeriodData(reportId: string, includeArchive: boolean) {
   const historyQ = useQuery(trpc.reports.compiledHistory.queryOptions({ includeArchive }));
   useStaleReadRegistration("history", { ...historyQ, retryMissing: true });
   const displayedQ = useQuery(trpc.weeklyReport.get.queryOptions({ reportId }));
-  const activeQ = useQuery(trpc.weeklyReport.get.queryOptions({}));
-  useStaleReadRegistration("active-week", { ...activeQ, retryMissing: true });
+  const activeQ = useActiveWeek();
   useHeadPeriodErrors(historyQ, activeQ);
   const periods: readonly ReportPeriod[] = useMemo(
     () =>

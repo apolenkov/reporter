@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { WeeklyReportGetResponse } from "@weeklyreport/shared";
 
+import { useTranslations } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { useStaleReadRegistration } from "../../../../shared/ui/feedback/stale-data/stale-reads-registry";
@@ -18,19 +19,23 @@ export function useReportPublication(
   history: PublicationHistory | undefined,
   report: WeeklyReportGetResponse | undefined,
 ): ReportPublication | undefined {
+  const t = useTranslations("headReports");
   const trpc = useTRPC();
   const shown = report?.status === "active" ? report : undefined;
   const reportId = shown?.reportId;
   const closed = shown?.archived === true || shown?.periodStatus === "published";
   const unlisted = history?.entries.every((row) => row.reportId !== reportId) === true;
+  const needed = closed && unlisted;
   const query = useQuery({
     ...trpc.reports.compiledHistory.queryOptions({ includeArchive: true, reportId }),
-    enabled: closed && unlisted,
+    enabled: needed,
   });
   useStaleReadRegistration("publication", {
     ...query,
-    isError: closed && unlisted && query.isError,
+    isError: needed && query.isError,
+    isFetching: needed && query.isFetching,
     retryMissing: true,
+    missingLabel: t("viewer.notLoadedYet"),
   });
   useQueryErrorHandler(query, {
     event: "report.publication.load_failed",

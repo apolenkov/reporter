@@ -3,6 +3,7 @@ import {
   type AdminReminderRule,
   type OrganizationBrand,
   type ReportSectionStatus,
+  type Role,
 } from "@weeklyreport/shared";
 
 import type { EscalationGroupDigest } from "../reminders-editable-report/reminders-escalation-grouping.js";
@@ -160,6 +161,7 @@ export interface ReturnedSectionEmailContext {
     readonly notificationOptOut: boolean;
   };
   readonly reviewerName: string;
+  readonly reviewerRole: Role;
 }
 
 export interface ReturnedSectionEmailCandidate {
@@ -212,6 +214,7 @@ interface ReminderReturnedSectionPayload {
 
 export type ReminderReturnedSectionQueuePayload = ReminderReturnedSectionPayload & {
   readonly contractVersion: 1;
+  readonly reviewerRole?: Role | undefined;
 };
 
 export type ReturnedSectionEmailPayload = ReminderReturnedSectionPayload;

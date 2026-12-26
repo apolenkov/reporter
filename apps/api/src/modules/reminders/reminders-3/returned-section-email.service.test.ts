@@ -36,6 +36,7 @@ const CONTEXT: ReturnedSectionEmailContext = {
     notificationOptOut: false,
   },
   reviewerName: "Head Two",
+  reviewerRole: "head",
 };
 const PERSISTED_PAYLOAD: ReminderReturnedSectionQueuePayload = {
   contractVersion: 1,
@@ -46,6 +47,7 @@ const PERSISTED_PAYLOAD: ReminderReturnedSectionQueuePayload = {
   reason: REQUEST.reason,
   sectionUrl: "https://app.example.test/lead/report/33333333-3333-4333-8333-333333333333",
   organization: { shortName: "Demo", fullName: "Demo Department" },
+  reviewerRole: "head",
 };
 
 function makeLogger() {

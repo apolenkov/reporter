@@ -170,7 +170,7 @@ say that a lead will be notified, because no letter is sent.
 ### Requirement: Review queue rows carry signal labels with an icon and a word
 
 Each Review queue row MUST show a separate status label with an icon and a
-word next to its submission and review labels for: Blocked, At risk, No signal, a
+word next to its submission and review labels for: Blocked, At risk, No status, a
 pending reopen request, and a missed or late submission. Meaning MUST NOT rely on color
 alone. The reopen label MUST reflect only pending requests for the report shown
 on the dashboard, taken from every page of the pending request list; a pending
@@ -191,7 +191,7 @@ moment.
 - **WHEN** a reporter's own section has a blocked or at-risk product status
 - **THEN** the row shows "Blocked" or "At risk" with an icon and word next to its
   status labels
-- **AND** a row with no product signal shows "No signal" with an icon and word
+- **AND** a row with no product status shows "No status" with an icon and word
 
 #### Scenario: A pending reopen request
 
@@ -238,12 +238,12 @@ moment.
 
 ### Requirement: Review queue rows name products marked without a risk
 
-A collapsed Review queue row MUST show the `statuses.markedCount` copy as plain text under the record count when the lead's section has products marked without a risk, not as a badge. The text MUST NOT be rendered when there are none.
+A collapsed Review queue row MUST show the `queue.row.marked` copy as plain text after the other status notes when the lead's section has products marked without a risk, not as a badge. The text MUST NOT be rendered when there are none.
 
 #### Scenario: A lead has products marked without a risk
 
 - **WHEN** a reporter's section has two products marked without a risk
-- **THEN** the summary row shows plain text "Products marked without a risk: 2" under the record count in the active language
+- **THEN** the summary row shows plain text "status without a risk or blocker: 2" among the status notes in the active language
 - **AND** the text is not rendered inside a badge pill
 
 #### Scenario: A lead has no such products
@@ -253,14 +253,14 @@ A collapsed Review queue row MUST show the `statuses.markedCount` copy as plain 
 
 ### Requirement: Review queue rows stay compact at desktop width
 
-At desktop width, Review queue status labels MUST sit in one wrapping row inside a label column that is wider than the name and freshness columns. With three labels on a 1440-pixel viewport, a row MUST stay at most `6.5rem` tall. Moving the marked-products copy out of the badge group MUST NOT change the label meanings.
+At desktop width, the product status MUST sit in its own column and the other status notes MUST wrap inside a notes column that takes the width left by the fixed columns. The record count and the primary action MUST each sit in a `6.5rem` column. With three labels on a 1440-pixel viewport, a row MUST stay at most `6.5rem` tall. The marked-products copy MUST NOT change the meanings of the other labels.
 
 #### Scenario: A row has three status labels on a desktop
 
 - **WHEN** a Review queue row renders three labels at 1440 CSS pixels
-- **THEN** the labels wrap within a wide label column
+- **THEN** the notes wrap within the notes column
 - **AND** the row height stays at most `6.5rem`
-- **AND** the marked-products copy sits under the record count
+- **AND** the marked-products copy sits in the notes column, not under the record count
 
 ### Requirement: The awaiting queue filter clears through a shared button and returns focus
 

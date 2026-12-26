@@ -1,8 +1,6 @@
-import type { staleReads } from "../../../../shared/ui/feedback/stale-data/stale-reads";
+import type { StaleReadEntry } from "../../../../shared/ui/feedback/stale-data/stale-reads-registry";
 import type { ReportShellUrlState } from "../../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
 import type { ReportPeriod } from "../../../report-sections";
-
-type StaleRead = NonNullable<ReturnType<typeof staleReads>>;
 
 /** What the surface around the report gives its header: periods, view and archive. */
 export interface ReportPageControls {
@@ -17,7 +15,7 @@ export interface ReportPageControls {
   readonly historyLoading: boolean;
   readonly historyTruncated: boolean;
   /** The weeks loaded earlier stay in use, but the last read of them failed. */
-  readonly historyStale?: StaleRead | undefined;
+  readonly historyStale?: StaleReadEntry | undefined;
   /** The missing history is part of a page-wide failure, reported by the page's notice. */
   readonly historyQuiet?: boolean;
   readonly scope: "product" | "lead";

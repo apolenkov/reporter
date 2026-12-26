@@ -28,6 +28,7 @@ function buildNotifierWithSilentQueue() {
       reportPeriod: "2026-04-13 → 2026-04-19",
       lead: { id: "lead-1", name: "Lead One", email: "lead@example.test", isActive: true },
       reviewerName: "Head Two",
+      reviewerRole: "head",
     }),
     insertReturnedSectionEmailOnConflict: vi.fn<
       RemindersRepository["insertReturnedSectionEmailOnConflict"]

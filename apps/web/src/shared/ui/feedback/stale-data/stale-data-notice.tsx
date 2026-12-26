@@ -15,6 +15,8 @@ interface StaleDataNoticeProps {
   readonly onRetry: () => void;
   /** One short line beside the part that alone was not refreshed, instead of the page's block. */
   readonly compact?: boolean;
+  /** Without any loaded data: what did not load, unless the text beside already says it. */
+  readonly missing?: string | undefined;
 }
 
 function QuietRetry({ retrying, onRetry }: Pick<StaleDataNoticeProps, "retrying" | "onRetry">) {
@@ -26,23 +28,33 @@ function QuietRetry({ retrying, onRetry }: Pick<StaleDataNoticeProps, "retrying"
   );
 }
 
-function StaleDataLine(
-  props: Pick<StaleDataNoticeProps, "retrying" | "onRetry"> & { moment: string },
-) {
+/** The eye gets the shorthand with its dot; the live region has to speak the failed
+ * refresh itself, which color and a lone Retry button cannot carry. */
+function StaleMoment({ moment }: { readonly moment: string }) {
   const t = useTranslations("common");
   return (
+    <>
+      <span className="sr-only">{t("staleData", { moment })}</span>
+      <span aria-hidden="true">{t("staleDataShort", { moment })}</span>
+    </>
+  );
+}
+
+// One line for old and for missing data, so the retry button stays the same
+// element, and keeps focus, when a repeat turns one into the other.
+function StaleDataLine(
+  props: Pick<StaleDataNoticeProps, "retrying" | "onRetry" | "missing"> & {
+    readonly moment: string | undefined;
+  },
+) {
+  const text = props.moment === undefined ? props.missing : <StaleMoment moment={props.moment} />;
+  return (
     <span
-      data-testid="stale-data-line"
+      data-testid={props.moment === undefined ? "missing-data-line" : "stale-data-line"}
       className="inline-flex flex-wrap items-center gap-x-1 text-compact text-status-at-risk-fg"
     >
-      {/* The eye gets the shorthand with its dot; the live region has to speak
-          the failed refresh itself, which color and a lone Retry button cannot
-          carry. */}
-      <span role="status">
-        <span className="sr-only">{t("staleData", { moment: props.moment })}</span>
-        <span aria-hidden="true">{t("staleDataShort", { moment: props.moment })}</span>
-      </span>
-      <span aria-hidden="true">·</span>
+      {text === undefined ? null : <span role="status">{text}</span>}
+      {text === undefined ? null : <span aria-hidden="true">·</span>}
       <QuietRetry retrying={props.retrying} onRetry={props.onRetry} />
     </span>
   );
@@ -54,14 +66,17 @@ export function StaleDataNotice({
   retrying,
   onRetry,
   compact = false,
+  missing,
 }: StaleDataNoticeProps): JSX.Element {
   const t = useTranslations("common");
   const locale = useAppLocale();
   const timeZone = useOrganizationTimeZone();
-  // A missing panel owns its error message. Only the retry is shared.
-  if (updatedAt === 0) return <QuietRetry retrying={retrying} onRetry={onRetry} />;
-  const moment = formatRecentMoment(updatedAt, locale, { timeZone });
-  if (compact) return <StaleDataLine moment={moment} retrying={retrying} onRetry={onRetry} />;
+  const moment = updatedAt === 0 ? undefined : formatRecentMoment(updatedAt, locale, { timeZone });
+  if (compact || moment === undefined) {
+    return (
+      <StaleDataLine moment={moment} missing={missing} retrying={retrying} onRetry={onRetry} />
+    );
+  }
   return (
     <div
       data-testid="stale-data-notice"

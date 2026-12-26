@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service.js";
+import { createNullLogger } from "../../../lib/logger/logger.js";
+import { RemindersPrismaRepository } from "../reminders-2/reminders.prisma-repository.js";
+import { RemindersService } from "../reminders-2/reminders.service.js";
+import { fakeOrganizationService, schedulerTestEnv } from "../tests/reminders-scheduler-harness.js";
 import type {
   ReminderReturnedSectionQueuePayload,
   ReturnedSectionEmailCandidate,
@@ -113,6 +117,75 @@ describe("listStuckQueuedReturnedSectionEmails", () => {
     expect(records.map(({ id }) => id)).toEqual(["good"]);
     expect(unreadableIds).toEqual(["broken"]);
   });
+});
+
+// One database whose reviewer may change role while the letter waits in the queue.
+function prismaWithReviewer(reviewer: { name: string; role: string }) {
+  const rows: Record<string, unknown>[] = [];
+  const create = vi.fn().mockResolvedValue(undefined);
+  const prisma = {
+    appSettings: { findUnique: () => Promise.resolve({ notifyLeadOnReturnedSection: true }) },
+    reportSection: {
+      findUnique: () =>
+        Promise.resolve({
+          id: "section-1",
+          status: "draft",
+          report: {
+            id: "r-1",
+            periodStart: new Date("2026-04-13T00:00:00.000Z"),
+            periodEnd: new Date("2026-04-19T00:00:00.000Z"),
+          },
+          author: { id: "lead-1", name: "Lead One", email: "lead@example.test", isActive: true },
+        }),
+    },
+    user: { findUnique: () => Promise.resolve({ ...reviewer }) },
+    returnedSectionEmail: {
+      createMany: ({ data }: { data: Record<string, unknown> }) => {
+        rows.push(data);
+        return Promise.resolve({ count: 1 });
+      },
+      updateMany: () => Promise.resolve({ count: 1 }),
+      findUnique: () => Promise.resolve(rows[0]),
+    },
+    userActionLog: { create },
+  } as unknown as PrismaService;
+  return { prisma, create, rows };
+}
+
+it("journals the role the reviewer had at the return, not the one at the send", async () => {
+  const reviewer = { name: "Head Two", role: "head" };
+  const { prisma, create, rows } = prismaWithReviewer(reviewer);
+  const enqueue = vi.fn().mockResolvedValue(undefined);
+  const service = new RemindersService(
+    new RemindersPrismaRepository(prisma),
+    createNullLogger(),
+    { enqueue },
+    undefined,
+    fakeOrganizationService,
+    schedulerTestEnv,
+  );
+  await service.requestReturnedSectionEmail({
+    reportSectionId: "section-1",
+    reviewerId: "head-1",
+    sectionVersion: 1,
+    reason: PAYLOAD.reason,
+  });
+
+  reviewer.role = "viewer";
+  await service.markReturnedSectionEmailSent(String(rows[0]?.id));
+
+  expect(create.mock.calls[0]?.[0]).toMatchObject({ data: { userId: "head-1", role: "head" } });
+  // The mail job has a strict contract of its own and does not need the role.
+  expect(enqueue.mock.calls[0]?.[1]).not.toHaveProperty("reviewerRole");
+});
+
+it("journals no role for a letter stored before the role was kept", async () => {
+  const { prisma, create, rows } = prismaWithReviewer({ name: "Head Two", role: "viewer" });
+  rows.push(storedRow("old-letter"));
+
+  await recordReturnedSectionEmailAction(prisma, "old-letter", "request-1");
+
+  expect(create.mock.calls[0]?.[0]).toMatchObject({ data: { userId: "head-1", role: null } });
 });
 
 it("keeps the sent letter and request identity when the reviewer has been deleted", async () => {

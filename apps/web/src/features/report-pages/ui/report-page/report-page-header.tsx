@@ -81,6 +81,7 @@ function WeekArrows({ controls }: { readonly controls: ReportPageControls }) {
           <StaleDataNotice
             compact
             updatedAt={controls.historyStale.updatedAt}
+            missing={controls.historyError ? undefined : controls.historyStale.missing}
             retrying={controls.historyStale.retrying}
             onRetry={controls.historyStale.retry}
           />

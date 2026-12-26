@@ -129,7 +129,10 @@ async function requestReturnedSectionEmailOperation(
 ): Promise<void> {
   const context = await deps.repository.getReturnedSectionEmailContext(input);
   if (!context || !recipientAllowed(context, input.reviewerId)) return;
-  const payload = buildPersistedReturnedSectionPayload(await buildPayload(deps, context, input));
+  const payload = buildPersistedReturnedSectionPayload(
+    await buildPayload(deps, context, input),
+    context.reviewerRole,
+  );
   const candidate = buildCandidate(context, input);
   const written = await deps.repository.insertReturnedSectionEmailOnConflict(candidate, payload);
   const { record, outcome } = written;

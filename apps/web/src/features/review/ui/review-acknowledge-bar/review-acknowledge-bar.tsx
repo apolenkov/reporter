@@ -69,6 +69,7 @@ function RosterRefresh() {
 }
 
 function useAcknowledgementsQuery(reportId: string, groupId: string) {
+  const t = useTranslations("leadRecords");
   const trpc = useTRPC();
   const qc = useQueryClient();
   const acksQ = useQuery(trpc.review.acknowledgements.queryOptions({ reportId, groupId }));
@@ -81,6 +82,8 @@ function useAcknowledgementsQuery(reportId: string, groupId: string) {
   const pageStale = useContext(PageStaleContext);
   useStaleReadRegistration(`roster:${reportId}:${groupId}`, {
     retryMissing: true,
+    missingLabel: t("review.acknowledge.couldNotLoad"),
+    errorUpdateCount: pageStale ? 0 : acksQ.errorUpdateCount,
     isError: acksQ.isError && !pageStale,
     data: acksQ.data,
     dataUpdatedAt: acksQ.dataUpdatedAt,

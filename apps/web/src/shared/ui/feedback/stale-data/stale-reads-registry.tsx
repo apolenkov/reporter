@@ -17,10 +17,16 @@ export interface StaleReadEntry {
   readonly updatedAt: number;
   readonly retrying: boolean;
   readonly retry: () => void;
+  /** Names what never loaded; only when nothing beside the retry says it already. */
+  readonly missing?: string | undefined;
 }
 
 interface StaleReadSource {
   readonly retryMissing?: boolean;
+  /** Says beside the shared retry what is missing while this read has no data. */
+  readonly missingLabel?: string;
+  /** Above zero once a fetch failed; a missing read keeps its retry while it repeats. */
+  readonly errorUpdateCount?: number;
   readonly isError: boolean;
   readonly data: unknown;
   readonly dataUpdatedAt: number;
@@ -40,6 +46,17 @@ const EMPTY_ENTRIES: ReadonlyMap<string, StaleReadEntry> = new Map();
 const ReportStaleReadContext = createContext<ReportRead | null>(null);
 const StaleReadEntriesContext = createContext<ReadonlyMap<string, StaleReadEntry>>(EMPTY_ENTRIES);
 
+// A repeated fetch without data is no longer an error for the query, so the
+// earlier failure is what keeps its retry button in place until the answer.
+function isMissingRead(read: StaleReadSource): boolean {
+  if (read.retryMissing !== true || read.data !== undefined) return false;
+  return read.isError || (read.isFetching && (read.errorUpdateCount ?? 0) > 0);
+}
+
+function isStaleRead(read: StaleReadSource): boolean {
+  return read.isError && read.data !== undefined && read.isFetchNextPageError !== true;
+}
+
 /**
  * Publishes a failing-but-kept read of a nested panel to the one stale notice of the
  * enclosing `StaleReadsProvider`; outside a provider the report goes nowhere.
@@ -53,17 +70,15 @@ export function useStaleReadRegistration(id: string, read: StaleReadSource): voi
   const retry = useCallback(() => {
     void refetchRef.current();
   }, []);
-  const stale =
-    read.isError &&
-    (read.data !== undefined || read.retryMissing === true) &&
-    read.isFetchNextPageError !== true;
+  const stale = isStaleRead(read) || isMissingRead(read);
   const dataUpdatedAt = read.data === undefined ? 0 : read.dataUpdatedAt;
+  const missing = read.data === undefined ? read.missingLabel : undefined;
   const { isFetching } = read;
 
   useEffect(() => {
     if (report === null) return;
-    report(id, stale ? { updatedAt: dataUpdatedAt, retrying: isFetching, retry } : null);
-  }, [report, id, stale, dataUpdatedAt, isFetching, retry]);
+    report(id, stale ? { updatedAt: dataUpdatedAt, retrying: isFetching, retry, missing } : null);
+  }, [report, id, stale, dataUpdatedAt, isFetching, retry, missing]);
 
   useEffect(() => {
     if (report === null) return;
@@ -89,7 +104,8 @@ function reportedEntryEquals(previous: StaleReadEntry | undefined, entry: StaleR
   return (
     previous.updatedAt === entry.updatedAt &&
     previous.retrying === entry.retrying &&
-    previous.retry === entry.retry
+    previous.retry === entry.retry &&
+    previous.missing === entry.missing
   );
 }
 
@@ -130,6 +146,12 @@ export function StaleReadsProvider({ children }: { readonly children: ReactNode 
   );
 }
 
+/** Two reads behind one missing thing name it once. */
+function missingNames(reads: readonly StaleReadEntry[]): string | undefined {
+  const names = new Set(reads.flatMap((read) => read.missing ?? []));
+  return names.size === 0 ? undefined : [...names].join(" · ");
+}
+
 /** Fold a panel's own failure and its registered reads into a single retry. */
 export function useCombinedStaleRead(own?: StaleReadEntry): StaleReadEntry | undefined {
   const nested = useStaleReadEntries();
@@ -139,6 +161,7 @@ export function useCombinedStaleRead(own?: StaleReadEntry): StaleReadEntry | und
   const loaded = reads.filter((read) => read.updatedAt > 0);
   return {
     updatedAt: loaded.length === 0 ? 0 : Math.min(...loaded.map((read) => read.updatedAt)),
+    missing: missingNames(reads),
     retrying: reads.some((read) => read.retrying),
     retry: () => {
       for (const read of reads) read.retry();
