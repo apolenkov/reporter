@@ -77,7 +77,7 @@ function RowPanel({ report, review, expanded, panelId, toggleId }: RowPanelProps
       role="region"
       aria-labelledby={toggleId}
       data-print-expand="true"
-      className={`grid transition-[grid-template-rows] duration-300 motion-reduce:transition-none ${
+      className={`grid transition-[grid-template-rows] duration-300 data-[risk-jump=instant]:transition-none motion-reduce:transition-none ${
         expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
       }`}
     >

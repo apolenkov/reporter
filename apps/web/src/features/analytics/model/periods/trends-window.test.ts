@@ -91,3 +91,10 @@ describe("trends window address value", () => {
     expect(trendsRangeParamValue("weeks")).toBeNull();
   });
 });
+
+it("ignores a week end later than today in the organization", () => {
+  const now = new Date("2026-01-02T02:00:00Z");
+  expect(
+    deriveTrendsWindow(now, "America/New_York", { range: "year", periodTo: "2026-01-02" }),
+  ).toEqual(deriveTrendsWindow(now, "America/New_York", "year"));
+});

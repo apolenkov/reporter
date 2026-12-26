@@ -156,9 +156,9 @@ export function DashboardPanels({
       {model.weeklyReport && model.weekly ? (
         <Link
           href={`${REPORTS_TRENDS_ROUTE}?periodTo=${toIsoDateString(model.weeklyReport.periodEnd)}`}
-          className="-my-3 self-end text-compact leading-3 text-[var(--color-brand-accent)] underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] md:-my-4 md:leading-4"
+          className="relative -mt-3 -mb-11 size-[var(--touch-target-min)] self-start text-compact leading-3 text-[var(--color-brand-accent)] underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] md:-my-4 md:size-auto md:self-end md:leading-4"
         >
-          {t("trends.weekChanges")}
+          <span className="whitespace-nowrap">{t("trends.weekChanges")}</span>
         </Link>
       ) : null}
       <DashboardHotBlock

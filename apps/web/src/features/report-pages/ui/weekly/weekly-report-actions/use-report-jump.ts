@@ -36,6 +36,20 @@ function filteredTarget(targetId: string, page: JumpPage): string | null {
 
 const RISK_ANCHOR = "report-risk-";
 
+function revealRisk(target: HTMLElement) {
+  const panel = target.closest<HTMLElement>('[data-print-expand="true"]');
+  // Keep transitions off through the layout read performed by scrollIntoView.
+  // The next manual toggle should animate normally.
+  if (panel) panel.dataset.riskJump = "instant";
+  revealAndFocus(target, {
+    focusOptions: { preventScroll: true },
+    scrollOptions: { block: "center" },
+  });
+  queueMicrotask(() => {
+    panel?.removeAttribute("data-risk-jump");
+  });
+}
+
 function useRiskJump(page: JumpPage) {
   const handled = useRef<string | null>(null);
   useEffect(() => {
@@ -44,10 +58,7 @@ function useRiskJump(page: JumpPage) {
     const target = document.getElementById(anchor);
     if (target) {
       handled.current = anchor;
-      revealAndFocus(target, {
-        focusOptions: { preventScroll: true },
-        scrollOptions: { block: "center" },
-      });
+      revealRisk(target);
       return;
     }
     const id = anchor.slice(RISK_ANCHOR.length);

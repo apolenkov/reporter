@@ -240,3 +240,12 @@ it("links weekly changes to the dashboard period rather than today's date", () =
     "/reports/trends?periodTo=2026-07-19",
   );
 });
+
+it("reserves a phone touch target below the figures on the heading side", () => {
+  render(page());
+  expect(screen.getByRole("link", { name: "Changes this week" })).toHaveClass(
+    "size-[var(--touch-target-min)]",
+    "self-start",
+    "-mt-3",
+  );
+});

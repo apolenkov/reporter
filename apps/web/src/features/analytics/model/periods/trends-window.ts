@@ -51,6 +51,7 @@ export function deriveTrendsWindow(
   const { range, periodTo } =
     typeof options === "string" ? { range: options, periodTo: null } : options;
   const end = periodDate.safeParse(periodTo);
-  const anchor = new Date(end.success ? end.data : toZonedDayString(now, timeZone));
+  const today = toZonedDayString(now, timeZone);
+  const anchor = new Date(end.success && end.data <= today ? end.data : today);
   return range === "year" ? deriveYearWindow(anchor) : deriveWeeksWindow(anchor);
 }
