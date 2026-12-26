@@ -193,23 +193,30 @@ describe("one notice for a lost connection", () => {
   });
 });
 
-it("retries history and roster together when the report itself still refreshes", async () => {
-  const page = renderShell();
-  expect(await screen.findByText("Seen by Reader One")).toBeVisible();
-  page.broken.add("history");
-  await page.refreshOnly("roster");
-  await waitFor(() => {
+it.each([
+  ["head", HeadReportShell],
+  ["viewer", ViewerReportShell],
+] as const)(
+  "retries history and roster together for %s when the report itself still refreshes",
+  async (_audience, Shell) => {
+    const page = renderReport(Shell, []);
+    expect(await screen.findByText("Seen by Reader One")).toBeVisible();
+    page.broken.add("history");
+    await page.refreshOnly("roster");
+    await screen.findAllByTestId("stale-data-line");
     expect(screen.getAllByTestId("stale-data-line")).toHaveLength(1);
-  });
-  const before = { ...page.calls };
-  page.broken.clear();
-  await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-  await waitFor(() => {
-    expect(screen.queryByTestId("stale-data-line")).not.toBeInTheDocument();
-  });
-  expect(page.calls.history).toBeGreaterThan(before.history);
-  expect(page.calls.roster).toBeGreaterThan(before.roster);
-});
+    expect(screen.getByText("Seen by Reader One")).toBeVisible();
+    expect(screen.queryByTestId("stale-data-notice")).toBeNull();
+    const before = { ...page.calls };
+    page.broken.clear();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => {
+      expect(screen.queryByTestId("stale-data-line")).not.toBeInTheDocument();
+    });
+    expect(page.calls.history).toBeGreaterThan(before.history);
+    expect(page.calls.roster).toBeGreaterThan(before.roster);
+  },
+);
 
 it.each([
   ["head", HeadReportShell],

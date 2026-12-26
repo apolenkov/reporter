@@ -9,7 +9,12 @@ import { useAppLocale } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { useMissingSlidesReport } from "../../../../shared/ui/feedback/page-state/use-missing-slides-report";
+import { StaleDataNotice } from "../../../../shared/ui/feedback/stale-data/stale-data-notice";
 import { staleReads } from "../../../../shared/ui/feedback/stale-data/stale-reads";
+import {
+  StaleReadsProvider,
+  useCombinedStaleRead,
+} from "../../../../shared/ui/feedback/stale-data/stale-reads-registry";
 import { HEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import {
   type ReportShellUrlState,
@@ -142,7 +147,24 @@ function HeadReportBody(props: HeadReportBodyProps) {
     );
   }
   return (
+    <StaleReadsProvider>
+      <HeadWeeklyReport {...props} />
+    </StaleReadsProvider>
+  );
+}
+
+function HeadWeeklyReport(props: HeadReportBodyProps) {
+  const stale = useCombinedStaleRead(props.controls.historyStale);
+  return (
     <div className="min-w-0">
+      {!props.controls.historyStale && stale ? (
+        <StaleDataNotice
+          compact
+          updatedAt={stale.updatedAt}
+          retrying={stale.retrying}
+          onRetry={stale.retry}
+        />
+      ) : null}
       <WeeklyReportPage
         reportId={props.reportId}
         reviewIntent={props.reviewIntent}
@@ -151,7 +173,9 @@ function HeadReportBody(props: HeadReportBodyProps) {
         authorId={props.authorId}
         scope={props.controls.scope}
         exportAction={props.exportPdf}
-        controls={props.controls}
+        controls={
+          props.controls.historyStale ? { ...props.controls, historyStale: stale } : props.controls
+        }
         publication={props.publication}
         loadingAudience="head"
       />
