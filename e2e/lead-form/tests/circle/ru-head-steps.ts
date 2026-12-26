@@ -158,12 +158,13 @@ async function holdRowInPlace(
 async function openProductPanel(product: string): Promise<void> {
   const session = headSession();
   // The row button stays disabled until the page script is ready, so wait for that, not only for the row.
+  const ofProduct = (item: AccordionToggle) => item.title.includes(product);
   const toggles = await pollToggles(
-    (observed) => observed.some((toggle) => !toggle.disabled && toggle.title.includes(product)),
+    (observed) => observed.find(ofProduct)?.disabled === false,
     `Expected the ${product} panel toggle to be enabled`,
     session,
   );
-  const [toggle] = toggles.filter((item) => item.title.includes(product));
+  const toggle = toggles.find(ofProduct);
   assert(toggle, "Missing the product panel toggle");
   // The report page smooth-scrolls the focused card shortly after load, so the row can
   // slide out from under the press. Centre it, wait for it to hold its place, then press.
