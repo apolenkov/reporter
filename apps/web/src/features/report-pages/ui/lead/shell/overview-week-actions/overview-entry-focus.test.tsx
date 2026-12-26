@@ -28,11 +28,12 @@ async function pasteList(saveDraft: ReturnType<typeof echoSaveDraft>) {
   return field;
 }
 
-async function startPlan() {
+async function startPlan(fail = false) {
   const wait = Promise.withResolvers<undefined>();
   const echo = echoSaveDraft();
   const save = echoSaveDraft().mockImplementationOnce(async (input, current) => {
     await wait.promise;
+    if (fail) throw new Error("offline");
     return echo(input, current);
   });
   save.mockImplementationOnce(async (input, current) => {
@@ -54,6 +55,7 @@ async function startPlan() {
       wait.resolve(undefined);
       await wait.promise;
     });
+    if (fail) return;
     await waitFor(() => {
       expect(field).toHaveValue("");
     });
@@ -70,16 +72,23 @@ it("keeps composition and focus in the next column when the paste settles", asyn
   expect(plan).toHaveValue("Plan");
 });
 
-it("opens the next form during a normal write and saves with the first Enter", async () => {
+it.each(["before", "after"])("saves once with Enter %s the paste reply", async (when) => {
   const user = userEvent.setup();
   const { plan, finish, save } = await startPlan();
   await user.type(plan, "Plan delivery");
-  const form = screen.getByRole("form", { name: "Add item for Payments, next week" });
-  const title = within(form).getByRole("textbox");
-  expect(title).toHaveValue("Plan delivery");
+  expect(screen.queryByRole("form", { name: "Add item for Payments, next week" })).toBeNull();
+  if (when === "before") await user.keyboard("{Enter}");
+  expect(plan).toHaveFocus();
+  expect(plan).toHaveValue("Plan delivery");
+  expect(save).toHaveBeenCalledOnce();
   await finish();
-  expect(title).toHaveFocus();
-  await user.keyboard("{Enter}");
+  if (when === "after") {
+    const form = await screen.findByRole("form", { name: "Add item for Payments, next week" });
+    const title = within(form).getByRole("textbox");
+    expect(title).toHaveValue("Plan delivery");
+    expect(title).toHaveFocus();
+    await user.keyboard("{Enter}");
+  }
   await waitFor(() => {
     expect(save).toHaveBeenCalledTimes(2);
   });
@@ -110,4 +119,43 @@ it("does not append unchanged lines after retrying an edited list", async () => 
   });
   expect(screen.getAllByText("Alpha")).toHaveLength(1);
   expect(screen.getAllByText("Gamma")).toHaveLength(1);
+});
+
+it("can retry a refused paste with a plan waiting in the other column", async () => {
+  const user = userEvent.setup();
+  const { plan, finish, save } = await startPlan(true);
+  await user.type(plan, "Plan delivery");
+  await finish();
+  const retry = await screen.findByRole("button", { name: "Retry save" });
+  expect(retry).not.toHaveAttribute("aria-disabled", "true");
+  await user.click(retry);
+  await waitFor(() => {
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+  expect(await screen.findByDisplayValue("Plan delivery")).toHaveFocus();
+  expect(screen.getAllByText("Alpha")).toHaveLength(1);
+});
+
+it("keeps the original row identities across two refused corrections", async () => {
+  const echo = echoSaveDraft();
+  const save = echoSaveDraft()
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockImplementationOnce(echo)
+    .mockRejectedValueOnce(new Error("offline"));
+  const field = await pasteList(save);
+  for (const text of ["Alpha\nGamma", "Alpha\nDelta"]) {
+    const retry = await screen.findByRole("button", { name: "Retry save" });
+    fireEvent.change(field, { target: { value: text } });
+    fireEvent.click(retry);
+    await waitFor(() => {
+      expect(retry).not.toBeInTheDocument();
+    });
+    fireEvent.keyDown(field, { key: "Enter" });
+  }
+  await waitFor(() => {
+    expect(field).toHaveValue("");
+  });
+  expect(save).toHaveBeenCalledTimes(5);
+  expect(screen.getAllByText("Alpha")).toHaveLength(1);
+  expect(screen.getAllByText("Delta")).toHaveLength(1);
 });

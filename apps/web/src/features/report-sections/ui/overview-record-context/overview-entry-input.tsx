@@ -22,6 +22,7 @@ export type PasteStatus =
 type Target = StatusOverviewCreateTarget;
 export const OverviewEntryContext = createContext<{
   readonly read: (target: Target) => { value: string; busy: boolean };
+  readonly enter?: (target: Target) => boolean;
   readonly edit: (target: Target, text: string, composing?: boolean) => void;
   readonly paste: (target: Target, text: string, lines: readonly string[]) => void;
 } | null>(null);
@@ -95,6 +96,7 @@ function typing(begin: (text: string, composing?: boolean) => void) {
 function enter(event: KeyboardEvent<HTMLTextAreaElement>, target: Target, entry: Entry) {
   if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
   const field = event.currentTarget;
+  if (entry?.enter?.(target)) event.preventDefault();
   if (!entry || !field.value.includes("\n")) return;
   event.preventDefault();
   if (!field.readOnly) send(target, field.value, entry);

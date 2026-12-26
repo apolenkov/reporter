@@ -4,6 +4,7 @@ import {
   type ReactNode,
   useCallback,
   useLayoutEffect,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -50,8 +51,8 @@ function writeEntry(
     contextual: true,
     batch: input.batch,
     previousBatch:
-      !input.batch && previous?.mode === "create"
-        ? (previous.batch ?? previous.previousBatch)
+      previous?.mode === "create"
+        ? [...(previous.previousBatch ?? []), ...(previous.batch ?? [])]
         : undefined,
     target,
   };
@@ -124,22 +125,40 @@ function pasteAction(controller: Controller, memory: Memory) {
   };
 }
 
-function entryActions(controller: Controller, memory: Memory) {
+function submit(target: Target) {
+  const key = `entry:${target.unitKind}:${target.unitId}:${target.source}`;
+  const selector = `[data-overview-focus="${CSS.escape(key)}"]`;
+  document.querySelector<HTMLTextAreaElement>(selector)?.form?.requestSubmit();
+}
+
+function useEntryActions(controller: Controller, memory: Memory) {
   const { reportId } = controller.guided;
   const ready = controller.readyEditor?.draft;
   const recovery = ready?.saveRecovery;
   const current = (target: Target) => memory.read(entryKey(reportId, target));
   const read = (target: Target) => readEntry(current(target), ready);
+  const pending = useRef<{ target: Target; text: string; submit: boolean } | null>(null);
   const edit = (target: Target, text: string, composing = false) => {
-    const single =
-      !composing &&
-      !text.includes("\n") &&
-      controller.canStartAction &&
-      (!recovery || recovery.phase === "pending");
-    const opened = single && text && controller.dialog.addItem(target, text);
+    const single = !composing && !text.includes("\n") && controller.canStartAction;
+    pending.current = single && recovery && text ? { target, text, submit: false } : null;
+    const opened = single && !recovery && text && controller.dialog.addItem(target, text);
     writeEntry(memory, controller, { target, text: opened ? "" : text });
+    return opened;
   };
-  return { read, edit, paste: pasteAction(controller, memory) };
+  const enter = (target: Target) => {
+    const next = pending.current;
+    if (next && current(target) === current(next.target)) next.submit = true;
+    return Boolean(next?.submit);
+  };
+  useLayoutEffect(() => {
+    const next = pending.current;
+    if (!next || recovery || !controller.canStartAction) return;
+    pending.current = null;
+    if (read(next.target).value !== next.text) return;
+    if (edit(next.target, next.text) && next.submit)
+      requestAnimationFrame(submit.bind(null, next.target));
+  });
+  return { read, edit, enter, paste: pasteAction(controller, memory) };
 }
 
 interface EntryProps {
@@ -227,7 +246,7 @@ export function OverviewEntryDrafts({
   const [restored] = useState(() => new WeakSet(entries.values()));
   const reportId = controller.guided.reportId;
   return (
-    <OverviewEntryContext.Provider value={entryActions(controller, memory)}>
+    <OverviewEntryContext.Provider value={useEntryActions(controller, memory)}>
       {Array.from(entries, ([key, draft]) =>
         draft.mode === "create" && key === entryKey(reportId, draft.target) ? (
           <EntryIssue
