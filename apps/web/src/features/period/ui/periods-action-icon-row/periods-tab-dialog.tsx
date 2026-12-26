@@ -176,7 +176,7 @@ function derivePeriodDialogValidation(
   const { isEdit, locale, t } = context;
   const periodStartError = periodStartValidation(values.periodStart, t);
   const deadlineError = computeDeadlineError({ ...values, timeZone: props.timeZone, locale });
-  const periodEndError = computePeriodEndError(values, props, t);
+  const periodEndError = computePeriodEndError(values, { ...props, locale }, t);
   return {
     periodStartError,
     deadlineError,

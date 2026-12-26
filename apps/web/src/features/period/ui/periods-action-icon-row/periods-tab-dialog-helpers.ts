@@ -8,7 +8,11 @@ import {
 import type { AppLocale } from "../../../../i18n/config";
 import type { AppTranslator } from "../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../i18n/translate";
-import { toIsoDateString, toZonedDayString } from "../../../../shared/lib/format/format-date";
+import {
+  formatPeriodRangeWithYear,
+  toIsoDateString,
+  toZonedDayString,
+} from "../../../../shared/lib/format/format-date";
 
 const ISO_DATE_LENGTH = 10;
 const NEXT_MONDAY_OFFSET_BASE = DAYS_PER_WEEK + 1;
@@ -63,6 +67,7 @@ interface PeriodRange {
 }
 
 interface PeriodRangeContext {
+  readonly locale: AppLocale;
   readonly mode: "create" | "edit";
   readonly existing?: readonly PeriodListItem[] | undefined;
   readonly periodLengthDays?: number | undefined;
@@ -120,6 +125,6 @@ export function computePeriodEndError(
   }
   const conflict = conflictingPeriod(values, context);
   if (!conflict) return null;
-  const dates = `${toIsoDateString(conflict.periodStart)}…${toIsoDateString(conflict.periodEnd)}`;
+  const dates = formatPeriodRangeWithYear(conflict.periodStart, conflict.periodEnd, context.locale);
   return t("dialog.periodOverlap", { dates });
 }
