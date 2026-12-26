@@ -207,7 +207,7 @@ function RecordLineBody({ actions, line }: LineProps) {
 }
 
 const RECORD_LINE_CLASS =
-  "overview-record relative flex min-h-[var(--touch-target-min)] min-w-0 flex-wrap items-center gap-1 rounded-md text-sm data-[open=true]:ring-1 data-[open=true]:ring-ring";
+  "overview-record relative flex min-h-[var(--touch-target-min)] min-w-0 flex-wrap items-center gap-2 rounded-md text-sm data-[open=true]:ring-1 data-[open=true]:ring-ring";
 
 function RecordLine({ actions, line }: LineProps) {
   const t = useTranslations("leadOverview");

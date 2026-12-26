@@ -45,7 +45,7 @@ export function StatusOverviewCommentsView({
 }: CommentsViewProps & LiveProps): JSX.Element {
   const t = useTranslations("leadOverview");
   return (
-    <section id={id} aria-label={t("cm.fi", { itemLabel })} className="flex flex-col gap-1.5">
+    <section id={id} aria-label={t("cm.fi", { itemLabel })} className="flex flex-col gap-2">
       <CommentsHeader onClose={onClose} />
       {notice === "unavailable" ? (
         <p role="status" className="text-compact">
@@ -83,7 +83,7 @@ function Messages({ comments }: { readonly comments: CommentsViewProps["comments
   return comments.length === 0 ? (
     <p className="text-compact text-[var(--color-muted-foreground)]">{t("cm.n")}</p>
   ) : (
-    <ul aria-label={t("cm.m")} className="flex flex-col gap-1.5">
+    <ul aria-label={t("cm.m")} className="flex flex-col gap-4">
       {comments.map((comment) => (
         <li
           key={comment.id}
@@ -97,7 +97,7 @@ function Messages({ comments }: { readonly comments: CommentsViewProps["comments
               {formatOrganizationMomentWithYear(comment.createdAt, timeZone, { locale })}
             </time>
           </div>
-          <p className="mt-0.5 whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
+          <p className="mt-2 whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
             {comment.text}
           </p>
         </li>

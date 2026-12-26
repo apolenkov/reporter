@@ -255,7 +255,7 @@ function Severity({ value, view, onChange, id }: RiskPartProps) {
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
   return (
-    <label className="grid gap-1 text-sm">
+    <label className="grid gap-2 text-sm">
       <span className="font-medium">{t("sh.sv")}</span>
       <Select
         name="severity"

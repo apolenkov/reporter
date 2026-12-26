@@ -205,7 +205,7 @@ function AdvancedFields(props: FieldProps) {
   const onKeyDown = useFormKeys();
   return (
     <>
-      <label className="block space-y-1 text-sm">
+      <label className="block space-y-2 text-sm">
         {t("sh.ns")}
         <Textarea
           name="nextStepText"

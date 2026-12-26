@@ -60,7 +60,7 @@ export function ActiveWeekFieldset({
       <legend className="text-compact font-semibold text-[var(--color-muted-foreground)]">
         {t("ii.aw")}
       </legend>
-      <div role="radiogroup" aria-label={t("ii.aw")} className="mt-1 flex flex-wrap gap-2">
+      <div role="radiogroup" aria-label={t("ii.aw")} className="mt-2 flex flex-wrap gap-2">
         {(["current", "next"] as const).map((week) => (
           <WeekRadio
             key={week}

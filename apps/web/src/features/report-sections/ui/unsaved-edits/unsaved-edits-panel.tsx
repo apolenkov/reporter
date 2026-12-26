@@ -30,9 +30,9 @@ async function copyEdit(text: UnsavedEditText, t: AppTranslator<"leadShell">): P
 
 function EditDetails({ details }: { readonly details: UnsavedEditText["details"] }) {
   return details.length > 0 ? (
-    <dl className="mt-1.5 space-y-0.5 text-compact text-[var(--color-muted-foreground)]">
+    <dl className="mt-4 space-y-2 text-compact text-[var(--color-muted-foreground)]">
       {details.map(([label, value]) => (
-        <div key={label} className="flex gap-1.5">
+        <div key={label} className="flex gap-2">
           <dt className="shrink-0">{label}:</dt>
           <dd className="min-w-0 break-words whitespace-pre-wrap">{value}</dd>
         </div>
@@ -53,13 +53,13 @@ function EditSummary({
     <div className="min-w-0">
       <p className="text-xs font-semibold text-[var(--color-muted-foreground)]">{text.heading}</p>
       {text.text !== null && (
-        <p className="mt-0.5 text-sm break-words whitespace-pre-wrap text-[var(--color-foreground)]">
+        <p className="mt-2 text-sm break-words whitespace-pre-wrap text-[var(--color-foreground)]">
           {text.text}
         </p>
       )}
       <EditDetails details={text.details} />
       {refused && (
-        <p className="mt-1.5 text-compact text-[var(--color-foreground)]">
+        <p className="mt-2 text-compact text-[var(--color-foreground)]">
           {t("unsavedEdits.cannotRestore")}
         </p>
       )}

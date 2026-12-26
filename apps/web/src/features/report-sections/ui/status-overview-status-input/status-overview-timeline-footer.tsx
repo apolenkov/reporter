@@ -67,12 +67,12 @@ function TimelineEntryStart(props: TimelineEntryLaneProps) {
         />
       )}
       {pasteStatus ? (
-        <p role="status" className="mt-1 text-compact font-medium text-[var(--color-primary)]">
+        <p role="status" className="mt-2 text-compact font-medium text-[var(--color-primary)]">
           <PasteResult status={pasteStatus} />
         </p>
       ) : null}
       {needsCurrentItem && (
-        <p id={requiredHintId} className="mt-1.5 text-compact text-muted-foreground">
+        <p id={requiredHintId} className="mt-2 text-compact text-muted-foreground">
           {t("en.rh", { name: unit.name })}
         </p>
       )}

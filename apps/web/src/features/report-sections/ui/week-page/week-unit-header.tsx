@@ -64,7 +64,7 @@ function UnitDetails({ unit, health, healthExpanded }: WeekUnitHeaderProps) {
         </p>
       ) : null}
       {!health || healthExpanded ? (
-        <div className="order-1 flex min-w-0 basis-full flex-wrap items-center gap-x-3 gap-y-1 pb-1">
+        <div className="order-1 flex min-w-0 basis-full flex-wrap items-center gap-x-3 gap-y-2 pb-1">
           <UnitFacts unit={unit} health={health} />
         </div>
       ) : null}
@@ -85,7 +85,7 @@ export function WeekUnitHeader(props: WeekUnitHeaderProps): JSX.Element {
         <span className="text-xs font-semibold text-muted-foreground">{t("sh.hi")}</span>
       ) : null}
       <div
-        className={`ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-1 ${
+        className={`ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 ${
           readOnly ? "max-md:contents" : ""
         }`}
       >

@@ -95,7 +95,7 @@ function Column({ column: { width, stretched, blocks } }: { readonly column: Mee
   return (
     <div
       data-testid="slide-column"
-      className="flex min-w-0 flex-col gap-[0.667em] @5xl:w-[var(--column-width)] @5xl:shrink-0"
+      className="flex min-w-0 flex-col gap-[0.889em] @5xl:w-[var(--column-width)] @5xl:shrink-0"
       style={{ "--column-width": units(width) } as CSSProperties}
     >
       {blocks.map((block) => (
@@ -124,7 +124,7 @@ export function MeetingSlideColumns({
   }
   return (
     <div
-      className="flex flex-1 flex-col gap-[0.889em] pt-[0.667em] @5xl:flex-row @5xl:gap-[var(--column-gap)]"
+      className="flex flex-1 flex-col gap-[0.889em] pt-[0.444em] @5xl:flex-row @5xl:gap-[var(--column-gap)]"
       style={{ "--column-gap": units(columnGap(columns)) } as CSSProperties}
     >
       {columns.map((column) => (

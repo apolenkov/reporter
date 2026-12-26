@@ -78,7 +78,7 @@ function CompletionChoice({ flow }: { readonly flow: StatusInputFlow }) {
       aria-busy={flow.busy}
       aria-label={t("in.rg")}
       data-testid="overview-status-next-step"
-      className="min-w-0 space-y-1"
+      className="min-w-0 space-y-2"
     >
       <p className="text-sm">{t("in.mp")}</p>
       <CompletionActions flow={flow} firstRef={firstAction} />

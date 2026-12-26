@@ -69,7 +69,7 @@ function CardContent({
 }
 
 const CARD_CLASS =
-  "flex w-41.25 shrink-0 snap-start flex-col items-start gap-1 rounded-[var(--radius)] border bg-[var(--color-card)] px-3 py-2.5 text-left whitespace-normal transition-colors";
+  "flex w-41.25 shrink-0 snap-start flex-col items-start gap-2 rounded-[var(--radius)] border bg-[var(--color-card)] px-3 py-1 text-left whitespace-normal transition-colors";
 const SELECTED_CARD_CLASS =
   "border-[var(--color-brand-accent)] shadow-[var(--shadow-slide-card-selected)]";
 const IDLE_CARD_CLASS = "border-[var(--card-surface-border)] hover:border-[var(--color-border)]";

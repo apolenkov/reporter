@@ -22,7 +22,7 @@ export function TrackedWorkComments({
   const comments: readonly RecordCommentView[] = item.comments;
   if (comments.length === 0) return null;
   return (
-    <div data-testid={`tracked-work-comments-${item.key}`} className="flex flex-col gap-1.5">
+    <div data-testid={`tracked-work-comments-${item.key}`} className="flex flex-col gap-2">
       <span className="text-xs font-bold uppercase tracking-[0.09em] text-[var(--color-muted-foreground)]">
         {t("cm.rv")}
       </span>
