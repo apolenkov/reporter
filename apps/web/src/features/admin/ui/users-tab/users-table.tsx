@@ -112,7 +112,7 @@ export function UsersTable({ users, ...rowActions }: UsersTableProps): JSX.Eleme
         data-testid="users-table"
       >
         <UsersTableHead sort={sort} onSort={requestSort} />
-        <tbody className="block sm:table-row-group">
+        <tbody className="block sm:table-row-group sm:[&_button]:scroll-mt-16">
           {sortedUsers.map((user) => (
             <UserRow key={user.id} user={user} {...rowActions} />
           ))}

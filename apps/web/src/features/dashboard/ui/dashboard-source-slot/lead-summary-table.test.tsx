@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import type { LeadInfo } from "../../model/dashboard";
@@ -146,6 +147,37 @@ describe("LeadSummaryTable action queue", () => {
       "@max-[60rem]:ml-auto",
     );
   });
+
+  it.each([
+    { layout: "flex", first: "Details for Alice Lead", second: "Open" },
+    { layout: "grid", first: "Open", second: "Details for Alice Lead" },
+  ])(
+    "follows the $layout action layout in both keyboard directions",
+    async ({ layout, first, second }) => {
+      const style = document.createElement("style");
+      style.textContent = `[data-testid="lead-queue-row"] > div { display: ${layout}; }`;
+      document.head.append(style);
+      try {
+        render(
+          <LeadSummaryTable
+            leads={[makeLead()]}
+            reportId="10000000-0000-4000-8000-000000000001"
+            onMutated={vi.fn()}
+          />,
+        );
+        const firstButton = screen.getByRole("button", { name: first });
+        const secondButton = screen.getByRole("button", { name: second });
+        const user = userEvent.setup();
+        firstButton.focus();
+        await user.tab();
+        expect(secondButton).toHaveFocus();
+        await user.tab({ shift: true });
+        expect(firstButton).toHaveFocus();
+      } finally {
+        style.remove();
+      }
+    },
+  );
 
   it("exposes expanded detail through a linked disclosure and preserves toggle focus", () => {
     render(
