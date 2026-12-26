@@ -170,7 +170,7 @@ and `apps/web/src/shared/ui/role-switcher/role-switcher.tsx` (`NEXT_PUBLIC_DEV_R
 (`NEXT_PUBLIC_PRODUCT_FEEDBACK_ENABLED`),
 `apps/web/src/app/(app)/feedback/layout.tsx`
 (`NEXT_PUBLIC_PRODUCT_FEEDBACK_INBOX_ROLES`), and
-`apps/web/src/shared/ui/navigation/nav-bar.tsx` (both feedback vars). A grep of
+`apps/web/src/shared/ui/navigation/nav-bar/nav-bar.tsx` (both feedback vars). A grep of
 `apps/web/src` and the web root for a literal
 `process.env.NEXT_PUBLIC_` read outside the accessor module and the
 API URL seam MUST return no product-code hits (test files

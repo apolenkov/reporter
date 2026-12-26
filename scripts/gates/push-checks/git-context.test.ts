@@ -254,6 +254,22 @@ describe("outgoing commit admission", () => {
       },
       "ignored source inputs differ",
     ],
+    [
+      "locally ignored script",
+      (root: string) => {
+        writeFile(root, ".git/info/exclude", "scripts/.hidden.ts\n");
+        writeFile(root, "scripts/.hidden.ts", "export const hidden = true;\n");
+      },
+      "ignored source inputs differ",
+    ],
+    [
+      "locally ignored web root file",
+      (root: string) => {
+        writeFile(root, ".git/info/exclude", "apps/web/.hidden.config.ts\n");
+        writeFile(root, "apps/web/.hidden.config.ts", "export const hidden = true;\n");
+      },
+      "ignored source inputs differ",
+    ],
     // Table-driven cases: each mutation changes only the fixture tree or index.
   ] as const)("refuses %s before running steps", (_name, mutate, message) => {
     const { root } = createRepo();
@@ -267,6 +283,51 @@ describe("outgoing commit admission", () => {
       expect(result.status).toBe(1);
       expect(result.stderr).toContain(message);
       expect(result.stdout).not.toContain("[start]");
+    } finally {
+      rmSync(bin, { recursive: true, force: true });
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("Finder metadata and generated files do not stop the push", () => {
+    const { root } = createRepo();
+    try {
+      const head = runGit(root, ["rev-parse", "HEAD"]).stdout;
+      writeFile(root, ".git/info/exclude", "apps/web/next-env.d.ts\n*.tsbuildinfo\n");
+      for (const path of [
+        ".DS_Store",
+        "scripts/.DS_Store",
+        "apps/web/.DS_Store",
+        "apps/web/src/.DS_Store",
+        "apps/web/next-env.d.ts",
+        "apps/web/tsconfig.tsbuildinfo",
+      ]) {
+        writeFile(root, path, "local\n");
+      }
+      expect(() => {
+        assertOutgoingWorktree(root, head);
+      }).not.toThrow();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("refuses a tracked file changed while a step was running", () => {
+    const { root } = createRepo();
+    const bin = mkdtempSync(join(tmpdir(), "push-checks-bin-"));
+    try {
+      writeFileSync(
+        join(bin, "pnpm"),
+        `#!/bin/sh\necho changed > "${join(root, CHANGED_FILE)}"\n`,
+        {
+          mode: 0o700,
+        },
+      );
+      const commit = prepareCliFixture(root);
+      const result = runFixturePush(root, bin, commit);
+      expect(result.status).toBe(1);
+      expect(result.stdout).toContain("[start] lint:changed");
+      expect(result.stderr).toContain("working files differ");
     } finally {
       rmSync(bin, { recursive: true, force: true });
       rmSync(root, { recursive: true, force: true });

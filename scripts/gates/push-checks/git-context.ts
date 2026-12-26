@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { lstatSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 import { compareTrackedContents } from "./worktree/content.ts";
 
@@ -85,13 +85,22 @@ const rejectPaths = (paths: readonly string[], reason: string): void => {
   if (paths.length > 0) throw new Error(`${reason}: ${paths.join(", ")}`);
 };
 
+// Finder metadata and files the tools regenerate are not inputs of the checks.
+const isDisposable = (path: string): boolean =>
+  basename(path) === ".DS_Store" ||
+  path === "apps/web/next-env.d.ts" ||
+  path.endsWith(".tsbuildinfo");
+
+const untrackedInputs = (root: string, args: readonly string[]): readonly string[] =>
+  gitPaths(root, args).filter((path) => !isDisposable(path));
+
 const rejectUntrackedInputs = (root: string): void => {
   rejectPaths(
-    gitPaths(root, ["ls-files", "--others", "--exclude-standard", "-z"]),
+    untrackedInputs(root, ["ls-files", "--others", "--exclude-standard", "-z"]),
     "untracked files differ from the outgoing commit",
   );
   // Local excludes can hide a source file that still affects the package checks.
-  const ignoredInputs = gitPaths(root, [
+  const ignoredInputs = untrackedInputs(root, [
     "ls-files",
     "--others",
     "--ignored",
@@ -100,6 +109,9 @@ const rejectUntrackedInputs = (root: string): void => {
     "--",
     "apps/api/src",
     "apps/web/src",
+    // Only the root files: build output and dependencies live in subdirectories.
+    ":(glob)apps/web/*",
+    "scripts",
     ":(glob)packages/*/src/**",
     "prisma",
     "e2e",
