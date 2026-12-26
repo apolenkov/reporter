@@ -278,7 +278,10 @@ describe.each([
     ["roster", "history"],
   ] as const)("retries missing %s alongside stale %s", async (missing, stale) => {
     const page = renderReport(Shell, [missing]);
-    await screen.findByText(missing === "history" ? HISTORY_FAILED : ROSTER_FAILED);
+    // The header may repeat the same words beside its Retry; the alert is the part itself.
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      missing === "history" ? HISTORY_FAILED : ROSTER_FAILED,
+    );
     await waitFor(() => {
       expect(page.calls[stale]).toBeGreaterThan(0);
     });

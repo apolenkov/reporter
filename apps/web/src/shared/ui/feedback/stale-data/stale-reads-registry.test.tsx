@@ -42,6 +42,24 @@ describe("the page notice over a paged panel", () => {
     });
   });
 
+  it("keeps the retry of a missing read while its repeat waits for the network", async () => {
+    const paused = { isError: false, data: undefined, retryMissing: true, errorUpdateCount: 1 };
+    const { result } = renderHook(() => useEntriesFor(paused), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current).toHaveLength(1);
+    });
+  });
+
+  it("stays quiet while a read loads for the first time", async () => {
+    const first = { isError: false, data: undefined, retryMissing: true, errorUpdateCount: 0 };
+    const { result } = renderHook(() => useEntriesFor({ ...first, isFetching: true }), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current).toEqual([]);
+    });
+  });
+
   it("still registers a failed refresh of the loaded pages", async () => {
     const { result } = renderHook(() => useEntriesFor({ isFetchNextPageError: false }), {
       wrapper,

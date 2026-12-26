@@ -46,11 +46,11 @@ const EMPTY_ENTRIES: ReadonlyMap<string, StaleReadEntry> = new Map();
 const ReportStaleReadContext = createContext<ReportRead | null>(null);
 const StaleReadEntriesContext = createContext<ReadonlyMap<string, StaleReadEntry>>(EMPTY_ENTRIES);
 
-// A repeated fetch without data is no longer an error for the query, so the
-// earlier failure is what keeps its retry button in place until the answer.
+// A repeated fetch without data, running or paused offline, is no longer an error
+// for the query, so the earlier failure keeps its retry button until the answer.
 function isMissingRead(read: StaleReadSource): boolean {
   if (read.retryMissing !== true || read.data !== undefined) return false;
-  return read.isError || (read.isFetching && (read.errorUpdateCount ?? 0) > 0);
+  return read.isError || (read.errorUpdateCount ?? 0) > 0;
 }
 
 function isStaleRead(read: StaleReadSource): boolean {
