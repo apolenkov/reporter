@@ -11,21 +11,27 @@ import { NoPeriodState, ReportNotFoundState } from "./report-states";
 
 vi.mock("../../../hooks/query/use-open-setup-step", () => ({ useOpenSetupStep: vi.fn() }));
 
-const latest = vi.hoisted(() => vi.fn<() => Promise<{ reportId: string | null }>>());
+interface History {
+  readonly entries: readonly { readonly id: string }[];
+  readonly archiveCount: number;
+}
+const EMPTY: History = { entries: [], archiveCount: 0 };
+
+const loadHistory = vi.hoisted(() => vi.fn<() => Promise<unknown>>());
 vi.mock("../../../lib/trpc/trpc-context", () => ({
   useTRPC: () => ({
     reports: {
-      latestForViewer: { queryOptions: () => ({ queryKey: ["latest"], queryFn: latest }) },
+      compiledHistory: { queryOptions: () => ({ queryKey: ["history"], queryFn: loadHistory }) },
     },
   }),
 }));
 
-function renderFor(role: Role, state: React.JSX.Element, reportId?: string | null) {
+function renderFor(role: Role, state: React.JSX.Element, history?: History) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
-  if (reportId !== undefined) client.setQueryData(["latest"], { reportId });
-  latest.mockReset().mockImplementation(() => new Promise(() => undefined));
+  if (history !== undefined) client.setQueryData(["history"], history);
+  loadHistory.mockReset().mockImplementation(() => new Promise(() => undefined));
   render(
     <SessionContext.Provider
       value={{
@@ -99,36 +105,37 @@ describe("NoPeriodState", () => {
 
 describe.each(["head", "admin"] as const)("history for %s without an open period", (role) => {
   it.each([
-    [null, false],
-    ["report-a", true],
-    [undefined, true],
-  ] as const)("checks the history link for report id %s", (id, shown) => {
+    ["no reports", EMPTY, false],
+    ["a report", { entries: [{ id: "report-a" }], archiveCount: 0 }, true],
+    ["archived reports only", { entries: [], archiveCount: 2 }, true],
+    ["an unfinished lookup", undefined, true],
+  ] as const)("checks the history link with %s", (_case, history, shown) => {
     vi.mocked(useOpenSetupStep).mockReturnValue({ isUnknown: false, step: "periods" });
-    renderFor(role, <NoPeriodState />, id);
+    renderFor(role, <NoPeriodState />, history);
     const link = screen.queryByRole("link", { name: "Report history" });
     if (shown) expect(link).toHaveAttribute("href", "/reports");
     else expect(link).toBeNull();
     if (role === "admin") expect(screen.getByRole("link", { name: "Open a period" })).toBeVisible();
-    if (id === undefined) expect(latest).toHaveBeenCalledOnce();
+    if (history === undefined) expect(loadHistory).toHaveBeenCalledOnce();
   });
-  it("keeps the link when the latest report lookup fails", async () => {
+  it("keeps the link when the history lookup fails", async () => {
     vi.mocked(useOpenSetupStep).mockReturnValue({ isUnknown: true, step: undefined });
-    const client = renderFor(role, <NoPeriodState />, null);
-    latest.mockRejectedValue(new Error("offline"));
+    const client = renderFor(role, <NoPeriodState />, EMPTY);
+    loadHistory.mockRejectedValue(new Error("offline"));
     await act(async () => {
-      await client.invalidateQueries({ queryKey: ["latest"] });
+      await client.invalidateQueries({ queryKey: ["history"] });
     });
     await waitFor(() => {
       expect(screen.getByRole("link", { name: "Report history" })).toBeVisible();
     });
-    expect(latest).toHaveBeenCalledOnce();
+    expect(loadHistory).toHaveBeenCalledOnce();
   });
 });
 
 it.each(["lead", "viewer"] as const)("does not look up report history for a %s", (role) => {
   renderFor(role, <NoPeriodState />);
   expect(linkTargets()).toEqual([["Report history", "/reports"]]);
-  expect(latest).not.toHaveBeenCalled();
+  expect(loadHistory).not.toHaveBeenCalled();
 });
 
 describe("PageState with a retry", () => {

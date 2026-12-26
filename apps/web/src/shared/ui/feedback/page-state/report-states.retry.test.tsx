@@ -11,10 +11,10 @@ const loadSnapshot = vi.hoisted(() => vi.fn<() => Promise<never>>());
 vi.mock("../../../lib/trpc/trpc-context", () => ({
   useTRPC: () => ({
     reports: {
-      latestForViewer: {
+      compiledHistory: {
         queryOptions: () => ({
-          queryKey: ["latest"],
-          queryFn: () => Promise.resolve({ reportId: null }),
+          queryKey: ["history"],
+          queryFn: () => Promise.resolve({ entries: [], archiveCount: 0 }),
         }),
       },
     },

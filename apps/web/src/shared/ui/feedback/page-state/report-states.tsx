@@ -92,13 +92,18 @@ function NoPeriodMessage({ hideHistory }: NoPeriodProps) {
 
 function ManagedNoPeriodState({ admin }: { readonly admin: boolean }) {
   const trpc = useTRPC();
-  const latest = useQuery(trpc.reports.latestForViewer.queryOptions());
-  useQueryErrorHandler(latest, {
-    event: "reports.latest_for_viewer.load_failed",
+  const history = useQuery(trpc.reports.compiledHistory.queryOptions({ includeArchive: false }));
+  useQueryErrorHandler(history, {
+    event: "reports.compiled_history.load_failed",
     component: "NoPeriodState",
-    procedure: "reports.latestForViewer",
+    procedure: "reports.compiledHistory",
   });
-  const hideHistory = latest.isSuccess && !latest.isFetching && latest.data.reportId === null;
+  // The history page can also open the archive, so an archive alone keeps the link.
+  const hideHistory =
+    history.isSuccess &&
+    !history.isFetching &&
+    history.data.entries.length === 0 &&
+    history.data.archiveCount === 0;
   return admin ? (
     <AdminNoPeriodState hideHistory={hideHistory} />
   ) : (
