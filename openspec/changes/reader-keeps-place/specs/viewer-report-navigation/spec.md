@@ -26,3 +26,12 @@ The reader SHALL remember manual product expansion and collapse per user, report
 
 - **WHEN** a reader returns to a report after expanding a product
 - **THEN** that product is open and other reports keep their own defaults
+
+### Requirement: Each week remembers its scroll position
+
+A reader SHALL return to the remembered vertical position in the same tab after report content loads. An explicit fragment takes precedence.
+
+#### Scenario: Each week remembers its scroll position
+
+- **WHEN** a week has no saved position and no anchor
+- **THEN** the report starts at the top
