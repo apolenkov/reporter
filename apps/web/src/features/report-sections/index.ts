@@ -16,7 +16,7 @@ export { crossAuthorContentFetchEnabled } from "./model/cross-author/cross-autho
 export type { DraftStageMemory } from "./model/draft-stage-memory";
 export { createDraftStageMemory } from "./model/draft-stage-memory";
 export { formSectionOf, withFormSection, withSlideSections } from "./model/form-section";
-export type { ActivitySectionSlice, HeadActivityRecords } from "./model/head-activity-records";
+export type { HeadActivityRecords } from "./model/head-activity-records";
 export {
   activityHasRecords,
   buildHeadActivityRecords,

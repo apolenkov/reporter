@@ -8,7 +8,10 @@ import { expect, it, vi } from "vitest";
 
 import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../../test-utils/mock-trpc";
-import { type AcknowledgeGroup, ReviewAcknowledgeBar } from "./review-acknowledge-bar";
+import {
+  type AcknowledgeGroup,
+  ReviewAcknowledgeBar,
+} from "../review-acknowledge-bar/review-acknowledge-bar";
 
 function renderRosters(read: () => Promise<unknown>, groups: AcknowledgeGroup[]) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
