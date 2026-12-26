@@ -170,3 +170,11 @@ main.lead-overview-route {
     background-color: transparent;
   }
 }
+
+/* A software keyboard can shrink only the visual viewport. Keep the bar
+   in normal flow throughout text entry, including at larger font sizes. */
+@media screen and (width < 48rem) {
+  body:has(:read-write:focus) .lead-week-actions {
+    position: static;
+  }
+}

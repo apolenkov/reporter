@@ -84,3 +84,12 @@ describe("lead-week.css", () => {
     );
   });
 });
+
+it("keeps the bottom actions in flow while a mobile keyboard can cover the editor", () => {
+  const editing = rules().find(
+    (rule) => rule.selector === "body:has(:read-write:focus) .lead-week-actions",
+  );
+  if (!editing) throw new Error("Missing editing layout");
+  expect(editing.toString()).toContain("position: static");
+  expect(atRuleParams(editing)).toContain("width < 48rem");
+});
