@@ -183,7 +183,9 @@ function PositionCell({ position }: { readonly position: string }) {
   if (position) {
     return (
       <UserMetadataCell label={t("users.colPosition")} fullWidth>
-        {position}
+        <span className="block [overflow-wrap:anywhere] lg:max-w-40 lg:truncate" title={position}>
+          {position}
+        </span>
       </UserMetadataCell>
     );
   }
@@ -197,19 +199,34 @@ function PositionCell({ position }: { readonly position: string }) {
   );
 }
 
+function GroupCell({ department }: { readonly department: string }) {
+  const t = useTranslations("adminCore");
+  return (
+    <UserMetadataCell label={t("users.colGroup")} fullWidth>
+      <span className="block [overflow-wrap:anywhere] lg:max-w-40 lg:truncate" title={department}>
+        {department}
+      </span>
+    </UserMetadataCell>
+  );
+}
+
 function UserRow(props: UserRowProps) {
   const { user } = props;
   const t = useTranslations("adminCore");
   return (
     <TableRow className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(7rem,40%)),1fr))] gap-x-3 py-3 hover:bg-[var(--color-surface-hover)] has-[button[aria-expanded=true]]:bg-[color-mix(in_srgb,var(--color-muted)_45%,transparent)] sm:table-row sm:py-0">
       <UserNameCell user={user} />
-      <UserMetadataCell label={t("users.colEmail")} fullWidth className="sm:max-lg:text-compact">
+      <UserMetadataCell
+        label={t("users.colEmail")}
+        fullWidth
+        className="sm:max-lg:text-compact xl:whitespace-nowrap"
+      >
         <EmailText email={user.email} />
       </UserMetadataCell>
       <UserMetadataCell label={t("users.colRole")}>
         <RoleBadge role={user.role} />
       </UserMetadataCell>
-      <UserMetadataCell label={t("users.colGroup")}>{user.department}</UserMetadataCell>
+      <GroupCell department={user.department} />
       <PositionCell position={user.position?.trim() ?? ""} />
       <TableCell
         stickyEnd

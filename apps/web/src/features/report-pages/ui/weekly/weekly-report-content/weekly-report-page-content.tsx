@@ -19,7 +19,7 @@ import { REPORT_CARD_CLASS, ReportProducts } from "../../report-page/product-lis
 import { countStatuses } from "../../report-page/product-list-model";
 import { leadNames } from "../../report-summary/product-summary";
 import { orderLeadCards } from "./lead-card-order";
-import type { LeadGroup } from "./weekly-report-page-helpers";
+import { isSubmittedSection, type LeadGroup } from "./weekly-report-page-helpers";
 
 function SectionVerdict({
   groupId,
@@ -57,7 +57,6 @@ interface ReportLeadBodyProps {
   readonly reviewModel?: ReviewModel;
   readonly activitySections?: readonly ReportSectionReadModel[];
   readonly defaultOpenContentSections?: boolean | undefined;
-  readonly includesDrafts?: boolean | undefined;
 }
 
 // The card heading names its lead, so the rows name only the others.
@@ -77,6 +76,7 @@ function LeadContent({
 }: ReportLeadBodyProps & { readonly group: LeadGroup; readonly focused: boolean }) {
   const { review, activitySections = [] } = props;
   const name = shortNameFromName(group.name);
+  const sections = activitySections.filter((section) => section.authorId === group.id);
   return (
     <>
       <ReportProducts
@@ -87,13 +87,9 @@ function LeadContent({
         scrollTargetProductId={focused ? props.scrollTargetProductId : undefined}
         openContent={props.defaultOpenContentSections ?? false}
         review={review}
-        includesDrafts={props.includesDrafts ?? false}
+        includesDrafts={!sections.every(isSubmittedSection)}
       />
-      <DirectionsCard
-        sections={activitySections.filter((section) => section.authorId === group.id)}
-        review={review}
-        lead={name}
-      />
+      <DirectionsCard sections={sections} review={review} lead={name} />
     </>
   );
 }

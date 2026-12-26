@@ -62,7 +62,7 @@ function sectionsIncludeDrafts(props: ReportContentProps): boolean {
   return !props.activitySections.every(isSubmittedSection);
 }
 
-// The lead cards count the shown sections, so their captions count the same ones.
+// The lead summary counts all shown sections.
 function shownSectionsIncludeDrafts(props: ReportContentProps): boolean {
   return !shownSections(props).every(isSubmittedSection);
 }
@@ -82,18 +82,22 @@ function ReviewVerdicts(props: ReportContentProps) {
   );
 }
 
-function ProductScope(props: ReportContentProps) {
-  const model = buildProductList({
+function productListFor(props: ReportContentProps) {
+  return buildProductList({
     portfolio: props.portfolio,
     allProducts: props.allProducts ?? props.accordion.products,
     shownProducts: props.accordion.products,
   });
+}
+
+function ProductScope(props: ReportContentProps) {
+  const sections = shownSections(props);
   const review = props.reviewMode === "review" ? props.reviewModel.context : undefined;
   return (
     <>
       <ReviewVerdicts {...props} />
       <ProductListCard
-        model={model}
+        model={productListFor(props)}
         includesDrafts={sectionsIncludeDrafts(props)}
         filter={
           props.reviewEnabled
@@ -107,7 +111,7 @@ function ProductScope(props: ReportContentProps) {
         review={review}
         onOpenDraft={props.onNavigateOverview}
       />
-      <DirectionsCard sections={shownSections(props)} review={review} />
+      <DirectionsCard sections={sections} review={review} />
     </>
   );
 }
@@ -153,7 +157,6 @@ function LeadScope(props: ReportContentProps) {
         review={props.reviewMode === "review" ? props.reviewModel.context : undefined}
         reviewModel={props.reviewModel}
         activitySections={shownSections(props)}
-        includesDrafts={shownSectionsIncludeDrafts(props)}
       />
     </>
   );

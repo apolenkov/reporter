@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { I18nProvider } from "../../../../../i18n/provider";
 import { makeReportSectionFixture } from "../../../../../test-utils/report-section-fixtures";
 import type { WeeklyPortfolioProduct } from "../../../../report-sections";
 import type { ReviewModel } from "../../../../review";
@@ -354,4 +355,125 @@ describe("ReportContent — a reporter section on paper", () => {
     const section = screen.getByRole("region", { name: "Ada" });
     expect(section.dataset.printEmpty).toBe(scenario.marked ? "true" : undefined);
   });
+});
+
+it.each([
+  ["en", "submitted only", "drafts included"],
+  ["ru", "без черновиков", "с учётом черновиков"],
+] as const)("names the sections counted by directions in %s", (locale, submitted, all) => {
+  const sections = (["submitted", "draft"] as const).map((status, index) =>
+    makeReportSectionFixture({
+      status,
+      activities: [
+        {
+          activityId:
+            index === 0
+              ? "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+              : "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+          activityName: status,
+          status: "green",
+        },
+      ],
+    }),
+  );
+  const report = (submittedOnly: boolean) => (
+    <I18nProvider initialLocale={locale}>
+      <ReportContent
+        {...baseProps}
+        activitySections={sections}
+        submittedOnly={submittedOnly}
+        submissionFilter={submittedOnly ? "submitted" : "all"}
+      />
+    </I18nProvider>
+  );
+  const { rerender } = render(report(true));
+  const strip = () => screen.getByTestId("activity-status-strip");
+  expect(strip()).toHaveTextContent(submitted);
+  expect(strip()).not.toHaveTextContent(all);
+  rerender(report(false));
+  expect(strip()).toHaveTextContent(all);
+  expect(strip()).not.toHaveTextContent(submitted);
+});
+
+it("names the directions scope separately for each person", () => {
+  const leadGroups = ["Ada", "Bob"].map((name) => ({ id: name, name, products: [] }));
+  const activitySections = leadGroups.map(({ id }, index) =>
+    makeReportSectionFixture({
+      authorId: id,
+      status: index === 0 ? "submitted" : "draft",
+      activities: [{ activityId: id, activityName: id, status: "green" }],
+    }),
+  );
+  render(
+    <ReportContent
+      {...baseProps}
+      scope="lead"
+      submissionFilter="all"
+      activitySections={activitySections}
+      accordion={{ ...baseProps.accordion, leadGroups }}
+    />,
+  );
+  const strip = (name: string) =>
+    within(screen.getByRole("region", { name })).getByTestId("activity-status-strip");
+  expect(strip("Ada")).toHaveTextContent("submitted only");
+  expect(strip("Ada")).not.toHaveTextContent("drafts included");
+  expect(strip("Bob")).toHaveTextContent("drafts included");
+  expect(strip("Bob")).not.toHaveTextContent("submitted only");
+});
+
+it.each(["product", "lead"] as const)("ignores drafts without directions in %s scope", (scope) => {
+  const leadGroups = [{ id: "a", name: "Ada", products: [] }];
+  const activitySections = [
+    makeReportSectionFixture({
+      authorId: "a",
+      reportSectionId: "submitted",
+      status: "submitted",
+      activities: [{ activityId: "support", activityName: "Support", status: "green" }],
+    }),
+    makeReportSectionFixture({
+      authorId: "a",
+      reportSectionId: "draft",
+      status: "draft",
+      activities: [],
+    }),
+  ];
+  render(
+    <ReportContent
+      {...baseProps}
+      scope={scope}
+      activitySections={activitySections}
+      accordion={{ ...baseProps.accordion, leadGroups }}
+    />,
+  );
+  const strip = screen.getByTestId("activity-status-strip");
+  expect(strip).toHaveTextContent("submitted only");
+  expect(strip).not.toHaveTextContent("drafts included");
+});
+
+it("labels products without records using only their own lead's reports", () => {
+  const leadGroups = ["Ada", "Bob"].map((name) => ({
+    id: name,
+    name,
+    products: [makeReport({ id: name, name: "Quiet" })],
+  }));
+  const activitySections = leadGroups.map(({ id }, index) =>
+    makeReportSectionFixture({
+      authorId: id,
+      reportSectionId: id,
+      status: index === 0 ? "submitted" : "draft",
+    }),
+  );
+  render(
+    <ReportContent
+      {...baseProps}
+      scope="lead"
+      activitySections={activitySections}
+      accordion={{ ...baseProps.accordion, leadGroups }}
+    />,
+  );
+  const card = (name: string) => within(screen.getByRole("region", { name }));
+  expect(card("Ada").getByRole("button", { name: /No records: 1, submitted only/u })).toBeVisible();
+  expect(
+    card("Bob").getByRole("button", { name: /No records: 1, drafts included/u }),
+  ).toBeVisible();
 });
