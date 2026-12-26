@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import type { LeadOpenWorkHistoryOccurrence } from "@weeklyreport/shared";
 import { type ReactNode, useEffect } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { TRPCProxyContext } from "../../../../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../../../../test-utils/mock-trpc";
+import { OpenWorkRegister } from "../lead-status-overview-2/open-work-register/open-work-register";
 import { useOpenWorkRegister } from "./use-open-work-register";
 
 const TARGET_REPORT_ID = "40000000-0000-4000-8000-000000000001";
@@ -38,16 +39,32 @@ function occurrence(): LeadOpenWorkHistoryOccurrence {
   };
 }
 
-function renderRegister(query: (input: unknown) => unknown) {
+function createWrapper(query: (input: unknown) => unknown) {
   const { proxy } = createMockTRPC([{ path: ["leadForm", "openWork"], query: vi.fn(query) }]);
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  const wrapper = ({ children }: { readonly children: ReactNode }) => (
+  return ({ children }: { readonly children: ReactNode }) => (
     <QueryClientProvider client={client}>
       <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
     </QueryClientProvider>
   );
+}
+
+function RegisterCard() {
+  const register = useOpenWorkRegister(TARGET_REPORT_ID, []);
+  return (
+    <OpenWorkRegister
+      query={register}
+      actionsDisabled={false}
+      disabledReason={null}
+      onOpen={vi.fn()}
+    />
+  );
+}
+
+function renderRegister(query: (input: unknown) => unknown) {
+  const wrapper = createWrapper(query);
   const states: { loading: boolean; items: number; stale: boolean }[] = [];
   const hook = renderHook(
     () => {
@@ -67,6 +84,35 @@ function renderRegister(query: (input: unknown) => unknown) {
 }
 
 describe("useOpenWorkRegister", () => {
+  it("keeps the card and the focused Retry while a failed first read reloads", async () => {
+    const answer = Promise.withResolvers<undefined>();
+    const read = vi.fn<() => Promise<unknown>>().mockRejectedValueOnce(new Error("down"));
+    read.mockImplementation(async () => {
+      await answer.promise;
+      return { occurrences: [occurrence()], nextCursor: null };
+    });
+    render(<RegisterCard />, { wrapper: createWrapper(read) });
+    const retry = await screen.findByRole("button", { name: "Retry open work" });
+    retry.focus();
+
+    fireEvent.click(retry);
+    await waitFor(() => {
+      expect(read).toHaveBeenCalledTimes(2);
+    });
+    await waitFor(() => {
+      expect(screen.getByText(/Checking earlier work/u)).toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: "Retry open work" })).toBe(retry);
+    expect(document.activeElement).toBe(retry);
+
+    await act(async () => {
+      answer.resolve(undefined);
+      await answer.promise;
+    });
+    expect(await screen.findByText("1 earlier open item")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry open work" })).toBeNull();
+  });
+
   it("never declares a partial read complete before fetching the next page", async () => {
     const page = Promise.withResolvers<undefined>();
     const nextPage = vi.fn(async () => {

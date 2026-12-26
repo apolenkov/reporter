@@ -186,8 +186,13 @@ The Period Summary "Show all" control MUST use the shared button component with
 a 44px touch target. Activating it MUST clear the awaiting filter and move
 keyboard focus to the Period Summary heading. When the queue is loaded, contains
 more than zero reporters, and every reporter has submitted, the filtered empty
-state MUST say every reporter submitted; an empty or not-yet-loaded queue MUST
-show the previous empty-queue state instead.
+state MUST say every reporter submitted; an empty loaded queue MUST show the
+previous empty-queue state instead. Without a weekly report, the panel MUST show
+the loading or error state without queue controls. When the weekly report and
+queue are available but a source is pending or has failed, an applied filter
+MUST still be named with its "Show all"
+control, MUST NOT show reporter counts, and an empty filtered list MUST say in
+text that it may be incomplete.
 
 #### Scenario: Head shows every reporter again
 
@@ -201,10 +206,21 @@ show the previous empty-queue state instead.
 - **WHEN** the queue is loaded with reporters and every reporter has submitted
 - **THEN** the filtered empty state says every reporter submitted
 
-#### Scenario: Queue is empty or still loading
+#### Scenario: The loaded queue has no reporters
 
-- **WHEN** the filtered queue has no reporters or its data has not loaded
+- **WHEN** the loaded filtered queue has no reporters
 - **THEN** the filtered empty state shows the previous empty-queue message
+
+#### Scenario: Queue data is missing or failed
+
+- **WHEN** the weekly report is loading or failed and no report is available
+- **THEN** the panel shows loading or an error without the filter or "Show all"
+
+#### Scenario: The queue is visible with incomplete data
+
+- **WHEN** the weekly report and filtered queue are available but a source is pending or has failed
+- **THEN** the filter is named without counts and "Show all" is available
+- **AND** an empty filtered list says that it may be incomplete
 
 ### Requirement: The Blocked & At Risk dashboard block previews the first three issues
 

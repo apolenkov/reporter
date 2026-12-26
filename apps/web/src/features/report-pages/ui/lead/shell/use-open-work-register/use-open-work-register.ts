@@ -104,7 +104,10 @@ function useOpenWorkPages(reportId: string) {
   const { data, fetchNextPage, isFetchingNextPage } = query;
   const cursorLoop = repeatedCursor(data?.pages, data?.pageParams);
   const stale = keptRegister(query);
-  const pageFailed = query.isError || query.isFetchNextPageError;
+  // A retry without data clears the error until it answers: keep the failure, and
+  // with it the Retry button and its focus.
+  const retryingFirstRead = !data && query.isFetching && query.errorUpdateCount > 0;
+  const pageFailed = query.isError || query.isFetchNextPageError || retryingFirstRead;
   const hasUnreadPage = query.hasNextPage && !pageFailed && !cursorLoop;
 
   useEffect(() => {

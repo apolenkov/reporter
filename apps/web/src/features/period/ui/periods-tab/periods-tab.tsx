@@ -176,21 +176,41 @@ interface PeriodsTabPartProps {
   readonly tab: PeriodsTabModel;
 }
 
+function bothRefreshesFailed(tab: PeriodsTabModel) {
+  const { activeQuery: active, archiveQuery: archive } = tab.rows;
+  return (
+    tab.showArchive &&
+    active.isError &&
+    active.data !== undefined &&
+    archive.isError &&
+    archive.data !== undefined &&
+    !archive.isFetchNextPageError
+  );
+}
+
+function stalePeriods(tab: PeriodsTabModel) {
+  const { activeQuery: active, archiveQuery: archive } = tab.rows;
+  if (!active.isError || active.data === undefined) return undefined;
+  if (!bothRefreshesFailed(tab))
+    return { updatedAt: active.dataUpdatedAt, retrying: active.isFetching };
+  return {
+    updatedAt: Math.min(active.dataUpdatedAt, archive.dataUpdatedAt),
+    retrying: active.isFetching || archive.isFetching,
+  };
+}
 function PeriodsActiveBlock({ tab }: PeriodsTabPartProps) {
   const query = tab.rows.activeQuery;
-  const stale =
-    query.isError && query.data !== undefined
-      ? { updatedAt: query.dataUpdatedAt, retrying: query.isFetching }
-      : undefined;
   return (
     <PeriodsActiveSection
       isLoading={query.isLoading}
       isError={query.isError && query.data === undefined}
-      stale={stale}
+      stale={stalePeriods(tab)}
       rows={tab.rows.activeRows}
       timeZone={tab.timeZone}
       onRetry={() => {
-        void query.refetch().catch(() => undefined);
+        void query.refetch({ cancelRefetch: false }).catch(() => undefined);
+        if (bothRefreshesFailed(tab))
+          void tab.rows.archiveQuery.refetch({ cancelRefetch: false }).catch(() => undefined);
       }}
       onPublish={tab.rowActions.onPublish}
       onReopen={tab.rowActions.onReopen}
@@ -229,12 +249,13 @@ function PeriodsArchiveBlock({ tab }: PeriodsTabPartProps) {
       onToggle={tab.onToggleArchive}
       archiveCount={archiveCount(query, tab.rows.archiveRows)}
       isLoading={query.isLoading}
-      isError={query.isError}
+      isError={query.isError && !bothRefreshesFailed(tab)}
+      retrying={query.isFetching}
       paging={archivePaging(query)}
       rows={tab.rows.filteredArchiveRows}
       timeZone={tab.timeZone}
       onRetry={() => {
-        void query.refetch().catch(() => undefined);
+        void query.refetch({ cancelRefetch: false }).catch(() => undefined);
       }}
       onPublish={tab.rowActions.onPublish}
       onReopen={tab.rowActions.onReopen}

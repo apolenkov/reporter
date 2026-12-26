@@ -36,6 +36,8 @@ interface GuidedCarryStepProps {
   readonly allMarkableSelected: boolean;
   readonly busy: boolean;
   readonly historyIncomplete?: boolean;
+  // The read failed: the register above states it and offers the retry.
+  readonly historyFailed?: boolean;
   readonly actionsDisabled: boolean;
   readonly onChoose: (stableId: string, destination: CarryDestination) => void;
   readonly onPauseReason: (stableId: string, reason: string) => void;
@@ -241,7 +243,8 @@ function CarryBody(props: CarryPendingProps): JSX.Element | null {
 }
 
 export function GuidedCarryStep(props: GuidedCarryStepProps): JSX.Element {
-  const { candidates, failureMessage, historyIncomplete = false } = props;
+  const { candidates, failureMessage, historyFailed = false } = props;
+  const historyIncomplete = historyFailed || (props.historyIncomplete ?? false);
   const t = useTranslations("guided");
   const applyRef = useApplyFocus(props.pendingCount);
   const { listRef, summaryRef, apply } = useApplyResultFocus(props.onApply);
@@ -253,8 +256,14 @@ export function GuidedCarryStep(props: GuidedCarryStepProps): JSX.Element {
     >
       <h2 className="sr-only">{t("carry.title")}</h2>
       <CarryFailures message={failureMessage} />
-      <HistoryStatus incomplete={historyIncomplete} />
-      <CarryBody {...props} applyRef={applyRef} listRef={listRef} onApplyClick={apply} />
+      <HistoryStatus incomplete={historyIncomplete && !historyFailed} />
+      <CarryBody
+        {...props}
+        historyIncomplete={historyIncomplete}
+        applyRef={applyRef}
+        listRef={listRef}
+        onApplyClick={apply}
+      />
       <CarriedItemsList items={props.carriedItems} summaryRef={summaryRef} />
       <CarryStepFooter
         onContinue={props.onContinue}

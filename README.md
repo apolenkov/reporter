@@ -29,7 +29,14 @@ The diagram follows the application sources. Render command:
 
 ## Quick start
 
-This local quick start targets macOS with OrbStack and Kubernetes enabled. Install Node.js
+This local quick start targets macOS with OrbStack and Kubernetes enabled. Install Git and enter the cloned repository:
+
+```bash
+git clone https://github.com/apolenkov/reporter.git
+cd reporter
+```
+
+Install Node.js
 26.13.0 (from `.nvmrc`, for example with `nvm install && nvm use`) and pnpm 12.16.1
 (from `packageManager`, using `npm install -g pnpm@12.16.1`). The current
 `kubectl` context must be `orbstack`.
@@ -50,8 +57,9 @@ pnpm dev
 `pnpm deps:down` removes them and keeps their data volumes.
 
 Open [localhost:3000](http://localhost:3000). The copied `.env.example` enables local sign-in
-with `AUTH_DEV_MODE=true` (API) and `NEXT_PUBLIC_AUTH_STUB=true` (Web). Select Lead in
-the sign-in role picker, enter a status, then sign out and select Head to review it. The
+with `AUTH_DEV_MODE=true` (API) and `NEXT_PUBLIC_AUTH_STUB=true` (Web). The interface opens in
+Russian: in the sign-in role picker select «Лид» (“Reporter” in English), enter a status, then sign
+out and select «Руководитель» (“Head”) to review it. The
 [quick-start guide](docs/quick-start.md) (in Russian) also explains how to check the disposable database.
 
 ## Report Assistant and AI providers

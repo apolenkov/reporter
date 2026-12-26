@@ -108,7 +108,7 @@ function ActiveHeading() {
 export function PeriodsActiveSection(props: PeriodsActiveSectionProps): JSX.Element {
   const { isLoading, isError, rows, stale, onRetry, onAdd, ...rowActions } = props;
   return (
-    <section aria-labelledby="periods-active-heading" className="space-y-3">
+    <section aria-labelledby="periods-active-heading" className="space-y-4">
       <ActiveHeading />
 
       {stale && onRetry ? (

@@ -116,6 +116,8 @@
     "orgCountLabel": "организация:",
     "showPending": "Показать тех, кто ещё не отправил отчёт",
     "filterPending": "Ещё не отправили отчёт: {listed}\u00a0из\u00a0{total}",
+    "filterPendingUncounted": "Фильтр: только те, кто не отправил.",
+    "emptyFilteredUnloaded": "По этому фильтру в списке никого нет. Загружены не все данные, список может быть неполным.",
     "showAll": "Показать всех",
     "needsAttention": "Требует внимания",
     "attentionReopenRequest": "Просит возврат",

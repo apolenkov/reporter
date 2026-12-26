@@ -271,6 +271,22 @@ function hasRegisterContent(query: OpenWorkRegisterQuery, showsStaleLine: boolea
   return items > 0 || Boolean(query.error) || showsStaleLine || query.isLoading;
 }
 
+// Most reports have no earlier work: until the read answers, the check is only
+// announced, so no card flashes and pushes the page down.
+function isFirstCheck(query: OpenWorkRegisterQuery) {
+  const items = query.openItems.length + query.terminalItems.length;
+  return query.isLoading && items === 0 && !query.error && query.stale === undefined;
+}
+
+function OpenWorkChecking() {
+  const t = useTranslations("leadRecords");
+  return (
+    <p role="status" className="sr-only">
+      {t("overview.openWork.loading")}
+    </p>
+  );
+}
+
 export function OpenWorkRegister(props: OpenWorkRegisterProps): JSX.Element | null {
   const t = useTranslations("leadRecords");
   // A failed refresh of a loaded empty register still has something to say: its own line,
@@ -278,6 +294,7 @@ export function OpenWorkRegister(props: OpenWorkRegisterProps): JSX.Element | nu
   const quiet = useContext(PageStaleContext);
   const hasItems = props.query.openItems.length + props.query.terminalItems.length > 0;
   if (!hasRegisterContent(props.query, props.query.stale !== undefined && !quiet)) return null;
+  if (isFirstCheck(props.query)) return <OpenWorkChecking />;
   return (
     <section
       aria-label={t("overview.openWork.sectionLabel")}

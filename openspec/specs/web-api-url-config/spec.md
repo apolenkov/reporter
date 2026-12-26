@@ -74,7 +74,7 @@ DSN is configured (the Helm chart supplies optional `SENTRY_DSN` from a Secret t
 
 This requirement is scoped to `getOrgPublic`. Applying
 `DEFAULT_ORGANIZATION_IDENTITY` elsewhere is not a failure and MUST NOT be
-reported: `apps/web/src/shared/ui/navigation/nav-bar-model.ts` uses it as a
+reported: `apps/web/src/shared/ui/navigation/nav-bar/nav-bar-model.ts` uses it as a
 loading skeleton while the session query is in flight.
 
 #### Scenario: non-ok response from org.getPublic

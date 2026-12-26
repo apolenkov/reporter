@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { lstatSync } from "node:fs";
-import { join } from "node:path";
+import { lstatSync, readFileSync } from "node:fs";
+import { basename, join } from "node:path";
 
 import { compareTrackedContents } from "./worktree/content.ts";
 
@@ -85,13 +85,44 @@ const rejectPaths = (paths: readonly string[], reason: string): void => {
   if (paths.length > 0) throw new Error(`${reason}: ${paths.join(", ")}`);
 };
 
+// tsc reads next-env.d.ts. Accept only the Next generator's build and dev output.
+const generatedNextEnv = `/// <reference types="next" />
+/// <reference types="next/image-types/global" />
+import "./.next/types/routes.d.ts";
+import "./.next/types/root-params.d.ts";
+
+// NOTE: This file should not be edited
+// see https://nextjs.org/docs/app/api-reference/config/typescript for more information.
+`;
+
+function isGeneratedNextEnv(root: string, path: string): boolean {
+  const file = join(root, path);
+  if (!lstatSync(file).isFile()) return false;
+  const source = readFileSync(file, "utf8").replaceAll("\r\n", "\n");
+  const dist =
+    /import "\.\/(\.next(?:-docker-dev|-lane_[A-Za-z0-9_-]+)?(?:\/dev)?)\/types\/routes\.d\.ts";/u.exec(
+      source,
+    )?.[1];
+  return dist !== undefined && source === generatedNextEnv.replaceAll(".next/", `${dist}/`);
+}
+
+const isDisposable = (root: string, path: string): boolean =>
+  basename(path) === ".DS_Store" ||
+  (path === "apps/web/next-env.d.ts" && isGeneratedNextEnv(root, path)) ||
+  path.endsWith(".tsbuildinfo");
+
+const untrackedInputs = (root: string, args: readonly string[]): readonly string[] =>
+  gitPaths(root, [...args, ":(exclude,glob)**/node_modules/**"]).filter(
+    (path) => !isDisposable(root, path),
+  );
+
 const rejectUntrackedInputs = (root: string): void => {
   rejectPaths(
-    gitPaths(root, ["ls-files", "--others", "--exclude-standard", "-z"]),
+    untrackedInputs(root, ["ls-files", "--others", "--exclude-standard", "-z", "--"]),
     "untracked files differ from the outgoing commit",
   );
   // Local excludes can hide a source file that still affects the package checks.
-  const ignoredInputs = gitPaths(root, [
+  const ignoredInputs = untrackedInputs(root, [
     "ls-files",
     "--others",
     "--ignored",
@@ -100,6 +131,9 @@ const rejectUntrackedInputs = (root: string): void => {
     "--",
     "apps/api/src",
     "apps/web/src",
+    // Only the root files: build output and dependencies live in subdirectories.
+    ":(glob)apps/web/*",
+    "scripts",
     ":(glob)packages/*/src/**",
     "prisma",
     "e2e",
