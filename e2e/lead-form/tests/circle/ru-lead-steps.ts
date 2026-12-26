@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+
 import { CIRCLE_TEXTS } from "../../../setup/fixture-data.js";
 import { command, refsByRole, waitText } from "../../browser.js";
 import {
@@ -28,21 +30,41 @@ export const RECORD_PRODUCT = "Каталог товаров";
 const SECOND_RECORD = CIRCLE_TEXTS.secondRecord;
 // Autosave is debounced: give an edit this long to show as pending.
 const DIRTY_WAIT_MS = 3000;
+// A status read is one CLI round trip; this only paces the reads.
+const STATUS_POLL_MS = 250;
 const STATUS_TEXTS = `Array.from(document.querySelectorAll('[role="status"]')).map(element => element.textContent?.trim() ?? '')`;
-const IS_UNSETTLED = `text => ${JSON.stringify(SAVE_STATUS.unsettled)}.includes(text) || new RegExp(${JSON.stringify(SAVE_STATUS.unsettledCount)}, 'u').test(text)`;
-const IS_SAVED = `text => ${JSON.stringify(SAVE_STATUS.saved)}.includes(text) || text.startsWith(${JSON.stringify(SAVE_STATUS.savedAtPrefix)})`;
 
-async function waitPage(script: string): Promise<void> {
-  await command(["wait", "--fn", script, "--timeout", String(VISIBILITY_TIMEOUT_MS)]);
+const isUnsettled = (text: string): boolean =>
+  SAVE_STATUS.unsettled.includes(text) || new RegExp(SAVE_STATUS.unsettledCount, "u").test(text);
+const isSaved = (text: string): boolean =>
+  SAVE_STATUS.saved.includes(text) || text.startsWith(SAVE_STATUS.savedAtPrefix);
+
+async function statusTexts(): Promise<string[]> {
+  const { result } = await command(["eval", STATUS_TEXTS]);
+  assert(Array.isArray(result), "Missing the autosave status texts");
+  return result.map((text) => String(text));
+}
+
+// The fixed script only lists the status texts; the comparison with the Russian
+// dictionary happens in Node, so no dictionary text becomes page code.
+async function waitPage(settled: (texts: string[]) => boolean, description: string): Promise<void> {
+  const deadline = performance.now() + VISIBILITY_TIMEOUT_MS;
+  for (;;) {
+    if (settled(await statusTexts())) return;
+    assert(performance.now() < deadline, description);
+    await new Promise((resolve) => setTimeout(resolve, STATUS_POLL_MS));
+  }
 }
 
 async function waitSaved(): Promise<void> {
-  await command(["eval", "window.__saveWaitFrom = performance.now()"]);
+  const dirtyDeadline = performance.now() + DIRTY_WAIT_MS;
   await waitPage(
-    `${STATUS_TEXTS}.some(${IS_UNSETTLED}) || performance.now() - window.__saveWaitFrom > ${DIRTY_WAIT_MS}`,
+    (texts) => texts.some(isUnsettled) || performance.now() > dirtyDeadline,
+    `Expected the edit to show as pending within ${DIRTY_WAIT_MS} ms`,
   );
   await waitPage(
-    `(() => { const texts = ${STATUS_TEXTS}; return texts.some(${IS_SAVED}) && !texts.some(${IS_UNSETTLED}); })()`,
+    (texts) => texts.some(isSaved) && !texts.some(isUnsettled),
+    "Expected every edit to show as saved",
   );
 }
 
