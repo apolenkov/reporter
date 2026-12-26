@@ -109,7 +109,7 @@
     "embeddingConnection": "Подключение для эмбеддингов",
     "separateRequiredHint": "Выбранный поставщик генерации не поддерживает эмбеддинги. Настройте отдельного поставщика.",
     "embeddingModeAria": "Режим подключения эмбеддингов",
-    "reuseGeneration": "Использовать подключение генерации",
+    "reuseGeneration": "Как для генерации",
     "separateConnection": "Отдельное подключение",
     "embeddingModel": "Модель эмбеддингов",
     "embeddingModelPlaceholder": "Идентификатор модели эмбеддингов",

@@ -109,7 +109,7 @@
     "embeddingConnection": "Embedding connection",
     "separateRequiredHint": "The selected generation provider does not support embeddings. Configure a separate embedding provider.",
     "embeddingModeAria": "Embedding connection mode",
-    "reuseGeneration": "Use generation connection",
+    "reuseGeneration": "Same as generation",
     "separateConnection": "Separate connection",
     "embeddingModel": "Embedding model",
     "embeddingModelPlaceholder": "Provider embedding model ID",
