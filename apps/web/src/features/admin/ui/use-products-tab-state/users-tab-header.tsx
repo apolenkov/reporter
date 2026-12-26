@@ -75,9 +75,12 @@ function UsersFilters({ filters, groupFilterOptions }: UsersFiltersProps) {
   );
 }
 
+// The counter on «Filters» counts restrictions the list actually applies.
+// The scope default («Active», «Pending») hides archived or decided rows too,
+// so it counts: an applied filter must never read as «no filters».
 function activeUserFilterCount(filters: UsersFilterState): number {
   return (
-    Number(filters.statusFilter !== "active") +
+    Number(filters.statusFilter !== "all") +
     Number(filters.roleFilter !== "all") +
     Number(filters.groupFilter !== null)
   );

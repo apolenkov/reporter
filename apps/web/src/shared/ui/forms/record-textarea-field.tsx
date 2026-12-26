@@ -4,6 +4,7 @@ import { Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
 import { type JSX, type ReactNode, type RefObject, useEffect, useRef } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
+import { useFormKeys } from "../../lib/keyboard/form-keys";
 
 interface RecordTextareaFieldProps {
   readonly id: string;
@@ -153,6 +154,7 @@ function FieldTextarea({
 }: RecordTextareaFieldProps & { readonly isInvalid: boolean }) {
   const { id, fill = true } = field;
   const elementRef = useTextareaElement(textareaRef, field.focusOnMount ?? false);
+  const onKeyDown = useFormKeys();
   return (
     <Textarea
       id={id}
@@ -170,6 +172,7 @@ function FieldTextarea({
         field.onChange(e.target.value);
       }}
       placeholder={field.placeholder}
+      onKeyDown={onKeyDown}
     />
   );
 }

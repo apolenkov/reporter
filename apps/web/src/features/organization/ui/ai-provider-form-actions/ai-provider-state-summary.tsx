@@ -130,7 +130,7 @@ function WorkflowStep({
       className={`flex min-h-11 items-center gap-2 rounded-[var(--radius-sm)] border px-3 py-2 ${stepClassName(isCurrent, isCompleted)}`}
     >
       <StepMarker index={index} isCurrent={isCurrent} isCompleted={isCompleted} />
-      <span className="min-w-0 hyphens-auto">
+      <span className="min-w-0">
         <span className="block text-[var(--color-foreground)]">{step.label}</span>
         <span className="block text-compact">{step.detail}</span>
         {isCompleted ? <span className="sr-only">{t("status.stepDone")}</span> : null}

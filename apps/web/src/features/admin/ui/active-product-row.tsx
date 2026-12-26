@@ -6,6 +6,7 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
+import { WholeWords } from "../../../shared/ui/layout/whole-words";
 import { RotatingChevron } from "../../../shared/ui/report-shell/report-breadcrumb/rotating-chevron";
 import { RowActions } from "../../../shared/ui/row-actions/row-actions";
 import type { AdminProductView, AdminUserView } from "../model/admin-types/admin-types";
@@ -119,11 +120,11 @@ function ProductSummary(props: ProductSummaryProps) {
     <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-1">
       <ExpandStagesButton {...props} />
       <div className="min-w-0 grow basis-32 space-y-1">
-        <div className="break-words hyphens-auto text-sm font-semibold text-[var(--color-foreground)]">
-          {product.name}
+        <div className="break-words text-sm font-semibold text-[var(--color-foreground)]">
+          <WholeWords text={product.name} />
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="min-w-0 break-words hyphens-auto text-xs text-[var(--color-muted-foreground)]">
+          <span className="min-w-0 break-words text-xs text-[var(--color-muted-foreground)]">
             {t("products.ownerLabel", { name: owner?.name ?? t("products.ownerUnknown") })}
           </span>
           <StageNotice {...props} />

@@ -33,13 +33,14 @@ function renderCard(): void {
 }
 
 describe("RiskCard — names and words on a narrow card", () => {
-  it("hyphenates the product name, the risk text and its details by syllables", () => {
+  it("moves words of the product name, the risk text and its details whole", () => {
     renderCard();
 
     for (const phrase of ["Платёжный шлюз", "Риск конвейера", "Простой безопасности"]) {
       const text = screen.getByText(phrase);
       expect(text).toBeVisible();
-      expect(text).toHaveClass("break-words", "hyphens-auto");
+      expect(text).toHaveClass("break-words");
+      expect(text).not.toHaveClass("hyphens-auto");
       expect(text).not.toHaveClass("truncate", "text-ellipsis");
     }
   });

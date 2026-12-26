@@ -133,6 +133,7 @@ export {
   mapWeeklyReport,
   mapWeeklyReportLeadGroups,
 } from "./model/weekly-report-groupers/weekly-report";
+export { STAGE_SEPARATOR } from "./model/weekly-report-groupers/weekly-report-groupers";
 export type {
   MapWeeklyReportResult,
   WeeklyPortfolioProduct,
@@ -177,7 +178,7 @@ export {
 } from "./ui/overview-record-context/overview-record-context";
 export { ParentPicker } from "./ui/overview-week-grid/parent-picker";
 export { StageChip } from "./ui/overview-week-grid/stage-chip";
-export { StageStep } from "./ui/overview-week-grid/stage-step";
+export { StageStep } from "./ui/overview-week-grid/stage-step/stage-step";
 export {
   DecisionRecordContent,
   ItemRecordContent,
@@ -194,7 +195,7 @@ export type {
   SetStatusOptions,
   VerdictHandler,
 } from "./ui/status-overview-inline-item-editor/status-overview-item-handlers";
-export { RowOrderNumber } from "./ui/status-overview-item-metadata/status-overview-lineage-row";
+export { RowOrderNumber } from "./ui/status-overview-item-metadata/status-overview-lineage-row/status-overview-lineage-row";
 export { StatusOverviewUnitRow } from "./ui/status-overview-outcome-audit/status-overview-row";
 export { VerdictRail } from "./ui/status-overview-status-input/status-overview-verdict-controls";
 export { UnsavedEditsPanel } from "./ui/unsaved-edits/unsaved-edits-panel";

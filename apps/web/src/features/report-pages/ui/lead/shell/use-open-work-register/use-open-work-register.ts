@@ -20,7 +20,7 @@ import { useGuidedWeeklyFlow } from "../guided-weekly-flow/use-guided-weekly-flo
 import {
   type OpenWorkRegisterItem,
   projectOpenWorkRegister,
-} from "../lead-status-overview-2/open-work-register-model";
+} from "../lead-status-overview-2/open-work-register/open-work-register-model";
 import { recordPanel } from "../overview-active-record/overview-active-record";
 import { buildReversibleOverviewActions } from "../overview-record-state/overview-reversible-changes";
 import type {
@@ -40,6 +40,8 @@ export interface OpenWorkRegisterQuery {
   readonly isLoading: boolean;
   readonly error: string | null;
   readonly retry: () => void;
+  // The loaded register stays on screen and only its refresh failed.
+  readonly stale?: { readonly updatedAt: number; readonly retrying: boolean } | undefined;
 }
 
 function repeatedCursor(
@@ -78,33 +80,44 @@ function useOpenWorkQuery(reportId: string) {
   );
 }
 
+// A refresh that failed over loaded pages is not a missing register. While a next
+// page is still owed, the kept data is incomplete: its own paging failure speaks
+// for it, so a full refetch failing underneath must not relabel it as merely stale.
+function keptRegister(query: {
+  readonly data: unknown;
+  readonly dataUpdatedAt: number;
+  readonly isError: boolean;
+  readonly isFetching: boolean;
+  readonly isFetchNextPageError: boolean;
+  readonly hasNextPage: boolean;
+}) {
+  if (!query.isError || !query.data || query.isFetchNextPageError || query.hasNextPage) {
+    return undefined;
+  }
+  return { updatedAt: query.dataUpdatedAt, retrying: query.isFetching };
+}
+
 // Reads every page: the next one is requested as soon as the previous one lands.
 function useOpenWorkPages(reportId: string) {
-  const {
-    data,
-    error: queryError,
-    fetchNextPage,
-    hasNextPage,
-    isError,
-    isFetchingNextPage,
-    isFetchNextPageError,
-    isLoading,
-    refetch,
-  } = useOpenWorkQuery(reportId);
+  const query = useOpenWorkQuery(reportId);
+  const { data, fetchNextPage, isFetchingNextPage } = query;
   const cursorLoop = repeatedCursor(data?.pages, data?.pageParams);
-  const pageFailed = isError || isFetchNextPageError;
+  const stale = keptRegister(query);
+  const pageFailed = query.isError || query.isFetchNextPageError;
+  const hasUnreadPage = query.hasNextPage && !pageFailed && !cursorLoop;
 
   useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage && !pageFailed && !cursorLoop) {
+    if (hasUnreadPage && !isFetchingNextPage) {
       void fetchNextPage();
     }
-  }, [cursorLoop, fetchNextPage, hasNextPage, isFetchingNextPage, pageFailed]);
+  }, [fetchNextPage, hasUnreadPage, isFetchingNextPage]);
 
   return {
     pages: data?.pages,
-    failure: { cursorLoop, pageFailed, queryError },
-    isLoading: isLoading || isFetchingNextPage,
-    refetch,
+    failure: { cursorLoop, pageFailed: pageFailed && !stale, queryError: query.error },
+    stale,
+    isLoading: query.isLoading || isFetchingNextPage || hasUnreadPage,
+    refetch: query.refetch,
   };
 }
 
@@ -140,7 +153,7 @@ export function useOpenWorkRegister(
   currentItems: readonly CurrentItem[],
 ): OpenWorkRegisterQuery {
   const locale = useAppLocale();
-  const { pages, failure, isLoading, refetch } = useOpenWorkPages(reportId);
+  const { pages, failure, stale, isLoading, refetch } = useOpenWorkPages(reportId);
   const { register, priorOpenStableIds } = useRegisterProjection(pages, currentItems, locale);
   const error = openWorkError(failure, locale);
 
@@ -150,6 +163,7 @@ export function useOpenWorkRegister(
     priorOpenStableIds,
     isLoading,
     error,
+    stale,
     retry: () => {
       void refetch();
     },

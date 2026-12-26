@@ -128,15 +128,21 @@ function UnavailableReason({ id, reason }: { readonly id: string; readonly reaso
 }
 
 function ExportOutcome({
-  fallbackUrl,
-  recoveryRequired,
+  job: { fallbackUrl, recoveryRequired, isGenerating },
 }: {
-  readonly fallbackUrl: string | null;
-  readonly recoveryRequired: boolean;
+  readonly job: Pick<
+    ReturnType<typeof usePdfExportJob>,
+    "fallbackUrl" | "recoveryRequired" | "isGenerating"
+  >;
 }) {
   const t = useTranslations("site");
   return (
     <>
+      {isGenerating ? (
+        <p role="status" className="text-compact text-[var(--color-muted-foreground)]">
+          {t("pdf.preparing")}
+        </p>
+      ) : null}
       {fallbackUrl !== null ? (
         <a href={fallbackUrl} download className={FALLBACK_LINK_CLASS}>
           {t("pdf.downloadPdf")}
@@ -174,7 +180,7 @@ export function ExportPdfButton({ reportId, periodStatus }: ExportPdfButtonProps
         <ExportActionButton {...action} />
       )}
       {!isExportable ? <UnavailableReason id={disabledReasonId} reason={disabledReason} /> : null}
-      <ExportOutcome fallbackUrl={job.fallbackUrl} recoveryRequired={job.recoveryRequired} />
+      <ExportOutcome job={job} />
     </>
   );
 }

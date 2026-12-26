@@ -8,7 +8,7 @@ import type {
   StatusOverviewItem,
   StatusOverviewModel,
 } from "../../../../../report-sections";
-import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register-model";
+import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register/open-work-register-model";
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
 
 type ReadyEditor = Extract<LeadFormEditorHandle, { status: "ready" }>;

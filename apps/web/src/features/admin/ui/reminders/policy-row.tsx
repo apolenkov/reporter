@@ -67,7 +67,7 @@ function PolicySummary({
 }) {
   const locale = useAppLocale();
   return (
-    <div className="min-w-0 grow basis-40 break-words hyphens-auto">
+    <div className="min-w-0 grow basis-40 break-words">
       <h3
         id={headingId}
         className="text-base font-semibold leading-6 text-[var(--color-foreground)]"

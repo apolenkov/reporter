@@ -49,7 +49,7 @@ function CardContent({
   const { owner, status } = slide.product;
   return (
     <>
-      <span className="line-clamp-2 min-h-[2lh] text-sm font-[650] break-words hyphens-auto text-[var(--color-foreground)]">
+      <span className="line-clamp-2 min-h-[2lh] text-sm font-[650] break-words text-[var(--color-foreground)]">
         {slideHeading(slide, t("meeting.noRecordsTitle"))}
       </span>
       {owner === null || summary ? null : (

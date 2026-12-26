@@ -9,7 +9,7 @@ import {
 } from "./period.schema.js";
 
 const REPORT_ID = "123e4567-e89b-42d3-a456-426614174000";
-const PUBLISHER_ID = "123e4567-e89b-42d3-a456-426614174001";
+const PUBLISHER_ID = "11111111-1111-4111-8111-111111111111";
 
 describe("MAX_WEEK_LABEL_LENGTH — single source of truth", () => {
   it("exports the week-label cap as the one shared constant", () => {

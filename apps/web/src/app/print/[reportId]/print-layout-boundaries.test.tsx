@@ -9,6 +9,7 @@ import type { PrintActivityReport } from "./print-activity-projection";
 import { PrintProductSection } from "./print-product-section";
 import {
   PrintActivityReports,
+  PrintPortfolioOverview,
   PrintProductReports,
 } from "./print-report-sections/print-report-sections";
 import { PrintReportStyles } from "./print-report-sections/print-report-styles";
@@ -213,5 +214,50 @@ describe("print layout boundaries", () => {
     // The app body texture must not leak into the printed margins.
     expect(printCss).toMatch(/html,\s*body\s*\{[^}]*background:\s*#fff/);
     expect(printCss).not.toMatch(/section\s*\{[^}]*page-break-inside:\s*avoid/);
+  });
+
+  it("keeps the portfolio heading and caption with the table they introduce", () => {
+    const source = weeklyReportReadModelSchema.parse(
+      makeWeeklyReportFixture({
+        periodState: "published",
+        periodStatus: "published",
+        portfolioOverview: [
+          {
+            productId: "10000000-0000-4000-8000-000000000004",
+            productName: "Core product",
+            worstStatus: "green",
+            stageCount: 0,
+            leadNames: [],
+            leadIds: [],
+          },
+        ],
+      }),
+    );
+    const view = mapWeeklyReport(source);
+    const { container } = render(
+      <>
+        <PrintReportStyles />
+        <PrintPortfolioOverview view={view} includesDrafts={false} />
+      </>,
+    );
+
+    const heading = screen.getByRole("heading", { name: "Portfolio Overview" });
+    const caption = heading.nextElementSibling;
+    expect(heading).toHaveClass("print-section-heading");
+    expect(caption).toHaveClass("print-table-caption");
+    const table = caption?.nextElementSibling;
+    expect(table?.tagName).toBe("TABLE");
+    expect(table?.querySelector("thead")).not.toBeNull();
+
+    const printCss = container.querySelector("style")?.textContent ?? "";
+    // The caption sticks to the table so the heading above travels with them.
+    expect(printCss).toMatch(/\.print-table-caption[^{]*\{[^}]*break-after:\s*avoid/);
+    // A long table may span pages: its head repeats and rows stay whole.
+    expect(printCss).toMatch(/table\s*\{[^}]*break-inside:\s*auto/);
+    expect(printCss).toMatch(/thead\s*\{[^}]*display:\s*table-header-group/);
+    expect(printCss).toMatch(/tr\s*\{[^}]*break-inside:\s*avoid/);
+    // No rule keeps a whole table on one page any more: that is what left
+    // the heading alone at the bottom of the previous page.
+    expect(printCss).not.toMatch(/table\s*\{[^}]*break-inside:\s*avoid/);
   });
 });

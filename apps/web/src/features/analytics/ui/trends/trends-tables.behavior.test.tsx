@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { expectDefined } from "../../../../test-utils/expect-defined";
+import { MIN_STATUS_COL_REM } from "../analytics-table";
 import { LeadSubmissionsTable } from "../lead-submissions.table";
 import { TrafficLightHistoryTable } from "../traffic-light-history.table";
 
@@ -145,7 +146,7 @@ describe("Trends gap columns and weekly risks", () => {
     );
   });
 
-  it("keeps the table scrolling inside a full-width wrapper with compact phone columns", () => {
+  it("keeps the table scrolling inside a full-width wrapper with badge-fit phone columns", () => {
     render(
       <>
         <h2 id="history-heading">Status history</h2>
@@ -170,9 +171,9 @@ describe("Trends gap columns and weekly risks", () => {
     expect(table.className).toContain("[--analytics-first-col:min(7.5rem,48cqw)]");
     expect(table.className).toContain("sm:[--analytics-first-col:min(12rem,48cqw)]");
     expect(table.className).toContain("lg:[--analytics-first-col:16rem]");
-    expect(table.className).toContain(
-      "[--analytics-data-col:min(7.25rem,calc(100cqw-var(--analytics-first-col)))]",
-    );
+    // Below `sm` a data column is as wide as the widest status badge, so the
+    // pill scrolls with the table instead of overlapping the next cell.
+    expect(table.className).toContain(`[--analytics-data-col:${String(MIN_STATUS_COL_REM)}rem]`);
     expect(table.className).toContain("[--analytics-gap-col:1.25rem]");
     const region = screen.getByRole("region", { name: "Status history" });
     expect(region).toHaveClass("w-full", "min-w-0", "max-w-full", "overflow-x-auto", "@container");
@@ -212,7 +213,7 @@ describe("Trends gap columns and weekly risks", () => {
       within(totalsRow)
         .getAllByRole("cell")
         .map((cell) => cell.textContent.trim()),
-    ).toEqual(["Submitted 1 of 2", "Submitted 2 of 2"]);
+    ).toEqual(["Submitted 1\u00A0of\u00A02", "Submitted 2\u00A0of\u00A02"]);
   });
 
   it("does not count a no-reports gap as a missed submission", () => {
@@ -232,7 +233,7 @@ describe("Trends gap columns and weekly risks", () => {
       />,
     );
 
-    expect(screen.getAllByRole("cell", { name: "Submitted 1 of 1" })).toHaveLength(2);
+    expect(screen.getAllByRole("cell", { name: "Submitted 1\u00A0of\u00A01" })).toHaveLength(2);
     const leadRow = screen.getByRole("rowheader", { name: "Alex" }).closest("tr");
     expect(within(expectDefined(leadRow)).getByRole("cell", { name: "No reports" })).toHaveClass(
       "analytics-gap-column",

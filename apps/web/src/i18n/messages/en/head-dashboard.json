@@ -30,15 +30,15 @@
     }
   },
   "kpi": {
-    "submissionsAria": "Reporter submissions: my group {groupSubmitted} of {groupTotal}, whole organization {submitted} of {total}, {pendingCount} awaiting in my group",
+    "submissionsAria": "Reporter submissions: my group {groupSubmitted}\u00a0of\u00a0{groupTotal}, whole organization {submitted}\u00a0of\u00a0{total}, {pendingCount} awaiting in my group",
     "deadlinePast": "Past",
     "deadlineClosed": "Closed",
     "deadlineNone": "No deadline",
     "deadlineDaysHours": "{days}d {hours}h",
     "deadlineHours": "{hours}h",
-    "submissionsOrgAria": "Reporter submissions: whole organization {submitted} of {total}",
-    "scopeCount": "{submitted} of {total}",
-    "sentGroup": "sent in my group; whole organization {submitted} of {total}",
+    "submissionsOrgAria": "Reporter submissions: whole organization {submitted}\u00a0of\u00a0{total}",
+    "scopeCount": "{submitted}\u00a0of\u00a0{total}",
+    "sentGroup": "sent in my group; whole organization {submitted}\u00a0of\u00a0{total}",
     "sentOrg": "sent across the organization",
     "blockerWord": "{count, plural, one {blocker} other {blockers}}",
     "riskWord": "{count, plural, one {risk} other {risks}}",
@@ -114,7 +114,8 @@
     "emptyPending": "Every reporter in my group has submitted.",
     "groupCountLabel": "my group:",
     "orgCountLabel": "organization:",
-    "filterPending": "Showing reporters awaiting a report: {listed} of {total}",
+    "showPending": "Show awaiting reports",
+    "filterPending": "Showing reporters awaiting a report: {listed}\u00a0of\u00a0{total}",
     "showAll": "Show all",
     "needsAttention": "Needs attention",
     "attentionReopenRequest": "Requests reopen",
@@ -128,7 +129,7 @@
     "row": {
       "submitted": "sent {time}",
       "edited": "edited {time}",
-      "marked": "status without a risk: {count}"
+      "marked": "status without a risk or blocker: {count}"
     }
   },
   "remind": {
@@ -206,7 +207,7 @@
     "submitted": "Submitted",
     "missing": "Not submitted",
     "submissionsTotalRow": "Total",
-    "submissionsTotal": "Submitted {submitted} of {total}",
+    "submissionsTotal": "Submitted {submitted}\u00a0of\u00a0{total}",
     "latestWeek": "Latest",
     "noReports": "No reports",
     "openRisks": "Open risks",
@@ -241,7 +242,9 @@
     "slipped": "Slipped",
     "periodSummary": "Period {range}: {counts}",
     "summaryFirstItem": "{count, plural, one {# product} other {# products}} {status}",
-    "summaryOtherItem": "{count} {status}"
+    "summaryOtherItem": "{count} {status}",
+    "summaryFirstNoStatus": "{count, plural, one {# product} other {# products}} no status",
+    "summaryOtherNoStatus": "{count} no status"
   },
   "hot": {
     "title": "Urgent",
@@ -249,6 +252,6 @@
   },
   "footer": {
     "decisions": "Decisions this week: {count}.",
-    "marked": "Product statuses with no risk recorded: {count}."
+    "marked": "Product statuses without a risk or blocker: {count}."
   }
 }

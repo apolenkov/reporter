@@ -5,6 +5,7 @@ import { type JSX, type ReactNode } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { formatWeekRange } from "../../../../shared/lib/format/week-range";
+import { StaleDataNotice } from "../../../../shared/ui/feedback/stale-data/stale-data-notice";
 import { DocumentActionGroup } from "../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
 import { PeriodNavigator } from "../../../period";
 import type { ReportPageControls } from "./report-page-controls";
@@ -32,29 +33,54 @@ export function ReportPageArrowsSkeleton({ testId }: { readonly testId: string }
   );
 }
 
-function WeekArrows({ controls }: { readonly controls: ReportPageControls }) {
+/** Its own alert only when the history alone failed; grey under the page's notice. */
+function HistoryMissing({ controls }: { readonly controls: ReportPageControls }) {
   const t = useTranslations("headReports");
-  if (controls.historyError) {
+  if (controls.historyQuiet === true) {
     return (
       <span
-        role="alert"
-        data-testid={`${controls.audience}-history-error`}
-        className="text-compact font-medium text-[var(--color-destructive)]"
+        data-testid={`${controls.audience}-history-pending`}
+        className="text-compact text-[var(--color-muted-foreground)]"
       >
-        {t("viewer.historyUnavailable")}
+        {t("viewer.notLoadedYet")}
       </span>
     );
   }
+  return (
+    <span
+      role="alert"
+      data-testid={`${controls.audience}-history-error`}
+      className="text-compact font-medium text-[var(--color-destructive)]"
+    >
+      {t("viewer.historyUnavailable")}
+    </span>
+  );
+}
+
+function WeekArrows({ controls }: { readonly controls: ReportPageControls }) {
+  if (controls.historyError) return <HistoryMissing controls={controls} />;
   if (controls.historyLoading) {
     return <ReportPageArrowsSkeleton testId={`${controls.audience}-period-navigation-skeleton`} />;
   }
   return (
-    <PeriodNavigator
-      parts="arrows"
-      periods={controls.periods}
-      currentPeriodId={controls.currentPeriodId}
-      urlBuilder={controls.urlBuilder}
-    />
+    <>
+      <PeriodNavigator
+        parts="arrows"
+        periods={controls.periods}
+        currentPeriodId={controls.currentPeriodId}
+        urlBuilder={controls.urlBuilder}
+      />
+      {controls.historyStale ? (
+        <span className="ml-2">
+          <StaleDataNotice
+            compact
+            updatedAt={controls.historyStale.updatedAt}
+            retrying={controls.historyStale.retrying}
+            onRetry={controls.historyStale.retry}
+          />
+        </span>
+      ) : null}
+    </>
   );
 }
 

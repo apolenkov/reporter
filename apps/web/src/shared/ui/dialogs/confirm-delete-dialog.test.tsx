@@ -24,10 +24,10 @@ function renderDialog(props?: Partial<React.ComponentProps<typeof ConfirmDeleteD
 }
 
 describe("ConfirmDeleteDialog — long names", () => {
-  it("hyphenates a long word of the item instead of cutting it without a mark", () => {
+  it("splits by syllables only a word of the item that is wider than the dialog", () => {
     renderDialog({ preview: "Документировала" });
 
-    expect(screen.getByText("Документировала")).toHaveClass("break-words", "hyphens-auto");
+    expect(screen.getByText("Документировала")).toHaveClass("whole-word");
   });
 });
 

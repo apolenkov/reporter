@@ -33,7 +33,7 @@ function InlineRecordHeader({
   const t = useTranslations("leadOverview");
   if (view.compactContext) return null;
   return (
-    <p className="text-sm [overflow-wrap:anywhere] hyphens-auto">
+    <p className="text-sm [overflow-wrap:anywhere]">
       {parent.kind === "product" ? t("sh.p") : t("sh.a")}: <strong>{parent.name}</strong> ·{" "}
       {t("sh.au")}: <strong>{view.authorName}</strong>
     </p>

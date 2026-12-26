@@ -3,7 +3,7 @@ import type { JSX } from "react";
 
 import { useAppLocale } from "../../../../i18n/provider";
 import { formatClientErrorMessage } from "../../../lib/errors/client-error-reporting";
-import { StaleDataNotice } from "./stale-data-notice";
+import { SharedStaleNotice } from "./shared-stale-notice";
 
 interface LoadProblemProps {
   readonly query: {
@@ -26,6 +26,6 @@ export function LoadProblem({ query, title }: LoadProblemProps): JSX.Element | n
   return query.data === undefined ? (
     <ErrorState title={formatClientErrorMessage(title, query.error, locale)} {...retry} />
   ) : (
-    <StaleDataNotice updatedAt={query.dataUpdatedAt} {...retry} />
+    <SharedStaleNotice updatedAt={query.dataUpdatedAt} {...retry} />
   );
 }

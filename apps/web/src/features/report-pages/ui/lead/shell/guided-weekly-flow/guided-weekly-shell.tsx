@@ -11,8 +11,8 @@ import type {
 import { LeadWeekSteps } from "../../week-page/lead-week-steps";
 import { useProductJump } from "../guided-weekly-state/use-product-jump";
 import { useStepStart } from "../guided-weekly-state/use-step-start";
-import { OpenWorkRegister } from "../lead-status-overview-2/open-work-register";
-import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register-model";
+import { OpenWorkRegister } from "../lead-status-overview-2/open-work-register/open-work-register";
+import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register/open-work-register-model";
 import type { OpenWorkRegisterQuery } from "../use-open-work-register/use-open-work-register";
 import { GuidedCarryStep } from "./guided-carry-step";
 import { GuidedPreviewStep } from "./guided-preview-step";
@@ -42,6 +42,7 @@ interface GuidedCarryProps extends Pick<
 > {
   readonly canStartAction: boolean;
   readonly onContinue: () => void;
+  readonly historyIncomplete: boolean;
 }
 
 function GuidedCarryForm({ guided, canStartAction, ...handlers }: GuidedCarryProps): JSX.Element {
@@ -71,16 +72,21 @@ function GuidedCarryForm({ guided, canStartAction, ...handlers }: GuidedCarryPro
 function GuidedCarryPanels({
   openWork,
   ...carry
-}: GuidedCarryProps & { readonly openWork: GuidedWeeklyShellProps["openWork"] }): JSX.Element {
+}: Omit<GuidedCarryProps, "historyIncomplete"> & {
+  readonly openWork: GuidedWeeklyShellProps["openWork"];
+}): JSX.Element {
   return (
     <>
       <OpenWorkRegister
-        query={{ ...openWork, openItems: [], terminalItems: [] }}
+        query={{ ...openWork, openItems: [], terminalItems: [], isLoading: false }}
         actionsDisabled={false}
         disabledReason={null}
         onOpen={carry.onOpenWork}
       />
-      <GuidedCarryForm {...carry} />
+      <GuidedCarryForm
+        {...carry}
+        historyIncomplete={openWork.isLoading || openWork.error !== null}
+      />
     </>
   );
 }

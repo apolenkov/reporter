@@ -46,7 +46,7 @@ function MenuIdentity({
       >
         {initials}
       </span>
-      <div className="min-w-0 [overflow-wrap:anywhere] hyphens-auto">
+      <div className="min-w-0 [overflow-wrap:anywhere]">
         <p className="text-sm font-semibold text-[var(--color-foreground)]">{userName}</p>
         <p className="text-xs text-[var(--color-muted-foreground)]">
           {[t(`roles.${role}`), department].filter(Boolean).join(" · ")}

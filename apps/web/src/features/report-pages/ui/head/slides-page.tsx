@@ -1,12 +1,14 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import type { WeeklyReportGetResponse } from "@weeklyreport/shared";
 import { type JSX, type ReactNode, useRef } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { useFullscreen } from "../../../../shared/hooks/browser/use-fullscreen";
+import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { HeadSlidesClient, SlideFullscreenButton } from "../../../slides";
-import type { ReportPageControls } from "../report-page/report-page-controls";
+import { quietHistoryControls, type ReportPageControls } from "../report-page/report-page-controls";
 import { ReportPageHeader } from "../report-page/report-page-header";
 import type { ReportPageStatusProps } from "../report-page/report-page-status";
 import type { ReportPublication } from "../report-summary/report-publication";
@@ -62,12 +64,20 @@ function SlidesPageTop({
   );
 }
 
+// The report on screen could not be refreshed: the deck's notice says it for the header too.
+function useReportStale(reportId: string): boolean {
+  const trpc = useTRPC();
+  const query = useQuery(trpc.weeklyReport.get.queryOptions({ reportId }));
+  return query.isError && query.data !== undefined;
+}
+
 /** The slides under the same header as the report they show. */
 export function SlidesPage({ reportId, enableActivity, ...top }: SlidesPageProps): JSX.Element {
+  const pageStale = useReportStale(reportId);
   const deckRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const { isFullscreen, toggle } = useFullscreen(deckRef, { focusOnExitRef: toggleRef });
-  const controls: ReportPageControls = { ...top.controls, view: "slides" };
+  const controls = quietHistoryControls({ ...top.controls, view: "slides" }, pageStale);
   const showButton = (
     <SlideFullscreenButton isFullscreen={isFullscreen} onToggle={toggle} buttonRef={toggleRef} />
   );

@@ -238,7 +238,8 @@ describe("AccordionHeader — compact compiled report row", () => {
 
     const button = screen.getByRole("button");
     const name = screen.getByText(longName);
-    expect(name).toHaveClass("min-w-0", "[overflow-wrap:anywhere]", "hyphens-auto");
+    expect(name).toHaveClass("whole-word");
+    expect(part(button, "title")).toHaveClass("[overflow-wrap:anywhere]");
     expect(part(button, "title")).toHaveClass("min-w-0");
     expect(part(button, "leads")).toHaveTextContent("Ada Lovelace");
     expect(part(button, "leads")).toHaveClass("min-w-0", "md:text-right");

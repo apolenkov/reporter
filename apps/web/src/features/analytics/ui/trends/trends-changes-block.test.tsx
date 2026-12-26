@@ -62,7 +62,7 @@ describe("TrendsChangesBlock", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("hyphenates product names instead of breaking them by letters", () => {
+  it("moves a product name to the next line whole instead of hyphenating it", () => {
     render(
       <TrendsChangesBlock
         history={{
@@ -89,8 +89,8 @@ describe("TrendsChangesBlock", () => {
     );
 
     const line = screen.getByText("Платёжный шлюз: On track → At risk");
-    expect(line.closest(".break-words")).toHaveClass("break-words", "hyphens-auto");
-    expect(line.closest("section")).toHaveClass("hyphens-auto");
+    expect(line.closest(".break-words")).not.toBeNull();
+    expect(line.closest(".hyphens-auto")).toBeNull();
   });
 
   it("shows one calm line when nothing changed", () => {

@@ -4,6 +4,7 @@ import { useContext, useMemo, useState } from "react";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { SessionContext } from "../../../../shared/lib/auth/session-provider";
 import { invalidateReview } from "../../../../shared/lib/query/cache-keys";
+import { useReportRefresh } from "../../../../shared/lib/query/use-report-refresh";
 import type { TRPCProxy } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import type { ReviewMode, SubmissionFilter } from "../../../review";
@@ -296,6 +297,7 @@ function blockedState(
 export function useWeeklyReportPage(params: UseWeeklyReportPageParams): WeeklyReportPageState {
   const t = useTranslations("headReports");
   const mutations = useWeeklyReportMutations();
+  const refreshAll = useReportRefresh();
   const preferences = useReportViewPreferences();
   const { weeklyQ, reportData, view } = useLoadedReport(params, preferences.submissionFilter);
 
@@ -311,7 +313,9 @@ export function useWeeklyReportPage(params: UseWeeklyReportPageParams): WeeklyRe
   const localMode = preferences.reviewMode;
   return readyState({
     view,
-    stale: weeklyQ.isError ? { ...refresh(), updatedAt: weeklyQ.dataUpdatedAt } : null,
+    stale: weeklyQ.isError
+      ? { ...refresh(), retry: refreshAll, updatedAt: weeklyQ.dataUpdatedAt }
+      : null,
     mutations,
     t,
     ...preferences,

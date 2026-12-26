@@ -4,6 +4,7 @@ import { DialogDescription, DialogTitle } from "@weeklyreport/ui/components/ui/d
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
+import { WholeWords } from "../layout/whole-words";
 
 interface ConfirmDeleteBodyProps {
   readonly title: string;
@@ -42,8 +43,8 @@ export function ConfirmDeleteBody(props: ConfirmDeleteBodyProps): JSX.Element {
           dialog does not announce a preview that hides the consequence. */}
       <DialogDescription asChild>
         <div>
-          <p className="mt-3 break-words hyphens-auto rounded-md border border-[var(--color-muted)] bg-[var(--color-surface-hover)] px-3 py-2 text-sm font-medium text-[var(--color-foreground)]">
-            {preview}
+          <p className="mt-3 break-words rounded-md border border-[var(--color-muted)] bg-[var(--color-surface-hover)] px-3 py-2 text-sm font-medium text-[var(--color-foreground)]">
+            <WholeWords text={preview} />
           </p>
 
           {subtitle && (

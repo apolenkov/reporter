@@ -92,7 +92,12 @@ declares; Stylelint applies the colour and custom-property rules to CSS.
 ### Page geometry
 
 - The shared navigation and primary app frame use `max-w-7xl` (80rem / 1280px)
-  with `px-4` (16px), `sm:px-6` (24px), and `lg:px-8` (32px).
+  with one edge token `--app-gutter`: 28px from `width >= 48rem` (768px) and
+  12px below it, on the header row and on every page container alike.
+- The application header row keeps the `--app-header-h` height: 60px from
+  768px, 54px below it. The 1px quiet hairline and the 3px accent overlay its
+  bottom edge instead of adding to it, so both header modes measure the same
+  box on every page; a large reader font grows the row and nothing clips.
 - Report shells use vertical `space-y-4`; page headers wrap with `gap-4` and
   document actions stay in a labelled `DocumentActionGroup`.
 - Context controls live in a separately bordered `ReportToolbar`: `px-2`,
@@ -306,6 +311,11 @@ Sheet with a 44px trigger. Desktop links are pill-shaped with an active
 `--color-success` fill and `--color-brand-accent` text; mobile active links use
 `--color-toggle-active`. A 3px `--color-brand-accent` line anchors the header,
 and all icon-only controls carry accessible names.
+
+Both header modes lay their row out through the stylesheet class
+`app-header-row`: one height, one page edge, and one menu place — below `xl`
+the brand column and the rail, at `xl` a fixed brand column wide enough for the
+name on one line, the links next to it, and the actions taking the rest.
 
 Pages that show one week or one dashboard use the quiet header: the lead week,
 the head dashboard, one report of the head or the administrator, and one report

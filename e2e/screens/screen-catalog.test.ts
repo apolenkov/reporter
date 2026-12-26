@@ -11,11 +11,14 @@ import {
   devLoginPath,
   EMPTY_SCREENS,
   expectedShotCount,
+  isAxeViolation,
   landingPath,
+  parseAxeMode,
+  parseShotPart,
   parseShotScope,
+  parseShotScreens,
   screensFor,
   sessionsFor,
-  sessionShotCount,
   SHOT_THEMES,
   SHOT_WIDTHS,
   shotFile,
@@ -55,13 +58,13 @@ test("every role gets its empty-state screen with the guide it shows", () => {
     "viewer",
   ]);
   const expected = new Map([
-    ["lead", "No open period"],
+    ["lead", "No products or activities are assigned to you"],
     ["head", "No open period"],
     ["admin", "First launch"],
     ["viewer", "No summary report yet"],
   ]);
   for (const screen of EMPTY_SCREENS) {
-    const guide = "text" in screen.ready ? screen.ready.text : "";
+    const guide = "text" in screen.ready ? screen.ready.text.en : "";
     assert.equal(guide, expected.get(screen.session), `${screen.id} must name its guide`);
   }
 });
@@ -78,11 +81,11 @@ test("one session counts its shots in both themes, so the run's totals meet", ()
     const perSession = sessionsFor(screens).map((session) =>
       screens.filter((screen) => screen.session === session),
     );
-    const captured = perSession.reduce((total, each) => total + sessionShotCount(each), 0);
+    const captured = perSession.reduce((total, each) => total + expectedShotCount(each), 0);
     assert.equal(captured, expectedShotCount(screens));
   }
   assert.equal(
-    sessionShotCount(APP_SCREENS.filter((screen) => screen.session === "viewer")),
+    expectedShotCount(APP_SCREENS.filter((screen) => screen.session === "viewer")),
     5 * 4 * 2,
   );
 });
@@ -100,6 +103,65 @@ test("the scope selects the screen set and rejects anything else", () => {
   assert.throws(() => parseShotScope("full"), /SHOT_SCOPE/u);
   assert.equal(screensFor("empty"), EMPTY_SCREENS);
   assert.equal(screensFor("screens"), APP_SCREENS);
+});
+
+test("a part takes listed themes and widths, and counts its own frames", () => {
+  for (const unset of [undefined, ""]) {
+    assert.deepEqual(parseShotPart(unset, unset), {
+      themes: ["light", "dark"],
+      widths: [320, 390, 768, 1440],
+    });
+  }
+  const part = parseShotPart("dark", "1440,320");
+  assert.deepEqual(part, { themes: ["dark"], widths: [320, 1440] });
+  assert.equal(expectedShotCount(APP_SCREENS, part), 35 * 2);
+  assert.equal(expectedShotCount(APP_SCREENS, parseShotPart("light", "390")), 35);
+});
+
+test("a part rejects unknown, repeated and blank values", () => {
+  for (const theme of ["blue", "light,light", "light,", " dark"]) {
+    assert.throws(() => parseShotPart(theme, undefined), /SHOT_THEME/u);
+  }
+  for (const widths of ["321", "320,320", "320,", "320 390"]) {
+    assert.throws(() => parseShotPart(undefined, widths), /SHOT_WIDTHS/u);
+  }
+});
+
+test("a re-shoot takes listed screens in catalog order and rejects the rest", () => {
+  assert.equal(parseShotScreens(undefined, APP_SCREENS), APP_SCREENS);
+  assert.equal(parseShotScreens("", APP_SCREENS), APP_SCREENS);
+  assert.deepEqual(
+    parseShotScreens("head-dashboard,sign-in", APP_SCREENS).map((screen) => screen.id),
+    ["sign-in", "head-dashboard"],
+  );
+  for (const raw of [
+    "no-such",
+    "sign-in,sign-in",
+    "sign-in,",
+    "sign-in, auth-error",
+    "head-empty",
+  ]) {
+    assert.throws(() => parseShotScreens(raw, APP_SCREENS), /SHOT_SCREENS/u);
+  }
+});
+
+test("axe is strict unless recording is asked for by name", () => {
+  assert.equal(parseAxeMode(undefined), "strict");
+  assert.equal(parseAxeMode(""), "strict");
+  assert.equal(parseAxeMode("strict"), "strict");
+  assert.equal(parseAxeMode("record"), "record");
+  assert.throws(() => parseAxeMode("off"), /SHOT_AXE/u);
+});
+
+test("only a violation report may be recorded, never another failure", () => {
+  const label = "sign-in at 320 light";
+  assert.ok(isAxeViolation(new Error(`${label}: axe-core violations: []`), label));
+  assert.ok(!isAxeViolation(new Error("agent-browser command failed: a11y"), label));
+  assert.ok(!isAxeViolation("axe-core violations", label));
+});
+
+test("the Reporter's empty state is shot after the others", () => {
+  assert.equal(sessionsFor(EMPTY_SCREENS).at(-1), "lead");
 });
 
 test("the output directory only accepts an absolute path", () => {

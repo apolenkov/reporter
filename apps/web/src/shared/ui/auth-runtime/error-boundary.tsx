@@ -20,9 +20,10 @@ interface State {
   hasError: boolean;
 }
 
-// A class is required here by the framework: React calls getDerivedStateFromError and
-// componentDidCatch on class components only, so catching children's render failures is
-// impossible with hooks alone, and no installed dependency offers a function boundary.
+// A class is required here: React calls getDerivedStateFromError and componentDidCatch on
+// class components only, and the log line below needs the componentStack. catchError from
+// next/error does not pass it; ErrorBoundary from @sentry/nextjs does, but it also sends
+// the error to the error service by itself.
 class QueryErrorBoundaryInner extends Component<BoundaryProps, State> {
   override state: State = { hasError: false };
 

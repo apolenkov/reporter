@@ -11,7 +11,7 @@ import {
   collectCarriedItems,
   collectCarryCandidates,
 } from "../guided-weekly-flow/guided-weekly-model";
-import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register-model";
+import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register/open-work-register-model";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
 import { receiptSequence, type ReportFlowState, type UnsavedCarry } from "./guided-flow-state";
 

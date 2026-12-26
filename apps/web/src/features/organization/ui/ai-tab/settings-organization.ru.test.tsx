@@ -5,7 +5,11 @@ import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { AppSettings, OrganizationPublic } from "@weeklyreport/shared";
+import {
+  type AppSettings,
+  MAX_FULL_NAME_LENGTH,
+  type OrganizationPublic,
+} from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -51,6 +55,7 @@ function renderWithLocale(locale: AppLocale, node: ReactNode) {
     { path: ["admin", "updateSettings"], mutation: true },
     { path: ["admin", "getSettings"] },
     { path: ["admin", "snapshot"] },
+    { path: ["auth", "me"] },
     { path: ["org", "getPublic"] },
   ]);
   const qc = new QueryClient({
@@ -141,5 +146,62 @@ describe("Organization settings — Russian screen", () => {
     await waitFor(() => {
       expect(onDirtyChange).toHaveBeenLastCalledWith(true);
     });
+  });
+});
+
+describe("Identity — full name on a narrow screen", () => {
+  it("grows the full name over several lines while the short name stays one line", async () => {
+    renderWithLocale("ru", <IdentitySubTab />);
+
+    // A textarea is the multiline control: it shows a long value on several lines.
+    const fullName = await screen.findByLabelText("Полное название");
+    expect(fullName.tagName).toBe("TEXTAREA");
+    // The height grows with the value up to ten lines at every width, so a long
+    // full name is visible whole above the md breakpoint as well.
+    expect(fullName).toHaveClass("field-sizing-content", "max-h-[10lh]", "md:min-h-9");
+    expect(fullName).not.toHaveClass("md:max-h-9");
+    expect(fullName).toHaveAttribute("maxlength", String(MAX_FULL_NAME_LENGTH));
+    expect(screen.getByLabelText("Короткое название").tagName).toBe("INPUT");
+  });
+
+  it("keeps the counter counting the value without the pasted line breaks", async () => {
+    renderWithLocale("ru", <IdentitySubTab />);
+    const fullName = await screen.findByLabelText("Полное название");
+
+    // The breaks split words, so they leave spaces behind rather than gluing
+    // the halves of the name together.
+    fireEvent.change(fullName, { target: { value: "Альфа\nБета\r\nВ" } });
+
+    expect(fullName).toHaveValue("Альфа Бета В");
+    // Each pasted break leaves one space: the value is twelve characters.
+    expect(screen.getByText("12/200")).toBeInTheDocument();
+  });
+
+  it("saves the full name on Enter without a line break in the value", async () => {
+    const user = userEvent.setup();
+    const { updateOrganization } = renderWithLocale("ru", <IdentitySubTab />);
+    const fullName = await screen.findByLabelText("Полное название");
+
+    await user.clear(fullName);
+    await user.type(fullName, "Департамент разработки{Enter}");
+
+    await waitFor(() => {
+      expect(updateOrganization?.calls).toEqual([
+        { shortName: "Отдел", fullName: "Департамент разработки" },
+      ]);
+    });
+    expect(fullName).toHaveValue("Департамент разработки");
+  });
+
+  it("on Enter names an empty full name at the field instead of saving", async () => {
+    const user = userEvent.setup();
+    const { updateOrganization } = renderWithLocale("ru", <IdentitySubTab />);
+    const fullName = await screen.findByLabelText("Полное название");
+
+    await user.clear(fullName);
+    await user.type(fullName, "{Enter}");
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Заполните это поле.");
+    expect(updateOrganization?.mutationFn).not.toHaveBeenCalled();
   });
 });

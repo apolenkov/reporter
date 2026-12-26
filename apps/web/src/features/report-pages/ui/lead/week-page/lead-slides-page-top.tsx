@@ -10,7 +10,10 @@ import { leadPeriodLabel } from "../../../../report-sections";
 import { ReportPageTabLink, tabClass } from "../../report-page/report-page-tabs";
 import { overviewSaveStatus } from "../chrome/autosave-state-copy";
 import { LeadCompletionActions } from "../chrome/lead-completion-actions";
-import { SubmittedSectionAction } from "../chrome/lead-form-dialogs/lead-form-header-actions";
+import {
+  SubmittedSectionAction,
+  submittedSectionActionVisible,
+} from "../chrome/lead-form-dialogs/lead-form-header-actions";
 import type { LeadFormLoadedProps } from "../shell/lead-form-loaded-inputs/lead-form-loaded";
 import type { CompletionPresentation } from "../shell/presentation/use-completion-presentation";
 import { LeadWeekPageHeader } from "./header/lead-week-page-header";
@@ -115,6 +118,22 @@ interface SlidesPrimaryProps {
   readonly completion: CompletionPresentation;
 }
 
+/** True when SlidesPrimary paints any control; a phone bar with none hides itself. */
+function slidesPrimaryVisible(view: LeadFormLoadedProps): boolean {
+  const { viewModel, data, isSubmitted } = view;
+  const foreign = data.isForeignSlidesDeck;
+  if (!viewModel.isReadOnly && !foreign) return true;
+  return (
+    isSubmitted &&
+    !foreign &&
+    submittedSectionActionVisible({
+      authorRole: viewModel.currentUser.authorRole,
+      canRequestReopen: viewModel.canRequestReopen,
+      hasPendingReopen: viewModel.hasPendingReopen,
+    })
+  );
+}
+
 function SlidesPrimary({ view, completion }: SlidesPrimaryProps): JSX.Element {
   const t = useTranslations("leadHeader");
   const { viewModel, data, isSubmitted, writeActions } = view;
@@ -168,7 +187,9 @@ export function LeadSlidesPageTop({
         showPasteHint={false}
         undo={null}
         retry={null}
-        primary={<SlidesPrimary view={view} completion={completion} />}
+        primary={
+          slidesPrimaryVisible(view) ? <SlidesPrimary view={view} completion={completion} /> : null
+        }
         slidesMode
       />
       <SlidesControlsLine view={view} fullscreen={fullscreen} />

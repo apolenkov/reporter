@@ -252,11 +252,11 @@ describe("ViewerReportShell slides tabs", () => {
   it("puts the scope tabs and the show button on the slides line, under the week", () => {
     render(<ViewerReportShell reportId="report-001" mode="slides" />);
     const line = screen.getByTestId("slides-view-tabs");
-    expect(within(line).getByRole("button", { name: "Product" })).toHaveAttribute(
+    expect(within(line).getByRole("button", { name: "By product" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
-    expect(within(line).getByRole("button", { name: "Reporters" })).toBeInTheDocument();
+    expect(within(line).getByRole("button", { name: "By reporter" })).toBeInTheDocument();
     expect(within(line).getByRole("button", { name: "Show full screen" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: /June 8–14/ })).toBeInTheDocument();
   });

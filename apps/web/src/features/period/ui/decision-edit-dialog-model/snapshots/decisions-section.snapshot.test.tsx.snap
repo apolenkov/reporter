@@ -3,7 +3,7 @@
 exports[`DecisionsSection — Edit and Delete button DOM accessibility tree > Delete button DOM accessibility tree — icon hidden from a11y tree (snapshot) 1`] = `
 <button
   aria-label="Delete decision for CRM"
-  class="btn-press inline-flex max-w-full shrink-0 items-center justify-center gap-2 rounded-pill border text-center font-semibold transition-colors aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 cursor-pointer disabled:pointer-events-none disabled:opacity-(--opacity-disabled) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--opacity-disabled) aria-busy:cursor-wait border-destructive bg-card text-destructive hover:bg-status-blocked-bg size-8 max-md:size-(--touch-target-min)"
+  class="btn-press inline-flex max-w-full shrink-0 items-center justify-center gap-2 rounded-pill border text-center font-semibold transition-colors aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 disabled:border-transparent disabled:bg-disabled disabled:text-disabled-foreground aria-disabled:border-transparent aria-disabled:bg-disabled aria-disabled:text-disabled-foreground aria-disabled:hover:bg-disabled aria-disabled:hover:text-disabled-foreground cursor-pointer disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-busy:cursor-wait border-destructive bg-card text-destructive hover:bg-status-blocked-bg size-8 max-md:size-(--touch-target-min)"
   data-size="icon-sm"
   data-slot="button"
   data-variant="destructive-outline"
@@ -29,7 +29,7 @@ exports[`DecisionsSection — Edit and Delete button DOM accessibility tree > De
 exports[`DecisionsSection — Edit and Delete button DOM accessibility tree > Edit button DOM accessibility tree — icon hidden from a11y tree (snapshot) 1`] = `
 <button
   aria-label="Edit decision: Adopt new framework"
-  class="btn-press inline-flex max-w-full shrink-0 items-center justify-center gap-2 rounded-pill border text-center font-semibold transition-colors aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 cursor-pointer disabled:pointer-events-none disabled:opacity-(--opacity-disabled) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--opacity-disabled) aria-busy:cursor-wait border-input bg-card text-foreground hover:bg-surface-hover size-8 max-md:size-(--touch-target-min)"
+  class="btn-press inline-flex max-w-full shrink-0 items-center justify-center gap-2 rounded-pill border text-center font-semibold transition-colors aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 disabled:border-transparent disabled:bg-disabled disabled:text-disabled-foreground aria-disabled:border-transparent aria-disabled:bg-disabled aria-disabled:text-disabled-foreground aria-disabled:hover:bg-disabled aria-disabled:hover:text-disabled-foreground cursor-pointer disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-busy:cursor-wait border-input bg-card text-foreground hover:bg-surface-hover size-8 max-md:size-(--touch-target-min)"
   data-size="icon-sm"
   data-slot="button"
   data-variant="outline"

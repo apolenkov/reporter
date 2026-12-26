@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { LeadStatusOverviewOutput } from "@weeklyreport/shared";
 import { type ContextType, type JSX, useContext } from "react";
 
@@ -19,6 +19,7 @@ import {
   NoPeriodState,
   ReportNotFoundState,
 } from "../../../../../../shared/ui/feedback/page-state/report-states";
+import { PageStaleContext } from "../../../../../../shared/ui/feedback/stale-data/page-stale";
 import {
   DraftStageMemoryProvider,
   type ItemReplyPort,
@@ -31,7 +32,7 @@ import {
 } from "../lead-form-load-error";
 import { LeadFormSkeleton } from "../lead-form-loaded-inputs/skeletons/lead-form-skeleton";
 import { LeadFormUnavailable } from "../lead-form-unavailable";
-import { LeadStatusOverviewContent } from "../lead-section-preview-auth/lead-status-overview-content";
+import { LeadStatusOverviewContent } from "../lead-section-preview-auth/lead-status-overview-content/lead-status-overview-content";
 import {
   deriveActiveIds,
   deriveTargetReportId,
@@ -43,7 +44,7 @@ import {
 import type { LeadFormStaleReads } from "../use-lead-form-data/use-lead-form-required-reads";
 import { useLeadItemReplyPort } from "../use-lead-form-data/use-lead-item-reply-port";
 
-export { buildStatusOverviewDetailsHref } from "../lead-section-preview-auth/lead-status-overview-content";
+export { buildStatusOverviewDetailsHref } from "../lead-section-preview-auth/lead-status-overview-content/lead-status-overview-content";
 
 interface LeadStatusOverviewProps {
   readonly reportId?: string | undefined;
@@ -70,6 +71,8 @@ function OverviewWithoutTarget({
 }
 
 // One lost connection fails the form reads and the overview read together: one notice covers both.
+// The notice speaks for the whole screen and silences the register's own line,
+// so its retry repeats the register read too.
 function overviewStaleReads(
   editor: LeadFormEditorHandle,
   overviewQ: {
@@ -78,14 +81,35 @@ function overviewStaleReads(
     readonly dataUpdatedAt: number;
     readonly refetch: () => Promise<unknown>;
   },
+  refreshRegister: () => Promise<unknown>,
 ): LeadFormStaleReads | null {
   if (editor.status !== "ready" && editor.status !== "no-active") return null;
   const { stale } = editor;
-  if (!stale || !overviewQ.isError) return stale ?? null;
+  if (!stale) return null;
+  const failedOverview = overviewQ.isError ? overviewQ : null;
   return {
-    updatedAt: Math.min(stale.updatedAt, overviewQ.dataUpdatedAt),
-    isRetrying: stale.isRetrying || overviewQ.isFetching,
-    retry: () => Promise.all([stale.retry(), overviewQ.refetch()]),
+    updatedAt: Math.min(stale.updatedAt, failedOverview?.dataUpdatedAt ?? stale.updatedAt),
+    isRetrying: stale.isRetrying || failedOverview?.isFetching === true,
+    retry: () => Promise.all([stale.retry(), failedOverview?.refetch(), refreshRegister()]),
+  };
+}
+
+// The open-work register is read apart from the form. The refresh warning silences its line
+// the same way as the notice does, so that retry repeats the register read too.
+function useOverviewStaleReads(
+  editor: LeadFormEditorHandle,
+  overviewQ: Parameters<typeof overviewStaleReads>[1],
+) {
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+  const refreshRegister = () =>
+    queryClient.refetchQueries(trpc.leadForm.openWork.pathFilter({ type: "active" }));
+  const stale = overviewStaleReads(editor, overviewQ, refreshRegister);
+  return {
+    stale,
+    // One message per screen: the notice when the form itself is stale, the refresh warning otherwise.
+    refreshError: overviewQ.isError && stale === null,
+    refreshAll: () => void Promise.all([overviewQ.refetch(), refreshRegister()]),
   };
 }
 
@@ -140,6 +164,21 @@ interface LeadStatusOverviewReads extends OverviewReads {
   readonly replyPort: ItemReplyPort;
 }
 
+// A refusal that opens nothing is the "no section that week" state the page
+// already shows, and a retry cannot fix it; byPeriod filters the same refusal
+// (leadFormErrorSources). Other failures keep logging as before.
+function overviewErrorLogSource(overviewQ: OverviewReads["overviewQ"]): {
+  readonly isError: boolean;
+  readonly isSuccess: boolean;
+  readonly error: unknown;
+} {
+  return {
+    isError: overviewQ.isError && !getClientErrorDetails(overviewQ.error).isInvalidLink,
+    isSuccess: overviewQ.isSuccess,
+    error: overviewQ.error,
+  };
+}
+
 function useOverviewReads(
   pinnedReportId: string | undefined,
   trpc: TRPCProxy,
@@ -178,7 +217,7 @@ function useLeadStatusOverviewReads({
 
   // The editor already reports a getActive failure (useLeadFormLoadErrors);
   // a second handler on the same query would toast and log it twice.
-  useQueryErrorHandler(reads.overviewQ, {
+  useQueryErrorHandler(overviewErrorLogSource(reads.overviewQ), {
     event: "leadStatusOverview.load_failed",
     component: "LeadStatusOverview",
     procedure: "leadForm.statusOverview",
@@ -203,20 +242,22 @@ function LoadedOverview({
   readonly output: LeadStatusOverviewOutput;
 }) {
   const { editor, overviewQ, replyPort } = reads;
-  const stale = overviewStaleReads(editor, overviewQ);
+  const { stale, refreshError, refreshAll } = useOverviewStaleReads(editor, overviewQ);
   return (
     <DraftStageMemoryProvider memory={editor.status === "ready" ? editor.draft.stageMemory : null}>
       <ItemReplyProvider value={replyPort}>
         <LeadFormStaleNotice stale={stale} />
         <LeadFormSharedContentError query={sharedContentFailure(editor)} />
-        <LeadStatusOverviewContent
-          key={targetReportId}
-          targetReportId={targetReportId}
-          output={output}
-          editor={editor}
-          refreshError={overviewQ.isError && !stale}
-          onRefresh={() => void overviewQ.refetch()}
-        />
+        <PageStaleContext.Provider value={stale !== null || refreshError}>
+          <LeadStatusOverviewContent
+            key={targetReportId}
+            targetReportId={targetReportId}
+            output={output}
+            editor={editor}
+            refreshError={refreshError}
+            onRefresh={refreshAll}
+          />
+        </PageStaleContext.Provider>
       </ItemReplyProvider>
     </DraftStageMemoryProvider>
   );

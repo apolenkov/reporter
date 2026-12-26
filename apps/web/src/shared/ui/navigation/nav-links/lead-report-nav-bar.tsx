@@ -8,8 +8,8 @@ import { useHydratedClient } from "../../../hooks/browser/use-hydrated-client";
 import { useSession } from "../../../lib/auth/session-provider";
 import { getScalarSearchParam } from "../../../lib/navigation/scalar-search-param";
 import { useTRPC } from "../../../lib/trpc/trpc-context";
-import { NavBar } from "../nav-bar";
-import { leadReportNoticeFromSection } from "../nav-bar-model";
+import { NavBar } from "../nav-bar/nav-bar";
+import { leadReportNoticeFromSection } from "../nav-bar/nav-bar-model";
 import { isQuietLeadPage } from "./quiet-nav";
 
 // The only existing read that carries the lead's section verdicts. It is

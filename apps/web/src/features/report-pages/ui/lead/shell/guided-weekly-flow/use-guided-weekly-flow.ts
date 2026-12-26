@@ -23,7 +23,7 @@ import {
   settleStoredCarry,
   unsavedCarryMessage,
 } from "../guided-weekly-state/guided-flow-state";
-import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register-model";
+import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register/open-work-register-model";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
 import type {
   OverviewCommitChange,

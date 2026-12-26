@@ -96,12 +96,8 @@ describe("TabHeader composition", () => {
     const description = screen.getByText("Manage group members and their roles.");
     const row = title.parentElement?.parentElement?.parentElement;
     expect(row).toHaveClass("grid", "grid-cols-[minmax(0,1fr)_auto]", "sm:flex");
-    expect(title).toHaveClass(
-      "col-start-1",
-      "row-start-1",
-      "hyphens-auto",
-      "[hyphenate-limit-chars:8_4_4]",
-    );
+    expect(title).toHaveClass("col-start-1", "row-start-1", "break-words");
+    expect(title).not.toHaveClass("hyphens-auto");
     expect(add.parentElement).toHaveClass("col-start-2", "row-start-1");
     expect(count).toHaveClass("col-span-2", "row-start-2");
     expect(description).toHaveClass("col-span-2", "row-start-3");
@@ -196,6 +192,28 @@ describe("TabSearch caption", () => {
     const search = screen.getByRole("searchbox", { name: "Поиск" });
     expect(search).toHaveAttribute("placeholder", "Поиск…");
     expect(screen.getByRole("combobox", { name: "Фильтр" })).toBeInTheDocument();
+  });
+
+  it("caps a filter selector so a long option ends with an ellipsis", () => {
+    render(
+      <TabFilter
+        value="all"
+        onChange={() => undefined}
+        options={[
+          { value: "all", label: "All groups, including archived and pending review" },
+          { value: "a", label: "A" },
+        ]}
+        ariaLabel="Filter by group"
+      />,
+    );
+
+    expect(screen.getByRole("combobox", { name: "Filter by group" })).toHaveClass(
+      "min-w-0",
+      "max-w-full",
+      "truncate",
+      "sm:w-auto",
+      "sm:max-w-56",
+    );
   });
 
   it("shows a visible caption for a labelled filter and names the field by it", () => {

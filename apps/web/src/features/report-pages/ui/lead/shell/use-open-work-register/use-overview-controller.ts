@@ -17,7 +17,7 @@ import {
 } from "../../../../../report-sections";
 import type { GuidedWeeklyFlowHandle } from "../guided-weekly-flow/use-guided-weekly-flow";
 import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-status-overview-item-editor";
-import { openWorkDisabledReason } from "../lead-status-overview-2/open-work-register-model";
+import { openWorkDisabledReason } from "../lead-status-overview-2/open-work-register/open-work-register-model";
 import type { ActivityWeeklyFieldsChange } from "../overview-active-record/overview-activity-fields";
 import { buildActivityFieldsChange } from "../overview-active-record/overview-activity-fields";
 import {

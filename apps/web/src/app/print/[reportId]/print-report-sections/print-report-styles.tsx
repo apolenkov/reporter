@@ -12,7 +12,16 @@ const PRINT_STYLES = `
                 break-inside: avoid;
                 page-break-inside: avoid;
               }
-              table { page-break-inside: avoid; }
+              .print-table-caption {
+                break-after: avoid-page;
+                page-break-after: avoid;
+              }
+              /* The caption and the headings above keep the start of the table
+                 on their page; the table itself may span pages while every
+                 row stays whole and the head repeats on each page. */
+              table { break-inside: auto; page-break-inside: auto; }
+              thead { display: table-header-group; }
+              tr { break-inside: avoid; page-break-inside: avoid; }
             }
             @page {
               size: A4;

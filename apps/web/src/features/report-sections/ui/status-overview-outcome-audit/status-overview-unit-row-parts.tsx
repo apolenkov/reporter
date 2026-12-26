@@ -7,7 +7,7 @@ import type {
   StatusOverviewUnit,
 } from "../../model/status-overview-next-step/status-overview";
 import type { ItemHandlers } from "../status-overview-inline-item-editor/status-overview-item-handlers";
-import { LineageRowList } from "../status-overview-item-metadata/status-overview-lineage-row";
+import { LineageRowList } from "../status-overview-item-metadata/status-overview-lineage-row/status-overview-lineage-row";
 import { TimelineEntryLane } from "../status-overview-status-input/status-overview-timeline-footer";
 import { SavedRecords } from "../week-page/week-records-toggle";
 

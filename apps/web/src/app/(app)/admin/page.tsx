@@ -86,7 +86,7 @@ export default async function AdminPage({ searchParams }: Props): Promise<JSX.El
 
   return (
     <main id="main-content" tabIndex={-1} className="operational-paper-shell flex-1">
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-[var(--app-gutter)] py-6">
         <div className="space-y-6">
           <div className="flex items-center justify-between gap-3">
             <AdminPageHeading />

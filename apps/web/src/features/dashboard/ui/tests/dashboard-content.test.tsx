@@ -243,7 +243,7 @@ describe("DashboardContent URL-driven views", () => {
     renderContent({ reviewPending: true });
 
     const submissions = screen.getByRole("region", {
-      name: "Reporter submissions: whole organization 1 of 5",
+      name: "Reporter submissions: whole organization 1\u00A0of\u00A05",
     });
     expect(submissions).toHaveTextContent("1 of 5");
     expect(submissions).not.toHaveTextContent("my group");
@@ -254,7 +254,7 @@ describe("DashboardContent URL-driven views", () => {
     renderContent({ activityPending: true });
 
     const submissions = screen.getByRole("region", {
-      name: "Reporter submissions: whole organization 1 of 5",
+      name: "Reporter submissions: whole organization 1\u00A0of\u00A05",
     });
     expect(submissions).not.toHaveTextContent("my group");
   });
@@ -275,7 +275,7 @@ describe("DashboardContent URL-driven views", () => {
     });
 
     const submissions = screen.getByRole("region", {
-      name: "Reporter submissions: whole organization 1 of 5",
+      name: "Reporter submissions: whole organization 1\u00A0of\u00A05",
     });
     expect(submissions).toHaveTextContent("1 of 5");
     expect(submissions).not.toHaveTextContent("my group");
@@ -296,7 +296,7 @@ describe("DashboardContent URL-driven views", () => {
     });
 
     const submissions = screen.getByRole("region", {
-      name: "Reporter submissions: whole organization 1 of 5",
+      name: "Reporter submissions: whole organization 1\u00A0of\u00A05",
     });
     expect(submissions).not.toHaveTextContent("my group");
   });

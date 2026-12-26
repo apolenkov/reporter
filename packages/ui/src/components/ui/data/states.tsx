@@ -51,7 +51,7 @@ export function EmptyState({
     <div
       data-slot="empty-state"
       className={cn(
-        "flex flex-col items-center gap-1 rounded-lg border border-dashed border-border bg-surface-empty px-4 text-center break-words hyphens-auto sm:px-6",
+        "flex flex-col items-center gap-1 rounded-lg border border-dashed border-border bg-surface-empty px-4 text-center break-words sm:px-6",
         sizing.box,
         className,
       )}

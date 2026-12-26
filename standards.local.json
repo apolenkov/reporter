@@ -2,6 +2,8 @@
   "profile": "monorepo",
   "nest": ["apps/api"],
   "eslint": {
+    "functional/no-classes:apps/web/src/shared/ui/auth-runtime/error-boundary.tsx": "The log needs componentStack; catchError from next/error does not pass it, the Sentry boundary reports by itself.",
+    "functional/no-this-expressions:apps/web/src/shared/ui/auth-runtime/error-boundary.tsx": "The log needs componentStack; catchError from next/error does not pass it, the Sentry boundary reports by itself.",
     "@typescript-eslint/ban-ts-comment:apps/web/**": "The repository is stricter: ts-check comments are banned too.",
     "@typescript-eslint/ban-ts-comment:packages/ui/**": "The repository is stricter: ts-check comments are banned too.",
     "@typescript-eslint/no-floating-promises:apps/web/**": "The repository is stricter: no call is exempt, node:test included.",

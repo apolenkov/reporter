@@ -27,6 +27,11 @@ function statusCountsText(
     }))
     .filter(({ count }) => count > 0)
     .map(({ status, count }, i) => {
+      if (status === "empty") {
+        return i === 0
+          ? t("trends.summaryFirstNoStatus", { count })
+          : t("trends.summaryOtherNoStatus", { count });
+      }
       const label = statusLabel(status, "screen", locale).toLowerCase();
       return i === 0
         ? t("trends.summaryFirstItem", { count, status: label })

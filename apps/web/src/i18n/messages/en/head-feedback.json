@@ -12,7 +12,7 @@
     "allStatuses": "All statuses",
     "type": "Type",
     "allTypes": "All types",
-    "scopeNote": "Showing the newest {loaded} of {total} feedback items. Search and filters apply to these loaded items.",
+    "scopeNote": "Showing the newest {loaded}\u00a0of\u00a0{total} feedback items. Search and filters apply to these loaded items.",
     "loading": "Loading feedback…",
     "unavailable": "Feedback is unavailable. Please try again.",
     "subtitleWithTool": "{scope}. Mark elements, text, or page areas — the note lands here.",

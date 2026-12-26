@@ -53,28 +53,37 @@ export function LeadCountBadge({
   );
 }
 
-export function QueueFilterNotice({
-  listed,
-  total,
-  clearHref,
-  onShowAll,
-}: {
+interface QueueFilterNoticeProps {
+  readonly awaitingOnly: boolean;
+  readonly loaded: boolean;
   readonly listed: number;
   readonly total: number;
   readonly clearHref: string | undefined;
   readonly onShowAll: () => void;
-}): JSX.Element {
+}
+
+function QueueFilterLink({ awaitingOnly, clearHref, onShowAll }: QueueFilterNoticeProps) {
   const t = useTranslations("headDashboard");
+  if (!clearHref) return null;
+  return (
+    <Button asChild variant="outline" size="touch">
+      <Link href={clearHref} scroll={false} onClick={onShowAll}>
+        {t(awaitingOnly ? "queue.showAll" : "queue.showPending")}
+      </Link>
+    </Button>
+  );
+}
+
+export function QueueFilterNotice(props: QueueFilterNoticeProps): JSX.Element | null {
+  const t = useTranslations("headDashboard");
+  if (!props.loaded || props.total === 0) return null;
+  if (!props.awaitingOnly && !props.clearHref) return null;
   return (
     <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-compact text-[var(--color-muted-foreground)]">
-      <span>{t("queue.filterPending", { listed, total })}</span>
-      {clearHref ? (
-        <Button asChild variant="outline" size="touch">
-          <Link href={clearHref} scroll={false} onClick={onShowAll}>
-            {t("queue.showAll")}
-          </Link>
-        </Button>
+      {props.awaitingOnly ? (
+        <span>{t("queue.filterPending", { listed: props.listed, total: props.total })}</span>
       ) : null}
+      <QueueFilterLink {...props} />
     </div>
   );
 }

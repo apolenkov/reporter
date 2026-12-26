@@ -5,6 +5,7 @@ import { Field } from "@weeklyreport/ui/components/ui/forms/field";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { useFormKeys } from "../../../../shared/lib/keyboard/form-keys";
 import type {
   ParentActivityOption,
   RecordParent,
@@ -109,6 +110,32 @@ function isPickerLocked(isUnresolved: boolean, totalOptions: number): boolean {
   return totalOptions === 0 || (!isUnresolved && totalOptions <= 1);
 }
 
+function ParentSelect({
+  id,
+  value,
+  error,
+  products,
+  activities,
+  onChange,
+}: ParentPickerProps & ParentOptions) {
+  const onKeyDown = useFormKeys();
+  const isUnresolved = value.kind === "unresolved";
+  return (
+    <Select
+      id={id}
+      value={encodeParent(value)}
+      aria-invalid={error ? "true" : "false"}
+      onKeyDown={onKeyDown}
+      onChange={(e) => {
+        onChange(decodeParent(e.target.value, { products, activities }));
+      }}
+      disabled={isPickerLocked(isUnresolved, products.length + activities.length)}
+    >
+      <ParentChoices {...{ isUnresolved, products, activities }} />
+    </Select>
+  );
+}
+
 export function ParentPicker({
   id,
   value,
@@ -119,22 +146,9 @@ export function ParentPicker({
 }: ParentPickerProps): JSX.Element {
   const t = useTranslations("leadOverview");
   const label = activities.length > 0 ? t("pk.p") : t("sh.p");
-  const totalOptions = products.length + activities.length;
-  const isUnresolved = value.kind === "unresolved";
-
   return (
     <Field id={id} label={label} error={error}>
-      <Select
-        id={id}
-        value={encodeParent(value)}
-        aria-invalid={error ? "true" : "false"}
-        onChange={(e) => {
-          onChange(decodeParent(e.target.value, { products, activities }));
-        }}
-        disabled={isPickerLocked(isUnresolved, totalOptions)}
-      >
-        <ParentChoices {...{ isUnresolved, products, activities }} />
-      </Select>
+      <ParentSelect {...{ id, value, error, products, activities, onChange }} />
     </Field>
   );
 }

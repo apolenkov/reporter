@@ -62,7 +62,7 @@ function LeadReportFrame({ mode }: { readonly mode: "slides" | "overview" }) {
       className={`${mode === "overview" ? "lead-overview-route" : "flex-1"} bg-[var(--color-background)]`}
     >
       <div
-        className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 ${mode === "overview" ? "lead-overview-route-frame" : "py-6"}`}
+        className={`mx-auto max-w-7xl px-[var(--app-gutter)] ${mode === "overview" ? "lead-overview-route-frame" : "py-6"}`}
       >
         {/* No Suspense here: the server streams a large boundary hidden behind its placeholder. */}
         <LeadForm redirectToCanonical mode={mode} />

@@ -18,7 +18,7 @@
     "identity": "Could not identify the record. Reload the page.",
     "stageEligible": "Select currently eligible stages for this parent.",
     "currentOwnedStages": "Select currently owned stages. Your input has been retained.",
-    "nullBytes": "Text must not contain null bytes",
+    "nullBytes": "The text contains invalid characters. Retype it or paste it without formatting.",
     "invisible": "Text must contain visible characters"
   },
   "comments": {

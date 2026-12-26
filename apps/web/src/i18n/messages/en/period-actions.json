@@ -8,6 +8,7 @@
     "archivePending": "Archiving…"
   },
   "publishLock": {
+    "refreshFirst": "Refresh the data first",
     "requirementHint": "Publish requires at least one submitted section.",
     "reopenButton": "Reopen period",
     "reopenTitle": "Reopen this period?",
@@ -21,11 +22,13 @@
     "publishAnyway": "Publish anyway",
     "publishAndLock": "Publish",
     "nothingToPublish": "Nothing to publish",
+    "reviewIncompleteNote": "{count, plural, one {# submitted section has} other {# submitted sections have}} not been approved. Publishing now leaves the review incomplete.",
+    "reviewUnavailableNote": "Review readiness is unavailable. Publishing now does not confirm that all submitted sections have been reviewed.",
     "readinessTitle": "Readiness across all groups",
     "readinessSubmitted": "Submitted",
     "readinessApproved": "Approved",
     "readinessRequests": "Reopen requests",
-    "readinessOf": "{count} of {total}",
+    "readinessOf": "{count}\u00a0of\u00a0{total}",
     "readinessRequestsNote": "Publishing does not close reopen requests.",
     "readinessLoading": "Loading readiness…",
     "readinessError": "Readiness could not be loaded. You cannot publish from here without it.",

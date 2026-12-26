@@ -132,7 +132,10 @@ describe("ProductsTab — unresolved lead owner", () => {
       products: [orphanedArchived],
       users: [mockLead],
     });
-
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Filter by archive status" }),
+      "archived",
+    );
     await user.click(
       screen.getByRole("button", { name: `Restore from archive: ${orphanedArchived.name}` }),
     );
@@ -185,6 +188,11 @@ describe("ProductsTab — truthful empty states", () => {
     if (search) await user.type(screen.getByTestId("products-local-search"), search);
     expect(screen.getByTestId("products-table")).toHaveTextContent(expected);
     if (products.some((product) => product.status === "archived")) {
+      // The archive shows once the scope includes it.
+      await user.selectOptions(
+        screen.getByRole("combobox", { name: "Filter by archive status" }),
+        "all",
+      );
       expect(screen.getByRole("heading", { name: "Archived (1)" })).toBeInTheDocument();
       expect(
         screen.getByRole("button", { name: `Restore from archive: ${mockProduct.name}` }),

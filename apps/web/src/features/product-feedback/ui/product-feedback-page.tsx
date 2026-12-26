@@ -289,7 +289,7 @@ export function ProductFeedbackPage(): JSX.Element {
     <main
       id="main-content"
       tabIndex={-1}
-      className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8"
+      className="mx-auto w-full max-w-7xl px-[var(--app-gutter)] py-6"
     >
       <PageHeading />
 
