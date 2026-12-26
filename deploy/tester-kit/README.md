@@ -38,11 +38,11 @@ addresses and the passwords. It is safe to run again: it restores the port forwa
 
 ## Addresses and users
 
-| What     | Address                                                              |
-| -------- | -------------------------------------------------------------------- |
-| Stand    | http://localhost:8080 (the **Sign in** button, sign-in through SAML) |
-| Mail     | http://localhost:8026 (Mailpit, all outgoing test mail)              |
-| Keycloak | http://localhost:8081 (`admin`, the password is in `secrets.env`)    |
+| What     | Address                                                                  |
+| -------- | ------------------------------------------------------------------------ |
+| Stand    | http://localhost:8080 (the **Войти** button, “Sign in” in English; SAML) |
+| Mail     | http://localhost:8026 (Mailpit, all outgoing test mail)                  |
+| Keycloak | http://localhost:8081 (`admin`, the password is in `secrets.env`)        |
 
 Users: `lead1@weeklyreport.local` (a lead), `head@weeklyreport.local` (the
 head), `viewer@weeklyreport.local` (a viewer), `admin@weeklyreport.local` (an

@@ -65,8 +65,8 @@ exits with code 0).
   guard script, then a checked readout from the database). In each state the crawler
   first reads pages for the selected roles and widths, then a synthetic walk of the lead
   and the head at 1280. The admin tabs do not depend on the report state, so
-  the admin walks them in full only in the first run state; the other states
-  run the lead, the head and the viewer. The viewer usually takes the longest. `Submit`, `Publish`, `Reopen`, `Approve`,
+  the admin walks them in full only in the first run state; in the other states
+  the admin walks only Periods and Reopen, next to the lead, the head and the viewer. `Submit`, `Publish`, `Reopen`, `Approve`,
   `Request changes` run only on a prepared report. A change caught in the
   requests is recorded as the finding `crawl-baseline-mutated`, the page
   reloads and is walked from a new baseline; elements already walked are not
@@ -81,8 +81,9 @@ exits with code 0).
   complete. An unknown or unsuccessful result is not a success.
 - **Reset.** After the walk, including after a failure, the stand returns to
   the demo data (`reset.ts --yes`). While a walk runs, the stand is busy: a
-  second run with mutations waits until the lock
-  `~/.local/state/wr-tester/mutation.lock` is released. The full walk checks
+  second run with mutations finds the lock
+  `~/.local/state/wr-tester/mutation.lock` and exits with an error. Start it
+  again after the first one finishes. The full walk checks
   that the stand uses the `weeklyreport_e2e` database, Redis DB 15 and
   Mailpit, and that the external assistant is off (if not, rebuild the images
   and refresh the stand: `build-images.ts` and `start.ts`).

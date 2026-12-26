@@ -40,10 +40,10 @@ Authentication locally:
 - `AUTH_DEV_MODE=true` turns on the dev sign-in through `/auth/dev-login`.
 - `NEXT_PUBLIC_AUTH_STUB=true` enables the local sign-in role picker.
 - `NEXT_PUBLIC_DEV_ROLE_SWITCHER=true` shows the role switcher in the UI.
-- In production the dev flags are forbidden — the api does not start with them
-  under `NODE_ENV=production` (the protection lives in
-  `apps/api/src/lib/dev-auth-fence/dev-auth-fence.ts`). There only Keycloak
-  SAML works.
+- In production the api does not start with `AUTH_DEV_MODE` or
+  `AUTH_DEV_MODE_ALLOW_TEST` (see
+  `apps/api/src/lib/dev-auth-fence/dev-auth-fence.ts`), and the web app ignores
+  the `NEXT_PUBLIC_*` flags above. Only Keycloak SAML works there.
 
 Run `pnpm demo:feedback` for a [local feedback demo](feedback-demo.md)
 with the authenticated adapter on port 4747. For that demo, use `pnpm demo:feedback mcp` in a second terminal. Stop the demo before starting the regular server.
