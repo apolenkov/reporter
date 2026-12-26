@@ -17,11 +17,25 @@ interface Content extends ButtonLabels {
   readonly size: string | null;
 }
 
-function spinnerClass({ size, replacesIcon, reserveLabels, children }: Content) {
-  if (replacesIcon || reserveLabels?.length || size?.startsWith("icon") || !children) return "";
-  if (size === "none") return "absolute bottom-0 start-1/2 size-1.5";
-  // Place the indicator inside the existing padding, outside the flex flow.
-  return size === "xs" ? "absolute start-px size-1.5" : "absolute start-0.5 size-2";
+function busyContent({ size, replacesIcon, reserveLabels, children, pendingLabel }: Content) {
+  const label = pendingLabel ?? children;
+  const spinner = "animate-spin motion-reduce:animate-none";
+  if (replacesIcon || reserveLabels?.length || size?.startsWith("icon") || !children) {
+    return (
+      <>
+        <LoaderCircle aria-hidden="true" className={spinner} />
+        {label}
+      </>
+    );
+  }
+  // The ordinary padding cannot fit a glyph plus a gap. The label keeps
+  // its layout and accessible name while the indicator sits above it.
+  return (
+    <>
+      <span className="inline-flex min-w-0 items-center opacity-25 [gap:inherit]">{label}</span>
+      <LoaderCircle aria-hidden="true" className={`absolute inset-0 m-auto size-4 ${spinner}`} />
+    </>
+  );
 }
 
 function sizingLabels({ reserveLabels, children, pendingLabel }: Content) {
@@ -65,25 +79,14 @@ function SizingCopies({
 // share one grid cell, with an extra icon slot only for compound actions.
 /** Renders the active label and reserves space for its replacements. */
 export function buttonContent(input: Content): ReactNode {
-  const { busy, pendingLabel, children } = input;
   const labels = sizingLabels(input);
-  const content = busy ? (
-    <>
-      <LoaderCircle
-        aria-hidden="true"
-        className={`animate-spin motion-reduce:animate-none ${spinnerClass(input)}`}
-      />
-      {pendingLabel ?? children}
-    </>
-  ) : (
-    children
-  );
+  const content = input.busy ? busyContent(input) : input.children;
   return labels.length > 0 ? (
-    <span className="grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)]">
+    <span className="grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)] [justify-content:inherit]">
       <SizingCopies labels={labels} input={input} />
       <span
         data-button-content=""
-        className="col-start-1 row-start-1 flex min-w-0 items-center justify-center gap-2 [overflow-wrap:anywhere]"
+        className="col-start-1 row-start-1 flex min-w-0 items-center [justify-content:inherit] gap-2 [overflow-wrap:anywhere]"
       >
         {content}
       </span>

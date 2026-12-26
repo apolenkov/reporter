@@ -219,6 +219,7 @@ function ConfirmDeleteActions({ cancelRef, ...props }: ConfirmDeleteActionsProps
         disabled={isPending}
         busy={isPending}
         pendingLabel={labels.confirm.pending}
+        reserveLabels={labels.confirm.widths}
       >
         {labels.confirm.label}
       </Button>

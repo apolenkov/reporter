@@ -22,12 +22,17 @@ export function useConfirmLabel({
 }: ConfirmationPhase & { readonly confirmLabel: string }): {
   readonly label: string;
   readonly pending: string;
+  readonly widths: readonly string[];
 } {
   const t = useTranslations("common");
   const isOnline = useIsOnline();
+  const offline = t("confirmation.offlinePending");
+  const pending = pendingLabel ?? confirmLabel;
+  const retry = t("actions.retry");
   return {
-    label: failure ? t("actions.retry") : confirmLabel,
-    pending: isOnline ? (pendingLabel ?? confirmLabel) : t("confirmation.offlinePending"),
+    label: failure ? retry : confirmLabel,
+    pending: isOnline ? pending : offline,
+    widths: [confirmLabel, pending, offline, retry],
   };
 }
 

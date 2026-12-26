@@ -367,3 +367,26 @@ describe("ConfirmationDialog", () => {
     );
   });
 });
+
+it("reserves the offline confirmation label while still online", () => {
+  render(
+    <ConfirmationDialog
+      open
+      onClose={vi.fn()}
+      onConfirm={vi.fn()}
+      title="Save changes?"
+      description="Continue?"
+      confirmLabel="Save"
+      pendingLabel="Saving…"
+    />,
+  );
+  const button = screen.getByRole("button", { name: "Save" });
+  expect(button.querySelector('[data-reserve-label="Waiting for connection…"]')).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  );
+  expect(button.querySelector('[data-reserve-label="Saving…"]')).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  );
+});

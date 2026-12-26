@@ -82,3 +82,30 @@ it("reserves the original compound label without announcing it while busy", () =
     "Send a message",
   );
 });
+
+it("inherits the alignment of a left-aligned action through both wrappers", () => {
+  render(
+    <Button className="justify-start px-0 text-left" reserveLabels={["Remind", "Requesting"]}>
+      Remind
+    </Button>,
+  );
+  const content = screen
+    .getByRole("button", { name: "Remind" })
+    .querySelector("[data-button-content]");
+  expect(content?.classList.contains("[justify-content:inherit]")).toBe(true);
+  expect(content?.parentElement?.classList.contains("[justify-content:inherit]")).toBe(true);
+});
+
+it.each(["xs", "sm", "default", "touch"] as const)(
+  "centers the full indicator over a dimmed %s label",
+  (size) => {
+    render(
+      <Button size={size} busy>
+        Restore
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: "Restore", busy: true });
+    expect(button.querySelector("svg.size-4.absolute.inset-0.m-auto")).not.toBeNull();
+    expect(button.querySelector(".opacity-25")?.textContent).toBe("Restore");
+  },
+);
