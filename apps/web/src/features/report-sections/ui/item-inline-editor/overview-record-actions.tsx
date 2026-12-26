@@ -94,7 +94,7 @@ function MoveAction({
   editor,
   moveReason,
   dirty,
-}: Pick<PanelActionsProps, "item" | "editor" | "moveReason" | "dirty">) {
+}: Readonly<Pick<PanelActionsProps, "item" | "editor" | "moveReason" | "dirty">>) {
   const t = useTranslations("leadOverview");
   const next = item.source === "next";
   return (
@@ -112,7 +112,7 @@ function SubmitActions({
   editor,
   cancel,
   save,
-}: Pick<PanelActionsProps, "editor" | "cancel" | "save">) {
+}: Readonly<Pick<PanelActionsProps, "editor" | "cancel" | "save">>) {
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
   return (
