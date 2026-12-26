@@ -254,6 +254,30 @@ describe("outgoing commit admission", () => {
       },
       "ignored source inputs differ",
     ],
+    [
+      "locally ignored script",
+      (root: string) => {
+        writeFile(root, ".git/info/exclude", "scripts/.hidden.ts\n");
+        writeFile(root, "scripts/.hidden.ts", "export const hidden = true;\n");
+      },
+      "ignored source inputs differ",
+    ],
+    [
+      "locally ignored web root file",
+      (root: string) => {
+        writeFile(root, ".git/info/exclude", "apps/web/.hidden.config.ts\n");
+        writeFile(root, "apps/web/.hidden.config.ts", "export const hidden = true;\n");
+      },
+      "ignored source inputs differ",
+    ],
+    [
+      "edited Next declarations",
+      (root: string) => {
+        writeFile(root, ".git/info/exclude", "apps/web/next-env.d.ts\n");
+        writeFile(root, "apps/web/next-env.d.ts", "declare const injected: string;\n");
+      },
+      "ignored source inputs differ",
+    ],
     // Table-driven cases: each mutation changes only the fixture tree or index.
   ] as const)("refuses %s before running steps", (_name, mutate, message) => {
     const { root } = createRepo();
@@ -267,6 +291,98 @@ describe("outgoing commit admission", () => {
       expect(result.status).toBe(1);
       expect(result.stderr).toContain(message);
       expect(result.stdout).not.toContain("[start]");
+    } finally {
+      rmSync(bin, { recursive: true, force: true });
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test.each([".next", ".next-lane_a", ".next-lane_b/dev"])(
+    "Finder metadata and generated files for %s do not stop the push",
+    (dist) => {
+      const { root } = createRepo();
+      try {
+        const head = runGit(root, ["rev-parse", "HEAD"]).stdout;
+        writeFile(root, ".git/info/exclude", "apps/web/next-env.d.ts\n*.tsbuildinfo\n");
+        writeFile(
+          root,
+          "apps/web/next-env.d.ts",
+          `/// <reference types="next" />
+/// <reference types="next/image-types/global" />
+import "./${dist}/types/routes.d.ts";
+import "./${dist}/types/root-params.d.ts";
+
+// NOTE: This file should not be edited
+// see https://nextjs.org/docs/app/api-reference/config/typescript for more information.
+`,
+        );
+        for (const path of [
+          ".DS_Store",
+          "scripts/.DS_Store",
+          "apps/web/.DS_Store",
+          "apps/web/src/.DS_Store",
+          "apps/web/tsconfig.tsbuildinfo",
+        ]) {
+          writeFile(root, path, "local\n");
+        }
+        expect(() => {
+          assertOutgoingWorktree(root, head);
+        }).not.toThrow();
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    },
+  );
+
+  test("browser dependencies leave ignored script sources visible to the gate", () => {
+    const { root } = createRepo();
+    try {
+      const head = runGit(root, ["rev-parse", "HEAD"]).stdout;
+      writeFile(root, ".git/info/exclude", "node_modules/\n.hidden.ts\n");
+      writeFile(root, "scripts/tools/browser/node_modules/pkg/index.js", "installed\n");
+      expect(() => {
+        assertOutgoingWorktree(root, head);
+      }).not.toThrow();
+      writeFile(root, "scripts/tools/browser/.hidden.ts", "export const hidden = true;\n");
+      expect(() => {
+        assertOutgoingWorktree(root, head);
+      }).toThrow("ignored source inputs differ");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("ignored build output and dependencies of the web app do not stop the push", () => {
+    const { root } = createRepo();
+    try {
+      const head = runGit(root, ["rev-parse", "HEAD"]).stdout;
+      writeFile(root, ".git/info/exclude", ".next/\nnode_modules/\n");
+      writeFile(root, "apps/web/.next/server/page.js", "built\n");
+      writeFile(root, "apps/web/node_modules/pkg/index.js", "installed\n");
+      expect(() => {
+        assertOutgoingWorktree(root, head);
+      }).not.toThrow();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("refuses a tracked file changed while a step was running", () => {
+    const { root } = createRepo();
+    const bin = mkdtempSync(join(tmpdir(), "push-checks-bin-"));
+    try {
+      writeFileSync(
+        join(bin, "pnpm"),
+        `#!/bin/sh\necho changed > "${join(root, CHANGED_FILE)}"\n`,
+        {
+          mode: 0o700,
+        },
+      );
+      const commit = prepareCliFixture(root);
+      const result = runFixturePush(root, bin, commit);
+      expect(result.status).toBe(1);
+      expect(result.stdout).toContain("[start] lint:changed");
+      expect(result.stderr).toContain("working files differ");
     } finally {
       rmSync(bin, { recursive: true, force: true });
       rmSync(root, { recursive: true, force: true });

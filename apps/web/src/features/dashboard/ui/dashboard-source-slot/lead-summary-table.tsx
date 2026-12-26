@@ -48,6 +48,7 @@ interface LeadSummaryHeaderProps extends LeadSummaryHeadingProps {
 interface LeadSummaryResultsProps {
   readonly leads: readonly LeadInfo[];
   readonly allSubmitted: boolean;
+  readonly filtered: boolean;
   readonly queueLoaded: boolean;
   readonly reportId: string;
   readonly onMutated: () => void;
@@ -149,7 +150,13 @@ function LeadSummaryHeader(props: LeadSummaryHeaderProps) {
 
 function LeadSummaryResults(props: LeadSummaryResultsProps) {
   if (props.leads.length === 0) {
-    return <EmptyQueue allSubmitted={props.allSubmitted} queueLoaded={props.queueLoaded} />;
+    return (
+      <EmptyQueue
+        allSubmitted={props.allSubmitted}
+        filtered={props.filtered}
+        queueLoaded={props.queueLoaded}
+      />
+    );
   }
   return (
     <GroupedRows
@@ -181,6 +188,7 @@ export function LeadSummaryTable(props: LeadSummaryTableProps): JSX.Element {
       <LeadSummaryResults
         leads={summary.visibleLeads}
         allSubmitted={summary.allSubmitted}
+        filtered={props.awaitingOnly ?? false}
         queueLoaded={props.queueLoaded ?? true}
         reportId={props.reportId}
         onMutated={props.onMutated}

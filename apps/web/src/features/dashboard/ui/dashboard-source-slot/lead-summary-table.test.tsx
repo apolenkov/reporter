@@ -357,8 +357,8 @@ describe("LeadSummaryTable action queue", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("omits even the filter wrapper when the pending queue and its link are unavailable", () => {
-    const { container } = render(
+  it("names an applied filter without numbers while the queue is not loaded", () => {
+    render(
       <QueueFilterNotice
         awaitingOnly
         loaded={false}
@@ -368,26 +368,65 @@ describe("LeadSummaryTable action queue", () => {
         onShowAll={vi.fn()}
       />,
     );
-    expect(container).toBeEmptyDOMElement();
+    expect(screen.getByText("Filter: only reporters who have not submitted.")).toBeVisible();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
-  it.each([false, true])(
-    "waits for queue data before offering a filter (pending: %s)",
-    (awaitingOnly) => {
-      render(
-        <LeadSummaryTable
-          leads={[makeLead()]}
-          queueLoaded={false}
-          reportId="10000000-0000-4000-8000-000000000001"
-          onMutated={vi.fn()}
-          awaitingOnly={awaitingOnly}
-          clearFilterHref="/head/dashboard"
-        />,
-      );
-      expect(screen.queryByRole("link", { name: /Show all|Show awaiting reports/i })).toBeNull();
-      expect(screen.queryByText(/Showing .*reporters/i)).toBeNull();
-    },
-  );
+  it("waits for queue data before offering the filter", () => {
+    render(
+      <LeadSummaryTable
+        leads={[makeLead()]}
+        queueLoaded={false}
+        reportId="10000000-0000-4000-8000-000000000001"
+        onMutated={vi.fn()}
+        clearFilterHref="/head/dashboard?queue=pending"
+      />,
+    );
+    expect(screen.queryByRole("link", { name: "Show awaiting reports" })).toBeNull();
+  });
+
+  // A failed review or activity read leaves the queue unloaded for good.
+  it.each([
+    ["no rows", []],
+    ["only submitted rows", [makeLead({ status: "submitted" })]],
+  ])("keeps the applied filter clearable when a source failed: %s", (_name, leads) => {
+    render(
+      <LeadSummaryTable
+        leads={leads}
+        queueLoaded={false}
+        reportId="10000000-0000-4000-8000-000000000001"
+        onMutated={vi.fn()}
+        awaitingOnly
+        clearFilterHref="/head/dashboard"
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Show all" })).toHaveAttribute(
+      "href",
+      "/head/dashboard",
+    );
+    expect(screen.getByText("Filter: only reporters who have not submitted.")).toBeVisible();
+    expect(screen.getByText(/No one is listed under this filter/)).toBeVisible();
+    expect(screen.queryByText(/Showing \d/)).toBeNull();
+    expect(screen.queryByText("Every reporter in my group has submitted.")).toBeNull();
+  });
+
+  it("lists the awaiting rows without a count while the queue is not loaded", () => {
+    render(
+      <LeadSummaryTable
+        leads={[makeLead()]}
+        queueLoaded={false}
+        reportId="10000000-0000-4000-8000-000000000001"
+        onMutated={vi.fn()}
+        awaitingOnly
+        clearFilterHref="/head/dashboard"
+      />,
+    );
+    expect(leadRow("Alice Lead")).toBeVisible();
+    expect(screen.getByText("Filter: only reporters who have not submitted.")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Show all" })).toBeVisible();
+    expect(screen.queryByText(/Showing reporters awaiting a report/)).toBeNull();
+    expect(screen.queryByText(/No one is listed under this filter/)).toBeNull();
+  });
 
   it("omits both the count and the pending link when the period has no reporters", () => {
     render(

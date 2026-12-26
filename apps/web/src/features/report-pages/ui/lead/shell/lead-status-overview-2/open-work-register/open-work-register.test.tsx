@@ -397,7 +397,7 @@ it("keeps loading audible but suppresses a second stale retry under the page not
   expect(retry).toHaveBeenCalledOnce();
 });
 
-it("keeps the open work register visible while the first history page is loading", () => {
+it("announces the first history read without drawing a card", () => {
   render(
     <OpenWorkRegister
       query={{ openItems: [], terminalItems: [], isLoading: true, error: null, retry: vi.fn() }}
@@ -406,11 +406,8 @@ it("keeps the open work register visible while the first history page is loading
       onOpen={vi.fn()}
     />,
   );
-  expect(screen.getByRole("region", { name: "Open work from earlier periods" })).toHaveAttribute(
-    "aria-busy",
-    "true",
-  );
-  expect(screen.getByRole("status")).toHaveTextContent(
-    "Checking earlier work. The list may be incomplete.",
-  );
+  expect(screen.queryByRole("region", { name: "Open work from earlier periods" })).toBeNull();
+  const status = screen.getByRole("status");
+  expect(status).toHaveTextContent("Checking earlier work. The list may be incomplete.");
+  expect(status).toHaveClass("sr-only");
 });
