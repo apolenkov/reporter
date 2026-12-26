@@ -17,3 +17,12 @@ Reader slides SHALL use a one-based slide parameter and replace the current hist
 
 - **WHEN** a reader opens a link beyond the last slide
 - **THEN** the last slide is selected
+
+### Requirement: Product disclosure survives a return
+
+The reader SHALL remember manual product expansion and collapse per user, report and tab. Only identifiers and disclosure flags may be stored.
+
+#### Scenario: Product disclosure survives a return
+
+- **WHEN** a reader returns to a report after expanding a product
+- **THEN** that product is open and other reports keep their own defaults
