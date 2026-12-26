@@ -9,7 +9,7 @@ import { InlineDescriptionEditor } from "../item-inline-editor/inline-descriptio
 import type { ActiveRecordEditor } from "../overview-record-context/overview-record-context";
 import { StageIcon } from "../overview-record-context/overview-stages";
 import type { ActionProps } from "../status-overview-inline-item-editor/status-overview-item-actions";
-import { QUIET_UNDERLINE, useStageDescription, WeekItemText } from "../week-page/week-columns";
+import { useStageDescription, WeekItemText } from "../week-page/week-columns";
 
 function itemPriorityLabel(
   item: StatusOverviewItem,
@@ -68,7 +68,7 @@ function useTitleContent(props: TitleContentInput): TitleContent {
   return {
     stages,
     content,
-    lineClassName: stages.quiet ? `${TITLE_LINE} ${QUIET_UNDERLINE}` : TITLE_LINE,
+    lineClassName: TITLE_LINE,
     showsCue: props.editable && !stages.quiet,
   };
 }
