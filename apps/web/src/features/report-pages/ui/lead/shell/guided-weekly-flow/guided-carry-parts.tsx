@@ -249,8 +249,8 @@ function OpenWorkActions({
 function DestinationControl(props: CandidateProps): JSX.Element {
   const { candidate, value, disabled } = props;
   return (
-    <div className="flex w-full min-w-0 flex-col gap-2 sm:w-64 sm:shrink-0 sm:items-end">
-      <div className="flex w-full flex-wrap items-center justify-start gap-2 [&_button]:rounded-md [&_[role=group]]:gap-2 sm:justify-end">
+    <div className="flex w-full min-w-0 flex-col gap-2 sm:w-64 sm:shrink-0 sm:items-end lg:w-96">
+      <div className="flex w-full flex-wrap items-center justify-start gap-2 [&_button]:rounded-md [&_[role=group]]:gap-2 sm:justify-end lg:flex-nowrap lg:[&_[role=group]]:flex-nowrap">
         <DestinationSwitch
           candidate={candidate}
           value={value}

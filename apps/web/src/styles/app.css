@@ -246,13 +246,10 @@
     gap: var(--app-heading-gap);
   }
 
-  /* The page h1 in one 2rem line box on every page and at both widths. A
-     heading in a row with taller controls hangs at the row's top edge, so
-     the h1 box top stays at the frame's indent edge while the controls keep
-     their own centered line. */
+  /* Honor the row alignment so week titles and navigation share a center. */
   .app-page-heading {
     min-width: 0;
-    align-self: flex-start;
+    align-self: auto;
     font-family: var(--font-sans);
     font-size: var(--text-2xl);
     line-height: 2rem;

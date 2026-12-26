@@ -99,6 +99,12 @@ it("counts the waiting choices beside Apply until they are applied", async () =>
 
   const row = carryRow(carryStep, "Finish gateway migration");
   const group = within(row).getByRole("group", { name: "Destination: Finish gateway migration" });
+  expect(group.parentElement).toHaveClass(
+    "flex-wrap",
+    "lg:flex-nowrap",
+    "lg:[&_[role=group]]:flex-nowrap",
+  );
+  expect(group.parentElement?.parentElement).toHaveClass("sm:w-64", "lg:w-96");
   await user.click(within(group).getByRole("button", { name: "This week" }));
 
   expect(within(carryStep).getByTestId("guided-apply-count")).toHaveTextContent("1 selected");

@@ -6,6 +6,17 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+const deck = vi.hoisted(() => ({ missing: false }));
+vi.mock("../../../slides/ui/lazy/slides-client-lazy", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("../../../slides/ui/lazy/slides-client-lazy")>();
+  return {
+    ...original,
+    HeadSlidesClient: (props: Parameters<typeof original.HeadSlidesClient>[0]) =>
+      deck.missing ? null : <original.HeadSlidesClient {...props} />,
+  };
+});
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
   usePathname: () => "/head/report",
@@ -16,6 +27,7 @@ import { I18nProvider } from "../../../../i18n/provider";
 import { SessionContext } from "../../../../shared/lib/auth/session-provider";
 import type { TRPCProxy } from "../../../../shared/lib/trpc/trpc";
 import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
+import { expectDefined } from "../../../../test-utils/expect-defined";
 import { HeadReportShell } from "../../../report-pages/ui/head/head-report-shell";
 import { REPORT_ID } from "../../../report-pages/ui/weekly/tests/weekly-report-page-harness";
 import { link, node, SESSION } from "./screens-lost-connection.test-support";
@@ -26,11 +38,12 @@ const WORDS = {
 } as const;
 
 const CASES = (["en", "ru"] as const).flatMap((locale) =>
-  (["form", "slides"] as const).map((mode) => [mode, locale] as const),
+  (["form", "slides", "missing"] as const).map((mode) => [mode, locale] as const),
 );
 
 describe("publishing waits for fresh data", () => {
   it.each(CASES)("%s, %s", async (mode, locale) => {
+    deck.missing = mode === "missing";
     const words = WORDS[locale];
     link.offline = false;
     const client = new QueryClient({
@@ -41,7 +54,7 @@ describe("publishing waits for fresh data", () => {
         <QueryClientProvider client={client}>
           <SessionContext.Provider value={SESSION}>
             <TRPCProxyContext.Provider value={node([]) as TRPCProxy}>
-              <HeadReportShell reportId={REPORT_ID} mode={mode} />
+              <HeadReportShell reportId={REPORT_ID} mode={mode === "missing" ? "slides" : mode} />
             </TRPCProxyContext.Provider>
           </SessionContext.Provider>
         </QueryClientProvider>
@@ -63,9 +76,12 @@ describe("publishing waits for fresh data", () => {
     expect(publish()).toBeDisabled();
 
     link.offline = false;
-    const notice = await screen.findByTestId("stale-data-notice");
+    if (deck.missing) expect(screen.queryByTestId("stale-data-notice")).toBeNull();
+    const notice = deck.missing
+      ? expectDefined(screen.getByText(words.advice).parentElement)
+      : await screen.findByTestId("stale-data-notice");
     const retry = within(notice).getByRole("button", { name: words.retry });
-    expect(screen.getAllByRole("button", { name: words.retry })).toHaveLength(1);
+    if (!deck.missing) expect(screen.getAllByRole("button", { name: words.retry })).toHaveLength(1);
     fireEvent.click(retry);
     await waitFor(() => {
       expect(screen.queryByText(words.advice)).not.toBeInTheDocument();

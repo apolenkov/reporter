@@ -142,6 +142,23 @@ export function DashboardFootnote({
   );
 }
 
+function DashboardFigures({ model }: { readonly model: DashboardPanelsProps }) {
+  const t = useTranslations("headDashboard");
+  return (
+    <div className="contents md:flex md:flex-col md:gap-2">
+      <DashboardKpiPanel {...model} />
+      {model.weeklyReport && model.weekly ? (
+        <Link
+          href={`${REPORTS_TRENDS_ROUTE}?periodTo=${toIsoDateString(model.weeklyReport.periodEnd)}`}
+          className="relative max-md:mb-1 max-md:flex max-md:min-h-[var(--touch-target-min)] max-md:items-center self-start text-compact leading-3 text-[var(--color-brand-accent)] underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] md:size-auto md:self-end md:leading-4"
+        >
+          <span className="whitespace-nowrap">{t("trends.weekChanges")}</span>
+        </Link>
+      ) : null}
+    </div>
+  );
+}
+
 export function DashboardPanels({
   model,
   queueMenu,
@@ -149,18 +166,9 @@ export function DashboardPanels({
   readonly model: DashboardPanelsProps;
   readonly queueMenu: ReactNode;
 }): JSX.Element {
-  const t = useTranslations("headDashboard");
   return (
     <div className="flex flex-col gap-3 md:gap-4">
-      <DashboardKpiPanel {...model} />
-      {model.weeklyReport && model.weekly ? (
-        <Link
-          href={`${REPORTS_TRENDS_ROUTE}?periodTo=${toIsoDateString(model.weeklyReport.periodEnd)}`}
-          className="relative max-md:mb-1 max-md:flex max-md:min-h-[var(--touch-target-min)] max-md:items-center self-start text-compact leading-3 text-[var(--color-brand-accent)] underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] md:-my-4 md:size-auto md:self-end md:leading-4"
-        >
-          <span className="whitespace-nowrap">{t("trends.weekChanges")}</span>
-        </Link>
-      ) : null}
+      <DashboardFigures model={model} />
       <DashboardHotBlock
         items={model.weekly?.blockedAtRisk}
         source={model.weeklySource}

@@ -33,11 +33,11 @@ describe("one page indent puts every heading at the same top", () => {
     expect(frame).toMatch(/padding-block: var\(--app-page-indent\);/u);
   });
 
-  it("keeps the heading in one 2rem line box hung at its row's top edge", () => {
+  it("keeps the heading in one 2rem line box aligned with its row", () => {
     const heading = cssBlockAt(appCss, ".app-page-heading {");
     expect(heading).toContain("font-size: var(--text-2xl);");
     expect(heading).toContain("line-height: 2rem;");
-    expect(heading).toContain("align-self: flex-start;");
+    expect(heading).toContain("align-self: auto;");
   });
 
   it("hangs the first block of the page one variable below the heading", () => {

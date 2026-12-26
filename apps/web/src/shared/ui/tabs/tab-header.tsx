@@ -214,6 +214,7 @@ interface TabFilterOption {
 }
 
 export interface TabFilterProps {
+  readonly fitOptions?: boolean;
   readonly value: string;
   readonly onChange: (next: string) => void;
   readonly options: readonly TabFilterOption[];
@@ -233,16 +234,9 @@ function FilterOptions({ options }: { readonly options: readonly TabFilterOption
   ));
 }
 
-export function TabFilter({
-  value,
-  onChange,
-  options,
-  testId,
-  ariaLabel,
-  label,
-  ariaDescribedBy,
-  disabled = false,
-}: TabFilterProps): JSX.Element {
+export function TabFilter(props: TabFilterProps): JSX.Element {
+  const { ariaDescribedBy, disabled = false } = props;
+  const { fitOptions, value, onChange, options, testId, ariaLabel, label } = props;
   const t = useTranslations("site");
   const select = (
     <Select
@@ -256,7 +250,11 @@ export function TabFilter({
       disabled={disabled}
       // A native select grows to its longest option: cap it and show an
       // ellipsis instead of letting one filter push the row apart.
-      className="min-w-0 max-w-full truncate sm:w-auto sm:max-w-56"
+      className={
+        fitOptions
+          ? "min-w-0 max-w-full truncate md:w-auto"
+          : "min-w-0 max-w-full truncate sm:w-auto sm:max-w-56"
+      }
     >
       <FilterOptions options={options} />
     </Select>

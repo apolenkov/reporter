@@ -7,6 +7,7 @@ import { type JSX, type Ref, useEffect, useRef } from "react";
 import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { statusLabel } from "../../../shared/lib/status/status-presentation";
 import { StatusGlyph } from "../../../shared/ui/feedback/slide-status-badge";
+import { WholeWords } from "../../../shared/ui/layout/whole-words";
 import { type MeetingSlide, slideHeading } from "../model/product-scope/meeting-slide-layout";
 
 interface SlideStripProps {
@@ -49,8 +50,8 @@ function CardContent({
   const { owner, status } = slide.product;
   return (
     <>
-      <span className="line-clamp-2 min-h-[2lh] text-sm font-[650] break-words text-[var(--color-foreground)]">
-        {slideHeading(slide, t("meeting.noRecordsTitle"))}
+      <span className="line-clamp-2 min-h-[2lh] w-full text-sm font-[650] wrap-anywhere text-[var(--color-foreground)]">
+        <WholeWords text={slideHeading(slide, t("meeting.noRecordsTitle"))} />
       </span>
       {owner === null || summary ? null : (
         <span

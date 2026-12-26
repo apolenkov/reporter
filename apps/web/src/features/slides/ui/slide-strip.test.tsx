@@ -35,6 +35,15 @@ describe("SlideStrip", () => {
     expect(errorSpy).not.toHaveBeenCalled();
   });
 
+  it("keeps a long unbroken title inside its card", () => {
+    const title = "InternalBusinessIntelligencePlatform";
+    const long = slides.map((slide) => ({ ...slide, product: { ...slide.product, title } }));
+    render(<SlideStrip slides={long} selectedIndex={0} onSelect={vi.fn()} />);
+    const word = expectDefined(card(0).querySelector(".whole-word"));
+    expect(word).toHaveTextContent(title);
+    expect(word.parentElement).toHaveClass("w-full", "wrap-anywhere", "line-clamp-2");
+  });
+
   it("wraps the name to two lines and shows the status by icon and word", () => {
     render(<SlideStrip slides={slides} selectedIndex={0} onSelect={vi.fn()} />);
 
