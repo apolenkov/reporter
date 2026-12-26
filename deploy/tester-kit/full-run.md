@@ -1,10 +1,10 @@
 # Full run with database and handler analysis (`full-run.ts`)
 
-Part of [WeeklyReport: the stand for testers](README.md).
+Part of [WeeklyReport test environment](README.md).
 
 ## Full run with database and handler analysis (`full-run.ts`)
 
-One command turns on the collection, runs the walker and assembles the report:
+This command checks data collection, runs the browser crawl and generates a report. **It resets the test database repeatedly.** Use only disposable demo data.
 
 ```bash
 deploy/tester-kit/full-run.ts                      # the quick walk + the full walk of the returned state at 1280
@@ -19,7 +19,7 @@ What happens:
    `log_min_duration=50ms`, JSON, without analyze, the log of every query
    `log_statement=all` into `pgdata/log/wr-run.log`) and
    `api.extraEnv.NODE_V8_COVERAGE` (the `cov` directory of the `pdfdata`
-   volume: the volume survives a container restart, which drops the coverage
+   volume: the volume survives a container restart, which writes coverage
    to disk; `full-run.ts` clears it after the collection). Both chart
    extension points (`postgres.args`, `api.extraEnv`) are empty by default and
    unused in production. `start.ts` applies the values; `full-run.ts` checks
@@ -31,7 +31,7 @@ What happens:
    define. The log of every query is needed to find N+1; its values are
    synthetic.
 2. `reset.ts` calls the hooks `WR_PRE_RESET_HOOK` / `WR_POST_RESET_HOOK`:
-   before each database cleanup the script collects the api log, the Prometheus
+   before each database cleanup the script collects the API log, the Prometheus
    counters, the V8 coverage and the Postgres statistics, and after the demo
    data loads the statistics are zeroed. This way no segment is lost, and the
    segments do not overlap.
@@ -39,7 +39,7 @@ What happens:
    limit, then `walk.ts --full --states returned --widths 1280`. Then the
    synthetic scenario (point 4) and `dogfood.ts`: the sign-in of four roles,
    the key pages (screenshot, snapshot, console, page errors) and Jev.
-   **The Jev role.** Jev (`@jkudish/jev-browser`) is an action model: it drives
+   **How to interpret Jev.** Jev (`@jkudish/jev-browser`) is an action model: it drives
    the page and returns steps, not a text verdict. So Jev is not a judge in the
    "usable / not usable" sense, but a second source of signals: clicked
    (should not have, this is a reading page), left the page, got stuck, request
@@ -50,7 +50,7 @@ What happens:
    proofs; it goes into the report section. Without `TYPESAFE_API_KEY`,
    `dogfood.ts` skips Jev by itself (it says so) and issues the `PASS` from the
    snapshot and the errors.
-4. **The synthetic scenario** (`scripts/ui-crawl/scenario*.ts`, the directory
+4. **The synthetic scenario** (`scripts/ui-crawl/report/scenario.ts`, output in
    `scenarios/`): on a freshly reset stand, as the admin, the lead and the
    head, it calls the handlers the walker skips as dangerous: creating and
    deleting records, the report lifecycle (returning a section, saving,
@@ -59,13 +59,13 @@ What happens:
    call). These are `/trpc` calls from the page of a signed-in role, not
    clicks; in the report the `via` column says where a successful call came
    from (`ui`, `scenario`). The scenario creates and deletes the records
-   itself (new uuids), then the stand resets. A step that the guard must
+   itself (new UUIDs), then the stand resets. A step that the guard must
    refuse is marked `refused`. Each procedure that neither the interface nor
    the scenario called gets a reason in the report from
    `scripts/full-run/procedures/reasons.ts` (dev mode, an external call, a
    failed job is needed); a procedure without a reason prints as
-   `unclassified`. e2e (`pnpm test:e2e`) does not run on the stand (the reason
-   is in the section "Why the stand has no e2e"); `full-run.ts` writes about
+   `unclassified`. e2e (`pnpm test:e2e`) does not run on the stand (see
+   [why E2E requires dev sign-in](README.md#why-the-stand-has-no-e2e)); `full-run.ts` writes about
    this into `e2e.txt`.
 5. `explain.ts` before the final reset: `EXPLAIN (ANALYZE, BUFFERS)` of the
    heaviest queries on the stand's data, and a trial index in a transaction
@@ -85,7 +85,7 @@ walker's reports, screenshots, video, console and network), `segments/` (api
 logs, metrics, coverage, statistics), `logs/` (web, edge, postgres),
 `explain.json`.
 
-How "a procedure was called" is decided: the api writes the lines
+How to read procedure coverage: the API writes the lines
 `trpc request start` (the procedure, the role) and `trpc request end`
 (`status: success` or `error`); a procedure counts as verified only if at least
 one call ended successfully. A rejected input or a failed handler means

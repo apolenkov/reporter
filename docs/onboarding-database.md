@@ -9,8 +9,7 @@ allowed only for the exact loopback database that the destructive guard
 accepts.
 
 Normal local development from `.env.example` deliberately uses
-`weeklyreport_e2e`: it is the only seedable database the guard treats as
-disposable. After starting the local Postgres and Redis, run:
+`weeklyreport_e2e`: it is the default disposable database. The guard also recognizes isolated test lanes. Use only the targets authorized in [Database safety](agent-rules.md#database-safety). After starting the local Postgres and Redis, run:
 
 ```bash
 PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='e2e test database only' \
@@ -18,13 +17,12 @@ PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='e2e test database only' \
 ```
 
 The command checks that `DATABASE_URL` and `E2E_DATABASE_URL` point to one
-exact loopback database, then creates it in order, applies the migrations and
+exact loopback database, then creates it, applies migrations and
 loads the chosen profile. Each step re-checks the guard and the consent; after
 the first error the next steps do not start.
 
 A repeated `pnpm db:seed:profile full` keeps the existing state of the AI
-providers and prompts. The provider control record is created turned off, and
-only if it does not exist yet. `Wipe + reseed` first runs
+providers and prompts. If the provider control record is missing, the seed creates it with the provider disabled. `Wipe + reseed` first runs
 `prisma migrate reset`, so it also deletes this state before loading the
 chosen profile.
 
@@ -64,14 +62,13 @@ committed anywhere; the log shows only a masked suffix.
   `PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='e2e test database only'`;
   `ALLOW_PROD_DESTRUCTIVE` does not bypass this guard.
 - Local operations on the disposable test database use this same exact guard.
-  The production restore stays a separate entrypoint: it does not use this
+  The production restore stays a separate entry point: it does not use this
   consent and requires its own
   `RESTORE_CONSENT='restore the target database'` in addition to the exact
   target and the production flag.
 - Redis requires an explicit `REDIS_DB`: normal development uses logical DB 0,
   and disposable test operations use the DB assigned to the database: 15 for
-  `weeklyreport_e2e`, 1..12 for lanes a..l (`weeklyreport_e2e_lane_a_test` → 1,
-  `..._b_` → 2, …). A cleanup first runs `SELECT <DB>` and only then
+  `weeklyreport_e2e`, 1 and 2 for the two provisioned lanes (`weeklyreport_e2e_lane_a_test` and `weeklyreport_e2e_lane_b_test`, respectively). The mapping extends to 12 for lane l, but does not authorize use of other lanes. A cleanup first runs `SELECT <DB>` and only then
   `FLUSHDB`; DB 0, 13, 14 and foreign DBs are never flushed.
 
 The detailed rules are in the **Database safety** section of

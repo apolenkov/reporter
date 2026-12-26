@@ -5,8 +5,7 @@ quickly understand what the project is, how it is arranged, how to run it and
 where to look for things.
 
 In short: first read [`README.md`](../README.md) and run the project following
-[`quick-start.md`](./quick-start.md). This document explains what stands behind
-the commands.
+[`quick-start.md`](./quick-start.md). This document explains how the commands work.
 
 ## 1. The product
 
@@ -28,9 +27,7 @@ The business scenario by role:
    content.
 
 Key terms ("reporting period", "submission", "archived period" and so on) are
-strictly defined in [`../CONTEXT.md`](../CONTEXT.md). This is not a formality:
-these words fix a shared language. Read it before you start arguing about names
-in code or in review.
+strictly defined in [`../CONTEXT.md`](../CONTEXT.md). Use these terms consistently in code and reviews.
 
 ### What the MVP does
 
@@ -81,8 +78,7 @@ This is a monorepo on pnpm workspaces + Turborepo. The main parts:
   seed profiles.
 - **`packages/migrator-runtime`** — the pinned Prisma CLI manifest and dotenv
   for the production migration image; there is no product code here.
-- The production API is built through an isolated `pnpm deploy --prod`. After
-  deploy, the script
+- [Dockerfile.api](../Dockerfile.api) deploys the API workspace with production dependencies. The script
   [`scripts/gates/production-deps-prune.ts`](../scripts/gates/production-deps-prune.ts)
   removes the migration and compiler payload from the virtual store by actual
   symlink reachability and checks that no runtime links are broken. That is
@@ -110,7 +106,7 @@ module services, not in the router.
 ### Repository structure
 
 ```text
-weeklyreport
+reporter
 ├── apps/{web,api}               # UI and API; tests live next to their owner
 ├── packages/{shared,ui}         # shared contracts and UI
 ├── packages/report-persistence  # server-side Prisma mapper and snapshots
@@ -174,7 +170,7 @@ Moved to [Database](onboarding-database.md#5-database).
 
 ## 7. Gates and code style
 
-Six required gates must be green before a commit:
+Run the following checks before submitting a change:
 
 ```bash
 pnpm check && pnpm build && pnpm spec:check
@@ -219,8 +215,8 @@ Moved to [Workflow: OpenSpec](onboarding-openspec.md#8-workflow-openspec).
 
 ## 9. Debugging
 
-- Local API logs — `pnpm logs` (the tail of `apps/api/.logs/app.log`), errors
-  only — `pnpm logs:errors`. Production logs are read from the container
+- Local API logs — `pnpm logs` (the tail of `apps/api/.logs/app.log`), warnings and
+  errors — `pnpm logs:errors`. Production logs are read from the container
   stdout:
 
   ```bash
@@ -241,14 +237,13 @@ Moved to [Workflow: OpenSpec](onboarding-openspec.md#8-workflow-openspec).
 
 ## 10. First steps
 
-1. Run the project following [`quick-start.md`](./quick-start.md) and sign in
-   under every role through the role switcher. It is off by default: set
-   `NEXT_PUBLIC_DEV_ROLE_SWITCHER=true` in `.env` and restart `pnpm dev`.
-   Without the switcher, the plain `Sign in` in dev signs you in as the
-   administrator.
+1. Follow the [quick start](quick-start.md). With `NEXT_PUBLIC_AUTH_STUB=true`,
+   choose a role on the sign-in page. Try each role. To switch roles from
+   the top menu, set `NEXT_PUBLIC_DEV_ROLE_SWITCHER=true` in `.env` and restart
+   `pnpm dev`.
 2. Read `CONTEXT.md` in full — it is the language the project is written in.
 3. Walk one data flow in the code: open `apps/web/src/shared/lib/trpc/trpc.ts`,
    find a procedure call, trace it to the module service in
    `apps/api/src/modules/*` and to Prisma.
 4. Open the behaviour specification you need in `openspec/specs/`.
-5. Before any PR, run the six gates from section 7.
+5. Before any PR, run the checks in section 7.

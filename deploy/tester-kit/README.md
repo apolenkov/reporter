@@ -1,8 +1,7 @@
-# WeeklyReport: the stand for testers
+# WeeklyReport test environment
 
-Your own application on your own computer: Kubernetes, your own sign-in
-through Keycloak, mail in Mailpit, PDF. The images build on your machine with
-one command; you do not need an image registry.
+Run WeeklyReport locally on Kubernetes with Keycloak sign-in, Mailpit and PDF export.
+One command builds all four images locally. No registry is required.
 
 ## What you need
 
@@ -25,23 +24,24 @@ one command; you do not need an image registry.
 ## Starting
 
 ```bash
-cd weeklyreport
+cd reporter
 deploy/tester-kit/build-images.ts          # builds wr/{api,migrate,web,backup}; the tag = the commit of your copy (10–15 minutes)
-deploy/tester-kit/start.ts                 # raises the stand on the freshest built images
-deploy/tester-kit/start.ts --tag <sha>     # images of another commit (first build-images.ts --tag <sha>)
+deploy/tester-kit/start.ts                 # starts the environment with the latest local images
+deploy/tester-kit/start.ts --tag <sha>     # use a tag built with build-images.ts --tag <sha>
 deploy/tester-kit/start.ts --registry <prefix>   # images from your own registry instead of local ones
 ```
 
+Replace `<sha>` and `<prefix>` with actual values. To build from another revision, check it out first. The tag only labels the current build.
+
 The first start takes several minutes. At the end the script prints the
-addresses and the passwords. It is safe to run again: it re-establishes page
-access if that was lost.
+addresses and the passwords. It is safe to run again: it restores the port forwards.
 
 ## Addresses and users
 
 | What     | Address                                                              |
 | -------- | -------------------------------------------------------------------- |
 | Stand    | http://localhost:8080 (the **Sign in** button, sign-in through SAML) |
-| Mail     | http://localhost:8026 (Mailpit, every letter of the stand)           |
+| Mail     | http://localhost:8026 (Mailpit, all outgoing test mail)              |
 | Keycloak | http://localhost:8081 (`admin`, the password is in `secrets.env`)    |
 
 Users: `lead1@weeklyreport.local` (a lead), `head@weeklyreport.local` (the
@@ -52,10 +52,8 @@ admin). The passwords are printed by `start.ts` and saved in the file
 ## Sign-in with a role button
 
 On the Keycloak sign-in page, above the form, there are four buttons:
-**Lead**, **Head**, **Viewer**, **Admin**. A button puts the role's login and
-password into the form and submits it, that is the sign-in goes through
-ordinary SAML, and you do not need to type a password. The theme
-`weeklyreport-test` lies in `keycloak-theme/`; `setup.ts` substitutes the
+**Lead**, **Head**, **Viewer**, **Admin**. Each button fills in and submits the form using the test account. Keycloak still authenticates the user through SAML. The theme
+`weeklyreport-test` is in `keycloak-theme/`; `setup.ts` substitutes the
 passwords from `secrets.env` into it and puts it into Kubernetes as the
 ConfigMap `keycloak-theme`, so the passwords never reach Git. The theme works
 only on this local stand. If you need another user, type the login and the
@@ -73,10 +71,11 @@ Frequent sign-ins one after another from one address hit the application limit
   exit the CronJob returns to its previous state.
 - `deploy/tester-kit/stop.ts` removes the stand together with its data. The
   passwords stay in `~/.local/state/wr-tester`.
-- After the product rename the stand uses the role and the database
-  `weeklyreport`. Recreate the old stand (`stop.ts` removes the namespace) or
-  create the role `weeklyreport` on the existing database by hand
-  (`CREATE ROLE weeklyreport …`).
+- The PostgreSQL role is `weeklyreport`. The disposable database is
+  `weeklyreport_e2e` and Redis uses DB 15. To replace an older installation,
+  use `stop.ts` only if you can discard the namespace and its data, then run
+  `start.ts`. To retain existing data, have the database administrator
+  provision the role and verify the database before starting.
 
 ## Interface walk
 
@@ -113,8 +112,7 @@ removes only the record itself.
 
 ## How to report a problem
 
-Attach to your report: what you did, expected and got, a screenshot and the
-output of the commands:
+Describe the steps, expected result and actual result. Attach a screenshot and the following command output after removing any sensitive data.
 
 ```bash
 kubectl -n wr-tester get pods
@@ -123,7 +121,7 @@ kubectl -n wr-tester logs deploy/api --tail=100
 
 ## Load
 
-`deploy/tester-kit/load/read-pages.ts` — a k6 scenario that reads pages (the
-lead and the head, 20 users, 3 minutes):
-`LEAD_PW=… HEAD_PW=… k6 run deploy/tester-kit/load/read-pages.ts` (the
-passwords are `PW_LEAD1` and `PW_HEAD` from `secrets.env`).
+The default k6 scenario reads pages as a reporter and a head for three minutes
+with 20 virtual users. Supply `LEAD_PW` and `HEAD_PW` through the local
+environment using the test accounts (`PW_LEAD1` and `PW_HEAD`). Keep their
+values out of shell history. Run `k6 run deploy/tester-kit/load/read-pages.ts`.

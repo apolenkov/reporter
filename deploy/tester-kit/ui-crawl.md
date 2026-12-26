@@ -1,6 +1,6 @@
 # Interface walk
 
-Part of [WeeklyReport: the stand for testers](README.md).
+Part of [WeeklyReport test environment](README.md).
 
 ## Interface walk
 
@@ -9,7 +9,7 @@ admin) at widths 1280 and 375 pixels. It clicks the visible safe elements,
 returns the page to its original state and records video (one video per role
 and width).
 
-The report gets:
+The report includes the following items.
 
 - the state change and the response time of every click;
 - the console and the network errors (responses with code 400 and above);
@@ -28,14 +28,13 @@ deploy/tester-kit/walk.ts --full           # full mode, see below
 deploy/tester-kit/walk.ts --full --states draft,published --roles lead,head --widths 1280
 ```
 
-The result lies in `report.md` and `report.json`, with `shots/` and `video/`
-next to them. You need `agent-browser` and `ffmpeg`. The walk changes the
-stand's data, so run `reset.ts` after it.
+The crawler writes `report.md` and `report.json`, with `shots/` and `video/`
+next to them. You need `agent-browser` and `ffmpeg`. A quick crawl may change data. Use `--reset` or run `deploy/tester-kit/reset.ts` afterwards. Full mode resets automatically.
 
 **The quick mode** takes about five minutes. The roles run in parallel and
 share one request budget: the API admits 200 requests per minute and 5 requests
 to `/auth` per minute from one address; the values are set in the code. The
-walk stays inside 170 requests and 5 requests to `/auth` per minute, so the
+crawler limits itself to 150 tRPC requests and 5 requests to `/auth` per minute, so the
 viewer and the admin sign in about a minute later. A 429 response goes into the
 report as `rate-limited`: such a run is not trustworthy, repeat it.
 
@@ -44,7 +43,7 @@ report as `rate-limited`: such a run is not trustworthy, repeat it.
 The full walk takes a long time and is needed before a release or after large
 interface edits. The measurements and the comparison of two runs in a row are
 written to the evidence directory;
-`scripts/ui-crawl/compare.ts <run-1> <run-2>` compares the numbers of clicks
+`node scripts/ui-crawl/compare.ts <run-1> <run-2>` compares the numbers of clicks
 and `gone` skips by role and width (when they match, it prints `IDENTICAL` and
 exits with code 0).
 
@@ -63,12 +62,11 @@ exits with code 0).
   stand's synthetic database, a report in the state `draft`, `submitted`,
   `returned`, `published`, `archived`, `closed`, `reopened`
   (`reset.ts --crawl-state <state> --manifest <file>`: a reset through the
-  guard script, then a checked readout from the database). In each state there
-  is a reading walk of all roles and widths, then a synthetic walk of the lead
+  guard script, then a checked readout from the database). In each state the crawler
+  first reads pages for the selected roles and widths, then a synthetic walk of the lead
   and the head at 1280. The admin tabs do not depend on the report state, so
   the admin walks them in full only in the first run state; the other states
-  run the lead, the head and the viewer (the viewer is the slowest role, the
-  walk time held on it): `Submit`, `Publish`, `Reopen`, `Approve`,
+  run the lead, the head and the viewer. The viewer usually takes the longest. `Submit`, `Publish`, `Reopen`, `Approve`,
   `Request changes` run only on a prepared report. A change caught in the
   requests is recorded as the finding `crawl-baseline-mutated`, the page
   reloads and is walked from a new baseline; elements already walked are not
