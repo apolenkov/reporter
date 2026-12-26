@@ -1,7 +1,6 @@
 import { createContext, type JSX, type ReactNode, useContext } from "react";
 
 import { SessionContext } from "../../../../../shared/lib/auth/session-provider";
-import { useReaderScroll } from "./use-reader-scroll";
 
 export const ReaderReport = createContext<string | null>(null);
 
@@ -19,7 +18,6 @@ interface ReaderMemoryProps {
 
 export function ReaderMemory({ id, audience, children }: ReaderMemoryProps): JSX.Element {
   const memory = useReaderReport(id, audience === "viewer");
-  useReaderScroll(memory);
   return (
     <ReaderReport.Provider value={memory} key={memory}>
       {children}

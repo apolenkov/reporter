@@ -1,10 +1,10 @@
 ## Why
 
-Readers lose their place when moving between weeks or sharing slides.
+Readers have to reopen products when returning to a week. Shared slide links lose the selected slide.
 
 ## What Changes
 
-Keep the reader's position, make keyboard navigation available on entry and clarify the report context and export availability.
+Remember which products the reader expanded and link to the selected slide. Enable keyboard navigation on entry and clarify the report context and export availability.
 
 ## Impact
 

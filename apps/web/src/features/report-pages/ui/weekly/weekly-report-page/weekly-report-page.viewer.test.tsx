@@ -54,44 +54,6 @@ describe("WeeklyReportPage for an observer on a live week", () => {
     await waitForElementToBeRemoved(() => screen.queryByTestId("weekly-report-skeleton"));
     expect(toggle()).toHaveAttribute("aria-expanded", "false");
   });
-  it("restores a week after loading but leaves anchor navigation alone", async () => {
-    const position = 480;
-    const scroll = vi.fn();
-    vi.stubGlobal("scrollTo", scroll);
-    vi.stubGlobal("scrollY", position);
-    const visit = () =>
-      renderWeeklyReportPage(
-        makeWeeklyReportData("open", {
-          portfolioOverview: TWO_PRODUCT_OVERVIEW,
-          leadSections: [submittedSection()],
-        }),
-        { role: "viewer" },
-      );
-    const ready = async () => {
-      await waitForElementToBeRemoved(() => screen.queryByTestId("weekly-report-skeleton"));
-    };
-    const url = window.location.href;
-    try {
-      const first = visit();
-      await ready();
-      expect(scroll).toHaveBeenCalledWith(0, 0);
-      fireEvent.scroll(window);
-      first.unmount();
-      vi.stubGlobal("scrollY", 0);
-      const second = visit();
-      await ready();
-      expect(scroll).toHaveBeenLastCalledWith(0, position);
-      second.unmount();
-      scroll.mockClear();
-      window.history.replaceState(null, "", "#target");
-      visit();
-      await ready();
-      expect(scroll).not.toHaveBeenCalled();
-    } finally {
-      window.history.replaceState(null, "", url);
-      vi.unstubAllGlobals();
-    }
-  });
   it("offers no publish or review control and keeps drafts back until all sections", async () => {
     renderWeeklyReportPage(
       {
