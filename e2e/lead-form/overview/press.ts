@@ -1,3 +1,5 @@
+import { commandSender } from "../../setup/environment/cdp-command.js";
+
 // agent-browser 0.38–0.39 `press` sends the Windows virtual-key code as
 // nativeVirtualKeyCode. Chrome on macOS reads that field as a native key code
 // (Escape 27 is the Minus key), after which the page receives thousands of
@@ -202,28 +204,6 @@ function awaitSocketOpen(socket: WebSocket, signal: AbortSignal): Promise<void> 
       { once: true },
     );
   });
-}
-
-/** Pairs each CDP command with the reply that carries the same id. */
-function commandSender(socket: WebSocket): CdpConnection["send"] {
-  let counter = 0;
-  const waiting = new Map<number, (error: string | undefined) => void>();
-  socket.addEventListener("message", (event) => {
-    const reply = JSON.parse(String(event.data)) as {
-      id?: number;
-      error?: { message: string };
-    };
-    if (reply.id !== undefined) waiting.get(reply.id)?.(reply.error?.message);
-  });
-  return (method, params) =>
-    new Promise<void>((resolve, reject) => {
-      counter += 1;
-      waiting.set(counter, (error) => {
-        if (error === undefined) resolve();
-        else reject(new Error(`${method}: ${error}`));
-      });
-      socket.send(JSON.stringify({ id: counter, method, params }));
-    });
 }
 
 async function connect(webSocketUrl: string, signal: AbortSignal): Promise<CdpConnection> {
