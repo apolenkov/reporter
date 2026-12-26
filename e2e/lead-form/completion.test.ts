@@ -60,9 +60,10 @@ import { assertBlockedSubmit, openReviewStep, openWeekMore, openWriteStep } from
 registerE2eHooks();
 
 async function assertReviewCount() {
+  // Only the direct blocker panel has this list. Promotion groups nest inside details.
   const { result } = await command([
     "eval",
-    `document.querySelectorAll('[data-testid="lead-submit-readiness"] h3 ~ ul > li').length`,
+    `document.querySelectorAll('[data-testid="lead-submit-readiness"] > div > h3 ~ ul > li').length`,
   ]);
   assert(typeof result === "number" && result > 0);
   const readiness = await roleText("region", "Before you submit");
