@@ -1,3 +1,5 @@
+"use client";
+
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { IconToggle, ToggleGroup } from "@weeklyreport/ui/components/ui/sheet/toggle-group";
 import { ChevronDown, Layers } from "lucide-react";

@@ -1,3 +1,5 @@
+"use client";
+
 import { GrowingTextarea } from "@weeklyreport/ui/components/ui/growing-textarea";
 import {
   type ChangeEvent,

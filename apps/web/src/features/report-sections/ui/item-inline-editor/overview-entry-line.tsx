@@ -1,3 +1,5 @@
+"use client";
+
 import { type JSX, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 

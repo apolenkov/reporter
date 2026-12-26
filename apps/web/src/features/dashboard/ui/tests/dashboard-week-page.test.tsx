@@ -243,10 +243,14 @@ it("links weekly changes to the dashboard period rather than today's date", () =
 
 it("reserves a phone touch target below the figures on the heading side", () => {
   render(page());
-  expect(screen.getByRole("link", { name: "Changes this week" })).toHaveClass(
-    "size-[var(--touch-target-min)]",
+  const link = screen.getByRole("link", { name: "Changes this week" });
+  expect(link).not.toHaveClass("-mt-3");
+  expect(link).not.toHaveClass("-mb-[var(--touch-target-min)]");
+  expect(link).toHaveClass(
+    "max-md:min-h-[var(--touch-target-min)]",
     "self-start",
-    "-mt-3",
-    "-mb-[var(--touch-target-min)]",
+    "max-md:mb-1",
+    "max-md:items-center",
+    "md:-my-4",
   );
 });

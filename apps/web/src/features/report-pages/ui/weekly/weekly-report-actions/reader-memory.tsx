@@ -1,3 +1,5 @@
+"use client";
+
 import { createContext, type JSX, type ReactNode, useContext } from "react";
 
 import { SessionContext } from "../../../../../shared/lib/auth/session-provider";

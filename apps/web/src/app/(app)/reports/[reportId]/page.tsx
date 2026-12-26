@@ -1,6 +1,6 @@
 import { type JSX, Suspense } from "react";
 
-import { WeeklyReportSkeleton } from "../../../../features/report-pages";
+import { WeeklyReportSkeleton } from "../../../../features/report-pages/client";
 import { ViewerReportShell } from "../../../../features/viewer";
 import { pageMetadata } from "../../../../shared/server/organization/page-metadata";
 
