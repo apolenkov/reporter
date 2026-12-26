@@ -1,4 +1,3 @@
-import { Button } from "@weeklyreport/ui/components/ui/button";
 import { GrowingTextarea } from "@weeklyreport/ui/components/ui/growing-textarea";
 import {
   type ChangeEvent,
@@ -7,8 +6,6 @@ import {
   type JSX,
   type RefObject,
   useContext,
-  useEffect,
-  useId,
   useRef,
   useState,
 } from "react";
@@ -21,8 +18,8 @@ import type {
 import { overviewEntryLabel, useEntryPlaceholder } from "../item-inline-editor/overview-entry-line";
 import { entryFieldArrows } from "../week-page/column-entry/week-column-nav";
 import { useOverviewLayout } from "../week-page/overview-layout-context";
+import { HeldContext, type PastedBlock, PendingPaste } from "./held-pastes";
 import { pastedDuplicateCount } from "./overview-duplicate-entry-text";
-import { OverviewRecordContext } from "./overview-record-context";
 
 export type PasteLines = (
   target: StatusOverviewCreateTarget,
@@ -40,13 +37,6 @@ export interface UnitEntryInputProps extends EntryWriters {
   readonly source: "current" | "next";
   readonly describedBy?: string | undefined;
   readonly readOnly?: boolean;
-}
-
-/** A pasted list held back from writing because some of it already exists. */
-interface PastedBlock {
-  readonly lines: readonly string[];
-  readonly rawCount: number;
-  readonly duplicates: number;
 }
 
 function splitMultilinePaste(text: string): {
@@ -104,70 +94,42 @@ function typingHandlers(
   };
 }
 
-function PendingPaste({
-  block,
-  week,
-  onAddAnyway,
-  onKeepText,
-}: {
-  readonly block: PastedBlock;
-  readonly week: string;
-  readonly onAddAnyway: () => void;
-  readonly onKeepText: () => void;
-}): JSX.Element {
-  const t = useTranslations("leadOverview");
-  const tc = useTranslations("common");
-  return (
-    <div
-      role="status"
-      className="mt-1 flex flex-wrap items-center gap-1 text-compact font-medium text-[var(--color-primary)]"
-    >
-      <span>{t("dp.paste", { count: block.duplicates, week })}</span>
-      <Button type="button" size="touch" variant="outline" onClick={onAddAnyway}>
-        {t("dp.anyway")}
-      </Button>
-      <Button type="button" size="touch" variant="ghost" onClick={onKeepText}>
-        {tc("actions.cancel")}
-      </Button>
-    </div>
-  );
-}
-
 interface PasteGuardArgs {
+  readonly name: string;
   readonly onAddItem: EntryWriters["onAddItem"];
   readonly target: StatusOverviewCreateTarget;
   readonly week: string;
   readonly onPasteLines?: PasteLines | undefined;
 }
 
-function useHeldPaste(block: PastedBlock | null, target: StatusOverviewCreateTarget) {
-  const { onReasonDraft } = useContext(OverviewRecordContext);
-  const t = useTranslations("leadErrors");
-  const id = useId();
-  const key = `unsaved:paste:${id}`;
-  const focus = `add:${target.unitKind}:${target.unitId}${target.source === "current" ? "" : ":next"}`;
-  useEffect(() => {
-    if (!block) return;
-    onReasonDraft?.(key, {
-      label: t("overview.unsavedUpdate", { text: block.lines.join("\n") }),
-      overviewFocus: focus,
-    });
-    return () => onReasonDraft?.(key, null);
-  }, [block, focus, key, onReasonDraft, t]);
+/** Holds a paste the week already has until the lead chooses add-anyway or keep. */
+function usePasteGuard(args: PasteGuardArgs) {
+  const { name, target } = args;
+  const local = useStandalonePaste(args);
+  const held = useContext(HeldContext);
+  if (!held) return local;
+  return {
+    field: local.field,
+    hold: (block: PastedBlock) => {
+      held.hold({ target, block, name });
+    },
+    notice: null,
+    locked: held.has(target),
+  };
 }
 
-/** Holds a paste the week already has until the lead chooses add-anyway or keep. */
-function usePasteGuard({ target, week, onPasteLines, onAddItem }: PasteGuardArgs) {
+function useStandalonePaste({ target, week, onPasteLines, onAddItem }: PasteGuardArgs) {
   const field = useRef<HTMLTextAreaElement>(null);
   const [pending, setPending] = useState<PastedBlock | null>(null);
-  useHeldPaste(pending, target);
+
   const notice =
     pending === null ? null : (
       <PendingPaste
         block={pending}
         week={week}
         onAddAnyway={() => {
-          onPasteLines?.(target, pending.lines, pending.rawCount);
+          if (!onPasteLines) return;
+          onPasteLines(target, pending.lines, pending.rawCount);
           setPending(null);
         }}
         onKeepText={() => {
@@ -182,7 +144,7 @@ function usePasteGuard({ target, week, onPasteLines, onAddItem }: PasteGuardArgs
         }}
       />
     );
-  return { field, hold: setPending, notice };
+  return { field, hold: setPending, notice, locked: pending !== null };
 }
 
 interface EntryFieldProps extends UnitEntryInputProps {
@@ -228,13 +190,13 @@ export function UnitEntryInput(props: UnitEntryInputProps): JSX.Element | null {
   const target: StatusOverviewCreateTarget = { source, unitKind: unit.kind, unitId: unit.id };
   const column = source === "current" ? unit.columns.currentWeek : unit.columns.nextWeek;
   const guard = usePasteGuard({
-    onAddItem: props.onAddItem,
+    name: unit.name,
+    ...props,
     target,
     week: t(source === "current" ? "dp.wc" : "dp.wn"),
-    onPasteLines: props.onPasteLines,
   });
   if (unit.historical) return null;
-  const readOnly = props.readOnly === true || guard.notice !== null;
+  const readOnly = props.readOnly === true || guard.locked;
   const handlers = {
     paste: pasteHandler({
       target,

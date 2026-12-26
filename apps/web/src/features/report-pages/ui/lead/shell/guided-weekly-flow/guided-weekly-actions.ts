@@ -253,22 +253,22 @@ function pasteChange({ editor, target, key, built, onStatus, t }: PasteWrite): O
   };
 }
 
-export function runPasteLines(request: PasteRequest): void {
+export async function runPasteLines(request: PasteRequest): Promise<boolean> {
   const { editor, target, lines, rawCount, onStatus, t, locale } = request;
-  if (!editor || request.pendingInput) return;
+  if (!editor || request.pendingInput) return false;
   const built = buildPastedWeekItems(editor, target, { lines, locale });
   const key = `${target.unitKind}:${target.unitId}:${target.source}`;
   if (built.error) {
     toast.error(built.error);
     onStatus(key, built.error);
-    return;
+    return false;
   }
-  void request.writeWithUndo(pasteChange({ ...request, editor, key, built })).then((saved) => {
-    onStatus(
-      key,
-      saved ? pasteSummaryMessage(rawCount, built.addedCount, t) : t("guided.pasteSaveFailed"),
-    );
-  });
+  const saved = await request.writeWithUndo(pasteChange({ ...request, editor, key, built }));
+  onStatus(
+    key,
+    saved ? pasteSummaryMessage(rawCount, built.addedCount, t) : t("guided.pasteSaveFailed"),
+  );
+  return saved;
 }
 
 export function applyKeptIds(

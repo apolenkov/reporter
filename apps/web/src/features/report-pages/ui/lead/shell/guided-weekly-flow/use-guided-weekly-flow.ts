@@ -77,7 +77,7 @@ export interface GuidedWeeklyFlowHandle {
     target: StatusOverviewCreateTarget,
     lines: readonly string[],
     rawCount: number,
-  ) => void;
+  ) => Promise<boolean>;
 }
 
 interface ReportFlow {
@@ -226,7 +226,7 @@ interface PasteHandlerArgs extends UseGuidedWeeklyFlowArgs {
 function pasteHandler(args: PasteHandlerArgs): GuidedWeeklyFlowHandle["pasteLines"] {
   const { reportId, editor, pendingInput, update, t, locale } = args;
   return (target, lines, rawCount) => {
-    runPasteLines({
+    return runPasteLines({
       editor,
       target,
       lines,

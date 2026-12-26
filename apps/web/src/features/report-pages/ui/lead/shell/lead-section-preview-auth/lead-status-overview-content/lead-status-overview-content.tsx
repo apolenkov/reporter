@@ -96,6 +96,7 @@ function OverviewWriteBody({
         {...controller}
         hidePreviousColumn={guidedActive}
         hideStepsList={guidedActive}
+        reportId={controller.guided.reportId}
         onPasteLines={controller.guided.pasteLines}
         pasteStatusByKey={controller.guided.pasteStatusByKey}
         keptNextStableIds={controller.guided.keptNextStableIds}

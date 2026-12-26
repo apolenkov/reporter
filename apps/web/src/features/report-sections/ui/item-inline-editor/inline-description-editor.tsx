@@ -3,6 +3,7 @@ import { type JSX, useLayoutEffect, useRef, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
+import { useBlockHeldPastes } from "../overview-record-context/held-pastes";
 import type { ActionProps } from "../status-overview-inline-item-editor/status-overview-item-actions";
 import { usePressAwareFinish } from "../week-page/press-aware-finish";
 import { useFocusAtEnd } from "./overview-entry-line";
@@ -85,6 +86,7 @@ function useInlineEditorState(props: InlineDescriptionEditorProps) {
 }
 
 export function InlineDescriptionEditor(props: InlineDescriptionEditorProps): JSX.Element {
+  useBlockHeldPastes();
   const { field, t, text, setText, onBlur, onKeyDown } = useInlineEditorState(props);
   return (
     <>

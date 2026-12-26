@@ -3,6 +3,7 @@ import type { JSX } from "react";
 
 import { useTranslations } from "../../../../../../i18n/provider";
 import {
+  HeldPastes,
   OverviewRecordContext,
   StatusOverview,
   type StatusOverviewItem,
@@ -60,7 +61,8 @@ interface OverviewGridProps {
   >;
   readonly move: NonNullable<GridProps["onMoveItem"]>;
   readonly editItemText: NonNullable<GridProps["onEditItemText"]>;
-  readonly onPasteLines?: GridProps["onPasteLines"];
+  readonly reportId: string;
+  readonly onPasteLines: ComponentProps<typeof HeldPastes>["save"];
   readonly pasteStatusByKey?: GridProps["pasteStatusByKey"];
   readonly keptNextStableIds?: GridProps["keptNextStableIds"];
   readonly hidePreviousColumn?: boolean | undefined;
@@ -77,7 +79,7 @@ interface OverviewGridProps {
   readonly recordPresentation: { slot: GridProps["recordSlot"] };
   readonly dialog: OverviewDialogSlice &
     Parameters<typeof overviewItemActions>[1] & {
-      addItem: NonNullable<GridProps["onAddItem"]>;
+      addItem: ComponentProps<typeof HeldPastes>["create"];
     };
   readonly plan: Parameters<typeof overviewItemActions>[2];
   readonly record?: {
@@ -136,30 +138,53 @@ function recordContextValue(
   };
 }
 
+function pasteRetry(editor: ReadyEditor | null) {
+  const recovery = editor?.draft.saveRecovery;
+  if (!editor || recovery?.phase !== "ambiguous" || recovery.pendingTransports !== 0)
+    return undefined;
+  return () => {
+    editor.draft.retrySameAttempt?.(recovery.token);
+  };
+}
+
 export function OverviewGrid(controller: OverviewGridProps): JSX.Element {
+  return (
+    <OverviewRecordContext.Provider value={recordContextValue(controller)}>
+      <HeldPastes
+        key={controller.reportId}
+        blocked={!controller.canStartAction}
+        save={controller.onPasteLines}
+        retry={pasteRetry(controller.readyEditor)}
+        create={controller.dialog.addItem}
+      >
+        <GridBody {...controller} />
+      </HeldPastes>
+    </OverviewRecordContext.Provider>
+  );
+}
+
+function GridBody(controller: OverviewGridProps) {
   const t = useTranslations("leadShell");
   const { model, itemSlot, detailsHref } = controller;
   return (
-    <OverviewRecordContext.Provider value={recordContextValue(controller)}>
-      <StatusOverview
-        variant="week-page"
-        editable={controller.canEdit}
-        hidePreviousColumn={controller.hidePreviousColumn}
-        hideStepsList={controller.hideStepsList}
-        model={model}
-        lineage={controller.lineage}
-        ownedStageStartsForProduct={controller.ownedStageStartsForProduct}
-        health={controller.health}
-        editorSlot={itemSlot ?? controller.planPresentation.slot}
-        recordSlot={controller.recordPresentation.slot}
-        {...overviewActionProps(controller, t("grid.blockedVerdict"))}
-        pasteStatusByKey={controller.pasteStatusByKey}
-        keptNextStableIds={controller.keptNextStableIds}
-        detailsHref={detailsHref}
-        activityFieldsEditable={controller.canEdit}
-        onActivityFieldsChange={controller.onActivityFieldsChange}
-        onActivityFieldsPendingChange={controller.onActivityFieldsPendingChange}
-      />
-    </OverviewRecordContext.Provider>
+    <StatusOverview
+      variant="week-page"
+      editable={controller.canEdit}
+      hidePreviousColumn={controller.hidePreviousColumn}
+      hideStepsList={controller.hideStepsList}
+      model={model}
+      lineage={controller.lineage}
+      ownedStageStartsForProduct={controller.ownedStageStartsForProduct}
+      health={controller.health}
+      editorSlot={itemSlot ?? controller.planPresentation.slot}
+      recordSlot={controller.recordPresentation.slot}
+      {...overviewActionProps(controller, t("grid.blockedVerdict"))}
+      pasteStatusByKey={controller.pasteStatusByKey}
+      keptNextStableIds={controller.keptNextStableIds}
+      detailsHref={detailsHref}
+      activityFieldsEditable={controller.canEdit}
+      onActivityFieldsChange={controller.onActivityFieldsChange}
+      onActivityFieldsPendingChange={controller.onActivityFieldsPendingChange}
+    />
   );
 }
