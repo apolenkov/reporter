@@ -76,7 +76,7 @@ interface ReadOnlyPanelProps {
   openDiscussion: () => void;
 }
 
-export function ReadOnlyPanel(props: ReadOnlyPanelProps): JSX.Element {
+export function ReadOnlyPanel(props: Readonly<ReadOnlyPanelProps>): JSX.Element {
   const { item, trigger, closePanel, submitted, discussion, openDiscussion } = props;
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
@@ -143,7 +143,7 @@ interface RecordDiscussionProps {
   id: string;
 }
 
-export function RecordDiscussion(props: RecordDiscussionProps): JSX.Element {
+export function RecordDiscussion(props: Readonly<RecordDiscussionProps>): JSX.Element {
   const { item, setDiscussion, origin, id } = props;
   const t = useTranslations("leadOverview");
   const heading = sectionHeading(origin);

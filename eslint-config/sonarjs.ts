@@ -25,7 +25,7 @@ export const sonarjsConfig: Linter.Config = {
     "sonarjs/todo-tag": "error",
     "sonarjs/no-unused-vars": "off", // covered by the TypeScript unused-import rule
     "sonarjs/deprecation": "off", // covered by the TypeScript deprecation rule
-    "sonarjs/prefer-read-only-props": "off", // changing shared React prop contracts requires a separate migration across 36 files
+    "sonarjs/prefer-read-only-props": "error",
     // Comments are in English: Cyrillic is an error unless the comment carries
     // an allow-cyrillic reason for quoted Russian text.
     "sonarjs/comment-regex": [

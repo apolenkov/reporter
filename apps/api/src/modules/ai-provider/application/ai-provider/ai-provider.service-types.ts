@@ -60,7 +60,6 @@ export type AiProviderPreparationCoordinator = Readonly<{
   currentSourceFingerprint?(revision: StoredAiProviderRevision): Promise<string>;
   prepare(
     revision: StoredAiProviderRevision,
-    previous: StoredAiProviderRevision | null,
     onProgress?: (
       progress: Readonly<{
         completed: number;

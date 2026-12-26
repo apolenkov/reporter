@@ -15,7 +15,7 @@ import {
 export const generateMetadata = pageMetadata("headStatus");
 
 interface Props {
-  searchParams: Promise<{ authorId?: string | string[] }>;
+  readonly searchParams: Promise<{ authorId?: string | string[] }>;
 }
 
 // Addressable entry route: the page replaces it with the active report URL

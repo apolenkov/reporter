@@ -113,7 +113,7 @@ function SaveRow({
   isSaving,
   hasChanges,
   showSaved,
-}: ReturnType<typeof useTimezoneSettings>) {
+}: Readonly<ReturnType<typeof useTimezoneSettings>>) {
   const t = useTranslations("adminOps");
   const noChangesId = useId();
   const showNoChanges = !hasChanges && !isSaving && !showSaved;

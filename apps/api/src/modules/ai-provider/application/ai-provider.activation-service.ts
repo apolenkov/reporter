@@ -150,7 +150,7 @@ export class AiProviderActivationService {
     const stale = changed && !(await this.preparationState.isFresh(revision));
     if (!stale || !coordinator) return null;
     return this.preparationState
-      .run(coordinator, requested, candidate)
+      .run(coordinator, requested, revision)
       .catch((error: unknown) =>
         this.preparationState.rethrowConflict(error, generationProfile, requested),
       );

@@ -25,7 +25,7 @@ const AUTH_STUB = webEnv.authStub();
 const APP_VERSION = webEnv.appVersion();
 
 interface LoginPageClientProps {
-  initialOrg: OrganizationPublic;
+  readonly initialOrg: OrganizationPublic;
 }
 
 export function LoginPageClient({ initialOrg }: LoginPageClientProps): JSX.Element {

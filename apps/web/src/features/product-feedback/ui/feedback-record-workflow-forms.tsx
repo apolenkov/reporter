@@ -17,7 +17,13 @@ import type { FeedbackCardItem } from "./feedback-record-card";
 
 const CANCEL_ACTION_KEY = "actions.cancel" as const;
 
-function FormError({ message, className }: { readonly message: string; className?: string }) {
+function FormError({
+  message,
+  className,
+}: {
+  readonly message: string;
+  readonly className?: string;
+}) {
   if (!message) return null;
   return (
     <p role="alert" className={cn("text-sm text-[var(--color-destructive)]", className)}>

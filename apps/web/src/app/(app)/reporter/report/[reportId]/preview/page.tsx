@@ -9,7 +9,7 @@ import { LEAD_REPORT_ROUTE } from "../../../../../../shared/ui/navigation/nav-li
 export const generateMetadata = pageMetadata("leadPreview");
 
 interface Props {
-  params: Promise<{ reportId: string }>;
+  readonly params: Promise<{ reportId: string }>;
 }
 
 function previewReportHref(reportId: string): string {

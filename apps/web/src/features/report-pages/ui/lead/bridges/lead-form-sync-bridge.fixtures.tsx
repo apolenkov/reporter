@@ -160,7 +160,7 @@ function changeHandlers(
   };
 }
 
-export function Harness(props: HarnessProps): JSX.Element {
+export function Harness(props: Readonly<HarnessProps>): JSX.Element {
   const { readOnly, displayRisks } = props;
   const state = useHarnessState(props);
 

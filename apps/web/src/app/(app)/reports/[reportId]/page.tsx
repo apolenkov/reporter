@@ -7,8 +7,8 @@ import { pageMetadata } from "../../../../shared/server/organization/page-metada
 export const generateMetadata = pageMetadata("report");
 
 interface Props {
-  params: Promise<{ reportId: string }>;
-  searchParams: Promise<{
+  readonly params: Promise<{ reportId: string }>;
+  readonly searchParams: Promise<{
     authorId?: string | string[];
     mode?: string | string[];
   }>;

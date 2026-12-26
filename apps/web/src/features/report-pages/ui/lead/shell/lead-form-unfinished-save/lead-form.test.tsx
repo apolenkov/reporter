@@ -186,7 +186,7 @@ function buildHarness(
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
 
-  function Wrapper({ children }: { children: ReactNode }) {
+  function Wrapper({ children }: { readonly children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>
         <SessionContext.Provider

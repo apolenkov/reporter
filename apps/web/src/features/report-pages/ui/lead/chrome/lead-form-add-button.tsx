@@ -16,7 +16,7 @@ export function LeadFormAddButton({
   disabled,
   onClick,
   title,
-}: LeadFormAddButtonProps): JSX.Element {
+}: Readonly<LeadFormAddButtonProps>): JSX.Element {
   return (
     <Button
       type="button"

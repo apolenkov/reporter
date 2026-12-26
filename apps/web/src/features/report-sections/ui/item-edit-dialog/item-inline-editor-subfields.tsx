@@ -52,7 +52,13 @@ function useRevealedByError(hasError: boolean): boolean {
   return hasError || revealed;
 }
 
-function InlineStatusFields({ form, week }: { form: InlineForm; week: "current" | "next" }) {
+function InlineStatusFields({
+  form,
+  week,
+}: {
+  readonly form: InlineForm;
+  readonly week: "current" | "next";
+}) {
   const locale = useAppLocale();
   return (
     <div>

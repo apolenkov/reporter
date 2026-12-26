@@ -83,7 +83,13 @@ function ActiveActivityList(props: ActiveActivityListProps) {
   );
 }
 
-function ActivitiesEmpty({ isFiltering, onAdd }: { isFiltering: boolean; onAdd: () => void }) {
+function ActivitiesEmpty({
+  isFiltering,
+  onAdd,
+}: {
+  readonly isFiltering: boolean;
+  readonly onAdd: () => void;
+}) {
   const t = useTranslations("adminCore");
   if (isFiltering) return <EmptyState title={t("activities.emptySearch")} />;
   return (

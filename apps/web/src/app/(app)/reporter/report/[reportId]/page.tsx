@@ -18,8 +18,8 @@ import { LEAD_REPORT_ROUTE } from "../../../../../shared/ui/navigation/nav-links
 export const generateMetadata = pageMetadata("leadReport");
 
 interface Props {
-  params: Promise<{ reportId: string }>;
-  searchParams: Promise<{
+  readonly params: Promise<{ reportId: string }>;
+  readonly searchParams: Promise<{
     mode?: string | string[];
     authorId?: string | string[];
     feedback?: string | string[];

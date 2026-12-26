@@ -156,7 +156,7 @@ const LOAD_FAILURE_REPORT = {
   procedure: "auth.me",
 };
 
-export function SessionProvider({ children }: { children: ReactNode }): JSX.Element {
+export function SessionProvider({ children }: { readonly children: ReactNode }): JSX.Element {
   const trpc = useTRPC();
   const query = useQuery(trpc.auth.me.queryOptions());
   const { data } = query;

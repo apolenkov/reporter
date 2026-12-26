@@ -78,7 +78,7 @@ function StatusLockReason({
   ) : null;
 }
 
-function StatusIcon({ item }: { item: StatusOverviewItem }) {
+function StatusIcon({ item }: { readonly item: StatusOverviewItem }) {
   if (item.needsConfirmation) return <CircleHelp aria-hidden="true" className="size-5" />;
   return <ProgressIcon status={item.resolution ? "wont_do" : item.workflowStatus} />;
 }

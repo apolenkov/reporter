@@ -238,15 +238,15 @@ type ContextFactoryEnv = Pick<
 >;
 
 export function createContextFactory(
-  _app: INestApplication,
+  app: INestApplication,
   logger: AppLogger,
   env: ContextFactoryEnv,
 ) {
   const authController = createAuthController(env);
   // Resolve PrismaService once (not per request) from the NestJS DI container.
-  const prisma = _app.get(PrismaService);
+  const prisma = app.get(PrismaService);
   const auditLogger = createAuditLogger(logger);
-  const sessionRevocation = _app.get(SessionRevocationService);
+  const sessionRevocation = app.get(SessionRevocationService);
 
   return async ({ req }: CreateExpressContextOptions): Promise<TrpcContext> => {
     const deps = readRequestDeps(req, { logger, prisma, auditLogger });
