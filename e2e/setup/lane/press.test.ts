@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { keyEvents } from "../../lead-form/overview/press.js";
+import { keyEvents, pressKey, releasePressSocket } from "../../lead-form/overview/press.js";
 
 void test("ordinary key events never carry a native virtual key code", () => {
   for (const spec of ["Escape", "ArrowDown", "Control+Enter", "f", "Space"]) {
@@ -65,4 +65,49 @@ void test("fullscreen Escape carries the native browser key code on Linux and ma
   for (const spec of ["f", "Control+Escape", "Shift+Escape", "Enter"]) {
     assertNoFullscreenNativeCode(spec);
   }
+});
+
+void test("press rejects early close and replaces a closed page socket", async (t) => {
+  const sockets: { close: () => void }[] = [];
+  function pageSocket() {
+    const socket = Object.assign(new EventTarget(), {
+      readyState: 1,
+      close() {
+        socket.readyState = 3;
+      },
+      send(data: string) {
+        assert.equal(socket.readyState, 1);
+        const { id } = JSON.parse(data) as { id: number };
+        socket.dispatchEvent(
+          new MessageEvent("message", { data: JSON.stringify({ id, result: {} }) }),
+        );
+      },
+    });
+    sockets.push(socket);
+    const early = sockets.length === 1;
+    queueMicrotask(() => socket.dispatchEvent(new Event(early ? "close" : "open")));
+    return socket;
+  }
+  Object.assign(pageSocket, { OPEN: 1 });
+  const original = globalThis.WebSocket;
+  Object.assign(globalThis, { WebSocket: pageSocket });
+  t.after(() => {
+    releasePressSocket("fixture");
+    globalThis.WebSocket = original;
+  });
+  t.mock.method(globalThis, "fetch", () =>
+    Response.json([{ type: "page", webSocketDebuggerUrl: "ws://localhost/page" }]),
+  );
+  const press = () =>
+    pressKey("fixture", ["press", "f"], {
+      signal: AbortSignal.timeout(2000),
+      run: () => Promise.resolve({ url: "about:blank", cdpUrl: "ws://localhost" }),
+    });
+  await assert.rejects(press(), /CDP connect/u);
+  await press();
+  await press();
+  assert.equal(sockets.length, 2);
+  sockets.at(-1)?.close();
+  await press();
+  assert.equal(sockets.length, 3);
 });

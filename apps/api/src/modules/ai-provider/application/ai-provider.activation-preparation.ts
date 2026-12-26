@@ -30,11 +30,6 @@ const PREPARATION_OWNER_CONFLICT = "AI provider preparation lost its owner";
  */
 type PreparationFailureCause = "preparation_exception" | "preparation_incomplete";
 
-interface PreparationScope {
-  readonly previous: StoredAiProviderRevision | null;
-  readonly revision: StoredAiProviderRevision;
-}
-
 interface PreparationAttempt {
   readonly requested: RequestedActivation;
   readonly profile: ResolvedEmbeddingProfile;
@@ -110,14 +105,14 @@ export class AiProviderActivationPreparation {
   async run(
     coordinator: AiProviderPreparationCoordinator,
     requested: RequestedActivation,
-    { previous, revision }: PreparationScope,
+    revision: StoredAiProviderRevision,
   ): Promise<AiProviderControlRead | null> {
     const profile = resolveProfileFromRevision(revision);
     const preparing = await this.start(revision, profile);
     const attempt = { requested, profile, preparing };
     const latest: { progress: PreparationResult | null } = { progress: null };
     try {
-      const result = await coordinator.prepare(preparing, previous, (progress) => {
+      const result = await coordinator.prepare(preparing, (progress) => {
         latest.progress = progress;
         const startedAt = preparing.preparationStartedAt ?? now();
         return this.update(requested.revisionId, profile, { progress, startedAt });

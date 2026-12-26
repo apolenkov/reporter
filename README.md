@@ -24,7 +24,7 @@ Quick entry with a voiceover in Russian (synthetic voice, 70 seconds):
 
 ![The browser calls Next.js, tRPC requests go to NestJS, and the API uses PostgreSQL, Redis queues, the PDF service and SMTP](docs/images/architecture.png)
 
-The diagram follows the application sources. Render command:
+The diagram follows the application sources. To export a PNG locally, run
 `rsvg-convert docs/images/architecture.svg -o docs/images/architecture.png`.
 
 ## Quick start
@@ -57,9 +57,10 @@ pnpm dev
 `pnpm deps:down` removes them and keeps their data volumes.
 
 Open [localhost:3000](http://localhost:3000). The copied `.env.example` enables local sign-in
-with `AUTH_DEV_MODE=true` (API) and `NEXT_PUBLIC_AUTH_STUB=true` (Web). Select Lead in
-the sign-in role picker, enter a status, then sign out and select Head to review it. The
-[quick-start guide](docs/quick-start.md) (in Russian) also explains how to check the disposable database.
+with `AUTH_DEV_MODE=true` (API) and `NEXT_PUBLIC_AUTH_STUB=true` (Web). The interface opens in
+Russian: in the sign-in role picker select «Лид» (“Reporter” in English), enter a status, then sign
+out and select «Руководитель» (“Head”) to review it. The
+[database guide](docs/onboarding-database.md) explains how to check the disposable database.
 
 ## Report Assistant and AI providers
 
@@ -112,10 +113,8 @@ the decision.
 
 ![Period states scheduled, open, published and archived with the transitions between them, and the six legal combinations of the lifecycle fields](docs/images/period-lifecycle.svg)
 
-PNG export: [period-lifecycle.png](https://github.com/apolenkov/reporter/releases/download/task-1338-media/period-lifecycle.png).
-
 The scheme follows `prisma/models/report.prisma` and
-`apps/api/src/modules/period/domain/period-transition.ts`. Render command:
+`apps/api/src/modules/period/domain/period-transition.ts`. To export a PNG locally, run
 `rsvg-convert docs/images/period-lifecycle.svg -o /tmp/period-lifecycle.png`.
 
 ## Quality
@@ -162,9 +161,7 @@ Vitest has produced its reports.
 
 ![Commit and push hooks, parallel CI jobs, and the separate CodeQL and Scorecard runs](docs/images/quality-gates.svg)
 
-PNG export: [quality-gates.png](https://github.com/apolenkov/reporter/releases/download/task-1338-media/quality-gates.png).
-
-The diagram follows the Lefthook and GitHub Actions configuration. Render command:
+The diagram follows the Lefthook and GitHub Actions configuration. To export a PNG locally, run
 `rsvg-convert docs/images/quality-gates.svg -o /tmp/quality-gates.png`.
 
 ![Terminal showing the result of the strict OpenSpec check](docs/images/openspec-check.png)
@@ -191,7 +188,7 @@ More: [how it was built](docs/how-it-was-built.md).
 
 ## Documentation
 
-- The [developer onboarding](docs/onboarding.md) (in Russian) describes roles, the environment and tests.
+- The [developer onboarding](docs/onboarding.md) describes roles, the environment and tests.
 - The [glossary](CONTEXT.md) explains the terms used in the interface and the code.
 - The [documentation index](docs/README.md) leads to the operations guides and the architecture decisions.
 

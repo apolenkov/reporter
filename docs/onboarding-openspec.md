@@ -1,45 +1,46 @@
-# Рабочий процесс: OpenSpec
+# Workflow: OpenSpec
 
-Part of [Онбординг разработчика](onboarding.md).
+Part of [Developer onboarding](onboarding.md).
 
-## 8. Рабочий процесс: OpenSpec
+## 8. Workflow: OpenSpec
 
-Изменения ведутся через OpenSpec — лёгкий процесс «сначала контракт, потом код».
+Changes go through OpenSpec — a light "contract first, then code" process.
 
-- `openspec/specs/` — актуальные спецификации поведения продукта.
-- `openspec list --specs` — список спецификаций.
-- Каждое изменение валидируется до слияния с контрактами: `openspec validate <id> --strict`.
+- `openspec/specs/` — the current product behaviour specifications.
+- `pnpm exec openspec list --specs` — the list of specifications.
+- Every change is validated against the contracts before the merge:
+  `pnpm exec openspec validate <id> --strict`.
 
-Типичный цикл: описать нетривиальное поведение → реализовать его → проверить
-спецификацию и код.
+The typical cycle: describe a non-trivial behaviour → implement it → check the
+specification and the code.
 
-Тесты живут рядом с продуктовым кодом. Корневой `pnpm test` запускает unit-тесты
-workspace, Prisma-тесты и проверки repository cleanliness и operations.
-Интеграционные тесты API с базой данных запускай из корня командой
-`pnpm test:integration`. Если Mailpit недоступен, команда завершится с ошибкой.
+Tests live next to the product code. The root `pnpm test` runs the workspace
+unit tests, the Prisma tests and the repository cleanliness and operations
+checks. Run the database-backed API integration tests from the root with
+`pnpm test:integration`. If Mailpit is unavailable, the command fails.
 
-Конфиги API `vitest.integration.config.ts` и `vitest.coverage.config.ts` загружают
-`.env.test`; `apps/web/vitest.config.ts` этот файл не загружает. По MVP-политике
-одной базы (решение владельца 2026-09-18, см. [`agent-rules.md`](agent-rules.md#database-safety))
-обычная локальная разработка и последовательные тесты используют loopback-базу
-`weeklyreport_e2e` —
-образец [`.env.test.example`](../.env.test.example) несёт только E2E-цель.
-Для изолированных приёмочных запусков базы `weeklyreport_e2e_lane_a_test` и
-`weeklyreport_e2e_lane_b_test` уже существуют; пользоваться ими можно только
-после проверки владельца процесса и точного адреса. Остальные lane-базы не
-подготовлены и не должны создаваться без нового распоряжения владельца.
-Каждой test/E2E-фазе предшествуют guarded reset и явный seed с механическим
-токеном, чтобы фазы не наследовали чужое состояние: helper очистки
-откажет, если `DATABASE_URL` отсутствует или указывает на другой host, порт
-или имя базы. Интеграционные suites работают от reset-baseline, а не от cleanup.
-Для запуска очистки на каждой команде нужен механический токен
-`PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='e2e test database only'`; повторное разрешение
-владельца для указанной одноразовой цели не требуется. Правила — в
-[`agent-rules.md`](agent-rules.md#database-safety).
+The API configs `vitest.integration.config.ts` and `vitest.coverage.config.ts`
+load `.env.test`; `apps/web/vitest.config.ts` does not load this file. Under
+the single-database policy (see
+[`agent-rules.md`](agent-rules.md#database-safety)), normal local development
+and sequential tests use the loopback database `weeklyreport_e2e` — the sample
+[`.env.test.example`](../.env.test.example) carries only the E2E target. For
+isolated acceptance runs the databases `weeklyreport_e2e_lane_a_test` and
+`weeklyreport_e2e_lane_b_test` already exist; use them only after checking the
+process owner and the exact address. The other lane databases are not
+provisioned and must not be created without explicit approval. Each
+test/E2E phase is preceded by a guarded reset and an explicit seed with the
+consent variable, so that phases do not inherit someone else's state: the
+cleanup helper refuses if `DATABASE_URL` is missing or points to another host,
+port or database name. The integration suites work from the reset baseline,
+not from a cleanup. To start the cleanup, each command needs the consent
+variable `PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='e2e test database only'`;
+a fresh owner permission for the named disposable target is not required. The
+rules are in [`agent-rules.md`](agent-rules.md#database-safety).
 
-Пользовательские сценарии проверяют в работающем приложении через реальный
-браузер по разделу [Browser verification](agent-rules.md#browser-verification):
-перед действием называют ожидаемое наблюдаемое следствие и подтверждают его
-DOM-, сетевыми наблюдениями или снимком экрана. Результат «неизвестно» или
-«не удалось» успехом не считается; решающим критерием приёмки остаются
-детерминированные проверки — unit/integration-тесты и гейты из раздела 7.
+User scenarios are checked in the running application through a real browser
+per the [Browser verification](agent-rules.md#browser-verification) section:
+before an action you name the expected observable consequence and confirm it
+with DOM observations, network observations or a screenshot. An "unknown" or a
+"failed" result is not a success; the deterministic checks stay the decisive
+acceptance criteria — the unit/integration tests and the gates from section 7.

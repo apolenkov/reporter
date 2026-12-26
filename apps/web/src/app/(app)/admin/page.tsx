@@ -22,7 +22,7 @@ import { createTranslatorFor } from "../../../i18n/translate";
 import { ADMIN_ROUTE } from "../../../shared/ui/navigation/nav-links/nav-links";
 
 interface Props {
-  searchParams: Promise<{
+  readonly searchParams: Promise<{
     tab?: string | string[];
     filter?: string | string[];
   }>;

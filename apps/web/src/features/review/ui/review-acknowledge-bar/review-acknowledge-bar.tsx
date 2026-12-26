@@ -12,7 +12,12 @@ import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-err
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { PageStaleContext } from "../../../../shared/ui/feedback/stale-data/page-stale";
 import { StaleDataNotice } from "../../../../shared/ui/feedback/stale-data/stale-data-notice";
-import { staleReads } from "../../../../shared/ui/feedback/stale-data/stale-reads";
+import {
+  StaleReadsProvider,
+  useCombinedStaleRead,
+  useStaleReadRegistration,
+  useStaleReadsCovered,
+} from "../../../../shared/ui/feedback/stale-data/stale-reads-registry";
 
 export interface AcknowledgeGroup {
   readonly groupId: string;
@@ -32,8 +37,9 @@ export function ReviewAcknowledgeBar({
   readonly currentUserId: string;
   readonly isHeadOrAdmin: boolean;
 }): JSX.Element | null {
+  const covered = useStaleReadsCovered();
   if (groups.length === 0) return null;
-  return (
+  const controls = (
     <div className="flex flex-wrap items-center gap-3">
       {groups.map((group) => (
         <AcknowledgeGroupControl
@@ -44,8 +50,22 @@ export function ReviewAcknowledgeBar({
           isHeadOrAdmin={isHeadOrAdmin}
         />
       ))}
+      {!covered && <RosterRefresh />}
     </div>
   );
+  return covered ? controls : <StaleReadsProvider>{controls}</StaleReadsProvider>;
+}
+
+function RosterRefresh() {
+  const stale = useCombinedStaleRead();
+  return stale ? (
+    <StaleDataNotice
+      compact
+      updatedAt={stale.updatedAt}
+      retrying={stale.retrying}
+      onRetry={stale.retry}
+    />
+  ) : null;
 }
 
 function useAcknowledgementsQuery(reportId: string, groupId: string) {
@@ -58,7 +78,16 @@ function useAcknowledgementsQuery(reportId: string, groupId: string) {
     procedure: "review.acknowledgements",
     context: { reportId, groupId },
   });
-  return { trpc, qc, acksQ };
+  const pageStale = useContext(PageStaleContext);
+  useStaleReadRegistration(`roster:${reportId}:${groupId}`, {
+    retryMissing: true,
+    isError: acksQ.isError && !pageStale,
+    data: acksQ.data,
+    dataUpdatedAt: acksQ.dataUpdatedAt,
+    isFetching: acksQ.isFetching,
+    refetch: acksQ.refetch,
+  });
+  return { trpc, qc, acksQ, pageStale };
 }
 
 // A roster that never loaded must not read as "nobody acknowledged" — inert the control.
@@ -69,8 +98,8 @@ function useAcknowledgementsQuery(reportId: string, groupId: string) {
 function useAcknowledgeGroup(reportId: string, groupId: string, currentUserId: string) {
   const t = useTranslations("leadRecords");
   const errors = useTranslations("leadErrors");
-  const { trpc, qc, acksQ } = useAcknowledgementsQuery(reportId, groupId);
-  const pageStale = useContext(PageStaleContext);
+  const { trpc, qc, acksQ, pageStale } = useAcknowledgementsQuery(reportId, groupId);
+  const combined = useCombinedStaleRead();
   const rosterUnavailable = acksQ.isError && acksQ.data === undefined;
   const acks: ReviewAcknowledgementView[] = acksQ.data ?? [];
   const ackMut = useMutation(
@@ -90,8 +119,7 @@ function useAcknowledgeGroup(reportId: string, groupId: string, currentUserId: s
     acks,
     acknowledged: acks.some((ack) => ack.userId === currentUserId),
     rosterUnavailable,
-    rosterQuiet: rosterUnavailable && pageStale,
-    rosterStale: pageStale ? null : staleReads([acksQ]),
+    rosterQuiet: rosterUnavailable && (pageStale || combined !== undefined),
     rosterLoading: acksQ.isPending,
     ackMut,
   };
@@ -137,30 +165,16 @@ function SeenBy({ acks }: { readonly acks: readonly ReviewAcknowledgementView[] 
 function AcknowledgementRoster({
   rosterUnavailable,
   rosterQuiet,
-  rosterStale,
   isHeadOrAdmin,
   acks,
 }: {
   readonly rosterUnavailable: boolean;
   readonly rosterQuiet: boolean;
-  readonly rosterStale: ReturnType<typeof staleReads>;
   readonly isHeadOrAdmin: boolean;
   readonly acks: readonly ReviewAcknowledgementView[];
-}): JSX.Element {
+}): JSX.Element | null {
   if (rosterUnavailable) return <RosterMissing quiet={rosterQuiet} />;
-  return (
-    <>
-      {isHeadOrAdmin && acks.length > 0 ? <SeenBy acks={acks} /> : null}
-      {rosterStale ? (
-        <StaleDataNotice
-          compact
-          updatedAt={rosterStale.updatedAt}
-          retrying={rosterStale.retrying}
-          onRetry={rosterStale.retry}
-        />
-      ) : null}
-    </>
-  );
+  return isHeadOrAdmin && acks.length > 0 ? <SeenBy acks={acks} /> : null;
 }
 
 interface AcknowledgeControlButtonProps {
@@ -227,7 +241,6 @@ function AcknowledgeGroupControl(props: AcknowledgeGroupControlProps) {
       <AcknowledgementRoster
         rosterUnavailable={state.rosterUnavailable}
         rosterQuiet={state.rosterQuiet}
-        rosterStale={state.rosterStale}
         isHeadOrAdmin={props.isHeadOrAdmin}
         acks={state.acks}
       />

@@ -43,6 +43,7 @@ interface GuidedCarryProps extends Pick<
   readonly canStartAction: boolean;
   readonly onContinue: () => void;
   readonly historyIncomplete: boolean;
+  readonly historyFailed: boolean;
 }
 
 function GuidedCarryForm({ guided, canStartAction, ...handlers }: GuidedCarryProps): JSX.Element {
@@ -72,13 +73,18 @@ function GuidedCarryForm({ guided, canStartAction, ...handlers }: GuidedCarryPro
 function GuidedCarryPanels({
   openWork,
   ...carry
-}: Omit<GuidedCarryProps, "historyIncomplete"> & {
+}: Omit<GuidedCarryProps, "historyIncomplete" | "historyFailed"> & {
   readonly openWork: GuidedWeeklyShellProps["openWork"];
 }): JSX.Element {
   return (
     <>
       <OpenWorkRegister
-        query={{ ...openWork, openItems: [], terminalItems: [], isLoading: false }}
+        query={{
+          ...openWork,
+          openItems: [],
+          terminalItems: [],
+          isLoading: openWork.isLoading && Boolean(openWork.error),
+        }}
         actionsDisabled={false}
         disabledReason={null}
         onOpen={carry.onOpenWork}
@@ -86,6 +92,7 @@ function GuidedCarryPanels({
       <GuidedCarryForm
         {...carry}
         historyIncomplete={openWork.isLoading || openWork.error !== null}
+        historyFailed={openWork.error !== null}
       />
     </>
   );

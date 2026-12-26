@@ -47,7 +47,7 @@ const assertLocalBootstrapContract = (environmentExample: string, quickStart: st
       "PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION='e2e test database only' \\\n  pnpm db:bootstrap:local demo",
     ),
   );
-  assert.ok(onboarding.includes("Каждый шаг повторно проверяет guard и согласие"));
+  assert.ok(onboarding.includes("Each step re-checks the guard and the consent"));
   for (const script of ["create-e2e-database.ts", "migrate-deploy.ts", "seed-profile.ts"]) {
     assert.ok(localBootstrap.includes(script));
   }

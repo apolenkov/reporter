@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 interface Props {
-  searchParams: Promise<{ reason?: string | string[] }>;
+  readonly searchParams: Promise<{ reason?: string | string[] }>;
 }
 
 export default async function AuthErrorPage({ searchParams }: Props): Promise<JSX.Element> {

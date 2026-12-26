@@ -424,7 +424,7 @@ it.each(["pending", "failed"] as const)(
     const resolvePlan = vi.fn(() =>
       phase === "failed" ? Promise.reject(new Error("Report A plan failed")) : pending.promise,
     );
-    function RenderReport({ reportId }: { reportId: string }) {
+    function RenderReport({ reportId }: { readonly reportId: string }) {
       return (
         <Wrapper
           reportId={reportId}

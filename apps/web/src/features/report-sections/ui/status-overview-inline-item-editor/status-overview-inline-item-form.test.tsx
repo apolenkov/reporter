@@ -84,7 +84,7 @@ describe("StatusOverviewInlineItemForm", () => {
   it("lets a user remove an obsolete stage and select an eligible replacement", async () => {
     const user = userEvent.setup();
     const p = props();
-    function ControlledForm({ stages }: { stages: string[] }) {
+    function ControlledForm({ stages }: { readonly stages: string[] }) {
       const [value, setValue] = useState(p.value);
       return (
         <StatusOverviewInlineItemForm

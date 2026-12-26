@@ -220,7 +220,7 @@ function StageGrid(props: StageGridProps) {
   );
 }
 
-function StaleStages({ stale, refetch }: Pick<StageData, "stale" | "refetch">) {
+function StaleStages({ stale, refetch }: Readonly<Pick<StageData, "stale" | "refetch">>) {
   if (!stale) return null;
   return (
     <StaleDataNotice updatedAt={stale.updatedAt} retrying={stale.retrying} onRetry={refetch} />

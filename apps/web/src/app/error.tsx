@@ -10,8 +10,8 @@ export default function ErrorBoundary({
   error,
   reset,
 }: {
-  error: Error & { digest?: string };
-  reset: () => void;
+  readonly error: Error & { digest?: string };
+  readonly reset: () => void;
 }): JSX.Element {
   const t = useTranslations("site");
   const copy = {

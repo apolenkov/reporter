@@ -1,68 +1,89 @@
-# Автопроход интерфейса
+# Interface walk
 
-Part of [WeeklyReport: стенд для тестировщиков](README.md).
+Part of [WeeklyReport test environment](README.md).
 
-## Автопроход интерфейса
+## Interface walk
 
-`deploy/tester-kit/walk.ts` обходит стенд от имени четырёх ролей (лид, руководитель, наблюдатель, администратор)
-на ширинах 1280 и 375 пикселей. Он нажимает видимые безопасные элементы, возвращает страницу
-в исходный вид и записывает видео (одно на роль и ширину).
+`deploy/tester-kit/walk.ts` walks the stand as four roles (lead, head, viewer,
+admin) at widths 1280 and 375 pixels. It clicks the visible safe elements,
+returns the page to its original state and records video (one video per role
+and width).
 
-В отчёт попадают:
+The report includes the following items.
 
-- смена состояния и время отклика каждого нажатия;
-- консоль и ошибки сети (ответы с кодом 400 и выше);
-- axe и геометрия: обрезка, наложение, горизонтальная прокрутка;
-- скриншоты: страницы целиком и видимых изменений.
+- the state change and the response time of every click;
+- the console and the network errors (responses with code 400 and above);
+- axe and geometry: clipping, overlap, horizontal scrolling;
+- screenshots: whole pages and visible changes.
 
-Опасные действия (delete, publish, submit, archive, reopen и подобные) в быстром режиме пропускаются с причиной.
-Другие безопасные сценарии открывает переменная `CRAWL_SAFE='Имя кнопки;Другая кнопка'`.
+Dangerous actions (delete, publish, submit, archive, reopen and similar) are
+skipped in the quick mode, with a reason. The variable
+`CRAWL_SAFE='Button name;Another button'` opens other safe scenarios.
 
 ```bash
-deploy/tester-kit/walk.ts                  # быстрый режим (--quick): первый уровень, все роли и ширины
+deploy/tester-kit/walk.ts                  # quick mode (--quick): the first level, all roles and widths
 deploy/tester-kit/walk.ts --roles lead --widths 375 --max-pages 5
-deploy/tester-kit/walk.ts --reset          # после прохода вернуть демо-данные
-deploy/tester-kit/walk.ts --full           # полный режим, см. ниже
+deploy/tester-kit/walk.ts --reset          # return the demo data after the walk
+deploy/tester-kit/walk.ts --full           # full mode, see below
 deploy/tester-kit/walk.ts --full --states draft,published --roles lead,head --widths 1280
 ```
 
-Результат лежит в `report.md` и `report.json`, рядом `shots/` и `video/`. Нужны `agent-browser` и `ffmpeg`.
-Проход меняет данные стенда, поэтому после него запускайте `reset.ts`.
+The crawler writes `report.md` and `report.json`, with `shots/` and `video/`
+next to them. You need `agent-browser` and `ffmpeg`. A quick crawl may change data. Use `--reset` or run `deploy/tester-kit/reset.ts` afterwards. Full mode resets automatically.
 
-**Быстрый режим** занимает около пяти минут. Роли идут параллельно и делят общий бюджет запросов: API пускает 200 запросов в минуту
-и 5 запросов к `/auth` в минуту с одного адреса; значения заданы в коде. Проход укладывается
-в 170 запросов и 5 запросов к `/auth` в минуту, поэтому вход наблюдателя и администратора начинается примерно на минуту позже.
-Ответ 429 попадает в отчёт как `rate-limited`: такой прогон недостоверен, повторите его.
+**The quick mode** takes about five minutes. The roles run in parallel and
+share one request budget: the API admits 200 requests per minute and 5 requests
+to `/auth` per minute from one address; the values are set in the code. The
+crawler limits itself to 150 tRPC requests and 5 requests to `/auth` per minute, so the
+viewer and the admin sign in about a minute later. A 429 response goes into the
+report as `rate-limited`: such a run is not trustworthy, repeat it.
 
-### Полный режим (`--full`)
+### Full mode (`--full`)
 
-Полный проход идёт долго и нужен перед релизом или после крупных правок интерфейса. Замеры и сравнение двух прогонов подряд
-записываются в каталог доказательств; `scripts/ui-crawl/compare.ts <прогон-1> <прогон-2>`
-сравнивает числа нажатий и пропусков `gone` по роли и ширине (`IDENTICAL` и код 0, когда они совпали).
+The full walk takes a long time and is needed before a release or after large
+interface edits. The measurements and the comparison of two runs in a row are
+written to the evidence directory;
+`node scripts/ui-crawl/compare.ts <run-1> <run-2>` compares the numbers of clicks
+and `gone` skips by role and width (when they match, it prints `IDENTICAL` and
+exits with code 0).
 
-- **Рекурсия.** Каждая открывшаяся поверхность (диалог, меню, вкладка, раскрывающийся блок) обходится до
-  `--max-depth` (по умолчанию 3). Внутри поверхности нажимаются только новые элементы, затем страница возвращается
-  в родительское состояние; возврат принимается, только если страница совпала с записанным родителем.
-- **Страницы.** Для каждой роли и состояния данных берутся готовые входы: отчёт с его адресом и видами
-  (`?mode=slides`, `?archive=1`), список периодов, тренды и каждая вкладка администратора как отдельная страница. Ссылки с этих страниц
-  обходятся по одной странице на семейство (идентификаторы записей сворачиваются).
-- **Повторы.** Одинаковые элементы (строка таблицы, карточка продукта) обходятся образцовой строкой целиком,
-  остальные пропускаются с причиной `representative-row` или `representative-family`.
-- **Состояния данных.** `walk.ts --full` по очереди готовит на синтетической базе стенда отчёт в состоянии
-  `draft`, `submitted`, `returned`, `published`, `archived`, `closed`, `reopened`
-  (`reset.ts --crawl-state <состояние> --manifest <файл>`: сброс по защитному скрипту, затем проверенная выборка из базы).
-  В каждом состоянии идёт проход чтения всех ролей и ширин, затем синтетический проход лида и руководителя на 1280.
-  Вкладки администратора не зависят от состояния отчёта, поэтому администратор проходит их полностью только в первом
-  состоянии запуска; в остальных состояниях идут лид, руководитель и наблюдатель (это самая долгая роль, на ней держалось время прохода):
-  `Submit`, `Publish`, `Reopen`, `Approve`, `Request changes` выполняются только на подготовленном отчёте.
-  Запись, замеченная в запросах, фиксируется находкой `crawl-baseline-mutated`, страница перезагружается и обходится
-  с новой базой; уже пройденные элементы не повторяются.
-- **Фильтры и переключатели.** Выпадающие списки, вкладки, радиокнопки и переключатели покрываются попарно
-  (все пары значений, детерминированно); недостижимые сочетания остаются в отчёте с причиной.
-- **Отчёт.** В `report.md` и `report.json`: охват по странице (найдено, нажато, пропущено по причинам, ошибки),
-  охват фильтров, матрица «элемент × состояние» (`P` нажат, `S` пропущен, `E` ошибка). Достигнутые границы
-  (`depth-limit`, `control-limit`) помечают страницу как `limited`, а не как полную. Неизвестный или неуспешный результат не считается успехом.
-- **Сброс.** После прохода, в том числе после сбоя, стенд возвращается к демо-данным (`reset.ts --yes`).
-  Пока идёт проход, стенд занят: второй запуск мутаций ждёт, пока снимется блокировка `~/.local/state/wr-tester/mutation.lock`.
-  Полный проход проверяет, что стенд использует базу `weeklyreport_e2e`, Redis DB 15 и Mailpit, а внешний ассистент выключен
-  (если нет, пересоберите образы и обновите стенд: `build-images.ts` и `start.ts`).
+- **Recursion.** Every surface that opens (a dialog, a menu, a tab, a
+  disclosure) is walked down to `--max-depth` (3 by default). Inside a surface
+  only new elements are clicked, then the page returns to the parent state;
+  the return is accepted only if the page matched the recorded parent.
+- **Pages.** For each role and data state there are ready entry points: the
+  report with its address and views (`?mode=slides`, `?archive=1`), the
+  periods list, the trends, and each admin tab as a separate page. Links from
+  these pages are walked one page per family (record identifiers collapse).
+- **Repeats.** Identical elements (a table row, a product card) are walked
+  with one representative row in full; the rest are skipped with the reason
+  `representative-row` or `representative-family`.
+- **Data states.** `walk.ts --full` prepares, one after another on the
+  stand's synthetic database, a report in the state `draft`, `submitted`,
+  `returned`, `published`, `archived`, `closed`, `reopened`
+  (`reset.ts --crawl-state <state> --manifest <file>`: a reset through the
+  guard script, then a checked readout from the database). In each state the crawler
+  first reads pages for the selected roles and widths, then a synthetic walk of the lead
+  and the head at 1280. The admin tabs do not depend on the report state, so
+  the admin walks them in full only in the first run state; in the other states
+  the admin walks only Periods and Reopen, next to the lead, the head and the viewer. `Submit`, `Publish`, `Reopen`, `Approve`,
+  `Request changes` run only on a prepared report. A change caught in the
+  requests is recorded as the finding `crawl-baseline-mutated`, the page
+  reloads and is walked from a new baseline; elements already walked are not
+  repeated.
+- **Filters and switches.** Drop-down lists, tabs, radio buttons and switches
+  are covered pairwise (all value pairs, deterministically); unreachable
+  combinations stay in the report with a reason.
+- **The report.** In `report.md` and `report.json`: coverage per page
+  (found, clicked, skipped by reason, errors), filter coverage, and the
+  "element × state" matrix (`P` clicked, `S` skipped, `E` error). Reached
+  boundaries (`depth-limit`, `control-limit`) mark a page as `limited`, not as
+  complete. An unknown or unsuccessful result is not a success.
+- **Reset.** After the walk, including after a failure, the stand returns to
+  the demo data (`reset.ts --yes`). While a walk runs, the stand is busy: a
+  second run with mutations finds the lock
+  `~/.local/state/wr-tester/mutation.lock` and exits with an error. Start it
+  again after the first one finishes. The full walk checks
+  that the stand uses the `weeklyreport_e2e` database, Redis DB 15 and
+  Mailpit, and that the external assistant is off (if not, rebuild the images
+  and refresh the stand: `build-images.ts` and `start.ts`).

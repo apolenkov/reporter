@@ -10,6 +10,14 @@ const loadSnapshot = vi.hoisted(() => vi.fn<() => Promise<never>>());
 
 vi.mock("../../../lib/trpc/trpc-context", () => ({
   useTRPC: () => ({
+    reports: {
+      compiledHistory: {
+        queryOptions: () => ({
+          queryKey: ["history"],
+          queryFn: () => Promise.resolve({ entries: [], archiveCount: 0 }),
+        }),
+      },
+    },
     admin: {
       snapshot: {
         queryOptions: () => ({ queryKey: ["admin", "snapshot"], queryFn: loadSnapshot }),
@@ -46,4 +54,5 @@ it("offers an Admin a retry only after the snapshot fails and loads it again", a
   await userEvent.click(await screen.findByRole("button", { name: "Retry" }));
 
   expect(loadSnapshot).toHaveBeenCalledTimes(2);
+  expect(screen.queryByRole("link", { name: "Report history" })).toBeNull();
 });

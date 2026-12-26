@@ -196,3 +196,35 @@ describe("UsersTable responsive rows", () => {
     expect(screen.getByText("Platform Engineering")).toBeInTheDocument();
   });
 });
+
+it("keeps the full group and position accessible and limits their width from a tablet up", () => {
+  const position = "Senior engineer for international customer support and platform integrations";
+  const department =
+    "Platform engineering, integrations and customer support for international teams";
+  render(
+    <UsersTable
+      users={[{ ...USER, department, position }]}
+      activatePending={false}
+      deactivatePending={false}
+      onEdit={vi.fn()}
+      onActivate={vi.fn()}
+      onDeactivate={vi.fn()}
+      onDelete={vi.fn()}
+    />,
+  );
+  const group = screen.getByText(department);
+  const job = screen.getByText(position);
+  expect(job).toHaveAttribute("title", position);
+  expect(job).toHaveClass("lg:truncate", "sm:max-w-40");
+  expect(job).not.toHaveClass("truncate");
+  expect(group).toHaveAttribute("title", department);
+  expect(group).toHaveClass("lg:truncate", "sm:max-w-40");
+  expect(group).not.toHaveClass("truncate");
+  // `anywhere` lets the column shrink to one letter, and an ordinary word then breaks in the middle.
+  for (const text of [job, group]) {
+    expect(text.closest("td")).toHaveClass("break-words");
+    expect(text.className).not.toContain("overflow-wrap:anywhere");
+  }
+  expect(screen.getByRole("cell", { name: new RegExp(department, "u") })).toContainElement(group);
+  expect(screen.getByText(USER.email).closest("td")).toHaveClass("xl:whitespace-nowrap");
+});

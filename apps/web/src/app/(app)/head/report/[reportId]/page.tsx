@@ -15,8 +15,8 @@ import {
 export const generateMetadata = pageMetadata("headReport");
 
 interface Props {
-  params: Promise<{ reportId: string }>;
-  searchParams: Promise<{
+  readonly params: Promise<{ reportId: string }>;
+  readonly searchParams: Promise<{
     authorId?: string | string[];
     mode?: string | string[];
     review?: string | string[];

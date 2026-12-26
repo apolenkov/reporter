@@ -1,9 +1,12 @@
+import { useQuery } from "@tanstack/react-query";
 import type { Role } from "@weeklyreport/shared";
 import { type JSX, useContext } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { useOpenSetupStep } from "../../../hooks/query/use-open-setup-step";
+import { useQueryErrorHandler } from "../../../hooks/query/use-query-error-handler";
 import { SessionContext } from "../../../lib/auth/session-provider";
+import { useTRPC } from "../../../lib/trpc/trpc-context";
 import { SETUP_STEPS, setupStepHref } from "../../../model/setup-steps";
 import {
   HEAD_REPORT_ROUTE,
@@ -43,17 +46,26 @@ export function ReportNotFoundState(): JSX.Element {
   );
 }
 
+function useHistoryLinks(hidden: boolean) {
+  const t = useTranslations("site");
+  return hidden ? [] : [{ href: REPORTS_ROUTE, label: t(HISTORY_LABEL) }];
+}
+
+interface NoPeriodProps {
+  readonly hideHistory: boolean;
+}
+
 // The Admin is sent to the first step still open; the period is the last one.
-function AdminNoPeriodState(): JSX.Element {
+function AdminNoPeriodState({ hideHistory }: NoPeriodProps): JSX.Element {
   const t = useTranslations("site");
   const common = useTranslations("common");
   const { step, isUnknown, retry } = useOpenSetupStep();
-  const history = { href: REPORTS_ROUTE, label: t(HISTORY_LABEL) };
+  const history = useHistoryLinks(hideHistory);
   if (isUnknown) {
     return (
       <PageState
         title={t(NO_PERIOD_TITLE)}
-        links={[history]}
+        links={history}
         {...(retry && { retry: { label: common("actions.retry"), onRetry: retry } })}
       />
     );
@@ -65,22 +77,43 @@ function AdminNoPeriodState(): JSX.Element {
     <PageState
       title={t(NO_PERIOD_TITLE)}
       description={t(isLast ? "states.noPeriodAdminBody" : "states.noPeriodSetupBody")}
-      links={[{ href: setupStepHref(next), label }, history]}
+      links={[{ href: setupStepHref(next), label }, ...history]}
     />
   );
 }
 
-/** No open period: the Admin gets the next step, everybody else learns whom it depends on. */
-export function NoPeriodState(): JSX.Element {
+function NoPeriodMessage({ hideHistory }: NoPeriodProps) {
   const t = useTranslations("site");
-  const role = useViewerRole();
-  return role === "admin" ? (
-    <AdminNoPeriodState />
-  ) : (
-    <PageState
-      title={t(NO_PERIOD_TITLE)}
-      description={t("states.noPeriodBody")}
-      links={[{ href: REPORTS_ROUTE, label: t(HISTORY_LABEL) }]}
-    />
+  const links = useHistoryLinks(hideHistory);
+  return (
+    <PageState title={t(NO_PERIOD_TITLE)} description={t("states.noPeriodBody")} links={links} />
   );
+}
+
+function ManagedNoPeriodState({ admin }: { readonly admin: boolean }) {
+  const trpc = useTRPC();
+  const history = useQuery(trpc.reports.compiledHistory.queryOptions({ includeArchive: false }));
+  useQueryErrorHandler(history, {
+    event: "reports.compiled_history.load_failed",
+    component: "NoPeriodState",
+    procedure: "reports.compiledHistory",
+  });
+  // The history page can also open the archive, so an archive alone keeps the link.
+  const hideHistory =
+    history.isSuccess &&
+    !history.isFetching &&
+    history.data.entries.length === 0 &&
+    history.data.archiveCount === 0;
+  return admin ? (
+    <AdminNoPeriodState hideHistory={hideHistory} />
+  ) : (
+    <NoPeriodMessage hideHistory={hideHistory} />
+  );
+}
+
+/** Only the head and admin need a history lookup when no period is open. */
+export function NoPeriodState(): JSX.Element {
+  const role = useViewerRole();
+  if (role === "head" || role === "admin") return <ManagedNoPeriodState admin={role === "admin"} />;
+  return <NoPeriodMessage hideHistory={false} />;
 }

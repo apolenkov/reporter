@@ -18,7 +18,7 @@ import {
 export const generateMetadata = pageMetadata("leadStatus");
 
 interface Props {
-  searchParams: Promise<Readonly<Record<string, string | string[] | undefined>>>;
+  readonly searchParams: Promise<Readonly<Record<string, string | string[] | undefined>>>;
 }
 
 function toSearchParams(

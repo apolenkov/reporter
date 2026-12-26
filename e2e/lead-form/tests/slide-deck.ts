@@ -84,14 +84,28 @@ export async function goToSlideWith(text: string): Promise<void> {
   assert.fail(`No slide shows ${text}`);
 }
 
+/** The page read as [record id, row text] pairs. */
+function recordRows(value: unknown): [string, string][] {
+  assert(Array.isArray(value), "Missing the record rows");
+  return value.filter(
+    (row): row is [string, string] =>
+      Array.isArray(row) && typeof row[0] === "string" && typeof row[1] === "string",
+  );
+}
+
 /** The selector of the row that shows the record, after its slide is opened. */
 export async function recordRow(text: string): Promise<string> {
   await goToSlideWith(text);
-  const id = await evaluate(
-    `[...document.querySelectorAll('${SLIDE} [data-record-id]')].find((row) => row.textContent.includes(${JSON.stringify(text)}))?.dataset.recordId ?? null`,
+  // The page script only lists the rows; the match against the record happens in
+  // Node, so the text never becomes part of the evaluated code.
+  const rows = recordRows(
+    await evaluate(
+      `[...document.querySelectorAll('${SLIDE} [data-record-id]')].map((row) => [row.dataset.recordId ?? null, row.textContent ?? ""])`,
+    ),
   );
-  assert.ok(typeof id === "string", `No row shows ${text}`);
-  return `[data-record-id="${id}"]`;
+  const [hit] = rows.filter(([, rowText]) => rowText.includes(text));
+  assert(hit, `No row shows ${text}`);
+  return `[data-record-id="${hit[0]}"]`;
 }
 
 /** The names of the edit buttons of one record on the slide that is open. */

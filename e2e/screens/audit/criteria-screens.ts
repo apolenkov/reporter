@@ -1,7 +1,7 @@
 // Audit measurements that need a browser, on the screens the roles live on:
 // the lead's first record above the fold, the guided steps driven by keyboard,
 // control labels at 320 and 360, the assistant states on every role route and
-// the English build from the locale cookie. The card and criterion codes in
+// the English build from the locale cookie. The area and criterion names in
 // the rows name the audit findings they measure.
 import type { Role } from "@weeklyreport/shared";
 
@@ -48,7 +48,7 @@ export async function checkFirstRecord(
       shots.push(await shoot(lead, directory, `first-record-${String(size.width)}`));
       pass = pass && aboveFold;
     }
-    results.row({ card: "first-record", criterion: "above-fold", shots, measured: perSize, pass });
+    results.row({ area: "first-record", criterion: "above-fold", shots, measured: perSize, pass });
     return shots;
   });
 }
@@ -93,7 +93,7 @@ export async function checkGuidedSteps(
       shots.push(await shoot(lead, directory, `guided-steps-${String(width)}`));
       pass = pass && stepper.tabs === GUIDED_STEPS && stepper.marked && reached;
     }
-    results.row({ card: "guided-steps", criterion: "keyboard", shots, measured: perWidth, pass });
+    results.row({ area: "guided-steps", criterion: "keyboard", shots, measured: perWidth, pass });
     return shots;
   });
 }
@@ -131,7 +131,7 @@ export async function checkSmallLabels(
         perWidth[`${String(width)}px`] = seen.clipped;
         pass = pass && seen.clipped.length === 0;
       }
-      results.row({ card: "small-labels", criterion: "no-clip", shots, measured: perWidth, pass });
+      results.row({ area: "small-labels", criterion: "no-clip", shots, measured: perWidth, pass });
       return shots;
     });
   }
@@ -178,7 +178,7 @@ export async function checkAssistant(
         shots.push(await shoot(browser, directory, "assistant-announce-lead-report"));
       }
       results.row({
-        card: "assistant",
+        area: "assistant",
         criterion: "announce",
         shots,
         measured: { route: route.id, ...state },
@@ -237,7 +237,7 @@ export async function checkEnglishScreens(
       }
       await setLocale(sessions[who], "ru");
       await openAt(sessions[who], job.path, FULL_HD);
-      results.row({ card: "english", criterion: "home", shots, measured: perWidth, pass });
+      results.row({ area: "english", criterion: "home", shots, measured: perWidth, pass });
       return shots;
     });
   }

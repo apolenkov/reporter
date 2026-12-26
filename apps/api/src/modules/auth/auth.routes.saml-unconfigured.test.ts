@@ -17,7 +17,7 @@ describe("createSamlUnavailableHandler", () => {
     const handler = createSamlUnavailableHandler();
     const res = makeRes();
 
-    handler({} as unknown as Request, res, vi.fn());
+    handler({} as unknown as Request, res);
 
     expect(res.status).toHaveBeenCalledWith(503);
     expect(res.json).toHaveBeenCalledWith({

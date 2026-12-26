@@ -28,12 +28,12 @@ interface ArchiveHeaderProps {
 function ArchiveHeader({ expanded, onToggle, archiveCount }: ArchiveHeaderProps) {
   const t = useTranslations("adminPeriod");
   return (
-    <header className="flex items-center justify-between">
+    <header className="flex items-center justify-between gap-2">
       <Button
         type="button"
         variant="bare"
         onClick={onToggle}
-        className="flex items-center gap-2 text-base font-semibold text-[var(--color-foreground)] hover:text-[var(--color-brand-accent)]"
+        className="flex items-center gap-2 text-base font-semibold text-[var(--color-foreground)] hover:text-[var(--color-brand-accent)] max-md:min-h-(--touch-target-min)"
         aria-expanded={expanded}
         aria-controls="periods-archive-body"
         data-testid="periods-archive-toggle"
@@ -50,29 +50,59 @@ function ArchiveHeader({ expanded, onToggle, archiveCount }: ArchiveHeaderProps)
   );
 }
 
+function ArchivePageButton({ paging }: { readonly paging: ArchivePaging }) {
+  const t = useTranslations("adminPeriod");
+  const common = useTranslations("common");
+  const label = paging.isFetchNextPageError ? common("actions.retry") : t("archive.loadMore");
+  return (
+    <div className="flex justify-center">
+      <Button
+        type="button"
+        variant="outline"
+        size="touch"
+        onClick={paging.onLoadMore}
+        busy={paging.isFetchingNextPage}
+      >
+        {paging.isFetchingNextPage ? t("archive.loading") : label}
+      </Button>
+    </div>
+  );
+}
+
 function ArchivePagingFooter({ paging }: { readonly paging: ArchivePaging | undefined }) {
   const t = useTranslations("adminPeriod");
   return (
     <>
       {paging?.isFetchNextPageError && paging.hasLoadedRows && (
-        <p role="alert" className="mt-3 text-sm text-[var(--color-destructive)]">
+        <p role="alert" className="text-sm text-[var(--color-destructive)]">
           {t("archive.loadMoreError")}
         </p>
       )}
-      {paging?.hasNextPage && (
-        <div className="mt-3 flex justify-center">
-          <Button
-            type="button"
-            variant="outline"
-            size="touch"
-            onClick={paging.onLoadMore}
-            busy={paging.isFetchingNextPage}
-          >
-            {paging.isFetchingNextPage ? t("archive.loading") : t("archive.loadMore")}
-          </Button>
-        </div>
-      )}
+      {paging?.hasNextPage && <ArchivePageButton paging={paging} />}
     </>
+  );
+}
+
+function ArchiveRefreshNotice({
+  onRetry,
+  retrying,
+}: {
+  readonly retrying: boolean;
+  readonly onRetry: (() => void) | undefined;
+}) {
+  const t = useTranslations("adminPeriod");
+  const common = useTranslations("common");
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <p role="alert" className="text-sm text-[var(--color-destructive)]">
+        {t("archive.refreshError")}
+      </p>
+      {onRetry && (
+        <Button type="button" size="touch" variant="outline" busy={retrying} onClick={onRetry}>
+          {common("actions.retry")}
+        </Button>
+      )}
+    </div>
   );
 }
 
@@ -85,14 +115,18 @@ interface ArchiveBodyProps extends ArchiveTableProps {
   readonly onRetry?: (() => void) | undefined;
 }
 
+interface ArchiveBodyState {
+  readonly archiveCount: number | undefined;
+  readonly hasNextPage: boolean;
+}
+
 interface PeriodsArchiveSectionProps extends ArchiveHeaderProps, ArchiveBodyProps {
+  readonly retrying?: boolean;
   readonly paging?: ArchivePaging;
 }
 
-// Caller gates the archive query on `expanded` — first fetch is on open.
-export function PeriodsArchiveSection({
-  expanded,
-  onToggle,
+function ArchiveContents({
+  retrying = false,
   archiveCount,
   isLoading,
   isError,
@@ -100,23 +134,38 @@ export function PeriodsArchiveSection({
   rows,
   onRetry,
   ...rowActions
+}: Omit<PeriodsArchiveSectionProps, "expanded" | "onToggle">): JSX.Element {
+  const hasLoadedData = paging?.hasLoadedRows ?? rows.length > 0;
+  const refreshFailed = isError && hasLoadedData && !paging?.isFetchNextPageError;
+  return (
+    <div id="periods-archive-body" className="space-y-4" data-testid="periods-archive-body">
+      <ArchiveBody
+        isLoading={isLoading && !hasLoadedData}
+        isError={isError && !hasLoadedData}
+        archiveCount={archiveCount}
+        hasNextPage={paging?.hasNextPage ?? false}
+        rows={rows}
+        onRetry={onRetry}
+        {...rowActions}
+      />
+      {refreshFailed && <ArchiveRefreshNotice retrying={retrying} onRetry={onRetry} />}
+      <ArchivePagingFooter paging={paging} />
+    </div>
+  );
+}
+
+// Caller gates the archive query on `expanded` — first fetch is on open.
+export function PeriodsArchiveSection({
+  expanded,
+  onToggle,
+  archiveCount,
+  ...archive
 }: PeriodsArchiveSectionProps): JSX.Element {
   return (
-    <section aria-labelledby="periods-archive-heading" className="space-y-3">
+    <section aria-labelledby="periods-archive-heading" className="space-y-4">
       <ArchiveHeader expanded={expanded} onToggle={onToggle} archiveCount={archiveCount} />
 
-      {expanded && (
-        <div id="periods-archive-body" data-testid="periods-archive-body">
-          <ArchiveBody
-            isLoading={isLoading}
-            isError={isError && !paging?.hasLoadedRows}
-            rows={rows}
-            onRetry={onRetry}
-            {...rowActions}
-          />
-          <ArchivePagingFooter paging={paging} />
-        </div>
-      )}
+      {expanded && <ArchiveContents archiveCount={archiveCount} {...archive} />}
     </section>
   );
 }
@@ -130,7 +179,25 @@ function ArchiveError({ onRetry }: { readonly onRetry: (() => void) | undefined 
   );
 }
 
-function ArchiveBody({ isLoading, isError, rows, onRetry, ...rowActions }: ArchiveBodyProps) {
+function ArchiveEmpty({ archiveCount, hasNextPage }: ArchiveBodyState): JSX.Element {
+  const t = useTranslations("adminPeriod");
+  if (hasNextPage) {
+    return <EmptyState title={t("archive.partial")} data-testid="periods-archive-empty" />;
+  }
+  const title =
+    archiveCount !== undefined && archiveCount > 0 ? t("archive.emptySearch") : t("archive.empty");
+  return <EmptyState title={title} data-testid="periods-archive-empty" />;
+}
+
+function ArchiveBody({
+  isLoading,
+  isError,
+  archiveCount,
+  hasNextPage,
+  rows,
+  onRetry,
+  ...rowActions
+}: ArchiveBodyProps & ArchiveBodyState) {
   const t = useTranslations("adminPeriod");
   if (isLoading) {
     return (
@@ -143,7 +210,7 @@ function ArchiveBody({ isLoading, isError, rows, onRetry, ...rowActions }: Archi
   }
   if (isError) return <ArchiveError onRetry={onRetry} />;
   if (rows.length === 0) {
-    return <EmptyState title={t("archive.empty")} data-testid="periods-archive-empty" />;
+    return <ArchiveEmpty archiveCount={archiveCount} hasNextPage={hasNextPage} />;
   }
   return <PeriodTable testIdPrefix="archive" rows={rows} {...rowActions} />;
 }

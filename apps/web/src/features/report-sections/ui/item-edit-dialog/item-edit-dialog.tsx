@@ -60,7 +60,13 @@ type ItemDialogFrameProps = Pick<
 > &
   Pick<ItemEditDialogProps, "isPending" | "onDelete"> & { readonly children: ReactNode };
 
-function ItemDialogTitle({ verb, parentName }: { verb: ReactNode; parentName: string }) {
+function ItemDialogTitle({
+  verb,
+  parentName,
+}: {
+  readonly verb: ReactNode;
+  readonly parentName: string;
+}) {
   return (
     <>
       {verb} {parentName ? <span className="text-muted-foreground">— {parentName}</span> : null}

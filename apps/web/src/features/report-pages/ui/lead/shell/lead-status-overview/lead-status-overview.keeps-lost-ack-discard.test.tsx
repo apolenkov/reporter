@@ -131,7 +131,7 @@ it.each(["success", "error"] as const)(
       expect(command.version).toBe(section.version);
       return section.reportId === REPORT_ID ? flightA.promise : flightB.promise;
     });
-    function RenderReport({ reportId }: { reportId: string }) {
+    function RenderReport({ reportId }: { readonly reportId: string }) {
       return (
         <Wrapper
           reportId={reportId}

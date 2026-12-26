@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import type { ShotBrowser } from "./browser-runner.js";
 import { evalIn } from "./criteria-support.js";
 
-/** The long word without spaces that must show whole (admin-users №4), same length. */
+/** The long word without spaces that must show whole, same length. */
 export const LONG_WORD = "CriteriaCheckReallyLongProductNamesData";
 
 function isRecord(value: unknown): value is Record<string, unknown> {

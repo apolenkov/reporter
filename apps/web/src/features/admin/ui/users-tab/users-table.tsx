@@ -182,8 +182,10 @@ function PositionCell({ position }: { readonly position: string }) {
   const t = useTranslations("adminCore");
   if (position) {
     return (
-      <UserMetadataCell label={t("users.colPosition")} fullWidth>
-        {position}
+      <UserMetadataCell label={t("users.colPosition")} fullWidth className="sm:max-lg:text-compact">
+        <span className="block sm:max-w-40 lg:truncate" title={position}>
+          {position}
+        </span>
       </UserMetadataCell>
     );
   }
@@ -197,19 +199,35 @@ function PositionCell({ position }: { readonly position: string }) {
   );
 }
 
+// The cells keep `break-words`, not `anywhere`: a column is then never narrower than an ordinary word, and `max-w-40` stops a longer one.
+function GroupCell({ department }: { readonly department: string }) {
+  const t = useTranslations("adminCore");
+  return (
+    <UserMetadataCell label={t("users.colGroup")} fullWidth className="sm:max-lg:text-compact">
+      <span className="block sm:max-w-40 lg:truncate" title={department}>
+        {department}
+      </span>
+    </UserMetadataCell>
+  );
+}
+
 function UserRow(props: UserRowProps) {
   const { user } = props;
   const t = useTranslations("adminCore");
   return (
     <TableRow className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(7rem,40%)),1fr))] gap-x-3 py-3 hover:bg-[var(--color-surface-hover)] has-[button[aria-expanded=true]]:bg-[color-mix(in_srgb,var(--color-muted)_45%,transparent)] sm:table-row sm:py-0">
       <UserNameCell user={user} />
-      <UserMetadataCell label={t("users.colEmail")} fullWidth className="sm:max-lg:text-compact">
+      <UserMetadataCell
+        label={t("users.colEmail")}
+        fullWidth
+        className="sm:max-lg:text-compact xl:whitespace-nowrap"
+      >
         <EmailText email={user.email} />
       </UserMetadataCell>
       <UserMetadataCell label={t("users.colRole")}>
         <RoleBadge role={user.role} />
       </UserMetadataCell>
-      <UserMetadataCell label={t("users.colGroup")}>{user.department}</UserMetadataCell>
+      <GroupCell department={user.department} />
       <PositionCell position={user.position?.trim() ?? ""} />
       <TableCell
         stickyEnd

@@ -157,7 +157,7 @@ export function ReportToolbar({
 
 // Page-header document-action group (Save, Submit, …). Renders before the
 // context bar in the DOM so keyboard focus hits document actions first.
-export function DocumentActionGroup({ children }: { children: ReactNode }): JSX.Element {
+export function DocumentActionGroup({ children }: { readonly children: ReactNode }): JSX.Element {
   const t = useTranslations("common");
   return (
     <div

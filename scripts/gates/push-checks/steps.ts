@@ -46,6 +46,7 @@ const HISTORY_SCAN = "scan:secrets";
 const TEST = "test:rest";
 const TEST_WEB = "test:web";
 const BUILD = "build";
+const FEEDBACK_BUILD = "check:feedback-build";
 
 const fullStep = (id: string, script: string, part: CheckPart): CheckStep => ({
   id,
@@ -78,6 +79,7 @@ export const FULL_CHECK_STEPS: readonly CheckStep[] = [
   { ...fullStep(TEST, TEST, "tests"), phase: 3 },
   { ...fullStep(TEST_WEB, TEST_WEB, "tests-web"), phase: 4 },
   { ...fullStep(BUILD, BUILD, "build"), phase: 5 },
+  { ...fullStep(FEEDBACK_BUILD, FEEDBACK_BUILD, "build"), phase: 6 },
 ];
 
 /** The steps of one part, in the order of the full run. */

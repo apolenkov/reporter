@@ -64,9 +64,7 @@ describe("SAML authentication callback", () => {
       const next = vi.fn();
       const { deps, loginFail } = makeDeps(frontendUrl);
 
-      createSamlAuthenticationCallback(deps, { req, res, next })(null, false, {
-        message: "invalid_assertion",
-      });
+      createSamlAuthenticationCallback(deps, { req, res, next })(null, false);
 
       expect(loginFail).toHaveBeenCalledTimes(1);
       expect(loginFail).toHaveBeenCalledWith({
@@ -98,9 +96,6 @@ describe("SAML authentication callback", () => {
     createSamlAuthenticationCallback(deps, { req, res, next })(
       new Error("invalid signature"),
       PROFILE,
-      {
-        message: "invalid_assertion",
-      },
     );
 
     expect(loginFail).toHaveBeenCalledWith({
@@ -125,7 +120,7 @@ describe("SAML authentication callback", () => {
     const next = vi.fn();
     const { deps, loginFail } = makeDeps();
 
-    createSamlAuthenticationCallback(deps, { req, res, next })(null, PROFILE, {});
+    createSamlAuthenticationCallback(deps, { req, res, next })(null, PROFILE);
 
     expect(req.user).toBe(PROFILE);
     expect(next).toHaveBeenCalledTimes(1);
@@ -181,12 +176,11 @@ describe("SAML post-passport callback — audit error hygiene", () => {
     const req = makeReq();
     req.user = PROFILE;
     const res = makeRes();
-    const next = vi.fn();
     const { deps, loginFail, reportSignInFailure } = makeCallbackDeps(
       vi.fn<AuditLogger["loginFail"]>(),
     );
 
-    await createSamlCallbackHandler(deps)(req, res, next);
+    await createSamlCallbackHandler(deps)(req, res);
 
     expect(loginFail).toHaveBeenCalledTimes(1);
     expect(loginFail).toHaveBeenCalledWith({
@@ -200,7 +194,6 @@ describe("SAML post-passport callback — audit error hygiene", () => {
     expect(reportSignInFailure).toHaveBeenCalledWith(
       expect.objectContaining({ message: INTERNAL_MARKER }),
     );
-    expect(next).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -216,7 +209,7 @@ describe("SAML post-passport callback — audit error hygiene", () => {
       failure,
     );
 
-    await createSamlCallbackHandler(deps)(req, res, vi.fn());
+    await createSamlCallbackHandler(deps)(req, res);
 
     expect(res.redirect.mock.calls).toEqual([[`${FRONTEND_URL}/auth/error?reason=${reason}`]]);
     expect(res.setHeader).not.toHaveBeenCalled();
@@ -234,7 +227,7 @@ describe("SAML post-passport callback — audit error hygiene", () => {
       throw new Error("the error tracker is down");
     });
 
-    await createSamlCallbackHandler(deps)(req, res, vi.fn());
+    await createSamlCallbackHandler(deps)(req, res);
 
     expect(res.redirect.mock.calls).toEqual([[`${FRONTEND_URL}/auth/error?reason=sign_in_failed`]]);
   });
@@ -243,10 +236,9 @@ describe("SAML post-passport callback — audit error hygiene", () => {
     const req = makeReq();
     req.user = PROFILE;
     const res = makeRes();
-    const next = vi.fn();
     const { deps } = makeCallbackDeps(vi.fn<AuditLogger["loginFail"]>());
 
-    await createSamlCallbackHandler(deps)(req, res, next);
+    await createSamlCallbackHandler(deps)(req, res);
 
     expect(await metricsRegistry.metrics()).toContain(
       'cr_login_attempts_total{method="saml",outcome="fail"} 1',

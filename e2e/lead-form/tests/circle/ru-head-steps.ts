@@ -22,6 +22,7 @@ import {
   waitScope,
   waitSnapshot,
 } from "../../helpers.js";
+import { VISIBILITY_TIMEOUT_MS } from "../../overview/wait-snapshot.js";
 import { clickIn } from "../lifecycle/entry-controls.js";
 import { headNames, RU } from "./ru-labels.js";
 import { RECORD_PRODUCT } from "./ru-lead-steps.js";
@@ -78,33 +79,105 @@ async function clickInLeadRow(role: string, name: string): Promise<void> {
 }
 
 // Report pages list products as panels; a collapsed one quotes a record in its heading.
-async function openProductPanel(product: string): Promise<void> {
-  const session = headSession();
-  const toggle = `[...document.querySelectorAll('button[data-product-accordion-toggle][id]')].find(button => button.querySelector('[data-part="title"]')?.textContent.includes(${JSON.stringify(product)}))`;
-  // The row button stays disabled until the page script is ready, so wait for that, not only for the row.
-  await command(["wait", "--fn", `(${toggle})?.disabled === false`], session);
-  // The report page smooth-scrolls the focused card shortly after load, so the row can
-  // slide out from under the press. Centre it, wait for it to hold its place, then press.
-  const { result } = await command(
-    [
-      "eval",
-      `(() => { const button = ${toggle}; if (button.ariaExpanded === 'true') return ''; button.scrollIntoView({ block: 'center' }); return button.id; })()`,
-    ],
+// These fixed page scripts report every accordion toggle with its heading text, state
+// and position, so a product name or a button id read back from the page is matched in
+// Node and never becomes part of the evaluated code.
+const ACCORDION_TOGGLES = `[...document.querySelectorAll('button[data-product-accordion-toggle][id]')].map(button => ({ id: button.id, title: button.querySelector('[data-part="title"]')?.textContent ?? '', disabled: button.disabled, expanded: button.ariaExpanded === 'true', top: Math.round(button.getBoundingClientRect().top) }))`;
+const REPORT_HEADER_TEXT = `document.querySelector('header[data-layout-key="weekly-report-header"]')?.textContent ?? ''`;
+// A beat with the same row position is the end of that scroll, not a pause mid-flight.
+const ROW_STILL_MS = 500;
+// A read is one CLI round trip; this only paces the reads.
+const READ_POLL_MS = 250;
+
+interface AccordionToggle {
+  readonly id: string;
+  readonly title: string;
+  readonly disabled: boolean;
+  readonly expanded: boolean;
+  readonly top: number;
+}
+
+function accordionToggles(value: unknown): AccordionToggle[] {
+  assert(Array.isArray(value), "Invalid accordion read");
+  return value.filter((item): item is AccordionToggle => {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) return false;
+    const toggle = item as Record<string, unknown>;
+    return (
+      typeof toggle.id === "string" &&
+      typeof toggle.title === "string" &&
+      typeof toggle.disabled === "boolean" &&
+      typeof toggle.expanded === "boolean" &&
+      typeof toggle.top === "number"
+    );
+  });
+}
+
+async function readToggles(session: string): Promise<AccordionToggle[]> {
+  const { result } = await command(["eval", ACCORDION_TOGGLES], session);
+  return accordionToggles(result);
+}
+
+async function pollToggles(
+  settled: (toggles: AccordionToggle[]) => boolean,
+  description: string,
+  session: string,
+): Promise<AccordionToggle[]> {
+  const deadline = performance.now() + VISIBILITY_TIMEOUT_MS;
+  for (;;) {
+    const toggles = await readToggles(session);
+    if (settled(toggles)) return toggles;
+    assert(performance.now() < deadline, description);
+    await new Promise((resolve) => setTimeout(resolve, READ_POLL_MS));
+  }
+}
+
+async function holdRowInPlace(
+  toggle: AccordionToggle,
+  product: string,
+  session: string,
+): Promise<void> {
+  let seen = "";
+  let stillFrom = performance.now();
+  await pollToggles(
+    (observed) => {
+      const top = observed.find((item) => item.id === toggle.id)?.top;
+      // A vanished row counts as motion: it can never hold a place.
+      const mark = top === undefined ? "" : `${toggle.id}:${String(top)}`;
+      if (mark === "" || mark !== seen) {
+        seen = mark;
+        stillFrom = performance.now();
+        return false;
+      }
+      return performance.now() - stillFrom >= ROW_STILL_MS;
+    },
+    `The ${product} row never held its place`,
     session,
   );
-  if (typeof result === "string" && result !== "") {
-    // A beat with the same row position is the end of that scroll, not a pause mid-flight.
-    await command(
-      [
-        "wait",
-        "--fn",
-        `(() => { const button = ${toggle}; if (!button) return false; const top = Math.round(button.getBoundingClientRect().top); const mark = ${JSON.stringify(result)} + ':' + top; if (window.__e2eRowMark !== mark) { window.__e2eRowMark = mark; window.__e2eRowStillFrom = performance.now(); return false; } return performance.now() - window.__e2eRowStillFrom >= 500; })()`,
-      ],
-      session,
-    );
-    await command(["click", `#${result}`], session);
+}
+
+async function openProductPanel(product: string): Promise<void> {
+  const session = headSession();
+  // The row button stays disabled until the page script is ready, so wait for that, not only for the row.
+  const ofProduct = (item: AccordionToggle) => item.title.includes(product);
+  const toggles = await pollToggles(
+    (observed) => observed.find(ofProduct)?.disabled === false,
+    `Expected the ${product} panel toggle to be enabled`,
+    session,
+  );
+  const toggle = toggles.find(ofProduct);
+  assert(toggle, "Missing the product panel toggle");
+  // The report page smooth-scrolls the focused card shortly after load, so the row can
+  // slide out from under the press. Centre it, wait for it to hold its place, then press.
+  if (!toggle.expanded) {
+    await command(["scrollintoview", `#${toggle.id}`], session);
+    await holdRowInPlace(toggle, product, session);
+    await command(["click", `#${toggle.id}`], session);
   }
-  await command(["wait", "--fn", `(${toggle})?.ariaExpanded === 'true'`], session);
+  await pollToggles(
+    (observed) => observed.some((item) => item.id === toggle.id && item.expanded),
+    `Expected the ${product} panel to open`,
+    session,
+  );
 }
 
 /** Reads the text inside the product's open panel, not anywhere else on the page. */
@@ -122,15 +195,21 @@ async function readInPanel(product: string, text: string): Promise<void> {
 
 /** The viewer may still be on the live report, so the header must say published. */
 export async function viewerReadsPublishedRecord(record: string): Promise<void> {
-  const header = `document.querySelector('header[data-layout-key="weekly-report-header"]')?.textContent ?? ''`;
-  await command(
-    [
-      "wait",
-      "--fn",
-      `(() => { const text = ${header}; return text.includes(${JSON.stringify(RU.published)}) && !${JSON.stringify(RU.stillChanging)}.some(state => text.includes(state)); })()`,
-    ],
-    headSession(),
-  );
+  const session = headSession();
+  // The fixed script only reads the header; the dictionary texts are matched in Node.
+  const deadline = performance.now() + VISIBILITY_TIMEOUT_MS;
+  for (;;) {
+    const { result } = await command(["eval", REPORT_HEADER_TEXT], session);
+    assert(typeof result === "string", "Missing the weekly report header");
+    if (
+      result.includes(RU.published) &&
+      !RU.stillChanging.some((state) => result.includes(state))
+    ) {
+      break;
+    }
+    assert(performance.now() < deadline, "Expected the published report header");
+    await new Promise((resolve) => setTimeout(resolve, READ_POLL_MS));
+  }
   await readInPanel(RECORD_PRODUCT, record);
 }
 

@@ -74,15 +74,28 @@ function QueueFilterLink({ awaitingOnly, clearHref, onShowAll }: QueueFilterNoti
   );
 }
 
-export function QueueFilterNotice(props: QueueFilterNoticeProps): JSX.Element | null {
+// An applied filter is always named and clearable, even if a data source fails;
+// only the offer to apply it waits for the queue.
+function filterNoticeHidden({ awaitingOnly, loaded, total, clearHref }: QueueFilterNoticeProps) {
+  if (loaded && total === 0) return true;
+  return !awaitingOnly && (!loaded || !clearHref);
+}
+
+// Before every source arrives the rows can be partial, so no number is claimed.
+function QueueFilterLabel({ loaded, listed, total }: QueueFilterNoticeProps) {
   const t = useTranslations("headDashboard");
-  if (!props.loaded || props.total === 0) return null;
-  if (!props.awaitingOnly && !props.clearHref) return null;
+  return (
+    <span>
+      {loaded ? t("queue.filterPending", { listed, total }) : t("queue.filterPendingUncounted")}
+    </span>
+  );
+}
+
+export function QueueFilterNotice(props: QueueFilterNoticeProps): JSX.Element | null {
+  if (filterNoticeHidden(props)) return null;
   return (
     <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-compact text-[var(--color-muted-foreground)]">
-      {props.awaitingOnly ? (
-        <span>{t("queue.filterPending", { listed: props.listed, total: props.total })}</span>
-      ) : null}
+      {props.awaitingOnly ? <QueueFilterLabel {...props} /> : null}
       <QueueFilterLink {...props} />
     </div>
   );

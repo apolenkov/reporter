@@ -36,7 +36,7 @@ export function ReportPageArrowsSkeleton({ testId }: { readonly testId: string }
 /** Its own alert only when the history alone failed; grey under the page's notice. */
 function HistoryMissing({ controls }: { readonly controls: ReportPageControls }) {
   const t = useTranslations("headReports");
-  if (controls.historyQuiet === true) {
+  if (controls.historyQuiet === true || controls.historyStale !== undefined) {
     return (
       <span
         data-testid={`${controls.audience}-history-pending`}
@@ -57,19 +57,25 @@ function HistoryMissing({ controls }: { readonly controls: ReportPageControls })
   );
 }
 
-function WeekArrows({ controls }: { readonly controls: ReportPageControls }) {
+function WeekNavigation({ controls }: { readonly controls: ReportPageControls }) {
   if (controls.historyError) return <HistoryMissing controls={controls} />;
   if (controls.historyLoading) {
     return <ReportPageArrowsSkeleton testId={`${controls.audience}-period-navigation-skeleton`} />;
   }
   return (
+    <PeriodNavigator
+      parts="arrows"
+      periods={controls.periods}
+      currentPeriodId={controls.currentPeriodId}
+      urlBuilder={controls.urlBuilder}
+    />
+  );
+}
+
+function WeekArrows({ controls }: { readonly controls: ReportPageControls }) {
+  return (
     <>
-      <PeriodNavigator
-        parts="arrows"
-        periods={controls.periods}
-        currentPeriodId={controls.currentPeriodId}
-        urlBuilder={controls.urlBuilder}
-      />
+      <WeekNavigation controls={controls} />
       {controls.historyStale ? (
         <span className="ml-2">
           <StaleDataNotice

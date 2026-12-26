@@ -138,7 +138,7 @@ function buildHarness(opts: BuildOpts = {}) {
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
 
-  function Wrapper({ children }: { children: ReactNode }) {
+  function Wrapper({ children }: { readonly children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>
         <TRPCProxyContext.Provider value={proxy}>
@@ -434,7 +434,7 @@ describe("LeadForm — Record visibility: purge on toggle/identity/report", () =
     });
     const removeSpy = vi.spyOn(queryClient, "removeQueries");
 
-    function Tree({ role }: { role: "lead" | "head" }) {
+    function Tree({ role }: { readonly role: "lead" | "head" }) {
       return (
         <QueryClientProvider client={queryClient}>
           <TRPCProxyContext.Provider value={proxy}>

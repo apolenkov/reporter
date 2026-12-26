@@ -1,4 +1,4 @@
-import { commandSender } from "../../setup/environment/cdp-command.js";
+import { awaitSocketOpen, commandSender } from "../../setup/environment/cdp-command.js";
 
 // agent-browser 0.38–0.39 `press` sends the Windows virtual-key code as
 // nativeVirtualKeyCode. Chrome on macOS reads that field as a native key code
@@ -164,57 +164,23 @@ interface PageTarget {
 }
 
 interface CdpConnection {
-  readonly send: (method: string, params: object) => Promise<void>;
-  readonly close: () => void;
+  readonly send: ReturnType<typeof commandSender>;
+  readonly socket: WebSocket;
 }
 
 interface PageSocket extends CdpConnection {
   readonly url: string;
 }
 
-function abortError(signal: AbortSignal): Error {
-  return signal.reason instanceof Error
-    ? signal.reason
-    : new Error("CDP connect aborted", { cause: signal.reason });
-}
-
-function awaitSocketOpen(socket: WebSocket, signal: AbortSignal): Promise<void> {
-  return new Promise<void>((resolve, reject) => {
-    socket.addEventListener(
-      "open",
-      () => {
-        resolve();
-      },
-      { once: true },
-    );
-    socket.addEventListener(
-      "error",
-      () => {
-        reject(new Error("CDP connect"));
-      },
-      {
-        once: true,
-      },
-    );
-    signal.addEventListener(
-      "abort",
-      () => {
-        reject(abortError(signal));
-      },
-      { once: true },
-    );
-  });
-}
-
 async function connect(webSocketUrl: string, signal: AbortSignal): Promise<CdpConnection> {
   const socket = new WebSocket(webSocketUrl);
-  await awaitSocketOpen(socket, signal);
-  return {
-    send: commandSender(socket),
-    close: () => {
-      socket.close();
-    },
-  };
+  try {
+    await awaitSocketOpen(socket, signal);
+    return { socket, send: commandSender(socket) };
+  } catch (error) {
+    socket.close();
+    throw error;
+  }
 }
 
 const pageSockets = new Map<string, PageSocket>();
@@ -224,7 +190,7 @@ const pageSockets = new Map<string, PageSocket>();
  * keeps one page socket open until its browser closes.
  */
 export function releasePressSocket(session: string): void {
-  pageSockets.get(session)?.close();
+  pageSockets.get(session)?.socket.close();
   pageSockets.delete(session);
 }
 
@@ -250,9 +216,14 @@ async function findPageTarget(session: string, { run, signal }: PressContext): P
 /** Reuses the session's open page socket, replacing it when the page target changed. */
 async function pageSocket(session: string, url: string, signal: AbortSignal): Promise<PageSocket> {
   const existing = pageSockets.get(session);
-  if (existing?.url === url) return existing;
+  if (existing?.url === url && existing.socket.readyState === WebSocket.OPEN) return existing;
   releasePressSocket(session);
   const opened = { ...(await connect(url, signal)), url };
+  const forget = () => {
+    if (pageSockets.get(session) === opened) pageSockets.delete(session);
+  };
+  opened.socket.addEventListener("close", forget);
+  opened.socket.addEventListener("error", forget);
   pageSockets.set(session, opened);
   return opened;
 }

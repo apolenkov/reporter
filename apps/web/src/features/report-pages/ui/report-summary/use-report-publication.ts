@@ -5,6 +5,7 @@ import type { WeeklyReportGetResponse } from "@weeklyreport/shared";
 
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
+import { useStaleReadRegistration } from "../../../../shared/ui/feedback/stale-data/stale-reads-registry";
 import {
   findReportPublication,
   type PublicationHistory,
@@ -25,6 +26,11 @@ export function useReportPublication(
   const query = useQuery({
     ...trpc.reports.compiledHistory.queryOptions({ includeArchive: true, reportId }),
     enabled: closed && unlisted,
+  });
+  useStaleReadRegistration("publication", {
+    ...query,
+    isError: closed && unlisted && query.isError,
+    retryMissing: true,
   });
   useQueryErrorHandler(query, {
     event: "report.publication.load_failed",

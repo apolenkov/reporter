@@ -124,7 +124,9 @@ function orSignInError(deps: SignInFailureDeps, handler: RequestHandler): Reques
   };
 }
 
-export function createSamlCallbackHandler(deps: AuthRouteDeps): RequestHandler {
+type SamlCallbackHandler = (req: Request, res: Response) => Promise<void>;
+
+export function createSamlCallbackHandler(deps: AuthRouteDeps): SamlCallbackHandler {
   return async (req: Request, res: Response) => {
     try {
       const profile = req.user as SamlProfile | undefined;
@@ -224,9 +226,9 @@ export function createLogoutHandler(deps: LogoutDeps): RequestHandler {
 
 // Dev-login-only: callback stays mounted as 503 so misdirected assertions
 // report "not configured", not 404.
-export function createSamlUnavailableHandler(): RequestHandler {
+export function createSamlUnavailableHandler(): (req: Request, res: Response) => void {
   const HTTP_SERVICE_UNAVAILABLE = 503;
-  // Express passes request, response and next by position; the unused ones must keep their slots.
+  // Express passes the request and the response by position; the unused one must keep its slot.
   return (_req, res) => {
     res
       .status(HTTP_SERVICE_UNAVAILABLE)

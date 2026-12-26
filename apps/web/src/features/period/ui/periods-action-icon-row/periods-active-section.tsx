@@ -66,7 +66,7 @@ function PeriodsActiveContent(props: PeriodsActiveContentProps) {
 }
 
 // Without `onAdd` the list is only filtered out, so there is nothing to add.
-function PeriodsEmpty({ onAdd }: { onAdd?: (() => void) | undefined }) {
+function PeriodsEmpty({ onAdd }: { readonly onAdd?: (() => void) | undefined }) {
   const t = useTranslations("adminPeriod");
   if (!onAdd)
     return <EmptyState title={t("active.emptySearch")} data-testid="periods-active-empty" />;
@@ -108,7 +108,7 @@ function ActiveHeading() {
 export function PeriodsActiveSection(props: PeriodsActiveSectionProps): JSX.Element {
   const { isLoading, isError, rows, stale, onRetry, onAdd, ...rowActions } = props;
   return (
-    <section aria-labelledby="periods-active-heading" className="space-y-3">
+    <section aria-labelledby="periods-active-heading" className="space-y-4">
       <ActiveHeading />
 
       {stale && onRetry ? (

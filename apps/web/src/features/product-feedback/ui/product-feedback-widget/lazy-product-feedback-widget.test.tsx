@@ -47,3 +47,19 @@ describe("LazyProductFeedbackWidget", () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+it("does not register a widget chunk in production even when enabled", async () => {
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("NEXT_PUBLIC_PRODUCT_FEEDBACK_ENABLED", "true");
+  const register = vi.fn(() => () => null);
+  vi.resetModules();
+  vi.doMock("next/dynamic", () => ({ default: register }));
+  try {
+    await import("./lazy-product-feedback-widget");
+    expect(register).not.toHaveBeenCalled();
+  } finally {
+    vi.doUnmock("next/dynamic");
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  }
+});

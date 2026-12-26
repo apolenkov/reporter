@@ -1,4 +1,4 @@
-// The record circle (№4 files): PDF exports requested over the same tRPC
+// The record circle: PDF exports requested over the same tRPC
 // address the app uses, one row per file with the exports page shots.
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
@@ -111,7 +111,7 @@ async function exportOne(
   const pdf = new Uint8Array(await download.arrayBuffer());
   const magic = new TextDecoder().decode(pdf.subarray(0, PDF_MAGIC_LEN));
   assert.equal(magic, "%PDF-", "the download must be a PDF");
-  const file = `circle-4-pdf-${job.kind}-${job.locale}.pdf`;
+  const file = `report-export-${job.kind}-${job.locale}.pdf`;
   await writeFile(join(job.directory, file), pdf);
   const artifactName = finished.artifactUrl.split("/").pop() ?? "";
   return {
@@ -167,7 +167,7 @@ async function pdfPageShot(
   return shoot(
     admin,
     job.directory,
-    `circle-4-${job.kind}-page-${combo.theme}-${String(combo.width)}`,
+    `report-export-${job.kind}-page-${combo.theme}-${String(combo.width)}`,
   );
 }
 
@@ -189,8 +189,8 @@ async function pdfPages(
 function recordPdfs(results: Results, reports: readonly PdfReport[], pages: ExportsPage): void {
   for (const entry of reports) {
     results.row({
-      card: "circle",
-      criterion: "№4",
+      area: "report-lifecycle",
+      criterion: "pdf-export",
       shots: [entry.file, ...pages.files],
       measured: {
         kind: entry.kind,
@@ -208,7 +208,7 @@ function recordPdfs(results: Results, reports: readonly PdfReport[], pages: Expo
   }
 }
 
-/** №4: export the PDFs of one kind and record one row per file with its page shots. */
+/** export the PDFs of one kind and record one row per file with its page shots. */
 export async function exportAndRecordPdfs(
   admin: ShotBrowser,
   results: Results,

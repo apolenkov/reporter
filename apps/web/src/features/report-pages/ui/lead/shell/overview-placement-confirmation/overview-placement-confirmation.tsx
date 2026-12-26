@@ -47,8 +47,8 @@ export function OverviewPlacementConfirmation({
   week,
   choose,
 }: {
-  week: OccupiedWeek | null | undefined;
-  choose: (accept: boolean) => void;
+  readonly week: OccupiedWeek | null | undefined;
+  readonly choose: (accept: boolean) => void;
 }): JSX.Element | null {
   const t = useTranslations("leadRecords");
   const common = useTranslations("common");

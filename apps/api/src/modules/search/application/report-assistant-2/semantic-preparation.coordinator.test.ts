@@ -216,7 +216,7 @@ describe("SemanticPreparationCoordinator", () => {
   it("prepares current content and the complete bounded published history", async () => {
     const harness = createHarness();
 
-    await harness.coordinator.prepare(revision(), null);
+    await harness.coordinator.prepare(revision());
 
     expect(harness.listSources).toHaveBeenCalledWith({
       publishedMode: "all",
@@ -226,18 +226,14 @@ describe("SemanticPreparationCoordinator", () => {
   it("enumerates canonical report content, embeds missing hashes, and reports progress", async () => {
     const harness = createHarness();
 
-    const result = await harness.coordinator.prepare(
-      revision(),
-      null,
-      (value: PreparationProgress) => {
-        harness.progress.push({
-          completed: value.completed,
-          total: value.total,
-          failed: value.failed,
-        });
-        return Promise.resolve();
-      },
-    );
+    const result = await harness.coordinator.prepare(revision(), (value: PreparationProgress) => {
+      harness.progress.push({
+        completed: value.completed,
+        total: value.total,
+        failed: value.failed,
+      });
+      return Promise.resolve();
+    });
 
     expect(result).toMatchObject({ completed: 1, total: 1, failed: 0 });
     expect(harness.findCachedHashes).toHaveBeenCalledWith(scope, [expect.any(String)]);
@@ -258,7 +254,7 @@ describe("SemanticPreparationCoordinator", () => {
   it("queues failed batches against the exact revision for retry", async () => {
     const harness = createHarness(true);
 
-    const result = await harness.coordinator.prepare(revision(), null);
+    const result = await harness.coordinator.prepare(revision());
 
     expect(result).toMatchObject({ completed: 0, total: 1, failed: 1 });
     const queued = harness.enqueue.mock.calls[0];
@@ -294,7 +290,7 @@ describe("SemanticPreparationCoordinator", () => {
       }));
     });
 
-    const preparation = harness.coordinator.prepare(revision(), null);
+    const preparation = harness.coordinator.prepare(revision());
     deferred[0]?.resolve();
     deferred[1]?.resolve();
     deferred[2]?.resolve();
@@ -334,7 +330,7 @@ describe("SemanticPreparationCoordinator", () => {
     });
     harness.getSourceGeneration.mockResolvedValue(1n);
 
-    const result = await harness.coordinator.prepare(revision(), null);
+    const result = await harness.coordinator.prepare(revision());
 
     expect(result).toMatchObject({ completed: 2, total: 2, failed: 0 });
     expect(harness.loadOccurrences).toHaveBeenCalledTimes(4);
@@ -354,7 +350,7 @@ describe("SemanticPreparationCoordinator", () => {
       return Promise.resolve(generation);
     });
 
-    const result = await harness.coordinator.prepare(revision(), null);
+    const result = await harness.coordinator.prepare(revision());
 
     expect(result).toMatchObject({ completed: 1, total: 1, failed: 0 });
     expect(generationRead).toBe(7);
@@ -398,18 +394,14 @@ describe("SemanticPreparationCoordinator", () => {
       return Promise.reject(new Error("queue unavailable"));
     });
 
-    const preparation = harness.coordinator.prepare(
-      revision(),
-      null,
-      (value: PreparationProgress) => {
-        harness.progress.push({
-          completed: value.completed,
-          total: value.total,
-          failed: value.failed,
-        });
-        return Promise.resolve();
-      },
-    );
+    const preparation = harness.coordinator.prepare(revision(), (value: PreparationProgress) => {
+      harness.progress.push({
+        completed: value.completed,
+        total: value.total,
+        failed: value.failed,
+      });
+      return Promise.resolve();
+    });
     await enqueueObserved;
     let settled = false;
     const resultPromise = preparation.then((value) => {
@@ -467,7 +459,7 @@ describe("SemanticPreparationCoordinator", () => {
       return Promise.resolve(BigInt(generation));
     });
 
-    const result = await harness.coordinator.prepare(revision(), null);
+    const result = await harness.coordinator.prepare(revision());
 
     expect(result).toMatchObject({ completed: 1, total: 1, failed: 1 });
   });
