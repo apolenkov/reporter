@@ -183,7 +183,7 @@ function PositionCell({ position }: { readonly position: string }) {
   if (position) {
     return (
       <UserMetadataCell label={t("users.colPosition")} fullWidth className="sm:max-lg:text-compact">
-        <span className="block [overflow-wrap:anywhere] lg:max-w-40 lg:truncate" title={position}>
+        <span className="block lg:max-w-40 lg:truncate" title={position}>
           {position}
         </span>
       </UserMetadataCell>
@@ -199,15 +199,12 @@ function PositionCell({ position }: { readonly position: string }) {
   );
 }
 
-// Between `sm` and `lg` smaller letters and a least width keep an ordinary long word whole.
+// The cells keep `break-words`, not `anywhere`: a column is then never narrower than its longest word.
 function GroupCell({ department }: { readonly department: string }) {
   const t = useTranslations("adminCore");
   return (
     <UserMetadataCell label={t("users.colGroup")} fullWidth className="sm:max-lg:text-compact">
-      <span
-        className="block [overflow-wrap:anywhere] sm:max-lg:min-w-25 lg:max-w-40 lg:truncate"
-        title={department}
-      >
+      <span className="block lg:max-w-40 lg:truncate" title={department}>
         {department}
       </span>
     </UserMetadataCell>
