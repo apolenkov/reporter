@@ -57,7 +57,6 @@ interface ReportLeadBodyProps {
   readonly reviewModel?: ReviewModel;
   readonly activitySections?: readonly ReportSectionReadModel[];
   readonly defaultOpenContentSections?: boolean | undefined;
-  readonly includesDrafts?: boolean | undefined;
 }
 
 // The card heading names its lead, so the rows name only the others.
@@ -88,14 +87,9 @@ function LeadContent({
         scrollTargetProductId={focused ? props.scrollTargetProductId : undefined}
         openContent={props.defaultOpenContentSections ?? false}
         review={review}
-        includesDrafts={props.includesDrafts ?? false}
-      />
-      <DirectionsCard
-        sections={sections}
         includesDrafts={!sections.every(isSubmittedSection)}
-        review={review}
-        lead={name}
       />
+      <DirectionsCard sections={sections} review={review} lead={name} />
     </>
   );
 }

@@ -62,7 +62,7 @@ function sectionsIncludeDrafts(props: ReportContentProps): boolean {
   return !props.activitySections.every(isSubmittedSection);
 }
 
-// The direction and lead cards count the shown sections, so their captions count the same ones.
+// The lead summary counts all shown sections.
 function shownSectionsIncludeDrafts(props: ReportContentProps): boolean {
   return !shownSections(props).every(isSubmittedSection);
 }
@@ -111,11 +111,7 @@ function ProductScope(props: ReportContentProps) {
         review={review}
         onOpenDraft={props.onNavigateOverview}
       />
-      <DirectionsCard
-        sections={sections}
-        includesDrafts={!sections.every(isSubmittedSection)}
-        review={review}
-      />
+      <DirectionsCard sections={sections} review={review} />
     </>
   );
 }
@@ -161,7 +157,6 @@ function LeadScope(props: ReportContentProps) {
         review={props.reviewMode === "review" ? props.reviewModel.context : undefined}
         reviewModel={props.reviewModel}
         activitySections={shownSections(props)}
-        includesDrafts={shownSectionsIncludeDrafts(props)}
       />
     </>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { shortNameFromName } from "@weeklyreport/shared";
+import { type ReportSectionReadModel, shortNameFromName } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -10,13 +10,13 @@ import { FoldedGroup } from "../../../../shared/ui/layout/folded-group";
 import { WholeWords } from "../../../../shared/ui/layout/whole-words";
 import {
   ActivityRecordDetails,
-  type ActivitySectionSlice,
   buildHeadActivityRecords,
   hasActivityEvents,
   type HeadActivityRecords,
 } from "../../../report-sections";
 import { type AccordionReviewContext, ReviewedRow } from "../../../review";
 import { REPORT_ROW_GRID, StatusMark } from "../product/accordion-header";
+import { isSubmittedSection } from "../weekly/weekly-report-content/weekly-report-page-helpers";
 import { directionGist, groupDirections } from "./directions-model";
 import { REPORT_CARD_CLASS } from "./product-list-card";
 import { statusCountsText } from "./product-list-model";
@@ -148,7 +148,7 @@ function DirectionGroupsList({
 interface DirectionsHeadingProps {
   readonly cards: readonly HeadActivityRecords[];
   readonly insideLead: boolean;
-  readonly includesDrafts: boolean | undefined;
+  readonly includesDrafts: boolean;
 }
 
 function DirectionsHeading({ cards, insideLead, includesDrafts }: DirectionsHeadingProps) {
@@ -166,18 +166,15 @@ function DirectionsHeading({ cards, insideLead, includesDrafts }: DirectionsHead
         {t("page.directionsTitle", { count: cards.length })}
       </Title>
       <span className="text-compact text-[var(--color-muted-foreground)]">{summary}</span>
-      {includesDrafts !== undefined && (
-        <span className="text-compact text-[var(--color-muted-foreground)] first-letter:uppercase">
-          {figureScopeText(includesDrafts, tc)}
-        </span>
-      )}
+      <span className="text-compact text-[var(--color-muted-foreground)] first-letter:uppercase">
+        {figureScopeText(includesDrafts, tc)}
+      </span>
     </div>
   );
 }
 
 interface DirectionsCardProps {
-  readonly sections: readonly ActivitySectionSlice[];
-  readonly includesDrafts?: boolean;
+  readonly sections: readonly ReportSectionReadModel[];
   readonly review: AccordionReviewContext | undefined;
   /** Set inside a lead's card: the list is a part of it, named after the lead. */
   readonly lead?: string | undefined;
@@ -186,14 +183,16 @@ interface DirectionsCardProps {
 /** The directions after the products: a line for each one with something to say. */
 export function DirectionsCard({
   sections,
-  includesDrafts,
   review,
   lead,
 }: DirectionsCardProps): JSX.Element | null {
   const t = useTranslations("headReports");
-  const locale = useAppLocale();
-  const cards = buildHeadActivityRecords(sections, locale);
+  const cards = buildHeadActivityRecords(sections, useAppLocale());
   if (cards.length === 0) return null;
+  const counted = new Set(cards.map((card) => card.reportSectionId));
+  const includesDrafts = sections.some(
+    (section) => counted.has(section.reportSectionId) && !isSubmittedSection(section),
+  );
   return (
     <section
       aria-label={lead === undefined ? undefined : t("page.directionsOf", { name: lead })}

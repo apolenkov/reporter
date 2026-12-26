@@ -420,3 +420,60 @@ it("names the directions scope separately for each person", () => {
   expect(strip("Bob")).toHaveTextContent("drafts included");
   expect(strip("Bob")).not.toHaveTextContent("submitted only");
 });
+
+it.each(["product", "lead"] as const)("ignores drafts without directions in %s scope", (scope) => {
+  const leadGroups = [{ id: "a", name: "Ada", products: [] }];
+  const activitySections = [
+    makeReportSectionFixture({
+      authorId: "a",
+      reportSectionId: "submitted",
+      status: "submitted",
+      activities: [{ activityId: "support", activityName: "Support", status: "green" }],
+    }),
+    makeReportSectionFixture({
+      authorId: "a",
+      reportSectionId: "draft",
+      status: "draft",
+      activities: [],
+    }),
+  ];
+  render(
+    <ReportContent
+      {...baseProps}
+      scope={scope}
+      activitySections={activitySections}
+      accordion={{ ...baseProps.accordion, leadGroups }}
+    />,
+  );
+  const strip = screen.getByTestId("activity-status-strip");
+  expect(strip).toHaveTextContent("submitted only");
+  expect(strip).not.toHaveTextContent("drafts included");
+});
+
+it("labels products without records using only their own lead's reports", () => {
+  const leadGroups = ["Ada", "Bob"].map((name) => ({
+    id: name,
+    name,
+    products: [makeReport({ id: name, name: "Quiet" })],
+  }));
+  const activitySections = leadGroups.map(({ id }, index) =>
+    makeReportSectionFixture({
+      authorId: id,
+      reportSectionId: id,
+      status: index === 0 ? "submitted" : "draft",
+    }),
+  );
+  render(
+    <ReportContent
+      {...baseProps}
+      scope="lead"
+      activitySections={activitySections}
+      accordion={{ ...baseProps.accordion, leadGroups }}
+    />,
+  );
+  const card = (name: string) => within(screen.getByRole("region", { name }));
+  expect(card("Ada").getByRole("button", { name: /No records: 1, submitted only/u })).toBeVisible();
+  expect(
+    card("Bob").getByRole("button", { name: /No records: 1, drafts included/u }),
+  ).toBeVisible();
+});

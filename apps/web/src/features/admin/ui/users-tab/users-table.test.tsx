@@ -215,11 +215,13 @@ it("keeps the full group and position accessible and limits their width only on 
   const group = screen.getByText(department);
   const job = screen.getByText(position);
   expect(job).toHaveAttribute("title", position);
-  expect(job).toHaveClass("lg:truncate", "lg:max-w-40", "break-words");
+  expect(job).toHaveClass("lg:truncate", "lg:max-w-40", "[overflow-wrap:anywhere]");
   expect(job).not.toHaveClass("truncate");
+  expect(job).not.toHaveClass("break-words");
   expect(group).toHaveAttribute("title", department);
-  expect(group).toHaveClass("lg:truncate", "lg:max-w-40", "break-words");
+  expect(group).toHaveClass("lg:truncate", "lg:max-w-40", "[overflow-wrap:anywhere]");
   expect(group).not.toHaveClass("truncate");
+  expect(group).not.toHaveClass("break-words");
   expect(screen.getByRole("cell", { name: new RegExp(department, "u") })).toContainElement(group);
   expect(screen.getByText(USER.email).closest("td")).toHaveClass("xl:whitespace-nowrap");
 });
