@@ -78,7 +78,7 @@ it("blocks Submit after saving only a carried record's derived next step", async
   await pollUntil(() => {
     expect(screen.queryByRole("dialog", { name: "Item" })).toBeNull();
   });
-  const submit = screen.getByRole("button", { name: "Submit" });
+  const submit = screen.getByRole("button", { name: "What to fix" });
   await user.click(submit);
   expect(await screen.findByTestId("guided-preview-step")).toBeVisible();
   expect(

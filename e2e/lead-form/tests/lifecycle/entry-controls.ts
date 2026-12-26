@@ -63,7 +63,7 @@ export function disabledRef(data: BrowserSnapshot, role: string, name: string | 
 }
 
 // The header owns the only completion cluster; it has no group of its own, so
-// its buttons are found by name. Submit keeps its plain name at any blocker count.
+// its buttons are found by name.
 export const SUBMIT_BUTTON = /^Submit$/u;
 
 export const RETRY_SAVE = "Retry save";
@@ -83,7 +83,7 @@ export async function clickCompletion(name: "Submit" | typeof RETRY_SAVE): Promi
 
 export function assertPendingSubmissionActions(data: BrowserSnapshot): void {
   assert.equal(refsByRole(data, "button", "Submit report").length, 0);
-  disabledRef(data, "button", SUBMIT_BUTTON);
+  disabledRef(data, "button", "What to fix");
 }
 
 export async function clickIn(

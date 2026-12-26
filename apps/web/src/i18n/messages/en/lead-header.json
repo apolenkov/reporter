@@ -58,6 +58,7 @@
     "undo": "Undo",
     "undoTitle": "Undo: {label}",
     "undoAria": "Undo last change: {label}",
+    "whatToFix": "What to fix",
     "submit": "Submit",
     "notSubmitted": "Report not submitted. Finish these items first: {count}.",
     "retrySave": "Retry save",

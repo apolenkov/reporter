@@ -2,7 +2,7 @@
 
 ### Requirement: Editable Lead Overview MUST present three interactive workflow steps
 
-On an editable `/reporter/report/:reportId` overview, `LeadStatusOverviewContent` MUST present an interactive three-step navigation list labelled `Report steps` as thin tabs: `Last week`, `This and next`, and `Review` (`Прошлая неделя`, `Эта и следующая`, `Проверка`). The active tab MUST expose `aria-current="step"`. A number MUST be shown on the first tab while positions are unresolved and on the third tab while blockers exist; step descriptions and the other counts MUST remain available as accessible descriptions. No separate step heading bar MUST be rendered for `This and next`. `Last week` MUST offer `Continue to this and next week`; the green `Submit` action MUST stay on every step, open `Review` from the first two steps and open the confirmation from `Review`; `Review` keeps `Confirm and submit`. Switching between steps MUST NOT discard unsaved draft changes, and a step chosen by its tab or by `Continue` MUST open at its top. When the immediate predecessor has items awaiting a decision or unanswered prior plans, the overview MUST open on `Last week`; otherwise it MUST open on `This and next` with landing focus on the first `This week` entry input when it is inside the first screen. Read-only and submitted reports MUST NOT render the editable step flow.
+On an editable `/reporter/report/:reportId` overview, `LeadStatusOverviewContent` MUST present an interactive three-step navigation list labelled `Report steps` as thin tabs: `Last week`, `This and next`, and `Review` (`Прошлая неделя`, `Эта и следующая`, `Проверка`). The active tab MUST expose `aria-current="step"`. A number MUST be shown on the first tab while positions are unresolved and on the third tab while blockers exist; step descriptions and the other counts MUST remain available as accessible descriptions. No separate step heading bar MUST be rendered for `This and next`. `Last week` MUST offer `Continue to this and next week`; without blockers the green `Submit` action MUST stay on every step, open `Review` from the first two steps and open the confirmation from `Review`; `Review` keeps `Confirm and submit`. Switching between steps MUST NOT discard unsaved draft changes, and a step chosen by its tab or by `Continue` MUST open at its top. When the immediate predecessor has items awaiting a decision or unanswered prior plans, the overview MUST open on `Last week`; otherwise it MUST open on `This and next` with landing focus on the first `This week` entry input when it is inside the first screen. Read-only and submitted reports MUST NOT render the editable step flow.
 
 #### Scenario: Lead opens a week with unfinished predecessor items
 
@@ -20,8 +20,8 @@ On an editable `/reporter/report/:reportId` overview, `LeadStatusOverviewContent
 #### Scenario: Blocked Submit leads to the fix list, not to a count
 
 - **WHEN** the lead is on `This and next` and the report has two submission blockers
-- **THEN** the header button reads just `Submit` and only the `Review` tab badge shows `2 to fix`
-- **AND** the first click opens `Review` and the next click moves focus to the readiness list instead of opening the confirmation dialog
+- **THEN** the header or phone bar shows a secondary `What to fix` action of the same width as `Submit` and only the `Review` tab badge shows `2 to fix`
+- **AND** each press opens or stays on `Review` and focuses the first blocking item without scrolling if it is visible or opening confirmation
 
 #### Scenario: Readiness is shown on the Review step only
 

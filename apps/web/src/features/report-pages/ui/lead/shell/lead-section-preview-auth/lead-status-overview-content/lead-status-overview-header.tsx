@@ -2,6 +2,7 @@
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
+import { flushSync } from "react-dom";
 import { toast } from "sonner";
 
 import type { AppLocale } from "../../../../../../../i18n/config";
@@ -35,22 +36,14 @@ interface OverviewSubmitProps {
 const submitOpensPreview = ({ guidedStep }: OverviewSubmitProps) =>
   guidedStep !== undefined && guidedStep !== "preview";
 
-// With fixes pending Submit leads to the fix list on Review; with none it confirms.
+// Mount Review before looking up its first blocking item.
 function pressSubmit(props: OverviewSubmitProps, locale: AppLocale) {
-  if (submitOpensPreview(props)) {
-    if (props.onOpenPreview) props.onOpenPreview();
-    else focusBlockers(props.blockers, locale);
-    return;
-  }
-  if (props.blockers > 0) {
-    focusBlockers(props.blockers, locale);
-    return;
-  }
-  props.completionActions.onSubmit();
+  const open = submitOpensPreview(props);
+  if (open && props.onOpenPreview) flushSync(props.onOpenPreview);
+  if (props.blockers > 0) focusBlockers(props.blockers, locale);
+  else if (!open) props.completionActions.onSubmit();
 }
 
-// One Submit on every tab, no blocker count on it (Review's badge carries the number):
-// with fixes pending it opens or focuses the Review list, with none it asks to confirm.
 function OverviewSubmit(props: OverviewSubmitProps) {
   const { pendingInput, blockers, completionActions } = props;
   const t = useTranslations("leadHeader");
@@ -60,6 +53,8 @@ function OverviewSubmit(props: OverviewSubmitProps) {
     <Button
       type="button"
       className={PRIMARY_CLASS}
+      variant={blockers ? "secondary" : "default"}
+      reserveLabels={[t("header.whatToFix"), t("header.submit")]}
       data-testid="lead-completion-submit"
       aria-disabled={
         opensPreview
@@ -75,7 +70,7 @@ function OverviewSubmit(props: OverviewSubmitProps) {
         pressSubmit(props, locale);
       }}
     >
-      {t("header.submit")}
+      {blockers ? t("header.whatToFix") : t("header.submit")}
     </Button>
   );
 }
@@ -246,7 +241,11 @@ function RetryOverviewSave({
 function focusBlockers(blockers: number, locale: AppLocale) {
   const panel = document.getElementById("overview-readiness");
   if (panel instanceof HTMLDetailsElement) panel.open = true;
-  panel?.focus();
+  const first = panel?.querySelector<HTMLElement>("[data-blocking-issues] > li");
+  if (first) {
+    first.focus({ preventScroll: true });
+    first.scrollIntoView({ block: "nearest" });
+  } else panel?.focus();
   if (blockers) {
     toast.info(
       createTranslatorFor(locale, "leadHeader")("header.notSubmitted", { count: blockers }),

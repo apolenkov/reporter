@@ -141,6 +141,11 @@ void test("a notice stays clear of the pinned actions on a phone with larger tex
   await evaluate("document.documentElement.style.fontSize = '160%'; true");
   await openReviewStep();
   await command(["click", '[data-testid="lead-completion-submit"]']);
+  await command([
+    "wait",
+    "--fn",
+    "document.activeElement === document.querySelector('[data-blocking-issues] > li')",
+  ]);
   await command(["wait", "--fn", "Boolean(document.querySelector('[data-sonner-toast]'))"]);
   assert.equal(await evaluate(NOTICE_CLEARS_BAR), true);
 });

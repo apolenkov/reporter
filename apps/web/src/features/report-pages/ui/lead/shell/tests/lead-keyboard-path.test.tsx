@@ -170,6 +170,8 @@ it("submits from the header with two presses of the same button", async () => {
   );
   await screen.findByTestId("overview-save-state");
   const submit = screen.getByTestId("lead-completion-submit");
+  expect(submit).toHaveAccessibleName("Submit");
+  expect(submit.querySelector('[data-reserve-label="What to fix"]')).toBeInTheDocument();
   submit.focus();
   await user.keyboard("{Enter}");
   expect(screen.queryByRole("alertdialog")).toBeNull();

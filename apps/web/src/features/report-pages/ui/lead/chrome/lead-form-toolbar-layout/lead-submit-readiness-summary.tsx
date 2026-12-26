@@ -204,7 +204,7 @@ function BlockingIssue({
   const focus =
     pendingInput && item.id.startsWith("submit-validation:") ? undefined : item.overviewFocus;
   return (
-    <li>
+    <li tabIndex={-1}>
       {focus ? (
         <a
           href={`#${focus}`}
@@ -239,7 +239,10 @@ function BlockingIssues({
         {t("readiness.fixBefore")}
       </h3>
       {pendingInput && <p>{t("readiness.saveOrCancelOpen")}</p>}
-      <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-[var(--color-foreground)]">
+      <ul
+        data-blocking-issues=""
+        className="mt-4 list-disc space-y-2 pl-5 text-sm text-[var(--color-foreground)]"
+      >
         {items.map((item) => (
           <BlockingIssue key={item.id} item={item} pendingInput={pendingInput} />
         ))}

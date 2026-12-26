@@ -15,6 +15,25 @@ main.lead-overview-route {
   margin-inline: calc((1.25rem - var(--touch-target-min)) / 2);
 }
 
+/* Each week list reserves as many touch targets as its longest status group. */
+@media (width >= 48rem) {
+  [data-overview-variant="week-page"] ol:has(.overview-status-buttons > button:nth-child(2)) {
+    --status-slots: 2;
+  }
+
+  [data-overview-variant="week-page"] ol:has(.overview-status-buttons > button:nth-child(3)) {
+    --status-slots: 3;
+  }
+
+  [data-overview-variant="week-page"] ol:has(.overview-status-buttons > button:nth-child(4)) {
+    --status-slots: 4;
+  }
+
+  [data-overview-variant="week-page"] ol .overview-status-buttons {
+    min-inline-size: calc(var(--status-slots, 1) * var(--touch-target-min));
+  }
+}
+
 /* A plan waiting for its answer has no status icon: its text starts at the edge. */
 [data-overview-variant="week-page"] .overview-record[data-overview-answers="true"] {
   margin-inline-start: 0;

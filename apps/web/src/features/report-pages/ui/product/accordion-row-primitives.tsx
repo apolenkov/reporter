@@ -90,10 +90,10 @@ export function StatusBadge({ status }: { readonly status: StatusBadgeStatus }):
   const cfg = STATUS_BADGE[status];
   const labelKey = STATUS_BADGE_KEYS[status];
   return (
-    <span className="flex justify-start pt-px sm:justify-end">
+    <span className="flex min-w-0 justify-start pt-px sm:justify-end">
       <Badge
         tone="plain"
-        className="whitespace-nowrap bg-[var(--status-badge-bg)]"
+        className={`max-w-full whitespace-normal [overflow-wrap:anywhere] bg-[var(--status-badge-bg)] ${status === "planned" ? "md:px-1.5" : ""}`}
         style={{ "--status-badge-bg": cfg.bg, color: cfg.fg } as CSSProperties}
       >
         {tc(labelKey)}

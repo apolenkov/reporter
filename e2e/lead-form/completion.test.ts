@@ -83,14 +83,13 @@ void test("completion guidance jumps to missing work", async () => {
   await clearRequests();
   await openReviewStep();
   await assertReviewCount();
-  // The readiness list counts and names every blocker; the header's Submit keeps
-  // its plain name and only refuses the press while work waits.
+  // Only the list and the Review badge count blockers.
   const blockers = refsByRole(
     scopeSnapshot(await snapshot(), "region", "Before you submit"),
     "link",
   ).length;
   assert(blockers > 0, "The readiness list must show blockers");
-  assert.equal(scopeCount(await snapshot(), "button", "Submit"), 1);
+  assert.equal(scopeCount(await snapshot(), "button", "What to fix"), 1);
   await findRole("heading", "Fix before submitting", { action: "text" });
   const reviewName = `Review "${LEAD_FORM_FIXTURE.carriedText}".`;
   const review = oneRef(await snapshot(), "link", reviewName);

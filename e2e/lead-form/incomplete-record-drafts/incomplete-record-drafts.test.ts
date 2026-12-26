@@ -76,7 +76,7 @@ void test("a risk saved with its name only survives reload and blocks submit by 
   await waitText(`Finish the risk "${NAME}"`);
   await waitScope({ role: "region", name: "Section preview before submission" });
   const previewData = await snapshot();
-  await assertBlockedSubmit(oneRef(previewData, "button", "Submit"));
+  await assertBlockedSubmit(oneRef(previewData, "button", "What to fix"));
 });
 
 void test("Head publication names the unfinished risk it leaves out and never shows its text", async () => {

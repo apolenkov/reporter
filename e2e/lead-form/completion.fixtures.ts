@@ -75,8 +75,7 @@ export const SOURCE_PRODUCT_COUNT =
 // The earlier-open-work register rests as one collapsed disclosure line.
 const EARLIER_OPEN_WORK = /^\d+ earlier open items?$/u;
 
-// The header's Submit keeps its plain name and only refuses the press while fixes wait.
-export const SUBMIT_BLOCKED = /^Submit$/u;
+export const SUBMIT_BLOCKED = /^What to fix$/u;
 
 export const ARCHIVED_FILL_HINT =
   "No submitted reports in open periods. Show closed (archived) report periods to see more.";

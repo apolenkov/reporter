@@ -91,7 +91,7 @@ describe("LeadForm Overview", () => {
     expect(within(form).getByRole("alert")).toHaveTextContent(/changed|stale/i);
     expect(within(form).getByRole("button", { name: "Save weekly fields" })).toBeDisabled();
     expect(screen.getByTestId("overview-save-state")).toHaveTextContent(/unsaved change/i);
-    expect(screen.getByRole("button", { name: /^Submit\b/, hidden: true })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "What to fix", hidden: true })).toHaveAttribute(
       "aria-disabled",
       "true",
     );
@@ -150,7 +150,7 @@ describe("LeadForm Overview", () => {
 
     expect(screen.getByTestId("overview-save-state")).toHaveTextContent(/unsaved change/i);
     expect(screen.queryByText("Autosaved")).toBeNull();
-    expect(screen.getByRole("button", { name: /^Submit\b/, hidden: true })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "What to fix", hidden: true })).toHaveAttribute(
       "aria-disabled",
       "true",
     );
