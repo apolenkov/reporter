@@ -60,7 +60,7 @@ Open [localhost:3000](http://localhost:3000). The copied `.env.example` enables 
 with `AUTH_DEV_MODE=true` (API) and `NEXT_PUBLIC_AUTH_STUB=true` (Web). The interface opens in
 Russian: in the sign-in role picker select «Лид» (“Reporter” in English), enter a status, then sign
 out and select «Руководитель» (“Head”) to review it. The
-[quick-start guide](docs/quick-start.md) also explains how to check the disposable database.
+[database guide](docs/onboarding-database.md) explains how to check the disposable database.
 
 ## Report Assistant and AI providers
 

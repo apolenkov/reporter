@@ -79,5 +79,5 @@ access, the adapter must accept a separate agent credential from the
 adapter accepts this key only from a loopback connection; a matching key from
 a remote address is refused. Do not write the key value itself into the
 repository, shell history, the agent configuration or the documentation. Until
-the key is configured, you can use the MCP command only for a local loop test,
+the key is configured, you can use the MCP command only to check the local integration,
 not for production.

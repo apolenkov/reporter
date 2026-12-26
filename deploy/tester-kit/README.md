@@ -74,8 +74,8 @@ Frequent sign-ins one after another from one address hit the application limit
 - The PostgreSQL role is `weeklyreport`. The disposable database is
   `weeklyreport_e2e` and Redis uses DB 15. To replace an older installation,
   use `stop.ts` only if you can discard the namespace and its data, then run
-  `start.ts`. To retain existing data, have the database administrator
-  provision the role and verify the database before starting.
+  `start.ts`. To keep the existing data, create the role yourself
+  (`CREATE ROLE weeklyreport …`) and check the database before starting.
 
 ## Interface walk
 
@@ -123,5 +123,5 @@ kubectl -n wr-tester logs deploy/api --tail=100
 
 The default k6 scenario reads pages as a reporter and a head for three minutes
 with 20 virtual users. Supply `LEAD_PW` and `HEAD_PW` through the local
-environment using the test accounts (`PW_LEAD1` and `PW_HEAD`). Keep their
-values out of shell history. Run `k6 run deploy/tester-kit/load/read-pages.ts`.
+environment; the values are `PW_LEAD1` and `PW_HEAD` in `secrets.env`. Keep them
+out of shell history. Run `k6 run deploy/tester-kit/load/read-pages.ts`.
