@@ -115,7 +115,7 @@ function WeekPicker({
   const labelId = useId();
   const { viewModel, data } = view;
   return (
-    <div role="group" aria-labelledby={labelId} className="grid min-w-0 gap-1">
+    <div role="group" aria-labelledby={labelId} className="grid min-w-0 gap-2">
       <span id={labelId} className="text-sm">
         {t("week.chooseWeek")}
       </span>

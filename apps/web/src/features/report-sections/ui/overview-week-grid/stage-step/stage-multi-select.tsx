@@ -106,7 +106,7 @@ export function StageMultiSelect(props: StageMultiSelectProps): JSX.Element {
       aria-describedby={error ? `${helperId} ${errorId}` : helperId}
       aria-invalid={error ? "true" : "false"}
     >
-      <legend className="mb-1 block text-compact font-semibold text-[var(--color-muted-foreground)]">
+      <legend className="mb-2 block text-compact font-semibold text-[var(--color-muted-foreground)]">
         {t("sh.st")}
       </legend>
       <StageHelperText id={helperId} t={t} />
@@ -114,7 +114,7 @@ export function StageMultiSelect(props: StageMultiSelectProps): JSX.Element {
       <StageChoices stages={stages} isSelected={isSelected} onToggle={toggle} />
       {unavailable.length > 0 && <UnassignedStageChips stages={unavailable} onRemove={remove} />}
       {error && (
-        <p id={errorId} role="alert" className="mt-1 text-compact text-[var(--color-destructive)]">
+        <p id={errorId} role="alert" className="mt-2 text-compact text-[var(--color-destructive)]">
           {error}
         </p>
       )}

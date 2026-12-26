@@ -32,13 +32,13 @@ export function LeadWeekHeader({
 }: LeadWeekHeaderProps): JSX.Element {
   return (
     <header
-      className="lead-week-header flex min-w-0 flex-col gap-0.5 pb-2"
+      className="lead-week-header flex min-w-0 flex-col gap-2 pb-2"
       data-layout-key="lead-report-header"
       data-layout-stability="position-size"
     >
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2">
         {/* On a phone a long title wraps beside the arrows and keeps the first field high. */}
-        <div className="flex min-w-0 items-center gap-x-1 md:flex-wrap md:gap-x-2">
+        <div className="flex min-w-0 items-center gap-2 md:flex-wrap">
           <WeekTitle title={title} titleHint={titleHint} />
           {arrows}
         </div>

@@ -138,7 +138,7 @@ function ClassicUnitHeader(
   props: Pick<UnitHeaderProps, "summary" | "starts" | "collapse">,
 ): JSX.Element {
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-t-lg border-b border-border bg-[var(--color-surface-hover)] px-3 py-2">
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-t-lg border-b border-border bg-[var(--color-surface-hover)] px-3 py-2">
       <StatusOverviewUnitSummary {...props.summary} />
       {props.starts}
       {props.collapse}

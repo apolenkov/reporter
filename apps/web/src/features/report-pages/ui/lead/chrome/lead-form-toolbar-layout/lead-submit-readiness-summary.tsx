@@ -56,11 +56,11 @@ function ReadinessText({ readiness, showAutosaveStatus }: ReadinessTextProps) {
       >
         {t("readiness.title")}
       </h2>
-      <p className="mt-1 text-sm font-semibold" role="status">
+      <p className="mt-2 text-sm font-semibold" role="status">
         {readinessStatusCopy(readiness, locale)}
       </p>
       {showAutosaveStatus ? (
-        <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
+        <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">
           {autosaveReadinessCopy(readiness.autosaveState, online, locale)}
         </p>
       ) : null}
@@ -136,7 +136,7 @@ function PromotionGroup({
       <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
         {title} ({items.length})
       </h3>
-      <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-[var(--color-foreground)]">
+      <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-[var(--color-foreground)]">
         {items.map((item) => (
           <li key={item.id}>{item.label}</li>
         ))}
@@ -241,7 +241,7 @@ function BlockingIssues({
         {t("readiness.fixBefore")}
       </h3>
       {pendingInput && <p>{t("readiness.saveOrCancelOpen")}</p>}
-      <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-[var(--color-foreground)]">
+      <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-[var(--color-foreground)]">
         {items.map((item) => (
           <BlockingIssue key={item.id} item={item} pendingInput={pendingInput} />
         ))}

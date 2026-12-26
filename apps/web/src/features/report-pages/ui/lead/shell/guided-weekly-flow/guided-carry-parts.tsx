@@ -59,7 +59,7 @@ function CandidateFacts({ candidate }: { readonly candidate: CarryCandidate }): 
   return (
     // Each separator travels with the value after it, and a date never breaks
     // on its own: wrapped facts move to the next line whole.
-    <p className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs text-[var(--color-muted-foreground)]">
+    <p className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
       <span className="break-words">{candidate.unitName}</span>
       <FactPart value={statusDisplayLabel(candidate.workflowStatus, t)} />
       {candidate.stageNames.length > 0 && (
@@ -139,7 +139,7 @@ function PauseReasonInput({
 }: Omit<PauseReasonProps, "checked"> & { readonly errorId: string | undefined }) {
   const t = useTranslations("guided");
   return (
-    <label className="block space-y-1">
+    <label className="block space-y-2">
       <span className="block text-compact text-[var(--color-muted-foreground)]">
         {t("carry.pauseReasonShort")}
       </span>
@@ -166,7 +166,7 @@ function PauseReasonField({ checked, ...input }: PauseReasonProps): JSX.Element 
   const error =
     input.value.trim() === "" && !checked ? undefined : getPauseReasonError(input.value, locale);
   return (
-    <div className="block w-full min-w-0 space-y-1 sm:w-96">
+    <div className="block w-full min-w-0 space-y-2 sm:w-96">
       <PauseReasonInput {...input} errorId={error === undefined ? undefined : errorId} />
       {error === undefined ? null : (
         <p id={errorId} role="alert" className="text-compact text-[var(--color-destructive)]">

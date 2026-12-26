@@ -281,7 +281,7 @@ function NextStepArea({
         />
       </label>
       {occupied && (
-        <p id={noteId} className="mt-1 text-compact text-[var(--color-muted-foreground)]">
+        <p id={noteId} className="mt-2 text-compact text-[var(--color-muted-foreground)]">
           {t("rec.nw")}
         </p>
       )}

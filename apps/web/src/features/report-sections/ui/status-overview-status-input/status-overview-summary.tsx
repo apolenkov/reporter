@@ -37,7 +37,7 @@ function StageList({
   const locale = useAppLocale();
   if (stages.length === 0) return null;
   return (
-    <ul aria-label={t("sh.sf", { name })} className="space-y-1">
+    <ul aria-label={t("sh.sf", { name })} className="space-y-2">
       {stages.map((stage) => (
         <li
           key={stage.name}
@@ -85,7 +85,7 @@ function StageLine({ unit }: { readonly unit: StatusOverviewUnit }) {
   return (
     <ul
       aria-label={t("sh.sf", { name: unit.name })}
-      className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground"
+      className="flex min-w-0 flex-wrap gap-x-3 gap-y-2 text-xs text-muted-foreground"
     >
       {unit.stages.map((stage) => (
         <li key={stage.name} className="flex min-w-0 items-center gap-1 break-words">
@@ -181,7 +181,7 @@ interface UnitSummaryProps extends Omit<UnitNameProps, "quiet"> {
 export function StatusOverviewUnitSummary(props: UnitSummaryProps): JSX.Element {
   const { unit, health } = props;
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
       <div className="flex min-w-0 items-center gap-2">
         <UnitName
           unit={unit}
@@ -214,7 +214,7 @@ function StageCount({ count, shown }: { readonly count: number; readonly shown: 
 function UnitBadges({ unit, health, badges }: UnitFactsProps) {
   const t = useTranslations("leadOverview");
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 empty:hidden">
+    <div className="flex min-w-0 flex-wrap items-center gap-2 empty:hidden">
       {badges ? (
         <>
           <StatusBadge unit={health ? { ...unit, status: health.status } : unit} />

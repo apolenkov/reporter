@@ -106,7 +106,7 @@ export function OverviewUnitRecords(props: OverviewUnitRecordsProps): JSX.Elemen
   const variant = quiet ? "bare" : "outline";
   const startClass = quiet ? QUIET_START : undefined;
   return (
-    <div className="flex flex-wrap items-center gap-1.5 text-sm">
+    <div className="flex flex-wrap items-center gap-2 text-sm">
       {canShowStart ? (
         <RecordStartButtons
           unit={unit}

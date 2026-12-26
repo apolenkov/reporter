@@ -122,7 +122,7 @@ function EntryControls(props: EntryFormProps): JSX.Element | null {
   const tc = useTranslations("common");
   if (props.value.text.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <div className="flex flex-wrap items-center gap-2">
       {stagePicker(props)}
       <Button
         type="button"
@@ -159,7 +159,7 @@ export function EntryForm(props: EntryFormProps): JSX.Element {
     <form
       aria-label={props.formLabel}
       onSubmit={props.onSubmit}
-      className="grid gap-1"
+      className="grid gap-2"
       onBlur={props.onBlur}
     >
       <EntryTextarea {...props} />

@@ -38,7 +38,7 @@ function PausedReasonField({ value, view, onChange, id }: FieldProps) {
   const onKeyDown = useFormKeys();
   return (
     <>
-      <label className="block space-y-1 text-sm">
+      <label className="block space-y-2 text-sm">
         {t("sh.pr2")}
         <Textarea
           name="pausedReason"
@@ -79,7 +79,7 @@ export function ProgressFields(props: FieldProps): JSX.Element {
   const onKeyDown = useFormKeys();
   return (
     <>
-      <label className="block space-y-1 text-sm">
+      <label className="block space-y-2 text-sm">
         {t("sh.pg")}
         <Select
           value={value.status}
@@ -164,7 +164,7 @@ function StageSet({ value, view, onChange, id }: FieldProps) {
       name="stageNames"
       tabIndex={view.eligibleStages.length === 0 ? 0 : undefined}
       aria-describedby={describers.filter(Boolean).join(" ") || undefined}
-      className="min-w-0 space-y-1 text-sm"
+      className="min-w-0 space-y-2 text-sm"
     >
       <legend>{t("if.sr")}</legend>
       {none && <p id={`${id}-no-stages`}>{t("if.ns")}</p>}

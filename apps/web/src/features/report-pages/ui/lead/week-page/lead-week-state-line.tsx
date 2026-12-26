@@ -106,7 +106,7 @@ export function LeadWeekStateLine({
   const t = useTranslations("leadHeader");
   const { plainDraft, deadline } = draftLineState(viewModel, isSubmitted, pendingInput);
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[var(--color-muted-foreground)]">
+    <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-[var(--color-muted-foreground)]">
       <div className={plainDraft && saveStatus ? "sr-only" : "min-w-0"}>
         <LeadReportStatusLine viewModel={viewModel} isSubmitted={isSubmitted} />
       </div>

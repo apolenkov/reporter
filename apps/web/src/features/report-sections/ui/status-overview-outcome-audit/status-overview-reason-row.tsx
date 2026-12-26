@@ -171,7 +171,7 @@ interface ReasonControlsProps extends ReasonInputProps {
 
 function ReasonControls({ onCancel, ...input }: ReasonControlsProps) {
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-1">
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
       <ReasonInput {...input} />
       <ReasonActions busy={input.busy} onCancel={onCancel} onKeyDown={input.onKeyDown} />
     </div>
@@ -202,7 +202,7 @@ export function ReasonRow(props: ReasonRowProps): JSX.Element {
     <form
       onSubmit={submit}
       aria-busy={busy}
-      className="flex min-w-0 flex-col gap-1"
+      className="flex min-w-0 flex-col gap-2"
       data-testid="overview-status-reason"
     >
       <ReasonControls

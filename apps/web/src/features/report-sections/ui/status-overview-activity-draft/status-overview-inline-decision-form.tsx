@@ -132,7 +132,7 @@ export function StatusOverviewInlineDecisionForm(props: DecisionComposerProps): 
 function Deadline({ value, view, onChange, id }: DecisionPartProps) {
   const t = useTranslations("leadOverview");
   return (
-    <label className="grid min-w-0 gap-1 text-sm">
+    <label className="grid min-w-0 gap-2 text-sm">
       <span className="font-medium">{t("rf.do")}</span>
       <Input
         type="date"

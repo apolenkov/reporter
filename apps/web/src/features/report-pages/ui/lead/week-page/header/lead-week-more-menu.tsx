@@ -78,7 +78,7 @@ export function LeadWeekMoreMenu({ children }: LeadWeekMoreMenuProps): JSX.Eleme
       >
         <Ellipsis aria-hidden="true" className="size-5" />
       </summary>
-      <div className="absolute top-full right-0 z-[var(--layer-sticky)] mt-1 grid max-h-[60dvh] w-max max-w-[calc(100vw-2rem)] min-w-[min(16rem,calc(100vw-2rem))] grid-cols-[minmax(0,1fr)] justify-items-start gap-2 overflow-y-auto overscroll-contain rounded-md border border-[var(--color-border)] bg-[var(--color-card)] p-3 shadow-lg max-md:right-4 max-md:left-4 max-md:w-auto max-md:[@media(min-height:32rem)]:top-auto max-md:[@media(min-height:32rem)]:bottom-full max-md:[@media(min-height:32rem)]:mb-3">
+      <div className="absolute top-full right-0 z-[var(--layer-sticky)] mt-2 grid max-h-[60dvh] w-max max-w-[calc(100vw-2rem)] min-w-[min(16rem,calc(100vw-2rem))] grid-cols-[minmax(0,1fr)] justify-items-start gap-2 overflow-y-auto overscroll-contain rounded-md border border-[var(--color-border)] bg-[var(--color-card)] p-3 shadow-lg max-md:right-4 max-md:left-4 max-md:w-auto max-md:[@media(min-height:32rem)]:top-auto max-md:[@media(min-height:32rem)]:bottom-full max-md:[@media(min-height:32rem)]:mb-3">
         {children}
       </div>
     </details>

@@ -89,7 +89,7 @@ export function OutcomeAudit({ item }: { readonly item: StatusOverviewItem }): J
         <span>{t("au.h")}</span>
         {events.length > 0 ? <span>{` · ${String(events.length)}`}</span> : null}
       </summary>
-      <ul className="space-y-1 px-1 pb-1">
+      <ul className="space-y-2 px-1 pb-1">
         {events.map((event) => (
           <AuditEvent key={event.id} event={event} t={t} />
         ))}

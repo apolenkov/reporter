@@ -36,7 +36,7 @@ function SubmitCountList({ counts }: { readonly counts: SubmitConfirmCounts }) {
     decisions: t("confirmDialog.decisions", { count: counts.decisions }),
   };
   return (
-    <div className="mt-3 space-y-1 text-sm">
+    <div className="mt-3 space-y-2 text-sm">
       {SUBMIT_COUNT_KEYS.map((key) => (
         <div key={key} className="flex items-center gap-2">
           <span className="font-medium">{counts[key]}</span>

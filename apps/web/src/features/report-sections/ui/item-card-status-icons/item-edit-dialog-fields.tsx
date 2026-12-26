@@ -158,7 +158,7 @@ export function ItemPriorityRankField(props: ItemPriorityRankProps): JSX.Element
   return (
     <div>
       <label
-        className="mb-1 block text-compact font-semibold text-[var(--color-muted-foreground)]"
+        className="mb-2 block text-compact font-semibold text-[var(--color-muted-foreground)]"
         htmlFor="item-priority-rank"
       >
         {t("fd.pr")} <span className="font-normal">{t("fd.ph")}</span>
