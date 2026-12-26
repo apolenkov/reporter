@@ -31,9 +31,7 @@ function readinessStatusCopy(readiness: LeadSubmitReadiness, locale: AppLocale):
   if (readiness.submitPending) return translate("readiness.submitting");
   if (readiness.blockingIssues.length > 0) {
     const guidance = translate("readiness.guidance");
-    return readiness.pendingReviewCount > 0
-      ? `${pendingReviewLabel(readiness.pendingReviewCount, locale)}. ${guidance}`
-      : guidance;
+    return `${pendingReviewLabel(readiness.blockingIssues.length, locale)}. ${guidance}`;
   }
   return translate("readiness.ready");
 }

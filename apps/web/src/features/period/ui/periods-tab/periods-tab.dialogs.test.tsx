@@ -438,6 +438,9 @@ it("shows an inclusive period overlap before saving", async () => {
   renderTab({ active: [openRow] });
   await userEvent.click(await screen.findByTestId("periods-new-button"));
   const start = screen.getByTestId("periods-create-start");
+  expect(
+    start.closest('[data-slot="dialog-body"]')?.querySelector('[data-slot="dialog-description"]'),
+  ).toBeTruthy();
   start.focus();
   const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
   fireEvent.change(start, { target: { value: "2026-05-10" } });

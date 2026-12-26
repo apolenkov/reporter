@@ -48,7 +48,7 @@ describe("PeriodTable responsive rows", () => {
     expect(record).toHaveClass(
       "grid",
       "sm:table-row",
-      "grid-cols-[repeat(auto-fit,minmax(min(100%,9.75rem),1fr))]",
+      "grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))]",
     );
     expect(within(record).getByText("Week 19")).toHaveClass("block");
     expect(record).toHaveTextContent("May 4–10, 2026");

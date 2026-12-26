@@ -224,11 +224,9 @@
 }
 
 @layer components {
-  /* One page frame on every page with a heading: the one edge gutter and the
-     one indent below the header row, so the h1 box top measures the same on
-     a report page as on a list page: 84px on a wide screen, 78px on a phone.
-     A large reader font grows the indent with the header height, because both
-     are rem tokens. */
+  /* Without controls the heading starts at 84px on wide screens and 78px
+     on phones. With 44px controls it shares the row's vertical center.
+     The indent and header height grow with the reader's font size. */
   .app-page-frame {
     box-sizing: border-box;
     width: 100%;

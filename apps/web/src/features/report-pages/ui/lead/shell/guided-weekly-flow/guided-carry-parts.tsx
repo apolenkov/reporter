@@ -43,12 +43,12 @@ function statusDisplayLabel(
   return t(`progress.${STATUS_KEY[status]}`);
 }
 
-// One meta fact glued to its leading separator: flex-wrap moves the pair whole,
-// so «·» never dangles at a line edge and a date is never split off alone.
+// A separator stays with the last word of its fact, even on a narrow line.
 function FactPart({ value }: { readonly value: string }): JSX.Element {
   return (
-    <span className="whitespace-nowrap">
-      · <span className="text-nowrap">{value}</span>
+    <span className="min-w-0 wrap-anywhere">
+      <span>{value}</span>
+      {"\u00A0·"}
     </span>
   );
 }
@@ -57,15 +57,13 @@ function CandidateFacts({ candidate }: { readonly candidate: CarryCandidate }): 
   const t = useTranslations("common");
   const locale = useAppLocale();
   return (
-    // Each separator travels with the value after it, and a date never breaks
-    // on its own: wrapped facts move to the next line whole.
-    <p className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
-      <span className="break-words">{candidate.unitName}</span>
+    <p className="flex flex-wrap items-center gap-1 text-xs text-[var(--color-muted-foreground)]">
+      <FactPart value={candidate.unitName} />
       <FactPart value={statusDisplayLabel(candidate.workflowStatus, t)} />
       {candidate.stageNames.length > 0 && (
         <FactPart value={stageDisplayList(candidate.stageNames, locale)} />
       )}
-      <FactPart value={candidate.periodLabel} />
+      <span className="text-nowrap">{candidate.periodLabel}</span>
     </p>
   );
 }
@@ -166,7 +164,7 @@ function PauseReasonField({ checked, ...input }: PauseReasonProps): JSX.Element 
   const error =
     input.value.trim() === "" && !checked ? undefined : getPauseReasonError(input.value, locale);
   return (
-    <div className="block w-full min-w-0 space-y-2 sm:w-96">
+    <div className="block w-full min-w-0 space-y-2 sm:w-96 lg:w-full lg:[contain:inline-size]">
       <PauseReasonInput {...input} errorId={error === undefined ? undefined : errorId} />
       {error === undefined ? null : (
         <p id={errorId} role="alert" className="text-compact text-[var(--color-destructive)]">
@@ -243,13 +241,11 @@ function OpenWorkActions({
   );
 }
 
-// One fixed-width right-hand column for every row's controls: the buttons of
-// different rows line up. Gaps stay at 8 px or more, and the shared segmented
-// control is widened to that floor without touching the package.
+// On wide screens the actions take only the width of their labels.
 function DestinationControl(props: CandidateProps): JSX.Element {
   const { candidate, value, disabled } = props;
   return (
-    <div className="flex w-full min-w-0 flex-col gap-2 sm:w-64 sm:shrink-0 sm:items-end lg:w-96">
+    <div className="flex w-full min-w-0 flex-col gap-2 sm:w-64 sm:shrink-0 sm:items-end lg:w-max">
       <div className="flex w-full flex-wrap items-center justify-start gap-2 [&_button]:rounded-md [&_[role=group]]:gap-2 sm:justify-end lg:flex-nowrap lg:[&_[role=group]]:flex-nowrap">
         <DestinationSwitch
           candidate={candidate}

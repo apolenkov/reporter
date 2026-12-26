@@ -46,7 +46,7 @@ interface ConfirmedActions {
   readonly current: () => ReadyEditor | null;
 }
 interface Confirmation {
-  readonly onConfirmed?: ((actions: ConfirmedActions) => void) | undefined;
+  readonly onConfirmed?: ((actions: ConfirmedActions) => "inline" | undefined) | undefined;
 }
 export interface OverviewUndoWrite extends RestoreConditions, Confirmation {
   destination?: "current" | "next" | undefined;
@@ -188,11 +188,8 @@ export function useOverviewUndo(
   editing: boolean,
   editingId: string | null,
 ): UseOverviewUndoResult {
-  const { t, locale, run, offers, headerUndo, setHeaderUndo, latest, persist } = useUndoState(
-    editor,
-    editing,
-    editingId,
-  );
+  const state = useUndoState(editor, editing, editingId);
+  const { t, locale, run, offers, headerUndo, setHeaderUndo, latest, persist } = state;
   const undo = (offer: ConfirmedUndo) => {
     const handled = executeUndo(run(offer));
     if (handled) setHeaderUndo((current) => (current?.offer === offer ? null : current));
@@ -200,12 +197,13 @@ export function useOverviewUndo(
   };
   const announce = ({ message, destination, onConfirmed, ...saved }: UndoOffer) => {
     const offer = confirmedOffer(saved);
-    onConfirmed?.({
+    const display = onConfirmed?.({
       valid: (ready) => isOfferStillValid(offer, ready),
       undo: () => undo(offer),
       current: () => confirmedEditor(run(offer)),
     });
-    setHeaderUndo({ offer, label: message });
+    setHeaderUndo(display === "inline" ? null : { offer, label: message });
+    if (display === "inline") return;
     const inScope = () => latest.current?.draft.receiptScope === saved.scope;
     const context = { offers: offers.current, undo, inScope };
     announceUndo({ offer, message, destination, context, locale, t });

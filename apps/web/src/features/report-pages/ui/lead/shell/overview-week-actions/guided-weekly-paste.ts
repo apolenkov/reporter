@@ -174,7 +174,7 @@ function pasteConfirmation(input: PasteWrite): NonNullable<OverviewUndoWrite["on
   return ({ undo, current, valid }) => {
     if (ids.size === 0) {
       onStatus(key, pasteSummaryMessage(rawCount, built.addedCount, t));
-      return;
+      return undefined;
     }
     const dismiss = () => {
       onStatus(key, null);
@@ -194,5 +194,6 @@ function pasteConfirmation(input: PasteWrite): NonNullable<OverviewUndoWrite["on
         if (change) void input.writeWithUndo(change);
       },
     });
+    return "inline";
   };
 }

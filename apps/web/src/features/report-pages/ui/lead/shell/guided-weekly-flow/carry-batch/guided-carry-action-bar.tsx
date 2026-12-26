@@ -27,7 +27,7 @@ function CarryTallyLine({
         current: tally.current,
         next: tally.next,
         pause: tally.pause,
-      })}
+      }).replaceAll(" · ", "\u00A0· ")}
     </p>
   );
 }

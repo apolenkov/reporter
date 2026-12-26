@@ -100,8 +100,9 @@ declares; Stylelint applies the colour and custom-property rules to CSS.
   box on every page; a large reader font grows the row and nothing clips.
 - Every page with a heading uses `app-page-frame` (`--app-page-indent: 1.5rem` below
   the header row and the `--app-gutter` edge) and the h1 carries `app-page-heading`
-  (one 24px/2rem semibold line box, hung at its row's top edge): the heading box top
-  measures 84px on a wide screen and 78px on a phone on every page. The block under
+  (24px semibold with a 2rem line height). A heading shares the vertical center
+  of its row with 44px controls. Without controls its top edge sits at 84px on
+  wide screens and 78px on phones at the default font size. The block below
   the page header hangs one `--app-heading-gap: 1.5rem` below it via `app-page-stack`.
 - Report shells stack their page header and content with `app-page-stack`; page
   headers wrap with `gap-4` and document actions stay in a labelled

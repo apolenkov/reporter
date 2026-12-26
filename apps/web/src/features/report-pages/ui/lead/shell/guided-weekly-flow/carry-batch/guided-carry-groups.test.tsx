@@ -78,6 +78,15 @@ it("captions the outcome rows apart from the destination rows", async () => {
   });
   expect(within(outcomeList).getByText("Next work")).toBeVisible();
   expect(within(destinationList).getByText("Finish gateway migration")).toBeVisible();
+  for (const list of [outcomeList, destinationList]) {
+    const facts = list.querySelector("p.flex-wrap");
+    expect(facts).toHaveClass("gap-1");
+    const parts = Array.from(facts?.children ?? []);
+    expect(parts.length).toBeGreaterThan(2);
+    for (const part of parts.slice(0, -1)) expect(part.textContent).toMatch(/\u00A0·$/u);
+    expect(parts.at(-1)).toHaveClass("text-nowrap");
+    expect(parts.at(-1)?.textContent).not.toContain("·");
+  }
   // Only rows that choose a destination can be marked for the shared decision.
   expect(within(outcomeList).queryAllByRole("checkbox")).toHaveLength(0);
   expect(
@@ -104,10 +113,11 @@ it("counts the waiting choices beside Apply until they are applied", async () =>
     "lg:flex-nowrap",
     "lg:[&_[role=group]]:flex-nowrap",
   );
-  expect(group.parentElement?.parentElement).toHaveClass("sm:w-64", "lg:w-96");
+  expect(group.parentElement?.parentElement).toHaveClass("sm:w-64", "lg:w-max");
   await user.click(within(group).getByRole("button", { name: "This week" }));
 
   expect(within(carryStep).getByTestId("guided-apply-count")).toHaveTextContent("1 selected");
+  expect(within(carryStep).getByTestId("guided-carry-tally").textContent).toContain("\u00A0· ");
 
   await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
   await waitFor(() => {

@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
+import { toast } from "sonner";
 import { expect, it, vi } from "vitest";
 
 import { I18nProvider } from "../../../../../../i18n/provider";
@@ -88,8 +89,12 @@ it("adds repeats in one save, preserves focus and undoes just this paste", async
   const save = echoSaveDraft();
   const user = showWeek(save);
   const field = await screen.findByRole("textbox", { name: fieldName });
+  const success = vi.spyOn(toast, "success");
   paste(field, `${block}\nmore WORK`);
   const notice = await summary();
+  expect(screen.queryByTestId("overview-undo-btn")).toBeNull();
+  expect(success).not.toHaveBeenCalledWith("Added 3 items from paste.", expect.anything());
+  success.mockRestore();
   expect(save).toHaveBeenCalledOnce();
   expect(screen.getByRole("textbox", { name: fieldName })).toBe(field);
   expect(field).toHaveFocus();

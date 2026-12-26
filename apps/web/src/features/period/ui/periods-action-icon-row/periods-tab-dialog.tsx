@@ -267,6 +267,7 @@ function CreatePeriodDialogModal({ dialog }: PeriodDialogPartProps) {
     <FormDialog
       title={dialog.setup.copy.title}
       description={dialog.setup.copy.description}
+      scrollDescription
       size="sm"
       pending={dialog.isPending}
       overlayTestId="periods-create-dialog"
