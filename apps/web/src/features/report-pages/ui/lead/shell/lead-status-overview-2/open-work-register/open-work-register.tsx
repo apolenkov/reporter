@@ -1,13 +1,12 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { ErrorState } from "@weeklyreport/ui/components/ui/data/states";
 import { type JSX, useContext } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../../../../i18n/provider";
 import { shortItemLabel } from "../../../../../../../shared/lib/format/short-label";
 import { PageStaleContext } from "../../../../../../../shared/ui/feedback/stale-data/page-stale";
-import { QuietStaleLine } from "../../../../../../../shared/ui/feedback/stale-data/quiet-stale-line";
 import type { OpenWorkRegisterQuery } from "../../use-open-work-register/use-open-work-register";
 import type { OpenWorkRegisterItem } from "./open-work-register-model";
+import { OpenWorkStatus } from "./open-work-status";
 
 const ACTION_BUTTON =
   "min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-3 text-sm font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:text-[var(--color-muted-foreground)] disabled:hover:bg-transparent";
@@ -251,33 +250,6 @@ function OpenWorkDetails(props: OpenWorkDetailsProps) {
   );
 }
 
-interface OpenWorkErrorProps {
-  readonly error: string;
-  readonly onRetry: () => void;
-  readonly quiet: boolean;
-}
-
-// Under the page's notice its retry repeats this read too: the register keeps
-// its reason on screen but adds no second alert and no second Retry.
-function OpenWorkError(props: OpenWorkErrorProps) {
-  const t = useTranslations("leadRecords");
-  if (props.quiet)
-    return (
-      <p role="status" className="pb-3 text-sm text-[var(--color-muted-foreground)]">
-        {props.error}
-      </p>
-    );
-  return (
-    <ErrorState
-      size="compact"
-      className="border-0 px-0"
-      title={props.error}
-      retryLabel={t("overview.openWork.retry")}
-      onRetry={props.onRetry}
-    />
-  );
-}
-
 function OpenWorkDisabledNote({ reason }: { readonly reason: string | null }) {
   if (!reason) return null;
   return (
@@ -296,7 +268,7 @@ interface OpenWorkRegisterProps {
 
 function hasRegisterContent(query: OpenWorkRegisterQuery, showsStaleLine: boolean) {
   const items = query.openItems.length + query.terminalItems.length;
-  return items > 0 || Boolean(query.error) || showsStaleLine;
+  return items > 0 || Boolean(query.error) || showsStaleLine || query.isLoading;
 }
 
 export function OpenWorkRegister(props: OpenWorkRegisterProps): JSX.Element | null {
@@ -312,10 +284,7 @@ export function OpenWorkRegister(props: OpenWorkRegisterProps): JSX.Element | nu
       aria-busy={props.query.isLoading}
       className="card-surface px-4"
     >
-      {props.query.error ? (
-        <OpenWorkError quiet={quiet} error={props.query.error} onRetry={props.query.retry} />
-      ) : null}
-      <QuietStaleLine stale={props.query.stale} onRetry={props.query.retry} />
+      <OpenWorkStatus query={props.query} quiet={quiet} />
       {hasItems ? (
         <OpenWorkDetails
           query={props.query}

@@ -100,31 +100,23 @@ function keptRegister(query: {
 // Reads every page: the next one is requested as soon as the previous one lands.
 function useOpenWorkPages(reportId: string) {
   const query = useOpenWorkQuery(reportId);
-  const {
-    data,
-    error: queryError,
-    fetchNextPage,
-    hasNextPage,
-    isError,
-    isFetchingNextPage,
-    isFetchNextPageError,
-    isLoading,
-  } = query;
+  const { data, fetchNextPage, isFetchingNextPage } = query;
   const cursorLoop = repeatedCursor(data?.pages, data?.pageParams);
   const stale = keptRegister(query);
-  const pageFailed = isError || isFetchNextPageError;
+  const pageFailed = query.isError || query.isFetchNextPageError;
+  const hasUnreadPage = query.hasNextPage && !pageFailed && !cursorLoop;
 
   useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage && !pageFailed && !cursorLoop) {
+    if (hasUnreadPage && !isFetchingNextPage) {
       void fetchNextPage();
     }
-  }, [cursorLoop, fetchNextPage, hasNextPage, isFetchingNextPage, pageFailed]);
+  }, [fetchNextPage, hasUnreadPage, isFetchingNextPage]);
 
   return {
     pages: data?.pages,
-    failure: { cursorLoop, pageFailed: pageFailed && !stale, queryError },
+    failure: { cursorLoop, pageFailed: pageFailed && !stale, queryError: query.error },
     stale,
-    isLoading: isLoading || isFetchingNextPage,
+    isLoading: query.isLoading || isFetchingNextPage || hasUnreadPage,
     refetch: query.refetch,
   };
 }

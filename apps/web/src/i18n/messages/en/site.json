@@ -121,6 +121,7 @@
     "disabledCaption": "Available after publish",
     "recoveryMessage": "Recovery required — export outcome unknown",
     "openPdfExports": "Open PDF exports",
+    "preparing": "Preparing PDF…",
     "exportPdf": "Export PDF",
     "exportUnavailable": "Export PDF unavailable",
     "downloadPdf": "Download PDF",

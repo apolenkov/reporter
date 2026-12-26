@@ -365,3 +365,21 @@ describe("OpenWorkRegister item titles (R56)", () => {
     expect(title).toHaveTextContent("Provider rollout · Jul 6–12, 2026");
   });
 });
+
+it("keeps the open work register visible while the first history page is loading", () => {
+  render(
+    <OpenWorkRegister
+      query={{ openItems: [], terminalItems: [], isLoading: true, error: null, retry: vi.fn() }}
+      actionsDisabled={false}
+      disabledReason={null}
+      onOpen={vi.fn()}
+    />,
+  );
+  expect(screen.getByRole("region", { name: "Open work from earlier periods" })).toHaveAttribute(
+    "aria-busy",
+    "true",
+  );
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "Checking earlier work. The list may be incomplete.",
+  );
+});

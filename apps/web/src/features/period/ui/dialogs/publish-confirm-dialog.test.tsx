@@ -40,6 +40,7 @@ describe("PublishConfirmDialog", () => {
     expect(dialog).toHaveTextContent("Submitted5 of 10");
     expect(dialog).toHaveTextContent("Approved0 of 5");
     expect(dialog).toHaveTextContent("Reopen requests1");
+    expect(dialog).toHaveTextContent("5 submitted sections have not been approved.");
     expect(dialog).toHaveTextContent("Publishing does not close reopen requests.");
     expect(screen.getByRole("button", { name: "Publish anyway" })).toBeEnabled();
   });
@@ -55,6 +56,7 @@ describe("PublishConfirmDialog", () => {
     });
 
     expect(dialog).not.toHaveTextContent("will appear empty");
+    expect(dialog).not.toHaveTextContent("not been approved");
     expect(screen.getByRole("button", { name: "Publish" })).toBeEnabled();
   });
 
@@ -63,6 +65,7 @@ describe("PublishConfirmDialog", () => {
 
     expect(dialog).toHaveTextContent("ApprovedUnavailable");
     expect(dialog).toHaveTextContent("Reopen requestsUnavailable");
+    expect(dialog).toHaveTextContent("Review readiness is unavailable.");
     expect(screen.getByRole("button", { name: "Publish anyway" })).toBeEnabled();
   });
 
