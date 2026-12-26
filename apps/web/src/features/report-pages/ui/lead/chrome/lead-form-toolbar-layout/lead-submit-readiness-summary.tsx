@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { type JSX, useId, useState } from "react";
+import { type JSX, type ReactNode, useId, useState } from "react";
 
 import type { AppLocale } from "../../../../../../i18n/config";
 import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
@@ -13,6 +13,7 @@ import { autosaveReadinessCopy } from "../autosave-state-copy";
 import { focusCompletionIssue } from "../overview-completion-focus/overview-completion-focus";
 
 interface LeadSubmitReadinessSummaryProps {
+  readonly reminder?: ReactNode;
   readonly hasUnansweredPlans?: boolean;
   readonly pendingInput?: boolean;
   readonly readiness: LeadSubmitReadiness;
@@ -249,14 +250,8 @@ function BlockingIssues({
   );
 }
 
-export function LeadSubmitReadinessSummary({
-  hasUnansweredPlans,
-  pendingInput = false,
-  readiness,
-  onSubmit,
-  showSubmitAction,
-  showAutosaveStatus = true,
-}: LeadSubmitReadinessSummaryProps): JSX.Element {
+export function LeadSubmitReadinessSummary(props: LeadSubmitReadinessSummaryProps): JSX.Element {
+  const { reminder, hasUnansweredPlans, pendingInput = false, readiness } = props;
   const t = useTranslations("leadHeader");
   return (
     <section
@@ -264,12 +259,8 @@ export function LeadSubmitReadinessSummary({
       className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-3 shadow-sm"
       data-testid="lead-submit-readiness"
     >
-      <ReadinessHeader
-        readiness={readiness}
-        onSubmit={onSubmit}
-        showSubmitAction={showSubmitAction}
-        showAutosaveStatus={showAutosaveStatus}
-      />
+      <ReadinessHeader {...props} />
+      {reminder}
       {hasUnansweredPlans && (
         <p className="text-sm text-muted-foreground">{t("readiness.unansweredPlans")}</p>
       )}

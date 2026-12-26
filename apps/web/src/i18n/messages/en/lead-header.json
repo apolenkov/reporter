@@ -118,6 +118,7 @@
     "autoPromote": "{count, plural, one {# unset status will be marked On Track when submitted.} other {# unset statuses will be marked On Track when submitted.}}",
     "fixBefore": "Fix before submitting",
     "saveOrCancelOpen": "Save or discard the open changes to edit another item.",
+    "duplicates": "{count, plural, one {# duplicate entry} other {# duplicate entries}}",
     "unansweredPlans": "Plans without an answer will be submitted as Not answered. Set a status for carried items.",
     "riskStageIssue": "{productName}: specify stages for committed risks.",
     "reviewItem": "Review \"{text}\".",

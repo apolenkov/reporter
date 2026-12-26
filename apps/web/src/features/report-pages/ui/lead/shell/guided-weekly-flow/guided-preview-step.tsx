@@ -8,6 +8,7 @@ import { flushSync } from "react-dom";
 import { useTranslations } from "../../../../../../i18n/provider";
 import {
   buildStatusOverviewLineage,
+  duplicateLineIndexes,
   type LeadSubmitReadiness,
   StatusOverviewColumnHeadings,
   type StatusOverviewItem,
@@ -64,6 +65,33 @@ function followCompletionLink(event: MouseEvent<HTMLDivElement>, onBackToEdit: (
   focusCompletionIssue(targetId);
 }
 
+function RepeatedEntries({ model }: Pick<GuidedPreviewStepProps, "model">) {
+  const t = useTranslations("leadHeader");
+  return model.units.flatMap((unit) =>
+    (["currentWeek", "nextWeek"] as const).map((week) => {
+      const { items } = unit.columns[week];
+      const indexes = duplicateLineIndexes(
+        items.map((item) => item.text),
+        [],
+      );
+      const first = indexes.at(0);
+      if (first === undefined) return null;
+      const item = items[first];
+      if (!item) return null;
+      return (
+        <a
+          key={`${unit.key}:${week}`}
+          href={`#title:${item.source}:${item.stableId ?? item.key}`}
+          className="block min-h-11 content-center text-sm text-[var(--color-muted-foreground)] underline underline-offset-4"
+        >
+          {t("readiness.duplicates", { count: indexes.length })} · {unit.name} ·{" "}
+          {model.periods[week]}
+        </a>
+      );
+    }),
+  );
+}
+
 function PreviewReadinessPanel(props: GuidedPreviewStepProps) {
   return (
     <div
@@ -75,6 +103,7 @@ function PreviewReadinessPanel(props: GuidedPreviewStepProps) {
       }}
     >
       <LeadSubmitReadinessSummary
+        reminder={<RepeatedEntries model={props.model} />}
         hasUnansweredPlans={props.hasUnansweredPlans}
         pendingInput={props.pendingInput}
         readiness={props.readiness}
