@@ -135,7 +135,7 @@ cluster or header document-action group. The control is
 rendered by
 `apps/web/src/features/report-pages/ui/weekly/weekly-report-content/weekly-report-content.tsx`
 via `AcknowledgeSurface`. Placement MUST NOT turn acknowledgement into a publish
-precondition: Publish & lock MUST remain available regardless of whether the
+precondition: Publish MUST remain available regardless of whether the
 reviewer has acknowledged. The acknowledge action stays a per-group acknowledge,
 and the head/admin "Seen by" roster still renders. Every per-group acknowledgement
 action MUST include a stable human-readable group label in its visible text and
@@ -151,8 +151,8 @@ acknowledgement "Read" (Russian: "Отметить прочитанным" and "
 
 #### Scenario: acknowledgement does not gate publish
 
-- **WHEN** a head has not acknowledged and opens the Publish & lock action
-- **THEN** Publish & lock is still available and can be used
+- **WHEN** a head has not acknowledged and opens the Publish action
+- **THEN** Publish is still available and can be used
 - **AND** publishing does not require acknowledging first
 
 #### Scenario: acknowledgement updates the target group

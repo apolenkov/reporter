@@ -6,9 +6,9 @@ One canonical Period Summary review queue per period lead: a compact expandable 
 
 ## Requirements
 
-### Requirement: The Period Summary table fits its container without horizontal scroll
+### Requirement: The Review queue table fits its container without horizontal scroll
 
-The `LeadSummaryTable` surface labeled "Period Summary" MUST become a vertical
+The `LeadSummaryTable` surface labeled "Review queue" MUST become a vertical
 expandable per-lead action queue, not a ruled multi-column table, and MUST fit
 its card container without horizontal scrolling. Each collapsed row MUST carry
 identity, role, submission/review state, freshness, compact content/attention
@@ -32,13 +32,13 @@ controls MUST never be clipped.
 
 #### Scenario: the queue fits standard and narrow widths
 
-- **WHEN** the Period Summary renders at standard desktop, tablet, or phone width
+- **WHEN** the Review queue renders at standard desktop, tablet, or phone width
 - **THEN** it uses stacked/compact responsive rows with no horizontal scrollbar
 - **AND** action controls remain fully visible and keyboard reachable
 
-### Requirement: Every content-bearing Period Summary row drills into the focused report
+### Requirement: Every content-bearing Review queue row drills into the focused report
 
-The head dashboard Period Summary queue MUST expose its current Open or Review action for every row with report content, whether the section is draft or submitted. The action MUST target that lead's focused live report. Open MUST retain the ordinary Read entry; Review MUST add explicit review intent and Leads scope. A row with no content MUST NOT expose an Open action.
+The head dashboard Review queue MUST expose its current Open or Review action for every row with report content, whether the section is draft or submitted. The action MUST target that lead's focused live report. Open MUST retain the ordinary Read entry; Review MUST add explicit review intent and Leads scope. A row with no content MUST NOT expose an Open action.
 
 #### Scenario: Draft content opens the focused live report
 
@@ -65,21 +65,21 @@ The head dashboard Period Summary queue MUST expose its current Open or Review a
 - **THEN** the focused report opens directly in eligible Review rather than requiring a second mode activation
 - **AND** Request changes and Revoke remain distinct actions with their existing confirmation, reason and capability gates
 
-### Requirement: Period Summary is the single canonical per-lead action queue
+### Requirement: Review queue is the single canonical per-lead action queue
 
-The head dashboard MUST render each period lead exactly once in Period Summary
+The head dashboard MUST render each period lead exactly once in Review queue
 and MUST NOT render a separate Section Review roster or another submission roster
 after their unique signals and actions are represented in the queue.
 
 #### Scenario: Review and activity data exist for one lead
 
 - **WHEN** a lead has content freshness, a submitted section, and a review verdict/action
-- **THEN** one Period Summary row combines those signals
+- **THEN** one Review queue row combines those signals
 - **AND** the lead's name is not repeated in standalone Submission Activity or Review rosters
 
 ### Requirement: Queue actions are contextual and reuse existing gates
 
-Each Period Summary row MUST offer only actions valid for its current state and
+Each Review queue row MUST offer only actions valid for its current state and
 server-provided capabilities: Open for content-bearing drafts/submissions, Remind
 only when an active reminder rule permits it, Review and Request changes only
 when review capability permits, and Revoke only for a submitted section in a
@@ -127,7 +127,7 @@ this control.
 
 - **WHEN** the head opens `/head/dashboard` and
   `activeDeadlineReminderRuleId` is null
-- **THEN** the Period Summary table offers no per-lead Remind action
+- **THEN** the Review queue table offers no per-lead Remind action
 
 #### Scenario: an active reminder rule covers the period
 

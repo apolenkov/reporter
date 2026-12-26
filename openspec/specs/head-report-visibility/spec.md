@@ -93,7 +93,7 @@ review/rollback affordance, never authorization to access drafts. The default
 submitted-only presentation MAY hide drafts until `Show all`. The `Publish` action MUST
 stay disabled until at least one section is submitted, and its disabled label
 (`Nothing to publish`) MUST reflect that publish precondition - NOT the absence
-of on-screen content. The `Live · X of Y reporters submitted` phrase MUST continue to report
+of on-screen content. The `Live - X/Y Submitted` badge MUST continue to report
 the submitted count. In the consolidated report, per-section verdict controls
 MUST be present only for submitted sections carrying review capability, and the
 Read/Review mode toggle MUST be present only when at least one such section
@@ -105,7 +105,7 @@ exists. A review capability on a draft section MUST NOT expose verdict actions.
   submitted sections
 - **THEN** the draft-hidden signal is visible and `Show all` reveals the draft content
 - **AND** `Publish` is disabled with the `Nothing to publish` label
-- **AND** the `Live · 0 of N reporters submitted` phrase still shows the submitted count
+- **AND** the `Live - 0/N Submitted` badge still shows the submitted count
 
 #### Scenario: one section submitted enables publish
 
@@ -215,14 +215,14 @@ An initial unpinned weekly-report visit MUST resolve the current active report b
 
 ### Requirement: The publish and reopen focus hand-off MUST NOT take focus the reviewer moved
 
-After a successful Publish & lock or Reopen period, the control that replaces it
+After a successful Publish or Reopen period, the control that replaces it
 MUST receive focus only while focus is still dropped (on the document body or
 nowhere). If the reviewer has placed focus on another control before the
 status change arrives, that control MUST keep focus.
 
 #### Scenario: Focus moved while the published status is pending
 
-- **WHEN** a reviewer confirms Publish & lock, then moves focus to another
+- **WHEN** a reviewer confirms Publish, then moves focus to another
   control before the period shows as published
 - **THEN** that control keeps focus when Reopen period appears
 
@@ -230,7 +230,7 @@ status change arrives, that control MUST keep focus.
 
 - **WHEN** a reviewer confirms Reopen period, then moves focus to another
   control before the period shows as open
-- **THEN** that control keeps focus when Publish & lock appears
+- **THEN** that control keeps focus when Publish appears
 
 #### Scenario: Focus is still dropped
 

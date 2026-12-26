@@ -163,7 +163,7 @@ The read-only Head and viewer report surfaces MUST exclude incomplete risks and 
 
 #### Scenario: A race not-found recovers once through the Status entry
 
-- **GIVEN** a viewer on the Status report (`?source=status&recovery=0`) whose open
+- **GIVEN** a viewer on the Summary report (`?source=status&recovery=0`) whose open
   period is published mid-view, yielding a `NOT_FOUND`
 - **WHEN** the report route handles that `NOT_FOUND`
 - **THEN** it redirects once to `/reports/latest?recovery=1`, which re-resolves and

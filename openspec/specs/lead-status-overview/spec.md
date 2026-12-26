@@ -8,7 +8,7 @@ Keep the lead Overview readable and contained by grouping reporting units and us
 
 ### Requirement: Overview MUST group and identify reporting units clearly
 
-Products and Project Activities MUST remain peer reporting-unit types in stable
+Products and Activities MUST remain peer reporting-unit types in stable
 Product-first order, with explicit group boundaries and counts. The visible
 label of each unit MUST retain its complete identity at the accepted desktop
 viewports; a status badge or metadata MUST NOT force the only name label into a
@@ -24,7 +24,7 @@ Products.
 
 #### Scenario: Both reporting-unit types are present
 
-- **WHEN** Overview contains Products and Project Activities
+- **WHEN** Overview contains Products and Activities
 - **THEN** each type appears under one explicit labelled group with its real count
 - **AND** every reporting unit appears exactly once in canonical order
 

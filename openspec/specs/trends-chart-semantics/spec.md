@@ -53,7 +53,7 @@ document width SHALL NOT grow.
 
 ### Requirement: History highlights the latest reported period
 
-Above Traffic-light history, a wrapping summary SHALL identify the latest
+Above Status history, a wrapping summary SHALL identify the latest
 period end date and count projects by status using the existing product badges.
 It SHALL omit zero groups and include nonzero No status counts. The latest
 period column header and cells SHALL use an existing subtle muted surface.

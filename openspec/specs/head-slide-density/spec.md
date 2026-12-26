@@ -140,7 +140,7 @@ product's own status, which is not the status of the slide.
 The head status deck MUST NOT render its own standalone title/subtitle heading
 band; the report shell slides-mode header
 (`apps/web/src/features/report-pages/ui/head/head-report-shell.tsx` - the
-`Status Report` title plus the department context label) is the single title for
+`Summary report` title plus the department context label) is the single title for
 the surface. This mirrors the lead-slides layout: in slides mode the head deck
 reads like the lead deck's slides chrome, with no extra heading band above the
 carousel and with actions hosted on the report toolbar / header line. The deck
@@ -152,7 +152,7 @@ the deck chrome.
 
 - **WHEN** the head views a report in `?mode=slides`
 - **THEN** the only report title on the surface is the report shell header
-  (`Status Report` plus context label)
+  (`Summary report` plus context label)
 - **AND** the deck renders no standalone "Group Status Slides" heading band or
   duplicate subtitle above the carousel
 

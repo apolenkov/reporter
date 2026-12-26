@@ -128,7 +128,7 @@ Report document actions MUST occupy the header action group and context controls
 #### Scenario: the head surface splits across the header and the toolbar
 
 - **WHEN** a head opens review for an open period
-- **THEN** PDF export and Publish & lock occupy the header action group
+- **THEN** PDF export and Publish occupy the header action group
 - **AND** period navigation, archived filter, Product/Leads scope, and Report/Slides mode occupy the single context row
 
 #### Scenario: a published head period offers move-to-archive as a document action
@@ -139,7 +139,7 @@ Report document actions MUST occupy the header action group and context controls
 #### Scenario: document and presentation controls follow the same split
 
 - **WHEN** report controls are composed
-- **THEN** Submit, Publish & lock, Fill from, PDF export, Archive, and any eligible save/retry action stay outside the context bar
+- **THEN** Submit, Publish, Fill from, PDF export, Archive, and any eligible save/retry action stay outside the context bar
 - **AND** period, archived filter, scope, mode, density, and fullscreen stay in that bar even if a setting is persisted
 
 ### Requirement: The header action group and the context bar are accessible as labeled groups with a stable focus order
@@ -256,7 +256,7 @@ Lead completion presentations MUST share canonical autosave, Submit, eligibility
 
 While the Lead form has an unsaved update open, the report header MUST
 disable the report actions fieldset, including `Request reopen` when
-present. The fieldset MUST show the hint "Save or cancel the open update
+present. The fieldset MUST show the hint "Save or discard the open change
 before using report actions." while pending input keeps the actions
 disabled. Disabling the actions MUST NOT discard the update's entered data.
 The header badges continue to follow "Lead read-only state is stated in the
@@ -266,7 +266,7 @@ header".
 
 - **WHEN** the lead opens an unsaved update in the Overview
 - **THEN** the report actions fieldset and its controls, including `Request reopen` when present, are disabled
-- **AND** the hint "Save or cancel the open update before using report actions." is shown next to the actions
+- **AND** the hint "Save or discard the open change before using report actions." is shown next to the actions
 
 #### Scenario: saving or cancelling the update restores the report actions
 
