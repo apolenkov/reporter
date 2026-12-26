@@ -357,5 +357,13 @@ describe("ConfirmationDialog", () => {
     const button = screen.getByRole("button", { name: /Submitting…/ });
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button.querySelector('[data-reserve-label="Submit"]')).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    expect(button.querySelector('[data-reserve-label="Submitting…"]')).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
   });
 });

@@ -124,10 +124,11 @@ function SaveRow({
         onClick={handleSave}
         disabled={!hasChanges}
         busy={isSaving}
+        pendingLabel={t("reminders.settings.saving")}
         aria-label={isSaving ? undefined : t("reminders.settings.saveAria")}
         aria-describedby={showNoChanges ? noChangesId : undefined}
       >
-        {isSaving ? t("reminders.settings.saving") : t("reminders.settings.saveLabel")}
+        {t("reminders.settings.saveLabel")}
       </Button>
       {showNoChanges && <NoChangesHint id={noChangesId} />}
       {showSaved && <SavedNotice />}

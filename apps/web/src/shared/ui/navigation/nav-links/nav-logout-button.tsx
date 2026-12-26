@@ -85,6 +85,7 @@ function logoutButton({
       variant="outline"
       size={labelled ? "touch" : "icon-sm"}
       busy={pending}
+      replacesIcon
       data-testid="nav-logout"
       aria-label={labelled ? undefined : label}
     >

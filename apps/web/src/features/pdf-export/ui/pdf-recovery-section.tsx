@@ -185,8 +185,14 @@ function LoadMoreButton({
   const t = useTranslations("site");
   return (
     <div className="flex justify-center">
-      <Button type="button" variant="outline" busy={isFetching} onClick={onClick}>
-        {isFetching ? t("pdf.loading") : t("pdf.loadMore")}
+      <Button
+        type="button"
+        variant="outline"
+        busy={isFetching}
+        pendingLabel={t("pdf.loading")}
+        onClick={onClick}
+      >
+        {t("pdf.loadMore")}
       </Button>
     </div>
   );

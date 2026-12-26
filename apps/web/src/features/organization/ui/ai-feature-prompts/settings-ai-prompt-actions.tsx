@@ -66,9 +66,10 @@ function DiscardButton({
       variant="destructive-outline"
       disabled={busy && !pending}
       busy={pending}
+      pendingLabel={t("prompts.discarding")}
       onClick={onClick}
     >
-      {pending ? t("prompts.discarding") : t("prompts.discard")}
+      {t("prompts.discard")}
     </Button>
   );
 }
@@ -120,10 +121,11 @@ function SaveDraftAction({ canDraft, draftPending, busy, dirty, onDraft }: SaveD
         type="button"
         disabled={!canDraft || !dirty || (busy && !draftPending)}
         busy={draftPending}
+        pendingLabel={t("prompts.saving")}
         aria-describedby={showNoChanges ? noChangesId : undefined}
         onClick={onDraft}
       >
-        {draftPending ? t("prompts.saving") : t("prompts.saveDraft")}
+        {t("prompts.saveDraft")}
       </Button>
       {showNoChanges && (
         <span id={noChangesId} className="text-compact text-[var(--color-muted-foreground)]">
@@ -139,12 +141,14 @@ function ServingButton({
   busy,
   pending,
   label,
+  pendingLabel,
   onClick,
 }: Readonly<{
   allowed: boolean;
   busy: boolean;
   pending: boolean;
   label: string;
+  pendingLabel: string;
   onClick: () => void;
 }>) {
   return (
@@ -153,6 +157,7 @@ function ServingButton({
       variant="outline"
       disabled={!allowed || (busy && !pending)}
       busy={pending}
+      pendingLabel={pendingLabel}
       onClick={onClick}
     >
       {label}
@@ -176,10 +181,11 @@ function DiscardAction({
   );
 }
 
-function ServingActions({
-  actions,
-  open,
-}: Readonly<{ actions: PromptActionsProps; open: (next: Confirmation) => void }>) {
+interface ServingActionsProps {
+  readonly actions: PromptActionsProps;
+  readonly open: (next: Confirmation) => void;
+}
+function ServingActions({ actions, open }: ServingActionsProps) {
   const t = useTranslations("adminOrg");
   const { busy, activatePending, restorePending } = actions;
   return (
@@ -188,7 +194,8 @@ function ServingActions({
         allowed={actions.canActivate}
         busy={busy}
         pending={activatePending}
-        label={activatePending ? t("prompts.activating") : t("prompts.activate")}
+        label={t("prompts.activate")}
+        pendingLabel={t("prompts.activating")}
         onClick={() => {
           open("activate");
         }}
@@ -197,7 +204,8 @@ function ServingActions({
         allowed={actions.canRestore}
         busy={busy}
         pending={restorePending}
-        label={restorePending ? t("prompts.restoring") : t("prompts.restore")}
+        label={t("prompts.restore")}
+        pendingLabel={t("prompts.restoring")}
         onClick={() => {
           open("restore");
         }}

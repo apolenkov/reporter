@@ -40,7 +40,6 @@ function RetryButton({ job, time, isRetrying, retryDisabled, onRetry }: JobActio
       type="button"
       variant="outline"
       size="sm"
-      className="relative [&>svg]:absolute"
       aria-label={isRetrying ? t("jobs.retrying") : t("jobs.retryAria", { time })}
       onClick={() => {
         onRetry(job);
@@ -48,7 +47,7 @@ function RetryButton({ job, time, isRetrying, retryDisabled, onRetry }: JobActio
       busy={isRetrying}
       disabled={!isRetrying && retryDisabled}
     >
-      <span className={isRetrying ? "invisible" : undefined}>{common("actions.retry")}</span>
+      {common("actions.retry")}
     </Button>
   );
 }
@@ -61,7 +60,6 @@ function RemoveButton({ job, time, isRemoving, removeDisabled, onRemove }: JobAc
       type="button"
       variant="destructive-outline"
       size="sm"
-      className="relative [&>svg]:absolute"
       aria-label={isRemoving ? t("jobs.removing") : t("jobs.removeAria", { time })}
       onClick={() => {
         onRemove(job);
@@ -69,7 +67,7 @@ function RemoveButton({ job, time, isRemoving, removeDisabled, onRemove }: JobAc
       busy={isRemoving}
       disabled={!isRemoving && removeDisabled}
     >
-      <span className={isRemoving ? "invisible" : undefined}>{common("actions.delete")}</span>
+      {common("actions.delete")}
     </Button>
   );
 }

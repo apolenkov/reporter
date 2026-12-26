@@ -38,7 +38,7 @@ export function PeriodDialogActions({
   readonly onSubmit: () => void;
   readonly isPending: boolean;
   readonly canSubmit: boolean;
-  readonly submitLabel: string;
+  readonly submitLabel: { readonly idle: string; readonly pending: string };
 }): JSX.Element {
   return (
     <DialogFooter>
@@ -48,9 +48,10 @@ export function PeriodDialogActions({
         onClick={onSubmit}
         disabled={!canSubmit}
         busy={isPending}
+        pendingLabel={submitLabel.pending}
         data-testid="periods-create-submit"
       >
-        {submitLabel}
+        {submitLabel.idle}
       </Button>
     </DialogFooter>
   );

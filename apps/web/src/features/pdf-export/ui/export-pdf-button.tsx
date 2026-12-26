@@ -37,17 +37,15 @@ function RecoveryNotice() {
   );
 }
 
-function ExportActionButton({
-  disabled,
-  isGenerating,
-  onExport,
-  describedBy,
-}: {
+interface ExportActionButtonProps {
   readonly disabled: boolean;
   readonly isGenerating: boolean;
   readonly onExport: () => void;
   readonly describedBy?: string | undefined;
-}) {
+}
+
+function ExportActionButton(props: ExportActionButtonProps) {
+  const { disabled, isGenerating, onExport, describedBy } = props;
   const t = useTranslations("site");
   const exportLabel = t("pdf.exportPdf");
   return (
@@ -59,6 +57,7 @@ function ExportActionButton({
       onClick={onExport}
       disabled={disabled && !isGenerating}
       busy={isGenerating}
+      replacesIcon
       aria-describedby={describedBy}
       className="shrink-0 lg:w-8 lg:px-0"
     >

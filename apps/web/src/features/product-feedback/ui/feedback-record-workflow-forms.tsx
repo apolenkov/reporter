@@ -32,27 +32,30 @@ function FormError({
   );
 }
 
-function FormActions({
-  pending,
-  submitVariant,
-  submitLabel,
-  pendingLabel,
-  onCancel,
-}: {
+interface FormActionsProps {
   readonly pending: boolean;
   readonly submitVariant?: "destructive";
   readonly submitLabel: string;
   readonly pendingLabel: string;
   readonly onCancel: () => void;
-}) {
+}
+
+function FormActions(props: FormActionsProps) {
+  const { pending, submitVariant, submitLabel, pendingLabel, onCancel } = props;
   const tc = useTranslations("common");
   return (
     <div className="flex flex-wrap gap-2">
       <Button type="button" variant="outline" size="touch" onClick={onCancel}>
         {tc(CANCEL_ACTION_KEY)}
       </Button>
-      <Button type="submit" variant={submitVariant} size="touch" busy={pending}>
-        {pending ? pendingLabel : submitLabel}
+      <Button
+        type="submit"
+        variant={submitVariant}
+        size="touch"
+        busy={pending}
+        pendingLabel={pendingLabel}
+      >
+        {submitLabel}
       </Button>
     </div>
   );

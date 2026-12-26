@@ -167,7 +167,7 @@ function RetryButton({
   look,
 }: RetryButtonProps): React.JSX.Element {
   return (
-    <Button ref={buttonRef} type="button" {...look} busy={retrying} onClick={onRetry}>
+    <Button ref={buttonRef} type="button" {...look} busy={retrying} replacesIcon onClick={onRetry}>
       {retrying ? null : <RefreshCw aria-hidden="true" />}
       {label}
     </Button>

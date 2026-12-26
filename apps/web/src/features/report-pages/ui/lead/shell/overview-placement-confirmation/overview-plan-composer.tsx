@@ -46,8 +46,14 @@ function OutcomeSaveButton({
   const label =
     state.mode === "restore" ? t("overview.plan.restorePlan") : t("overview.plan.saveOutcome");
   return (
-    <Button type="submit" size="touch" disabled={disabled && !pending} busy={pending}>
-      {pending ? t("overview.plan.savingOutcome") : label}
+    <Button
+      type="submit"
+      size="touch"
+      disabled={disabled && !pending}
+      busy={pending}
+      pendingLabel={t("overview.plan.savingOutcome")}
+    >
+      {label}
     </Button>
   );
 }

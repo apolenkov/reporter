@@ -36,12 +36,7 @@ function ActiveToggle({ form, onChange }: Pick<PolicyFormFooterProps, "form" | "
   );
 }
 
-function saveButtonLabel(
-  isSaving: boolean,
-  editing: boolean,
-  t: AppTranslator<"adminOps">,
-): string {
-  if (isSaving) return t("reminders.form.saving");
+function saveButtonLabel(editing: boolean, t: AppTranslator<"adminOps">): string {
   if (editing) return t("reminders.form.saveChanges");
   return t("reminders.newButton");
 }
@@ -81,9 +76,10 @@ function PolicyFormActions(props: FormActionsProps) {
         onClick={props.onSave}
         disabled={!validityValid}
         busy={isSaving}
+        pendingLabel={t("reminders.form.saving")}
         data-testid="policy-save-button"
       >
-        {saveButtonLabel(isSaving, editing, t)}
+        {saveButtonLabel(editing, t)}
       </Button>
     </div>
   );

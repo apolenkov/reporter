@@ -1,8 +1,9 @@
 import { cn } from "@weeklyreport/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
-import { LoaderCircle } from "lucide-react";
 import { Slot } from "radix-ui";
 import type * as React from "react";
+
+import { buttonContent, type ButtonLabels } from "./forms/button-content";
 
 const PAINTED_CLASS =
   "btn-press inline-flex max-w-full shrink-0 items-center justify-center gap-2 rounded-pill border border-transparent text-center font-semibold transition-colors aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
@@ -54,23 +55,24 @@ const buttonVariants = cva(
 );
 
 type ButtonProps = React.ComponentProps<"button"> &
-  VariantProps<typeof buttonVariants> & {
+  VariantProps<typeof buttonVariants> &
+  ButtonLabels & {
     asChild?: boolean;
     /** The action is running: a spinner shows, focus stays, further clicks do nothing. */
     busy?: boolean | undefined;
-    /** Keep the same width across localized action labels, including the spinner. */
-    reserveLabels?: readonly string[] | undefined;
     onUnavailable?: () => void;
   };
 
 function buttonClassName({
+  busy,
   variant,
   size,
   className,
-}: Pick<ButtonProps, "variant" | "size" | "className">): string {
+}: Pick<ButtonProps, "variant" | "size" | "className" | "busy">): string {
   return cn(
     variant !== "bare" && PAINTED_CLASS,
     variant === "bare" ? UNAVAILABLE_FADE_CLASS : UNAVAILABLE_PAINT_CLASS,
+    busy && !size?.startsWith("icon") && "relative",
     buttonVariants({ variant, size, className }),
   );
 }
@@ -98,45 +100,6 @@ function gatedClick({ busy, unavailable, onClick, onUnavailable }: ClickGate) {
   };
 }
 
-function SpinningContent({ children }: Readonly<React.PropsWithChildren>): React.JSX.Element {
-  return (
-    <>
-      <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
-      {children}
-    </>
-  );
-}
-
-// The labels share a grid cell. Only the live content sets the height and
-// accessible name. The extra space fits the 1rem spinner and its 0.5rem gap.
-function buttonContent({
-  children,
-  busy,
-  reserveLabels,
-}: Readonly<Pick<ButtonProps, "children" | "busy" | "reserveLabels">>): React.ReactNode {
-  const content = busy ? <SpinningContent>{children}</SpinningContent> : children;
-  return reserveLabels?.length ? (
-    <span className="grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)]">
-      {[...new Set(reserveLabels)].map((label) => (
-        <span
-          key={label}
-          aria-hidden="true"
-          data-reserve-label={label}
-          className="invisible col-start-1 row-start-1 h-0 min-w-0 overflow-hidden ps-6 before:content-[attr(data-reserve-label)]"
-        />
-      ))}
-      <span
-        data-button-content=""
-        className="col-start-1 row-start-1 flex min-w-0 items-center justify-center gap-2 [overflow-wrap:anywhere]"
-      >
-        {content}
-      </span>
-    </span>
-  ) : (
-    content
-  );
-}
-
 function busyAria(
   state: Pick<ClickGate, "busy" | "unavailable">,
   props: Pick<ButtonProps, "aria-busy" | "aria-disabled">,
@@ -150,32 +113,32 @@ function busyAria(
 /**
  * Primary action control; set asChild to render via Slot instead of a button.
  */
-function Button({
-  className,
-  variant = "default",
-  size = variant === "bare" ? "none" : "default",
-  asChild = false,
-  busy = false,
-  reserveLabels,
-  onUnavailable,
-  onClick,
-  children,
-  ...props
-}: Readonly<ButtonProps>): React.JSX.Element {
+function Button(input: Readonly<ButtonProps>): React.JSX.Element {
+  const { reserveLabels, pendingLabel, replacesIcon, ...control } = input;
+  const {
+    className,
+    variant = "default",
+    size = variant === "bare" ? "none" : "default",
+    asChild = false,
+    busy = false,
+    ...events
+  } = control;
+  const { onUnavailable, onClick, children, ...props } = events;
   const Comp = asChild ? Slot.Root : "button";
   const unavailable = isUnavailable(busy, props["aria-disabled"]);
 
+  const content = { busy, reserveLabels, pendingLabel, replacesIcon, children, size };
   return (
     <Comp
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={buttonClassName({ variant, size, className })}
+      className={buttonClassName({ variant, size, className, busy })}
       {...props}
       {...busyAria({ busy, unavailable }, props)}
       onClick={gatedClick({ busy, unavailable, onClick, onUnavailable })}
     >
-      {asChild ? children : buttonContent({ busy, reserveLabels, children })}
+      {asChild ? children : buttonContent(content)}
     </Comp>
   );
 }

@@ -148,8 +148,14 @@ function JobsLoadMore({
           {t("jobs.loadMoreError")}
         </p>
       )}
-      <Button type="button" variant="outline" onClick={fetchNextPage} busy={isFetchingNextPage}>
-        {isFetchingNextPage ? t("jobs.loading") : label}
+      <Button
+        type="button"
+        variant="outline"
+        onClick={fetchNextPage}
+        busy={isFetchingNextPage}
+        pendingLabel={t("jobs.loading")}
+      >
+        {label}
       </Button>
     </div>
   );

@@ -107,8 +107,14 @@ function DashboardLoadMore({
   const t = useTranslations("headDashboard");
   return (
     <div className="mt-4 flex justify-center">
-      <Button type="button" variant="outline" busy={isLoading} onClick={onLoadMore}>
-        {isLoading ? t("reopen.loading") : t("reopen.loadMore")}
+      <Button
+        type="button"
+        variant="outline"
+        busy={isLoading}
+        pendingLabel={t("reopen.loading")}
+        onClick={onLoadMore}
+      >
+        {t("reopen.loadMore")}
       </Button>
     </div>
   );

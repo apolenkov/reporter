@@ -118,9 +118,10 @@ function FormActions({
         form={formId}
         variant="destructive"
         busy={isPending}
+        pendingLabel={t("review.requestChanges.requesting")}
         data-interaction-effect="mutation-required"
       >
-        {isPending ? t("review.requestChanges.requesting") : t("review.requestChanges.submit")}
+        {t("review.requestChanges.submit")}
       </Button>
     </DialogFooter>
   );

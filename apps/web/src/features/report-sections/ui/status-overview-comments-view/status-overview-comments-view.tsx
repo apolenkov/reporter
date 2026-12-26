@@ -229,8 +229,9 @@ function ReplyComposer({
         className="self-start"
         disabled={!canSend(composer) && composer.state !== "pending"}
         busy={composer.state === "pending"}
+        pendingLabel={t("cm.sn")}
       >
-        {composer.state === "pending" ? t("cm.sn") : t("cm.sd")}
+        {t("cm.sd")}
       </Button>
     </form>
   );
