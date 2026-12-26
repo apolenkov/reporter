@@ -25,6 +25,7 @@ interface GuidedPreviewStepProps {
   readonly pendingInput: boolean;
   readonly submitDisabled: boolean;
   readonly onBackToEdit: () => void;
+  readonly onReturn?: () => void;
   readonly onClarifyRecord: (target: NonNullable<StatusOverviewItem["editTarget"]>) => void;
   readonly onRequestSubmit: () => void;
 }
@@ -184,7 +185,7 @@ export function GuidedPreviewStep(props: GuidedPreviewStepProps): JSX.Element {
         emptySet={model.units.length === 0}
         blockers={readiness.blockingIssues.length}
         submitDisabled={props.submitDisabled}
-        onBackToEdit={onBackToEdit}
+        onBackToEdit={props.onReturn ?? onBackToEdit}
         onRequestSubmit={onRequestSubmit}
       />
     </section>

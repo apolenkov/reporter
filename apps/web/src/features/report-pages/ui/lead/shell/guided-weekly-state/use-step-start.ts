@@ -1,17 +1,11 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 import {
   guidedStepFromParam,
   type GuidedWeeklyStep,
 } from "../guided-weekly-flow/guided-weekly-model";
-
-/** A short screen scrolls the page itself, a taller one scrolls the report area. */
-function scrollToStart(): void {
-  const scrollport = document.querySelector(".lead-completion-scrollport");
-  if (scrollport) scrollport.scrollTop = 0;
-  document.documentElement.scrollTop = 0;
-}
+import { readStepPosition, restoreStepPosition, type StepPosition } from "./step-position";
 
 /** The address keeps the open tab, so a reload or Back returns to the same screen. */
 const STEP_PARAM = "step";
@@ -71,26 +65,25 @@ function useStepAddress(
 }
 
 /**
- * A step chosen by hand opens at its top: the way forward sits under the
- * records, and the page would stay scrolled past the first field. Jumps to one
- * record call `setStep` themselves and keep their own place. The open step also
- * lives in the address, where a link or Back can send the Lead elsewhere —
- * unless there is no step flow to keep (a read-only report leaves the address be).
+ * Only explicit tab choices restore the position. A validation jump owns its own focus.
  */
 export function useStepStart(
   step: GuidedWeeklyStep,
   setStep: (step: GuidedWeeklyStep) => void,
   enabled = true,
 ): (step: GuidedWeeklyStep) => void {
+  const reportId = usePathname();
   const chosen = useRef<GuidedWeeklyStep>(null);
-  useEffect(() => {
+  const positions = useRef(new Map<string, StepPosition>());
+  useLayoutEffect(() => {
     const wanted = chosen.current;
     chosen.current = null;
-    if (wanted === step) scrollToStart();
-  }, [step]);
+    if (wanted === step) restoreStepPosition(positions.current.get(`${reportId}:${step}`));
+  }, [step, reportId]);
   useStepAddress(step, setStep, enabled);
   return (next) => {
     if (!enabled) return;
+    if (next !== step) positions.current.set(`${reportId}:${step}`, readStepPosition());
     chosen.current = next === step ? null : next;
     setStep(next);
   };

@@ -131,7 +131,9 @@ function GuidedSteps({
   );
 }
 
-function GuidedPreview(props: GuidedWeeklyShellProps): JSX.Element {
+function GuidedPreview(
+  props: GuidedWeeklyShellProps & { readonly returnToWrite: () => void },
+): JSX.Element {
   return (
     <GuidedPreviewStep
       model={props.model}
@@ -139,6 +141,7 @@ function GuidedPreview(props: GuidedWeeklyShellProps): JSX.Element {
       hasUnansweredPlans={props.hasUnansweredPlans}
       pendingInput={props.pendingInput}
       submitDisabled={props.submitDisabled}
+      onReturn={props.returnToWrite}
       onBackToEdit={() => {
         props.guided.setStep("write");
       }}
@@ -152,6 +155,9 @@ export function GuidedWeeklyShell(props: GuidedWeeklyShellProps): JSX.Element {
   const { guided, pendingInput, writeBody } = props;
   useProductJump(guided.reportId, pendingInput, guided.setStep);
   const chooseStep = useStepStart(guided.step, guided.setStep, props.active && !pendingInput);
+  const write = () => {
+    chooseStep("write");
+  };
   if (!props.active) return writeBody;
   return (
     <>
@@ -163,13 +169,11 @@ export function GuidedWeeklyShell(props: GuidedWeeklyShellProps): JSX.Element {
           canStartAction={props.canStartAction}
           onVerdict={props.onVerdict}
           onOpenWork={props.onOpenWork}
-          onContinue={() => {
-            chooseStep("write");
-          }}
+          onContinue={write}
         />
       )}
       {guided.step === "write" && writeBody}
-      {guided.step === "preview" && <GuidedPreview {...props} />}
+      {guided.step === "preview" && <GuidedPreview {...props} returnToWrite={write} />}
     </>
   );
 }

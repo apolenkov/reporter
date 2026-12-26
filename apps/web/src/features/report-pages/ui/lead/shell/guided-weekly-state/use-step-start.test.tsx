@@ -142,3 +142,34 @@ it("keeps a draft on its step when Continue is invoked while navigation is disab
   result.current("write");
   expect(setStep).not.toHaveBeenCalled();
 });
+
+it("returns to the saved row before paint and leaves explicit jumps alone", () => {
+  const { result, rerender } = renderStep("write");
+  const card = document.createElement("article");
+  card.id = "product:one";
+  const row = document.createElement("button");
+  row.dataset.overviewFocus = "title:current:one";
+  card.append(row);
+  scroll.port.append(card);
+  const bounds = vi.spyOn(row, "getBoundingClientRect");
+  bounds.mockReturnValue(new DOMRect(0, 32, 120, 44));
+  result.current("preview");
+  rerender({ step: "preview" });
+  expect(scroll.port.scrollTop).toBe(0);
+  scroll.port.scrollTop = 60;
+  result.current("write");
+  bounds.mockReturnValue(new DOMRect(0, 72, 120, 44));
+  rerender({ step: "write" });
+  expect(scroll.port.scrollTop).toBe(SCROLLED + 40);
+  rerender({ step: "preview" });
+  expect(scroll.port.scrollTop).toBe(SCROLLED + 40);
+});
+
+it("remembers each tab even with no row in view", () => {
+  const { result, rerender } = renderStep("carry");
+  result.current("write");
+  rerender({ step: "write" });
+  result.current("carry");
+  rerender({ step: "carry" });
+  expect(scroll.port.scrollTop).toBe(SCROLLED);
+});
