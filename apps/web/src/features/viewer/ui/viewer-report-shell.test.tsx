@@ -21,7 +21,10 @@ vi.mock("../../../shared/lib/auth/session-provider", async () => ({
   useSession: () => {
     const role = mockCurrentRole();
     return {
-      user: role === null ? null : { role },
+      user:
+        role === null
+          ? null
+          : { role, reportingGroupName: role === "viewer" ? "Delivery group" : undefined },
       isLoading: mockSessionLoading(),
     };
   },
@@ -323,6 +326,14 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
       mockReopenedWeek();
       render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
       expectDisabledPdf();
+    },
+  );
+
+  it.each(["form", "slides"] as const)(
+    "shows the session group below the title on smaller screens in %s",
+    (mode) => {
+      render(<ViewerReportShell reportId={REPORT_ID} mode={mode} />);
+      expect(screen.getByText("Delivery group")).toHaveClass("xl:hidden");
     },
   );
 

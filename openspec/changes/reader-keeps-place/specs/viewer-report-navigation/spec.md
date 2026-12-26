@@ -44,3 +44,12 @@ The reader SHALL show a disabled PDF control on unpublished weeks with a keyboar
 
 - **WHEN** a reader opens a reopened report
 - **THEN** the PDF control explains the publication prerequisite without starting an export
+
+### Requirement: Reader group appears below the week
+
+The report SHALL display the known session group below the title on screens narrower than xl without another request.
+
+#### Scenario: Reader group appears below the week
+
+- **WHEN** no group name is available
+- **THEN** the header omits the group line

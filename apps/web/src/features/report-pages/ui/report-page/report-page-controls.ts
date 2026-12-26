@@ -6,6 +6,7 @@ type StaleRead = NonNullable<ReturnType<typeof staleReads>>;
 
 /** What the surface around the report gives its header: periods, view and archive. */
 export interface ReportPageControls {
+  readonly groupName?: string | undefined;
   readonly audience: "head" | "viewer";
   readonly periods: readonly ReportPeriod[];
   /** The addressed week where the path alone does not name it. */
@@ -31,6 +32,7 @@ export interface ReportPageControls {
 
 type SurfaceFacts = Pick<
   ReportPageControls,
+  | "groupName"
   | "audience"
   | "periods"
   | "currentPeriodId"
