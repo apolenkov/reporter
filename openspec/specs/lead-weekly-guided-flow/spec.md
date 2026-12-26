@@ -66,8 +66,8 @@ In `This and next`, `StatusOverview` MUST display the editable weeks stacked on 
 
 #### Scenario: Week labels and dates are short and year-less
 
-- **WHEN** the narrow week tabs or stacked week headers render
-- **THEN** the labels read `Last` / `This` / `Next` (`Прошлая` / `Эта` / `Следующая`)
+- **WHEN** the week page renders column headings
+- **THEN** the headings use `Last week` / `This week` / `Next week` (`Прошлая неделя` / `Эта неделя` / `Следующая неделя`) for the weeks shown
 - **AND** the period range omits the year
 
 ### Requirement: Step 3 MUST show a read-only Head preview before submission
@@ -98,7 +98,14 @@ In `Review`, `LeadStatusOverviewContent` MUST render a read-only preview of the 
 - **GIVEN** the draft has an open submission blocker
 - **WHEN** the lead reaches Step 3
 - **THEN** the disabled submit reason matches the `Before you submit` list and the server codes
-- **AND** activating any remaining submit path opens the canonical confirmation only when the server accepts the report as submittable
+- **AND** no submit path bypasses the blocker
+
+#### Scenario: The server rejects a draft that passed client checks
+
+- **GIVEN** the client reports that the draft is ready and the lead confirms submission
+- **WHEN** the server rejects the submission for the current draft
+- **THEN** the lead MUST see the localized error or the conflict notice for a version conflict
+- **AND** the client MUST NOT mark the draft as submitted
 
 #### Scenario: The preview address enters Step 3
 

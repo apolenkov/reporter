@@ -125,7 +125,7 @@ The Blocked & At Risk list and the Risks & Blockers counts MUST contain only iss
 backed by a recorded risk. The Risks & Blockers card MUST state the number of
 products marked without a risk as a separate number when it is not zero, also in its
 accessible name. A product card in the list whose product also carries an unbacked
-mark MUST show the note under its name. A Period Summary row MUST state how many
+mark MUST show the note under its name. A Review queue row MUST state how many
 products of that lead's own section carry an unbacked mark, and its details MUST
 name each of them with the note, because the list of issues leaves out a product that
 is only marked.
@@ -177,7 +177,7 @@ MUST NOT hide the scope explanation in a hover title. An admin without a
 reporting group MUST see only the whole-organization count, including in the
 ring and accessible name, with no group count or group pending badge. While the
 group data has not arrived or failed to load, the card MUST NOT show a group
-count or group pending badge. The Period Summary header MUST likewise state its
+count or group pending badge. The Review queue header MUST likewise state its
 own group scope directly instead of explaining a gap in a title; an admin
 without a group sees only the whole-organization count there.
 
@@ -191,7 +191,7 @@ without a group sees only the whole-organization count there.
 
 #### Scenario: The queue lists the whole group
 
-- **WHEN** the Period Summary queue renders the reporters of the head's group
+- **WHEN** the Review queue renders the reporters of the head's group
 - **THEN** its count labels the group scope directly
 - **AND** the queue does not claim the organization total as its own count
 
@@ -211,7 +211,7 @@ without a group sees only the whole-organization count there.
 ### Requirement: Dashboard signals lead to filtered and expanded views through the page address
 
 The dashboard MUST render the submission and risks cards as links. Activating
-the submission card MUST filter the Period Summary queue to reporters who have
+the submission card MUST filter the Review queue to reporters who have
 not submitted; activating it again MUST clear the filter. Activating the risks
 card MUST expand the Blocked & At Risk block, scroll the block into view and
 move focus to it; activating it again or using the block's own control MUST

@@ -159,17 +159,18 @@ arrow or an ellipsis on a narrow phone.
 - **AND** the same arrangement appears in lead report, lead slides, head report
   and viewer report
 
-### Requirement: Sticky week tabs contribute to the scroll offset
+### Requirement: Sticky report controls contribute to the scroll offset
 
-The sticky week tabs MUST contribute their height to `--sticky-toolbar-offset`, and `scroll-padding-top`
-MUST apply at every width on pages that render a sticky toolbar so a focused control is not covered by
-either sticky surface. Pages without a sticky toolbar MUST NOT reserve that scroll padding.
+Pages with a sticky report toolbar MUST apply `scroll-padding-top` using
+`--sticky-toolbar-offset` so that keyboard focus stays visible. The lead
+week page MUST account for its sticky header from 48rem up and MUST NOT
+reserve space for an additional week selector.
 
-#### Scenario: A focused control sits below the sticky week tabs
+#### Scenario: A focused control sits below the sticky header
 
-- **WHEN** the lead tabs through the overview at 390 or 960 CSS pixels
-- **THEN** the scroll offset includes the sticky week tabs height
-- **AND** the focused control stays clear of the sticky tabs
+- **WHEN** the lead tabs through the overview at 960 CSS pixels
+- **THEN** the scroll offset accounts for the sticky week header
+- **AND** the focused control stays clear of the header
 
 #### Scenario: A page without a sticky toolbar
 

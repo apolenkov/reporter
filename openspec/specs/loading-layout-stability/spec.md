@@ -103,21 +103,19 @@ when history arrives on a phone.
   reserved
 - **AND** the table sections below it do not jump down
 
-### Requirement: Overview week tabs and data-week are always in the markup
+### Requirement: Overview weeks keep the same markup through hydration
 
-The overview week grid MUST render its week tabs and `data-week` attribute on
-the first server render and after hydration on every width. Whether the week
-tabs and only the active week's lanes are visible MUST be decided by the
-container query CSS, not by a post-hydration width observer.
+The week page MUST render all applicable week columns on the server and keep
+them after hydration at every width. The grid MUST NOT render a week selector
+or track an active column in a selection attribute. Container styles MUST
+stack the columns on narrow screens without waiting for a width measurement.
 
 #### Scenario: The overview opens on a phone
 
 - **WHEN** a lead opens the overview on a narrow screen
-- **THEN** the server and hydrated markup contain the same week tabs and
-  `data-week`
-- **AND** the container query hides inactive lanes without a reflow after
-  hydration
-- **AND** switching tabs updates `data-week` without resizing
+- **THEN** the editable page shows this week and next week in a stack
+- **AND** a read-only page also shows last week
+- **AND** hydration neither hides a week nor inserts a selector
 
 ### Requirement: Trends section skeletons mirror the loaded table grid
 
