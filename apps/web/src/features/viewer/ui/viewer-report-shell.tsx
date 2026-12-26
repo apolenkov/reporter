@@ -121,7 +121,6 @@ function renderViewerExport(
   canExportPdf: boolean,
 ): ReactNode {
   if (!canExportPdf || !displayed || displayed.status === "no-period") return undefined;
-  if (displayed.periodStatus !== "published") return undefined;
   return <ExportPdfButton reportId={displayed.reportId} periodStatus={displayed.periodStatus} />;
 }
 

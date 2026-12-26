@@ -35,3 +35,12 @@ A reader SHALL return to the remembered vertical position in the same tab after 
 
 - **WHEN** a week has no saved position and no anchor
 - **THEN** the report starts at the top
+
+### Requirement: Export availability is visible before publication
+
+The reader SHALL show a disabled PDF control on unpublished weeks with a keyboard-accessible reason. Existing role restrictions remain in force.
+
+#### Scenario: Export availability is visible before publication
+
+- **WHEN** a reader opens a reopened report
+- **THEN** the PDF control explains the publication prerequisite without starting an export

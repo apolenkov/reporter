@@ -166,7 +166,12 @@ vi.mock("../../../shared/lib/trpc/trpc-context", () => ({
 }));
 
 import { ViewerReportShell } from "./viewer-report-shell";
-import { REPORT_ID } from "./viewer-report-shell.fixtures";
+import {
+  expectDisabledPdf,
+  expectPublishedPdf,
+  mockReopenedWeek,
+  REPORT_ID,
+} from "./viewer-report-shell.fixtures";
 
 afterEach(() => {
   mockCurrentRole.mockReset();
@@ -300,14 +305,7 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
     (role) => {
       mockCurrentRole.mockReturnValue(role);
       render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
-      const exportButtons = screen.getAllByRole("button", {
-        name: /export pdf/i,
-      });
-      expect(exportButtons).toHaveLength(1);
-      const documentActions = screen.getByRole("group", {
-        name: "Document actions",
-      });
-      expect(within(documentActions).getByRole("button", { name: /export pdf/i })).toBeEnabled();
+      expectPublishedPdf();
     },
   );
 
@@ -319,30 +317,12 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
   });
 
   it.each(["head", "admin", "viewer"] as const)(
-    "hides Export PDF before publication for the %s role",
+    "explains disabled PDF export before publication for the %s role",
     (role) => {
       mockCurrentRole.mockReturnValue(role);
-      vi.mocked(useQuery).mockImplementation((options) => {
-        if (options.queryKey[0] === "weeklyReport.get") {
-          return makeQueryState({
-            data: {
-              status: "active",
-              reportId: REPORT_ID,
-              periodStart: "2026-06-08T00:00:00.000Z",
-              periodEnd: "2026-06-14T00:00:00.000Z",
-              periodStatus: "reopened",
-            },
-          });
-        }
-        return makeQueryState({ data: { entries: [] } });
-      });
-
+      mockReopenedWeek();
       render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
-
-      expect(screen.queryByRole("button", { name: /export pdf/i })).not.toBeInTheDocument();
-      expect(
-        screen.queryByText("Publish or re-publish the report to export PDF."),
-      ).not.toBeInTheDocument();
+      expectDisabledPdf();
     },
   );
 
