@@ -9,7 +9,7 @@
       stacking, long-name wrapping, touch target and focus visible.
 - [x] 2.2 Put the essence and the unbacked-mark note on one line, separated by
       a gap, and keep print markers and screen-reader order.
-- [x] 2.3 Use 8 px gaps between product rows.
+- [ ] 2.3 Use 8 px gaps between product rows.
 
 ## 3. Direction cards
 

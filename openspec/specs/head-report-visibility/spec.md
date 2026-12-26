@@ -2,9 +2,7 @@
 
 ## Purpose
 
-Let heads reach live draft content before submission in the edit/dashboard
-surface while defaulting it to submitted work and retaining submission as the
-gate for publish and rollback actions.
+Let heads reach live draft content before submission in the edit/dashboard surface while defaulting it to submitted work and retaining submission as the gate for publish and rollback actions. What the report overviews and count lines disclose about delivered content lives in `report-overview-disclosure`.
 
 ## Requirements
 
@@ -27,7 +25,8 @@ Slide mode is outside this presentation requirement.
 - **AND** genuine submitted blocked and unresolved-risk signals and submitted
   unbacked marks remain eligible
 - **AND** the Portfolio Overview still reflects the full authorized report
-- **AND** activating `Show all` renders the draft risk exactly once
+- **AND** activating `Show all` renders exactly one record of the draft risk
+- **AND** the closed product row MAY quote that risk as its essence line
 
 #### Scenario: a submitted risk floors its product to red
 
@@ -53,12 +52,13 @@ Slide mode is outside this presentation requirement.
   contribution target the same product
 - **WHEN** the head views the submitted-only Sections body in Product scope
 - **THEN** the Product header is on track and names only the submitted lead
-- **AND** the Portfolio Overview remains blocked and retains both leads
+- **AND** the Portfolio Overview remains blocked and says what submitted sections alone give
+- **AND** `Show all` returns both leads to the Product header
 
 #### Scenario: head opens a report with drafts and zero submissions
 
 - **WHEN** the head opens a live report where leads have draft content but no
-  section is yet submitted (`Live · 0/N Submitted`)
+  section is yet submitted (`Live · 0 of N reporters submitted`)
 - **THEN** the default submitted-only view shows a draft-hidden signal rather than
   the empty state
 - **AND** activating `Show all` reveals the current draft content of each section
@@ -68,6 +68,7 @@ Slide mode is outside this presentation requirement.
 
 - **WHEN** the head opens a live report where no section has any content
 - **THEN** the empty state identifies that there is no report content
+- **AND** the read mark stays available after the empty state
 
 #### Scenario: an empty submitted section remains a submission
 
@@ -89,7 +90,7 @@ Slide mode is outside this presentation requirement.
 
 Section submission MUST gate only the publish precondition and the
 review/rollback affordance, never authorization to access drafts. The default
-submitted-only presentation MAY hide drafts until `Show all`. The `Publish & lock` action MUST
+submitted-only presentation MAY hide drafts until `Show all`. The `Publish` action MUST
 stay disabled until at least one section is submitted, and its disabled label
 (`Nothing to publish`) MUST reflect that publish precondition - NOT the absence
 of on-screen content. The `Live - X/Y Submitted` badge MUST continue to report
@@ -103,13 +104,13 @@ exists. A review capability on a draft section MUST NOT expose verdict actions.
 - **WHEN** the head views a live report with draft content and zero
   submitted sections
 - **THEN** the draft-hidden signal is visible and `Show all` reveals the draft content
-- **AND** `Publish & lock` is disabled with the `Nothing to publish` label
+- **AND** `Publish` is disabled with the `Nothing to publish` label
 - **AND** the `Live - 0/N Submitted` badge still shows the submitted count
 
 #### Scenario: one section submitted enables publish
 
 - **WHEN** at least one section is submitted
-- **THEN** `Publish & lock` becomes available
+- **THEN** `Publish` becomes available
 - **AND** the head can review and roll back (reopen) submitted sections
 
 #### Scenario: draft reviewer capability does not expose verdict actions
@@ -128,10 +129,7 @@ exists. A review capability on a draft section MUST NOT expose verdict actions.
 
 ### Requirement: Consolidated report labels reflect its lifecycle
 
-The report header MUST display Archived when the report is archived, Published
-when its period status is published and it is not archived, and Live otherwise.
-The submission ratio MUST remain visible for each lifecycle. Label selection
-MUST NOT change report lifecycle or publish eligibility.
+The report header MUST display Archived when the report is archived, Published when its period status is published and it is not archived, and Live otherwise. A live report MUST state its readiness in one phrase: "Live · X of Y reporters submitted. Data may still change" (Russian: "В работе · отправили X из Y лидов. Данные ещё изменятся"). The submission ratio MUST remain visible for each lifecycle; a published or archived report keeps its lifecycle label and submission ratio. When the report read model provides approved and reopen-request totals, they MUST follow the submission ratio inside the same phrase: "Live · X of Y reporters submitted · approved N sections · reopen requests N. Data may still change". The read-only viewer surface MUST name a reopened period in that phrase: "Reopened · X of Y reporters submitted. Data may still change" (Russian: "Открыт заново · отправили X из Y лидов. Данные ещё изменятся"). Label selection MUST NOT change report lifecycle or publish eligibility.
 
 #### Scenario: Published report is not labeled Live
 
@@ -142,6 +140,17 @@ MUST NOT change report lifecycle or publish eligibility.
 
 - **WHEN** the report is archived, including a previously published report
 - **THEN** the header shows Archived alongside its submission ratio
+
+#### Scenario: Live report shows one readiness phrase
+
+- **WHEN** a live report has 5 of 10 sections submitted
+- **THEN** the header shows "Live · 5 of 10 reporters submitted. Data may still change"
+- **AND** no separate working banner or draft/reopened badge is shown
+
+#### Scenario: Viewer reads a reopened report
+
+- **WHEN** a viewer opens a reopened report with 5 of 10 sections submitted
+- **THEN** the header shows "Reopened · 5 of 10 reporters submitted. Data may still change"
 
 ### Requirement: Head period history projects only a matching live report envelope
 
@@ -206,14 +215,14 @@ An initial unpinned weekly-report visit MUST resolve the current active report b
 
 ### Requirement: The publish and reopen focus hand-off MUST NOT take focus the reviewer moved
 
-After a successful Publish & lock or Reopen period, the control that replaces it
+After a successful Publish or Reopen period, the control that replaces it
 MUST receive focus only while focus is still dropped (on the document body or
 nowhere). If the reviewer has placed focus on another control before the
 status change arrives, that control MUST keep focus.
 
 #### Scenario: Focus moved while the published status is pending
 
-- **WHEN** a reviewer confirms Publish & lock, then moves focus to another
+- **WHEN** a reviewer confirms Publish, then moves focus to another
   control before the period shows as published
 - **THEN** that control keeps focus when Reopen period appears
 
@@ -221,7 +230,7 @@ status change arrives, that control MUST keep focus.
 
 - **WHEN** a reviewer confirms Reopen period, then moves focus to another
   control before the period shows as open
-- **THEN** that control keeps focus when Publish & lock appears
+- **THEN** that control keeps focus when Publish appears
 
 #### Scenario: Focus is still dropped
 
@@ -259,70 +268,3 @@ An open publish confirmation that has not been sent MUST expire when submission 
 - **WHEN** the report becomes published by someone else and the head's request is refused
 - **THEN** the confirmation stays open with the reason and an unavailable Retry
 - **AND** closing it moves focus to the reopen control
-
-### Requirement: A published report without section content shows the no-content empty state
-
-The weekly report surface MUST render the no-content empty state for a published
-report whose sections have no content at all, the same as for a live report.
-The Portfolio Overview MUST NOT render an empty grid in place of that state. The
-empty state copy MUST follow the same rule as the live case: it distinguishes
-absent content from absent submissions.
-
-#### Scenario: published report with no content shows the empty state
-
-- **GIVEN** a published report whose read model has no product content and no
-  activity content
-- **WHEN** a viewer opens the weekly report
-- **THEN** the no-content empty state is shown
-- **AND** no empty Portfolio Overview grid is rendered
-
-#### Scenario: published report with content is unchanged
-
-- **GIVEN** a published report with at least one product or activity content item
-- **WHEN** a viewer opens the weekly report
-- **THEN** the no-content empty state is not shown
-- **AND** the Sections body and Portfolio Overview render as before
-
-### Requirement: The live Portfolio Overview lists every delivered product
-
-The live Portfolio Overview MUST contain every active product owned by the
-reader's groups and every product that a delivered section owns or references.
-The delivered sections are the ones the reader's group scope already admits; the
-overview MUST NOT read further sections or products to build this list. A product
-owned by a group other than the group of every delivered section that owns it MUST
-be labeled as another group's product. A product found in no delivered section and
-outside the reader's groups MUST NOT appear.
-
-#### Scenario: A lead reports on another group's product
-
-- **GIVEN** a delivered section owns a blocked product whose owner is another group
-- **WHEN** the head opens the live report
-- **THEN** the Portfolio Overview lists that product as blocked
-- **AND** the tile says that the product belongs to another group
-
-#### Scenario: A foreign section stays outside the overview
-
-- **GIVEN** a lead of another group reports on that group's product
-- **WHEN** a head without access to that group opens the live report
-- **THEN** neither the section nor its product appears in the response
-
-### Requirement: An overview tile discloses what drafts add to its status
-
-On a live report under review, a Portfolio Overview tile with content MUST state
-the status that submitted sections alone give its product when it differs from the
-shown status, and MUST say that the product appears in drafts only when no
-submitted section reports on it. The tile keeps the status over all sections. A
-tile whose status is the same without drafts MUST NOT carry a note. The Sections
-filter MUST NOT change the note.
-
-#### Scenario: A draft blocks a product that is on track in submitted sections
-
-- **GIVEN** a submitted section reports a product on track and a draft blocks it
-- **WHEN** the head opens the live report
-- **THEN** the tile reads Blocked
-- **AND** the tile says that submitted sections alone give On track
-
-#### Scenario: Only a draft reports on a product
-
-- **WHEN** no submitted section reports on a product with draft content
-- **THEN** its tile says that the product appears in drafts only

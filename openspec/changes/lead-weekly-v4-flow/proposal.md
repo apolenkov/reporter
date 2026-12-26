@@ -41,3 +41,7 @@ Handoff labels: `C1`–`C3` are items 1–3 of the handoff's acceptance criterio
 | Step 3: unconfirmed rows route to the record, text risks/decisions, one readiness state, preview route    | C3, D3; `openspec/specs/lead-weekly-guided-flow/spec.md:51`; `openspec/specs/lead-overview-responsive-shell/spec.md`                                                                                                 |
 | Canonical guarantees (translations, roles, projection, validation, autosave/recovery)                     | D3; `openspec/config.yaml` conventions                                                                                                                                                                               |
 | Explicit pause, skip is not status change, stableId/dedupe, submitted-section protection                  | D2; `openspec/specs/carry-over-automation/spec.md`; `openspec/specs/item-progress-lifecycle/spec.md`; `openspec/specs/record-status-derivation/spec.md`                                                              |
+
+## Remaining work
+
+The week page stacks weeks even when editing is disabled. Check the read-only path separately from the editable layout. The delta covers the remaining work. The other requirements are in the current specifications.

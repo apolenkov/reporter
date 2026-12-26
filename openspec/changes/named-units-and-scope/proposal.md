@@ -14,3 +14,7 @@ Several figures stood alone: a history chip said "3 on track" and the report hea
 ## Impact
 
 Interface and letter copy, its tests and the places where a figure learns whether its sections include drafts. No query, stored data or access change.
+
+## Remaining work
+
+The by-reporter count follows the section filter. Reconcile this with the filter-independent overview wording. The delta covers the remaining work. The other requirements are in the current specifications.

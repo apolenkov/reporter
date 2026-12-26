@@ -49,3 +49,7 @@ sets and are almost invisible on the slide canvas.
 dictionary), `apps/web/src/features/admin/ui/stage-assignments` (stage colour
 map), shared stage presentation tokens, and the `ru`/`en` slide and head
 dictionaries.
+
+## Remaining work
+
+The meeting deck uses a product per slide, inline authors and plain plan markers. Reconcile stage marks, the legend, coverage and priority layout with the pending meeting layout before closing either change. The delta covers the remaining work. The other requirements are in the current specifications.

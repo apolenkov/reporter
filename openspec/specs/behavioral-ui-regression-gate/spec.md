@@ -92,7 +92,7 @@ expected focus-restoration assertions and report an observed failure rather
 than restore focus through test scripting or weaken the assertion.
 The real section item-count constraint MUST be exercised through historical
 prior-plan resolution against exactly 100 own section items. The composer MUST
-show `This section has reached its item limit.`, retain the unsaved input and
+show `The section has reached its item limit.`, retain the unsaved input and
 leave saved work and historical content unchanged. An absent standalone
 count-limit modal MUST NOT hide this existing UI rejection or the canonical
 ItemEditDialog's separately covered 500-character validation.
@@ -139,7 +139,7 @@ ItemEditDialog's separately covered 500-character validation.
 
 - **GIVEN** the owning Lead's editable section contains exactly 100 valid items
 - **WHEN** the Lead saves a historical prior plan through its real outcome composer
-- **THEN** its alert shows `This section has reached its item limit.` and the typed input remains
+- **THEN** its alert shows `The section has reached its item limit.` and the typed input remains
 - **AND** cancellation and reload preserve the original saved section and immutable history
 
 #### Scenario: One editor fails its focus-restoration contract

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Make product report cards scannable and scope-correct through aligned rows, explicit ownership, structured risks, stage-scoped add actions, and non-duplicated attention signals.
+Make product report cards scannable and scope-correct through aligned rows, explicit ownership, structured risks, stage-scoped add actions, and non-duplicated attention signals. The report overview band and its activation into product accordions live in `report-overview-navigation`.
 
 ## Requirements
 
@@ -163,157 +163,9 @@ alarm (blocked) hue and the `Mitigation` value SHALL use the brand-green accent.
 - **THEN** the problem reads as a lead line
 - **AND** `Impact` and `Mitigation` render as separate labeled rows beneath it
 
-### Requirement: The report overview follows the active scope
-
-The Report overview band MUST group by the same unit as the report body for the
-active scope, so the summary and the body never disagree. In `by product` scope
-the overview SHALL summarize products (one card per product). In `by lead` scope
-the overview SHALL summarize leads: one card per lead that has content, each card
-carrying the lead's name, the lead's worst product status across that lead's
-own-contribution product slices, and the lead's summed current / next / risk
-counts. A lead is treated as "has content" using the SAME predicate that decides
-whether the body renders a lead group — any item, risk, decision, priority, or
-Needs-Attention — not the narrower current+next+risk count used for a product
-card's muted state. The overview heading and explanatory copy MUST name the unit
-of the active scope (products vs leads), not a fixed "products" label. Lead cards
-MUST render in a deterministic order — worst status first (blocked, then at-risk,
-then on-track), ties broken by lead name — mirroring the status-first order the
-product overview already uses, so the overview never reshuffles unpredictably.
-
-#### Scenario: by-lead scope summarizes leads, not products
-
-- **WHEN** the head views the report in `by lead` scope
-- **THEN** the overview renders one card per lead that has content (not one per
-  product)
-- **AND** each lead card shows the lead's name, the worst status among that
-  lead's own-contribution product slices, and the lead's summed current / next /
-  risk counts
-- **AND** the overview heading names leads as the unit, not products
-
-#### Scenario: by-product scope is unchanged
-
-- **WHEN** the head views the report in `by product` scope
-- **THEN** the overview renders one card per product, and a
-  card click jumps to that product's accordion (`report-product-<id>`)
-
-#### Scenario: clicking a lead card jumps to that lead's section
-
-- **WHEN** the head is in `by lead` scope and clicks a lead overview card
-- **THEN** the page scrolls to that lead's section (anchored at
-  `report-lead-<id>`) and moves focus to the section so a keyboard or
-  screen-reader user lands there too
-- **AND** no product accordion is force-expanded by the lead-card click (the
-  lead's product cards keep their own default open/closed state)
-
-#### Scenario: a lead with only decisions still gets a card
-
-- **WHEN** a lead in `by lead` scope authored only decisions (or only
-  priorities, or only a Needs-Attention) and no current/next items or risks
-- **THEN** that lead is treated as having content and receives an active
-  overview card (not a muted/empty one), matching the body which renders that
-  lead's group
-
-#### Scenario: lead cards render in a deterministic order
-
-- **WHEN** several leads have content with mixed worst statuses
-- **THEN** the lead cards render worst-status-first (blocked, then at-risk, then
-  on-track), with same-status leads ordered by name
-- **AND** the order is stable across re-renders (no unpredictable reshuffle)
-
-#### Scenario: a priority-only or needs-attention-only lead still gets a card
-
-- **WHEN** a lead authored only priorities (or only a Needs-Attention) and no
-  items, risks, or decisions
-- **THEN** that lead is treated as having content and receives an active overview
-  card, consistent with the body rendering that lead's group
-
-#### Scenario: the viewer inherits the same overview
-
-- **WHEN** the viewer views a report in `by lead` scope through the viewer
-  report surface
-- **THEN** the overview groups by lead identically to the head surface, because
-  both render the same scope-adaptive overview component
-
-### Requirement: Every overview activation repeats its destination action
-
-Each activation of an active report overview card MUST be treated as fresh
-navigation intent, including consecutive activations of the same card. In
-product scope, explicit navigation MUST open the targeted content-bearing
-product accordion and scroll it into view. A manual collapse after that
-navigation MUST remain in effect through ordinary rerenders, and the next
-explicit activation of that product's overview card MUST reopen and scroll it.
-The activation MUST NOT reset another product accordion's local disclosure
-state.
-
-In lead scope, every activation MUST scroll to and focus the targeted lead
-section, including repeated activation of the same lead. Lead navigation MUST
-continue to leave product accordion disclosure states unchanged.
-
-#### Scenario: Repeated product navigation follows a manual collapse
-
-- **GIVEN** a user navigated to a content-bearing product from the overview and
-  then manually collapsed its accordion
-- **WHEN** the user activates the same product overview card again
-- **THEN** that product accordion reopens and scrolls into view again
-- **AND** unrelated product accordions retain their local disclosure state
-
-#### Scenario: Ordinary rendering preserves a manual collapse
-
-- **GIVEN** a user manually collapsed an overview-targeted product accordion
-- **WHEN** the report rerenders without another overview activation for that
-  product
-- **THEN** the product accordion remains collapsed
-
-#### Scenario: Navigating elsewhere preserves the previous product state
-
-- **GIVEN** overview navigation opened one product and the user either retained
-  that state or made an explicit disclosure choice
-- **WHEN** the user activates another product overview card
-- **THEN** the first product keeps its open or collapsed disclosure state
-- **AND** the newly targeted product opens and scrolls into view
-
-#### Scenario: Repeated lead navigation repeats focus and scroll
-
-- **GIVEN** a user already navigated to a lead section from the overview
-- **WHEN** the user activates the same lead overview card again
-- **THEN** the page scrolls to and focuses that lead section again
-- **AND** no product accordion is force-expanded or reset
-
-#### Scenario: Mounted report focus changes after an overview activation
-
-- **GIVEN** an overview activation selected a target on the current report
-- **WHEN** the report identity or deep-link product focus changes while the report page stays mounted
-- **THEN** the previous overview target and its activation epochs no longer override the current navigation context
-- **AND** the fresh deep-link product focus takes effect
-- **AND** ordinary rerenders with the same basis preserve the existing activation and manual-disclosure rules
-
-### Requirement: The product accordion MUST read ranked Next Week items in rank order
-
-The product accordion MUST list Next Week items in the same order as Current
-Week items: ascending `priorityRank`, items without a rank after ranked items,
-ties and unranked items in source order.
-
-#### Scenario: Next Week items carry ranks out of source order
-
-- **GIVEN** a product whose Next Week items arrive as rank 2, unranked, rank 1
-- **WHEN** the accordion renders the Next Week section
-- **THEN** the items read rank 1, rank 2, unranked
-
-### Requirement: Product overview epochs remain scoped to product disclosure
-
-A retained product overview activation MUST affect product accordions only in product scope. Switching the same report page to lead scope MUST NOT replay a product epoch against co-owner product instances. Lead overview navigation MUST continue to preserve each product instance's default or manually chosen disclosure state. Existing product-scope repeat navigation, author-linked highlighting and instance-local identity MUST remain unchanged.
-
-#### Scenario: Product navigation is retained while switching to lead scope
-
-- **GIVEN** one content-bearing product has contributions from two leads
-- **AND** the head activated its product overview card in product scope
-- **WHEN** the same report page switches to lead scope without an author deep link
-- **THEN** neither lead-scoped product instance is opened by the retained product epoch
-- **AND** subsequent lead overview navigation preserves manual product disclosure choices
-
 ### Requirement: Portfolio buttons use valid native content
 
-Portfolio Lead and Product navigation buttons SHALL contain phrasing content permitted by the HTML button content model while retaining their existing content, activation and empty-product disabled behavior.
+Portfolio Lead and Product navigation buttons SHALL contain phrasing content permitted by the HTML button content model while retaining their activation. A product without report content MUST NOT have a button; the Sections list names it under "No updates: N".
 
 #### Scenario: Lead and active product cards
 
@@ -323,9 +175,9 @@ Portfolio Lead and Product navigation buttons SHALL contain phrasing content per
 
 #### Scenario: Empty product card
 
-- **WHEN** the portfolio renders a Product card with no report content
-- **THEN** its native button contains valid phrasing descendants
-- **AND** it remains disabled, displays No updates and does not request navigation
+- **WHEN** a product has no report content
+- **THEN** the portfolio renders no button for it
+- **AND** the Sections list names it under "No updates: N"
 
 ### Requirement: The unbacked mark is worded by the reading surface
 
@@ -343,3 +195,121 @@ products with a mark when it is not zero.
 - **WHEN** a live product is marked red and no risk is recorded for it
 - **THEN** its header reads on track in Russian and carries a Russian note about the missing blocker
 - **AND** Risks & Blockers has no row for the mark
+
+### Requirement: Closed product rows keep a compact two-line layout
+
+A closed product row at 768 px and wider MUST render the product name and status
+on the first line with the lead name at the right edge, and the essence with the
+unbacked-mark note on a second line, separated by a gap; the essence is cut after two lines and the
+note is never cut. The lead MUST NOT take more than 45 percent of the line. Below 768 px the row MUST render the name and status,
+then the essence, then the lead with the note on one wrapping line. A row whose
+essence fits one line MUST NOT be taller than 80 px. A long unbroken product
+name MUST wrap and MUST NOT push the lead name out of the row. The button MUST
+keep its accessible name, disclosure state, print marker and a visible focus
+ring, and MUST stay at least 44 px tall on a phone.
+
+#### Scenario: A closed product row joins its notes on the second line
+
+- **WHEN** a closed product has an essence and an unbacked mark at 768 px or wider
+- **THEN** the first line holds the name, status and right-aligned lead
+- **AND** the second line holds the essence and the note
+- **AND** the row is no taller than 80 px when the essence takes one line
+
+#### Scenario: A phone keeps the lead and note together
+
+- **WHEN** a closed product renders below 768 px
+- **THEN** the name and status come first, then the essence
+- **AND** the lead and optional note share one wrapping line
+- **AND** the row keeps the 44 px touch target
+
+#### Scenario: A long unbroken name wraps
+
+- **WHEN** a product name has 60 or more Latin characters without spaces
+- **THEN** the name wraps inside its line
+- **AND** the lead stays inside the row at the right edge
+- **AND** the status stays visible
+
+### Requirement: Direction cards keep a compact two-line layout
+
+A direction card at 768 px and wider MUST show the status icon, activity name,
+status word, lead and linked products on the first line, with the lead and
+products at the right; the note and the summary disclosure button MUST share
+the second line with the button at the right; opened records MUST take the full
+card width below them. A direction without a note and
+without records MUST occupy one line no taller than 56 px; a direction with
+records and no note keeps the button on its second line. Below 768 px the card
+MUST render the name and status, then the lead and products on one line, then
+the note, then the button. The disclosure button and its counter content MUST
+stay at least 44 px tall on a phone, MUST keep its focus ring, and the card MUST
+keep its existing records, sorting, quiet folding and print behavior.
+
+#### Scenario: A direction shares its second line with the summary button
+
+- **WHEN** a direction with a note and records renders at 768 px or wider
+- **THEN** the first line holds the icon, name, status word, lead and products
+- **AND** the second line holds the note and the right-aligned summary button
+- **AND** the button keeps its accessible name and expands the records
+
+#### Scenario: A direction without a note or records stays one line
+
+- **WHEN** a direction has no note and no records at 768 px or wider
+- **THEN** the card renders one line
+- **AND** its height is no more than 56 px
+- **AND** no disclosure button or empty second row is rendered
+
+#### Scenario: A phone stacks the direction card
+
+- **WHEN** a direction card renders below 768 px
+- **THEN** the name and status come first, then lead and products on one line
+- **AND** the note and the button follow
+- **AND** the button keeps the 44 px touch target and visible focus
+
+#### Scenario: A long direction name wraps
+
+- **WHEN** an activity name has 60 or more Latin characters without spaces
+- **THEN** the name wraps inside the card
+- **AND** the lead and products stay inside the card
+
+### Requirement: Compiled report rows are shared across reading surfaces
+
+Published reports and the viewer MUST render the same product and direction row
+components as the head report, with no separate layout copy. Print markers MUST
+stay unchanged. In print a product row MUST keep the order name, note, lead, one
+per line, and a direction card MUST keep all its text in the compact form.
+
+#### Scenario: Published and viewer reports share row markup
+
+- **WHEN** the same report is read by the head, the viewer and a published link
+- **THEN** all surfaces render the same product and direction components
+- **AND** the product print content marker and print expansion marker remain
+
+#### Scenario: Printing keeps its contract
+
+- **WHEN** the report is printed while rows are collapsed
+- **THEN** the product header keeps its print content marker
+- **AND** the product panel keeps its print expansion marker
+- **AND** directions with records remain printable
+
+### Requirement: Published and archived reports open content sections by default
+
+The shared report body SHALL render every product section with content expanded on first display when the report is published or archived. Empty product sections SHALL keep no expandable panel, and a live or reopened, non-archived report SHALL keep its current collapsed default. Readers SHALL still be able to collapse and reopen a section manually.
+
+#### Scenario: A reader opens a published report
+
+- **WHEN** the report period is published and a product section has content
+- **THEN** that section renders expanded on first display
+
+#### Scenario: A reader opens an archived report
+
+- **WHEN** the report is archived and a product section has content
+- **THEN** that section renders expanded on first display
+
+#### Scenario: A live report keeps the collapsed default
+
+- **WHEN** the report is live and no product is targeted for navigation
+- **THEN** product content sections stay collapsed until the reader opens one
+
+#### Scenario: A published report keeps empty sections closed
+
+- **WHEN** a product has no report content in a published report
+- **THEN** it does not render an expandable panel

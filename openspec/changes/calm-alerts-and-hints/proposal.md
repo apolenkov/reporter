@@ -37,3 +37,7 @@ icon-only controls rely on native titles.
 - Specs: `calm-interface-feedback`.
 - Web and shared UI: alerts, hints, admin dialogs and forms, slide rows,
   dictionaries and their tests.
+
+## Remaining work
+
+The meeting row now exposes an edit action. Verify the separate disclosure for readers and the absence of a repeated tooltip. The delta covers the remaining work. The other requirements are in the current specifications.

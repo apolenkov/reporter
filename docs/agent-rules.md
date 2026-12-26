@@ -57,8 +57,11 @@ rules. The dev "Wipe + reseed" click is itself the per-run consent.
   handoff directory, outside the product tree. Commit or hand off unique work.
 - Use normal lefthook hooks and Conventional Commits; never bypass hooks or alter
   their skip conditions to make a check pass. Hooks do not replace acceptance.
-- After OpenSpec archival, preserve evidence outside the repository and remove
-  only your archived change artifacts. Coordinate other archive contents.
+- Run `openspec archive` locally once the change is complete. Preserve its
+  archive outside the repository, then remove only that change's local archive.
+  Coordinate any other archive contents with their owners. The pull request
+  MUST include the updated specifications and removal of the completed change.
+  Keep `openspec/changes/archive/` empty for the repository cleanliness check.
 
 ## Commands and runtime
 

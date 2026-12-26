@@ -93,10 +93,7 @@ separate Edit mode.
 
 ### Requirement: Overview plan composer MUST warn on unload only while input is edited
 
-The Overview plan composer MUST warn before page unload or in-app navigation
-only while its input differs from the state it opened with. The outcome choice
-alone MUST NOT arm the warning, matching the composer's discard confirmation.
-A pristine composer MUST NOT prompt.
+The Overview plan composer MUST warn before page unload or in-app navigation only while its input differs from the state it opened with. The outcome choice alone MUST NOT arm the warning, matching the composer's discard confirmation. A pristine composer MUST NOT prompt.
 
 #### Scenario: A pristine composer does not prompt on unload
 
@@ -205,7 +202,7 @@ does not move when the confirmed section is read back.
 
 ### Requirement: Overview cards MUST expose their actions flat, one click and one menu level
 
-The `/reporter/report/:reportId` Report Overview MUST keep the three temporal columns. Each editable Current or Next item MUST rest as one status icon followed by its text, with its stage badges below the text. The status icon MUST open a menu of statuses; when the item can take a terminal outcome, that same menu MUST end with an outcome entry that opens the existing outcome flow, and no separate "Update status" entry MUST exist. The outcome entry MUST follow the existing eligibility: never on Previous rows, an unconfirmed carry, or a derived Next projection. On pointer hover, keyboard focus within the item, or an open control, a row of icon buttons MUST appear without changing the card's layout or the text's width (on hover devices it floats over the card's corner and steps aside while the inline text editor has focus): Edit (pencil), the week move, the stage label control for Product items whose unit owns more than one stage, the record comment action, and the Plan or Restore recovery action where it applies. Hidden controls MUST stay in the accessibility tree and the Tab order. No control on a Current or Next card MUST open a nested menu, and no overflow menu MUST exist there; the Previously planned verdict controls of `lead-plan-verdict` keep their own menu. On devices without hover the row MUST be visible at all times. The stage control MUST list only the unit's owned stages, MUST write through the current draft with every other item field preserved, and MUST NOT remove a Product item's last stage. Activity items MUST NOT render a stage control. Operating the status menu or a row control with a keyboard MUST return focus to the triggering control, and the three-column lineage MUST stay visible without document-level horizontal overflow. Updating an unconfirmed carried item through the status menu MUST clear its unconfirmed marker without a separate Confirm action. Previously planned content MUST remain read-only: no control in that column edits, moves or changes the status of the prior-week occurrence; the verdict controls defined by `lead-plan-verdict` write only the selected week's occurrence.
+The `/reporter/report/:reportId` Report Overview MUST keep the three temporal weeks in read-only projections and MUST show the `This week` and `Next week` columns on editable week-page cards. Each editable Current or Next item MUST rest as one status icon followed by its text, with its stage badges below the text. The status icon MUST open a menu of statuses; when the item can take a terminal outcome, that same menu MUST end with an outcome entry that opens the existing outcome flow, and no separate "Update status" entry MUST exist. The outcome entry MUST follow the existing eligibility: never on Previous rows, an unconfirmed carry, or a derived Next projection. On pointer hover, keyboard focus within the item, or an open control, a row of icon buttons MUST appear without changing the card's layout or the text's width (on hover devices it floats over the card's corner and steps aside while the inline text editor has focus): Edit (pencil), the week move, the stage label control for Product items whose unit owns more than one stage, the record comment action, and the Plan or Restore recovery action where it applies. Hidden controls MUST stay in the accessibility tree and the Tab order. No control on a Current or Next card MUST open a nested menu, and no overflow menu MUST exist there; the Previously planned verdict controls of `lead-plan-verdict` keep their own menu. On devices without hover the row MUST be visible at all times. The stage control MUST list only the unit's owned stages, MUST write through the current draft with every other item field preserved, and MUST NOT remove a Product item's last stage. Activity items MUST NOT render a stage control. Operating the status menu or a row control with a keyboard MUST return focus to the triggering control, and the columns MUST stay visible without document-level horizontal overflow. Updating an unconfirmed carried item through the status menu MUST clear its unconfirmed marker without a separate Confirm action. Previously planned content MUST remain read-only: no control in that column edits, moves or changes the status of the prior-week occurrence; the verdict controls defined by `lead-plan-verdict` write only the selected week's occurrence.
 
 #### Scenario: an ordinary active item is shown
 
@@ -250,7 +247,7 @@ The `/reporter/report/:reportId` Report Overview MUST keep the three temporal co
 
 - **WHEN** the lead operates the status menu or a row control with a keyboard, or closes a dialog
 - **THEN** focus returns to the triggering item control or the Overview heading
-- **AND** the three-column lineage remains visible without document-level horizontal overflow
+- **AND** the week columns remain visible without document-level horizontal overflow
 
 #### Scenario: an unconfirmed carried item is shown
 

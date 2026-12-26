@@ -22,9 +22,9 @@
 - [x] 3.3 Hatched "No reports" gap columns and a distinct "Not submitted" mark.
 - [x] 3.4 Week dates and statuses link to the period report; no access change.
 - [x] 3.5 Weekly "Open risks" row in the history table.
-- [x] 3.6 Narrow layout: two weeks visible at 390px, no page overflow at 360px
+- [ ] 3.6 Narrow layout: two weeks visible at 390px, no page overflow at 360px
       with 160% text.
-- [x] 3.7 Phone table polish: the name column stays within 40% of the visible
+- [ ] 3.7 Phone table polish: the name column stays within 40% of the visible
       width and hyphenates Russian words, data columns fit the "No status" label
       whole, "No reports" repeats only in the gap header visibly, and open-risk
       numbers align left like status labels.

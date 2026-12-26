@@ -24,6 +24,8 @@ Current-item next commitments. Projecting a commitment MUST preserve the Current
 result and stable lineage without creating a second editable occurrence. Each
 column MUST show its real period range or an explicit unavailable state.
 
+On the editable lead week page the `Previously planned` column is not rendered in the unit cards; prior plans are answered on the `Last week` tab, and the prior-plan source and answer progress are stated below the cards. Read-only reports keep all three columns.
+
 #### Scenario: The predecessor is published
 
 - **WHEN** the immediate prior period has a valid published snapshot containing the lead's section
@@ -74,7 +76,9 @@ different filter than the rendered columns use.
 
 ### Requirement: Empty temporal cells stay empty and name their week
 
-Status Overview MUST leave an empty cell visually empty, without a dash, and give it a screen-reader description that names its week, `No entry in` followed by the column label. When the grid is narrower than 1087 px, one set of `Reporting week` tabs for the whole grid MUST name the three weeks and each known date range, and empty cells MUST NOT repeat them. Empty cells MUST NOT render create controls; creation for an editable week stays reachable from the entry input of the reporting unit for that week, and historical and read-only views MUST expose no write controls.
+Status Overview MUST leave an empty cell visually empty, without a dash, and give it a screen-reader description that names its week, `No entry in` followed by the column label. Each visible week heading MUST identify the week and expose its known date range. Empty cells MUST NOT render create controls; creation for an editable week stays reachable from the entry input of the reporting unit for that week, and historical and read-only views MUST expose no write controls.
+
+On the editable lead week page each card shows the `This week` and `Next week` columns with their own entry input. Read-only cards also show `Last week`. Neither layout uses a grid-wide selector.
 
 #### Scenario: A temporal cell has no content
 
@@ -85,6 +89,6 @@ Status Overview MUST leave an empty cell visually empty, without a dash, and giv
 
 #### Scenario: Weeks are named once on mobile
 
-- **WHEN** a grid narrower than 1087 px contains empty temporal cells
-- **THEN** one set of `Reporting week` tabs names the three weeks and each known date range
-- **AND** the empty cells do not repeat the dates or name each empty period
+- **WHEN** a narrow week page contains empty temporal cells
+- **THEN** the stacked column headings name the visible weeks and expose each known date range
+- **AND** the empty cells do not repeat the dates

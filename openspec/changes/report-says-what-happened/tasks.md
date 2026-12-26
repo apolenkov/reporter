@@ -10,7 +10,7 @@
 
 ## 3. Portfolio overview
 
-- [x] 3.1 Overview is a dense table of contents with links to sections; products without updates are not repeated there.
+- [ ] 3.1 Overview is a dense table of contents with links to sections; products without updates are not repeated there.
 - [x] 3.2 The section-filter sentence is rendered only when the section filter exists.
 
 ## 4. Directions
@@ -27,7 +27,7 @@
 
 ## 6. Headings, titles and acknowledgement
 
-- [x] 6.1 "Portfolio Overview" is an h2; report, Trends and History tab titles use the shared template.
+- [ ] 6.1 "Portfolio Overview" is an h2; report, Trends and History tab titles use the shared template.
 - [x] 6.2 Acknowledge reads "Mark as read" then "Read" and sits after the report content for every role.
 
 ## 7. Verification

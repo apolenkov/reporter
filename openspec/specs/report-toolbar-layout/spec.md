@@ -2,19 +2,20 @@
 
 ## Purpose
 
-Organize report header actions and context controls into stable, accessible groups that remain reachable across roles, view modes, period states, and narrow widths.
+Organize report header actions and context controls into stable, accessible groups that remain reachable across roles, view modes and period states. Width-adaptive composition, period-control stacking and sticky scroll offsets live in `report-toolbar-responsive`.
 
 ## Requirements
 
 ### Requirement: Head desktop headers keep document actions right-aligned
 
-The Head form and slides headers MUST use a stable desktop title/action layout in which the title, status, and department context occupy the flexible left column while `Document actions` occupy the intrinsic right column. A long context label MUST NOT wrap the complete action group onto a new left-aligned row.
+The Head form and slides headers MUST use a stable desktop title/action layout in which the title, status, and department context occupy the flexible left column while `Document actions` occupy the intrinsic right column. A long context label MUST NOT wrap the complete action group onto a new left-aligned row. The acknowledgement control MUST NOT render in the header document-action group; it renders after the report content.
 
 #### Scenario: Publish is unavailable for the active report
 
 - **WHEN** the Head report has no submitted section and the department context is long
-- **THEN** Acknowledge and the disabled `Nothing to publish` control remain right-aligned in the document-action column
+- **THEN** the disabled `Nothing to publish` control remains right-aligned in the document-action column
 - **AND** the disabled primary continues to expose its publish precondition
+- **AND** the acknowledgement control is not in the header document-action group
 
 ### Requirement: Head slide context controls occupy one compact toolbar row
 
@@ -102,52 +103,22 @@ Report controls MUST adapt to role and lifecycle eligibility while surviving con
 - **AND** preview has no commit control and keeps its existing outer-header navigation outside the shared toolbar
 - **AND** autosave time, submitted count, publish preconditions, and department labels stay outside document/context action groups
 
-### Requirement: All toolbar controls stay reachable at narrow viewport widths
-
-The header action group and the context-control bar MUST each keep every control
-reachable at narrow widths; controls MUST NOT be clipped out of reach.
-The report title and department context MUST wrap at narrow widths rather
-than lose meaningful names to truncation.
-
-1. When the header action group's controls exceed the available width, the header
-   line MUST wrap so no document action becomes unreachable.
-2. When the context bar's controls exceed the available width, the bar MUST allow
-   horizontal scrolling or wrapping so no context control becomes unreachable; it
-   MUST NOT clip controls with no way to reach them.
-
-#### Scenario: the context bar overflows on a narrow screen
-
-- **WHEN** the context-control bar has more controls than fit the viewport width
-- **THEN** every control remains reachable via horizontal scroll or wrapping,
-  none is clipped out of reach
-
-#### Scenario: the header action group overflows on a narrow screen
-
-- **WHEN** the header line's action group has more controls than fit beside the
-  title block
-- **THEN** the header line wraps so every document action remains reachable
-
-#### Scenario: A mobile report has a long department name
-
-- **WHEN** a report header renders at 375 CSS pixels with a long department context
-- **THEN** the complete title and context remain readable without clipping the document actions
-
 ### Requirement: Document actions render on the page header line; the toolbar holds the context-control bar
 
-Report document actions MUST occupy the header action group and context controls one bordered toolbar row. Lead completion actions MUST render only in the header action group; there is no bottom rail or other second completion surface. Completion actions MUST use Retry-only autosave recovery, not a permanent Save/Add cluster. The context toolbar MUST NOT become a second document-action surface. Head form view MUST be labeled Report, independently of its Read/Review interaction mode.
+Report document actions MUST occupy the header action group and context controls one bordered toolbar row, except on the lead week page, which has no context toolbar: the week arrows sit beside the heading and the other context controls live in `More report actions`. Lead completion actions MUST render only in the header action group; there is no bottom rail or other second completion surface. Completion actions MUST use Retry-only autosave recovery, not a permanent Save/Add cluster. The context toolbar MUST NOT become a second document-action surface. Head form view MUST be labeled Report, independently of its Read/Review interaction mode.
 
 #### Scenario: the lead surface splits across the header and the toolbar
 
 - **WHEN** a lead opens an editable report with archived history
-- **THEN** the header offers Fill from and eligible completion actions, with Retry only during autosave recovery
-- **AND** the single context row holds period navigation, archived filter, Report chat, Mine/Everyone scope, and Report/Slides mode
-- **AND** Report Overview has no collapse-all control and no permanent manual Save
+- **THEN** the action group offers Slides, More report actions and Submit, rendered once
+- **AND** fill from, the week picker, the archived filter, Report chat and Mine/Everyone scope are inside More report actions
+- **AND** Retry appears in the state line only during autosave recovery
 
 #### Scenario: the lead scrolls past the header
 
-- **WHEN** a lead scrolls an editable report so the header leaves the viewport
-- **THEN** no completion rail or bottom Submit card appears
-- **AND** Submit stays in the header action group
+- **WHEN** a lead scrolls an editable report
+- **THEN** on wide screens the week header stays at the top and on phones the action bar stays at the bottom
+- **AND** no second Submit control appears
 
 #### Scenario: the lead slides surface shows density and fullscreen in the trailing slot
 
@@ -157,7 +128,7 @@ Report document actions MUST occupy the header action group and context controls
 #### Scenario: the head surface splits across the header and the toolbar
 
 - **WHEN** a head opens review for an open period
-- **THEN** PDF export and Publish & lock occupy the header action group
+- **THEN** PDF export and Publish occupy the header action group
 - **AND** period navigation, archived filter, Product/Leads scope, and Report/Slides mode occupy the single context row
 
 #### Scenario: a published head period offers move-to-archive as a document action
@@ -168,7 +139,7 @@ Report document actions MUST occupy the header action group and context controls
 #### Scenario: document and presentation controls follow the same split
 
 - **WHEN** report controls are composed
-- **THEN** Submit, Publish & lock, Fill from, PDF export, Archive, and any eligible save/retry action stay outside the context bar
+- **THEN** Submit, Publish, Fill from, PDF export, Archive, and any eligible save/retry action stay outside the context bar
 - **AND** period, archived filter, scope, mode, density, and fullscreen stay in that bar even if a setting is persisted
 
 ### Requirement: The header action group and the context bar are accessible as labeled groups with a stable focus order
@@ -208,24 +179,9 @@ The Lead document-action group MUST contain Fill from and eligible Submit/revers
 - **WHEN** the lead opens a read-only past period
 - **THEN** Save/Retry, Submit, and Fill from are hidden
 
-### Requirement: Report context controls preserve semantic clusters at every supported width
-
-The lead, head, and viewer report context bars MUST keep controls that answer the same question in one visible cluster. Period navigation and its show-archived-periods filter MUST remain adjacent on desktop; view scope, mode, review, and trailing utility controls MUST remain a distinct trailing cluster. Responsive reflow MUST keep every control reachable without inserting unexplained empty space inside either cluster.
-
-#### Scenario: archived periods exist on a wide lead report
-
-- **WHEN** a lead opens a report with archived periods at a desktop width
-- **THEN** the archive filter renders directly after the period navigator and its separator
-- **AND** flexible space separates that complete period cluster from the trailing view controls
-
-#### Scenario: context controls reflow at a compact width
-
-- **WHEN** the same report context controls do not fit on one row
-- **THEN** the clusters wrap without clipping any control or separating the archive filter from period navigation
-
 ### Requirement: Lead toolbar clusters reflow before controls collide
 
-The Lead context toolbar MUST keep period navigation and archive controls as an
+The Lead Slides context toolbar MUST keep period navigation and archive controls as an
 intrinsic leading cluster. Visibility, view mode, density and fullscreen MUST
 share the remaining width as a trailing cluster and wrap within the same
 bordered context bar before either cluster can overlap the other's interactive
@@ -281,22 +237,9 @@ reference the same reason text through `aria-describedby`.
 - **WHEN** the lead has no submitted past report
 - **THEN** the Fill from main segment is unavailable and focusing or clicking it shows "No submitted past report to fill from."
 
-### Requirement: Lead preview navigation remains readable on mobile
-
-The outer header at `/reporter/report/[reportId]/preview` MUST stack its title and
-description above the Back to form link below 640 CSS pixels. The link MUST
-retain one unwrapped label, a minimum height of 44 CSS pixels, and its existing
-form destination. At wider widths, the existing horizontal header MAY remain.
-
-#### Scenario: A lead returns from mobile preview
-
-- **WHEN** a Lead opens Section Preview at 375 CSS pixels
-- **THEN** its header text and Back to form link fit without squeezing or overlap
-- **AND** Back to form remains a single-line, reachable link to the addressed form
-
 ### Requirement: Lead completion handoff MUST share canonical action state
 
-Lead header and rail completion presentations MUST share canonical autosave, Submit, eligibility, and review state without duplicate handlers. Visibility handoff MUST use the latest header visibility observation; observer absence MUST leave header actions usable. Neither presentation MUST add a global quick-add control. Retry focus recovery MUST follow `lead-report-controls-integrity`.
+Lead completion presentations MUST share canonical autosave, Submit, eligibility, and review state without duplicate handlers. Visibility handoff MUST use the latest header visibility observation; observer absence MUST leave header actions usable. Neither presentation MUST add a global quick-add control. Retry focus recovery MUST follow `lead-report-controls-integrity`.
 
 #### Scenario: Header visibility observations are coalesced
 
@@ -309,21 +252,11 @@ Lead header and rail completion presentations MUST share canonical autosave, Sub
 - **WHEN** no header sentinel or IntersectionObserver is available
 - **THEN** header actions remain usable instead of disappearing
 
-### Requirement: Sticky toolbar scroll offset reflects breakpoint stickiness
-
-The sticky context toolbar MUST publish the `--sticky-toolbar-offset` CSS variable on the root document element only when the viewport matches the sticky breakpoint (`width >= 48rem`). When the viewport drops below `48rem`, the variable MUST be removed so static mobile layouts do not retain an offset.
-
-#### Scenario: Sticky toolbar at narrow mobile width
-
-- **WHEN** a report toolbar with `sticky=true` renders on a viewport narrower than `48rem` (e.g. 375px)
-- **THEN** `--sticky-toolbar-offset` is not set on the document element (or is cleared)
-- **AND** resizing to desktop (`>= 48rem`) measures and sets `--sticky-toolbar-offset`
-
 ### Requirement: The lead report actions stay disabled while an unsaved update is open
 
 While the Lead form has an unsaved update open, the report header MUST
 disable the report actions fieldset, including `Request reopen` when
-present. The fieldset MUST show the hint "Save or cancel the open update
+present. The fieldset MUST show the hint "Save or discard the open change
 before using report actions." while pending input keeps the actions
 disabled. Disabling the actions MUST NOT discard the update's entered data.
 The header badges continue to follow "Lead read-only state is stated in the
@@ -333,7 +266,7 @@ header".
 
 - **WHEN** the lead opens an unsaved update in the Overview
 - **THEN** the report actions fieldset and its controls, including `Request reopen` when present, are disabled
-- **AND** the hint "Save or cancel the open update before using report actions." is shown next to the actions
+- **AND** the hint "Save or discard the open change before using report actions." is shown next to the actions
 
 #### Scenario: saving or cancelling the update restores the report actions
 
@@ -346,3 +279,42 @@ header".
 - **WHEN** an open update keeps the report actions disabled
 - **AND** the lead has entered text into the update
 - **THEN** the entered text remains in the open update
+
+### Requirement: The report page MUST keep its controls in the header and tabs
+
+The head's and observer's report in document view MUST NOT render the bordered context toolbar. Period
+arrows, `Slides`, the "more" menu (week list and archived periods) and the `Document actions` group MUST sit
+in the header; product or lead scope and reading or review MUST be tabs under it. This applies instead of the
+head surface split of "Document actions render on the page header line; the toolbar holds the context-control
+bar". Slides and lead surfaces keep their toolbar.
+
+#### Scenario: A head opens review for an open period
+
+- **WHEN** a head opens the report of an open period
+- **THEN** Publish sits in the document actions of the header
+- **AND** no context toolbar is rendered
+
+### Requirement: Period arrow controls start their accessible name with the visible label
+
+Period navigation arrow controls MUST keep an accessible name that begins with
+their visible label in every language, so voice control can address the visible
+word.
+
+#### Scenario: A Russian report toolbar shows period arrows
+
+- **WHEN** the Russian report toolbar renders Previous and Next period controls
+- **THEN** each control's accessible name starts with the visible word on that
+  control
+
+### Requirement: Segmented toolbar groups share one height
+
+On a wide screen the slide format toggle (`Document` / `Presentation`) MUST use
+the same segmented toolbar track height as the neighbouring scope and view-mode
+groups instead of standing taller than them.
+
+#### Scenario: A lead opens slides on a desktop
+
+- **WHEN** the lead slides toolbar renders the format toggle beside the other
+  segmented groups
+- **THEN** the format track matches the neighbouring group height
+- **AND** both format segments fill that track

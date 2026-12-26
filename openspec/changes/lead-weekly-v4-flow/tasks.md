@@ -8,8 +8,8 @@
 
 ## 2. Step 2 — narrow-screen stacked weeks and labels
 
-- [x] On a narrow viewport the editable section shows `This week` and `Next week` stacked without week tabs; a submitted or other non-editable section keeps the week tabs.
-- [x] Short localized week tab labels `Last` / `This` / `Next` (`Прошлая` / `Эта` / `Следующая`), period dates without the year, content-height week tabs that stay inside the frame at 320 px.
+- [ ] On a narrow viewport the editable section shows `This week` and `Next week` stacked without week tabs; a submitted or other non-editable section keeps the week tabs.
+- [ ] Short localized week tab labels `Last` / `This` / `Next` (`Прошлая` / `Эта` / `Следующая`), period dates without the year, content-height week tabs that stay inside the frame at 320 px.
 - [x] Jumping to a record and opening its panel work in the stacked layout as well.
 
 ## 3. Step 3 — Clarify, risks/decisions text and the preview route
@@ -21,7 +21,7 @@
 
 ## 4. Tests
 
-- [x] Behavioral tests: destination reading priority (pause > next plan > Current, one pill per `stableId`), single-save apply, repeated/unchanged apply writes nothing, pause requires a reason, skipping is not a status change, quick `This week` for undecided rows, verdict rows keep one-activation answers, choices survive step navigation without writes, reload after apply opens Step 2, narrow stacked weeks vs submitted tabs, short labels/year-less dates, Clarify focus, `/preview` redirect.
+- [ ] Behavioral tests: destination reading priority (pause > next plan > Current, one pill per `stableId`), single-save apply, repeated/unchanged apply writes nothing, pause requires a reason, skipping is not a status change, quick `This week` for undecided rows, verdict rows keep one-activation answers, choices survive step navigation without writes, reload after apply opens Step 2, narrow stacked weeks vs submitted tabs, short labels/year-less dates, Clarify focus, `/preview` redirect.
 - [x] Regression test for the possible saved-next-step move defect on the Overview.
 
 ## Verification

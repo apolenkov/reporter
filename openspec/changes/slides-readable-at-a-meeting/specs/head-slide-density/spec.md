@@ -1,23 +1,3 @@
-## MODIFIED Requirements
-
-### Requirement: Slide status renders exactly once per slide
-
-The active slide article header MUST render the slide's status exactly once.
-The carousel card MAY also render the slide's compact status glyph and word so
-the strip is readable without opening a slide; that status MUST come from the
-same worst-status signal as the active article header and MUST use the same
-status word. No other list card or heading badge may duplicate the focused
-slide's status. The product card of a slide that titles one product shows that
-product's own status, which is not the status of the slide.
-
-#### Scenario: a slide has a status
-
-- **WHEN** a slide resolves to a Blocked / At risk / On track / No status state
-- **THEN** its status pill renders exactly once in the active slide article
-- **AND** the carousel card shows the matching compact status glyph and the
-  same status word
-- **AND** no other badge repeats the status
-
 ## ADDED Requirements
 
 ### Requirement: Head carousel cards show status and only a real coverage gap

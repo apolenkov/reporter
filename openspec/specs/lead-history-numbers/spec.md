@@ -110,3 +110,29 @@ comparison MUST name what it counts: products, risk records or work records.
 
 - **WHEN** every product of a week has the on track status
 - **THEN** the card says that everything is on track
+
+### Requirement: A history status chip names its unit
+
+A status chip on a history card MUST name the number of products together with
+their status, in the reader's language and with the matching plural form.
+
+#### Scenario: Three products are on track
+
+- **WHEN** a week has three products on track
+- **THEN** its chip reads "3 products on track" (Russian: "3 продукта в графике")
+
+### Requirement: A streak longer than the list explains itself
+
+When the streak is longer than the number of listed periods, the summary rail SHALL say in the same line that archived weeks count too. When the list covers the whole streak, the line SHALL NOT mention the archive.
+
+#### Scenario: Archived weeks are hidden
+
+- **GIVEN** a streak of 5 weeks and 3 listed periods
+- **WHEN** the reader opens History
+- **THEN** the streak line reads "Submitted 5 weeks in a row. Archived weeks count too."
+
+#### Scenario: The list covers the streak
+
+- **GIVEN** a streak of 2 weeks and 3 listed periods
+- **WHEN** the reader opens History
+- **THEN** the streak line reads "Submitted 2 weeks in a row."

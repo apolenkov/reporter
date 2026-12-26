@@ -42,3 +42,7 @@ loud, and neither week dates nor statuses lead to the report of that week.
   `analytics-query-correctness`.
 - Code: shared analytics schema, API analytics repository and period math, the
   web analytics feature and Trends page, Russian and English dictionaries.
+
+## Remaining work
+
+The minimum widths of the name and two data columns total 25.5rem. Check two visible weeks and the name-column limit at phone widths. The delta covers the remaining work. The other requirements are in the current specifications.

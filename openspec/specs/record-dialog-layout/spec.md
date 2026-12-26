@@ -86,7 +86,7 @@ propagated.
 - **THEN** the rank is normalized to `null` and the draft receives no partial
   number and no `NaN`
 
-### Requirement: Record text feedback uses the existing schema metric
+### Requirement: Item text feedback uses the existing schema metric
 
 The shared record textarea count and overflow state SHALL measure Unicode code points consistently with the governing shared text schema. Numeric limits and associated error/hint references SHALL remain unchanged. Over-limit drafts SHALL remain available without truncation or a new native `maxlength`.
 

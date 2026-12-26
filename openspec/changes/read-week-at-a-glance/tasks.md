@@ -10,7 +10,7 @@
 - [x] 2.2 Status history: show the "Latest" label in the latest period header without changing column order.
 - [x] 2.3 Weekly report: open content-bearing sections by default when the report is published or archived.
 - [x] 2.4 Skeletons: build the Trends table placeholder from the loaded table classes and the KPI placeholder from the KPI grid and card classes.
-- [x] 2.5 Trends on a phone: one whole period column fits and status words wrap instead of being cut.
+- [ ] 2.5 Trends on a phone: one whole period column fits and status words wrap instead of being cut.
 - [x] 2.6 History: the streak line says that archived weeks count when it is longer than the list.
 
 ## 3. Verification
