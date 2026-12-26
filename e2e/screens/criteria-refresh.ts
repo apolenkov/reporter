@@ -74,23 +74,23 @@ async function breakRefresh(browser: ShotBrowser): Promise<void> {
   );
 }
 
-/** №1: after a failed refresh the screen keeps its data, says when it is from and offers retry. */
+/** after a failed refresh the screen keeps its data, says when it is from and offers retry. */
 export async function checkStaleNotice(
   browser: ShotBrowser,
   results: Results,
   directory: string,
 ): Promise<void> {
-  await results.check("refresh", "№1", async () => {
+  await results.check("refresh", "stale-notice", async () => {
     await openAt(browser, HEAD_REPORT, FULL_HD);
     await breakRefresh(browser);
     const text = await evalIn<string>(browser, NOTICE_TEXT_SCRIPT);
     const hasRetry = await evalIn<boolean>(browser, NOTICE_RETRY_SCRIPT);
     const hasMoment = text.includes(STALE_HALF) && /\d{1,2}:\d{2}/u.test(text);
-    const file = await shoot(browser, directory, "refresh-1-stale-notice-1440");
+    const file = await shoot(browser, directory, "refresh-stale-notice-1440");
     await browser.run(["set", "offline", "off"]);
     results.row({
-      card: "refresh",
-      criterion: "№1",
+      area: "refresh",
+      criterion: "stale-notice",
       shots: [file],
       measured: { text, hasMoment, hasRetry },
       pass: hasMoment && hasRetry,
@@ -99,13 +99,13 @@ export async function checkStaleNotice(
   });
 }
 
-/** №4: CLS of the six main screens at 375 and 1440 through a buffered PerformanceObserver. */
+/** CLS of the six main screens at 375 and 1440 through a buffered PerformanceObserver. */
 export async function checkLayoutShift(
   sessions: Readonly<Record<Role, ShotBrowser>>,
   results: Results,
 ): Promise<void> {
   for (const screen of MAIN_SCREENS) {
-    await results.check("refresh", "№4", async () => {
+    await results.check("refresh", "layout-shift", async () => {
       const browser = sessions[screen.role];
       assert(browser, `No ${screen.role} session`);
       const measured: Record<string, number> = {};
@@ -119,8 +119,8 @@ export async function checkLayoutShift(
         );
       }
       results.row({
-        card: "refresh",
-        criterion: "№4",
+        area: "refresh",
+        criterion: "layout-shift",
         shots: [],
         measured: { screen: screen.id, ...measured },
         pass: true,
@@ -153,17 +153,17 @@ async function shootScreenTheme(
     const text = await bodyText(browser);
     assert(text.length > MIN_TEXT_CHARS, `${screen.id} has no content at ${String(width)}px`);
   }
-  return shoot(browser, directory, `refresh-5-${screen.id}-${String(width)}-${theme}`);
+  return shoot(browser, directory, `refresh-accessibility-${screen.id}-${String(width)}-${theme}`);
 }
 
-/** №5: shots and axe of the six main screens at 375 and 1440 in both themes. */
+/** shots and axe of the six main screens at 375 and 1440 in both themes. */
 export async function checkMainScreensShots(
   sessions: Readonly<Record<Role, ShotBrowser>>,
   results: Results,
   directory: string,
 ): Promise<void> {
   for (const screen of MAIN_SCREENS) {
-    await results.check("refresh", "№5", async () => {
+    await results.check("refresh", "accessibility", async () => {
       const browser = sessions[screen.role];
       assert(browser, `No ${screen.role} session`);
       const shots: string[] = [];
@@ -176,8 +176,8 @@ export async function checkMainScreensShots(
       await setTheme(browser, "light");
       const failed = Object.values(context.audit).filter((count) => count > 0);
       results.row({
-        card: "refresh",
-        criterion: "№5",
+        area: "refresh",
+        criterion: "accessibility",
         shots,
         measured: { screen: screen.id, axeViolations: context.audit },
         pass: failed.length === 0,
@@ -223,18 +223,18 @@ async function keyboardThemePass(
   const stops = await tabChain(browser);
   const axe = (await auditA11y(browser)).violations;
   if (theme !== "light") return { stops, axe };
-  const shot = await shoot(browser, directory, `refresh-6-${screen.id}-focused`);
+  const shot = await shoot(browser, directory, `refresh-keyboard-${screen.id}-focused`);
   return { stops, axe, shot };
 }
 
-/** №6: Tab order with a painted focus ring and axe in both themes on each main screen. */
+/** Tab order with a painted focus ring and axe in both themes on each main screen. */
 export async function checkKeyboardPass(
   sessions: Readonly<Record<Role, ShotBrowser>>,
   results: Results,
   directory: string,
 ): Promise<void> {
   for (const screen of MAIN_SCREENS) {
-    await results.check("refresh", "№6", async () => {
+    await results.check("refresh", "keyboard-focus", async () => {
       const browser = sessions[screen.role];
       assert(browser, `No ${screen.role} session`);
       const context: KeyboardPassContext = { browser, screen, directory };
@@ -250,7 +250,7 @@ export async function checkKeyboardPass(
         pass = pass && stopsPass(seen.stops) && seen.axe === 0;
       }
       await setTheme(browser, "light");
-      results.row({ card: "refresh", criterion: "№6", shots, measured, pass });
+      results.row({ area: "refresh", criterion: "keyboard-focus", shots, measured, pass });
       return shots;
     });
   }

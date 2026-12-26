@@ -18,7 +18,7 @@ import { evalIn, LABELS, openAt, type Results, setTheme, shoot } from "./criteri
 
 const HEAD_REPORT = `/head/report/${LEAD_FORM_FIXTURE.reportId}`;
 const LEAD_WEEK = `/reporter/report/${LEAD_FORM_FIXTURE.reportId}`;
-const CARD = "risk-cards";
+const RISK_AREA = "risk-cards";
 const PHONE = 320;
 const MOBILE = 390;
 const FULL_HD = 1440;
@@ -74,7 +74,13 @@ async function riskShots(browser: ShotBrowser, directory: string, who: string): 
     for (const theme of ["light", "dark"] as const) {
       await setTheme(browser, theme);
       await openAt(browser, path, width);
-      files.push(await shoot(browser, directory, `risk-cards-4-${who}-${String(width)}-${theme}`));
+      files.push(
+        await shoot(
+          browser,
+          directory,
+          `risk-cards-product-names-${who}-${String(width)}-${theme}`,
+        ),
+      );
     }
   }
   await setTheme(browser, "light");
@@ -97,7 +103,7 @@ async function riskSide(
   return { names, shots: await riskShots(browser, directory, who) };
 }
 
-/** №4: names in the blocked/at-risk area stay whole at 320 and 390 for head and lead. */
+/** names in the blocked/at-risk area stay whole at 320 and 390 for head and lead. */
 async function riskSides(
   entries: readonly { who: string; browser: ShotBrowser }[],
   directory: string,
@@ -125,14 +131,14 @@ export async function checkRiskNames(
     { who: "head", browser: sides.head },
     { who: "lead", browser: sides.lead },
   ];
-  await results.check(CARD, "№4", async () => {
+  await results.check(RISK_AREA, "product-names", async () => {
     const seen = await riskSides(entries, directory);
     const shots = seen.shots;
     const report = seen.report;
     const found = seen.found;
     results.row({
-      card: CARD,
-      criterion: "№4",
+      area: RISK_AREA,
+      criterion: "product-names",
       shots,
       measured: found
         ? report
@@ -170,7 +176,9 @@ async function wordsAtWidth(
   for (const theme of ["light", "dark"] as const) {
     await setTheme(browser, theme);
     await openAt(browser, page, width);
-    shots.push(await shoot(browser, directory, `risk-cards-5-${id}-${String(width)}-${theme}`));
+    shots.push(
+      await shoot(browser, directory, `risk-cards-word-wrap-${id}-${String(width)}-${theme}`),
+    );
   }
   return {
     report: { checked: probe.words.length, broken: brokenWords, exampleMissing: missing },
@@ -203,15 +211,15 @@ async function wordsOnPage(
   }
   await setTheme(page.browser, "light");
   results.row({
-    card: CARD,
-    criterion: "№5",
+    area: RISK_AREA,
+    criterion: "word-wrap",
     shots,
     measured: { page: page.id, ...report },
     pass: !broken && !missingEverywhere,
   });
 }
 
-/** №5: words — the example names when present — never break by letter. */
+/** words — the example names when present — never break by letter. */
 export async function checkWordBreaks(
   sides: TwoSides,
   results: Results,
@@ -224,7 +232,7 @@ export async function checkWordBreaks(
     { id: "lead-cards", browser: sides.lead, path: LEAD_WEEK },
   ];
   for (const page of pages) {
-    await results.check(CARD, "№5", async () => {
+    await results.check(RISK_AREA, "word-wrap", async () => {
       await wordsOnPage(results, directory, page);
       return [];
     });
@@ -266,17 +274,17 @@ async function switchAtWidth(
   assert(horizontal === null, `The page scrolls sideways at ${String(width)}px`);
   const isInside = inset.left >= -EDGE_TOLERANCE_PX && inset.right <= EDGE_TOLERANCE_PX;
   inside[`${String(width)}px-${theme}`] = { inset, inside: isInside };
-  const shot = await shoot(head, directory, `risk-cards-7-switch-${String(width)}-${theme}`);
+  const shot = await shoot(head, directory, `risk-cards-controls-switch-${String(width)}-${theme}`);
   return { shot, inside: isInside };
 }
 
-/** №7: the switch stays inside at 390 and 768 in both themes; filters fit at 320. */
+/** the switch stays inside at 390 and 768 in both themes; filters fit at 320. */
 export async function checkPanelControls(
   head: ShotBrowser,
   results: Results,
   directory: string,
 ): Promise<void> {
-  await results.check(CARD, "№7", async () => {
+  await results.check(RISK_AREA, "panel-controls", async () => {
     const shots: string[] = [];
     const inside: Record<string, unknown> = {};
     let allInside = true;
@@ -291,8 +299,8 @@ export async function checkPanelControls(
     const [submitted, all, filterShot] = await filtersAt320(head, directory);
     shots.push(filterShot);
     results.row({
-      card: CARD,
-      criterion: "№7",
+      area: RISK_AREA,
+      criterion: "panel-controls",
       shots,
       measured: { inside, submitted, all },
       pass: allInside && submitted.visible && all.visible,
@@ -309,6 +317,6 @@ async function filtersAt320(
   await openAt(head, HEAD_REPORT, PHONE);
   const submitted = await buttonInViewport(head, LABELS.headReport.filterSubmitted);
   const all = await buttonInViewport(head, LABELS.headReport.filterAll);
-  const shot = await shoot(head, directory, "risk-cards-7-filters-320");
+  const shot = await shoot(head, directory, "risk-cards-controls-filters-320");
   return [submitted, all, shot];
 }

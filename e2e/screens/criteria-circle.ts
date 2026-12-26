@@ -1,4 +1,4 @@
-// The record circle (№2, №3, №4, №5): the full circle of one record in the Russian
+// The record circle: the full circle of one record in the Russian
 // UI on the minimal seed; every stage is shot at 390 and 1440, the verdict
 // dialog and the returned screens at both widths, the sent lead page in both
 // themes, the short and long PDFs in both languages with the exports page,
@@ -36,6 +36,7 @@ import type { ShotBrowser } from "./browser-runner.js";
 import { exportAndRecordPdfs } from "./criteria-outbound.js";
 import { LABELS, openAt, refsWith, type Results, waitSnap } from "./criteria-support.js";
 
+const REPORT_LIFECYCLE = "report-lifecycle";
 const RECORD = CIRCLE_TEXTS.record;
 const ADDITION = CIRCLE_TEXTS.addition;
 const REASON = CIRCLE_TEXTS.reason;
@@ -86,7 +87,7 @@ async function growAndRepublish(): Promise<void> {
 /** The queue's "remind" action: the reminder email for the leads that have not submitted. */
 async function sendReminder(results: Results, directory: string): Promise<string[]> {
   const session = headSession();
-  await results.check("circle", "№5", async () => {
+  await results.check(REPORT_LIFECYCLE, "notifications", async () => {
     const data = await waitSnapshot(
       (observed) => refsByRole(observed, "button", LABELS.headDashboard.sendReminder).length > 0,
       "Expected the reminder button on the dashboard",
@@ -101,15 +102,15 @@ async function sendReminder(results: Results, directory: string): Promise<string
       session,
     );
     results.row({
-      card: "circle",
-      criterion: "№5",
+      area: REPORT_LIFECYCLE,
+      criterion: "notifications",
       shots: [],
       measured: { reminderDispatched: true },
       pass: true,
     });
     return [];
   });
-  return stageShots(session, directory, "circle-5-sent-head-queue");
+  return stageShots(session, directory, "report-notifications-sent-head-queue");
 }
 
 const PUBLISHED_HEADER_SCRIPT = `((published, changing) => {
@@ -125,7 +126,7 @@ async function stageWriteAndRemind(
   await command(["set", "viewport", String(WORK_WIDTH), String(STAGE_HEIGHT)]);
   await signInAsLead(POINTER);
   await writeRecord(RECORD);
-  shots.push(...(await stageShots(undefined, directory, "circle-3-written")));
+  shots.push(...(await stageShots(undefined, directory, "report-lifecycle-written")));
   await signInSecondPerson("head");
   shots.push(...(await sendReminder(results, directory)));
   await close(headSession());
@@ -144,16 +145,16 @@ async function findPreviewButton(): Promise<string> {
 async function stageSubmit(directory: string, shots: string[]): Promise<void> {
   await command(["click", await findPreviewButton()]);
   await waitScope({ role: "region", name: RU.preview });
-  shots.push(...(await stageShots(undefined, directory, "circle-2-check-lead-preview")));
+  shots.push(...(await stageShots(undefined, directory, "review-check-lead-preview")));
   await confirmSubmit();
-  shots.push(...(await themeShots(undefined, directory, "circle-5-sent-lead")));
+  shots.push(...(await themeShots(undefined, directory, "report-notifications-sent-lead")));
 }
 
 async function stageReviewAndReturn(directory: string, shots: string[]): Promise<void> {
   await signInSecondPerson("head");
   await clickInLeadRow("link", LEAD_ROW.review);
   await openProductPanel(headSession(), RECORD);
-  shots.push(...(await stageShots(headSession(), directory, "circle-2-check-head-review")));
+  shots.push(...(await stageShots(headSession(), directory, "review-check-head-review")));
   await returnSection(directory, shots, REASON);
   await close(headSession());
 }
@@ -163,13 +164,13 @@ async function stageFixPublishView(directory: string, shots: string[]): Promise<
   await close(headSession());
   await signInSecondPerson("head");
   await headPublishes();
-  shots.push(...(await stageShots(headSession(), directory, "circle-3-published")));
+  shots.push(...(await stageShots(headSession(), directory, "report-lifecycle-published")));
   await close(headSession());
   await signInSecondPerson("viewer");
   const ready = `(${PUBLISHED_HEADER_SCRIPT})(${JSON.stringify(RU.published)}, ${JSON.stringify(RU.stillChanging)})`;
   await command(["wait", "--fn", ready], headSession());
   await openProductPanel(headSession(), `${RECORD}${ADDITION}`);
-  shots.push(...(await stageShots(headSession(), directory, "circle-3-viewer-published")));
+  shots.push(...(await stageShots(headSession(), directory, "report-lifecycle-viewer-published")));
 }
 
 const REVIEW_STAGES = [
@@ -180,18 +181,18 @@ const REVIEW_STAGES = [
   "returned-section",
 ] as const;
 
-/** №2: the check, verdict and returned screens must each exist at both stage widths. */
+/** the check, verdict and returned screens must each exist at both stage widths. */
 function recordReviewScreens(shots: readonly string[], results: Results): void {
-  const seen = shots.filter((name) => name.startsWith("circle-2-"));
+  const seen = shots.filter((name) => name.startsWith("review-"));
   const present = new Set(seen);
   const missing = REVIEW_STAGES.flatMap((stage) =>
-    STAGE_WIDTHS.filter((width) => !present.has(`circle-2-${stage}-${String(width)}.png`)).map(
+    STAGE_WIDTHS.filter((width) => !present.has(`review-${stage}-${String(width)}.png`)).map(
       (width) => `${stage}@${String(width)}px`,
     ),
   );
   results.row({
-    card: "circle",
-    criterion: "№2",
+    area: REPORT_LIFECYCLE,
+    criterion: "review-stages",
     shots: seen,
     measured:
       missing.length === 0
@@ -201,7 +202,7 @@ function recordReviewScreens(shots: readonly string[], results: Results): void {
   });
 }
 
-/** №2 + №3: the record travels lead → head → return → fix → publish → viewer. */
+/** the record travels lead → head → return → fix → publish → viewer. */
 async function stageCircleShots(results: Results, directory: string): Promise<string[]> {
   const shots: string[] = [];
   await stageWriteAndRemind(directory, shots, results);
@@ -210,8 +211,8 @@ async function stageCircleShots(results: Results, directory: string): Promise<st
   await stageFixPublishView(directory, shots);
   recordReviewScreens(shots, results);
   results.row({
-    card: "circle",
-    criterion: "№3",
+    area: REPORT_LIFECYCLE,
+    criterion: "publication",
     shots,
     measured: { record: RECORD, returnReason: REASON, stageWidths: STAGE_WIDTHS },
     pass: true,
@@ -219,7 +220,7 @@ async function stageCircleShots(results: Results, directory: string): Promise<st
   return shots;
 }
 
-/** №4: short PDF right after publishing, long PDF after reopen + growth. */
+/** short PDF right after publishing, long PDF after reopen + growth. */
 async function stagePdfs(
   results: Results,
   directory: string,
@@ -248,8 +249,10 @@ export async function runCircle(
   await initializeSessions();
   beginTestSessions(AbortSignal.timeout(CIRCLE_TIMEOUT_MS));
   try {
-    await results.check("circle", "№3", async () => stageCircleShots(results, directory));
-    await results.check("circle", "№4", async () => {
+    await results.check(REPORT_LIFECYCLE, "publication", async () =>
+      stageCircleShots(results, directory),
+    );
+    await results.check(REPORT_LIFECYCLE, "pdf-export", async () => {
       await stagePdfs(results, directory, { admin, reportId: LEAD_FORM_FIXTURE.reportId });
       return [];
     });

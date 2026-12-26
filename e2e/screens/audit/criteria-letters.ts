@@ -1,4 +1,4 @@
-// The record circle (№5 letters): both letters read out of Mailpit and shot
+// The record circle: both letters read out of Mailpit and shot
 // in the browser at 390 and 1440 in light and dark, for the lead and the head.
 import assert from "node:assert/strict";
 
@@ -57,7 +57,7 @@ async function shootLetterTheme(
   return shoot(
     browser,
     job.directory,
-    `circle-5-${job.label}-${combo.theme}-${String(combo.width)}`,
+    `report-notifications-${job.label}-${combo.theme}-${String(combo.width)}`,
   );
 }
 
@@ -84,7 +84,7 @@ const SIDES: readonly { who: string; email: string }[] = [
   { who: "head", email: HEAD_EMAIL },
 ];
 
-/** №5: both letters, for the lead and for the head, at 390 and 1440 in light and dark. */
+/** both letters, for the lead and for the head, at 390 and 1440 in light and dark. */
 export async function checkEmails(
   browser: ShotBrowser,
   results: Results,
@@ -92,7 +92,7 @@ export async function checkEmails(
 ): Promise<void> {
   for (const letter of LETTERS) {
     for (const side of SIDES) {
-      await results.check("circle", "№5", async () => {
+      await results.check("report-lifecycle", "notifications", async () => {
         await oneLetter(browser, results, { letter, side, directory });
         return [];
       });
@@ -119,8 +119,8 @@ async function oneLetter(
     label: `${target.letter.label}-${target.side.who}`,
   });
   results.row({
-    card: "circle",
-    criterion: "№5",
+    area: "report-lifecycle",
+    criterion: "notifications",
     shots: files,
     measured: {
       letter: target.letter.kind,
