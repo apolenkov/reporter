@@ -29,7 +29,14 @@ The diagram follows the application sources. Render command:
 
 ## Quick start
 
-This local quick start targets macOS with OrbStack and Kubernetes enabled. Install Node.js
+This local quick start targets macOS with OrbStack and Kubernetes enabled. Install Git and enter the cloned repository:
+
+```bash
+git clone https://github.com/apolenkov/reporter.git
+cd reporter
+```
+
+Install Node.js
 26.13.0 (from `.nvmrc`, for example with `nvm install && nvm use`) and pnpm 12.16.1
 (from `packageManager`, using `npm install -g pnpm@12.16.1`). The current
 `kubectl` context must be `orbstack`.
