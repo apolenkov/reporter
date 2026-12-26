@@ -50,12 +50,16 @@ async function startPlan(fail = false) {
   const field = await pasteList(save);
   const plan = screen.getByRole("textbox", { name: "Plan something — Payments, Next week" });
   plan.focus();
-  const finish = async () => {
+  const finish = async (away = false) => {
     await act(async () => {
       wait.resolve(undefined);
       await wait.promise;
     });
-    if (fail) return;
+    if (away)
+      await waitFor(() => {
+        expect(echo).toHaveBeenCalledOnce();
+      });
+    if (fail || away) return;
     await waitFor(() => {
       expect(field).toHaveValue("");
     });
@@ -158,4 +162,51 @@ it("keeps the original row identities across two refused corrections", async () 
   expect(save).toHaveBeenCalledTimes(5);
   expect(screen.getAllByText("Alpha")).toHaveLength(1);
   expect(screen.getAllByText("Delta")).toHaveLength(1);
+});
+
+it("leaves another edit intact and opens the waiting plan only on return", async () => {
+  const user = userEvent.setup();
+  const { plan, finish, save } = await startPlan();
+  await user.type(plan, "Plan delivery");
+  await user.click(screen.getByRole("button", { name: "Current work: Edit text, This week" }));
+  const editor = screen.getByRole("textbox", { name: "Edit item text" });
+  await user.clear(editor);
+  await user.type(editor, "Not finished");
+  await finish();
+  expect(editor).toHaveFocus();
+  expect(editor).toHaveValue("Not finished");
+  expect(save).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("form", { name: "Add item for Payments, next week" })).toBeNull();
+  expect(plan).toHaveValue("Plan delivery");
+  await user.keyboard("{Escape}");
+  await user.click(plan);
+  const form = await screen.findByRole("form", { name: "Add item for Payments, next week" });
+  expect(within(form).getByRole("textbox")).toHaveValue("Plan delivery");
+});
+
+it("stays in review when the paste reply arrives", async () => {
+  const user = userEvent.setup();
+  const { plan, finish, save } = await startPlan();
+  await user.type(plan, "Plan delivery");
+  await user.click(screen.getByRole("button", { name: "Review" }));
+  const review = await screen.findByTestId("guided-preview-step");
+  await finish(true);
+  expect(review).toBeVisible();
+  expect(save).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("form", { name: "Add item for Payments, next week" })).toBeNull();
+});
+
+it("keeps Enter with its own waiting field", async () => {
+  const user = userEvent.setup();
+  const { plan, finish, save } = await startPlan();
+  await user.type(plan, "Plan delivery{Enter}");
+  const other = screen.getByRole("textbox", { name: "Plan something — Analytics, Next week" });
+  await user.type(other, "Another plan");
+  await user.click(plan);
+  await finish();
+  await waitFor(() => {
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+  expect(await screen.findByText("Plan delivery", { selector: "span" })).toBeVisible();
+  expect(screen.getByDisplayValue("Another plan")).toBeVisible();
 });
