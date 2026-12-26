@@ -21,7 +21,7 @@ it("shows one lifecycle line without a visible read-only duplicate and keeps the
     </Wrapper>,
   );
   expect(await screen.findByTestId("lead-report-status-line")).toHaveTextContent(
-    "Submitted Sep 4 · read-only",
+    "Submitted Fri, Sep 4, 12:00 PM UTC · read-only",
   );
   expectReadOnlyReasonWithoutVisibleDuplicate();
   expect(screen.queryByText("Click text to edit. Use status to answer a plan.")).toBeNull();

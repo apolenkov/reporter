@@ -1,6 +1,6 @@
 "use client";
 
-import { formatOrganizationDate } from "@weeklyreport/shared";
+import { formatOrganizationDate, formatOrganizationMoment } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
 import type { AppLocale } from "../../../../../../i18n/config";
@@ -39,9 +39,9 @@ function stateCopy(
   t: AppTranslator<"leadHeader">,
 ): string {
   if (lifecycle.kind === "draft") return t("status.draft");
-  const date = lifecycle.date
-    ? formatOrganizationDate(lifecycle.date, format.timeZone, format.locale)
-    : null;
+  const formatter =
+    lifecycle.kind === "submitted" ? formatOrganizationMoment : formatOrganizationDate;
+  const date = lifecycle.date ? formatter(lifecycle.date, format.timeZone, format.locale) : null;
   const copy = DATED_COPY[lifecycle.kind];
   return date ? t(copy.dated, { date }) : t(copy.plain);
 }
