@@ -5,7 +5,7 @@ import type { LeadInfo } from "../../model/dashboard";
 import { primaryAction } from "../../model/dashboard-leads";
 import { RequestChangesButton } from "../reopen-requests-card/request-changes-button";
 import { RevokeLeadButton } from "../reopen-requests-card/revoke-lead-button";
-import { reportHref } from "./lead-report-href";
+import { reportHref } from "./lead-row-format";
 import { RemindLeadButton } from "./remind-lead-button";
 
 interface SecondaryActionState {

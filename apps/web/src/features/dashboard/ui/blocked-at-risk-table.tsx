@@ -11,7 +11,7 @@ import { statusLabel } from "../../../shared/lib/status/status-presentation";
 import { WholeWords } from "../../../shared/ui/layout/whole-words";
 import type { BlockedAtRiskItem } from "../model/dashboard";
 import { keyIssues } from "../model/dashboard-escalations";
-import { reportHref } from "./dashboard-source-slot/lead-report-href";
+import { reportHref } from "./dashboard-source-slot/lead-row-format";
 import {
   HOT_HEADER_CLASS,
   HOT_ROW_CLASS,

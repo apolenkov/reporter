@@ -8,7 +8,7 @@ import { expect, it, vi } from "vitest";
 
 import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../../test-utils/mock-trpc";
-import { ReviewAcknowledgeBar } from "./review-acknowledge-bar";
+import { ReviewAcknowledgeBar } from "../review-acknowledge-bar/review-acknowledge-bar";
 
 it("keeps both rosters usable and retries both groups from one line", async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
