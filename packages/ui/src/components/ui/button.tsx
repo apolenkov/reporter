@@ -58,6 +58,8 @@ type ButtonProps = React.ComponentProps<"button"> &
     asChild?: boolean;
     /** The action is running: a spinner shows, focus stays, further clicks do nothing. */
     busy?: boolean | undefined;
+    /** Keep the same width across localized action labels, including the spinner. */
+    reserveLabels?: readonly string[] | undefined;
     onUnavailable?: () => void;
   };
 
@@ -105,6 +107,36 @@ function SpinningContent({ children }: Readonly<React.PropsWithChildren>): React
   );
 }
 
+// The labels share a grid cell. Only the live content sets the height and
+// accessible name. The extra space fits the 1rem spinner and its 0.5rem gap.
+function buttonContent({
+  children,
+  busy,
+  reserveLabels,
+}: Readonly<Pick<ButtonProps, "children" | "busy" | "reserveLabels">>): React.ReactNode {
+  const content = busy ? <SpinningContent>{children}</SpinningContent> : children;
+  return reserveLabels?.length ? (
+    <span className="grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)]">
+      {[...new Set(reserveLabels)].map((label) => (
+        <span
+          key={label}
+          aria-hidden="true"
+          data-reserve-label={label}
+          className="invisible col-start-1 row-start-1 h-0 min-w-0 overflow-hidden ps-6 before:content-[attr(data-reserve-label)]"
+        />
+      ))}
+      <span
+        data-button-content=""
+        className="col-start-1 row-start-1 flex min-w-0 items-center justify-center gap-2 [overflow-wrap:anywhere]"
+      >
+        {content}
+      </span>
+    </span>
+  ) : (
+    content
+  );
+}
+
 function busyAria(
   state: Pick<ClickGate, "busy" | "unavailable">,
   props: Pick<ButtonProps, "aria-busy" | "aria-disabled">,
@@ -124,6 +156,7 @@ function Button({
   size = variant === "bare" ? "none" : "default",
   asChild = false,
   busy = false,
+  reserveLabels,
   onUnavailable,
   onClick,
   children,
@@ -142,8 +175,7 @@ function Button({
       {...busyAria({ busy, unavailable }, props)}
       onClick={gatedClick({ busy, unavailable, onClick, onUnavailable })}
     >
-      {/* Slot needs the caller's own single child, so asChild never gets the spinner. */}
-      {busy && !asChild ? <SpinningContent>{children}</SpinningContent> : children}
+      {asChild ? children : buttonContent({ busy, reserveLabels, children })}
     </Comp>
   );
 }

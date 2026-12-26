@@ -141,7 +141,11 @@ describe("GroupsTab — phone cards", () => {
 
     const row = screen.getByText("Alpha Group").closest("tr");
     if (!(row instanceof HTMLElement)) throw new TypeError("Group row missing");
-    expect(row).toHaveClass("grid", "sm:table-row");
+    expect(row).toHaveClass(
+      "grid",
+      "sm:table-row",
+      "grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))]",
+    );
     expect(screen.getByTestId("groups-table").querySelector("thead")).toHaveClass(
       "sr-only",
       "sm:not-sr-only",
