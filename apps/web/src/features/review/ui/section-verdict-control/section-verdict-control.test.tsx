@@ -130,6 +130,7 @@ describe("SectionVerdictControl — verdict buttons — 6", () => {
       disabled: false,
     });
     expect(screen.getByRole("button", { name: "Approve" })).toHaveAttribute("data-slot", "button");
+    expect(screen.getByRole("button", { name: "Approve" }).parentElement).toHaveClass("gap-2");
     expect(screen.getByRole("button", { name: "Approve" })).toHaveAttribute(
       "data-interaction-effect",
       "mutation-required",

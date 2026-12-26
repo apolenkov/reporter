@@ -42,7 +42,7 @@ function OwningGroupList({ group }: { readonly group: OwningGroup }) {
   const t = useTranslations("adminCore");
   return (
     <ul
-      className="flex flex-wrap gap-1"
+      className="flex flex-wrap gap-2"
       data-testid="product-group-chips"
       aria-label={t("products.groupsListAria")}
     >

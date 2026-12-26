@@ -120,11 +120,11 @@ function ReopenRequestMeta({
 function ReopenReason({ reason }: { readonly reason: string }) {
   const t = useTranslations("leadRecords");
   return (
-    <div className="mt-3 rounded-[var(--radius)] bg-[var(--color-surface-hover)] p-3 text-sm text-[var(--color-foreground)]">
+    <div className="mt-4 rounded-[var(--radius)] bg-[var(--color-surface-hover)] p-3 text-sm text-[var(--color-foreground)]">
       <div className="text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
         {t("review.reopen.reason")}
       </div>
-      <div className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{reason}</div>
+      <div className="mt-2 whitespace-pre-wrap [overflow-wrap:anywhere]">{reason}</div>
     </div>
   );
 }
@@ -139,11 +139,11 @@ function ReopenDecisionNote({
   const t = useTranslations("leadRecords");
   const locale = useAppLocale();
   return (
-    <div className="mt-3 rounded-[var(--radius)] border border-[var(--color-border)] p-3 text-sm">
+    <div className="mt-4 rounded-[var(--radius)] border border-[var(--color-border)] p-3 text-sm">
       <div className="text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
         {isSystemClosed(r) ? t("review.reopen.systemNote") : t("review.reopen.headComment")}
       </div>
-      <div className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{r.reviewNote}</div>
+      <div className="mt-2 whitespace-pre-wrap [overflow-wrap:anywhere]">{r.reviewNote}</div>
       {r.reviewedBy && r.reviewedAt && (
         <div className="mt-2 text-xs text-[var(--color-muted-foreground)]">
           {r.reviewedBy.name} ·{" "}

@@ -164,7 +164,7 @@ export function DocumentActionGroup({ children }: { readonly children: ReactNode
       role="group"
       aria-label={t("toolbar.documentActions")}
       data-print-hide="true"
-      className="flex min-w-0 flex-wrap items-center justify-start gap-1.5 max-sm:grid max-sm:grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] max-sm:[&>*:last-child:nth-child(odd)]:col-span-full sm:justify-end"
+      className="flex min-w-0 flex-wrap items-center justify-start gap-2 max-sm:grid max-sm:grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] max-sm:[&>*:last-child:nth-child(odd)]:col-span-full sm:justify-end"
     >
       {children}
     </div>

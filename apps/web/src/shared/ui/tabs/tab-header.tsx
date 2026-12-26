@@ -60,7 +60,7 @@ function CountBadge({ count }: { readonly count: ReactNode }) {
 function HeaderIdentity({ title, description, count, actions }: HeaderIdentityProps): JSX.Element {
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-2 sm:items-start sm:justify-between sm:gap-x-4">
-      <div className="contents sm:flex sm:min-w-0 sm:flex-1 sm:flex-col sm:gap-1">
+      <div className="contents sm:flex sm:min-w-0 sm:flex-1 sm:flex-col sm:gap-2">
         <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-2">
           <h2 className="section-title min-w-0 break-words max-sm:max-w-full">
             <WholeWords text={title} />
@@ -99,7 +99,7 @@ export function TabHeader({
   const resolvedTestId = testId ?? `${title.toLowerCase().replaceAll(/\s+/g, "-")}-tab-header`;
 
   return (
-    <header data-testid={resolvedTestId} className="flex flex-col items-stretch gap-3">
+    <header data-testid={resolvedTestId} className="flex flex-col items-stretch gap-4">
       <HeaderIdentity title={title} description={description} count={count} actions={actions} />
       <HeaderFilters
         search={search}

@@ -150,7 +150,7 @@ export function AlertBar({ pendingLeads, reportId, ruleId }: AlertBarProps): JSX
   if (pendingLeads.length === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--color-border-subtle)] py-1.5 text-sm">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[var(--color-border-subtle)] py-1.5 text-sm">
       <span className="flex-1">
         <strong>{pendingLeads.length}</strong>{" "}
         {t("alert.notStarted", { count: pendingLeads.length })}

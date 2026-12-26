@@ -83,6 +83,7 @@ describe("DocumentActionGroup", () => {
     );
     const group = screen.getByRole("group", { name: "Document actions" });
     expect(group).toContainElement(screen.getByRole("button", { name: "Submit" }));
+    expect(group).toHaveClass("gap-2");
     // Header line wraps so no document action is clipped (no overflow clip).
     expect(group.className).toContain("flex-wrap");
   });

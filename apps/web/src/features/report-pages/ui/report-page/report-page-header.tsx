@@ -26,7 +26,7 @@ interface ReportPageHeaderProps {
 /** Two compact week arrows: the loaded control is a pair of 44 px touch targets. */
 export function ReportPageArrowsSkeleton({ testId }: { readonly testId: string }): JSX.Element {
   return (
-    <div data-testid={testId} className="flex shrink-0 items-center md:gap-1" aria-hidden="true">
+    <div data-testid={testId} className="flex shrink-0 items-center gap-2" aria-hidden="true">
       <Skeleton className="size-[var(--touch-target-min)] rounded-[var(--radius-pill)]" />
       <Skeleton className="size-[var(--touch-target-min)] rounded-[var(--radius-pill)]" />
     </div>
@@ -161,7 +161,7 @@ export function ReportPageHeader(props: ReportPageHeaderProps): JSX.Element {
     <header
       data-layout-key="weekly-report-header"
       data-layout-stability="position-size"
-      className="flex flex-wrap items-center gap-x-3 gap-y-1"
+      className="flex flex-wrap items-center gap-x-3 gap-y-2"
     >
       <WeekTitle periodStart={props.periodStart} periodLabel={props.periodLabel} />
       {controls ? (

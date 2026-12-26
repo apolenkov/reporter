@@ -69,7 +69,7 @@ function ReasonFeedback({ hintId, counterId, errorId, reasonLength, error }: Rea
         </p>
       </div>
       {error ? (
-        <p id={errorId} role="alert" className="mt-1 text-[var(--color-destructive)]">
+        <p id={errorId} role="alert" className="mt-2 text-[var(--color-destructive)]">
           {error.message}
         </p>
       ) : null}

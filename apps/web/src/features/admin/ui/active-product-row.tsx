@@ -117,17 +117,19 @@ function ProductSummary(props: ProductSummaryProps) {
   const t = useTranslations("adminCore");
   const { product, owner, groups } = props;
   return (
-    <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-1">
+    <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-2">
       <ExpandStagesButton {...props} />
-      <div className="min-w-0 grow basis-32 space-y-1">
-        <div className="break-words text-sm font-semibold text-[var(--color-foreground)]">
-          <WholeWords text={product.name} />
-        </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="min-w-0 break-words text-xs text-[var(--color-muted-foreground)]">
-            {t("products.ownerLabel", { name: owner?.name ?? t("products.ownerUnknown") })}
-          </span>
-          <StageNotice {...props} />
+      <div className="min-w-0 grow basis-32 space-y-2">
+        <div data-slot="catalog-summary" className="space-y-1">
+          <div className="break-words text-sm font-semibold text-[var(--color-foreground)]">
+            <WholeWords text={product.name} />
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+            <span className="min-w-0 break-words text-xs text-[var(--color-muted-foreground)]">
+              {t("products.ownerLabel", { name: owner?.name ?? t("products.ownerUnknown") })}
+            </span>
+            <StageNotice {...props} />
+          </div>
         </div>
         {/* read-only Groups chips showing which
             ReportingGroups own this product via the explicit

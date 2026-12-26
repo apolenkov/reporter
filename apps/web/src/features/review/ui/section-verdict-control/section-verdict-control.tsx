@@ -144,7 +144,7 @@ function VerdictActions({
 }: VerdictActionsProps) {
   return (
     <>
-      <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+      <span className="flex min-w-0 flex-wrap items-center gap-2">
         <ApproveButton
           subjectName={subjectName}
           pending={pending}

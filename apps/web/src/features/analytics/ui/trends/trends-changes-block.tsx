@@ -21,7 +21,7 @@ function StatusChangeList({
   const locale = useAppLocale();
   const t = useTranslations("headDashboard");
   return (
-    <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+    <ul className="mt-4 list-disc space-y-2 pl-5 text-sm">
       {changes.map((change) => (
         <li key={change.projectId}>
           {t("trends.statusChangeLine", {
@@ -44,7 +44,7 @@ function NewRisksList({
 }): JSX.Element {
   const t = useTranslations("headDashboard");
   return (
-    <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+    <ul className="mt-4 list-disc space-y-2 pl-5 text-sm">
       {risks.map((risk) => (
         <li key={risk.projectId}>
           {t("trends.newRisksLine", {

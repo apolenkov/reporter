@@ -22,7 +22,7 @@ function RoleOptionsList() {
   const tCommon = useTranslations("common");
   return (
     <ul
-      className="mt-2 grid grid-cols-2 gap-1.5"
+      className="mt-2 grid grid-cols-2 gap-2"
       aria-label={t("login.signInAs")}
       data-testid="last-role-switcher"
     >
@@ -148,7 +148,7 @@ function LastRoleSkeleton() {
   return (
     <div className={STUB_CARD_CLASSNAME} data-testid="last-role-hint-skeleton" aria-hidden="true">
       <Skeleton className="h-3.5 w-40" />
-      <div className="mt-2 grid grid-cols-2 gap-1.5">
+      <div className="mt-2 grid grid-cols-2 gap-2">
         {sessionRoleSchema.options.map((role) => (
           <Skeleton key={role} className="h-11 rounded" />
         ))}

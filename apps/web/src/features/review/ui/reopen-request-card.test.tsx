@@ -98,6 +98,8 @@ describe("ReopenRequestCard", () => {
     });
 
     expect(screen.getByText("Approved")).toBeInTheDocument();
+    expect(screen.getByText(REQUEST.reason ?? "").parentElement).toHaveClass("mt-4");
+    expect(screen.getByText("Correction window reopened.").parentElement).toHaveClass("mt-4");
     expect(screen.getByText("Correction window reopened.")).toBeInTheDocument();
     expect(screen.getByText(/Head User/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Respond" })).not.toBeInTheDocument();
