@@ -102,11 +102,13 @@ function PeriodsTabHeader(props: PeriodsTabHeaderProps) {
 }
 
 interface PeriodsTabProps {
+  readonly periodLengthDays?: number | undefined;
   /** The organization's zone: deadlines are entered and shown on its clock. */
   readonly timeZone: string;
 }
 
 interface PeriodsTabModel {
+  readonly periodLengthDays: number | undefined;
   readonly timeZone: string;
   readonly showArchive: boolean;
   readonly onToggleArchive: () => void;
@@ -146,7 +148,7 @@ function usePeriodsUrl() {
   };
 }
 
-function usePeriodsTab(timeZone: string) {
+function usePeriodsTab(timeZone: string, periodLengthDays: number | undefined) {
   const { search, showArchive, setSearch, onToggleArchive } = usePeriodsUrl();
   const dialogs = usePeriodDialogState();
   const rows = usePeriodRows(search);
@@ -161,6 +163,7 @@ function usePeriodsTab(timeZone: string) {
   const rowActions = buildRowActions(mutations, dialogs);
   return {
     timeZone,
+    periodLengthDays,
     showArchive,
     onToggleArchive,
     search,
@@ -278,12 +281,18 @@ function PeriodsTabLayout({ tab }: PeriodsTabPartProps) {
       />
       <PeriodsActiveBlock tab={tab} />
       <PeriodsArchiveBlock tab={tab} />
-      <PeriodsTabDialogs dialogs={tab.dialogs} mutations={tab.mutations} timeZone={tab.timeZone} />
+      <PeriodsTabDialogs
+        existing={tab.rows.allActiveRows}
+        periodLengthDays={tab.periodLengthDays}
+        dialogs={tab.dialogs}
+        mutations={tab.mutations}
+        timeZone={tab.timeZone}
+      />
     </div>
   );
 }
 
-export function PeriodsTab({ timeZone }: PeriodsTabProps): JSX.Element {
-  const tab = usePeriodsTab(timeZone);
+export function PeriodsTab({ timeZone, periodLengthDays }: PeriodsTabProps): JSX.Element {
+  const tab = usePeriodsTab(timeZone, periodLengthDays);
   return <PeriodsTabLayout tab={tab} />;
 }

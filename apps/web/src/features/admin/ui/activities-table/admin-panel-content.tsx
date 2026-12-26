@@ -58,7 +58,10 @@ function PeriodsContent(props: AdminPanelContentProps) {
       {props.snapshotError && (
         <AdminQueryIssue description={t("shell.loadAdminError")} onRetry={props.retrySnapshot} />
       )}
-      <PeriodsTab timeZone={props.settings.defaultTimezone} />
+      <PeriodsTab
+        periodLengthDays={props.settings.periodLengthDays}
+        timeZone={props.settings.defaultTimezone}
+      />
     </>
   ) : (
     <AdminTabSkeleton variant={TABLE_SKELETON} />

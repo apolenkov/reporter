@@ -1,6 +1,12 @@
-import { DAYS_PER_WEEK, fromOrganizationWallClock } from "@weeklyreport/shared";
+import {
+  DAYS_PER_WEEK,
+  fromOrganizationWallClock,
+  MS_PER_DAY,
+  type PeriodListItem,
+} from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
+import type { AppTranslator } from "../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../i18n/translate";
 import { toIsoDateString, toZonedDayString } from "../../../../shared/lib/format/format-date";
 
@@ -49,4 +55,64 @@ export function computeDeadlineError(args: {
   const day = deadline.slice(0, ISO_DATE_LENGTH);
   const boundsError = periodBoundsErrorKey(day, periodStart, periodEnd);
   return boundsError ? t(boundsError) : null;
+}
+
+interface PeriodRange {
+  readonly periodStart: string;
+  readonly periodEnd: string;
+}
+
+interface PeriodRangeContext {
+  readonly mode: "create" | "edit";
+  readonly existing?: readonly PeriodListItem[] | undefined;
+  readonly periodLengthDays?: number | undefined;
+}
+
+// The server compares both UTC boundaries inclusively. An omitted end follows
+// the configured length, including the final millisecond of the last day.
+function overlapsExistingPeriod(values: PeriodRange, context: PeriodRangeContext): boolean {
+  if (!values.periodStart || context.mode !== "create") return false;
+  const start = Date.parse(`${values.periodStart}T00:00:00.000Z`);
+  const end = values.periodEnd
+    ? Date.parse(`${values.periodEnd}T23:59:59.999Z`)
+    : defaultEnd(start, context.periodLengthDays);
+  return (
+    context.existing?.some(
+      (row) =>
+        (row.periodState === "scheduled" || row.periodState === "open") &&
+        row.periodStart.getTime() <= end &&
+        row.periodEnd.getTime() >= start,
+    ) ?? false
+  );
+}
+
+function defaultEnd(start: number, days: number | undefined): number {
+  return days === undefined ? start : start + days * MS_PER_DAY - 1;
+}
+
+function isEndBeforeStart(periodStart: string, periodEnd: string) {
+  return (
+    Boolean(periodStart && periodEnd) &&
+    new Date(`${periodEnd}T23:59:59.999Z`) < new Date(`${periodStart}T00:00:00.000Z`)
+  );
+}
+
+function isInvalidEnd(periodEnd: string) {
+  return periodEnd !== "" && Number.isNaN(new Date(`${periodEnd}T23:59:59.999Z`).getTime());
+}
+
+export function computePeriodEndError(
+  values: PeriodRange,
+  context: PeriodRangeContext,
+  t: AppTranslator<"adminPeriod">,
+): string | null {
+  const { periodStart, periodEnd } = values;
+  if (context.mode === "edit" && periodEnd === "") return t("dialog.periodEndRequired");
+  if (isInvalidEnd(periodEnd)) {
+    return t("dialog.periodEndInvalid");
+  }
+  if (isEndBeforeStart(periodStart, periodEnd)) {
+    return t("dialog.periodEndBeforeStart");
+  }
+  return overlapsExistingPeriod(values, context) ? t("dialog.periodOverlap") : null;
 }
