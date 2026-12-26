@@ -117,6 +117,7 @@
     "rs": "Restore"
   },
   "ctl": {
+    "quick": "{action}: {text}",
     "ns": "Status not set",
     "co": "Choose outcome: {text}. Status: {status}{unplanned}",
     "un": " · Unplanned",

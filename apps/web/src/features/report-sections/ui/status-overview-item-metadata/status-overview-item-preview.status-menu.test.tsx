@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
+import { OverviewLayoutContext } from "../week-page/overview-layout-context";
 import { StatusOverviewItemPreview } from "./status-overview-item-preview";
 
 const item: StatusOverviewItem = {
@@ -202,4 +203,35 @@ describe("StatusOverviewItemPreview status menu", () => {
     expect(onEditItemText).not.toHaveBeenCalled();
     expect(screen.queryByRole("textbox", { name: "Edit item text" })).toBeNull();
   });
+});
+
+it("starts or pauses work directly on the week page through the usual status handler", async () => {
+  const user = userEvent.setup();
+  const onSetStatus = vi.fn();
+  render(
+    <OverviewLayoutContext.Provider value="week-page">
+      <StatusOverviewItemPreview
+        item={{ ...item, workflowStatus: "planned" }}
+        onSetStatus={onSetStatus}
+      />
+    </OverviewLayoutContext.Provider>,
+  );
+  await user.click(screen.getByRole("button", { name: "In progress: Original text" }));
+  await user.click(screen.getByRole("button", { name: "Paused…: Original text" }));
+  expect(onSetStatus).toHaveBeenCalledOnce();
+  await user.type(screen.getByRole("textbox"), "Waiting");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  expect(onSetStatus).toHaveBeenLastCalledWith(
+    expect.anything(),
+    "paused",
+    expect.objectContaining({ input: { pausedReason: "Waiting" } }),
+  );
+  expect(onSetStatus).toHaveBeenNthCalledWith(
+    1,
+    expect.anything(),
+    "in_progress",
+    expect.anything(),
+  );
+  expect(onSetStatus).toHaveBeenCalledTimes(2);
+  expect(screen.queryByRole("menu")).toBeNull();
 });
