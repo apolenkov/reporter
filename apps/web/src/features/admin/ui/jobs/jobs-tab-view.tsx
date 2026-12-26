@@ -208,9 +208,11 @@ export function JobsTabView(props: JobsTabViewProps): JSX.Element {
         title={t("jobs.title")}
         description={t(`jobs.queues.${props.queue}.description`)}
         count={
-          <span className="min-w-0 max-sm:grid max-sm:min-h-[2lh] max-sm:items-center">
-            {props.query.isError && props.query.data === undefined ? null : jobsCount(props, t)}
-          </span>
+          props.query.isError && props.query.data === undefined ? null : (
+            <span className="min-w-0 max-sm:grid max-sm:min-h-[2lh] max-sm:items-center">
+              {jobsCount(props, t)}
+            </span>
+          )
         }
         search={<JobsSearch {...props} />}
       />

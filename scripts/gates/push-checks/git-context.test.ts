@@ -297,7 +297,7 @@ describe("outgoing commit admission", () => {
     }
   });
 
-  test.each([".next", ".next-lane_a", ".next-lane_b/dev"])(
+  test.each([".next", ".next-docker-dev", ".next-lane_a", ".next-lane_b/dev"])(
     "Finder metadata and generated files for %s do not stop the push",
     (dist) => {
       const { root } = createRepo();

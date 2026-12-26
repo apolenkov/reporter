@@ -100,7 +100,7 @@ function isGeneratedNextEnv(root: string, path: string): boolean {
   if (!lstatSync(file).isFile()) return false;
   const source = readFileSync(file, "utf8").replaceAll("\r\n", "\n");
   const dist =
-    /import "\.\/(\.next(?:-lane_[A-Za-z0-9_-]+)?(?:\/dev)?)\/types\/routes\.d\.ts";/u.exec(
+    /import "\.\/(\.next(?:-docker-dev|-lane_[A-Za-z0-9_-]+)?(?:\/dev)?)\/types\/routes\.d\.ts";/u.exec(
       source,
     )?.[1];
   return dist !== undefined && source === generatedNextEnv.replaceAll(".next/", `${dist}/`);
