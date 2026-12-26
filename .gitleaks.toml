@@ -4,23 +4,15 @@ title = "WeeklyReport secret scan"
 useDefault = true
 
 # Reviewed 2026-10-15. Every entry is a synthetic or non-secret
-# value; a new finding anywhere else fails the blocking CI job. HEAD entries are
-# path-scoped. History entries use exact fingerprints in .gitleaksignore
-# or combine a path with the reviewed commit.
-
-[[allowlists]]
-description = "Synthetic SAML test key fixture (not a deployed credential)"
-paths = ['''^apps/api/src/modules/auth/(__fixtures__|fixtures)/saml/sp\-key\.pem$''']
+# value; a new finding anywhere else fails the blocking check. Synthetic SAML
+# fixture bytes are verified by SHA-256 in secret-scan.ts before the tree scan.
+# History uses exact fingerprints in .gitleaksignore or a path and reviewed commit.
 
 [[allowlists]]
 description = "Placeholder or synthetic test value (REPLACE-style or fixed test string)"
 condition = "AND"
 paths = ['''^apps/api/src/modules/auth/auth\.controller\.cookie\.test\.ts$''']
 regexes = ['''^phase\-01\-secret\-padded\-to\-min\-32\-chars$''']
-
-[[allowlists]]
-description = "Synthetic SAML test key fixture (not a deployed credential)"
-paths = ['''^apps/api/src/modules/auth/(__fixtures__|fixtures)/saml/idp\-key\.pem$''']
 
 [[allowlists]]
 description = "Placeholder or synthetic test value (REPLACE-style or fixed test string)"
