@@ -11,7 +11,7 @@ deadline-aware tones.
 
 ### Requirement: Tab headers separate identity from filters
 
-An admin tab header MUST keep the title, its counter and the primary action in the first row on a wide screen, and filters with search in the row below. On a phone the title and primary action MUST share the first row, while the counter and description sit below at full width. Counter text MUST wrap inside its pill when the row is too narrow so it never overflows the pill, including at 360 CSS pixels with text scaled to 160%. On a phone the search field MUST take the full width and the `Filters (N)` button MUST sit below it, filters MUST open in a panel below that button, and the primary action MUST stay compact so the row does not overflow. The filter panel MUST follow the `Filters` button in DOM order so focus order matches what is shown, without depending on CSS order. The Add period action MUST keep a 44px touch target on a tablet.
+An admin tab header MUST keep the title, its counter and the primary action in the first row on a wide screen, and filters with search in the row below. On a phone the title and primary action MUST share the first row, while the counter and description sit below at full width. Counter text MUST wrap inside its pill when the row is too narrow so it never overflows the pill, including at 360 CSS pixels with text scaled to 160%. On a phone the search field and `Filters (N)` button MUST follow the wrapping layout in `admin-navigation-responsive`. The primary action MUST stay compact so the row does not overflow. The filter panel MUST follow the `Filters` button in DOM order so focus order matches what is shown, without depending on CSS order. The Add period action MUST keep a 44px touch target on a tablet.
 
 #### Scenario: A filtered tab renders on a wide screen
 
@@ -25,7 +25,7 @@ An admin tab header MUST keep the title, its counter and the primary action in t
 - **WHEN** an administrator opens a filtered tab at 390 CSS pixels
 - **THEN** the title and primary action share the first row
 - **AND** the counter and description sit below at full width
-- **AND** the search field takes the full width and the `Filters (N)` button sits below it
+- **AND** the search field grows into the space available beside the `Filters (N)` button when both fit
 - **AND** activating the button reveals the filters below that button
 - **AND** the filter panel follows the button in DOM order
 - **AND** nothing overflows sideways

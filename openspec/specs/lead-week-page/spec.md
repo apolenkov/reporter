@@ -81,14 +81,19 @@ Below 48rem the action group MUST be pinned to the bottom with a short save stat
 - **WHEN** the lead tabs to the last input on a phone
 - **THEN** the focused control is fully above the bar
 
-### Requirement: The quiet application header MUST apply to the lead week page only
+### Requirement: Weekly reports and the head dashboard MUST share the quiet application header
 
-A lead on the report page in Report view MUST see a single-row application header: brand, text links with the active one dark and bold, and the lead's name as the button that opens the menu with quick jump, language, theme, sign out, role and department. Every other role, route and view, including slides, print, history and trends, MUST look as before.
+The application MUST show a single-row header with the brand, text links with the active one dark and bold, and the user's name as the menu button. The lead menu MUST offer quick jump, language, theme, sign out, role and department. The quiet header MUST appear on the lead week page, on a single report for a viewer, and on the dashboard and individual reports for heads and admins. Report slides, the viewer report list, trends and the latest-report shortcut MUST keep the standard header.
 
-#### Scenario: Another role opens the same address
+#### Scenario: Other roles open their weekly reports
 
-- **WHEN** a head or an admin opens the report address
-- **THEN** the application header is the previous one
+- **WHEN** a head, admin or viewer opens an individual report in document mode
+- **THEN** the same quiet application header appears
+
+#### Scenario: A head or admin opens the dashboard
+
+- **WHEN** a head or admin opens the dashboard
+- **THEN** the quiet application header appears
 
 #### Scenario: The lead opens the menu by name
 

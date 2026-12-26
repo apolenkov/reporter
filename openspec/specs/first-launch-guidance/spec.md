@@ -3,9 +3,9 @@
 ## Purpose
 
 Tell an empty start what to do or whom to wait for: empty lists carry the
-button that creates the first record or the link to the earlier step, a
-finished launch step is stated rather than offered again, and repeated controls
-are worded the same way in every section.
+button that creates the first record or the link to the earlier step. A
+finished launch step is stated rather than offered again. Admin labels follow
+`admin-console-clarity`.
 
 ## Requirements
 
@@ -88,13 +88,3 @@ to it instead.
 - **WHEN** a viewer opens an empty report history
 - **THEN** it says that entries appear once the Head publishes a week
 - **AND** it offers no action
-
-### Requirement: Admin words the same control the same way
-
-Buttons that add a record MUST read "Add" followed by the record, and search hints MUST read "Search"
-followed by the records, in both languages and in every Admin section.
-
-#### Scenario: Periods and reminders
-
-- **WHEN** an Admin opens periods or reminders
-- **THEN** the buttons read "Add period" and "Add reminder"

@@ -2,7 +2,7 @@
 
 ### Requirement: Step 2 MUST split multi-line paste and support persistent Undo
 
-In `Write & plan`, `StatusOverview` MUST display the editable weeks stacked on a narrow viewport — `This week` and `Next week` both visible without week tabs while the section is editable — without the read-only `Last week` section, empty half-row cells or a second header; a submitted or otherwise non-editable section MUST keep its week tabs. Week tab labels MUST be the short localized `Last` / `This` / `Next` (`Прошлая` / `Эта` / `Следующая`), period dates MUST omit the year (`28 дек – 3 янв`), and the week tabs MUST size to their content so nothing overflows the frame at 320 px. Each reporting unit MUST expose direct `+ Risk` and `+ Decision` actions in the unit header that open the canonical dialogs, and each unit MUST own an entry input under each editable week. Pasting multi-line text containing line breaks into a unit entry field MUST split non-empty trimmed lines into individual items for that reporting unit and week in one draft save, report how many items were added, keep focus ready for further keyboard entry, and offer one Undo action. Clicking item text opens the existing inline text editor in place; inline text edits (`editItemText`) MUST also register an Undo action, and `ReadyOverviewHeader` MUST display a persistent `Undo` button while a reversible action is active so undo remains reachable after the toast closes. Navigating to a record by its link and opening its editor panel MUST work in the stacked narrow layout as well as in the wide layout.
+In `This and next`, `StatusOverview` MUST display the editable weeks stacked on a narrow viewport — `This week` and `Next week` both visible without week tabs while the section is editable — without the read-only `Last week` section, empty half-row cells or a second header; a submitted or otherwise non-editable section MUST keep its week tabs. Week tab labels MUST be the short localized `Last` / `This` / `Next` (`Прошлая` / `Эта` / `Следующая`), period dates MUST omit the year (`28 дек – 3 янв`), and the week tabs MUST size to their content so nothing overflows the frame at 320 px. Each reporting unit MUST expose direct `+ Risk` and `+ Decision` actions in the unit header that open the canonical dialogs, and each unit MUST own an entry input under each editable week. Pasting multi-line text containing line breaks into a unit entry field MUST split non-empty trimmed lines into individual items for that reporting unit and week in one draft save, report how many items were added, keep focus ready for further keyboard entry, and offer one Undo action. Clicking item text opens the existing inline text editor in place; inline text edits (`editItemText`) MUST also register an Undo action, and `ReadyOverviewHeader` MUST display a persistent `Undo` button while a reversible action is active so undo remains reachable after the toast closes. Navigating to a record by its link and opening its editor panel MUST work in the stacked narrow layout as well as in the wide layout.
 
 #### Scenario: Lead pastes three lines into a unit entry field
 
@@ -17,12 +17,12 @@ In `Write & plan`, `StatusOverview` MUST display the editable weeks stacked on a
 
 #### Scenario: Narrow editable Step 2 stacks the weeks without tabs
 
-- **WHEN** the lead views `Write & plan` on a narrow viewport while the section is editable
+- **WHEN** the lead views `This and next` on a narrow viewport while the section is editable
 - **THEN** `This week` and `Next week` are both visible, one below the other, and no week tablist is rendered
 - **AND** jumping to a record and opening its panel works in that stacked layout
 - **AND** changing width or editability keeps the same tree so typed text, an open editor and collapsed blocks survive
 
-#### Scenario: A submitted or read-only section keeps its week tabs
+#### Scenario: Week layout on a submitted or read-only page
 
 - **WHEN** a submitted or otherwise non-editable section renders on a narrow viewport
 - **THEN** the week tabs remain, with short labels and year-less dates, sized to their content

@@ -4,8 +4,7 @@
 
 Keep interface feedback at its real urgency: calm notes are announced with the
 status role and only destructive outcomes alert, icon controls use the shared
-hint instead of native titles, known server refusals appear at their field, and
-slide rows do not repeat their text in a hover tooltip.
+hint instead of native titles, and known server refusals appear at their field.
 
 ## Requirements
 

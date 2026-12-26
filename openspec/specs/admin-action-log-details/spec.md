@@ -181,7 +181,8 @@ threshold MUST be expressed in rem with the `matchMedia` query.
 #### Scenario: Actions opens without a user snapshot
 
 - **WHEN** direct Actions navigation has no matching already loaded user name
-- **THEN** the card shows the actor UUID without fetching names or inventing an identity
+- **THEN** the card uses the localized unknown-actor label without fetching names
+- **AND** the actor identifier remains available in details and copy output
 
 ### Requirement: Action Log search covers the whole history on the server
 

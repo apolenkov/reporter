@@ -45,12 +45,6 @@ document width SHALL NOT grow.
 - **AND** an earlier Red or Yellow does not promote a row whose latest status is Green or No status
 - **AND** a null or absent latest status stays in the No status group even when an earlier status was reported
 
-#### Scenario: Large text on a phone
-
-- **WHEN** Trends renders at 360 CSS pixels with text enlarged to 160 percent
-- **THEN** one whole period column fits beside the names
-- **AND** a status such as "No status" is readable in full, on two lines when needed
-
 ### Requirement: History highlights the latest reported period
 
 Above Status history, a wrapping summary SHALL identify the latest

@@ -268,6 +268,11 @@ the empty state, and SHALL label the search fields of users, groups, products an
 - **WHEN** an administrator opens the periods or the reminders tab
 - **THEN** the action reads “Add period” or “Add reminder” everywhere it appears
 
+#### Scenario: An admin changes language
+
+- **WHEN** an admin switches between the two supported languages
+- **THEN** search hints and first-launch actions follow the same naming rules in the selected language
+
 ### Requirement: One failure block with retry
 
 The system SHALL show a failed load that can be repeated with the shared error state, compact inside a list or a

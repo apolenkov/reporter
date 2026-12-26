@@ -225,18 +225,23 @@ MUST remain unchanged.
 ### Requirement: Admin phone headers keep search and filters together
 
 On a phone, an admin tab header MUST place its search field and the
-`Filters (N)` toggle in one row, with the filter panel appearing below that
-row when opened. The search field MUST be able to shrink within the row while
-the toggle stays readable. A user card on a phone MUST NOT render a position
+`Filters (N)` toggle in one row when both fit. If the search field’s 14rem basis,
+gap and toggle exceed the available width, the toggle MUST wrap to the next
+line without stretching. The open panel MUST appear below the toggle. A user card on a phone MUST NOT render a position
 row or placeholder when the stored position is empty; from the `sm` breakpoint
 up, the users table MUST keep a dash placeholder in the empty position cell.
 
 #### Scenario: Search and Filters share one phone row
 
-- **WHEN** an admin tab header with search and filters renders at phone width
+- **WHEN** an admin tab header has room for both search and filters at phone width
 - **THEN** the search field and the `Filters (N)` toggle sit in the same row
 - **AND** the toggle does not stretch to a full row of its own
 - **AND** the opened filter panel appears below them
+
+#### Scenario: The phone cannot fit both controls
+
+- **WHEN** the search basis, gap and toggle exceed the available width
+- **THEN** the toggle moves below the search field and its label stays on one line
 
 #### Scenario: User without a position on a phone
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The Review queue shows each reporter once per period. Each expandable row names the section status, signals and available actions on phones and desktops.
+The dashboard source slot uses “Period summary” when a source fails or stalls before data is available. The loaded Review queue shows each reporter once per period. Each expandable row names the section status, signals and available actions on phones and desktops.
 
 ## Requirements
 
@@ -140,14 +140,14 @@ this control.
 
 ### Requirement: A lead row shows the status of the lead's own section
 
-A Period Summary row MUST show the worst product status of that lead's own
+A Review queue row MUST show the worst product status of that lead's own
 section, labeled as a product status. It MUST NOT attribute a co-author's status of
 a shared product to the lead.
 
 #### Scenario: A co-author blocks a shared product
 
 - **GIVEN** two leads report on one product, one as on track and one as blocked
-- **WHEN** the head reads the Period Summary
+- **WHEN** the head reads the Review queue
 - **THEN** only the lead who reported the blocker has the Blocked status
 
 ### Requirement: Dashboard revoke confirmations wait for the server
@@ -167,9 +167,9 @@ say that a lead will be notified, because no letter is sent.
 - **WHEN** the head confirms Revoke all and the server has not answered
 - **THEN** the dialog shows a pending label and cannot be dismissed
 
-### Requirement: Period Summary rows carry signal labels with an icon and a word
+### Requirement: Review queue rows carry signal labels with an icon and a word
 
-Each Period Summary row MUST show a separate status label with an icon and a
+Each Review queue row MUST show a separate status label with an icon and a
 word next to its submission and review labels for: Blocked, At risk, No signal, a
 pending reopen request, and a missed or late submission. Meaning MUST NOT rely on color
 alone. The reopen label MUST reflect only pending requests for the report shown
@@ -236,9 +236,9 @@ moment.
 - **WHEN** the period is published and its deadline has passed
 - **THEN** no row shows a deadline label
 
-### Requirement: Period Summary rows name products marked without a risk
+### Requirement: Review queue rows name products marked without a risk
 
-A collapsed Period Summary row MUST show the `statuses.markedCount` copy as plain text under the record count when the lead's section has products marked without a risk, not as a badge. The text MUST NOT be rendered when there are none.
+A collapsed Review queue row MUST show the `statuses.markedCount` copy as plain text under the record count when the lead's section has products marked without a risk, not as a badge. The text MUST NOT be rendered when there are none.
 
 #### Scenario: A lead has products marked without a risk
 
@@ -251,22 +251,22 @@ A collapsed Period Summary row MUST show the `statuses.markedCount` copy as plai
 - **WHEN** a reporter's section has no products marked without a risk
 - **THEN** the summary row has no marked-products text
 
-### Requirement: Period Summary rows stay compact at desktop width
+### Requirement: Review queue rows stay compact at desktop width
 
-At desktop width, Period Summary status labels MUST sit in one wrapping row inside a label column that is wider than the name and freshness columns. With three labels on a 1440-pixel viewport, a row MUST stay at most `6.5rem` tall. Moving the marked-products copy out of the badge group MUST NOT change the label meanings.
+At desktop width, Review queue status labels MUST sit in one wrapping row inside a label column that is wider than the name and freshness columns. With three labels on a 1440-pixel viewport, a row MUST stay at most `6.5rem` tall. Moving the marked-products copy out of the badge group MUST NOT change the label meanings.
 
 #### Scenario: A row has three status labels on a desktop
 
-- **WHEN** a Period Summary row renders three labels at 1440 CSS pixels
+- **WHEN** a Review queue row renders three labels at 1440 CSS pixels
 - **THEN** the labels wrap within a wide label column
 - **AND** the row height stays at most `6.5rem`
 - **AND** the marked-products copy sits under the record count
 
 ### Requirement: The awaiting queue filter clears through a shared button and returns focus
 
-The Period Summary "Show all" control MUST use the shared button component with
+The Review queue "Show all" control MUST use the shared button component with
 a 44px touch target. Activating it MUST clear the awaiting filter and move
-keyboard focus to the Period Summary heading. When the queue is loaded, contains
+keyboard focus to the Review queue heading. When the queue is loaded, contains
 more than zero reporters, and every reporter has submitted, the filtered empty
 state MUST say every reporter submitted; an empty loaded queue MUST show the
 previous empty-queue state instead. Without a weekly report, the panel MUST show
@@ -280,7 +280,7 @@ text that it may be incomplete.
 
 - **WHEN** the head activates "Show all" on the filtered queue
 - **THEN** the queue filter is cleared
-- **AND** keyboard focus is on the Period Summary heading
+- **AND** keyboard focus is on the Review queue heading
 - **AND** the control uses a shared button with a 44px touch target
 
 #### Scenario: Filtered queue has nobody awaiting
