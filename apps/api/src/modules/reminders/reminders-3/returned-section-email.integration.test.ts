@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
+import { NO_CORRELATION_ID } from "../../../lib/actor-sentinels.js";
 import { createNullLogger } from "../../../lib/logger/logger";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
 import {
@@ -93,7 +94,7 @@ describe("returned-section email (integration)", () => {
     });
   }
 
-  it("stores one outbox row, logs the localized action code and enqueues the returned-section job", async () => {
+  it("stores one outbox row and enqueues the returned-section job without journalling success", async () => {
     await enableSetting();
     const { service, queue } = buildService();
 
@@ -123,13 +124,48 @@ describe("returned-section email (integration)", () => {
       }),
       { context: {} },
     );
-    const action = expectDefined(
-      await prisma.userActionLog.findFirst({
-        where: { procedure: RETURNED_SECTION_EMAIL_ACTION_PROCEDURE },
-      }),
-    );
-    expect(action.userId).toBe(testData.head.id);
-    expect(action.targetId).toBe(testData.section.id);
+    expect(await actionForLetter()).toBeNull();
+  });
+
+  async function actionForLetter() {
+    return prisma.userActionLog.findFirst({
+      where: { procedure: RETURNED_SECTION_EMAIL_ACTION_PROCEDURE },
+    });
+  }
+
+  it("journals the letter success only after the send, not after the enqueue", async () => {
+    await enableSetting();
+    const { service } = buildService();
+    await returnSection(service);
+    const row = expectDefined((await returnedRows())[0]);
+
+    // Queued proves nothing: the success record must not exist yet.
+    expect(await actionForLetter()).toBeNull();
+
+    await service.claimReturnedSectionEmailForSending(row.id);
+    await service.markReturnedSectionEmailSent(row.id);
+
+    const action = expectDefined(await actionForLetter());
+    expect(action).toMatchObject({
+      userId: testData.head.id,
+      role: "head",
+      targetId: testData.section.id,
+      status: "success",
+      correlationId: NO_CORRELATION_ID,
+    });
+  });
+
+  it("journals one success per row however often the same return is repeated", async () => {
+    await enableSetting();
+    const { service } = buildService();
+    await returnSection(service);
+    const row = expectDefined((await returnedRows())[0]);
+    await service.claimReturnedSectionEmailForSending(row.id);
+    await service.markReturnedSectionEmailSent(row.id);
+
+    await returnSection(service, 1, "Even newer reason.");
+
+    expect(await prisma.userActionLog.count({ where: { status: "success" } })).toBe(1);
   });
 
   it("deduplicates the same return and sends a new letter after a new section version", async () => {

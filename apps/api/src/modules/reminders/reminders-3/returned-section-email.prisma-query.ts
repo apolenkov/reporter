@@ -58,7 +58,7 @@ function readContextRows(prisma: PrismaService, input: ContextRequest) {
     }),
     prisma.user.findUnique({
       where: { id: input.reviewerId },
-      select: { name: true, role: true },
+      select: { name: true },
     }),
   ]);
 }
@@ -82,23 +82,34 @@ export async function queryReturnedSectionEmailContext(
     reportPeriod: formatPeriodLabel(section.report.periodStart, section.report.periodEnd),
     lead: section.author,
     reviewerName: reviewer.name,
-    reviewerRole: reviewer.role,
   };
 }
 
 export const RETURNED_SECTION_EMAIL_ACTION_PROCEDURE = "review.returnedSectionEmail";
 
+// Called only after the CAS turned the row `sent`, so the journal records the
+// delivery fact, never the queue wish. The row keeps the reviewer identity of
+// the return; the role comes from the live user and is null once deleted.
 export async function recordReturnedSectionEmailAction(
   prisma: PrismaService,
-  candidate: ReturnedSectionEmailCandidate,
+  executionId: string,
   correlationId: string,
 ): Promise<void> {
+  const letter = await prisma.returnedSectionEmail.findUnique({
+    where: { id: executionId },
+    select: { reviewerId: true, reportSectionId: true },
+  });
+  if (!letter) return;
+  const reviewer = await prisma.user.findUnique({
+    where: { id: letter.reviewerId },
+    select: { role: true },
+  });
   await prisma.userActionLog.create({
     data: {
-      userId: candidate.reviewerId,
-      role: candidate.reviewerRole,
+      userId: letter.reviewerId,
+      role: reviewer?.role ?? null,
       procedure: RETURNED_SECTION_EMAIL_ACTION_PROCEDURE,
-      targetId: candidate.reportSectionId,
+      targetId: letter.reportSectionId,
       status: "success",
       reason: null,
       ip: null,

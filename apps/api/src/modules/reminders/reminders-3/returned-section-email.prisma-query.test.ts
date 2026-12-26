@@ -24,7 +24,6 @@ const CANDIDATE: ReturnedSectionEmailCandidate = {
   id: "candidate-1",
   reportSectionId: "section-1",
   reviewerId: "head-1",
-  reviewerRole: "head",
   sectionVersion: 1,
   recipientEmail: "lead@example.test",
   dedupeKey: "section-1:returnedSection:1:head-1",

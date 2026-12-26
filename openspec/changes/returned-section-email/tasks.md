@@ -42,3 +42,4 @@
 - [x] 6.9 Queue a failed letter again when the same version is returned anew.
 - [x] 6.10 Let the recovery sweep skip a row with an unreadable payload, and keep mail addresses out of logged and stored delivery errors.
 - [x] 6.11 Count the waiting time from the last change of the row, close unreadable rows, and keep mail addresses out of the queue, the Jobs tab and error reports.
+- [x] 6.12 Journal the letter's action-log success when the row turns sent, not when it is queued.
