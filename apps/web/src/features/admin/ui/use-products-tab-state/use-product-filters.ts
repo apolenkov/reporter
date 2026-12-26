@@ -325,7 +325,7 @@ export function useProductFilters(args: UseProductFiltersArgs): ProductFiltersSt
     archiveScope: filters.archiveScope,
     ...filterSetters(url),
     resetFilters: () => {
-      url.resetFilters({ archive: "all" });
+      url.resetFilters({ archive: "all", sort: filters.sortOrder });
     },
     groupOptions,
     leadOptions,

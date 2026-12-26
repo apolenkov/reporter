@@ -411,11 +411,25 @@ describe("UsersTab — invalidation contract", () => {
 
 it("resets empty user filters", () => {
   renderTab();
+  const status = screen.getByTestId("users-status-filter");
+  const role = screen.getByTestId("users-role-filter");
+  const group = screen.getByTestId("users-group-filter");
+  fireEvent.change(group, { target: { value: GROUP.id } });
+  fireEvent.change(role, { target: { value: "head" } });
+  fireEvent.change(status, { target: { value: "inactive" } });
+  expect(group).toHaveValue(GROUP.id);
+  expect(role).toHaveValue("head");
+  expect(status).toHaveValue("inactive");
+  expect(screen.getByTestId("users-table")).not.toHaveTextContent(USER.email);
   fireEvent.change(screen.getByRole("searchbox", { name: "Search users" }), {
     target: { value: "missing" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
   expect(screen.getByRole("searchbox", { name: "Search users" })).toHaveValue("");
+  expect(group).toHaveValue("all");
+  expect(role).toHaveValue("all");
+  expect(status).toHaveValue("all");
+  expect(screen.getByTestId("users-table")).toHaveTextContent(USER.email);
 });
 
 it("keeps the initial action for an empty user directory", () => {

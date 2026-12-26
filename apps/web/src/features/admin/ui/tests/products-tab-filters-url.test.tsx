@@ -71,13 +71,15 @@ describe("ProductsTab — filters and URL state", () => {
   });
 
   it("clears a product link and the tab filters in one update", () => {
-    navigation.search = "tab=products&product=missing&productsSearch=missing&usersRole=head";
+    navigation.search =
+      "tab=products&product=missing&productsSearch=missing&productsSort=unassigned&usersRole=head";
     renderTab({ products: [mockProduct], productFilter: "missing" });
     fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
     expect(navigation.replace).toHaveBeenCalledTimes(1);
     expect(lastQuery().get("product")).toBeNull();
     expect(lastQuery().get("productsSearch")).toBeNull();
     expect(lastQuery().get("usersRole")).toBe("head");
+    expect(lastQuery().get("productsSort")).toBe("unassigned");
   });
 
   it("restores lead, group and unassigned filters from a shared link", async () => {
