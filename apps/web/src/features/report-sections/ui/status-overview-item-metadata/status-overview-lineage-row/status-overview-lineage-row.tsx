@@ -192,6 +192,7 @@ function WeekSection(props: WeekSectionProps): JSX.Element {
 }
 
 interface LineageRowListProps {
+  readonly readOnly?: boolean;
   readonly rows: readonly StatusOverviewLineageRow[];
   readonly periods?: StatusOverviewModel["periods"] | undefined;
   readonly editorSlot: ItemHandlers["editorSlot"];
@@ -241,8 +242,11 @@ export function LineageRowList(props: LineageRowListProps): JSX.Element {
   const t = useTranslations("leadOverview");
   const quiet = useOverviewLayout() === "week-page";
   const list = { ...props, rows: visibleLineageRows(props) };
+  const emptyLabel = props.readOnly ? "ln.noEntries" : "ln.ni";
   if (list.rows.length === 0 && !props.renderEntryFooter) {
-    return <p className="px-4 py-2 text-sm text-[var(--color-muted-foreground)]">{t("ln.ni")}</p>;
+    return (
+      <p className="px-4 py-2 text-sm text-[var(--color-muted-foreground)]">{t(emptyLabel)}</p>
+    );
   }
   if (quiet) return weekPageColumns(list);
   const [, current, next] = STATUS_OVERVIEW_COLUMNS;
