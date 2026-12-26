@@ -73,6 +73,7 @@ describe("MeetingSlideDeck", () => {
     render(<Deck slides={[]} />);
 
     expect(screen.getByText("No slides available")).toBeInTheDocument();
+    expect(screen.getByText(/Return to the week and choose another period/)).toBeVisible();
     expect(screen.queryByTestId("slide-strip")).not.toBeInTheDocument();
     expect(screen.queryByTestId("meeting-slide")).not.toBeInTheDocument();
   });
