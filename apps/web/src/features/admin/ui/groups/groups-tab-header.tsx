@@ -70,14 +70,20 @@ export function GroupsTabHeader(props: GroupsTabHeaderProps): JSX.Element {
           ariaLabel={t("groups.searchAria")}
         />
       }
-      actions={
-        <TabPrimaryButton
-          label={t("groups.add")}
-          ariaLabel={t("groups.addAria")}
-          icon={<PlusIcon />}
-          onClick={props.onAdd}
-        />
-      }
+      actions={<AddGroupButton onAdd={props.onAdd} />}
+    />
+  );
+}
+
+function AddGroupButton({ onAdd }: Pick<GroupsTabHeaderProps, "onAdd">) {
+  const t = useTranslations("adminCore");
+  return (
+    <TabPrimaryButton
+      phoneLabel={t("shell.addShort")}
+      label={t("groups.add")}
+      ariaLabel={t("groups.addAria")}
+      icon={<PlusIcon />}
+      onClick={onAdd}
     />
   );
 }

@@ -58,7 +58,10 @@ function PeriodsContent(props: AdminPanelContentProps) {
       {props.snapshotError && (
         <AdminQueryIssue description={t("shell.loadAdminError")} onRetry={props.retrySnapshot} />
       )}
-      <PeriodsTab timeZone={props.settings.defaultTimezone} />
+      <PeriodsTab
+        periodLengthDays={props.settings.periodLengthDays}
+        timeZone={props.settings.defaultTimezone}
+      />
     </>
   ) : (
     <AdminTabSkeleton variant={TABLE_SKELETON} />
@@ -138,7 +141,11 @@ function SnapshotContent(props: AdminPanelContentProps) {
       <AdminQueryIssue description={t("shell.loadAdminError")} onRetry={props.retrySnapshot} />
     );
   }
-  if (!props.data) return <AdminTabSkeleton variant={TABLE_SKELETON} />;
+  if (!props.data) {
+    const tab = props.activeTab;
+    const catalog = tab === "users" || tab === "groups" || tab === "products" ? tab : undefined;
+    return <AdminTabSkeleton variant={TABLE_SKELETON} catalog={catalog} />;
+  }
 
   return (
     <SnapshotTab

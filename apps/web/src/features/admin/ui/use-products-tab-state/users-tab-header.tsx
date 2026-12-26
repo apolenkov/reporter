@@ -121,6 +121,7 @@ export function UsersTabHeader({
       search={<UsersSearch filters={filters} />}
       actions={
         <TabPrimaryButton
+          phoneLabel={t("shell.addShort")}
           label={t("users.add")}
           ariaLabel={t("users.addAria")}
           icon={<PlusIcon />}

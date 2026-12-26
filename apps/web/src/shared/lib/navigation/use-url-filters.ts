@@ -15,7 +15,7 @@ export interface UrlFilterField<K extends string = string> {
 export interface UrlFilters<K extends string> {
   readonly values: Readonly<Record<K, string>>;
   readonly setFilter: (name: K, value: string) => void;
-  readonly resetFilters: () => void;
+  readonly resetFilters: (overrides?: Partial<Record<K, string>>) => void;
 }
 
 interface PendingValues<K extends string> {
@@ -84,6 +84,19 @@ function usePendingValues<K extends string>(
   return [values, markPending];
 }
 
+// A reset can include inactive rows even when a fresh visit starts on active rows.
+function resetValues<K extends string>(
+  fields: readonly UrlFilterField<K>[],
+  overrides: Partial<Record<K, string>>,
+): Record<K, string> {
+  const next = readValues(fields, "");
+  for (const field of fields) {
+    const value = overrides[field.name];
+    if (value !== undefined) next[field.name] = acceptedValue(field, value);
+  }
+  return next;
+}
+
 // Tab filters live in the page URL under tab-scoped names; values outside a
 // field's allowed set are ignored and fall back to the field default.
 export function useUrlFilters<K extends string>(
@@ -108,8 +121,8 @@ export function useUrlFilters<K extends string>(
     apply({ ...values, [name]: acceptedValue(field, value) });
   };
 
-  const resetFilters = (): void => {
-    apply(readValues(fields, ""));
+  const resetFilters = (overrides: Partial<Record<K, string>> = {}): void => {
+    apply(resetValues(fields, overrides));
   };
 
   return { values, setFilter, resetFilters };

@@ -150,3 +150,23 @@ describe("AdminPanelContent periods without the first-launch data", () => {
     expect(retrySnapshot).toHaveBeenCalledOnce();
   });
 });
+
+describe("phone loading layout", () => {
+  it.each(["users", "groups", "products"] as const)("matches the %s cards below sm", (tab) => {
+    renderPanel(tab);
+    const cards = screen.getByTestId("skeleton-cards");
+    expect(cards).toHaveClass("sm:hidden");
+    expect(cards.lastElementChild?.children).toHaveLength(6);
+    expect(cards).toHaveAttribute("data-catalog", tab);
+    expect(screen.getByTestId("skeleton-table-grid")).toHaveClass(
+      "max-sm:hidden",
+      "overflow-x-auto",
+    );
+    expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
+  });
+  it("keeps the activities grid", () => {
+    renderPanel("activities");
+    expect(screen.queryByTestId("skeleton-cards")).toBeNull();
+    expect(screen.getByTestId("skeleton-table-grid")).not.toHaveClass("max-sm:hidden");
+  });
+});

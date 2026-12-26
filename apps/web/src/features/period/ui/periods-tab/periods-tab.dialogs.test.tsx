@@ -2,7 +2,10 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createTranslatorFor } from "../../../../i18n/translate";
+import { formatPeriodRangeWithYear } from "../../../../shared/lib/format/format-date";
 import { expectDefined } from "../../../../test-utils/expect-defined.js";
+import { computePeriodEndError } from "../periods-action-icon-row/periods-tab-dialog-helpers";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
@@ -34,7 +37,13 @@ vi.mock("sonner", () => ({
   },
 }));
 
-import { openRow, publishedFresh, publishedStale, renderTab } from "./periods-tab.test-harness";
+import {
+  makeRow,
+  openRow,
+  publishedFresh,
+  publishedStale,
+  renderTab,
+} from "./periods-tab.test-harness";
 
 // ----- tests ---------------------------------------------------------
 
@@ -333,7 +342,7 @@ describe.each([
       error: "period-end",
       message: "Enter a valid period end.",
     },
-  ])("blocks an unparseable $field until corrected", async (field) => {
+  ])("blocks an unparsable $field until corrected", async (field) => {
     const user = userEvent.setup();
     const { captured } = renderTab();
     const mutation = expectDefined(captured[scenario.mutation]);
@@ -431,4 +440,50 @@ describe.each([
       expect(labelInput).toHaveValue("Submitted label retry");
     },
   );
+});
+
+it("shows an inclusive period overlap before saving", async () => {
+  renderTab({ active: [openRow] });
+  await userEvent.click(await screen.findByTestId("periods-new-button"));
+  const start = screen.getByTestId("periods-create-start");
+  fireEvent.change(start, { target: { value: "2026-05-10" } });
+  fireEvent.change(screen.getByTestId("periods-create-end"), { target: { value: "2026-05-15" } });
+  expect(fieldError("period-end")).toHaveTextContent(
+    "A period already exists for these dates: May 4–10, 2026.",
+  );
+  expect(screen.getByTestId("periods-create-submit")).toBeDisabled();
+  fireEvent.change(start, { target: { value: "2026-05-11" } });
+  expect(screen.queryByText("A period already exists for these dates: May 4–10, 2026.")).toBeNull();
+});
+
+it("uses the configured length for a scheduled period", async () => {
+  const scheduled = makeRow({ periodState: "scheduled" });
+  renderTab({ active: [scheduled, publishedFresh], periodLengthDays: 3 });
+  await userEvent.click(await screen.findByTestId("periods-new-button"));
+  const start = screen.getByTestId("periods-create-start");
+  fireEvent.change(start, { target: { value: "2026-05-02" } });
+  expect(fieldError("period-end")).toHaveTextContent(
+    "A period already exists for these dates: May 4–10, 2026.",
+  );
+  fireEvent.change(start, { target: { value: "2026-05-01" } });
+  expect(fieldError("period-end")).toBeNull();
+});
+
+it("allows a new period over published dates", async () => {
+  renderTab({ active: [publishedFresh] });
+  await userEvent.click(await screen.findByTestId("periods-new-button"));
+  fireEvent.change(screen.getByTestId("periods-create-start"), { target: { value: "2026-05-05" } });
+  fireEvent.change(screen.getByTestId("periods-create-end"), { target: { value: "2026-05-06" } });
+  expect(screen.getByTestId("periods-create-submit")).toBeEnabled();
+});
+
+it("formats the conflicting period in Russian", () => {
+  const range = formatPeriodRangeWithYear(openRow.periodStart, openRow.periodEnd, "ru");
+  expect(
+    computePeriodEndError(
+      { periodStart: "2026-05-10", periodEnd: "2026-05-15" },
+      { mode: "create", existing: [openRow], locale: "ru" },
+      createTranslatorFor("ru", "adminPeriod"),
+    ),
+  ).toBe(`Период на эти даты уже есть: ${range}.`);
 });

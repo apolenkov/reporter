@@ -162,6 +162,11 @@ export function AlertBar({ pendingLeads, reportId, ruleId }: AlertBarProps): JSX
           dispatchMut.mutate({ reportId, ruleId: activeRuleId });
         }}
       />
+      {!ruleId && (
+        <span aria-hidden="true" className="text-compact text-[var(--color-muted-foreground)]">
+          {t("alert.ruleRequired")}
+        </span>
+      )}
       {!ruleId && <ConfigureRemindersLink />}
     </div>
   );

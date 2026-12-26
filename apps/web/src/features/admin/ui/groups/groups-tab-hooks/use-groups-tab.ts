@@ -45,8 +45,8 @@ function matchesGroup(
   return matchesArchive(group, archiveFilter) && matchesSearch(group, needle);
 }
 
-function useGroupFilters(groups: AdminGroupView[]) {
-  const url = useUrlFilters([
+function useGroupFilterUrl() {
+  return useUrlFilters([
     { name: "search", param: "groupsSearch", fallback: "" },
     {
       name: "archive",
@@ -55,6 +55,10 @@ function useGroupFilters(groups: AdminGroupView[]) {
       allowedValues: ARCHIVE_FILTER_VALUES,
     },
   ]);
+}
+
+function useGroupFilters(groups: AdminGroupView[]) {
+  const url = useGroupFilterUrl();
   const search = url.values.search;
   const archiveFilter = archiveFilterFrom(url.values.archive);
 
@@ -65,6 +69,9 @@ function useGroupFilters(groups: AdminGroupView[]) {
 
   return {
     search,
+    resetFilters: () => {
+      url.resetFilters({ archive: "all" });
+    },
     setSearch: (next: string) => {
       url.setFilter("search", next);
     },
@@ -77,6 +84,7 @@ function useGroupFilters(groups: AdminGroupView[]) {
 }
 
 interface GroupsFilters {
+  readonly resetFilters: () => void;
   readonly search: string;
   readonly setSearch: (next: string) => void;
   readonly archiveFilter: ArchiveFilterValue;

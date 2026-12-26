@@ -193,6 +193,7 @@ function ProductsAddButton({ onAdd }: ProductsAddButtonProps) {
   const t = useTranslations("adminCore");
   return (
     <TabPrimaryButton
+      phoneLabel={t("shell.addShort")}
       label={t("products.add")}
       ariaLabel={t("products.addAria")}
       icon={<PlusIcon />}
