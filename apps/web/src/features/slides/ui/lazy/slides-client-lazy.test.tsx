@@ -29,13 +29,15 @@ beforeEach(() => {
 function Report({
   lazy,
   audience,
+  ready = false,
   slides,
 }: {
   readonly lazy: LazyModule;
   readonly audience: "head" | "lead";
   readonly slides: boolean;
+  readonly ready?: boolean;
 }): JSX.Element {
-  lazy.useSlidesPreload(audience);
+  lazy.useSlidesPreload(audience, ready);
   const deck =
     audience === "head" ? (
       <lazy.HeadSlidesClient />
@@ -67,10 +69,13 @@ describe("slides fetched apart from the report", () => {
 
   it.each(CASES)("shows the preloaded $audience deck at once", async (scenario) => {
     const lazy = await import("./slides-client-lazy");
-    const page = (slides: boolean) => (
-      <Report lazy={lazy} audience={scenario.audience} slides={slides} />
+    const page = (slides: boolean, ready = true) => (
+      <Report lazy={lazy} audience={scenario.audience} slides={slides} ready={ready} />
     );
-    const { rerender } = render(page(false));
+    const { rerender } = render(page(false, false));
+    await vi.dynamicImportSettled();
+    expect(network.attempts).toBe(0);
+    rerender(page(false));
     await waitFor(() => {
       expect(network.attempts).toBe(1);
     });

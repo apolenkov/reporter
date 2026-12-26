@@ -99,6 +99,7 @@ function ViewerReportBody(props: ViewerReportBodyProps) {
 }
 
 function ViewerWeeklyReport(props: ViewerReportBodyProps) {
+  useSlidesPreload("head", props.report?.status === "active");
   return (
     <div className="min-w-0">
       <WeeklyReportPage
@@ -218,7 +219,6 @@ interface ViewerReportState {
 
 function useViewerReportState(reportId: string, mode: "form" | "slides"): ViewerReportState {
   const session = useSession();
-  useSlidesPreload("head");
   const reads = useViewerReportReads({ reportId, mode });
   const displayed = reads.displayedQ.data;
   const canExport = session.user !== null && !isLead(session.user.role);

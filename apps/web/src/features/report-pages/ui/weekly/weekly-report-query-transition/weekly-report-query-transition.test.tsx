@@ -17,6 +17,12 @@ import { makeWeeklyReportData } from "../tests/weekly-report-page-harness";
 import { renderWeeklyReportPage } from "../weekly-report-content/weekly-report-page-test-harness";
 import { WeeklyReportPage } from "../weekly-report-page/weekly-report-page";
 
+const preload = vi.hoisted(() => vi.fn());
+vi.mock("../../../../slides", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../../slides")>()),
+  useSlidesPreload: preload,
+}));
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
   usePathname: () => "/head/report/report-a",
@@ -108,14 +114,18 @@ function renderViewer() {
 
 describe("report shell report-key transitions", () => {
   it("hides report A content and open-period head actions while report B is pending", async () => {
+    preload.mockClear();
     const rendered = renderHead();
+    expect(preload).toHaveBeenLastCalledWith("head", false);
     expect(await screen.findByText(/No report content for Report A period/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /nothing to publish/i })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /export report-a/i })).toBeNull();
 
+    expect(preload).toHaveBeenLastCalledWith("head", true);
     rendered.rerender(<HeadReportShell reportId="report-b" mode="form" />);
 
     await waitFor(() => {
+      expect(preload).toHaveBeenLastCalledWith("head", false);
       expect(screen.queryByText(/Report A period/)).not.toBeInTheDocument();
     });
     expect(
@@ -127,13 +137,17 @@ describe("report shell report-key transitions", () => {
   });
 
   it("hides report A content and viewer actions while report B is pending", async () => {
+    preload.mockClear();
     const rendered = renderViewer();
+    expect(preload).toHaveBeenLastCalledWith("head", false);
     expect(await screen.findByText(/No report content for Report A period/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /export report-a/i })).toBeDisabled();
 
+    expect(preload).toHaveBeenLastCalledWith("head", true);
     rendered.rerender(<ViewerReportShell reportId="report-b" mode="form" />);
 
     await waitFor(() => {
+      expect(preload).toHaveBeenLastCalledWith("head", false);
       expect(screen.queryByText(/Report A period/)).not.toBeInTheDocument();
     });
     expect(screen.queryByRole("button", { name: /export report-a/i })).toBeNull();
