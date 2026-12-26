@@ -66,7 +66,7 @@ function PeriodsActiveContent(props: PeriodsActiveContentProps) {
 }
 
 // Without `onAdd` the list is only filtered out, so there is nothing to add.
-function PeriodsEmpty({ onAdd }: { onAdd?: (() => void) | undefined }) {
+function PeriodsEmpty({ onAdd }: { readonly onAdd?: (() => void) | undefined }) {
   const t = useTranslations("adminPeriod");
   if (!onAdd)
     return <EmptyState title={t("active.emptySearch")} data-testid="periods-active-empty" />;

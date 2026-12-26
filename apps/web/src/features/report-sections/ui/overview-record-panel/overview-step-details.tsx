@@ -7,11 +7,11 @@ import { useTranslations } from "../../../../i18n/provider";
 import type { ActiveRecordEditor } from "../overview-record-context/overview-record-context";
 
 interface StepDetailsProps {
-  editor: ActiveRecordEditor;
-  close: () => void;
-  restoreFocus: () => void;
-  save: () => void;
-  error: string;
+  readonly editor: ActiveRecordEditor;
+  readonly close: () => void;
+  readonly restoreFocus: () => void;
+  readonly save: () => void;
+  readonly error: string;
 }
 
 function StepNoteField({ editor, save }: Pick<StepDetailsProps, "editor" | "save">) {

@@ -224,7 +224,7 @@ function PrimaryTextField({
   store,
   value,
   setInvalid,
-}: Pick<PanelFieldsProps, "step" | "field" | "store" | "value" | "setInvalid">) {
+}: Readonly<Pick<PanelFieldsProps, "step" | "field" | "store" | "value" | "setInvalid">>) {
   const t = useTranslations("leadOverview");
   return (
     <Textarea
@@ -245,7 +245,7 @@ function RecordStageField({
   owned,
   store,
   value,
-}: Pick<PanelFieldsProps, "editor" | "owned" | "store" | "value">) {
+}: Readonly<Pick<PanelFieldsProps, "editor" | "owned" | "store" | "value">>) {
   const t = useTranslations("leadOverview");
   return (
     <fieldset disabled={editor.pending}>
@@ -263,7 +263,7 @@ function NextStepArea({
   occupied,
   store,
   value,
-}: Pick<PanelFieldsProps, "occupied" | "store" | "value">) {
+}: Readonly<Pick<PanelFieldsProps, "occupied" | "store" | "value">>) {
   const t = useTranslations("leadOverview");
   const noteId = useId();
   return (

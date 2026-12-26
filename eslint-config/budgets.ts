@@ -1,6 +1,5 @@
-// Files that do not meet a limit of the shared standard yet. Each keeps the earlier value of the
-// repository; standards.local.json carries the same paths with the number of places. A file leaves
-// its list when it is refactored; new files get the standard.
+// These permanent exceptions cover positional dependency injection and the base worker constructor.
+// standards.local.json documents each file. The repository parameter limit still applies.
 import type { Linter } from "eslint";
 
 /** Functions with more than 3 parameters. */

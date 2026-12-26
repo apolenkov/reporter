@@ -211,9 +211,9 @@ export function ToolbarExportControl({
   reportId,
   periodStatus,
 }: {
-  canExportPdf: boolean;
-  reportId: string;
-  periodStatus: PeriodStatus;
+  readonly canExportPdf: boolean;
+  readonly reportId: string;
+  readonly periodStatus: PeriodStatus;
 }): JSX.Element | null {
   if (canExportPdf && periodStatus === "published") {
     return <ExportPdfButton reportId={reportId} periodStatus={periodStatus} />;

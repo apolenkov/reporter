@@ -161,7 +161,7 @@ export function SaveNowButton({
   retryOnly = false,
   disabled = false,
   onFocusedRetryHidden,
-}: SaveNowButtonProps): JSX.Element | null {
+}: Readonly<SaveNowButtonProps>): JSX.Element | null {
   const { state, isInFlight, forceSave } = autosave;
   const { retryActive, endRetry } = useRetryLatch(state, isInFlight);
   const showSaved = useSavedFlash(state, isInFlight, endRetry);

@@ -122,7 +122,13 @@ export function StageMultiSelect(props: StageMultiSelectProps): JSX.Element {
   );
 }
 
-function StageHelperText({ id, t }: { readonly id: string; t: AppTranslator<"leadOverview"> }) {
+function StageHelperText({
+  id,
+  t,
+}: {
+  readonly id: string;
+  readonly t: AppTranslator<"leadOverview">;
+}) {
   return (
     <p id={id} className="mb-2 text-compact text-[var(--color-muted-foreground)]">
       {t("ss.h")}

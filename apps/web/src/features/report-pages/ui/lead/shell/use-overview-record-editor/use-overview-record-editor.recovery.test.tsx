@@ -276,7 +276,7 @@ describe.each(["risk", "decision"] as const)("%s recovery exits", (kind) => {
       });
       return view.recovery ?? view.slot?.content;
     }
-    function Parent({ show }: { show: boolean }) {
+    function Parent({ show }: { readonly show: boolean }) {
       return <OverviewInputProvider>{show && <Child />}</OverviewInputProvider>;
     }
     const view = render(<Parent show />, { wrapper: h.wrapper });

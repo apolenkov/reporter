@@ -352,7 +352,7 @@ describe("AiProviderConfigurationService", () => {
         prepare: vi
           .fn<AiProviderPreparationCoordinator["prepare"]>()
           // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
-          .mockImplementation(async (_prepared, _previous, onProgress) => {
+          .mockImplementation(async (_prepared, onProgress) => {
             await onProgress?.({
               completed: 4,
               total: 10,
