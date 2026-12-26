@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { lstatSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
 import { compareTrackedContents } from "./worktree/content.ts";
@@ -85,14 +85,32 @@ const rejectPaths = (paths: readonly string[], reason: string): void => {
   if (paths.length > 0) throw new Error(`${reason}: ${paths.join(", ")}`);
 };
 
-// Finder metadata and files the tools regenerate are not inputs of the checks.
-const isDisposable = (path: string): boolean =>
+// tsc reads next-env.d.ts. Accept only the Next generator's build and dev output.
+const generatedNextEnv = `/// <reference types="next" />
+/// <reference types="next/image-types/global" />
+import "./.next/types/routes.d.ts";
+import "./.next/types/root-params.d.ts";
+
+// NOTE: This file should not be edited
+// see https://nextjs.org/docs/app/api-reference/config/typescript for more information.
+`;
+
+function isGeneratedNextEnv(root: string, path: string): boolean {
+  const file = join(root, path);
+  if (!lstatSync(file).isFile()) return false;
+  const source = readFileSync(file, "utf8").replaceAll("\r\n", "\n");
+  return (
+    source === generatedNextEnv || source === generatedNextEnv.replaceAll(".next/", ".next/dev/")
+  );
+}
+
+const isDisposable = (root: string, path: string): boolean =>
   basename(path) === ".DS_Store" ||
-  path === "apps/web/next-env.d.ts" ||
+  (path === "apps/web/next-env.d.ts" && isGeneratedNextEnv(root, path)) ||
   path.endsWith(".tsbuildinfo");
 
 const untrackedInputs = (root: string, args: readonly string[]): readonly string[] =>
-  gitPaths(root, args).filter((path) => !isDisposable(path));
+  gitPaths(root, args).filter((path) => !isDisposable(root, path));
 
 const rejectUntrackedInputs = (root: string): void => {
   rejectPaths(

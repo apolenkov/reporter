@@ -410,6 +410,24 @@ describe("LeadSummaryTable action queue", () => {
     expect(screen.queryByText("Every reporter in my group has submitted.")).toBeNull();
   });
 
+  it("lists the awaiting rows without a count while the queue is not loaded", () => {
+    render(
+      <LeadSummaryTable
+        leads={[makeLead()]}
+        queueLoaded={false}
+        reportId="10000000-0000-4000-8000-000000000001"
+        onMutated={vi.fn()}
+        awaitingOnly
+        clearFilterHref="/head/dashboard"
+      />,
+    );
+    expect(leadRow("Alice Lead")).toBeVisible();
+    expect(screen.getByText("Filter: only reporters who have not submitted.")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Show all" })).toBeVisible();
+    expect(screen.queryByText(/Showing reporters awaiting a report/)).toBeNull();
+    expect(screen.queryByText(/No one is listed under this filter/)).toBeNull();
+  });
+
   it("omits both the count and the pending link when the period has no reporters", () => {
     render(
       <LeadSummaryTable

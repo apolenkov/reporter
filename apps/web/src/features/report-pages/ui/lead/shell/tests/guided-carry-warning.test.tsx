@@ -11,7 +11,7 @@ import { REPORT_ID } from "./lead-status-overview.fixtures";
 
 const WARNING = /Last week's report stays unchanged/i;
 
-function renderEmptyStep(busy: boolean, historyIncomplete = false) {
+function renderEmptyStep(busy: boolean, historyIncomplete = false, historyFailed = false) {
   return render(
     <GuidedCarryStep
       candidates={[]}
@@ -23,6 +23,7 @@ function renderEmptyStep(busy: boolean, historyIncomplete = false) {
       pendingCount={0}
       busy={busy}
       historyIncomplete={historyIncomplete}
+      historyFailed={historyFailed}
       actionsDisabled={false}
       onChoose={vi.fn()}
       onPauseReason={vi.fn()}
@@ -49,6 +50,16 @@ it("keeps the carry warning on screen until the write of the last rows ends", ()
 it("does not claim that no work remains while the earlier work read is incomplete", () => {
   renderEmptyStep(false, true);
   expect(screen.getByRole("status")).toHaveTextContent("Earlier work is not fully loaded yet");
+  expect(screen.queryByText(/No unfinished items remain from last week/)).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /this and next week/i })).toHaveAttribute(
+    "data-variant",
+    "outline",
+  );
+});
+
+it("claims neither that nothing remains nor that a check is running after a failure", () => {
+  renderEmptyStep(false, false, true);
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
   expect(screen.queryByText(/No unfinished items remain from last week/)).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: /this and next week/i })).toHaveAttribute(
     "data-variant",

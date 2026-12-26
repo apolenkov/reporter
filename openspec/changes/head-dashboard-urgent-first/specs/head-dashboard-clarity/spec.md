@@ -204,7 +204,7 @@ text that it may be incomplete.
 - **WHEN** the queue is loaded with reporters and every reporter has submitted
 - **THEN** the filtered empty state says every reporter submitted
 
-#### Scenario: Queue is empty or still loading
+#### Scenario: The loaded queue has no reporters
 
 - **WHEN** the loaded filtered queue has no reporters
 - **THEN** the filtered empty state shows the previous empty-queue message

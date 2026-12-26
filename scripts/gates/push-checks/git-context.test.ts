@@ -270,6 +270,14 @@ describe("outgoing commit admission", () => {
       },
       "ignored source inputs differ",
     ],
+    [
+      "edited Next declarations",
+      (root: string) => {
+        writeFile(root, ".git/info/exclude", "apps/web/next-env.d.ts\n");
+        writeFile(root, "apps/web/next-env.d.ts", "declare const injected: string;\n");
+      },
+      "ignored source inputs differ",
+    ],
     // Table-driven cases: each mutation changes only the fixture tree or index.
   ] as const)("refuses %s before running steps", (_name, mutate, message) => {
     const { root } = createRepo();
@@ -294,16 +302,42 @@ describe("outgoing commit admission", () => {
     try {
       const head = runGit(root, ["rev-parse", "HEAD"]).stdout;
       writeFile(root, ".git/info/exclude", "apps/web/next-env.d.ts\n*.tsbuildinfo\n");
+      writeFile(
+        root,
+        "apps/web/next-env.d.ts",
+        `/// <reference types="next" />
+/// <reference types="next/image-types/global" />
+import "./.next/types/routes.d.ts";
+import "./.next/types/root-params.d.ts";
+
+// NOTE: This file should not be edited
+// see https://nextjs.org/docs/app/api-reference/config/typescript for more information.
+`,
+      );
       for (const path of [
         ".DS_Store",
         "scripts/.DS_Store",
         "apps/web/.DS_Store",
         "apps/web/src/.DS_Store",
-        "apps/web/next-env.d.ts",
         "apps/web/tsconfig.tsbuildinfo",
       ]) {
         writeFile(root, path, "local\n");
       }
+      expect(() => {
+        assertOutgoingWorktree(root, head);
+      }).not.toThrow();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("ignored build output and dependencies of the web app do not stop the push", () => {
+    const { root } = createRepo();
+    try {
+      const head = runGit(root, ["rev-parse", "HEAD"]).stdout;
+      writeFile(root, ".git/info/exclude", ".next/\nnode_modules/\n");
+      writeFile(root, "apps/web/.next/server/page.js", "built\n");
+      writeFile(root, "apps/web/node_modules/pkg/index.js", "installed\n");
       expect(() => {
         assertOutgoingWorktree(root, head);
       }).not.toThrow();
