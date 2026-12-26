@@ -270,16 +270,6 @@ keep its existing records, sorting, quiet folding and print behavior.
 - **THEN** the name wraps inside the card
 - **AND** the lead and products stay inside the card
 
-### Requirement: Product section lists use tight row gaps
-
-The gap between consecutive product rows MUST be 8 px in the compiled report
-sections, matching the other dense lists.
-
-#### Scenario: Product rows are spaced by 8 px
-
-- **WHEN** the report renders several product rows
-- **THEN** the product list uses the 8 px vertical gap
-
 ### Requirement: Compiled report rows are shared across reading surfaces
 
 Published reports and the viewer MUST render the same product and direction row
