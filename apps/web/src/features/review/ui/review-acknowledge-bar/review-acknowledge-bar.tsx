@@ -119,7 +119,7 @@ function useAcknowledgeGroup(reportId: string, groupId: string, currentUserId: s
     acks,
     acknowledged: acks.some((ack) => ack.userId === currentUserId),
     rosterUnavailable,
-    rosterQuiet: rosterUnavailable && (pageStale || combined !== undefined),
+    rosterQuiet: rosterUnavailable && (pageStale || (combined?.updatedAt ?? 0) > 0),
     rosterLoading: acksQ.isPending,
     ackMut,
   };

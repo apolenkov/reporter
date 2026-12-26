@@ -132,7 +132,9 @@ test.each(["Dockerfile.api", "Dockerfile.web"])("%s installs the locked build to
 });
 
 test("CI installs the locked browser release", () => {
-  expect(read(".github/workflows/ci.yml")).toContain("cd scripts/tools/browser && npm ci");
+  const install = "cd scripts/tools/browser && npm ci --ignore-scripts";
+  expect(read(".github/workflows/ci.yml")).toContain(install);
+  expect(read("docs/operations.md")).toContain(install);
   const manifest = JSON.parse(read("scripts/tools/browser/package.json")) as {
     dependencies: Record<string, string>;
   };

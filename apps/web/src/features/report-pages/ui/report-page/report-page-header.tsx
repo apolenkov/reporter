@@ -36,7 +36,7 @@ export function ReportPageArrowsSkeleton({ testId }: { readonly testId: string }
 /** Its own alert only when the history alone failed; grey under the page's notice. */
 function HistoryMissing({ controls }: { readonly controls: ReportPageControls }) {
   const t = useTranslations("headReports");
-  if (controls.historyQuiet === true || controls.historyStale !== undefined) {
+  if (controls.historyQuiet === true || (controls.historyStale?.updatedAt ?? 0) > 0) {
     return (
       <span
         data-testid={`${controls.audience}-history-pending`}

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { NO_CORRELATION_ID } from "../../../lib/actor-sentinels.js";
 import type { AppLogger } from "../../../lib/logger/logger";
 import type { OrganizationService } from "../../organization/organization.service.js";
+import { NOOP_REMINDERS_TELEMETRY } from "../reminders/reminders.ports.js";
 import { RemindersService } from "../reminders-2/reminders.service.js";
 import type { ReminderQueueJobData } from "../reminders-editable-report/reminders-queue-payload.js";
 import { unusedRemindersRepositoryStubs } from "../tests/reminders-scope.repository-stub.js";
@@ -86,15 +87,14 @@ function makeRecord(
 
 function makeService(
   overrides: Partial<RemindersRepository>,
-  queue = makeQueue(),
-  logger = makeLogger(),
+  { queue = makeQueue(), logger = makeLogger(), telemetry = NOOP_REMINDERS_TELEMETRY } = {},
 ) {
   const repo: RemindersRepository = {
     ...unusedRemindersRepositoryStubs(),
     getReturnedSectionEmailContext: vi.fn().mockResolvedValue(CONTEXT),
     ...overrides,
   };
-  const service = new RemindersService(repo, logger, queue, undefined, makeOrganizationService(), {
+  const service = new RemindersService(repo, logger, queue, telemetry, makeOrganizationService(), {
     APP_BASE_URL: "https://app.example.test/",
   });
   return { service, repo, queue, logger };
@@ -194,8 +194,7 @@ describe("RemindersService — returned-section email request", () => {
           .fn()
           .mockResolvedValue({ record, outcome: "created" as const }),
       },
-      queue,
-      makeLogger(),
+      { queue },
     );
 
     await expect(service.requestReturnedSectionEmail(REQUEST)).resolves.toBeUndefined();
@@ -220,6 +219,41 @@ describe("RemindersService — returned-section email action log", () => {
 
     await service.requestReturnedSectionEmail(REQUEST);
 
+    expect(recordAction).not.toHaveBeenCalled();
+  });
+
+  it("keeps the request correlation and journals only the winning send", async () => {
+    const recordAction = vi.fn().mockResolvedValue(undefined);
+    const { service } = makeService(
+      {
+        markReturnedSectionEmailSent: vi.fn().mockResolvedValueOnce(true).mockResolvedValue(false),
+        recordReturnedSectionEmailAction: recordAction,
+      },
+      {
+        telemetry: {
+          ...NOOP_REMINDERS_TELEMETRY,
+          captureJobContext: () => ({ correlationId: "request-1" }),
+        },
+      },
+    );
+
+    await service.markReturnedSectionEmailSent("row-1");
+    await expect(service.markReturnedSectionEmailSent("row-1")).rejects.toThrow(
+      "not claimed for sending",
+    );
+    expect(recordAction).toHaveBeenCalledExactlyOnceWith("row-1", "request-1");
+  });
+
+  it("does not journal a skipped claim or a failed delivery", async () => {
+    const recordAction = vi.fn().mockResolvedValue(undefined);
+    const { service } = makeService({
+      claimReturnedSectionEmailForSending: vi.fn().mockResolvedValue(null),
+      markReturnedSectionEmailFailed: vi.fn().mockResolvedValue(undefined),
+      recordReturnedSectionEmailAction: recordAction,
+    });
+
+    await expect(service.claimReturnedSectionEmailForSending("skipped")).resolves.toBeNull();
+    await service.markReturnedSectionEmailFailed("failed", "SMTP down");
     expect(recordAction).not.toHaveBeenCalled();
   });
 

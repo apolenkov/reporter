@@ -8,6 +8,7 @@ import type {
 import {
   insertReturnedSectionEmailOnConflict,
   listStuckQueuedReturnedSectionEmails,
+  recordReturnedSectionEmailAction,
 } from "./returned-section-email.prisma-query.js";
 
 const PAYLOAD: ReminderReturnedSectionQueuePayload = {
@@ -111,5 +112,29 @@ describe("listStuckQueuedReturnedSectionEmails", () => {
 
     expect(records.map(({ id }) => id)).toEqual(["good"]);
     expect(unreadableIds).toEqual(["broken"]);
+  });
+});
+
+it("keeps the sent letter and request identity when the reviewer has been deleted", async () => {
+  const create = vi.fn().mockResolvedValue(undefined);
+  const prisma = {
+    returnedSectionEmail: {
+      findUnique: vi.fn().mockResolvedValue({ reviewerId: "former", reportSectionId: "section" }),
+    },
+    user: { findUnique: vi.fn().mockResolvedValue(null) },
+    userActionLog: { create },
+  } as unknown as PrismaService;
+
+  await recordReturnedSectionEmailAction(prisma, "letter", "request-1");
+
+  expect(create).toHaveBeenCalledOnce();
+  expect(create.mock.calls[0]?.[0]).toMatchObject({
+    data: {
+      userId: "former",
+      role: null,
+      targetId: "section",
+      status: "success",
+      correlationId: "request-1",
+    },
   });
 });

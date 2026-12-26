@@ -64,9 +64,10 @@ exits with code 0).
   (`reset.ts --crawl-state <state> --manifest <file>`: a reset through the
   guard script, then a checked readout from the database). In each state the crawler
   first reads pages for the selected roles and widths, then a synthetic walk of the lead
-  and the head at 1280. The admin tabs do not depend on the report state, so
-  the admin walks them in full only in the first run state; in the other states
-  the admin walks only Periods and Reopen, next to the lead, the head and the viewer. `Submit`, `Publish`, `Reopen`, `Approve`,
+  and the head at 1280. In the first state the admin visits Users, Groups,
+  Products, Activities, Periods, Reminders, Reopen, Jobs, Actions, AI and Settings,
+  plus the PDF exports page. In later states the admin visits only Periods and
+  Reopen because those tabs follow the report lifecycle. `Submit`, `Publish`, `Reopen`, `Approve`,
   `Request changes` run only on a prepared report. A change caught in the
   requests is recorded as the finding `crawl-baseline-mutated`, the page
   reloads and is walked from a new baseline; elements already walked are not

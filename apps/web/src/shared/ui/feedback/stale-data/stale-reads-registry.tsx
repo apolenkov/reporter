@@ -137,9 +137,8 @@ export function useCombinedStaleRead(own?: StaleReadEntry): StaleReadEntry | und
   const reads = own ? [own, ...nested] : nested;
   // Missing panels join the retry without supplying a fictitious timestamp.
   const loaded = reads.filter((read) => read.updatedAt > 0);
-  if (loaded.length === 0) return undefined;
   return {
-    updatedAt: Math.min(...loaded.map((read) => read.updatedAt)),
+    updatedAt: loaded.length === 0 ? 0 : Math.min(...loaded.map((read) => read.updatedAt)),
     retrying: reads.some((read) => read.retrying),
     retry: () => {
       for (const read of reads) read.retry();

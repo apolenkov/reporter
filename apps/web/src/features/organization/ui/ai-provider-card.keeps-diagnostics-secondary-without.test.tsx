@@ -309,7 +309,9 @@ describe("AiProviderCardContent", () => {
       />,
     );
 
-    expect(screen.getByTestId("ai-capability-results")).toHaveTextContent("Generation: Passed");
+    const results = screen.getByRole("group", { name: "AI provider capability results" });
+    expect(results).toBe(screen.getByTestId("ai-capability-results"));
+    expect(results).toHaveTextContent("Generation: Passed");
     expect(screen.getByTestId("ai-capability-results")).toHaveTextContent(
       "Embeddings: Same connection as Generation · Passed",
     );

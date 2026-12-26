@@ -343,7 +343,7 @@ cd apps/web && node scripts/run-next.ts dev --webpack --hostname 127.0.0.1 --por
 Third terminal, once both answer:
 
 ```bash
-(cd scripts/tools/browser && npm ci --no-audit --no-fund)
+(cd scripts/tools/browser && npm ci --ignore-scripts --no-audit --no-fund)
 export PATH="$PWD/scripts/tools/browser/node_modules/.bin:$PATH" && agent-browser install
 curl --retry 60 --retry-delay 2 --retry-all-errors -sS -o /dev/null http://127.0.0.1:3470/
 pnpm test:e2e && pnpm test:e2e-pdf

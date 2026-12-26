@@ -18,6 +18,7 @@ const { mockCurrentRole, mockSessionLoading } = vi.hoisted(() => ({
 
 vi.mock("../../../shared/lib/auth/session-provider", async () => ({
   SessionContext: (await import("react")).createContext(null),
+  useOrganizationTimeZone: () => "Europe/Moscow",
   useSession: () => {
     const role = mockCurrentRole();
     return {

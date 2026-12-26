@@ -17,6 +17,15 @@ interface StaleDataNoticeProps {
   readonly compact?: boolean;
 }
 
+function QuietRetry({ retrying, onRetry }: Pick<StaleDataNoticeProps, "retrying" | "onRetry">) {
+  const t = useTranslations("common");
+  return (
+    <Button type="button" variant="ghost" size="sm" busy={retrying} onClick={onRetry}>
+      {t("actions.retry")}
+    </Button>
+  );
+}
+
 function StaleDataLine(
   props: Pick<StaleDataNoticeProps, "retrying" | "onRetry"> & { moment: string },
 ) {
@@ -34,9 +43,7 @@ function StaleDataLine(
         <span aria-hidden="true">{t("staleDataShort", { moment: props.moment })}</span>
       </span>
       <span aria-hidden="true">·</span>
-      <Button type="button" variant="ghost" size="sm" busy={props.retrying} onClick={props.onRetry}>
-        {t("actions.retry")}
-      </Button>
+      <QuietRetry retrying={props.retrying} onRetry={props.onRetry} />
     </span>
   );
 }
@@ -51,6 +58,8 @@ export function StaleDataNotice({
   const t = useTranslations("common");
   const locale = useAppLocale();
   const timeZone = useOrganizationTimeZone();
+  // A missing panel owns its error message. Only the retry is shared.
+  if (updatedAt === 0) return <QuietRetry retrying={retrying} onRetry={onRetry} />;
   const moment = formatRecentMoment(updatedAt, locale, { timeZone });
   if (compact) return <StaleDataLine moment={moment} retrying={retrying} onRetry={onRetry} />;
   return (

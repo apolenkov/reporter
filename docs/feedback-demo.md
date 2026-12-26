@@ -1,7 +1,9 @@
 # Collect feedback during a local demo
 
-From the repository root, start the [local environment](onboarding-environment.md)
-with sample data.
+From the repository root, run `pnpm deps:up` to start the
+[local dependencies](onboarding-environment.md). For a new demo database,
+follow the [guarded setup with sample data](onboarding-database.md#5-database).
+Then start the web app and API together:
 
 ```sh
 pnpm demo:feedback
