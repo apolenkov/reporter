@@ -64,8 +64,9 @@ function SaveButton({
         onClick={onSave}
         disabled={saveDisabled}
         busy={savePending}
+        pendingLabel={t("shared.forms.saving")}
       >
-        {savePending ? t("shared.forms.saving") : saveLabel}
+        {saveLabel}
       </Button>
       {savePending ? (
         <span className="sr-only" role="status" aria-live="polite">

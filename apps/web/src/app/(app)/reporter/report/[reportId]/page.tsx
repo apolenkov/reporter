@@ -93,9 +93,7 @@ function LeadReportFrame({
       tabIndex={-1}
       className={`${mode === "overview" ? "lead-overview-route" : "flex-1"} ${LEAD_FORM_PAGE_BG}`}
     >
-      <div
-        className={`mx-auto max-w-7xl px-[var(--app-gutter)] ${mode === "overview" ? "lead-overview-route-frame" : "py-6"}`}
-      >
+      <div className={`app-page-frame ${mode === "overview" ? "lead-overview-route-frame" : ""}`}>
         {/* No Suspense here: the server streams a large boundary hidden behind its placeholder. */}
         <LeadForm reportId={reportId} mode={mode} />
       </div>

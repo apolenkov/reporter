@@ -91,7 +91,7 @@ function ReadinessRows({ facts }: { readonly facts: PublicationFacts | null }) {
   const readiness = facts?.readiness;
   const unavailable = facts ? tCommon("notAvailable") : <ValueSkeleton />;
   return (
-    <dl className="mt-1">
+    <dl className="mt-4">
       <ReadinessRow label={t("publishLock.readinessSubmitted")}>
         {facts ? (
           t("publishLock.readinessOf", { count: facts.submitted, total: facts.total })
@@ -200,7 +200,7 @@ function PublishDescription({
   return (
     <>
       {periodLabel ? (
-        <p className="mb-1 break-words font-semibold text-[var(--color-foreground)]">
+        <p className="mb-2 break-words font-semibold text-[var(--color-foreground)]">
           {periodLabel}
         </p>
       ) : null}

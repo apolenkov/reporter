@@ -99,6 +99,7 @@ function ViewerReportBody(props: ViewerReportBodyProps) {
 }
 
 function ViewerWeeklyReport(props: ViewerReportBodyProps) {
+  useSlidesPreload("head", props.report?.status === "active");
   return (
     <div className="min-w-0">
       <WeeklyReportPage
@@ -121,7 +122,6 @@ function renderViewerExport(
   canExportPdf: boolean,
 ): ReactNode {
   if (!canExportPdf || !displayed || displayed.status === "no-period") return undefined;
-  if (displayed.periodStatus !== "published") return undefined;
   return <ExportPdfButton reportId={displayed.reportId} periodStatus={displayed.periodStatus} />;
 }
 
@@ -182,6 +182,7 @@ type ViewerHistoryState = Parameters<typeof staleReads>[0][number] & {
 };
 
 interface ViewerControlsInput {
+  readonly groupName: string | undefined;
   readonly reportId: string;
   readonly urlState: ReportShellUrlState;
   readonly periods: ReportPageControls["periods"];
@@ -191,6 +192,7 @@ interface ViewerControlsInput {
 function useViewerControls(props: ViewerControlsInput): ReportPageControls {
   return buildReportPageControls({
     audience: "viewer",
+    groupName: props.groupName,
     basePath: REPORTS_ROUTE,
     reportId: props.reportId,
     urlState: props.urlState,
@@ -217,7 +219,6 @@ interface ViewerReportState {
 
 function useViewerReportState(reportId: string, mode: "form" | "slides"): ViewerReportState {
   const session = useSession();
-  useSlidesPreload("head");
   const reads = useViewerReportReads({ reportId, mode });
   const displayed = reads.displayedQ.data;
   const canExport = session.user !== null && !isLead(session.user.role);
@@ -226,6 +227,7 @@ function useViewerReportState(reportId: string, mode: "form" | "slides"): Viewer
     shouldRecover: reads.shouldRecover,
     missingReport: reads.missingReport,
     controls: useViewerControls({
+      groupName: session.user?.reportingGroupName,
       reportId,
       urlState: reads.urlState,
       periods: reads.periods,

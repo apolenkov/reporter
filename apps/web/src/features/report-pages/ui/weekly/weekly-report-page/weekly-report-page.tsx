@@ -16,6 +16,7 @@ import { ReportPageHeader } from "../../report-page/report-page-header";
 import { ReportPageTabs } from "../../report-page/report-page-tabs";
 import { useWeeklyReportPage } from "../use-weekly-report-page";
 import { PeriodLifecycleActions } from "../weekly-report-actions/period-lifecycle-actions";
+import { ReaderMemory } from "../weekly-report-actions/reader-memory";
 import { useReportJump } from "../weekly-report-actions/use-report-jump";
 import { ReportContent } from "../weekly-report-content/weekly-report-content";
 import { ToolbarExportControl } from "../weekly-report-content/weekly-report-page-content";
@@ -45,6 +46,7 @@ function ownExportControl(props: WeeklyReportHeaderProps) {
 
 function WeeklyReportHeader(props: WeeklyReportHeaderProps) {
   const t = useTranslations("headReports");
+  const exportAction = props.exportAction ?? ownExportControl(props);
   return (
     <ReportPageHeader
       periodStart={props.page.periods[0]?.periodStart}
@@ -60,10 +62,9 @@ function WeeklyReportHeader(props: WeeklyReportHeaderProps) {
       }}
       hint={props.page.showPublishHint ? t("shell.publishRequirementHint") : undefined}
       actions={
-        <PeriodLifecycleActions
-          page={props.page}
-          exportAction={props.exportAction ?? ownExportControl(props)}
-        />
+        <PageStaleContext.Provider value={props.page.stale !== null}>
+          <PeriodLifecycleActions page={props.page} exportAction={exportAction} />
+        </PageStaleContext.Provider>
       }
     />
   );
@@ -266,14 +267,10 @@ interface WeeklyReportReadyViewProps extends WeeklyReportHeaderProps {
   readonly authorId: string | undefined;
 }
 
-function noticeState(notice: "not-found" | "no-period") {
-  return notice === "not-found" ? <ReportNotFoundState /> : <NoPeriodState />;
-}
-
 function WeeklyReportReadyView(props: WeeklyReportReadyViewProps) {
   return (
     <div
-      className="head-dashboard-route space-y-4"
+      className="head-dashboard-route app-page-stack"
       data-layout-key="report-page"
       data-layout-stability="position-width"
     >
@@ -301,27 +298,31 @@ function WeeklyReportReadyView(props: WeeklyReportReadyViewProps) {
   );
 }
 
+function noticeState(notice: "not-found" | "no-period") {
+  return notice === "not-found" ? <ReportNotFoundState /> : <NoPeriodState />;
+}
+
 export function WeeklyReportPage(props: WeeklyReportPageProps): JSX.Element | null {
   const t = useTranslations("headReports");
   const params = weeklyReportPageParams(props);
   const page = useWeeklyReportPage(params);
-  if (page.kind === "loading") {
-    return <WeeklyReportSkeleton audience={params.loadingAudience} />;
-  }
+  if (page.kind === "loading") return <WeeklyReportSkeleton audience={params.loadingAudience} />;
   if (page.kind === "failed") {
     return <WeeklyReportLoadFailure retrying={page.retrying} onRetry={page.retry} t={t} />;
   }
   if (page.kind === "notice") return noticeState(page.notice);
   if (page.kind === "empty") return null;
   return (
-    <WeeklyReportReadyView
-      page={page}
-      scope={params.scope}
-      authorId={props.authorId}
-      exportAction={props.exportAction}
-      controls={props.controls}
-      publication={props.publication}
-      onNavigateAuthor={props.onNavigateAuthor}
-    />
+    <ReaderMemory id={page.reportId} audience={props.controls?.audience}>
+      <WeeklyReportReadyView
+        page={page}
+        scope={params.scope}
+        authorId={props.authorId}
+        exportAction={props.exportAction}
+        controls={props.controls}
+        publication={props.publication}
+        onNavigateAuthor={props.onNavigateAuthor}
+      />
+    </ReaderMemory>
   );
 }

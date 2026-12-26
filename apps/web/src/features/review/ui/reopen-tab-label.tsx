@@ -39,7 +39,7 @@ export function ReopenFilterBar({
   const t = useTranslations("leadRecords");
   const filterLabel = (value: ReopenFilterStatus) => t(FILTER_LABEL_KEYS[value]);
   return (
-    <div className="grid w-full max-w-full grid-cols-2 gap-1 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-1 sm:inline-flex sm:w-auto sm:flex-wrap">
+    <div className="grid w-full max-w-full grid-cols-2 gap-2 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-1 sm:inline-flex sm:w-auto sm:flex-wrap">
       {FILTERS.map((value) => (
         <Button
           key={value}

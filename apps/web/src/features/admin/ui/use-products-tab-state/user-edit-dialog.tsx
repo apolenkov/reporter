@@ -10,6 +10,7 @@ import { AdminEntityDialog } from "../entity-dialog/admin-entity-dialog";
 import { UserEditDialogFields } from "./user-edit-dialog-fields";
 
 interface UserEditDialogProps {
+  readonly duplicateEmail?: boolean;
   readonly editingUser: AdminUserView | null;
   readonly form: UserFormData;
   readonly onFormChange: (form: UserFormData) => void;
@@ -31,16 +32,19 @@ function useIsOwnAdminRow(editingUser: AdminUserView | null): boolean {
   );
 }
 
-export function UserEditDialog({
-  editingUser,
-  form,
-  onFormChange,
-  groupOptions,
-  activeGroups,
-  ...dialog
-}: UserEditDialogProps): JSX.Element {
+export function UserEditDialog(props: UserEditDialogProps): JSX.Element {
+  const {
+    editingUser,
+    duplicateEmail = false,
+    form,
+    onFormChange,
+    groupOptions,
+    activeGroups,
+    ...dialog
+  } = props;
   const t = useTranslations("adminCore");
-  const isOwnAdminRow = useIsOwnAdminRow(editingUser);
+  const fields = { duplicateEmail, form, onFormChange, groupOptions, activeGroups };
+  const roleLocked = useIsOwnAdminRow(editingUser);
   return (
     <AdminEntityDialog
       title={editingUser ? t("users.editTitle") : t("users.addTitle")}
@@ -49,14 +53,7 @@ export function UserEditDialog({
       {...dialog}
     >
       {(showErrors) => (
-        <UserEditDialogFields
-          form={form}
-          onFormChange={onFormChange}
-          groupOptions={groupOptions}
-          activeGroups={activeGroups}
-          roleLocked={isOwnAdminRow}
-          showErrors={showErrors}
-        />
+        <UserEditDialogFields {...fields} roleLocked={roleLocked} showErrors={showErrors} />
       )}
     </AdminEntityDialog>
   );

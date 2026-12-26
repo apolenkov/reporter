@@ -258,6 +258,6 @@ describe("ViewerReportShell slides tabs", () => {
     );
     expect(within(line).getByRole("button", { name: "By reporter" })).toBeInTheDocument();
     expect(within(line).getByRole("button", { name: "Show full screen" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: /June 8–14/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: /June 8–\u206014/ })).toBeInTheDocument();
   });
 });

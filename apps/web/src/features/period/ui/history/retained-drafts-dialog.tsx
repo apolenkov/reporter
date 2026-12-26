@@ -45,9 +45,9 @@ interface RetainedDraftsDialogProps {
 function DraftDetails({ details }: { readonly details: DraftText["details"] }) {
   const t = useTranslations("leadPeriod");
   return (
-    <dl className="mt-1.5 space-y-0.5 text-compact text-[var(--color-muted-foreground)]">
+    <dl className="mt-4 space-y-2 text-compact text-[var(--color-muted-foreground)]">
       {details.map(([label, value]) => (
-        <div key={label} className="flex gap-1.5">
+        <div key={label} className="flex gap-2">
           <dt className="shrink-0">{t(`retainedDrafts.${label}` as const)}:</dt>
           <dd className="min-w-0 break-words">{value}</dd>
         </div>
@@ -103,10 +103,13 @@ function DraftRow({ draft }: { readonly draft: DraftText }) {
       ? t("retainedDrafts.kindRiskLower")
       : t("retainedDrafts.kindDecisionLower");
   return (
-    <li className="grid gap-3 border-t border-[var(--color-border-subtle)] py-3 first:border-t-0 first:pt-0">
+    <li
+      data-slot="retained-draft"
+      className="grid gap-4 border-t border-[var(--color-border-subtle)] py-3 first:border-t-0 first:pt-0"
+    >
       <div className="min-w-0">
         <p className="text-xs font-semibold text-[var(--color-muted-foreground)]">{kindLabel}</p>
-        <p className="mt-0.5 text-sm break-words text-[var(--color-foreground)]">{draft.text}</p>
+        <p className="mt-2 text-sm break-words text-[var(--color-foreground)]">{draft.text}</p>
         {draft.details.length > 0 && <DraftDetails details={draft.details} />}
       </div>
       <div className="flex flex-wrap gap-2">

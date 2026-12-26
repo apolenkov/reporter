@@ -190,6 +190,7 @@ export function ActionIconRow(props: ActionIconRowProps): JSX.Element {
   return (
     <div
       role="group"
+      className="max-md:[&_button[data-size=sm]]:px-2"
       aria-label={t("actions.groupAria", { range })}
       data-testid={`action-icons-${props.row.id}`}
     >

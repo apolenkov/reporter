@@ -185,8 +185,14 @@ function ReopenDialogActions({
       <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
         {common("actions.cancel")}
       </Button>
-      <Button type="button" onClick={onConfirm} disabled={sendDisabled} busy={pending}>
-        {pending ? t("requestReopen.sending") : t("requestReopen.send")}
+      <Button
+        type="button"
+        onClick={onConfirm}
+        disabled={sendDisabled}
+        busy={pending}
+        pendingLabel={t("requestReopen.sending")}
+      >
+        {t("requestReopen.send")}
       </Button>
       {pending ? (
         <span className="sr-only" role="status" aria-live="polite">

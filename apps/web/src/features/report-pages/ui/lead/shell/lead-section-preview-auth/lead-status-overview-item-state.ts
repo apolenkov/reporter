@@ -73,6 +73,8 @@ interface OverviewEditDialogState extends OverviewComposerState {
 }
 
 interface OverviewCreateDialogState extends OverviewComposerState {
+  readonly previousBatch?: readonly string[] | undefined;
+  readonly batch?: readonly string[] | undefined;
   readonly mode: "create";
   readonly contextual?: boolean;
   readonly target: StatusOverviewCreateTarget;

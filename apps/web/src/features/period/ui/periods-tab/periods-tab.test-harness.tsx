@@ -80,6 +80,8 @@ export const openReport = {
 // ----- tRPC test double ----------------------------------------------
 
 interface RenderTabOptions {
+  readonly periodLengthDays?: number;
+  readonly snapshotIssue?: Parameters<typeof PeriodsTab>[0]["snapshotIssue"];
   readonly active?: PeriodListItem[];
   readonly archive?: PeriodListItem[];
   // Archive page by server input (cursor included); defaults to one page.
@@ -195,7 +197,13 @@ export function renderTab(args?: RenderTabOptions): RenderTabResult {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  const tab = <PeriodsTab timeZone={args?.timeZone ?? "UTC"} />;
+  const tab = (
+    <PeriodsTab
+      snapshotIssue={args?.snapshotIssue}
+      timeZone={args?.timeZone ?? "UTC"}
+      periodLengthDays={args?.periodLengthDays}
+    />
+  );
   const result = render(tab, { wrapper: createWrapper(qc, proxy) });
   // qc + the mock proxy let a test wait for a specific query state before it
   // asserts on the rendered surface (an error may not be painted yet).

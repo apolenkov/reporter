@@ -387,7 +387,7 @@ void test("Previous remains read-only", async () => {
   // only the verdict rail acts, and it writes the selected week.
   assert.doesNotMatch(
     previous,
-    /(?:button|menuitem) "(?:[^"]*: (?:Edit|View) text, |Choose outcome: |Move to (?:this|next) week|Restore")/u,
+    /(?:button|menuitem) "(?:[^"]*: (?:Edit|View) text, |All statuses: |Mark done: |Choose outcome: |Move to (?:this|next) week|Restore")/u,
   );
   assert.equal(
     buttonNames(previous).filter((name) => !VERDICT_BUTTONS.includes(name)).length,

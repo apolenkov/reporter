@@ -66,7 +66,7 @@ function PaperDirections({ product }: { readonly product: MeetingProduct }) {
   const lines = [...product.directions, ...marks];
   if (lines.length === 0) return null;
   return (
-    <ul className="space-y-1">
+    <ul className="space-y-2">
       {lines.map((line) => (
         <PaperDirection key={line.id} line={line} />
       ))}
@@ -81,7 +81,7 @@ function PaperProduct({ product }: { readonly product: MeetingProduct }) {
   const filled = KINDS.filter((kind) => product[kind].length > 0);
   const pending = product.counters.current + product.counters.risks > 0;
   return (
-    <section aria-label={title} className="space-y-2">
+    <section aria-label={title} className="space-y-4">
       <h2 className="text-lg font-bold break-words">
         {[title, owner, statusLabel(trafficLightToCanonical(status), "print", locale)]
           .filter(Boolean)
@@ -92,9 +92,9 @@ function PaperProduct({ product }: { readonly product: MeetingProduct }) {
         <p className={MUTED}>{t(pending ? "meeting.pending" : "meeting.empty")}</p>
       ) : null}
       {filled.map((kind) => (
-        <div key={kind} className="space-y-1">
+        <div key={kind} className="space-y-2">
           <h3 className="break-after-avoid font-semibold">{t(`meeting.headings.${kind}`)}</h3>
-          <ul className="space-y-1">
+          <ul className="space-y-2">
             {product[kind].map((record) => (
               <PaperRecord key={`${record.author}:${record.id}`} record={record} />
             ))}

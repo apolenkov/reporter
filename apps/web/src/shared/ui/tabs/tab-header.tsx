@@ -47,10 +47,7 @@ interface HeaderIdentityProps {
 
 function CountBadge({ count }: { readonly count: ReactNode }) {
   return (
-    <Badge
-      tone="neutral"
-      className={`${COUNTER_PILL_CLASS} col-span-2 row-start-2 justify-self-start sm:col-auto sm:row-auto`}
-    >
+    <Badge tone="neutral" className={COUNTER_PILL_CLASS}>
       {typeof count === "string" || typeof count === "number" ? (
         <span className={COUNTER_PART_CLASS}>{count}</span>
       ) : (
@@ -62,22 +59,26 @@ function CountBadge({ count }: { readonly count: ReactNode }) {
 
 function HeaderIdentity({ title, description, count, actions }: HeaderIdentityProps): JSX.Element {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 sm:flex sm:flex-wrap sm:items-start sm:justify-between sm:gap-x-4">
-      <div className="contents sm:flex sm:min-w-0 sm:flex-1 sm:flex-col sm:gap-1">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-2 sm:items-start sm:justify-between sm:gap-x-4">
+      <div className="contents sm:flex sm:min-w-0 sm:flex-1 sm:flex-col sm:gap-2">
         <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-2">
-          <h2 className="section-title col-start-1 row-start-1 min-w-0 break-words sm:col-auto sm:row-auto">
+          <h2 className="section-title min-w-0 break-words max-sm:max-w-full">
             <WholeWords text={title} />
           </h2>
-          {count === undefined || count === null ? null : <CountBadge count={count} />}
+          {count === undefined || count === null ? null : (
+            <div className="max-sm:order-1 max-sm:basis-full sm:contents">
+              <CountBadge count={count} />
+            </div>
+          )}
         </div>
         {description ? (
-          <p className="col-span-2 row-start-3 max-w-[65ch] text-sm text-[var(--color-muted-foreground)] sm:col-auto sm:row-auto">
+          <p className="max-w-[65ch] text-sm text-[var(--color-muted-foreground)] max-sm:order-2 max-sm:basis-full">
             {description}
           </p>
         ) : null}
       </div>
       {actions ? (
-        <div className="col-start-2 row-start-1 flex shrink-0 flex-wrap items-center justify-end gap-2 self-start sm:col-auto sm:row-auto">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 self-start max-sm:grow max-sm:max-w-full">
           {actions}
         </div>
       ) : null}
@@ -98,7 +99,7 @@ export function TabHeader({
   const resolvedTestId = testId ?? `${title.toLowerCase().replaceAll(/\s+/g, "-")}-tab-header`;
 
   return (
-    <header data-testid={resolvedTestId} className="flex flex-col items-stretch gap-3">
+    <header data-testid={resolvedTestId} className="flex flex-col items-stretch gap-4">
       <HeaderIdentity title={title} description={description} count={count} actions={actions} />
       <HeaderFilters
         search={search}
@@ -111,6 +112,7 @@ export function TabHeader({
 }
 
 export interface TabPrimaryButtonProps {
+  readonly phoneLabel?: string;
   readonly label: string;
   readonly ariaLabel: string;
   readonly onClick: () => void;
@@ -120,16 +122,35 @@ export interface TabPrimaryButtonProps {
   readonly className?: string | undefined;
 }
 
-/** Main header action: compact on a phone while keeping its accessible name. */
-export function TabPrimaryButton({
+function PrimaryLabel({
   label,
-  ariaLabel,
-  onClick,
-  icon,
-  disabled = false,
-  testId,
-  className,
-}: TabPrimaryButtonProps): JSX.Element {
+  phoneLabel,
+}: {
+  readonly label: string;
+  readonly phoneLabel: string | undefined;
+}) {
+  if (!phoneLabel)
+    return <span className="max-sm:whitespace-normal max-sm:break-words">{label}</span>;
+  return (
+    <>
+      <span className="sm:hidden">{phoneLabel}</span>
+      <span className="hidden sm:inline">{label}</span>
+    </>
+  );
+}
+
+/** Main header action: compact on a phone while keeping its accessible name. */
+export function TabPrimaryButton(props: TabPrimaryButtonProps): JSX.Element {
+  const {
+    label,
+    phoneLabel,
+    ariaLabel,
+    onClick,
+    icon,
+    disabled = false,
+    testId,
+    className,
+  } = props;
   return (
     <Button
       type="button"
@@ -140,7 +161,7 @@ export function TabPrimaryButton({
       className={className}
     >
       {icon}
-      <span className="max-sm:hidden">{label}</span>
+      <PrimaryLabel label={label} phoneLabel={phoneLabel} />
     </Button>
   );
 }
@@ -193,6 +214,7 @@ interface TabFilterOption {
 }
 
 export interface TabFilterProps {
+  readonly fitOptions?: boolean;
   readonly value: string;
   readonly onChange: (next: string) => void;
   readonly options: readonly TabFilterOption[];
@@ -212,16 +234,9 @@ function FilterOptions({ options }: { readonly options: readonly TabFilterOption
   ));
 }
 
-export function TabFilter({
-  value,
-  onChange,
-  options,
-  testId,
-  ariaLabel,
-  label,
-  ariaDescribedBy,
-  disabled = false,
-}: TabFilterProps): JSX.Element {
+export function TabFilter(props: TabFilterProps): JSX.Element {
+  const { ariaDescribedBy, disabled = false } = props;
+  const { fitOptions, value, onChange, options, testId, ariaLabel, label } = props;
   const t = useTranslations("site");
   const select = (
     <Select
@@ -235,7 +250,11 @@ export function TabFilter({
       disabled={disabled}
       // A native select grows to its longest option: cap it and show an
       // ellipsis instead of letting one filter push the row apart.
-      className="min-w-0 max-w-full truncate sm:w-auto sm:max-w-56"
+      className={
+        fitOptions
+          ? "min-w-0 max-w-full truncate md:w-auto"
+          : "min-w-0 max-w-full truncate sm:w-auto sm:max-w-56"
+      }
     >
       <FilterOptions options={options} />
     </Select>

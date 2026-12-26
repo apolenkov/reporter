@@ -4,6 +4,7 @@ import {
   formatRelativePast,
   type RelativePastOptions,
 } from "../../../../shared/lib/format/format-date";
+import { HEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import type { LeadInfo, LeadSignal } from "../../model/dashboard";
 
 // The loading skeleton renders rows on this same grid so the loading state
@@ -71,4 +72,8 @@ export function signalLabel(signal: LeadSignal, locale: AppLocale = "en"): strin
   if (signal === "blocked") return tc("statuses.blocked");
   if (signal === "at-risk") return tc("statuses.atRisk");
   return tc("statuses.onTrack");
+}
+
+export function reportHref(reportId: string, leadId: string): string {
+  return `${HEAD_REPORT_ROUTE}/${encodeURIComponent(reportId)}?authorId=${encodeURIComponent(leadId)}`;
 }

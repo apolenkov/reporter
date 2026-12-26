@@ -26,7 +26,7 @@ export default async function HeadDashboardPage(): Promise<JSX.Element> {
         tabIndex={-1}
         className="head-dashboard-route flex-1 bg-[var(--color-background)]"
       >
-        <div className="mx-auto max-w-7xl px-[var(--app-gutter)] py-6">
+        <div className="app-page-frame">
           <DashboardPage />
         </div>
       </main>

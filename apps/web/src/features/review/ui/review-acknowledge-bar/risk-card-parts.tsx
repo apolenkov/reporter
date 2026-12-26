@@ -122,7 +122,7 @@ export function RiskCardActions({
 }: RiskCardActionsProps): JSX.Element | null {
   if (locked) return <ForeignRiskBadge risk={risk} sectionAuthorName={sectionAuthorName} />;
   return (
-    <div className="ml-auto flex gap-1">
+    <div className="ml-auto flex gap-2">
       {onToggleSeverity && (
         <ToggleSeverityButton
           risk={risk}

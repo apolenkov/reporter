@@ -59,7 +59,51 @@ function revealOverviewRow(target: HTMLElement): void {
   revealAndFocus(target, { scope: article });
 }
 
+function revealParent(panel: Element): void {
+  const button = Array.from(
+    document.querySelectorAll<HTMLButtonElement>("button[aria-controls]"),
+  ).find((element) => element.getAttribute("aria-controls") === panel.id);
+  if (button)
+    flushSync(() => {
+      button.click();
+    });
+}
+
+function openInlineField(target: HTMLElement, name: string): void {
+  const article = target.closest("article");
+  if (!article) return;
+  const panels = Array.from(article.querySelectorAll("[inert]"));
+  for (const panel of panels) {
+    if (panel.contains(target)) revealParent(panel);
+  }
+  flushSync(() => {
+    target.click();
+  });
+  const details = article.querySelector<HTMLButtonElement>(
+    'form button[aria-controls$="-details"][aria-expanded="false"]',
+  );
+  if (details)
+    flushSync(() => {
+      details.click();
+    });
+  const fields = article.querySelectorAll<HTMLElement>("form [name]");
+  const field = Array.from(fields).find((node) => node.getAttribute("name") === name);
+  field?.focus();
+}
+
+function focusRecord(focus: string): boolean {
+  const [key, name] = focus.split("/");
+  if (!key?.startsWith("finish-")) return false;
+  const target = Array.from(document.querySelectorAll<HTMLElement>("[data-record-field]")).find(
+    (node) => node.dataset.overviewFocus === key,
+  );
+  if (!target?.dataset.recordField) return false;
+  openInlineField(target, name ?? target.dataset.recordField);
+  return true;
+}
+
 export function focusCompletionIssue(focus?: string): void {
+  if (focusRecord(focus ?? "")) return;
   const target = focus
     ? findOverviewTarget(focus)
     : document.querySelector<HTMLElement>('[data-overview-focus^="confirm:current:"]');

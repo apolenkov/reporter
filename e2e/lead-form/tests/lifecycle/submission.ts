@@ -67,7 +67,7 @@ async function addCurrentCommitment(productName: string): Promise<void> {
 // A suggested continuation needs a status before submission: the lead picks
 // the one it already shows; no separate Confirm action exists.
 async function confirmCarriedItem(): Promise<void> {
-  const status = statusName(LEAD_FORM_FIXTURE.carriedText);
+  const status = `Mark done: ${LEAD_FORM_FIXTURE.carriedText}`;
   const unset = `Status not set`;
   const row = scopeSnapshot(
     await snapshot(),

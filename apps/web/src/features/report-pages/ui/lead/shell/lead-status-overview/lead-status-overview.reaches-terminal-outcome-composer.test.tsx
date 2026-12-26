@@ -58,7 +58,7 @@ describe("LeadForm Overview", () => {
     const settled = await itemPreview("Current work");
     await user.click(
       await within(settled).findByRole("button", {
-        name: /^Choose outcome: Current work/,
+        name: /^All statuses: Current work/,
       }),
     );
     await user.click(

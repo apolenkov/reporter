@@ -15,6 +15,7 @@ import {
   VerdictRail,
 } from "../../../../../report-sections";
 import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register/open-work-register-model";
+import { RowMark } from "./carry-batch/guided-carry-row-mark";
 import type { CarryCandidate, CarryDestination } from "./guided-weekly-model";
 
 const STATUS_KEY = {
@@ -42,22 +43,27 @@ function statusDisplayLabel(
   return t(`progress.${STATUS_KEY[status]}`);
 }
 
+// A separator stays with the last word of its fact, even on a narrow line.
+function FactPart({ value }: { readonly value: string }): JSX.Element {
+  return (
+    <span className="min-w-0 wrap-anywhere">
+      <span>{value}</span>
+      {"\u00A0·"}
+    </span>
+  );
+}
+
 function CandidateFacts({ candidate }: { readonly candidate: CarryCandidate }): JSX.Element {
   const t = useTranslations("common");
   const locale = useAppLocale();
   return (
-    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--color-muted-foreground)]">
-      <span>{candidate.unitName}</span>
-      <span>·</span>
-      <span>{statusDisplayLabel(candidate.workflowStatus, t)}</span>
+    <p className="flex flex-wrap items-center gap-1 text-xs text-[var(--color-muted-foreground)]">
+      <FactPart value={candidate.unitName} />
+      <FactPart value={statusDisplayLabel(candidate.workflowStatus, t)} />
       {candidate.stageNames.length > 0 && (
-        <>
-          <span>·</span>
-          <span>{stageDisplayList(candidate.stageNames, locale)}</span>
-        </>
+        <FactPart value={stageDisplayList(candidate.stageNames, locale)} />
       )}
-      <span>·</span>
-      <span>{candidate.periodLabel}</span>
+      <span className="text-nowrap">{candidate.periodLabel}</span>
     </p>
   );
 }
@@ -131,7 +137,7 @@ function PauseReasonInput({
 }: Omit<PauseReasonProps, "checked"> & { readonly errorId: string | undefined }) {
   const t = useTranslations("guided");
   return (
-    <label className="block space-y-1">
+    <label className="block space-y-2">
       <span className="block text-compact text-[var(--color-muted-foreground)]">
         {t("carry.pauseReasonShort")}
       </span>
@@ -158,7 +164,7 @@ function PauseReasonField({ checked, ...input }: PauseReasonProps): JSX.Element 
   const error =
     input.value.trim() === "" && !checked ? undefined : getPauseReasonError(input.value, locale);
   return (
-    <div className="block w-full min-w-0 space-y-1 sm:w-96">
+    <div className="block w-full min-w-0 space-y-2 sm:w-96 lg:w-full lg:[contain:inline-size]">
       <PauseReasonInput {...input} errorId={error === undefined ? undefined : errorId} />
       {error === undefined ? null : (
         <p id={errorId} role="alert" className="text-compact text-[var(--color-destructive)]">
@@ -175,6 +181,10 @@ interface CandidateProps {
   readonly pauseReason: string;
   readonly pauseReasonsChecked: boolean;
   readonly disabled: boolean;
+  // Rows whose destination is still free can be marked for one shared decision.
+  readonly selectable: boolean;
+  readonly selected: boolean;
+  readonly onToggleSelected: () => void;
   readonly onChoose: (destination: CarryDestination) => void;
   readonly onPauseReason: (reason: string) => void;
   readonly onVerdict: VerdictHandler;
@@ -182,22 +192,26 @@ interface CandidateProps {
   readonly onOpenWork: (item: OpenWorkRegisterItem) => void;
 }
 
+// The verdict rail shares the destination column's width and edge, so both
+// button groups sit in one aligned column.
 function PriorPlanVerdict({
   item: overviewItem,
   onVerdict,
   onKeptNext,
 }: Pick<CandidateProps, "onVerdict" | "onKeptNext"> & { readonly item: StatusOverviewItem }) {
   return (
-    <VerdictRail
-      compact
-      item={overviewItem}
-      onVerdict={async (item, verdict, reason) => {
-        const failure = await onVerdict(item, verdict, reason);
-        if (failure === null && verdict === "next") onKeptNext(item);
-        return failure;
-      }}
-      onDecided={() => undefined}
-    />
+    <div className="flex w-full min-w-0 sm:w-64 sm:shrink-0 sm:justify-end [&_[role=group]>div]:gap-2">
+      <VerdictRail
+        compact
+        item={overviewItem}
+        onVerdict={async (item, verdict, reason) => {
+          const failure = await onVerdict(item, verdict, reason);
+          if (failure === null && verdict === "next") onKeptNext(item);
+          return failure;
+        }}
+        onDecided={() => undefined}
+      />
+    </div>
   );
 }
 
@@ -227,11 +241,12 @@ function OpenWorkActions({
   );
 }
 
+// On wide screens the actions take only the width of their labels.
 function DestinationControl(props: CandidateProps): JSX.Element {
   const { candidate, value, disabled } = props;
   return (
-    <div className="flex min-w-0 flex-col gap-2 sm:shrink-0 sm:items-end">
-      <div className="flex flex-wrap items-center gap-1 [&_button]:rounded-md">
+    <div className="flex w-full min-w-0 flex-col gap-2 sm:w-64 sm:shrink-0 sm:items-end lg:w-max">
+      <div className="flex w-full flex-wrap items-center justify-start gap-2 [&_button]:rounded-md [&_[role=group]]:gap-2 sm:justify-end lg:flex-nowrap lg:[&_[role=group]]:flex-nowrap">
         <DestinationSwitch
           candidate={candidate}
           value={value}
@@ -275,6 +290,14 @@ export function CandidateRow(props: CandidateProps): JSX.Element {
         className="flex flex-col items-start gap-2.5 sm:flex-row sm:flex-wrap sm:justify-between sm:gap-3"
       >
         <div className="flex w-full min-w-0 flex-1 items-start gap-3 sm:w-auto">
+          {props.selectable && (
+            <RowMark
+              text={props.candidate.text}
+              selected={props.selected}
+              disabled={props.disabled}
+              onToggle={props.onToggleSelected}
+            />
+          )}
           <CandidateDetails candidate={props.candidate} />
         </div>
         <CandidateControl {...props} />

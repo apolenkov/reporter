@@ -194,7 +194,7 @@ function DecisionCardActions({
   }
   if (readOnly) return null;
   return (
-    <div className="ml-auto flex gap-1">
+    <div className="ml-auto flex gap-2">
       <DecisionEditButton decision={decision} onEdit={onEdit} />
       {!publishedLocked && <DecisionDeleteButton decision={decision} onDelete={onDelete} />}
     </div>

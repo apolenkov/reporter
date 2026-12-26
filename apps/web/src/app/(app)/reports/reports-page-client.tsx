@@ -7,6 +7,7 @@ import { HistoryPanel, HistoryToolbar, useHistoryData } from "../../../features/
 import { type AppTranslator, useTranslations } from "../../../i18n/provider";
 import { isHead, isLead as isLeadRole, isViewer } from "../../../shared/lib/auth/role-predicates";
 import { useSession } from "../../../shared/lib/auth/session-provider";
+import { WholeWords } from "../../../shared/ui/layout/whole-words";
 
 function historySubtitleForRole(role: Role | null, t: AppTranslator<"headReports">): string {
   if (isLeadRole(role)) return t("history.subtitleLead");
@@ -25,8 +26,8 @@ function HistoryHeader({
   const t = useTranslations("headReports");
   return (
     <header>
-      <h1 className="font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-primary)]">
-        {t("history.title")}
+      <h1 className="app-page-heading text-[var(--color-primary)]">
+        <WholeWords text={t("history.title")} />
       </h1>
       <p className="mt-1 min-h-5 text-sm text-[var(--color-muted-foreground)]">
         {isSessionLoading ? null : historySubtitleForRole(role, t)}
@@ -45,7 +46,7 @@ export function ReportsPageClient(): JSX.Element {
   const history = useHistoryData(role);
 
   return (
-    <div className="space-y-6">
+    <div className="app-page-stack">
       <HistoryHeader role={role} isSessionLoading={isSessionLoading} />
 
       <HistoryToolbar

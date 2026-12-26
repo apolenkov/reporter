@@ -118,7 +118,7 @@ export function WeeklyReportSkeleton({
   return (
     <div
       role="status"
-      className="space-y-4"
+      className="app-page-stack"
       aria-busy="true"
       aria-label={t("shell.loadingStatusReportAria")}
       data-testid="weekly-report-skeleton"

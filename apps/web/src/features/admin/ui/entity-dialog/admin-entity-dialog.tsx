@@ -159,8 +159,13 @@ function AdminEntityFooter({
       <Button type="button" variant="outline" onClick={onRequestClose} disabled={isSaving}>
         {common("actions.cancel")}
       </Button>
-      <Button type="submit" busy={isSaving} data-interaction-effect="mutation-required">
-        {isSaving ? t("shell.saving") : saveLabel}
+      <Button
+        type="submit"
+        busy={isSaving}
+        pendingLabel={t("shell.saving")}
+        data-interaction-effect="mutation-required"
+      >
+        {saveLabel}
       </Button>
     </DialogFooter>
   );

@@ -10,6 +10,27 @@ Provide an editable three-step guided workflow on `LeadStatusOverview` for the w
 
 On an editable `/reporter/report/:reportId` overview, `LeadStatusOverviewContent` MUST present an interactive three-step navigation list labelled `Report steps` as thin tabs: `Last week`, `This and next`, and `Review` (`Прошлая неделя`, `Эта и следующая`, `Проверка`). The active tab MUST expose `aria-current="step"`. A number MUST be shown on the first tab while positions are unresolved and on the third tab while blockers exist; step descriptions and the other counts MUST remain available as accessible descriptions. No separate step heading bar MUST be rendered for `This and next`. `Last week` MUST offer `Continue to this and next week`; the green `Submit` action MUST stay on every step, open `Review` from the first two steps and open the confirmation from `Review`; `Review` keeps `Confirm and submit`. Switching between steps MUST NOT discard unsaved draft changes, and a step chosen by its tab or by `Continue` MUST open at its top. When the immediate predecessor has items awaiting a decision or unanswered prior plans, the overview MUST open on `Last week`; otherwise it MUST open on `This and next` with landing focus on the first `This week` entry input when it is inside the first screen. Read-only and submitted reports MUST NOT render the editable step flow.
 
+The address MUST retain the chosen step in the `step` parameter without dropping other parameters. A named step takes precedence over the default and the last visited step. Reload and Back MUST restore it.
+
+#### Scenario: Blocked Submit leads to the fix list, not to a count
+
+- **WHEN** the lead is on `This and next` and the report has two submission blockers
+- **THEN** the header button reads just `Submit` and only the `Review` tab badge shows `2 to fix`
+- **AND** the first click opens `Review` and the next click moves focus to the readiness list instead of opening the confirmation dialog
+
+#### Scenario: Readiness is shown on the Review step only
+
+- **WHEN** the lead opens `Last week` or `This and next`
+- **THEN** the readiness fix list is absent below the step content
+- **AND** opening `Review` shows the fix list between the preview and its actions
+
+#### Scenario: The address returns the lead to the open step
+
+- **GIVEN** the lead works on Step 1, so the address carries `?step=carry`
+- **WHEN** the lead reloads the report or follows Back into it
+- **THEN** the step the address names opens, and an item that stayed in `This week` still counts as unconfirmed until the lead acts on it
+- **AND** an entry without a `step` parameter still opens the step where work waits
+
 #### Scenario: Lead opens a week with unfinished predecessor items
 
 - **WHEN** an editable lead opens the report and the immediate predecessor contains items awaiting a decision
@@ -26,7 +47,7 @@ On an editable `/reporter/report/:reportId` overview, `LeadStatusOverviewContent
 #### Scenario: A reload after the apply does not reopen Step 1
 
 - **GIVEN** the lead applied a distribution so that every listed predecessor item has a stored destination and no unanswered prior plans remain
-- **WHEN** the lead reloads the report
+- **WHEN** the lead reloads the report without a named step
 - **THEN** `This and next` is active by default and Step 1 is not forced open
 - **AND** an item that stayed in `This week` still counts as unconfirmed until the lead acts on it
 
@@ -39,13 +60,31 @@ On an editable `/reporter/report/:reportId` overview, `LeadStatusOverviewContent
 
 ### Requirement: Step 2 MUST split multi-line paste and support persistent Undo
 
-In `This and next`, `StatusOverview` MUST display the editable weeks stacked on a narrow viewport — `This week` and `Next week` both visible without week tabs while the section is editable — without the read-only `Last week` section, empty half-row cells or a second header. On the week page, submitted and other read-only sections MUST also stack the weeks on narrow screens. Period dates MUST omit the year (`28 дек – 3 янв`). Each reporting unit MUST expose direct `+ Risk` and `+ Decision` actions in the unit header that open the canonical dialogs, and each unit MUST own an entry input under each editable week. Pasting multi-line text containing line breaks into a unit entry field MUST split non-empty trimmed lines into individual items for that reporting unit and week in one draft save, report how many items were added, keep focus ready for further keyboard entry, and offer one Undo action. Clicking item text opens the existing inline text editor in place; inline text edits (`editItemText`) MUST also register an Undo action, and `ReadyOverviewHeader` MUST display a persistent `Undo` button while a reversible action is active so undo remains reachable after the toast closes. Navigating to a record by its link and opening its editor panel MUST work in the stacked narrow layout as well as in the wide layout.
+In `This and next`, `StatusOverview` MUST display the editable weeks stacked on a narrow viewport — `This week` and `Next week` both visible without week tabs while the section is editable — without the read-only `Last week` section, empty half-row cells or a second header. On the week page, submitted and other read-only sections MUST also stack the weeks on narrow screens. Period dates MUST omit the year (`28 дек – 3 янв`). Each reporting unit MUST expose direct `+ Risk` and `+ Decision` actions in the unit header that open the canonical dialogs, and each unit MUST own an entry input under each editable week. Pasting multi-line text containing line breaks into a unit entry field MUST split non-empty trimmed lines into individual items for that reporting unit and week in one draft save, report how many items were added, keep focus ready for further keyboard entry, and offer one Undo action. All repeats, including earlier lines in the same batch, MUST be saved. Compare within the unit and week ignoring case and repeated spaces. The field MUST show added and repeated counts and offer Undo and Remove duplicates. Removal MUST affect only newly pasted repeats and be reversible. A blocked, rejected or unconfirmed paste MUST retain the original text in the scoped entry draft with unload protection. Clicking item text opens the existing inline text editor in place; inline text edits (`editItemText`) MUST also register an Undo action, and `ReadyOverviewHeader` MUST display a persistent `Undo` button after the toast closes unless the field itself offers Undo. In that case neither the header nor the toast may duplicate it. Navigating to a record by its link and opening its editor panel MUST work in the stacked narrow layout as well as in the wide layout.
 
 #### Scenario: Lead pastes three lines into a unit entry field
 
 - **WHEN** the lead pastes three non-empty lines separated by newlines into the `This week` input of one unit
 - **THEN** three separate `This week` items are saved for that unit in one draft write
 - **AND** the count of added items is reported and focus stays on the same input
+
+#### Scenario: Lead pastes a line the week already has
+
+- **WHEN** the lead pastes lines and one of them repeats an entry of the same unit and week
+- **THEN** one save writes all non-empty lines and the field keeps focus
+- **AND** the lead can undo the entire batch or remove only the new duplicates and undo that removal
+
+#### Scenario: An active editor blocks a batch action
+
+- **WHEN** the lead chooses Undo or Remove duplicates while another editor prevents the change
+- **THEN** the field MUST retain the counts and both actions so the lead can retry
+- **AND** the editor keeps focus and its unsaved text, and no batch change is written
+
+#### Scenario: The pasted batch cannot be saved
+
+- **WHEN** validation, another open editor or a failed write prevents confirmation
+- **THEN** the source text including line breaks remains available after leaving and returning to this report
+- **AND** a different report does not show it and removal of the assignment leaves it available for copying
 
 #### Scenario: Lead edits item text in place and undoes from the toolbar
 

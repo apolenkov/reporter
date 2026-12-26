@@ -38,6 +38,14 @@ import {
   VERSION,
 } from "./section-verdict-control.test-support";
 describe("resolveBadge — 1", () => {
+  it("names a correction only after resubmission and before a current verdict", () => {
+    const old = review("changes_requested", false);
+    expect(resolveBadge([old], "ru", "submitted")).toEqual({
+      kind: "awaiting",
+      label: "Исправлено, требует проверки",
+    });
+    expect(resolveBadge([old, review("approved", true)], "en", "submitted").kind).toBe("approved");
+  });
   it("filters stale verdicts into the awaiting state", () => {
     expect(resolveBadge([review("changes_requested", false)])).toEqual({
       kind: "awaiting",
@@ -122,6 +130,7 @@ describe("SectionVerdictControl — verdict buttons — 6", () => {
       disabled: false,
     });
     expect(screen.getByRole("button", { name: "Approve" })).toHaveAttribute("data-slot", "button");
+    expect(screen.getByRole("button", { name: "Approve" }).parentElement).toHaveClass("gap-2");
     expect(screen.getByRole("button", { name: "Approve" })).toHaveAttribute(
       "data-interaction-effect",
       "mutation-required",

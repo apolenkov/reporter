@@ -89,6 +89,7 @@ function AssistantProviders({
 export function renderAssistant(
   availability: AssistantAvailability = "available",
   navigable = false,
+  asMenuLine = false,
 ): CapturedMutation {
   let availabilityAttempts = 0;
   const descriptors = [
@@ -104,7 +105,7 @@ export function renderAssistant(
   });
   render(
     <AssistantProviders queryClient={queryClient} proxy={proxy}>
-      {navigable ? <NavigableAssistant /> : <LeadReportAssistant />}
+      {navigable ? <NavigableAssistant /> : <LeadReportAssistant asMenuLine={asMenuLine} />}
     </AssistantProviders>,
   );
   const mutation = captured["leadForm.assistant"];

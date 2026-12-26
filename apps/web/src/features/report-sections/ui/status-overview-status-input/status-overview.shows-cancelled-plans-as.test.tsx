@@ -210,7 +210,7 @@ describe("StatusOverview", () => {
     render(<StatusOverview model={model} onEditItem={vi.fn()} onSetStatus={vi.fn()} />);
 
     const status = screen.getByRole("button", {
-      name: "Choose outcome: Work item 1. Status: In progress · Unplanned",
+      name: "Mark done: Work item 1",
     });
     expect(status).toHaveAttribute("data-overview-focus", "edit:current:item-1");
     const preview = status.closest("[data-overview-item-preview]");

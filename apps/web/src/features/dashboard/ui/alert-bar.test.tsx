@@ -381,3 +381,17 @@ it.each([
   expect(toast.error).toHaveBeenCalledExactlyOnceWith(expected);
   document.cookie = "NEXT_LOCALE=; max-age=0";
 });
+
+it("explains the unavailable reminder before focus", () => {
+  mockRole("head");
+  render(<AlertBar {...baseProps} />);
+  expect(
+    screen.getByText("Active deadline reminder required.", { selector: "span:not(.sr-only)" }),
+  ).toBeVisible();
+});
+
+it("omits the inline reason when reminders are available", () => {
+  mockRole("head");
+  render(<AlertBar {...baseProps} ruleId={RULE_ID} />);
+  expect(screen.queryByText("Active deadline reminder required.")).toBeNull();
+});

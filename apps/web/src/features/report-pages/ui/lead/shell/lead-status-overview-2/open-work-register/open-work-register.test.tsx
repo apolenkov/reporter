@@ -221,7 +221,14 @@ describe("OpenWorkRegister", () => {
     );
     expandRegister(2);
 
-    expect(screen.getAllByText(/Published · Jul 6–12, 2026/)).toHaveLength(2);
+    // Each meta line carries its source with the period after it, each pair
+    // travelling in its own span; read the whole line, not one text node.
+    const metaLines = screen.getAllByText("· Published").map((node) => node.closest("p"));
+    expect(metaLines).toHaveLength(2);
+    for (const meta of metaLines) {
+      expect(meta).not.toBeNull();
+      expect(meta).toHaveTextContent(/· Published · Jul 6–12, 2026$/u);
+    }
     expect(screen.getByText("Pause reason: Waiting for legal")).toBeVisible();
     expect(screen.getByText("Deferral reason was not recorded.")).toBeVisible();
     fireEvent.click(
@@ -330,7 +337,9 @@ describe("OpenWorkRegister", () => {
     );
     expandRegister(1);
 
-    expect(screen.getByText(/Paused · Published/)).toBeInTheDocument();
+    const pausedMeta = screen.getByText("· Paused").closest("p");
+    expect(pausedMeta).not.toBeNull();
+    expect(pausedMeta).toHaveTextContent(/Paused · Published/u);
     expect(screen.getByText("Pause reason: Not scheduled for the new week")).toBeVisible();
     fireEvent.click(
       screen.getByRole("button", {
@@ -364,6 +373,30 @@ describe("OpenWorkRegister item titles (R56)", () => {
 
     const title = screen.getByText(/Provider rollout/, { selector: "p" });
     expect(title).toHaveTextContent("Provider rollout · Jul 6–12, 2026");
+  });
+
+  it("glues each meta separator to the fact after it, so none dangles at a line edge", () => {
+    render(
+      <OpenWorkRegister
+        query={{
+          openItems: [item("paused")],
+          terminalItems: [],
+          isLoading: false,
+          error: null,
+          retry: vi.fn(),
+        }}
+        actionsDisabled={false}
+        disabledReason={null}
+        onOpen={vi.fn()}
+      />,
+    );
+    expandRegister(1);
+
+    const facts = screen.getAllByText(/^· /, { selector: "span" });
+    expect(facts.length).toBeGreaterThan(0);
+    for (const fact of facts) {
+      expect(fact).toHaveClass("whitespace-nowrap");
+    }
   });
 });
 

@@ -22,7 +22,10 @@ vi.mock("../../../shared/lib/auth/session-provider", async () => ({
   useSession: () => {
     const role = mockCurrentRole();
     return {
-      user: role === null ? null : { role },
+      user:
+        role === null
+          ? null
+          : { role, reportingGroupName: role === "viewer" ? "Delivery group" : undefined },
       isLoading: mockSessionLoading(),
     };
   },
@@ -167,7 +170,12 @@ vi.mock("../../../shared/lib/trpc/trpc-context", () => ({
 }));
 
 import { ViewerReportShell } from "./viewer-report-shell";
-import { REPORT_ID } from "./viewer-report-shell.fixtures";
+import {
+  expectDisabledPdf,
+  expectPublishedPdf,
+  mockReopenedWeek,
+  REPORT_ID,
+} from "./viewer-report-shell.fixtures";
 
 afterEach(() => {
   mockCurrentRole.mockReset();
@@ -301,14 +309,7 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
     (role) => {
       mockCurrentRole.mockReturnValue(role);
       render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
-      const exportButtons = screen.getAllByRole("button", {
-        name: /export pdf/i,
-      });
-      expect(exportButtons).toHaveLength(1);
-      const documentActions = screen.getByRole("group", {
-        name: "Document actions",
-      });
-      expect(within(documentActions).getByRole("button", { name: /export pdf/i })).toBeEnabled();
+      expectPublishedPdf();
     },
   );
 
@@ -320,30 +321,20 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
   });
 
   it.each(["head", "admin", "viewer"] as const)(
-    "hides Export PDF before publication for the %s role",
+    "explains disabled PDF export before publication for the %s role",
     (role) => {
       mockCurrentRole.mockReturnValue(role);
-      vi.mocked(useQuery).mockImplementation((options) => {
-        if (options.queryKey[0] === "weeklyReport.get") {
-          return makeQueryState({
-            data: {
-              status: "active",
-              reportId: REPORT_ID,
-              periodStart: "2026-06-08T00:00:00.000Z",
-              periodEnd: "2026-06-14T00:00:00.000Z",
-              periodStatus: "reopened",
-            },
-          });
-        }
-        return makeQueryState({ data: { entries: [] } });
-      });
-
+      mockReopenedWeek();
       render(<ViewerReportShell reportId={REPORT_ID} mode="form" />);
+      expectDisabledPdf();
+    },
+  );
 
-      expect(screen.queryByRole("button", { name: /export pdf/i })).not.toBeInTheDocument();
-      expect(
-        screen.queryByText("Publish or re-publish the report to export PDF."),
-      ).not.toBeInTheDocument();
+  it.each(["form", "slides"] as const)(
+    "shows the session group below the title on smaller screens in %s",
+    (mode) => {
+      render(<ViewerReportShell reportId={REPORT_ID} mode={mode} />);
+      expect(screen.getByText("Delivery group")).toHaveClass("xl:hidden");
     },
   );
 
@@ -454,10 +445,9 @@ describe("ViewerReportShell — read-only toolbar parity", () => {
     expect(deck).toBeInTheDocument();
     expect(deck).toHaveAttribute("data-enable-activity", "false");
     expect(deck.closest("[data-layout-key]")).toHaveAttribute("data-layout-key", "report-page");
-    expect(screen.getByRole("heading", { name: /June 8–14/ }).closest("header")).toHaveAttribute(
-      "data-layout-key",
-      "weekly-report-header",
-    );
+    expect(
+      screen.getByRole("heading", { name: /June 8–\u206014/ }).closest("header"),
+    ).toHaveAttribute("data-layout-key", "weekly-report-header");
     expect(screen.getByTestId("slides-view-tabs")).toHaveAttribute(
       "data-layout-key",
       "report-context-toolbar",

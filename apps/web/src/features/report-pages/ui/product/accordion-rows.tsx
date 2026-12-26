@@ -57,7 +57,12 @@ export function ItemRow({
 export function RiskRow({ risk }: { readonly risk: WeeklyReportRisk }): JSX.Element {
   const tone = severityRailTone(risk.severity);
   return (
-    <div className={ROW_GRID} data-accordion-row="risk">
+    <div
+      id={`report-risk-${risk.id}`}
+      tabIndex={-1}
+      className={`${ROW_GRID} scroll-mt-28`}
+      data-accordion-row="risk"
+    >
       <span className="min-h-4.5" aria-hidden="true" />
       <Rail tone={tone} />
       <Gutter stage={risk.stage} owner={risk.owner} />

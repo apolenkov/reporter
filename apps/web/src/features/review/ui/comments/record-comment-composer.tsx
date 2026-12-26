@@ -37,7 +37,7 @@ function ComposerLimits({
   const t = useTranslations("leadRecords");
   return (
     <div className="flex items-start justify-between gap-2 text-compact">
-      <div className="flex flex-col gap-0.5">
+      <div className="flex flex-col gap-2">
         <p className="text-[var(--color-muted-foreground)]">
           {t("review.comments.upTo", { max: REVIEW_COMMENT_MAX_LENGTH })}
         </p>
@@ -70,10 +70,11 @@ function ComposerSubmit({
         type="submit"
         size="sm"
         busy={isPending}
+        pendingLabel={t("review.comments.adding")}
         disabled={disabled}
         aria-label={isPending ? undefined : label}
       >
-        {isPending ? t("review.comments.adding") : t("review.comments.comment")}
+        {t("review.comments.comment")}
       </Button>
     </div>
   );
@@ -117,7 +118,7 @@ export function RecordCommentComposer(props: RecordCommentComposerProps): JSX.El
   const errorId = props.validationError ? validationErrorId : undefined;
   return (
     <form
-      className="flex flex-col gap-1.5"
+      className="flex flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         props.onSubmit();

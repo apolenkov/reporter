@@ -17,23 +17,27 @@ function subscribeTo(listeners: Set<() => void>, listener: () => void): () => vo
 }
 
 export function createOverviewInputMemory<Value>(): {
+  snapshot: () => ReadonlyMap<string, Value>;
   read: (reportId: string) => Value | null;
   hasInput: () => boolean;
   some: (predicate: (value: Value) => boolean) => boolean;
   subscribe: (listener: () => void) => () => void;
   write: (reportId: string, action: SetStateAction<Value | null>) => void;
 } {
-  const values = new Map<string, Value>();
+  const store = { entries: new Map<string, Value>() };
   const listeners = new Set<() => void>();
   return {
-    read: (reportId: string): Value | null => values.get(reportId) ?? null,
-    hasInput: () => values.size > 0,
-    some: (predicate: (value: Value) => boolean) => [...values.values()].some(predicate),
+    snapshot: () => store.entries,
+    read: (reportId: string): Value | null => store.entries.get(reportId) ?? null,
+    hasInput: () => store.entries.size > 0,
+    some: (predicate: (value: Value) => boolean) => [...store.entries.values()].some(predicate),
     subscribe: (listener: () => void) => subscribeTo(listeners, listener),
     write: (reportId: string, action: SetStateAction<Value | null>) => {
-      const previous = values.get(reportId) ?? null;
+      const previous = store.entries.get(reportId) ?? null;
       const next = nextValue(action, previous);
       if (Object.is(previous, next)) return;
+      const values = new Map(store.entries);
+      store.entries = values;
       if (next === null) values.delete(reportId);
       else values.set(reportId, next);
       listeners.forEach((listener) => {

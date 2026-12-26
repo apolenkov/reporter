@@ -72,6 +72,7 @@
     "verdict": {
       "changes": "Changes requested",
       "approved": "Approved",
+      "corrected": "Corrected, needs review",
       "awaiting": "Awaiting review",
       "none": "Not reviewed",
       "toastUnsubmitted": "Changes requested — section returned to the reporter",

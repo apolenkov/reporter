@@ -40,6 +40,12 @@ it.each([false, true])("keeps action spacing during deletion (%s)", (busy) => {
   const group = screen.getByRole("button", { name: /Retry job/ }).parentElement;
   expect(group).toHaveClass("flex", "gap-2");
   expect(group?.children).toHaveLength(2);
+  if (busy) {
+    const removing = screen.getByRole("button", { name: "Deleting…" });
+    expect(removing).toHaveTextContent("Delete");
+    expect(removing.querySelector("svg")).toHaveClass("absolute");
+    expect(removing.querySelector(".invisible")).toBeNull();
+  }
   expect(group?.parentElement).toHaveClass("pr-2");
   expect(group?.parentElement?.nextElementSibling).toHaveClass("pl-2");
 });

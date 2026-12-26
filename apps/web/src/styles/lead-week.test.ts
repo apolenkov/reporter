@@ -20,6 +20,16 @@ function atRuleParams(rule: Rule): string {
 }
 
 describe("lead-week.css", () => {
+  it("moves editable text under the controls only in narrow week columns", () => {
+    const row = rules().find(
+      (rule) =>
+        rule.selector.includes(".overview-record-trigger") &&
+        atRuleParams(rule) === "overview (width < 16rem)",
+    );
+    expect(row?.toString()).toContain("flex: 0 0 100%");
+    expect(row?.toString()).toContain("order: 1");
+  });
+
   it("is imported by app.css", () => {
     const app = readFileSync(resolve(process.cwd(), "src/styles/app.css"), "utf8");
 
@@ -83,4 +93,24 @@ describe("lead-week.css", () => {
       "padding-inline: calc(var(--touch-target-min) + 0.25rem) 0.75rem",
     );
   });
+});
+
+it("keeps the phone bar pinned during entry and leaves room for the focused field", () => {
+  const actions = rules().filter((rule) => rule.selector.endsWith(".lead-week-actions"));
+  expect(actions.map((rule) => rule.selector)).toEqual([".lead-week-actions"]);
+  const field = rules().find((rule) => rule.selector.endsWith("[data-overview-focus]"));
+  expect(field?.toString()).toContain("scroll-margin-bottom: 1rem");
+  expect(actions[0]?.toString()).toContain("safe-area-inset-bottom");
+});
+
+it("keeps the document scroll range clear of the sticky week heading", () => {
+  const root = rules().find((rule) => rule.selector === ":root:has(.lead-week-header)");
+  expect(root?.toString()).toContain("scroll-padding-top: var(--sticky-toolbar-offset)");
+});
+
+it("keeps slide editing controls above the pinned phone actions", () => {
+  const root = rules().find((rule) => rule.selector.startsWith(":root:has(.lead-slides-page"));
+  expect(root?.toString()).toContain("scroll-padding-bottom:");
+  if (!root) throw new Error("Missing slide scroll range");
+  expect(atRuleParams(root)).toBe("screen and (width < 48rem) and (height >= 32rem)");
 });

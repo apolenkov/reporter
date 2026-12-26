@@ -247,6 +247,7 @@ describe("PeriodsTab", () => {
     await waitFor(() => {
       expect(screen.getByTestId("periods-active-error")).toBeInTheDocument();
     });
+    expect(screen.queryByText("0 active")).not.toBeInTheDocument();
     expect(screen.queryByTestId("periods-active-empty")).not.toBeInTheDocument();
     expect(screen.queryByTestId(`periods-active-row-${openRow.id}`)).not.toBeInTheDocument();
   });
@@ -311,6 +312,10 @@ describe("PeriodsTab", () => {
     await waitFor(() => {
       expect(screen.getByTestId(`action-edit-${openRow.id}`)).toBeInTheDocument();
     });
+    expect(screen.getByTestId(`action-icons-${openRow.id}`)).toHaveClass(
+      "max-md:[&_button[data-size=sm]]:px-2",
+    );
+    expect(screen.getByTestId(`action-publish-${openRow.id}`).parentElement).toHaveClass("gap-2");
     expect(screen.getByTestId(`action-publish-${openRow.id}`)).toBeInTheDocument();
     expect(screen.queryByTestId(`action-reopen-${openRow.id}`)).not.toBeInTheDocument();
     expect(screen.queryByTestId(`action-archive-${openRow.id}`)).not.toBeInTheDocument();

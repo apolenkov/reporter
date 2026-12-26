@@ -1,3 +1,5 @@
+"use client";
+
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { IconToggle, ToggleGroup } from "@weeklyreport/ui/components/ui/sheet/toggle-group";
 import { ChevronDown, Layers } from "lucide-react";
@@ -37,7 +39,7 @@ function LegendStages({ id }: { readonly id: string }) {
       id={id}
       role="group"
       aria-label={t("rec.sl")}
-      className="flex flex-wrap gap-x-4 gap-y-1 py-1 text-compact text-muted-foreground"
+      className="flex flex-wrap gap-x-4 gap-y-2 py-1 text-compact text-muted-foreground"
     >
       {STAGE_ORDER.map((name) => (
         <span key={name} className="inline-flex items-center gap-1">
@@ -53,7 +55,7 @@ export function StageLegend(): JSX.Element {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   return (
-    <div className="mb-1">
+    <div className="mb-2">
       <Button
         type="button"
         variant="bare"

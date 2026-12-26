@@ -43,6 +43,9 @@ describe("WeeklyReportSkeleton", () => {
     expect(root).toHaveAttribute("data-layout-key", "report-page");
     const keys = ["weekly-report-header", "report-context-toolbar", "status-slide-deck"];
     expect(root.children).toHaveLength(keys.length);
+    const tabs = screen.getByTestId("weekly-skeleton-view-tabs");
+    expect(tabs).toHaveClass("gap-y-2");
+    expect(tabs.lastElementChild).toHaveClass("gap-y-2");
     for (const [index, key] of keys.entries()) {
       expect(root.children[index]).toHaveAttribute("data-layout-key", key);
     }
@@ -68,7 +71,7 @@ describe("WeeklyReportSkeleton", () => {
     render(<WeeklyReportSkeleton audience="head" mode="form" />);
 
     const header = screen.getByTestId("weekly-skeleton-header");
-    expect(header).toHaveClass("flex", "flex-wrap", "items-center", "gap-x-3", "gap-y-1");
+    expect(header).toHaveClass("flex", "flex-wrap", "items-center", "gap-x-3", "gap-y-2");
     const arrows = screen.getByTestId("weekly-skeleton-period-navigation");
     expect(arrows).toHaveClass("flex", "shrink-0", "items-center");
     const arrowSkeletons = Array.from(arrows.querySelectorAll('[data-slot="skeleton"]'));
@@ -77,6 +80,7 @@ describe("WeeklyReportSkeleton", () => {
       expect(arrow).toHaveClass("size-[var(--touch-target-min)]");
     }
     expect(screen.getByTestId("weekly-skeleton-document-actions")).toHaveClass(
+      "gap-2",
       "max-sm:grid",
       "max-sm:grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))]",
     );

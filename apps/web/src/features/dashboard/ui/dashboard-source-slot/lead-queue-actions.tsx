@@ -1,11 +1,11 @@
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
-import { HEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import type { LeadInfo } from "../../model/dashboard";
 import { primaryAction } from "../../model/dashboard-leads";
 import { RequestChangesButton } from "../reopen-requests-card/request-changes-button";
 import { RevokeLeadButton } from "../reopen-requests-card/revoke-lead-button";
+import { reportHref } from "./lead-row-format";
 import { RemindLeadButton } from "./remind-lead-button";
 
 interface SecondaryActionState {
@@ -22,10 +22,6 @@ interface LeadQueueActionsProps {
   readonly lead: LeadInfo;
   readonly reportId: string;
   readonly onMutated: () => void;
-}
-
-function reportHref(reportId: string, leadId: string): string {
-  return `${HEAD_REPORT_ROUTE}/${encodeURIComponent(reportId)}?authorId=${encodeURIComponent(leadId)}`;
 }
 
 export function reviewHref(reportId: string, leadId: string): string {

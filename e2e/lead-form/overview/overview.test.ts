@@ -112,17 +112,17 @@ void test("items rest as a status icon, text and stage badge", async () => {
   const item = matchingItems[0];
   assert.ok(item);
   const names = buttonNames(item.snapshot);
-  // The edit-details icon remains in the accessibility tree and tab order,
-  // while CSS keeps it visually hidden until the row receives focus or hover.
+  // Week-page actions stay visible and keyboard reachable even at rest.
   const expectedButtons: readonly (readonly [string, (name: string) => boolean])[] = [
-    ["Choose outcome: ", (name) => name.startsWith("Choose outcome: ")],
+    ["Mark done", (name) => name === `Mark done: ${text}`],
+    ["All statuses", (name) => name === `All statuses: ${text}`],
     ["Edit text", (name) => name === editTextName(text, { rank: 1 })],
     ["Edit details: ", (name) => name.startsWith("Edit details: ")],
     ["Comments: ", (name) => /^\d+ comments?: /.test(name)],
   ];
   for (const [label, matches] of expectedButtons)
     assert.equal(names.filter(matches).length, 1, `${label}; buttons seen: ${names.join(" | ")}`);
-  assert.equal(names.length, 4, `Unexpected buttons at rest: ${names.join(" | ")}`);
+  assert.equal(names.length, 5, `Unexpected buttons at rest: ${names.join(" | ")}`);
   const editAction = await command([
     "eval",
     `(() => {
@@ -133,7 +133,7 @@ void test("items rest as a status icon, text and stage badge", async () => {
       return matchMedia('(pointer: fine) and (hover: hover)').matches ? opacity : opacity === '1' && getComputedStyle(action).position === 'static' ? 'touch visible' : 'touch hidden';
     })()`,
   ]);
-  assert.ok(editAction.result === "0" || editAction.result === "touch visible");
+  assert.ok(editAction.result === "1" || editAction.result === "touch visible");
   assert.match(item.snapshot, /StaticText "Development(?:, |")/u);
   const stages = await command([
     "eval",
@@ -147,7 +147,7 @@ void test("items rest as a status icon, text and stage badge", async () => {
     /Development/u,
     "The stages describe the item's edit control",
   );
-  assert.equal(refsByRole(item, "button", /^Choose outcome: /u).length, 1);
+  assert.equal(refsByRole(item, "button", /^All statuses: /u).length, 1);
   // A prior commitment awaiting its verdict shows a question mark, never a
   // status control: only the verdict rail answers it.
   const previous = await weekBlock("Planned last week", PREVIOUS_TEXT, PRODUCT);

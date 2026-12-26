@@ -125,9 +125,12 @@ describe("LeadFormSkeleton", () => {
     expect(screen.getByTestId("lead-skeleton-context-toolbar")).toHaveClass(
       "px-2",
       "py-1.5",
-      "gap-1.5",
+      "gap-2",
     );
     expect(screen.getByTestId("lead-skeleton-period-cluster")).toBeInTheDocument();
+    const grid = screen.getByTestId("lead-skeleton-period-grid");
+    expect(grid).toHaveClass("gap-2");
+    expect(grid.lastElementChild).toHaveClass("gap-2");
     expect(screen.getByTestId("lead-skeleton-view-cluster")).toBeInTheDocument();
     expect(screen.getByTestId("lead-form-skeleton")).toHaveAttribute(
       "data-layout-key",

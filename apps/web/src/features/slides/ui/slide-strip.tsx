@@ -7,6 +7,7 @@ import { type JSX, type Ref, useEffect, useRef } from "react";
 import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { statusLabel } from "../../../shared/lib/status/status-presentation";
 import { StatusGlyph } from "../../../shared/ui/feedback/slide-status-badge";
+import { WholeWords } from "../../../shared/ui/layout/whole-words";
 import { type MeetingSlide, slideHeading } from "../model/product-scope/meeting-slide-layout";
 
 interface SlideStripProps {
@@ -49,8 +50,8 @@ function CardContent({
   const { owner, status } = slide.product;
   return (
     <>
-      <span className="line-clamp-2 min-h-[2lh] text-sm font-[650] break-words text-[var(--color-foreground)]">
-        {slideHeading(slide, t("meeting.noRecordsTitle"))}
+      <span className="line-clamp-2 min-h-[2lh] w-full text-sm font-[650] wrap-anywhere text-[var(--color-foreground)]">
+        <WholeWords text={slideHeading(slide, t("meeting.noRecordsTitle"))} />
       </span>
       {owner === null || summary ? null : (
         <span
@@ -69,7 +70,7 @@ function CardContent({
 }
 
 const CARD_CLASS =
-  "flex w-41.25 shrink-0 snap-start flex-col items-start gap-1 rounded-[var(--radius)] border bg-[var(--color-card)] px-3 py-2.5 text-left whitespace-normal transition-colors";
+  "flex w-41.25 shrink-0 snap-start flex-col items-start gap-2 rounded-[var(--radius)] border bg-[var(--color-card)] px-3 py-1 text-left whitespace-normal transition-colors";
 const SELECTED_CARD_CLASS =
   "border-[var(--color-brand-accent)] shadow-[var(--shadow-slide-card-selected)]";
 const IDLE_CARD_CLASS = "border-[var(--card-surface-border)] hover:border-[var(--color-border)]";

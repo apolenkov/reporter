@@ -263,7 +263,7 @@ void test("period listbox touch swipes move between Current and read-only histor
   assert.ok(await openSlideWithRecords(), "A read-only history slide must show a record");
   assert.equal(
     namedRefs(await snapshot(), "button", (name) =>
-      /^(?:Save draft now|Retry saving draft|Submit(?: report| · \d+ to fix)?$|Add item to |\+ Add |Edit |Delete )/.test(
+      /^(?:Save draft now|Retry saving draft|Submit(?: report)?$|Add item to |\+ Add |Edit |Delete )/.test(
         name,
       ),
     ).length,

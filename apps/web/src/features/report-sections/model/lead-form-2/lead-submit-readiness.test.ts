@@ -381,3 +381,29 @@ describe("buildLeadSubmitPayload", () => {
     );
   });
 });
+
+it("targets the invalid risk field when the rest of the record is complete", () => {
+  const readiness = deriveLeadSubmitReadiness({
+    ...baseInput,
+    draftPayload: {
+      ...draft,
+      risks: [
+        {
+          stableId: CARRIED_ITEM_ID,
+          projectId: PRODUCT_ID,
+          activityId: null,
+          risk: "Delay",
+          impact: "Missed delivery",
+          mitigation: "x".repeat(10_000),
+          severity: "at-risk",
+          stageNames: ["Development"],
+        },
+      ],
+    },
+  });
+  expect(readiness.blockingIssues).toContainEqual(
+    expect.objectContaining({
+      overviewFocus: `finish-risk:${CARRIED_ITEM_ID}/mitigation`,
+    }),
+  );
+});

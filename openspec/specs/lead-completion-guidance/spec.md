@@ -90,7 +90,7 @@ change the existing submit payload or automatic-promotion rules.
 
 ### Requirement: Submission explanation stays in normal flow
 
-The editable Lead Report submission explanation MUST stay at the end of content in normal flow. Completion actions MUST share canonical Submit state and handlers in the header, show pending review count, and use Retry only for autosave recovery, not a permanent Save action. No completion rail or bottom Submit card MUST be rendered. The only fixed surface is the phone action bar below 48rem, which MUST NOT cover a focused control or the end of the content.
+The editable Lead Report submission explanation MUST stay at the end of content in normal flow. Completion actions MUST share canonical Submit state and handlers in the header, show pending review count, and use Retry only for autosave recovery, not a permanent Save action. No completion rail or bottom Submit card MUST be rendered. The only fixed surface is the phone action bar below 48rem, which MUST NOT cover a focused control or the end of the content. In the guided week flow the fix list appears only on the `Review` step.
 
 #### Scenario: The lead scrolls through a long report
 

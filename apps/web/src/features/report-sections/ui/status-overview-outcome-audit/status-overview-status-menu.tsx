@@ -87,6 +87,24 @@ type ChooseStatusArgs = Pick<ActionProps, "onSetStatus" | "onConfirmItem"> & {
   readonly onInlineChoice: (opensInput: boolean) => void;
 };
 
+/**
+ * Done is the one status the icon writes in a single click. It stays out of
+ * the quick path where Done is already set (the icon then serves to change it)
+ * or where no status can be written yet: a covering risk, an open input or a
+ * running write (the lock), an unconfirmed carry (the menu holds its
+ * confirmation), and a terminal outcome (only its menu can lift it).
+ */
+export function canMarkDoneQuickly(item: StatusOverviewItem, lockReason: string | null): boolean {
+  return (
+    item.source === "current" &&
+    item.workflowStatus !== "done" &&
+    item.resolution == null &&
+    item.needsConfirmation !== true &&
+    !item.statusRiskText &&
+    lockReason === null
+  );
+}
+
 // Choosing the status a carried item already shows is the confirmation.
 export function chooseStatus({
   item,

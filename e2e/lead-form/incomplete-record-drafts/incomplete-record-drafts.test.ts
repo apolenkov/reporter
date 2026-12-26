@@ -11,7 +11,6 @@ import { loginAsHead, openLeadReport } from "../access.js";
 import {
   command,
   findRole,
-  getAttr,
   headSession,
   open,
   refsByRole,
@@ -29,7 +28,7 @@ import {
   waitScope,
   waitSnapshot,
 } from "../helpers.js";
-import { openReviewStep } from "../week-page.js";
+import { assertBlockedSubmit, openReviewStep } from "../week-page.js";
 
 registerE2eHooks();
 
@@ -71,21 +70,13 @@ void test("a risk saved with its name only survives reload and blocks submit by 
   await continueToWriteStep();
   await waitText(NAME);
   await waitText("Saved, unfinished");
-  // The blockers sit in the collapsed "Before you submit" disclosure.
-  await command(["click", "#overview-readiness > summary"]);
-  await waitText(`Finish the risk "${NAME}"`);
   const data = await snapshot();
   assert.ok(data.snapshot.includes("unfinished"), "The saved risk is marked as unfinished");
   await openReviewStep();
+  await waitText(`Finish the risk "${NAME}"`);
   await waitScope({ role: "region", name: "Section preview before submission" });
   const previewData = await snapshot();
-  const submit = oneRef(previewData, "button", /^Submit(?: · \d+ to fix)?$/u);
-  // Submit stays reachable on Step 3 (it focuses the blockers) but is aria-disabled.
-  assert.equal(
-    await getAttr(submit, "aria-disabled"),
-    "true",
-    "Submit stays disabled while a saved record is unfinished",
-  );
+  await assertBlockedSubmit(oneRef(previewData, "button", "Submit"));
 });
 
 void test("Head publication names the unfinished risk it leaves out and never shows its text", async () => {

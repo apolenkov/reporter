@@ -4,7 +4,7 @@ import "@testing-library/jest-dom/vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CorrelationCell } from "./action-log-correlation-cell";
+import { CorrelationCell } from "../action-log-correlation-cell";
 
 const toastError = vi.fn();
 vi.mock("sonner", () => ({
@@ -16,7 +16,7 @@ vi.mock("sonner", () => ({
 }));
 
 const copyToClipboard = vi.fn();
-vi.mock("../../../shared/lib/runtime/clipboard", () => ({
+vi.mock("../../../../shared/lib/runtime/clipboard", () => ({
   copyToClipboard: (...args: unknown[]) => {
     return copyToClipboard(...args) as Promise<boolean>;
   },

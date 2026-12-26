@@ -33,6 +33,7 @@ export function ToolbarIconButton({
       variant="bare"
       type="button"
       busy={busy}
+      replacesIcon
       className={
         className ? `${TOOLBAR_ICON_BUTTON_CLASS} ${className}` : TOOLBAR_ICON_BUTTON_CLASS
       }

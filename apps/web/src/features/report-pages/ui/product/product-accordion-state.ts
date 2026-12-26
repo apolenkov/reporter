@@ -61,6 +61,8 @@ export function useScrollIntoViewOnHighlight(
   useEffect(() => {
     if (!highlighted || !enabled) return;
     const handle = window.setTimeout(() => {
+      // An explicit risk link takes precedence over the author's first product.
+      if (!navigationEpoch && document.activeElement?.id.startsWith("report-risk-")) return;
       const prefersReducedMotion =
         typeof window.matchMedia === "function" &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches;

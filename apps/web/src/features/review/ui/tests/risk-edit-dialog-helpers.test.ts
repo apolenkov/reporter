@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildActivityRiskEntry } from "./risk-edit-dialog-helpers";
+import { buildActivityRiskEntry } from "../review-acknowledge-bar/risk-edit-dialog-helpers";
 
 describe("buildActivityRiskEntry", () => {
   it("names an activity risk without a resolved activity Unknown", () => {

@@ -111,6 +111,7 @@ interface LeadFormEditorBodyProps {
 
 function LeadFormEditorBody(props: LeadFormEditorBodyProps) {
   const { editor, mode, behindOverview } = props;
+  useSlidesPreload("lead", mode === "edit" && editor.status === "ready");
   if (editor.status === "no-active") {
     return <NoActiveBody stale={editor.stale} behindOverview={behindOverview} />;
   }
@@ -176,8 +177,6 @@ export function LeadForm({ mode = "edit", ...props }: LeadFormProps): JSX.Elemen
   const [slidesEditorOpen, setSlidesEditorOpen] = useState(false);
   const overview = mode === "overview";
   const hydrated = useHydratedClient();
-  // Here and not in the editor: the overview, where a reporter starts, does not mount the editor.
-  useSlidesPreload("lead");
   return (
     <UnsavedEditsScopeProvider>
       <DraftStageMemoryScopeProvider key={props.reportId ?? "current-report"}>

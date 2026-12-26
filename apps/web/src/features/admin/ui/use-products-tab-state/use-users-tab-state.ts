@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizeEmail } from "@weeklyreport/shared";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -32,6 +33,7 @@ import {
 import { type UserDeactivation, useUserDeactivation, useUserDeletion } from "./use-user-removal";
 
 interface UseUsersTabStateResult {
+  duplicateEmail: boolean;
   filters: UsersFilterState;
   showGroupChangeConfirm: boolean;
   isSaving: boolean;
@@ -226,6 +228,14 @@ function useUserSaveState(dialog: UserDialog, saveUserMut: UserMutations["saveUs
   };
 }
 
+function matchesEmail(users: AdminUserView[], dialog: UserDialog): boolean {
+  const email = normalizeEmail(dialog.form.email);
+  return (
+    email !== "" &&
+    users.some((row) => row.id !== dialog.editingUser?.id && normalizeEmail(row.email) === email)
+  );
+}
+
 export function useUsersTabState(
   users: AdminUserView[],
   groups: AdminGroupView[],
@@ -244,6 +254,7 @@ export function useUsersTabState(
   return {
     ...dialog,
     ...saving,
+    duplicateEmail: matchesEmail(users, dialog),
     ...deletion,
     filters,
     deactivatePending: deactivateUserMut.isPending,

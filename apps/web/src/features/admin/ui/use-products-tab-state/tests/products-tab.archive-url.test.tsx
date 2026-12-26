@@ -160,3 +160,11 @@ describe("ProductsTab — archive scope in the page address", () => {
     );
   });
 });
+
+it("keeps the creation action when all products are archived by default", () => {
+  navigation.search = "tab=products";
+  renderTab({ products: [archivedProduct] });
+  const list = screen.getByTestId("products-table");
+  expect(list).toHaveTextContent("Add product");
+  expect(screen.queryByRole("button", { name: "Reset filters" })).toBeNull();
+});

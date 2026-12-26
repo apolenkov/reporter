@@ -10,11 +10,11 @@ export type VerdictBadge =
   | { kind: "awaiting"; label: string }
   | { kind: "none"; label: string };
 
-// isCurrent is server-derived — a stale post-resubmit verdict reads "Awaiting
-// review". Current changes_requested outranks approved (blocking signal wins).
+// Only a submitted section can be a correction. A current verdict wins over its history.
 export function resolveBadge(
   reviews: readonly SectionReviewView[],
   locale: AppLocale = "en",
+  status?: "submitted" | "draft",
 ): VerdictBadge {
   const t = createTranslatorFor(locale, "leadRecords");
   const current = reviews.filter((review) => review.isCurrent);
@@ -23,6 +23,9 @@ export function resolveBadge(
   }
   if (current.some((review) => review.verdict === "approved")) {
     return { kind: "approved", label: t("review.verdict.approved") };
+  }
+  if (status === "submitted" && reviews.some((review) => review.verdict === "changes_requested")) {
+    return { kind: "awaiting", label: t("review.verdict.corrected") };
   }
   if (reviews.length > 0) {
     return { kind: "awaiting", label: t("review.verdict.awaiting") };

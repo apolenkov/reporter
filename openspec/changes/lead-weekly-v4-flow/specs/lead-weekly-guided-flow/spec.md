@@ -2,13 +2,31 @@
 
 ### Requirement: Step 2 MUST split multi-line paste and support persistent Undo
 
-In `This and next`, `StatusOverview` MUST display the editable weeks stacked on a narrow viewport — `This week` and `Next week` both visible without week tabs while the section is editable — without the read-only `Last week` section, empty half-row cells or a second header; a submitted or otherwise non-editable section MUST keep its week tabs. Week tab labels MUST be the short localized `Last` / `This` / `Next` (`Прошлая` / `Эта` / `Следующая`), period dates MUST omit the year (`28 дек – 3 янв`), and the week tabs MUST size to their content so nothing overflows the frame at 320 px. Each reporting unit MUST expose direct `+ Risk` and `+ Decision` actions in the unit header that open the canonical dialogs, and each unit MUST own an entry input under each editable week. Pasting multi-line text containing line breaks into a unit entry field MUST split non-empty trimmed lines into individual items for that reporting unit and week in one draft save, report how many items were added, keep focus ready for further keyboard entry, and offer one Undo action. Clicking item text opens the existing inline text editor in place; inline text edits (`editItemText`) MUST also register an Undo action, and `ReadyOverviewHeader` MUST display a persistent `Undo` button while a reversible action is active so undo remains reachable after the toast closes. Navigating to a record by its link and opening its editor panel MUST work in the stacked narrow layout as well as in the wide layout.
+In `This and next`, `StatusOverview` MUST display the editable weeks stacked on a narrow viewport — `This week` and `Next week` both visible without week tabs while the section is editable — without the read-only `Last week` section, empty half-row cells or a second header; a submitted or otherwise non-editable section MUST keep its week tabs. Week tab labels MUST be the short localized `Last` / `This` / `Next` (`Прошлая` / `Эта` / `Следующая`), period dates MUST omit the year (`28 дек – 3 янв`), and the week tabs MUST size to their content so nothing overflows the frame at 320 px. Each reporting unit MUST expose direct `+ Risk` and `+ Decision` actions in the unit header that open the canonical dialogs, and each unit MUST own an entry input under each editable week. Pasting multi-line text containing line breaks into a unit entry field MUST split non-empty trimmed lines into individual items for that reporting unit and week in one draft save, report how many items were added, keep focus ready for further keyboard entry, and offer one Undo action. All repeats, including earlier lines in the same batch, MUST be saved. Compare within the unit and week ignoring case and repeated spaces. The field MUST show added and repeated counts and offer Undo and Remove duplicates. Removal MUST affect only newly pasted repeats and be reversible. A blocked, rejected or unconfirmed paste MUST retain the original text in the scoped entry draft with unload protection. Clicking item text opens the existing inline text editor in place; inline text edits (`editItemText`) MUST also register an Undo action, and `ReadyOverviewHeader` MUST display a persistent `Undo` button after the toast closes unless the field itself offers Undo. In that case neither the header nor the toast may duplicate it. Navigating to a record by its link and opening its editor panel MUST work in the stacked narrow layout as well as in the wide layout.
 
 #### Scenario: Lead pastes three lines into a unit entry field
 
 - **WHEN** the lead pastes three non-empty lines separated by newlines into the `This week` input of one unit
 - **THEN** three separate `This week` items are saved for that unit in one draft write
 - **AND** the count of added items is reported and focus stays on the same input
+
+#### Scenario: Lead pastes a line the week already has
+
+- **WHEN** the lead pastes lines and one of them repeats an entry of the same unit and week
+- **THEN** one save writes all non-empty lines and the field keeps focus
+- **AND** the lead can undo the entire batch or remove only the new duplicates and undo that removal
+
+#### Scenario: An active editor blocks a batch action
+
+- **WHEN** the lead chooses Undo or Remove duplicates while another editor prevents the change
+- **THEN** the field MUST retain the counts and both actions so the lead can retry
+- **AND** the editor keeps focus and its unsaved text, and no batch change is written
+
+#### Scenario: The pasted batch cannot be saved
+
+- **WHEN** validation, another open editor or a failed write prevents confirmation
+- **THEN** the source text including line breaks remains available after leaving and returning to this report
+- **AND** a different report does not show it and removal of the assignment leaves it available for copying
 
 #### Scenario: Lead edits item text in place and undoes from the toolbar
 

@@ -8,8 +8,13 @@ import type { StatusOverviewItem, VerdictHandler } from "../../../../../report-s
 import { CarriedItemsList } from "../guided-weekly-state/guided-carried-list";
 import { useApplyFocus, useApplyResultFocus } from "../guided-weekly-state/use-apply-focus";
 import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register/open-work-register-model";
+import { CarryActionBar, CarryWarning } from "./carry-batch/guided-carry-action-bar";
 import { CandidateRow } from "./guided-carry-parts";
-import { type CarryApplyResult, destinationChoice } from "./guided-weekly-actions";
+import {
+  awaitsDestinationRow,
+  type CarryApplyResult,
+  destinationChoice,
+} from "./guided-weekly-actions";
 import type {
   CarriedSummaryItem,
   CarryCandidate,
@@ -26,6 +31,9 @@ interface GuidedCarryStepProps {
   readonly failureMessage?: string | null | undefined;
   readonly tally: CarryTally;
   readonly pendingCount: number;
+  readonly selectedIds: ReadonlySet<string>;
+  readonly selectionCount: number;
+  readonly allMarkableSelected: boolean;
   readonly busy: boolean;
   readonly historyIncomplete?: boolean;
   // The read failed: the register above states it and offers the retry.
@@ -33,44 +41,14 @@ interface GuidedCarryStepProps {
   readonly actionsDisabled: boolean;
   readonly onChoose: (stableId: string, destination: CarryDestination) => void;
   readonly onPauseReason: (stableId: string, reason: string) => void;
-  readonly onChooseAllThisWeek: () => void;
+  readonly onToggleSelected: (stableId: string) => void;
+  readonly onSelectAllRows: (mark: boolean) => void;
+  readonly onChooseForSelected: (destination: CarryDestination) => void;
   readonly onApply: () => Promise<CarryApplyResult>;
   readonly onVerdict: VerdictHandler;
   readonly onKeptNext: (item: StatusOverviewItem) => void;
   readonly onOpenWork: (item: OpenWorkRegisterItem) => void;
   readonly onContinue: () => void;
-}
-
-// Zeros say nothing: the line shows once a choice waits to be applied.
-function CarryTallyLine({
-  tally,
-  visible,
-}: {
-  readonly tally: CarryTally;
-  readonly visible: boolean;
-}): JSX.Element {
-  const t = useTranslations("guided");
-  return (
-    <p
-      role="status"
-      data-testid="guided-carry-tally"
-      className={visible ? "text-sm font-medium text-[var(--color-foreground)]" : "sr-only"}
-    >
-      {t("carry.tallyLabel")}:{" "}
-      {t("carry.tally", {
-        current: tally.current,
-        next: tally.next,
-        pause: tally.pause,
-      })}
-    </p>
-  );
-}
-
-function CarryWarning(): JSX.Element {
-  const t = useTranslations("guided");
-  return (
-    <span className="text-compact text-[var(--color-muted-foreground)]">{t("carry.warning")}</span>
-  );
 }
 
 function CarryFailures({ message }: { readonly message?: string | null | undefined }) {
@@ -86,65 +64,7 @@ function CarryFailures({ message }: { readonly message?: string | null | undefin
   );
 }
 
-interface CarryActionBarProps {
-  readonly tally: CarryTally;
-  readonly pendingCount: number;
-  readonly hasUndecided: boolean;
-  readonly busy: boolean;
-  readonly actionsDisabled: boolean;
-  readonly applyRef: RefObject<HTMLButtonElement | null>;
-  readonly onAllToThisWeek: () => void;
-  readonly onApply: () => void;
-}
-
-function CarryActionButtons({ applyRef, ...props }: CarryActionBarProps): JSX.Element {
-  const t = useTranslations("guided");
-  const disabled = props.busy || props.actionsDisabled;
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      {props.hasUndecided && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={disabled}
-          onClick={props.onAllToThisWeek}
-        >
-          {t("carry.allToThisWeek")}
-        </Button>
-      )}
-      <Button
-        ref={applyRef}
-        type="button"
-        size="sm"
-        disabled={disabled || props.pendingCount === 0}
-        onClick={props.onApply}
-      >
-        {t("carry.apply")}
-      </Button>
-    </div>
-  );
-}
-
-function CarryActionBar(props: CarryActionBarProps): JSX.Element {
-  const t = useTranslations("guided");
-  return (
-    <div className="grid gap-2 border-b border-[var(--color-border-subtle)] px-4 py-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="min-w-0 flex-[1_1_20rem] text-compact text-[var(--color-muted-foreground)]">
-          {t("carry.hint")} <CarryWarning />
-        </p>
-        <CarryActionButtons {...props} />
-      </div>
-      <CarryTallyLine tally={props.tally} visible={props.pendingCount > 0} />
-    </div>
-  );
-}
-
-function awaitsDestination(candidate: CarryCandidate): boolean {
-  const { source, batchEligible, storedDestination } = candidate;
-  return source !== "prior-plan" && batchEligible && storedDestination === null;
-}
+const PRIOR_PLAN_SOURCE = "prior-plan";
 
 function CarryStepFooter({
   onContinue,
@@ -156,7 +76,13 @@ function CarryStepFooter({
   const t = useTranslations("guided");
   return (
     <div className="flex justify-end px-4 py-3">
-      <Button type="button" variant={primary ? "default" : "outline"} onClick={onContinue}>
+      {/* Same size as the action-bar buttons: one button form on this screen. */}
+      <Button
+        type="button"
+        variant={primary ? "default" : "outline"}
+        size="sm"
+        onClick={onContinue}
+      >
         {t("carry.continue")}
       </Button>
     </div>
@@ -169,31 +95,103 @@ interface CarryPendingProps extends GuidedCarryStepProps {
   readonly onApplyClick: () => Promise<void>;
 }
 
-function CarryCandidateList({ listRef, ...props }: CarryPendingProps): JSX.Element {
-  const t = useTranslations("guided");
+type CarryRowHandlers = Omit<
+  CarryPendingProps,
+  | "candidates"
+  | "items"
+  | "listRef"
+  | "applyRef"
+  | "onApplyClick"
+  | "selectionCount"
+  | "allMarkableSelected"
+  | "onSelectAllRows"
+  | "onChooseForSelected"
+> & {
+  readonly items: readonly CarryCandidate[];
+};
+
+// A prior plan answers “what became of last week's plan”; other rows choose
+// where an unfinished item is carried. Two captions, so the two button sets
+// are never mistaken for one another.
+function CarryCandidateGroup({
+  items,
+  heading,
+  listLabel,
+  listRef,
+  ...props
+}: CarryRowHandlers & {
+  readonly heading: string;
+  readonly listLabel: string;
+  readonly listRef?: RefObject<HTMLUListElement | null>;
+}): JSX.Element {
+  return (
+    <section>
+      <h3 className="px-4 pt-3 text-sm font-semibold text-[var(--color-muted-foreground)]">
+        {heading}
+      </h3>
+      <ul ref={listRef} aria-label={listLabel}>
+        {items.map((candidate) => (
+          <GroupRow key={candidate.id} candidate={candidate} {...props} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function GroupRow({
+  candidate,
+  ...props
+}: Omit<CarryRowHandlers, "items"> & { readonly candidate: CarryCandidate }) {
   const disabled = props.busy || props.actionsDisabled;
   return (
-    <ul ref={listRef} aria-label={t("carry.listLabel")}>
-      {props.candidates.map((candidate) => (
-        <CandidateRow
-          key={candidate.id}
-          candidate={candidate}
-          value={destinationChoice(candidate, props.choices)}
-          pauseReason={props.pauseReasons[candidate.stableId] ?? ""}
-          pauseReasonsChecked={props.pauseReasonsChecked}
-          disabled={disabled}
-          onChoose={(destination) => {
-            props.onChoose(candidate.stableId, destination);
-          }}
-          onPauseReason={(reason) => {
-            props.onPauseReason(candidate.stableId, reason);
-          }}
-          onVerdict={props.onVerdict}
-          onKeptNext={props.onKeptNext}
-          onOpenWork={props.onOpenWork}
+    <CandidateRow
+      candidate={candidate}
+      value={destinationChoice(candidate, props.choices)}
+      pauseReason={props.pauseReasons[candidate.stableId] ?? ""}
+      pauseReasonsChecked={props.pauseReasonsChecked}
+      disabled={disabled}
+      selectable={awaitsDestinationRow(candidate)}
+      selected={props.selectedIds.has(candidate.stableId)}
+      onToggleSelected={() => {
+        props.onToggleSelected(candidate.stableId);
+      }}
+      onChoose={(destination) => {
+        props.onChoose(candidate.stableId, destination);
+      }}
+      onPauseReason={(reason) => {
+        props.onPauseReason(candidate.stableId, reason);
+      }}
+      onVerdict={props.onVerdict}
+      onKeptNext={props.onKeptNext}
+      onOpenWork={props.onOpenWork}
+    />
+  );
+}
+
+function CarryCandidateList({ listRef, candidates, ...props }: CarryPendingProps): JSX.Element {
+  const t = useTranslations("guided");
+  const verdictRows = candidates.filter((candidate) => candidate.source === PRIOR_PLAN_SOURCE);
+  const carryRows = candidates.filter((candidate) => candidate.source !== PRIOR_PLAN_SOURCE);
+  return (
+    <>
+      {verdictRows.length > 0 && (
+        <CarryCandidateGroup
+          {...props}
+          items={verdictRows}
+          heading={t("carry.verdictGroupTitle")}
+          listLabel={t("carry.verdictListLabel")}
         />
-      ))}
-    </ul>
+      )}
+      {carryRows.length > 0 && (
+        <CarryCandidateGroup
+          {...props}
+          items={carryRows}
+          heading={t("carry.destinationGroupTitle")}
+          listLabel={t("carry.listLabel")}
+          listRef={listRef}
+        />
+      )}
+    </>
   );
 }
 
@@ -203,11 +201,13 @@ function CarryPending(props: CarryPendingProps): JSX.Element {
       <CarryActionBar
         tally={props.tally}
         pendingCount={props.pendingCount}
-        hasUndecided={props.candidates.some(awaitsDestination)}
+        selectionCount={props.selectionCount}
+        allMarkableSelected={props.allMarkableSelected}
         busy={props.busy}
         actionsDisabled={props.actionsDisabled}
         applyRef={props.applyRef}
-        onAllToThisWeek={props.onChooseAllThisWeek}
+        onSelectAllRows={props.onSelectAllRows}
+        onChooseForSelected={props.onChooseForSelected}
         onApply={() => void props.onApplyClick()}
       />
       <CarryCandidateList {...props} />
@@ -215,6 +215,7 @@ function CarryPending(props: CarryPendingProps): JSX.Element {
   );
 }
 
+// Keep this temporary notice below the rows so they stay in place when it disappears.
 function HistoryStatus({ incomplete }: { readonly incomplete: boolean }) {
   const t = useTranslations("guided");
   if (!incomplete) return null;
@@ -256,7 +257,6 @@ export function GuidedCarryStep(props: GuidedCarryStepProps): JSX.Element {
     >
       <h2 className="sr-only">{t("carry.title")}</h2>
       <CarryFailures message={failureMessage} />
-      <HistoryStatus incomplete={historyIncomplete && !historyFailed} />
       <CarryBody
         {...props}
         historyIncomplete={historyIncomplete}
@@ -265,6 +265,7 @@ export function GuidedCarryStep(props: GuidedCarryStepProps): JSX.Element {
         onApplyClick={apply}
       />
       <CarriedItemsList items={props.carriedItems} summaryRef={summaryRef} />
+      <HistoryStatus incomplete={historyIncomplete && !historyFailed} />
       <CarryStepFooter
         onContinue={props.onContinue}
         primary={candidates.length === 0 && !historyIncomplete}

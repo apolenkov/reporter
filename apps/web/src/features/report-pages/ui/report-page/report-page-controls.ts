@@ -4,6 +4,7 @@ import type { ReportPeriod } from "../../../report-sections";
 
 /** What the surface around the report gives its header: periods, view and archive. */
 export interface ReportPageControls {
+  readonly groupName?: string | undefined;
   readonly audience: "head" | "viewer";
   readonly periods: readonly ReportPeriod[];
   /** The addressed week where the path alone does not name it. */
@@ -20,6 +21,7 @@ export interface ReportPageControls {
   readonly historyQuiet?: boolean;
   readonly scope: "product" | "lead";
   readonly setScope: (value: "product" | "lead") => void;
+  readonly slide?: ReportShellUrlState["slide"];
   readonly slidesHref: string;
   readonly reportHref: string;
   /** Set on the slides, where the header offers no way to the slides. */
@@ -28,6 +30,7 @@ export interface ReportPageControls {
 
 type SurfaceFacts = Pick<
   ReportPageControls,
+  | "groupName"
   | "audience"
   | "periods"
   | "currentPeriodId"
@@ -61,7 +64,9 @@ export function buildReportPageControls({
   const path = (periodId: string) => `${basePath}/${encodeURIComponent(periodId)}`;
   return {
     ...facts,
-    urlBuilder: (periodId) => `${path(periodId)}${urlState.buildQuery({ review: null })}`,
+    slide: facts.audience === "viewer" ? urlState.slide : undefined,
+    urlBuilder: (periodId) =>
+      `${path(periodId)}${urlState.buildQuery({ review: null, slide: null })}`,
     includeArchive: urlState.includeArchive,
     setIncludeArchive: urlState.setIncludeArchive,
     scope: urlState.scope === "lead" ? "lead" : "product",

@@ -128,17 +128,20 @@ function useAcknowledgeGroup(reportId: string, groupId: string, currentUserId: s
   };
 }
 
-function acknowledgeLabel(
-  state: {
-    readonly pending: boolean;
-    readonly rosterLoading: boolean;
-    readonly acknowledged: boolean;
-  },
-  t: AppTranslator<"leadRecords">,
-) {
-  if (state.pending) return t("review.acknowledge.acknowledging");
-  if (state.rosterLoading) return t("review.acknowledge.loading");
-  return state.acknowledged ? t("review.acknowledge.acknowledged") : t("review.acknowledge.action");
+function acknowledgeLabels({ t, group }: AcknowledgeControlButtonProps) {
+  const suffix = ` · ${group.label}`;
+  return {
+    action: t("review.acknowledge.action") + suffix,
+    acknowledged: t("review.acknowledge.acknowledged") + suffix,
+    loading: t("review.acknowledge.loading") + suffix,
+    pending: t("review.acknowledge.acknowledging") + suffix,
+  };
+}
+
+function acknowledgeState(props: AcknowledgeControlButtonProps) {
+  if (props.pending) return "pending";
+  if (props.rosterLoading) return "loading";
+  return props.acknowledged ? "acknowledged" : "action";
 }
 
 function RosterMissing({ quiet }: { readonly quiet: boolean }): JSX.Element {
@@ -192,27 +195,20 @@ interface AcknowledgeControlButtonProps {
 }
 
 function AcknowledgeControlButton(props: AcknowledgeControlButtonProps) {
-  const suffix = ` · ${props.group.label}`;
-  const label = acknowledgeLabel(
-    {
-      pending: props.pending,
-      rosterLoading: props.rosterLoading,
-      acknowledged: props.acknowledged,
-    },
-    props.t,
-  );
+  const labels = acknowledgeLabels(props);
   return (
     <Button
       type="button"
       variant="ghost"
       size="touch"
-      className="px-0 text-left font-semibold text-[var(--color-brand-accent)] hover:underline"
+      className="px-4 text-left font-semibold text-[var(--color-brand-accent)] hover:underline"
       onClick={props.onAcknowledge}
       disabled={props.acknowledged || props.rosterUnavailable}
       busy={props.pending || props.rosterLoading}
+      reserveLabels={Object.values(labels)}
       aria-pressed={props.rosterLoading ? undefined : props.acknowledged}
     >
-      {label + suffix}
+      {labels[acknowledgeState(props)]}
     </Button>
   );
 }

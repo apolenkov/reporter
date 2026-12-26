@@ -63,8 +63,8 @@ export function disabledRef(data: BrowserSnapshot, role: string, name: string | 
 }
 
 // The header owns the only completion cluster; it has no group of its own, so
-// its buttons are found by name. Submit carries the open blocker count.
-export const SUBMIT_BUTTON = /^Submit(?: · \d+ to fix)?$/u;
+// its buttons are found by name. Submit keeps its plain name at any blocker count.
+export const SUBMIT_BUTTON = /^Submit$/u;
 
 export const RETRY_SAVE = "Retry save";
 
@@ -123,7 +123,7 @@ export function scopePredicate(scope: Scope): string {
 /** The item's status control: a button on editable rows named with the full item text. */
 export function statusName(text: string): RegExp {
   const label = text.replaceAll(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`);
-  return new RegExp(String.raw`^Choose outcome: ${label}\. Status: `);
+  return new RegExp(`^All statuses: ${label}$`);
 }
 
 // The accessible name carries a priority suffix, so the page strips it before matching.

@@ -13,6 +13,7 @@ import {
   queueSection,
   queueVerdict,
 } from "../../model/dashboard-queue.fixtures";
+import { LeadAttentionNotes } from "../dashboard-parts/lead-attention-badges";
 import { DashboardPageHeader } from "../week-page/dashboard-page-header";
 import { DashboardFootnote } from "../week-page/dashboard-panels";
 import { queueGroups } from "../week-page/queue-groups";
@@ -108,4 +109,36 @@ describe("the deadline line while the week loads", () => {
     expect(screen.getByText("Loading current period…")).toHaveClass("sr-only");
     expect(container.querySelector('[data-slot="skeleton"]')).toHaveClass("h-5", "w-40");
   });
+});
+
+it("distinguishes a resubmitted correction without overriding a current verdict", () => {
+  const returned = queueVerdict("changes_requested", false);
+  const weeklyReport = queueReport([
+    queueSection(queueLeadId(1), "Ann", { status: "submitted", reviews: [returned] }),
+    queueSection(queueLeadId(2), "Bea", {
+      status: "submitted",
+      reviews: [queueVerdict("approved", false)],
+    }),
+    queueSection(queueLeadId(3), "Cam", {
+      status: "submitted",
+      reviews: [returned, queueVerdict("approved")],
+    }),
+    queueSection(queueLeadId(4), "Dan", { status: "draft", reviews: [returned] }),
+    queueSection(queueLeadId(5), "Eva", {
+      status: "submitted",
+      reviews: [queueVerdict("changes_requested")],
+    }),
+  ]);
+  const { leads } = mapReviewDashboardData({ weeklyReport, now: QUEUE_NOW, locale: "ru" });
+  render(
+    <>
+      {leads.map((lead) => (
+        <LeadAttentionNotes key={lead.id} lead={lead} />
+      ))}
+    </>,
+  );
+  expect(screen.getByText("Исправлено, требует проверки")).toBeVisible();
+  expect(screen.getByText("Ожидает проверки")).toBeVisible();
+  expect(leads.find((lead) => lead.id === queueLeadId(3))?.reviewState).toBe("approved");
+  expect(leads.find((lead) => lead.id === queueLeadId(5))?.reviewState).toBe("changes-requested");
 });

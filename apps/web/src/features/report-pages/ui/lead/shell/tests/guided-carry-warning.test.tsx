@@ -9,6 +9,11 @@ import { GuidedWeeklyShell } from "../guided-weekly-flow/guided-weekly-shell";
 import type { GuidedWeeklyFlowHandle } from "../guided-weekly-flow/use-guided-weekly-flow";
 import { REPORT_ID } from "./lead-status-overview.fixtures";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/reporter/report/r",
+  useRouter: () => ({ replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
 const WARNING = /Last week's report stays unchanged/i;
 
 function renderEmptyStep(busy: boolean, historyIncomplete = false, historyFailed = false) {
@@ -21,13 +26,18 @@ function renderEmptyStep(busy: boolean, historyIncomplete = false, historyFailed
       pauseReasonsChecked={false}
       tally={{ current: 0, next: 0, pause: 0 }}
       pendingCount={0}
+      selectedIds={new Set<string>()}
+      selectionCount={0}
+      allMarkableSelected={false}
       busy={busy}
       historyIncomplete={historyIncomplete}
       historyFailed={historyFailed}
       actionsDisabled={false}
       onChoose={vi.fn()}
       onPauseReason={vi.fn()}
-      onChooseAllThisWeek={vi.fn()}
+      onToggleSelected={vi.fn()}
+      onSelectAllRows={vi.fn()}
+      onChooseForSelected={vi.fn()}
       onApply={vi.fn()}
       onVerdict={vi.fn()}
       onKeptNext={vi.fn()}
@@ -72,6 +82,9 @@ const CARRY_STEP = {
   step: "carry",
   setStep: vi.fn(),
   candidates: [],
+  selectedIds: new Set<string>(),
+  selectionCount: 0,
+  allMarkableSelected: false,
   carriedItems: [],
   choices: {},
   pauseReasons: {},
@@ -124,4 +137,11 @@ it("shows the failed history read with a retry instead of asking to come back", 
   expect(button).toHaveFocus();
   rerender(step(false));
   expect(screen.queryByText(/Checking earlier work/u)).toBeNull();
+});
+
+it("keeps the carry controls above the transient history notice", () => {
+  renderEmptyStep(true, true);
+  const warning = screen.getByText(WARNING);
+  const notice = screen.getByText(/Earlier work is not fully loaded yet/);
+  expect(warning.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });

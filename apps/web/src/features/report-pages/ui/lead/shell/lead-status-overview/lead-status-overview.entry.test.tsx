@@ -1,6 +1,7 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
+import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
 
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
@@ -11,6 +12,7 @@ vi.mock("sonner", () => ({
     error: vi.fn(),
     success: vi.fn(),
     info: vi.fn(),
+    warning: vi.fn(),
   }),
 }));
 vi.mock("next/navigation", () => ({
@@ -69,6 +71,23 @@ describe("Overview entry lines", () => {
     await user.type(description, "Current work");
     expect(screen.getByTestId("overview-save-state")).toHaveTextContent("1 unsaved change");
     await user.click(screen.getByRole("button", { name: "Save" }));
+
+    // A line repeating a record the week already holds is held back once by
+    // the create guard; only the toast's "Add anyway" choice lets it through.
+    await pollUntil(() => {
+      expect(toast.warning).toHaveBeenCalledWith(
+        "This record already exists for this week.",
+        expect.anything(),
+      );
+    });
+    expect(saveDraft).not.toHaveBeenCalled();
+    const lastCall = (vi.mocked(toast.warning).mock.calls as readonly unknown[][]).at(-1) ?? [];
+    const offer = lastCall[1] as { action: { label: string; onClick: () => void } };
+    expect(offer.action.label).toBe("Add anyway");
+    await act(async () => {
+      offer.action.onClick();
+      await Promise.resolve();
+    });
 
     await pollUntil(() => {
       expect(saveDraft).toHaveBeenCalledOnce();

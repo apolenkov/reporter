@@ -8,12 +8,14 @@ import {
   type JSX,
   type RefObject,
   useCallback,
+  useContext,
   useEffect,
   useRef,
   useState,
 } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { PageStaleContext } from "../../../../shared/ui/feedback/stale-data/page-stale";
 import { ReasonTooltip } from "../../../../shared/ui/report-shell/reason-tooltip";
 import { PublishConfirmDialog } from "../dialogs/publish-confirm-dialog";
 import { focusWasDropped, ReopenPeriodControl } from "../dialogs/reopen-period-control";
@@ -172,6 +174,7 @@ interface PublishFlowProps {
 
 // Natively disabled: there is nothing to explain on hover, the reason stands beside it.
 function PublishWaitsForRefresh({ refresh }: { readonly refresh: RefreshRequired }) {
+  const pageStale = useContext(PageStaleContext);
   const t = useTranslations("periodActions");
   const tc = useTranslations("common");
   return (
@@ -182,15 +185,17 @@ function PublishWaitsForRefresh({ refresh }: { readonly refresh: RefreshRequired
       <span className="text-compact text-[var(--color-muted-foreground)]">
         {t("publishLock.refreshFirst")}
       </span>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        busy={refresh.retrying}
-        onClick={refresh.onRetry}
-      >
-        {tc("actions.retry")}
-      </Button>
+      {!pageStale && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          busy={refresh.retrying}
+          onClick={refresh.onRetry}
+        >
+          {tc("actions.retry")}
+        </Button>
+      )}
     </span>
   );
 }

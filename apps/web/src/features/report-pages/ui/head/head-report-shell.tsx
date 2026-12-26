@@ -161,6 +161,7 @@ function HeadReportBody(props: HeadReportBodyProps) {
 }
 
 function HeadWeeklyReport(props: HeadReportBodyProps) {
+  useSlidesPreload("head", props.displayed?.status === "active");
   return (
     <div className="min-w-0">
       <WeeklyReportPage
@@ -221,7 +222,6 @@ export function HeadReportShell(props: HeadReportShellProps): JSX.Element {
 function HeadReportShellContent({ reportId, mode, authorId }: HeadReportShellProps): JSX.Element {
   // Scope + archive filter in the URL so refresh/shared links restore them.
   const urlState = useReportShellUrlState({ stripParams: HEAD_STRIP_PARAMS });
-  useSlidesPreload("head");
   const view = useHeadReportView(reportId, mode, urlState);
   if (view.missingReport) return view.missingReport;
   return (

@@ -11,6 +11,7 @@ import { statusLabel } from "../../../shared/lib/status/status-presentation";
 import { WholeWords } from "../../../shared/ui/layout/whole-words";
 import type { BlockedAtRiskItem } from "../model/dashboard";
 import { keyIssues } from "../model/dashboard-escalations";
+import { reportHref } from "./dashboard-source-slot/lead-row-format";
 import {
   HOT_HEADER_CLASS,
   HOT_ROW_CLASS,
@@ -56,7 +57,15 @@ function SeverityMark({ severity }: { readonly severity: BlockedAtRiskItem["seve
   );
 }
 
-function IssueRow({
+function issueHref(item: BlockedAtRiskItem) {
+  if (!item.reportId) return undefined;
+  const report = reportHref(item.reportId, item.authorId);
+  return item.riskId
+    ? `${report}&scope=lead#report-risk-${encodeURIComponent(item.riskId)}`
+    : report;
+}
+
+function IssueDescription({
   item,
   showMark,
 }: {
@@ -66,22 +75,39 @@ function IssueRow({
   const locale = useAppLocale();
   const mark = showMark ? item.unbackedMark : null;
   return (
-    <li className={HOT_ROW_CLASS} data-blocked-row={item.severity}>
-      <SeverityMark severity={item.severity} />
-      <span className="min-w-0 break-words text-sm font-semibold">
-        <WholeWords text={item.product} />
-      </span>
-      <span className="min-w-0 basis-full break-words text-sm">
-        {item.description}
-        {mark ? (
-          <span className="block text-compact text-[var(--color-muted-foreground)]">
-            {unbackedMarkText(mark, locale)}
-          </span>
-        ) : null}
-      </span>
-      <span className="min-w-0 break-words text-compact text-[var(--color-muted-foreground)] @[52rem]:text-right">
-        {item.stage} · {unbrokenName(item.assignee)}
-      </span>
+    <span className="min-w-0 basis-full break-words text-sm">
+      {item.description}
+      {mark ? (
+        <span className="block text-compact text-[var(--color-muted-foreground)]">
+          {unbackedMarkText(mark, locale)}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+function IssueRow({
+  item,
+  showMark,
+}: {
+  readonly item: BlockedAtRiskItem;
+  readonly showMark: boolean;
+}) {
+  return (
+    <li>
+      <a
+        href={issueHref(item)}
+        className={`${HOT_ROW_CLASS} hover:underline focus-visible:outline-2 focus-visible:outline-[var(--color-ring)]`}
+        data-blocked-row={item.severity}
+      >
+        <SeverityMark severity={item.severity} />
+        <span className="min-w-0 break-words text-sm font-semibold">
+          <WholeWords text={item.product} />
+        </span>
+        <IssueDescription item={item} showMark={showMark} />
+        <span className="min-w-0 break-words text-compact text-[var(--color-muted-foreground)] @[52rem]:text-right">
+          {item.stage} · {unbrokenName(item.assignee)}
+        </span>
+      </a>
     </li>
   );
 }

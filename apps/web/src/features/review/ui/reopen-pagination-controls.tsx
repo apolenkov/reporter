@@ -16,8 +16,14 @@ export function LoadMoreRequestsButton({
   const t = useTranslations("leadRecords");
   return (
     <div className="flex justify-center">
-      <Button type="button" variant="outline" busy={isLoading} onClick={onLoadMore}>
-        {isLoading ? t("review.reopen.loading") : t("review.reopen.loadMore")}
+      <Button
+        type="button"
+        variant="outline"
+        busy={isLoading}
+        pendingLabel={t("review.reopen.loading")}
+        onClick={onLoadMore}
+      >
+        {t("review.reopen.loadMore")}
       </Button>
     </div>
   );

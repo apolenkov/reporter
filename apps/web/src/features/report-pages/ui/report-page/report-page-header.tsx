@@ -6,6 +6,7 @@ import { type JSX, type ReactNode } from "react";
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { formatWeekRange } from "../../../../shared/lib/format/week-range";
 import { StaleDataNotice } from "../../../../shared/ui/feedback/stale-data/stale-data-notice";
+import { WholeWords } from "../../../../shared/ui/layout/whole-words";
 import { DocumentActionGroup } from "../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
 import { PeriodNavigator } from "../../../period";
 import type { ReportPageControls } from "./report-page-controls";
@@ -26,7 +27,7 @@ interface ReportPageHeaderProps {
 /** Two compact week arrows: the loaded control is a pair of 44 px touch targets. */
 export function ReportPageArrowsSkeleton({ testId }: { readonly testId: string }): JSX.Element {
   return (
-    <div data-testid={testId} className="flex shrink-0 items-center md:gap-1" aria-hidden="true">
+    <div data-testid={testId} className="flex shrink-0 items-center gap-2" aria-hidden="true">
       <Skeleton className="size-[var(--touch-target-min)] rounded-[var(--radius-pill)]" />
       <Skeleton className="size-[var(--touch-target-min)] rounded-[var(--radius-pill)]" />
     </div>
@@ -50,7 +51,7 @@ function HistoryMissing({ controls }: { readonly controls: ReportPageControls })
     <span
       role="alert"
       data-testid={`${controls.audience}-history-error`}
-      className="text-compact font-medium text-[var(--color-destructive)]"
+      className="text-compact font-medium text-status-at-risk-fg"
     >
       {t("viewer.historyUnavailable")}
     </span>
@@ -121,15 +122,17 @@ function WeekTitle({
   const locale = useAppLocale();
   const range = periodStart ? formatWeekRange(periodStart, locale, new Date()) : "";
   return (
-    <h1 className="min-w-0 font-[family-name:var(--font-sans)] text-xl font-semibold tracking-tight md:text-2xl">
+    <h1 className="app-page-heading">
       {range ? (
         <>
           {/* A phone has room for the dates only, with the menu beside them. */}
-          <span className="max-md:hidden">{t("page.weekWord")} </span>
-          {range}
+          <span className="max-md:hidden">
+            <WholeWords text={t("page.weekWord")} />{" "}
+          </span>
+          <WholeWords text={range} />
         </>
       ) : (
-        periodLabel
+        <WholeWords text={periodLabel} />
       )}
     </h1>
   );
@@ -155,6 +158,15 @@ function HeaderActions({ controls, actions }: Pick<ReportPageHeaderProps, "contr
   );
 }
 
+function ReaderGroup({ controls }: Pick<ReportPageHeaderProps, "controls">) {
+  if (controls?.audience !== "viewer" || !controls.groupName) return null;
+  return (
+    <p className="min-w-0 basis-full wrap-anywhere text-compact text-[var(--color-muted-foreground)] max-md:order-2 xl:hidden">
+      {controls.groupName}
+    </p>
+  );
+}
+
 /** The week as the title, its neighbours, and what can be done with the report. */
 export function ReportPageHeader(props: ReportPageHeaderProps): JSX.Element {
   const { controls } = props;
@@ -162,7 +174,7 @@ export function ReportPageHeader(props: ReportPageHeaderProps): JSX.Element {
     <header
       data-layout-key="weekly-report-header"
       data-layout-stability="position-size"
-      className="flex flex-wrap items-center gap-x-3 gap-y-1"
+      className="flex flex-wrap items-center gap-x-3 gap-y-2"
     >
       <WeekTitle periodStart={props.periodStart} periodLabel={props.periodLabel} />
       {controls ? (
@@ -171,6 +183,7 @@ export function ReportPageHeader(props: ReportPageHeaderProps): JSX.Element {
         </div>
       ) : null}
       <HeaderActions controls={controls} actions={props.actions} />
+      <ReaderGroup controls={controls} />
       <HeaderStatus status={props.status} audience={controls?.audience} />
       {props.hint === undefined ? null : (
         <p className="basis-full text-compact text-[var(--color-muted-foreground)] max-md:order-2">

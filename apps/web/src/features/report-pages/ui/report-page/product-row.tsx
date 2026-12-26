@@ -1,6 +1,6 @@
 "use client";
 
-import { type JSX, useRef, useState } from "react";
+import { type JSX, useContext, useEffect, useRef, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { UnbackedMarkNote } from "../../../../shared/ui/feedback/slide-status-badge";
@@ -15,6 +15,8 @@ import {
   useScrollIntoViewOnHighlight,
 } from "../product/product-accordion-state";
 import { leadNames } from "../report-summary/product-summary";
+import { ReaderReport } from "../weekly/weekly-report-actions/reader-memory";
+import { readPosition, rememberPosition } from "../weekly/weekly-report-actions/reader-storage";
 import type { ProductListRow } from "./product-list-model";
 
 const LINE_CLASS = "scroll-mt-28 border-t border-[var(--color-border-subtle)]";
@@ -77,7 +79,7 @@ function RowPanel({ report, review, expanded, panelId, toggleId }: RowPanelProps
       role="region"
       aria-labelledby={toggleId}
       data-print-expand="true"
-      className={`grid transition-[grid-template-rows] duration-300 motion-reduce:transition-none ${
+      className={`grid transition-[grid-template-rows] duration-300 data-[risk-jump=instant]:transition-none motion-reduce:transition-none ${
         expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
       }`}
     >
@@ -92,15 +94,26 @@ function RowPanel({ report, review, expanded, panelId, toggleId }: RowPanelProps
   );
 }
 
+function useSavedToggle({ rootId, row, highlighted, navigationEpoch }: OpenableRowProps) {
+  const report = useContext(ReaderReport);
+  const key = report === null ? null : `${report}:product:${encodeURIComponent(rootId ?? row.id)}`;
+  const [toggle, setToggle] = useState<AccordionToggle | null>(() => {
+    const value = readPosition(key);
+    if (highlighted || (value !== "1" && value !== "0")) return null;
+    return { navigationEpoch: 0, value: value === "1" };
+  });
+  useEffect(() => {
+    if (toggle?.navigationEpoch !== navigationEpoch && (navigationEpoch > 0 || highlighted))
+      rememberPosition(key, "1");
+  }, [key, navigationEpoch, highlighted, toggle]);
+  return { key, toggle, setToggle };
+}
+
 // Open state of one row; a new jump to the product overrides the reader's last toggle.
-function useRowDisclosure({
-  defaultOpen,
-  highlighted,
-  scrollIntoView,
-  navigationEpoch,
-}: OpenableRowProps) {
+function useRowDisclosure(props: OpenableRowProps) {
+  const { defaultOpen, highlighted, scrollIntoView, navigationEpoch } = props;
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const [toggle, setToggle] = useState<AccordionToggle | null>(null);
+  const { key, toggle, setToggle } = useSavedToggle(props);
   const expanded = resolveExpanded(
     toggle,
     { navigationEpoch, highlighted },
@@ -111,6 +124,7 @@ function useRowDisclosure({
     navigationEpoch,
   });
   const onToggle = () => {
+    rememberPosition(key, expanded ? "0" : "1");
     setToggle({ navigationEpoch, value: !expanded });
   };
   return { rootRef, expanded, onToggle };

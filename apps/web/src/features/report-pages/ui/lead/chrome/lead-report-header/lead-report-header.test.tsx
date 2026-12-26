@@ -99,7 +99,7 @@ describe("lead report status line", () => {
     );
 
     expect(screen.getByTestId("lead-report-status-line")).toHaveTextContent(
-      "Отправлен 21 дек. · возврат запрошен · только чтение",
+      "Отправлен пн, 21 дек., 12:00 UTC · возврат запрошен · только чтение",
     );
     expect(screen.getByText("Этот отчёт доступен только для чтения.")).toBeInTheDocument();
   });
@@ -141,7 +141,7 @@ describe("lead report status line", () => {
     );
 
     expect(screen.getByTestId("lead-report-status-line")).toHaveTextContent(
-      "Отправлен 22 дек. · только чтение",
+      "Отправлен вт, 22 дек., 02:30 МСК · только чтение",
     );
   });
 });
@@ -239,7 +239,7 @@ describe("lead report deadline line", () => {
       </I18nProvider>,
     );
     expect(screen.getByTestId("lead-report-deadline")).toHaveTextContent(
-      "Отправить до пт, 25 дек., 18:00 МСК",
+      "Отправить до пт, 25 дек., 18:00 МСК · осталось 2 дня",
     );
   });
 });

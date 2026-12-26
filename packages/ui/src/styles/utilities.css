@@ -22,6 +22,14 @@ body {
   overflow-wrap: break-word;
 }
 
+@media screen and (width < 48rem) {
+  :where(h1, h2, h3, .section-title, .error-message-text) {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
+}
+
 /* A word moves to the next line whole; syllables split only a word wider than its column. */
 .whole-word {
   display: inline-block;

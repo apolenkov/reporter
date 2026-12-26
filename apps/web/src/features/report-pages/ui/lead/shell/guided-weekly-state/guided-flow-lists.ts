@@ -1,6 +1,7 @@
 import type { AppLocale } from "../../../../../../i18n/config";
 import type { StatusOverviewModel } from "../../../../../report-sections";
 import {
+  awaitsDestinationRow,
   isAwaitingDecision,
   type pendingPlacements,
 } from "../guided-weekly-flow/guided-weekly-actions";
@@ -52,21 +53,32 @@ export function carryLists(input: CarryListsInput): CarryLists {
   return { candidates, carriedItems, pendingCarryCount };
 }
 
-// "All to this week" fills only the rows the Lead has not answered yet.
-export function allToThisWeek(
-  choices: Readonly<Record<string, CarryDestination>>,
+// Match every enabled checkbox, including a paused item awaiting a destination.
+export function markableStableIds(candidates: readonly CarryCandidate[]): readonly string[] {
+  return candidates.filter(awaitsDestinationRow).map((candidate) => candidate.stableId);
+}
+
+// Marked rows whose destination is still free: the targets of one shared decision.
+export function markedRows(
   candidates: readonly CarryCandidate[],
+  selectedIds: ReadonlySet<string>,
+): readonly CarryCandidate[] {
+  return candidates.filter(
+    (candidate) => awaitsDestinationRow(candidate) && selectedIds.has(candidate.stableId),
+  );
+}
+
+// One decision for every marked row; rows the lead did not mark keep their choice.
+export function choicesForMarked(
+  choices: Readonly<Record<string, CarryDestination>>,
+  marked: readonly CarryCandidate[],
+  destination: CarryDestination,
 ): Readonly<Record<string, CarryDestination>> {
-  const added = candidates
-    .filter(
-      (candidate) =>
-        choices[candidate.stableId] === undefined &&
-        candidate.batchEligible &&
-        candidate.storedDestination === null &&
-        candidate.workflowStatus !== "paused",
-    )
-    .map((candidate): [string, CarryDestination] => [candidate.stableId, "current"]);
-  return { ...choices, ...Object.fromEntries(added) };
+  const picked = marked.map((candidate): [string, CarryDestination] => [
+    candidate.stableId,
+    destination,
+  ]);
+  return { ...choices, ...Object.fromEntries(picked) };
 }
 
 export function unsavedAttempt(

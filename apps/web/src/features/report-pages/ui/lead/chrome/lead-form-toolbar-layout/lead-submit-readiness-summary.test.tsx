@@ -139,7 +139,7 @@ describe("LeadSubmitReadinessSummary", () => {
     );
 
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Complete the items below before submitting.",
+      "1 to review. Complete the items below before submitting.",
     );
     expect(screen.getByText("Fix before submitting")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Submit report" })).toBeNull();
@@ -156,14 +156,14 @@ describe("LeadSubmitReadinessSummary", () => {
       <LeadSubmitReadinessSummary
         readiness={{
           ...ready,
-          pendingReviewCount: 2,
+          pendingReviewCount: 1,
           blockingIssues: [
             {
               id: "submit-validation:UNCONFIRMED_CARRIED_ITEM:a",
               label: 'Review "A".',
             },
             {
-              id: "submit-validation:UNCONFIRMED_CARRIED_ITEM:b",
+              id: "risk-stage:b",
               label: 'Review "B".',
             },
           ],

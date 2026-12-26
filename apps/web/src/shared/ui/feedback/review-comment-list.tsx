@@ -29,7 +29,7 @@ function ReviewCommentItem({ comment, timeZone, renderAction }: ReviewCommentIte
           {renderAction?.(comment)}
         </span>
       </div>
-      <p className="mt-0.5 whitespace-pre-wrap break-words text-sm leading-snug text-[var(--color-foreground)] [overflow-wrap:anywhere]">
+      <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-snug text-[var(--color-foreground)] [overflow-wrap:anywhere]">
         {comment.text}
       </p>
     </li>
@@ -52,7 +52,7 @@ export function ReviewCommentList({
   if (comments.length === 0) return null;
   return (
     <ul
-      className={`flex flex-col gap-1.5 ${className ?? ""}`}
+      className={`flex flex-col gap-4 ${className ?? ""}`}
       aria-label={t("shared.feedback.commentsAria")}
     >
       {comments.map((comment) => (

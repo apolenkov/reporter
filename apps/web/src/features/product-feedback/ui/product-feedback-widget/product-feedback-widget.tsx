@@ -40,11 +40,12 @@ function UnconfirmedAlert({ delivery }: { readonly delivery: Delivery }) {
         <Button
           disabled={!delivery.canRetry}
           busy={delivery.retrying}
+          pendingLabel={t("widget.checking")}
           size="sm"
           variant="outline"
           onClick={delivery.retry}
         >
-          {delivery.retrying ? t("widget.checking") : tc("actions.retry")}
+          {tc("actions.retry")}
         </Button>
       </AlertDescription>
     </Alert>

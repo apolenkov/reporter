@@ -22,12 +22,12 @@ function NextStepHint({ isPaused }: { readonly isPaused: boolean }): JSX.Element
   const t = useTranslations("leadOverview");
   return (
     <>
-      <p className="mb-1 text-compact text-[var(--color-muted-foreground)]">{t("fd.nsh")}</p>
+      <p className="mb-2 text-compact text-[var(--color-muted-foreground)]">{t("fd.nsh")}</p>
       {isPaused ? (
         <p
           id={PAUSED_NOTICE_ID}
           role="status"
-          className="mb-1 text-compact text-[var(--color-muted-foreground)]"
+          className="mb-2 text-compact text-[var(--color-muted-foreground)]"
         >
           {t("fd.pc2")}
         </p>

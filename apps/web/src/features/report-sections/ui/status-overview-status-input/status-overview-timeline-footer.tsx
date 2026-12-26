@@ -1,13 +1,17 @@
-import { GrowingTextarea } from "@weeklyreport/ui/components/ui/growing-textarea";
-import type { ChangeEvent, ClipboardEvent, CompositionEvent, JSX } from "react";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { type JSX } from "react";
 
-import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { useTranslations } from "../../../../i18n/provider";
 import type {
-  StatusOverviewCreateTarget,
   StatusOverviewRecordTarget,
   StatusOverviewUnit,
 } from "../../model/status-overview-next-step/status-overview";
-import { overviewEntryLabel, useEntryPlaceholder } from "../item-inline-editor/overview-entry-line";
+import type {
+  EntryWriters,
+  PasteLines,
+  PasteStatus,
+} from "../overview-record-context/overview-entry-input";
+import { UnitEntryInput } from "../overview-record-context/overview-entry-input";
 import type {
   StatusOverviewEditorSlot,
   StatusOverviewRecordSlot,
@@ -15,99 +19,34 @@ import type {
 import { TIMELINE_GRID } from "../status-overview-item-metadata/status-overview-layout";
 import { useOverviewLayout } from "../week-page/overview-layout-context";
 
-function splitMultilinePaste(text: string): {
-  readonly lines: readonly string[];
-  readonly rawCount: number;
-} | null {
-  if (!/[\r\n]/u.test(text)) return null;
-  const raw = text.split(/\r\n|\r|\n/u);
-  const lines = raw.map((line) => line.trim()).filter((line) => line.length > 0);
-  if (raw.length <= 1) return null;
-  return { lines, rawCount: raw.length };
-}
-
-type PasteLines = (
-  target: StatusOverviewCreateTarget,
-  lines: readonly string[],
-  rawCount: number,
-) => void;
-
-interface EntryWriters {
-  readonly onAddItem: (target: StatusOverviewCreateTarget, text: string) => void;
-  readonly onPasteLines?: PasteLines | undefined;
-}
-
-interface UnitEntryInputProps extends EntryWriters {
-  readonly unit: StatusOverviewUnit;
-  readonly source: "current" | "next";
-  readonly describedBy?: string | undefined;
-  readonly readOnly?: boolean;
-}
-
-interface EntryHandlersArgs extends EntryWriters {
-  readonly target: StatusOverviewCreateTarget;
-  readonly readOnly: boolean;
-}
-
-function entryHandlers({ target, readOnly, onAddItem, onPasteLines }: EntryHandlersArgs) {
-  const begin = (text: string) => {
-    if (text && !readOnly) onAddItem(target, text);
-  };
-  return {
-    paste: (event: ClipboardEvent<HTMLTextAreaElement>) => {
-      if (readOnly || !onPasteLines) return;
-      const pasted = splitMultilinePaste(event.clipboardData.getData("text/plain"));
-      if (!pasted) return;
-      event.preventDefault();
-      onPasteLines(target, pasted.lines, pasted.rawCount);
-    },
-    change: (event: ChangeEvent<HTMLTextAreaElement>) => {
-      if (!(event.nativeEvent instanceof InputEvent && event.nativeEvent.isComposing))
-        begin(event.currentTarget.value);
-    },
-    compositionEnd: (event: CompositionEvent<HTMLTextAreaElement>) => {
-      begin(event.currentTarget.value);
-    },
-  };
-}
-
-export function UnitEntryInput(props: UnitEntryInputProps): JSX.Element | null {
-  const { unit, source, readOnly = false } = props;
-  const locale = useAppLocale();
-  const placeholder = useEntryPlaceholder(source);
-  if (unit.historical) return null;
-  const handlers = entryHandlers({
-    target: { source, unitKind: unit.kind, unitId: unit.id },
-    readOnly,
-    onAddItem: props.onAddItem,
-    onPasteLines: props.onPasteLines,
-  });
-  return (
-    <GrowingTextarea
-      aria-label={overviewEntryLabel(unit.name, source, locale)}
-      aria-describedby={props.describedBy}
-      placeholder={placeholder}
-      data-overview-focus={source === "current" ? `add:${unit.key}` : `add:${unit.key}:next`}
-      readOnly={readOnly}
-      onPaste={handlers.paste}
-      onChange={handlers.change}
-      onCompositionEnd={handlers.compositionEnd}
-      className="min-h-11 min-w-11 rounded-md border border-[var(--color-border-strong)] bg-card px-3 py-2 text-base focus-visible:ring-1 focus-visible:ring-ring md:text-sm"
-    />
-  );
-}
-
 interface TimelineEntryLaneProps extends EntryWriters {
   readonly unit: StatusOverviewUnit;
   readonly source: "current" | "next";
   readonly ineligible: boolean;
   readonly editorSlot?: StatusOverviewEditorSlot | undefined;
-  readonly pasteStatus?: string | undefined;
+  readonly pasteStatus?: PasteStatus | undefined;
 }
 
 function needsCurrentRecord({ unit, source, ineligible }: TimelineEntryLaneProps): boolean {
   if (ineligible || source !== "current") return false;
   return unit.kind === "product" && unit.columns.currentWeek.items.length === 0;
+}
+
+function PasteResult({ status }: { readonly status: PasteStatus }) {
+  const t = useTranslations("leadOverview");
+  const common = useTranslations("common");
+  if (typeof status === "string") return <span>{status}</span>;
+  return (
+    <>
+      <span>{status.message}</span>
+      <Button type="button" variant="ghost" size="touch" onClick={status.remove}>
+        {t("dp.removeDuplicates")}
+      </Button>
+      <Button type="button" variant="ghost" size="touch" onClick={status.undo}>
+        {common("actions.undo")}
+      </Button>
+    </>
+  );
 }
 
 function TimelineEntryStart(props: TimelineEntryLaneProps) {
@@ -128,12 +67,12 @@ function TimelineEntryStart(props: TimelineEntryLaneProps) {
         />
       )}
       {pasteStatus ? (
-        <p role="status" className="mt-1 text-compact font-medium text-[var(--color-primary)]">
-          {pasteStatus}
+        <p role="status" className="mt-2 text-compact font-medium text-[var(--color-primary)]">
+          <PasteResult status={pasteStatus} />
         </p>
       ) : null}
       {needsCurrentItem && (
-        <p id={requiredHintId} className="mt-1.5 text-compact text-muted-foreground">
+        <p id={requiredHintId} className="mt-2 text-compact text-muted-foreground">
           {t("en.rh", { name: unit.name })}
         </p>
       )}
@@ -151,7 +90,7 @@ export function TimelineEntryLane(props: TimelineEntryLaneProps): JSX.Element {
   return (
     <div
       data-overview-create-lane={source}
-      className={quiet ? "min-w-0 pt-1.5" : "min-w-0 px-4 pt-1.5 pb-3"}
+      className={quiet ? "min-w-0 pb-1.5" : "min-w-0 px-4 pt-1.5 pb-3"}
     >
       {isEditingHere ? (
         editorSlot.content
@@ -175,7 +114,7 @@ interface TimelineFooterProps {
   readonly hidePreviousColumn?: boolean | undefined;
   readonly onAddItem?: EntryWriters["onAddItem"] | undefined;
   readonly onPasteLines?: PasteLines | undefined;
-  readonly pasteStatusByKey?: Readonly<Record<string, string>> | undefined;
+  readonly pasteStatusByKey?: Readonly<Record<string, PasteStatus>> | undefined;
   readonly onAddRecord?: ((target: StatusOverviewRecordTarget) => void) | undefined;
   readonly editorSlot?: StatusOverviewEditorSlot | undefined;
   readonly recordSlot?: StatusOverviewRecordSlot | undefined;

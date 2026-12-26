@@ -15,6 +15,7 @@ import {
   type StatusOverviewModel,
   type StatusOverviewRecordTarget,
 } from "../../../../../report-sections";
+import type { GuidedWeeklyStep } from "../guided-weekly-flow/guided-weekly-model";
 import type { GuidedWeeklyFlowHandle } from "../guided-weekly-flow/use-guided-weekly-flow";
 import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-status-overview-item-editor";
 import { openWorkDisabledReason } from "../lead-status-overview-2/open-work-register/open-work-register-model";
@@ -115,7 +116,7 @@ interface OverviewControllerInput {
   readonly targetReportId: string;
   readonly output: LeadStatusOverviewOutput;
   readonly editor: AvailableEditor;
-  readonly initialStep?: "preview" | undefined;
+  readonly initialStep?: GuidedWeeklyStep | undefined;
 }
 
 interface OverviewModelView {
@@ -200,6 +201,7 @@ function controllerResult(parts: OverviewControllerParts): OverviewControllerRes
   return {
     ...controllerViewFields(parts),
     ...editing,
+    pendingInput: editing.pendingInput || readinessSlice.hasReasonDraft,
     activeRecord: bindings.activeRecord,
     ...bindings.reversible,
     latestUndo: undo.latestUndo,
@@ -275,7 +277,6 @@ function useOverviewEditing(input: OverviewEditingInput): OverviewEditingResult 
   const { dialog, plan, record } = useOverviewForms(input);
   const planPresentation = overviewPlanPresentation(plan, model);
   const itemSlot = overviewInlineItemSlot(readyEditor, model, dialog);
-  const itemEditor = overviewEditor(readyEditor, dialog);
   const recordPresentation = overviewRecordPresentation(readyEditor, model, { record, locale });
   const pendingInput =
     record.state !== null || dialog.dialog !== null || plan.dialog !== null || activityPending;
@@ -286,7 +287,7 @@ function useOverviewEditing(input: OverviewEditingInput): OverviewEditingResult 
     planPresentation,
     recordPresentation,
     itemSlot,
-    itemEditor,
+    itemEditor: overviewEditor(readyEditor, dialog),
     pendingInput,
     writeFormOpen: [itemSlot, planPresentation.slot, recordPresentation.slot].some(Boolean),
   };

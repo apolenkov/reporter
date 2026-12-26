@@ -81,19 +81,21 @@ function AssistantSheetHeader() {
 }
 
 interface AssistantTriggerFacts {
+  readonly t: AvailabilityFacts["t"];
   readonly presentation: AssistantAvailabilityPresentation;
   readonly isChecking: boolean;
 }
 
 // Plain functions, not components: ReasonTooltip clones props onto the element
 // they return, so it must be the SheetTrigger itself.
-function renderMenuLineTrigger({ presentation, isChecking }: AssistantTriggerFacts) {
+function renderMenuLineTrigger({ presentation, isChecking, t }: AssistantTriggerFacts) {
   return (
     <SheetTrigger asChild>
       <Button
         type="button"
         variant="bare"
         busy={isChecking}
+        reserveLabels={[t("assistant.open"), t("assistant.checking"), t("assistant.unavailable")]}
         aria-disabled={presentation.disabled || undefined}
         data-testid="lead-report-assistant-trigger"
         className={MENU_LINE_CLASS}
@@ -204,6 +206,7 @@ function AssistantSheet({ presentation, isChecking, asMenuLine }: AssistantSheet
   const [open, setOpen] = useState(false);
   const questionRef = useRef<HTMLTextAreaElement>(null);
   const controller = useLeadReportAssistantController();
+  const t = useTranslations("leadShell");
   const renderTrigger = asMenuLine ? renderMenuLineTrigger : renderToolbarTrigger;
 
   // aria-disabled keeps the trigger focusable so its reason stays reachable;
@@ -217,7 +220,7 @@ function AssistantSheet({ presentation, isChecking, asMenuLine }: AssistantSheet
     <Sheet open={open} onOpenChange={handleOpenChange}>
       <TooltipProvider>
         <ReasonTooltip reason={presentation.disabled ? presentation.title : undefined}>
-          {renderTrigger({ presentation, isChecking })}
+          {renderTrigger({ presentation, isChecking, t })}
         </ReasonTooltip>
       </TooltipProvider>
       <AssistantSheetContent controller={controller} questionRef={questionRef} />

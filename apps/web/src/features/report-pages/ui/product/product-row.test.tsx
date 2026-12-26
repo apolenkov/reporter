@@ -1,6 +1,11 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { fireEvent, render, screen } from "@testing-library/react";
+import postcss from "postcss";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { UI_SRC } from "../../../../shared/ui/style/design-css.test-support";
 import { expectDefined } from "../../../../test-utils/expect-defined.js";
 import {
   itemRows,
@@ -21,6 +26,19 @@ vi.mock("next/navigation", () => ({
 describe("ProductRow prioritized items", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it("keeps the lead surname outside automatic hyphenation in a product heading", () => {
+    const leads = "Платёжникова";
+    render(<ProductRowFixture report={makeReport({ leads })} />);
+    const name = screen.getByText(leads);
+    expect(name.closest("h3")).not.toBeNull();
+    const styles = postcss.parse(readFileSync(path.join(UI_SRC, "styles/utilities.css"), "utf8"));
+    styles.walkDecls("hyphens", ({ parent, value }) => {
+      if (value === "auto" && parent?.type === "rule" && "selector" in parent) {
+        expect(name.closest(parent.selector)).toBeNull();
+      }
+    });
   });
 
   it("renders duplicate-rank prioritized items without a React key warning", () => {

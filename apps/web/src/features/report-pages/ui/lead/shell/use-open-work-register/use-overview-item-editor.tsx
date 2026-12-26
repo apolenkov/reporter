@@ -54,7 +54,7 @@ export interface OverviewItemEditorResult {
     item: StatusOverviewItem,
     stageNames: readonly string[],
   ) => Promise<string | null>;
-  readonly addItem: (target: StatusOverviewCreateTarget, text: string) => void;
+  readonly addItem: (target: StatusOverviewCreateTarget, text: string) => boolean;
   readonly planItem: (item: StatusOverviewItem) => void;
   readonly changeWeek: (week: "current" | "next") => void;
   readonly save: (updatedItem: KanbanItem) => void;

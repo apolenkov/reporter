@@ -65,6 +65,14 @@ afterEach(() => {
 });
 
 describe("lead week state line", () => {
+  it("lets the phone state line grow for the only undo action", () => {
+    renderLine({ undo: <button type="button">Undo</button> });
+    expect(screen.getByRole("button", { name: "Undo" }).parentElement).toHaveClass(
+      "min-h-12",
+      "md:h-12",
+      "md:overflow-y-auto",
+    );
+  });
   it("shows the save status and a short due day in a draft", () => {
     renderLine();
 
@@ -136,6 +144,7 @@ describe("lead week header", () => {
     render(
       <LeadWeekHeader
         title="Week of December 21–27"
+        range="December 21–27"
         titleHint="Week 52"
         arrows={null}
         stateLine={null}
@@ -151,6 +160,8 @@ describe("lead week header", () => {
     );
 
     const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading).toHaveAccessibleName("Week of December 21–27");
+    expect(screen.getByText("Week of")).toHaveClass("max-md:sr-only");
     expect(heading).toHaveAttribute("tabindex", "-1");
     expect(heading).toHaveAttribute("data-report-heading");
     expect(heading).toHaveAttribute("title", "Week 52");

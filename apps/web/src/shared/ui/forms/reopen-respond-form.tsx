@@ -51,8 +51,9 @@ function DecisionButton({ decision, onClick, isPending, pendingDecision }: Decis
       onClick={onClick}
       disabled={isPending && pendingDecision !== decision}
       busy={isPending && pendingDecision === decision}
+      pendingLabel={pendingLabel}
     >
-      {isPending && pendingDecision === decision ? pendingLabel : t(labelKey)}
+      {t(labelKey)}
     </Button>
   );
 }

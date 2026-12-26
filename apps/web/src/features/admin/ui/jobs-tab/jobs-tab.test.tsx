@@ -134,6 +134,12 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
     expect(
       await screen.findByText(/No failed email reminder jobs\. Queue is clean\./),
     ).toBeInTheDocument();
+    const queue = screen.getByTestId("jobs-queue-filter");
+    expect(queue).toHaveClass("md:w-auto", "max-w-full");
+    expect(queue).not.toHaveClass("sm:max-w-56");
+    const row = screen.getByTestId("jobs-search").parentElement;
+    expect(row).toContainElement(queue);
+    expect(row).toHaveClass("md:flex-row", "md:items-end");
     // R54: nothing to search in an empty queue.
     expect(screen.getByTestId("jobs-search")).toBeDisabled();
   });

@@ -18,6 +18,7 @@ interface PageStateProps {
   readonly retry?: {
     readonly label: string;
     readonly onRetry: () => void;
+    readonly pendingLabel?: string;
     readonly retrying?: boolean;
   };
 }
@@ -31,7 +32,13 @@ function PageStateActions({ links, retry }: PageStateActionsProps) {
   return (
     <div className="mt-3 flex flex-wrap justify-center gap-3">
       {retry ? (
-        <Button type="button" size="touch" busy={retry.retrying} onClick={retry.onRetry}>
+        <Button
+          type="button"
+          size="touch"
+          busy={retry.retrying}
+          pendingLabel={retry.pendingLabel}
+          onClick={retry.onRetry}
+        >
           {retry.label}
         </Button>
       ) : null}

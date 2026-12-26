@@ -1,6 +1,6 @@
 "use client";
 
-import { type JSX, useEffect, useId, useState } from "react";
+import { type JSX, type ReactNode, useEffect, useId, useMemo, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import {
@@ -8,12 +8,15 @@ import {
   countPendingPlans,
   firstPendingOutcomeId,
 } from "../../model/stage-ownership/status-overview-lineage";
+import { weekEntryTextsIndex } from "../overview-record-context/overview-duplicate-entry-text";
+import { OverviewWeekEntryTexts } from "../overview-record-context/overview-record-context";
 import { StageLegend } from "../overview-record-context/overview-stages";
 import { OverviewWeekGrid } from "../overview-week-grid/overview-week-grid";
 import { ReportHealthPulseView } from "../overview-week-grid/report-health-pulse";
 import { STATUS_OVERVIEW_COLUMN_HEADER_IDS } from "../status-overview-item-metadata/status-overview-layout";
 import type { StatusOverviewProps as OverviewContentProps } from "../status-overview-outcome-audit/status-overview-props";
 import { UNIT_GROUPS, UnitGroup } from "../status-overview-status-input/status-overview-unit-group";
+import { UnitCollapseAll, UnitCollapseProvider } from "../week-page/collapse/unit-collapse-context";
 import { type OverviewLayout, OverviewLayoutContext } from "../week-page/overview-layout-context";
 import { ColumnHeading, StepsList, UnitsEmptyState } from "./overview-static-blocks";
 
@@ -139,16 +142,15 @@ interface UnitCardsProps {
   readonly health: ReturnType<typeof useHealthInspection>;
 }
 
-function UnitCards({ idPrefix, overview, lineage, health }: UnitCardsProps) {
-  // Only the lead's editable week can act on a missing assignment.
-  const editsWeek = overview.variant === "week-page" && overview.editable === true;
-  if (overview.model.units.length === 0) return <UnitsEmptyState awaitsAssignment={editsWeek} />;
+interface UnitGroupCardsProps extends UnitCardsProps {
+  readonly quiet: boolean;
+}
+
+function UnitGroupCards({ quiet, idPrefix, overview, lineage, health }: UnitGroupCardsProps) {
   return (
     <div
       className={
-        overview.variant === "week-page"
-          ? "space-y-3"
-          : "space-y-4 rounded-lg bg-[var(--color-surface-muted)] p-2 md:p-3"
+        quiet ? "space-y-3" : "space-y-4 rounded-lg bg-[var(--color-surface-muted)] p-2 md:p-3"
       }
     >
       {UNIT_GROUPS.map((group) => (
@@ -167,6 +169,23 @@ function UnitCards({ idPrefix, overview, lineage, health }: UnitCardsProps) {
         />
       ))}
     </div>
+  );
+}
+
+function UnitCards(props: UnitCardsProps) {
+  const { overview } = props;
+  // Only the lead's editable week can act on a missing assignment.
+  const editsWeek = overview.variant === "week-page" && overview.editable === true;
+  if (overview.model.units.length === 0) return <UnitsEmptyState awaitsAssignment={editsWeek} />;
+  const quiet = overview.variant === "week-page";
+  if (!quiet) return <UnitGroupCards {...props} quiet={false} />;
+  // The fold of one card is the fold of the week: shared, remembered, and
+  // opened again by a command or a link into a collapsed card.
+  return (
+    <UnitCollapseProvider>
+      <UnitCollapseAll unitKeys={overview.model.units.map((unit) => unit.key)} />
+      <UnitGroupCards {...props} quiet />
+    </UnitCollapseProvider>
   );
 }
 
@@ -252,20 +271,36 @@ function OverviewBody(props: OverviewBodyProps) {
   );
 }
 
+/** Gives the Overview subtree its layout variant and the entry texts of its week. */
+function OverviewProviders({
+  variant,
+  texts,
+  children,
+}: {
+  readonly variant: OverviewLayout;
+  readonly texts: ReadonlyMap<string, readonly string[]>;
+  readonly children: ReactNode;
+}): JSX.Element {
+  return (
+    <OverviewLayoutContext.Provider value={variant}>
+      <OverviewWeekEntryTexts.Provider value={texts}>{children}</OverviewWeekEntryTexts.Provider>
+    </OverviewLayoutContext.Provider>
+  );
+}
+
 export function StatusOverview(props: StatusOverviewProps): JSX.Element {
   const { model, health, variant = "classic" } = props;
-  const quiet = variant === "week-page";
   const idPrefix = useId();
   const inspecting = useHealthInspection(idPrefix);
   const lineage = props.lineage ?? buildStatusOverviewLineage(model.units);
   const grid = weekGridProps(props, lineage);
-  const showProgress = props.editable === true || props.onVerdict !== undefined;
+  const weekEntryTexts = useMemo(() => weekEntryTextsIndex(model.units), [model.units]);
   return (
-    <OverviewLayoutContext.Provider value={variant}>
+    <OverviewProviders variant={variant} texts={weekEntryTexts}>
       <section
         aria-labelledby={`${idPrefix}-heading`}
         data-testid="status-overview"
-        data-overview-variant={quiet ? variant : undefined}
+        data-overview-variant={variant === "week-page" ? variant : undefined}
         className="min-w-0 max-w-full"
       >
         <OverviewHeading id={`${idPrefix}-heading`} />
@@ -273,12 +308,12 @@ export function StatusOverview(props: StatusOverviewProps): JSX.Element {
           idPrefix={idPrefix}
           overview={props}
           grid={grid}
-          showProgress={showProgress}
+          showProgress={props.editable === true || props.onVerdict !== undefined}
           health={health}
           inspecting={inspecting}
           lineage={lineage}
         />
       </section>
-    </OverviewLayoutContext.Provider>
+    </OverviewProviders>
   );
 }

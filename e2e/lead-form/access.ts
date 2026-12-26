@@ -4,7 +4,7 @@ import { DEV_LOGIN_EMAIL_BY_ROLE, ROLE_HOME_PATH, ROLE_LABEL } from "@weeklyrepo
 
 import { E2E_BASE_URL } from "../setup/environment/base-url.js";
 import { LEAD_FORM_FIXTURE } from "../setup/fixture-data.js";
-import { command, findRole, getAttr, getUrl, headSession, open, refsByRole } from "./browser.js";
+import { findRole, getAttr, getUrl, headSession, open, refsByRole } from "./browser.js";
 import { scopeCount, waitScope, waitSnapshot } from "./helpers.js";
 import { WEEK_HEADING } from "./week-page.js";
 
@@ -63,7 +63,6 @@ export async function openLeadReport(
       "Expected Status overview or Review last week",
       session,
     );
-    await openReadiness(session);
     return;
   }
   const scope = {
@@ -72,15 +71,4 @@ export async function openLeadReport(
   };
   await waitScope(scope, session);
   await findRole(scope.role, scope.name, { action: "text", session });
-}
-
-/** "Before you submit" is a collapsed disclosure; its blockers are read open. */
-async function openReadiness(session?: string): Promise<void> {
-  await command(
-    [
-      "eval",
-      "(() => { const details = document.getElementById('overview-readiness'); if (details && !details.open) details.open = true; })()",
-    ],
-    session,
-  );
 }

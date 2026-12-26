@@ -68,10 +68,6 @@ export function WeekItemText({
   );
 }
 
-// Underlined only under the pointer or the focus: the week page stays quiet at rest.
-export const QUIET_UNDERLINE =
-  "decoration-transparent! [.overview-record-trigger:hover>&]:decoration-[var(--color-border-strong)]! [.overview-record-trigger:focus-visible>&]:decoration-[var(--color-border-strong)]!";
-
 /** On the week page the stages are read aloud and shown in the record details. */
 export function useStageDescription(
   item: StatusOverviewItem,

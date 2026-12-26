@@ -123,17 +123,19 @@ function ActivitySummary({
   const t = useTranslations("adminCore");
   const { activity } = disclosure;
   return (
-    <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-1">
+    <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-2">
       <ExpandLeadsButton {...disclosure} />
-      <div className="min-w-0 grow basis-40 space-y-1">
-        <div className="break-words text-sm font-semibold text-[var(--color-foreground)]">
-          <WholeWords text={activity.name} />
-        </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="min-w-0 break-words text-xs text-[var(--color-muted-foreground)]">
-            {t("activities.groupLabel", { name: groupName })}
-          </span>
-          <LeadNotice activity={activity} users={users} />
+      <div className="min-w-0 grow basis-40 space-y-2">
+        <div data-slot="catalog-summary" className="space-y-1">
+          <div className="break-words text-sm font-semibold text-[var(--color-foreground)]">
+            <WholeWords text={activity.name} />
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+            <span className="min-w-0 break-words text-xs text-[var(--color-muted-foreground)]">
+              {t("activities.groupLabel", { name: groupName })}
+            </span>
+            <LeadNotice activity={activity} users={users} />
+          </div>
         </div>
         <ActivityLinks activity={activity} />
       </div>

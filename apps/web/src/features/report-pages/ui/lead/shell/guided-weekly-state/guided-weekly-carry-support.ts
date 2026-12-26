@@ -173,7 +173,8 @@ export function buildPastedWeekItems(
       ? editor.view.viewModel.ownCurrentWeekItems
       : editor.view.viewModel.ownNextWeekItems;
   const created = createPastedItems(editor, target, validated.validLines);
-  if (created.length === 0) return refusedPaste(t("guided.noEditableStage"));
+  if (created.length !== validated.validLines.length)
+    return refusedPaste(t("guided.noEditableStage"));
 
   return {
     nextItems: [...existing, ...created],

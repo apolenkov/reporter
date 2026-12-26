@@ -1,4 +1,6 @@
-import { command } from "./browser.js";
+import assert from "node:assert/strict";
+
+import { command, getAttr, refsByRole, snapshot } from "./browser.js";
 
 /** The quiet title of the lead week page, on the report and on the slides. */
 export const WEEK_HEADING = { role: "heading", name: /^Week of .+$/u } as const;
@@ -34,9 +36,29 @@ export async function closeWeekMore(session?: string): Promise<void> {
 
 const REVIEW_STEP = '[data-guided-step="preview"]';
 
+// The week header stays on top while the steps scroll away under it.
+async function openTab(selector: string, session?: string): Promise<void> {
+  await command(["scrollintoview", selector], session);
+  await command(["click", selector], session);
+}
+
 /** Opens the Review tab of the week page. */
 export async function openReviewStep(session?: string): Promise<void> {
-  // The week header stays on top while the steps scroll away under it.
-  await command(["scrollintoview", REVIEW_STEP], session);
-  await command(["click", REVIEW_STEP], session);
+  await openTab(REVIEW_STEP, session);
+}
+
+const WRITE_STEP = '[data-guided-step="write"]';
+
+/** Opens the This-and-next tab, where the week's records are edited. */
+export async function openWriteStep(session?: string): Promise<void> {
+  await openTab(WRITE_STEP, session);
+}
+
+export async function assertBlockedSubmit(submit: string): Promise<void> {
+  assert.equal(await getAttr(submit, "aria-disabled"), "false");
+  await command(["click", submit]);
+  await command(["wait", "--fn", "document.activeElement?.id === 'overview-readiness'"]);
+  const data = await snapshot();
+  assert.equal(refsByRole(data, "dialog").length, 0);
+  assert.equal(refsByRole(data, "alertdialog").length, 0);
 }

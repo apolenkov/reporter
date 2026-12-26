@@ -62,7 +62,7 @@ export type Snapshot = Awaited<ReturnType<typeof snapshot>>;
 export const EARLIER_OPEN_WORK_LINE = /^\d+ earlier open items?$/;
 
 export const OVERVIEW_WRITE_CONTROL =
-  /^(?:Save draft now|Retry saving draft|Submit.*$|Choose outcome: |.+: Edit text, .+ week$|Edit details: |\+ (?:Risk|Decision)|Move to .+ week$|Restore$|Edit weekly fields for )/;
+  /^(?:Save draft now|Retry saving draft|Submit|All statuses: |Mark done: |Choose outcome: |.+: Edit text, .+ week$|Edit details: |\+ (?:Risk|Decision)|Move to .+ week$|Restore$|Edit weekly fields for )/;
 
 export function namedRefs(
   data: Snapshot,
@@ -195,7 +195,7 @@ export async function assertVisibility(name: "Everyone" | "Mine only"): Promise<
 // The Overview toolbar owns the only completion control. Autosave has no
 // healthy Save action; Submit (with the count still to fix) is the persistent
 // control even when readiness disables it.
-const SUBMIT_BUTTON = /^Submit(?: · \d+ to fix)?$/u;
+const SUBMIT_BUTTON = /^Submit$/u;
 
 export async function submitRef(): Promise<string> {
   const refs = namedRefs(await snapshot(), "button", (name) => SUBMIT_BUTTON.test(name));

@@ -52,6 +52,9 @@ describe("completion layout", () => {
     // The inset keeps focus rings from being clipped by the scroll container.
     expect(scrollportRule).toContain("padding: 0.25rem;");
     expect(scrollportRule).toContain("margin-inline: -0.25rem;");
+    // The top inset is taken back too: the page frame's indent is the only space above the heading.
+    expect(scrollportRule).toContain("margin-block-start: -0.25rem;");
+    expect(scrollportRule).toContain("--scrollport-inset: 0.25rem;");
   });
 
   it("keeps focus clear of the period toolbar and falls back to document flow below 32rem", () => {

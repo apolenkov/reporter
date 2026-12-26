@@ -78,7 +78,7 @@ it("blocks Submit after saving only a carried record's derived next step", async
   await pollUntil(() => {
     expect(screen.queryByRole("dialog", { name: "Item" })).toBeNull();
   });
-  const submit = screen.getByRole("button", { name: /Submit.*to fix/ });
+  const submit = screen.getByRole("button", { name: "Submit" });
   await user.click(submit);
   expect(await screen.findByTestId("guided-preview-step")).toBeVisible();
   expect(
@@ -292,11 +292,19 @@ it(
       "true",
     );
     await user.click(screen.getByRole("menuitem", { name: "In progress" }));
+    // In progress can take Done in one click, so the icon switches to the
+    // quick form; the written status is read from the menu's current entry.
     expect(
       await screen.findByRole("button", {
-        name: /^Choose outcome: Review the draft\. Status: In progress/,
+        name: /^Mark done: Review the draft$/,
       }),
     ).toBeVisible();
+    await user.click(await screen.findByRole("button", { name: "All statuses: Review the draft" }));
+    expect(screen.getByRole("menuitem", { name: "In progress" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    await user.keyboard("{Escape}");
     await vi.waitFor(
       () => {
         expect(saveDraft).toHaveBeenCalledTimes(2);

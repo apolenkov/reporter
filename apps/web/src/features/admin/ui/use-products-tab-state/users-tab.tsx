@@ -9,6 +9,7 @@ import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-d
 import { SetupEmptyState } from "../../../../shared/ui/feedback/admin-states/setup-empty-state";
 import type { AdminGroupView, AdminUserView } from "../../model/admin-types/admin-types";
 import { userGroupFilterOptions } from "../../model/timezone-options/user-table-filters";
+import { ResetCatalogFilters } from "../reset-catalog-filters";
 import { UsersTable } from "../users-tab/users-table";
 import { useUsersTabState } from "./use-users-tab-state";
 import { UserEditDialog } from "./user-edit-dialog";
@@ -46,7 +47,11 @@ function UsersTabContent({ users, state, groupFilterOptions }: UsersTabContentPr
         onDelete={state.openDelete}
       />
       {state.filters.filteredUsers.length === 0 && (
-        <UsersEmptyState hasData={users.length > 0} onAdd={state.openAdd} />
+        <UsersEmptyState
+          onReset={state.filters.resetFilters}
+          hasData={users.length > 0}
+          onAdd={state.openAdd}
+        />
       )}
     </div>
   );
@@ -79,6 +84,7 @@ function UsersTabEditDialog({ state }: UsersTabEditDialogProps) {
       <UserEditDialog
         key={state.reloadKey}
         editingUser={state.editingUser}
+        duplicateEmail={state.duplicateEmail}
         form={state.form}
         onFormChange={state.setForm}
         groupOptions={state.groupOptions}
@@ -182,13 +188,21 @@ function GroupChangeDialog({ state }: { readonly state: UsersTabState }) {
 
 function UsersEmptyState({
   hasData,
+  onReset,
   onAdd,
 }: {
   readonly hasData: boolean;
+  readonly onReset: () => void;
   readonly onAdd: () => void;
 }) {
   const t = useTranslations("adminCore");
-  if (hasData) return <EmptyState title={t("users.emptySearch")} />;
+  if (hasData)
+    return (
+      <EmptyState
+        title={t("users.emptySearch")}
+        action={<ResetCatalogFilters onReset={onReset} />}
+      />
+    );
   return (
     <SetupEmptyState
       title={t("users.empty")}

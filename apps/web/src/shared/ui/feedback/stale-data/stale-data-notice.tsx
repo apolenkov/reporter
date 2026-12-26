@@ -61,21 +61,14 @@ function StaleDataLine(
 }
 
 /** A refresh failed, but the loaded data stays: says how old it is and offers to repeat. */
-export function StaleDataNotice({
-  updatedAt,
-  retrying,
-  onRetry,
-  compact = false,
-  missing,
-}: StaleDataNoticeProps): JSX.Element {
+export function StaleDataNotice(props: StaleDataNoticeProps): JSX.Element {
+  const { updatedAt, compact = false, ...line } = props;
   const t = useTranslations("common");
   const locale = useAppLocale();
   const timeZone = useOrganizationTimeZone();
   const moment = updatedAt === 0 ? undefined : formatRecentMoment(updatedAt, locale, { timeZone });
   if (compact || moment === undefined) {
-    return (
-      <StaleDataLine moment={moment} missing={missing} retrying={retrying} onRetry={onRetry} />
-    );
+    return <StaleDataLine moment={moment} {...line} />;
   }
   return (
     <div
@@ -83,8 +76,15 @@ export function StaleDataNotice({
       className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-border bg-status-at-risk-bg px-4 py-2 text-sm text-status-at-risk-fg"
     >
       <p role="status">{t("staleData", { moment })}</p>
-      <Button type="button" variant="outline" size="sm" busy={retrying} onClick={onRetry}>
-        {retrying ? null : <RefreshCw aria-hidden="true" />}
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        busy={line.retrying}
+        replacesIcon
+        onClick={line.onRetry}
+      >
+        {line.retrying ? null : <RefreshCw aria-hidden="true" />}
         {t("actions.retry")}
       </Button>
     </div>

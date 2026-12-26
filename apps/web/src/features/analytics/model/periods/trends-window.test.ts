@@ -9,6 +9,18 @@ import {
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 describe("deriveTrendsWindow", () => {
+  it("takes a dashboard end date as a UTC calendar label in either range", () => {
+    const now = new Date("2026-01-02T02:00:00Z");
+    expect(
+      deriveTrendsWindow(now, "America/New_York", { range: "year", periodTo: "2024-02-29" }),
+    ).toEqual({
+      periodFrom: "2023-02-28",
+      periodTo: "2024-02-29",
+    });
+    expect(
+      deriveTrendsWindow(now, "America/New_York", { range: "weeks", periodTo: "2025-02-29" }),
+    ).toEqual(deriveTrendsWindow(now, "America/New_York"));
+  });
   it("defaults to a rolling 12 weeks ending on the anchor", () => {
     expect(deriveTrendsWindow(new Date("2026-06-14T00:00:00Z"), "UTC")).toEqual({
       periodFrom: "2026-03-22",
@@ -77,5 +89,23 @@ describe("trends window address value", () => {
   it("writes only the year choice into the address", () => {
     expect(trendsRangeParamValue("year")).toBe("year");
     expect(trendsRangeParamValue("weeks")).toBeNull();
+  });
+});
+
+it("keeps the full 14-day reporting period in a bounded dashboard window", () => {
+  const now = new Date("2026-07-17T12:00:00Z");
+  const periodTo = "2026-07-26";
+  expect(deriveTrendsWindow(now, "America/New_York", { range: "weeks", periodTo })).toEqual({
+    periodFrom: "2026-05-03",
+    periodTo,
+  });
+});
+
+it("uses the end of a 31-day period across a year boundary for the annual window", () => {
+  const now = new Date("2025-12-31T12:00:00Z");
+  const periodTo = "2026-01-30";
+  expect(deriveTrendsWindow(now, "UTC", { range: "year", periodTo })).toEqual({
+    periodFrom: "2025-01-30",
+    periodTo,
   });
 });
