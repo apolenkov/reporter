@@ -16,8 +16,9 @@ const widgetMarkers = [
 
 function containsMarker(file: string, tree: string): boolean {
   const content = readFileSync(file, "utf8");
-  // The demonstration port must never be an address in a shipped artifact.
-  if (/:4747(?!\d)/u.test(content)) return true;
+  // Require a host so a numeric webpack module ID cannot look like the demo port.
+  if (/(?:\blocalhost|\b[\w-]+\.[\w-]+|\/\/[\w-]+|\[[\da-f:]+\]):4747(?!\d)/iu.test(content))
+    return true;
   // The REST base is a delivery client dependency, not a historical label.
   if (tree === "static" && content.includes("/api/v1/agentation")) return true;
   return widgetMarkers.some((marker) => content.includes(marker));
