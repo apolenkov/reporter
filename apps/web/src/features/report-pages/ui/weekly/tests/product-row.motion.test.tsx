@@ -227,3 +227,50 @@ describe("ProductRow public report scope navigation", () => {
     ]);
   });
 });
+
+it("opens a closed product without motion before centering a linked risk on the report page", async () => {
+  const base = makeWeeklyReportData("open");
+  const section = expectDefined(base.leadSections[0]);
+  const id = "90000000-0000-4000-8000-000000000002";
+  const risk = {
+    id,
+    stableId: id,
+    projectId: PRODUCT_ID_A,
+    risk: "Pending review",
+    severity: "blocked",
+    impact: "Delay",
+    mitigation: "Escalate",
+    stageNames: ["Development"],
+  };
+  const data = weeklyReportReadModelSchema.parse({
+    ...base,
+    leadSections: [{ ...section, risks: [risk] }],
+  });
+  const states: string[] = [];
+  const scroll = vi.spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(() => {
+    const target = document.activeElement;
+    if (target?.id === `report-risk-${id}`) {
+      const panel = target.closest<HTMLElement>('[role="region"]');
+      states.push(panel?.dataset.riskJump ?? "animated");
+    }
+  });
+  window.history.replaceState(null, "", `#report-risk-${id}`);
+  try {
+    renderWeeklyReportPage(data, { scope: "lead" });
+    const target = await screen.findByText("Pending review", {
+      selector: "[data-accordion-row=risk] *",
+    });
+    await waitFor(() => {
+      expect(target.closest("[data-accordion-row]")).toHaveFocus();
+    });
+    expect(target.closest("[inert]")).toBeNull();
+    expect(states).toEqual(["instant"]);
+    expect(target.closest('[role="region"]')).toHaveClass(
+      "data-[risk-jump=instant]:transition-none",
+    );
+    expect(target.closest("[data-risk-jump]")).toBeNull();
+  } finally {
+    window.history.replaceState(null, "", window.location.pathname);
+    scroll.mockRestore();
+  }
+});

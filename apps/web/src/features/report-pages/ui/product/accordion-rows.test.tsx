@@ -37,6 +37,7 @@ describe("RiskRow", () => {
     // The problem text must not live inside a <span> that wraps block
     // children — block-in-span is invalid HTML the parser would break.
     const problem = screen.getByText("Auth is flaky");
+    expect(problem.closest("[data-accordion-row]")).toHaveAttribute("id", "report-risk-risk-1");
     const problemParent = problem.parentElement;
     expect(problemParent).not.toBeNull();
     if (problemParent) {

@@ -308,7 +308,8 @@ function VerdictReviewControls({ section, state, onApprove }: VerdictReviewContr
 // Verdict badge + Approve/Request-changes for one section. Reflects server
 // unsubmit; never mutates status or offers publish/lock (viewer-reviewer only).
 export function SectionVerdictControl(props: SectionVerdictControlProps): JSX.Element {
-  const badge = resolveBadge(props.reviews, useAppLocale());
+  // ReviewVerdictBand renders this control only for submitted sections.
+  const badge = resolveBadge(props.reviews, useAppLocale(), "submitted");
   const { setControl, ...state } = useSectionVerdict(props);
   const approve = useApproveVerdict({
     reportSectionId: props.reportSectionId,

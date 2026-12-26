@@ -1,9 +1,12 @@
 import type { WeeklyReportReadModel } from "@weeklyreport/shared";
+import Link from "next/link";
 import type { JSX, ReactNode } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { figureScopeSentence } from "../../../../shared/lib/format/figure-scope";
+import { toIsoDateString } from "../../../../shared/lib/format/format-date";
 import type { DashboardQueueFilter } from "../../../../shared/lib/navigation/dashboard-view-state";
+import { REPORTS_TRENDS_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import type { MappedReviewDashboard, MappedWeeklyDashboard } from "../../model/dashboard";
 import { AlertBar } from "../alert-bar";
 import {
@@ -146,9 +149,18 @@ export function DashboardPanels({
   readonly model: DashboardPanelsProps;
   readonly queueMenu: ReactNode;
 }): JSX.Element {
+  const t = useTranslations("headDashboard");
   return (
     <div className="flex flex-col gap-3 md:gap-4">
       <DashboardKpiPanel {...model} />
+      {model.weeklyReport && model.weekly ? (
+        <Link
+          href={`${REPORTS_TRENDS_ROUTE}?periodTo=${toIsoDateString(model.weeklyReport.periodEnd)}`}
+          className="relative -mt-3 -mb-[var(--touch-target-min)] size-[var(--touch-target-min)] self-start text-compact leading-3 text-[var(--color-brand-accent)] underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] md:-my-4 md:size-auto md:self-end md:leading-4"
+        >
+          <span className="whitespace-nowrap">{t("trends.weekChanges")}</span>
+        </Link>
+      ) : null}
       <DashboardHotBlock
         items={model.weekly?.blockedAtRisk}
         source={model.weeklySource}

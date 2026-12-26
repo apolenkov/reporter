@@ -9,7 +9,11 @@ import type {
 } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../i18n/config";
-import { type BlockedAtRiskItem, escalationToBlockedItem } from "./dashboard-escalations";
+import {
+  type BlockedAtRiskItem,
+  escalationToBlockedItem,
+  riskTargets,
+} from "./dashboard-escalations";
 import { buildKpiData, includesDraftSections, type KpiData } from "./dashboard-kpi";
 import type { LeadInfo } from "./dashboard-lead-presentation";
 import { buildLeadInfos } from "./dashboard-leads";
@@ -57,6 +61,7 @@ function mapBlockedAtRisk(
   weeklyReport: WeeklyReportReadModel,
   locale: AppLocale,
 ): readonly BlockedAtRiskItem[] {
+  const nextRiskId = riskTargets(weeklyReport.leadSections);
   const marks = new Map(
     weeklyReport.escalations.flatMap((e) =>
       e.type === "unbacked_mark" ? [[e.productId, e.mark] as const] : [],
@@ -66,7 +71,12 @@ function mapBlockedAtRisk(
   return weeklyReport.escalations.flatMap((e) => {
     if (e.type === "unbacked_mark") return [];
     const unbackedMark = marks.get(e.productId);
-    const item = { ...escalationToBlockedItem(e, locale), includesDrafts };
+    const item = {
+      ...escalationToBlockedItem(e, locale),
+      includesDrafts,
+      reportId: weeklyReport.reportId,
+      riskId: nextRiskId(e),
+    };
     return [unbackedMark ? { ...item, unbackedMark } : item];
   });
 }

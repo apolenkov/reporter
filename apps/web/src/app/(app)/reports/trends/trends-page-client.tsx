@@ -20,9 +20,10 @@ import { TrendsChangesBlock } from "../../../../features/analytics/ui/trends/tre
 import { TrendsChangesSkeleton } from "../../../../features/analytics/ui/trends/trends-changes-skeleton";
 import { TrendsWindowToggle } from "../../../../features/analytics/ui/trends/trends-window-toggle";
 import { TrendsSection } from "../../../../features/analytics/ui/trends-section";
-import { useTranslations } from "../../../../i18n/provider";
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { useOrganizationTimeZone } from "../../../../shared/lib/auth/session-provider";
+import { formatDateWithYear } from "../../../../shared/lib/format/format-date";
 import { getScalarSearchParam } from "../../../../shared/lib/navigation/scalar-search-param";
 import type {
   TRPCProcedureOutput,
@@ -89,10 +90,12 @@ function useComparisonQuery(
   return comparison;
 }
 
-function useTrendsQueries(range: TrendsWindowRange): TrendsQueries {
-  // Window relative to now — seed period-ends and real reports keep advancing.
+function useTrendsQueries(range: TrendsWindowRange, end: string | null): TrendsQueries {
   const timeZone = useOrganizationTimeZone();
-  const { periodFrom, periodTo } = deriveTrendsWindow(new Date(), timeZone, range);
+  const { periodFrom, periodTo } = deriveTrendsWindow(new Date(), timeZone, {
+    range,
+    periodTo: end,
+  });
   const { history, velocity } = useWindowQueries(periodFrom, periodTo);
   // Latest two periods (ascending list); fixed dates go stale against the seed.
   const historyData = history.data;
@@ -230,19 +233,24 @@ function PeriodComparisonTrendsSection({
 
 function TrendsPageHeader({
   range,
+  end,
   onRangeChange,
 }: {
   readonly range: TrendsWindowRange;
+  readonly end: string | null;
   readonly onRangeChange: (next: TrendsWindowRange) => void;
 }): JSX.Element {
   const t = useTranslations("headDashboard");
+  const locale = useAppLocale();
   return (
     <header className="space-y-3">
       <h1 className="break-words font-[family-name:var(--font-sans)] text-2xl font-semibold tracking-tight text-[var(--color-primary)]">
         {t("trends.title")}
       </h1>
       <p className="mt-1 break-words text-sm text-[var(--color-muted-foreground)]">
-        {t("trends.subtitle")}
+        {end
+          ? t("trends.through", { date: formatDateWithYear(new Date(end), locale) })
+          : t("trends.subtitle")}
       </p>
       <TrendsWindowToggle value={range} onChange={onRangeChange} />
     </header>
@@ -264,12 +272,12 @@ function useTrendsRange() {
     const suffix = query.length > 0 ? `?${query}` : "";
     router.replace(`${pathname}${suffix}`, { scroll: false });
   };
-  return { range, changeRange };
+  return { range, changeRange, end: getScalarSearchParam(searchParams, "periodTo") };
 }
 
 export function TrendsPageClient(): JSX.Element {
-  const { range, changeRange } = useTrendsRange();
-  const queries = useTrendsQueries(range);
+  const { range, changeRange, end } = useTrendsRange();
+  const queries = useTrendsQueries(range, end);
 
   return (
     <main
@@ -277,7 +285,11 @@ export function TrendsPageClient(): JSX.Element {
       tabIndex={-1}
       className="mx-auto w-full min-w-0 max-w-7xl space-y-8 px-[var(--app-gutter)] py-6"
     >
-      <TrendsPageHeader range={range} onRangeChange={changeRange} />
+      <TrendsPageHeader
+        end={end === queries.today ? end : null}
+        range={range}
+        onRangeChange={changeRange}
+      />
       <TrendsStaleNotice {...queries} />
       {queries.historyData !== undefined && <TrendsChangesBlock history={queries.historyData} />}
       {queries.historyData === undefined && queries.history.isLoading && <TrendsChangesSkeleton />}
