@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { lstatSync } from "node:fs";
 import { join } from "node:path";
 
-import { compareTrackedContents } from "./worktree-content.ts";
+import { compareTrackedContents } from "./worktree/content.ts";
 
 export interface GitResult {
   readonly ok: boolean;

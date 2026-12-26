@@ -663,7 +663,9 @@ const folderTree: FolderTree = {
     },
     gates: {
       environment: {},
-      "push-checks": {},
+      "push-checks": {
+        worktree: {},
+      },
       "test-run": {},
       operations: {
         "helm-chart": {},
