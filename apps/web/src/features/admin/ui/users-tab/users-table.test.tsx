@@ -196,3 +196,25 @@ describe("UsersTable responsive rows", () => {
     expect(screen.getByText("Platform Engineering")).toBeInTheDocument();
   });
 });
+
+it("keeps the full group accessible and limits its width only on larger screens", () => {
+  const department =
+    "Platform engineering, integrations and customer support for international teams";
+  render(
+    <UsersTable
+      users={[{ ...USER, department }]}
+      activatePending={false}
+      deactivatePending={false}
+      onEdit={vi.fn()}
+      onActivate={vi.fn()}
+      onDeactivate={vi.fn()}
+      onDelete={vi.fn()}
+    />,
+  );
+  const group = screen.getByText(department);
+  expect(group).toHaveAttribute("title", department);
+  expect(group).toHaveClass("lg:truncate", "lg:max-w-40", "break-words");
+  expect(group).not.toHaveClass("truncate");
+  expect(screen.getByRole("cell", { name: new RegExp(department, "u") })).toContainElement(group);
+  expect(screen.getByText(USER.email).closest("td")).toHaveClass("xl:whitespace-nowrap");
+});

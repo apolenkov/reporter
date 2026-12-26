@@ -4,6 +4,7 @@ import { shortNameFromName } from "@weeklyreport/shared";
 import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { figureScopeText } from "../../../../shared/lib/format/figure-scope";
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import { FoldedGroup } from "../../../../shared/ui/layout/folded-group";
 import { WholeWords } from "../../../../shared/ui/layout/whole-words";
@@ -144,14 +145,15 @@ function DirectionGroupsList({
   );
 }
 
-function DirectionsHeading({
-  cards,
-  insideLead,
-}: {
+interface DirectionsHeadingProps {
   readonly cards: readonly HeadActivityRecords[];
   readonly insideLead: boolean;
-}) {
+  readonly includesDrafts: boolean | undefined;
+}
+
+function DirectionsHeading({ cards, insideLead, includesDrafts }: DirectionsHeadingProps) {
   const t = useTranslations("headReports");
+  const tc = useTranslations("common");
   const summary = statusCountsText(
     cards.flatMap(({ tone }) => (tone === null ? [] : [tone])),
     t,
@@ -164,12 +166,18 @@ function DirectionsHeading({
         {t("page.directionsTitle", { count: cards.length })}
       </Title>
       <span className="text-compact text-[var(--color-muted-foreground)]">{summary}</span>
+      {includesDrafts !== undefined && (
+        <span className="text-compact text-[var(--color-muted-foreground)] first-letter:uppercase">
+          {figureScopeText(includesDrafts, tc)}
+        </span>
+      )}
     </div>
   );
 }
 
 interface DirectionsCardProps {
   readonly sections: readonly ActivitySectionSlice[];
+  readonly includesDrafts?: boolean;
   readonly review: AccordionReviewContext | undefined;
   /** Set inside a lead's card: the list is a part of it, named after the lead. */
   readonly lead?: string | undefined;
@@ -178,6 +186,7 @@ interface DirectionsCardProps {
 /** The directions after the products: a line for each one with something to say. */
 export function DirectionsCard({
   sections,
+  includesDrafts,
   review,
   lead,
 }: DirectionsCardProps): JSX.Element | null {
@@ -194,7 +203,11 @@ export function DirectionsCard({
         lead === undefined ? REPORT_CARD_CLASS : "border-t border-[var(--color-border-subtle)]"
       }
     >
-      <DirectionsHeading cards={cards} insideLead={lead !== undefined} />
+      <DirectionsHeading
+        cards={cards}
+        insideLead={lead !== undefined}
+        includesDrafts={includesDrafts}
+      />
       <DirectionGroupsList cards={cards} review={review} named={lead === undefined} />
     </section>
   );

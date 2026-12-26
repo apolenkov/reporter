@@ -4,6 +4,7 @@ import "@testing-library/jest-dom/vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { I18nProvider } from "../../../../../i18n/provider";
 import { makeReportSectionFixture } from "../../../../../test-utils/report-section-fixtures";
 import type { WeeklyPortfolioProduct } from "../../../../report-sections";
 import type { ReviewModel } from "../../../../review";
@@ -354,4 +355,42 @@ describe("ReportContent — a reporter section on paper", () => {
     const section = screen.getByRole("region", { name: "Ada" });
     expect(section.dataset.printEmpty).toBe(scenario.marked ? "true" : undefined);
   });
+});
+
+it.each([
+  ["en", "submitted only", "drafts included"],
+  ["ru", "без черновиков", "с учётом черновиков"],
+] as const)("names the sections counted by directions in %s", (locale, submitted, all) => {
+  const sections = (["submitted", "draft"] as const).map((status, index) =>
+    makeReportSectionFixture({
+      status,
+      activities: [
+        {
+          activityId:
+            index === 0
+              ? "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+              : "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+          activityName: status,
+          status: "green",
+        },
+      ],
+    }),
+  );
+  const report = (submittedOnly: boolean) => (
+    <I18nProvider initialLocale={locale}>
+      <ReportContent
+        {...baseProps}
+        activitySections={sections}
+        submittedOnly={submittedOnly}
+        submissionFilter={submittedOnly ? "submitted" : "all"}
+      />
+    </I18nProvider>
+  );
+  const { rerender } = render(report(true));
+  const strip = () => screen.getByTestId("activity-status-strip");
+  expect(strip()).toHaveTextContent(submitted);
+  expect(strip()).not.toHaveTextContent(all);
+  rerender(report(false));
+  expect(strip()).toHaveTextContent(all);
+  expect(strip()).not.toHaveTextContent(submitted);
 });
