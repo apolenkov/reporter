@@ -28,11 +28,18 @@ function busyContent({ size, replacesIcon, reserveLabels, children, pendingLabel
       </>
     );
   }
-  // The ordinary padding cannot fit a glyph plus a gap. The label keeps
-  // its layout and accessible name while the indicator sits above it.
+  if (pendingLabel && pendingLabel !== children) {
+    return (
+      <>
+        <LoaderCircle aria-hidden="true" className={`size-4 ${spinner}`} />
+        {pendingLabel}
+      </>
+    );
+  }
+  // A transparent label preserves the button's dimensions and accessible name.
   return (
     <>
-      <span className="inline-flex min-w-0 items-center opacity-25 [gap:inherit]">{label}</span>
+      <span className="inline-flex min-w-0 items-center opacity-0 [gap:inherit]">{label}</span>
       <LoaderCircle aria-hidden="true" className={`absolute inset-0 m-auto size-4 ${spinner}`} />
     </>
   );
@@ -60,7 +67,7 @@ function SizingCopies({
           key={label}
           aria-hidden="true"
           data-reserve-label={label}
-          className={`invisible col-start-1 row-start-1 h-0 min-w-0 overflow-hidden before:content-[attr(data-reserve-label)] ${reserveLabels ? "ps-6" : ""}`}
+          className={`invisible col-start-1 row-start-1 h-0 min-w-0 overflow-hidden before:content-[attr(data-reserve-label)] ${reserveLabels || label === pendingLabel ? "ps-6" : ""}`}
         />
       ))}
       {keepChildren ? (
@@ -76,7 +83,7 @@ function SizingCopies({
 }
 
 // Only the live label sets the height and accessible name. Sizing copies
-// share one grid cell, with an extra icon slot only for compound actions.
+// share one grid cell, with an icon slot for pending and compound labels.
 /** Renders the active label and reserves space for its replacements. */
 export function buttonContent(input: Content): ReactNode {
   const labels = sizingLabels(input);

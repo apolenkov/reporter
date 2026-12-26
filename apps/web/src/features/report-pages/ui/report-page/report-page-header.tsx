@@ -6,6 +6,7 @@ import { type JSX, type ReactNode } from "react";
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { formatWeekRange } from "../../../../shared/lib/format/week-range";
 import { StaleDataNotice } from "../../../../shared/ui/feedback/stale-data/stale-data-notice";
+import { WholeWords } from "../../../../shared/ui/layout/whole-words";
 import { DocumentActionGroup } from "../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
 import { PeriodNavigator } from "../../../period";
 import type { ReportPageControls } from "./report-page-controls";
@@ -124,11 +125,13 @@ function WeekTitle({
       {range ? (
         <>
           {/* A phone has room for the dates only, with the menu beside them. */}
-          <span className="max-md:hidden">{t("page.weekWord")} </span>
-          {range}
+          <span className="max-md:hidden">
+            <WholeWords text={t("page.weekWord")} />{" "}
+          </span>
+          <WholeWords text={range} />
         </>
       ) : (
-        periodLabel
+        <WholeWords text={periodLabel} />
       )}
     </h1>
   );

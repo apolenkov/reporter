@@ -6,7 +6,7 @@ import { Button } from "../button";
 
 afterEach(cleanup);
 
-it("keeps the spinner out of the line and the current label visible", () => {
+it("keeps the spinner out of the line and the current label accessible", () => {
   const view = render(<Button>Retry</Button>);
   const button = screen.getByRole("button", { name: "Retry" });
   expect(button.querySelector("svg")).toBeNull();
@@ -40,11 +40,14 @@ it("sizes the shared grid for both labels before and during a request", () => {
       (node) => node.dataset.reserveLabel,
     );
   expect(reserved()).toEqual(["Save", pendingLabel]);
+  expect(button.querySelector('[data-reserve-label="Saving your changes"].ps-6')).not.toBeNull();
   view.rerender(
     <Button busy pendingLabel={pendingLabel}>
       Save
     </Button>,
   );
+  expect(button.querySelector("svg.size-4.animate-spin:not(.absolute)")).not.toBeNull();
+  expect(button.querySelector('[data-button-content] [class*="opacity-"]')).toBeNull();
   expect(screen.getByRole("button", { name: pendingLabel })).toBe(button);
   expect(reserved()).toEqual(["Save", pendingLabel]);
   expect(button.querySelector("[data-button-content]")?.classList.contains("row-start-1")).toBe(
@@ -97,7 +100,7 @@ it("inherits the alignment of a left-aligned action through both wrappers", () =
 });
 
 it.each(["xs", "sm", "default", "touch"] as const)(
-  "centers the full indicator over a dimmed %s label",
+  "centers the full indicator over a transparent %s label",
   (size) => {
     render(
       <Button size={size} busy>
@@ -106,6 +109,6 @@ it.each(["xs", "sm", "default", "touch"] as const)(
     );
     const button = screen.getByRole("button", { name: "Restore", busy: true });
     expect(button.querySelector("svg.size-4.absolute.inset-0.m-auto")).not.toBeNull();
-    expect(button.querySelector(".opacity-25")?.textContent).toBe("Restore");
+    expect(button.querySelector(".opacity-0")?.textContent).toBe("Restore");
   },
 );

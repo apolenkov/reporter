@@ -2,6 +2,8 @@
 
 import type { JSX, ReactNode } from "react";
 
+import { WholeWords } from "../../../../../../shared/ui/layout/whole-words";
+
 export interface LeadWeekHeaderProps {
   readonly title: string;
   readonly titleHint?: string | undefined; // week number, goes to the title attribute
@@ -18,7 +20,7 @@ function WeekTitle({ title, titleHint }: Pick<LeadWeekHeaderProps, "title" | "ti
       title={titleHint}
       className="min-w-0 font-[family-name:var(--font-sans)] text-lg font-semibold tracking-tight text-[var(--color-foreground)] focus-visible:outline-none md:text-2xl"
     >
-      {title}
+      <WholeWords text={title} />
     </h1>
   );
 }

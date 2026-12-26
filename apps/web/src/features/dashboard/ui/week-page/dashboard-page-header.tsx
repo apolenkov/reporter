@@ -7,6 +7,7 @@ import type { JSX } from "react";
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { formatWeekLabel } from "../../../../shared/lib/format/format-date";
 import { formatWeekRange } from "../../../../shared/lib/format/week-range";
+import { WholeWords } from "../../../../shared/ui/layout/whole-words";
 import type { LeadInfo } from "../../model/dashboard";
 import { primaryAction } from "../../model/dashboard-leads";
 import { reviewHref } from "../dashboard-source-slot/lead-queue-actions";
@@ -116,7 +117,7 @@ export function DashboardPageHeader({
   return (
     <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <h1 className="min-w-0 font-[family-name:var(--font-sans)] text-xl font-semibold tracking-tight text-[var(--color-foreground)] md:text-2xl">
-        {title}
+        <WholeWords text={title} />
       </h1>
       <ReviewNext weeklyReport={weeklyReport} leads={leads} />
       {weeklyReport === undefined ? (
