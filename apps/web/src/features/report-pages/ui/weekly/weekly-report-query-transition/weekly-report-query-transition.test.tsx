@@ -24,8 +24,10 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("../../../../pdf-export", () => ({
-  ExportPdfButton: ({ reportId }: { reportId: string }) => (
-    <button type="button">Export {reportId}</button>
+  ExportPdfButton: ({ reportId, periodStatus }: { reportId: string; periodStatus: string }) => (
+    <button type="button" disabled={periodStatus !== "published"}>
+      Export {reportId}
+    </button>
   ),
 }));
 
@@ -127,7 +129,7 @@ describe("report shell report-key transitions", () => {
   it("hides report A content and viewer actions while report B is pending", async () => {
     const rendered = renderViewer();
     expect(await screen.findByText(/No report content for Report A period/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /export report-a/i })).toBeNull();
+    expect(screen.getByRole("button", { name: /export report-a/i })).toBeDisabled();
 
     rendered.rerender(<ViewerReportShell reportId="report-b" mode="form" />);
 

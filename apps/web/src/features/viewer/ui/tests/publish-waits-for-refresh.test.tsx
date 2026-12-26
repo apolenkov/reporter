@@ -3,7 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -63,9 +63,10 @@ describe("publishing waits for fresh data", () => {
     expect(publish()).toBeDisabled();
 
     link.offline = false;
-    const retry = screen.getByText(words.advice).parentElement?.querySelector("button:enabled");
-    expect(retry).toHaveTextContent(words.retry);
-    fireEvent.click(retry as HTMLElement);
+    const notice = await screen.findByTestId("stale-data-notice");
+    const retry = within(notice).getByRole("button", { name: words.retry });
+    expect(screen.getAllByRole("button", { name: words.retry })).toHaveLength(1);
+    fireEvent.click(retry);
     await waitFor(() => {
       expect(screen.queryByText(words.advice)).not.toBeInTheDocument();
     });

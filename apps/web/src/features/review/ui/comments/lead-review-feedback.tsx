@@ -24,7 +24,7 @@ function FeedbackRecord({ record }: { readonly record: LeadReviewFeedbackRecord 
   const kindLabel = t(FEEDBACK_KIND_KEYS[record.kind]);
   const anchor = reviewRecordAnchor(record.kind, record.id);
   return (
-    <li className="flex flex-col gap-1.5">
+    <li className="flex flex-col gap-2">
       <span className="text-xs font-semibold text-[var(--color-muted-foreground)]">
         {kindLabel} &middot; {record.productName}
       </span>
@@ -100,7 +100,7 @@ function ReviewReason({
 }) {
   const t = useTranslations("leadRecords");
   return (
-    <div data-testid="section-review-reason" className="flex flex-col gap-1.5">
+    <div data-testid="section-review-reason" className="flex flex-col gap-2">
       <span className="text-xs font-semibold text-[var(--color-muted-foreground)]">
         {t("review.leadFeedback.changesRequestedBy", {
           name: review.reviewerName ?? t("review.leadFeedback.theReviewer"),

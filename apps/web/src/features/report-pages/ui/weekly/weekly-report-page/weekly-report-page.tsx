@@ -46,6 +46,7 @@ function ownExportControl(props: WeeklyReportHeaderProps) {
 
 function WeeklyReportHeader(props: WeeklyReportHeaderProps) {
   const t = useTranslations("headReports");
+  const exportAction = props.exportAction ?? ownExportControl(props);
   return (
     <ReportPageHeader
       periodStart={props.page.periods[0]?.periodStart}
@@ -61,10 +62,9 @@ function WeeklyReportHeader(props: WeeklyReportHeaderProps) {
       }}
       hint={props.page.showPublishHint ? t("shell.publishRequirementHint") : undefined}
       actions={
-        <PeriodLifecycleActions
-          page={props.page}
-          exportAction={props.exportAction ?? ownExportControl(props)}
-        />
+        <PageStaleContext.Provider value={props.page.stale !== null}>
+          <PeriodLifecycleActions page={props.page} exportAction={exportAction} />
+        </PageStaleContext.Provider>
       }
     />
   );

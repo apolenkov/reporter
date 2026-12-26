@@ -141,7 +141,6 @@ describe("one notice for a lost connection", () => {
 
     const before = { ...page.calls };
     page.broken.clear();
-    // The publish button offers the same retry; take the one in the page notice.
     await userEvent.click(
       within(screen.getByTestId("stale-data-notice")).getByRole("button", { name: "Retry" }),
     );
@@ -204,6 +203,7 @@ describe("one notice for a lost connection", () => {
     renderShell(read);
 
     expect(await screen.findByText(own)).toBeVisible();
+    if (read === "history") expect(screen.getByRole("alert")).toHaveClass("text-status-at-risk-fg");
     expect(screen.queryByText(other)).not.toBeInTheDocument();
     expect(screen.queryByTestId("stale-data-notice")).not.toBeInTheDocument();
     expect(screen.queryByText("Period history not loaded yet")).not.toBeInTheDocument();

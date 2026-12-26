@@ -156,6 +156,7 @@ describe("LeadReviewFeedback", () => {
     expect(screen.getByText(/2 reviewer notes on your records/i)).toBeInTheDocument();
     // The record's own text is shown as context (not re-rendered as a comment).
     expect(screen.getByText("Ship the API")).toBeInTheDocument();
+    expect(screen.getByText("Ship the API").closest("li")).toHaveClass("gap-2");
     // The reviewer comments render via the shared list.
     expect(screen.getByText("Add error handling")).toBeInTheDocument();
     expect(screen.getByText("And tests")).toBeInTheDocument();
@@ -201,6 +202,7 @@ describe("LeadReviewFeedback", () => {
 
     expect(screen.getByTestId("lead-review-feedback")).toBeInTheDocument();
     expect(screen.getByText("Add the missing risk owner.")).toBeInTheDocument();
+    expect(screen.getByTestId("section-review-reason")).toHaveClass("gap-2");
     expect(screen.getByText(/Changes requested by Head/u)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Go to the note" })).not.toBeInTheDocument();
   });

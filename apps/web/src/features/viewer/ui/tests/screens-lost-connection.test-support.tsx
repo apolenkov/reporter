@@ -129,7 +129,11 @@ export function node(path: readonly string[]): unknown {
   const name = path.join(".");
   const key = [[...path]];
   const calls: Record<string, unknown> = {
-    queryOptions: (input: unknown) => ({ queryKey: [...key, { input }], queryFn: read(name) }),
+    queryOptions: (input: unknown, options: object = {}) => ({
+      ...options,
+      queryKey: [...key, { input }],
+      queryFn: read(name),
+    }),
     infiniteQueryOptions: (input: unknown) => ({
       queryKey: [...key, { input, type: "infinite" }],
       queryFn: read(name),

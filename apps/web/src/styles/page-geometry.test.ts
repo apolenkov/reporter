@@ -35,7 +35,7 @@ describe("one page indent puts every heading at the same top", () => {
 
   it("keeps the heading in one 2rem line box hung at its row's top edge", () => {
     const heading = cssBlockAt(appCss, ".app-page-heading {");
-    expect(heading).toContain("font-size: 1.5rem;");
+    expect(heading).toContain("font-size: var(--text-2xl);");
     expect(heading).toContain("line-height: 2rem;");
     expect(heading).toContain("align-self: flex-start;");
   });

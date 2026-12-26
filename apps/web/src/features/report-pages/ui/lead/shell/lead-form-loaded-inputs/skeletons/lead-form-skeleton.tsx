@@ -67,12 +67,12 @@ function PeriodSlotSkeleton() {
       <div data-testid="lead-skeleton-period-cluster" className={LEAD_TOOLBAR_PERIOD_CLUSTER_CLASS}>
         <div
           data-testid="lead-skeleton-period-grid"
-          className="grid min-w-0 flex-1 grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-1.5 md:flex md:flex-none"
+          className="grid min-w-0 flex-1 grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-2 md:flex md:flex-none"
         >
           <Skeleton className="col-start-1 row-start-2 h-[var(--toolbar-control-h)] w-10 rounded-[var(--radius-pill)] md:col-auto md:row-auto md:w-[5.75rem]" />
           <Skeleton className="col-span-full row-start-1 h-[var(--toolbar-control-h)] min-w-0 flex-1 rounded-lg md:col-auto md:row-auto md:w-[15.5rem] md:flex-none" />
           <Skeleton className="col-start-2 row-start-2 h-[var(--toolbar-control-h)] w-10 rounded-[var(--radius-pill)] md:col-auto md:row-auto md:w-[4.5rem]" />
-          <span className="col-start-3 row-start-2 inline-flex items-center gap-1.5 md:col-auto md:row-auto">
+          <span className="col-start-3 row-start-2 inline-flex items-center gap-2 md:col-auto md:row-auto">
             <Skeleton className="h-5 w-px" />
             <Skeleton className="h-[var(--toolbar-control-h)] w-[var(--toolbar-control-h)] rounded-[var(--radius-pill)]" />
           </span>

@@ -79,8 +79,8 @@ removes the larger ones, so a class outside the scale produces no CSS.
 There is no bespoke `--space-*` variable family. Layout uses Tailwind CSS v4's
 quarter-rem spacing scale (the practical base unit is 4px) plus CSS mechanics
 such as `gap`, `clamp()`, intrinsic tracks, and viewport/container sizing.
-Common current values are `gap-1.5` (6px) for control clusters, `gap-2` (8px)
-for icon/label pairs, `gap-3` (12px) for card/header content, `gap-4` (16px)
+Common current values are `gap-2` (8px) for control clusters and icon/label
+pairs, `gap-3` (12px) for card/header content, `gap-4` (16px)
 for shell sections, and `p-5`/`p-6` (20/24px) for report/card surfaces.
 
 Classes carry no px values: a size comes from the spacing scale (`h-4.5` is
@@ -107,7 +107,7 @@ declares; Stylelint applies the colour and custom-property rules to CSS.
   headers wrap with `gap-4` and document actions stay in a labelled
   `DocumentActionGroup`.
 - Context controls live in a separately bordered `ReportToolbar`: `px-2`,
-  `py-1.5`, and `gap-1.5`. The toolbar and its labelled groups wrap at narrow
+  `py-1.5`, and `gap-2`. The toolbar and its labelled groups wrap at narrow
   widths so every action stays visible; a consumer may add an explicitly
   bounded inner scroll surface only when its content cannot reflow. Sticky
   toolbars use `md:sticky md:top-0 md:z-20` (the `--layer-sticky` level), an

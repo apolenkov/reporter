@@ -200,6 +200,27 @@ describe("HeadSlidesClient with real query and deck boundaries", () => {
     });
   });
 
+  it("keeps the report retry available when activity could not load", async () => {
+    let reads = 0;
+    const { client, proxy } = setup({
+      weekly: () => {
+        reads += 1;
+        return reads === 2 ? Promise.reject(new Error("Weekly refresh failed")) : report();
+      },
+      live: () => Promise.reject(new Error("Activity unavailable")),
+    });
+    await screen.findByText("Slides could not load");
+    await act(async () => {
+      await client.refetchQueries(proxy.weeklyReport.get.pathFilter());
+    });
+    const notice = await screen.findByTestId("stale-data-notice");
+    fireEvent.click(within(notice).getByRole("button", { name: "Retry" }));
+    await waitFor(() => {
+      expect(screen.queryByTestId("stale-data-notice")).not.toBeInTheDocument();
+    });
+    expect(screen.getByText("Slides could not load")).toBeVisible();
+  });
+
   it("offers retry when the weekly report first load fails", async () => {
     const { weeklyRequest } = setup({
       weekly: () => Promise.reject(new Error("Weekly unavailable")),

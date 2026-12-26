@@ -117,5 +117,12 @@ export function slideDeckFallback(
       </>
     );
   }
-  return activityDeckFallback(state, toolbar, t);
+  const fallback = activityDeckFallback(state, toolbar, t);
+  if (!fallback || !state.staleNotice) return fallback;
+  return (
+    <>
+      {state.staleNotice}
+      {fallback}
+    </>
+  );
 }

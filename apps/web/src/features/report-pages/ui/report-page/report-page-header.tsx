@@ -50,7 +50,7 @@ function HistoryMissing({ controls }: { readonly controls: ReportPageControls })
     <span
       role="alert"
       data-testid={`${controls.audience}-history-error`}
-      className="text-compact font-medium text-[var(--color-destructive)]"
+      className="text-compact font-medium text-status-at-risk-fg"
     >
       {t("viewer.historyUnavailable")}
     </span>
