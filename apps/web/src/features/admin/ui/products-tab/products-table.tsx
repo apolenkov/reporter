@@ -71,7 +71,7 @@ function FilteredProductsEmptyState({ table }: ProductsTablePropsWrapper) {
   const t = useTranslations("adminCore");
   return (
     <EmptyState
-      title={table.isFiltering ? t("products.emptySearch") : t("products.empty")}
+      title={t("products.emptySearch")}
       action={table.onReset && <ResetCatalogFilters onReset={table.onReset} />}
     />
   );
@@ -81,7 +81,7 @@ function ProductsEmptyState({ table }: ProductsTablePropsWrapper) {
   const t = useTranslations("adminCore");
   if (table.activeProducts.length > 0) return null;
   if (table.archiveScope === "all" && table.archivedProducts.length > 0) return null;
-  if (table.onReset || table.isFiltering) return <FilteredProductsEmptyState table={table} />;
+  if (table.isFiltering) return <FilteredProductsEmptyState table={table} />;
   return (
     <SetupEmptyState
       title={t("products.empty")}
