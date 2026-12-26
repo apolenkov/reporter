@@ -157,6 +157,7 @@ describe("single full check composition", () => {
       "test:rest",
       "test:web",
       "build",
+      "check:feedback-build",
     ]);
     expect(FULL_CHECK_STEPS.find((full) => full.id === "test:rest")?.phase).toBe(3);
     // The two test parts stay sequential in a push that falls back to the full set.
@@ -216,7 +217,13 @@ describe("single full check composition", () => {
     expect(stepsOfPart("lint").map(({ id }) => id)).toEqual(["lint:eslint", "layers", "typecheck"]);
     expect(stepsOfPart("tests").map(({ id }) => id)).toEqual(["test:rest"]);
     expect(stepsOfPart("tests-web").map(({ id }) => id)).toEqual(["test:web"]);
-    expect(stepsOfPart("build").map(({ id }) => id)).toEqual(["build"]);
+    expect(stepsOfPart("build").map(({ id }) => id)).toEqual(["build", "check:feedback-build"]);
+  });
+  test("the feedback check runs after the production build completes", () => {
+    const [build, feedback] = stepsOfPart("build");
+    expect(feedback?.command).toBe("pnpm");
+    expect(feedback?.args).toEqual(["check:feedback-build"]);
+    expect(feedback?.phase).toBeGreaterThan(build?.phase ?? Number.POSITIVE_INFINITY);
   });
 
   test("a part can be run alone and no check is lost between the parts", () => {

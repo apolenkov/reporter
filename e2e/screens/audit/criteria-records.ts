@@ -1,6 +1,6 @@
 // Audit measurements on the record side: the review states the head and the
 // viewer open before the circle mutates them, the escalation letter in Mailpit
-// and the PDF chrome of both exported files. The card and criterion codes in
+// and the PDF chrome of both exported files. The area and criterion names in
 // the rows name the audit findings they measure.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -102,7 +102,7 @@ export async function checkReviewStates(
       const enough = Object.values(seen.chars).every((count) => count > MIN_PAGE_CHARS);
       pass = pass && enough && (!side.needsControl || seen.reviewControl);
     }
-    results.row({ card: "review-states", criterion: "content", shots, measured: perRole, pass });
+    results.row({ area: "review-states", criterion: "content", shots, measured: perRole, pass });
     return shots;
   });
 }
@@ -148,7 +148,7 @@ export async function checkEscalation(
       textVariant: plain.trim().length > 0,
     };
     const pass = Object.values(measured).every(Boolean);
-    results.row({ card: "escalation", criterion: "letter", shots, measured, pass });
+    results.row({ area: "escalation", criterion: "letter", shots, measured, pass });
     return shots;
   });
 }
@@ -173,11 +173,11 @@ export async function checkPdfChrome(results: Results, directory: string): Promi
     const measured: Record<string, unknown>[] = [];
     for (const kind of ["short", "long"] as const) {
       for (const locale of ["ru", "en"] as const) {
-        measured.push(await probePdf(join(directory, `circle-4-pdf-${kind}-${locale}.pdf`)));
+        measured.push(await probePdf(join(directory, `report-export-${kind}-${locale}.pdf`)));
       }
     }
     const pass = measured.every((entry) => entry.tagged && entry.structured && entry.fontOnest);
-    results.row({ card: "pdf", criterion: "typeset", shots: [], measured, pass });
+    results.row({ area: "pdf", criterion: "typeset", shots: [], measured, pass });
     return [];
   });
 }

@@ -77,7 +77,7 @@ const PRODUCTS_TAB_WIDTH = 1440;
 const DETAIL_LIMIT = 200;
 
 interface Row {
-  readonly card: string;
+  readonly area: string;
   readonly criterion: string;
   readonly shots: readonly string[];
   readonly measured: unknown;
@@ -88,17 +88,17 @@ export interface ResultsApi {
   readonly lines: string[];
   readonly row: (entry: Row) => void;
   readonly check: (
-    card: string,
+    area: string,
     criterion: string,
     work: () => Promise<readonly string[]>,
   ) => Promise<void>;
   readonly save: () => Promise<void>;
 }
 
-function failRow(card: string, criterion: string, error: unknown): Row {
+function failRow(area: string, criterion: string, error: unknown): Row {
   const reason = error instanceof Error ? error.message : String(error);
   return {
-    card,
+    area,
     criterion,
     shots: [],
     measured: { reason: reason.slice(0, REASON_LIMIT) },
@@ -112,7 +112,7 @@ function formatRow(entry: Row): string {
     typeof entry.measured === "string" ? entry.measured : JSON.stringify(entry.measured ?? null);
   const shot = entry.shots.length > 0 ? entry.shots.join(" ") : "—"; // allow-cyrillic: verdict separator
   const verdict = entry.pass ? "yes" : "no"; // the verdict words are the file format
-  return [entry.card, entry.criterion, shot, measured.replaceAll("\n", " "), verdict].join("\t");
+  return [entry.area, entry.criterion, shot, measured.replaceAll("\n", " "), verdict].join("\t");
 }
 
 export function createResults(directory: string): ResultsApi {
@@ -123,11 +123,11 @@ export function createResults(directory: string): ResultsApi {
   return {
     lines,
     row,
-    check: async (card, criterion, work): Promise<void> => {
+    check: async (area, criterion, work): Promise<void> => {
       try {
         await work();
       } catch (error: unknown) {
-        row(failRow(card, criterion, error));
+        row(failRow(area, criterion, error));
       }
     },
     save: async (): Promise<void> => {

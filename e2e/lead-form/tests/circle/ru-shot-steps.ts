@@ -174,12 +174,12 @@ export async function returnSection(
   reason: string,
 ): Promise<void> {
   const session = headSession();
-  shots.push(...(await stageShots(session, directory, "circle-3-queue-before-return")));
+  shots.push(...(await stageShots(session, directory, "report-lifecycle-queue-before-return")));
   await clickInLeadRow("button", LEAD_ROW.details);
   await clickInLeadRow("button", LEAD_ROW.requestChanges);
   const dialog = { role: "dialog", name: LEAD_ROW.requestDialog };
   await waitScope(dialog, session);
-  shots.push(...(await stageShots(session, directory, "circle-2-verdict-dialog")));
+  shots.push(...(await stageShots(session, directory, "review-verdict-dialog")));
   await command(
     ["fill", await scopedRef(dialog, "textbox", { name: RU.reason, session }), reason],
     session,
@@ -190,7 +190,7 @@ export async function returnSection(
   );
   await waitClosed(dialog, session);
   await leadRowShows(RU.returned);
-  shots.push(...(await stageShots(session, directory, "circle-2-verdict-returned-row")));
+  shots.push(...(await stageShots(session, directory, "review-verdict-returned-row")));
 }
 
 /** Lead reads the return, extends the record with the addition, resubmits. */
@@ -202,7 +202,7 @@ export async function leadFixesAndResubmits(
   await reload();
   await continueToWrite(POINTER);
   await waitScope({ role: "region", name: RU.feedback });
-  shots.push(...(await stageShots(undefined, directory, "circle-2-returned-section")));
+  shots.push(...(await stageShots(undefined, directory, "review-returned-section")));
   await extendRecord(POINTER, fix.record, fix.addition);
   await confirmSubmit();
 }

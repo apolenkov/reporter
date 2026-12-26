@@ -26,7 +26,7 @@ import {
 import { SHOT_THEMES, type ShotTheme } from "./screen-catalog.js";
 
 const USERS_PATH = "/admin?tab=users";
-const CARD = "admin-users";
+const USERS_AREA = "admin-users";
 const SMALL = 390;
 const DESKTOP = 1280;
 const FULL_HD = 1440;
@@ -69,13 +69,13 @@ function sameRow(browser: ShotBrowser, buttonText: string): Promise<SameRow> {
   return evalIn<SameRow>(browser, `${SAME_ROW_SCRIPT}(${JSON.stringify(buttonText)})`);
 }
 
-/** №1: the users-tab header holds title and button on one row without sideways scroll. */
+/** the users-tab header holds title and button on one row without sideways scroll. */
 export async function checkHeaderRow(
   browser: ShotBrowser,
   results: Results,
   directory: string,
 ): Promise<void> {
-  await results.check(CARD, "№1", async () => {
+  await results.check(USERS_AREA, "header-layout", async () => {
     const widths: number[] = [];
     const failures: string[] = [];
     const shots: string[] = [];
@@ -83,15 +83,15 @@ export async function checkHeaderRow(
       await openAt(browser, USERS_PATH, width);
       const overflow = await horizontalOverflow(browser);
       const row = await sameRow(browser, LABELS.adminUsers.add);
-      shots.push(await shoot(browser, directory, `admin-users-1-users-${String(width)}`));
+      shots.push(await shoot(browser, directory, `admin-users-header-${String(width)}`));
       widths.push(width);
       if (overflow !== null || !row.sameRow) {
         failures.push(`${String(width)}px: ${JSON.stringify({ overflow, ...row })}`);
       }
     }
     results.row({
-      card: CARD,
-      criterion: "№1",
+      area: USERS_AREA,
+      criterion: "header-layout",
       shots,
       measured: { widths, failures },
       pass: failures.length === 0,
@@ -155,18 +155,18 @@ async function ensureUsers(browser: ShotBrowser): Promise<{ total: number; visib
   return counts;
 }
 
-/** №2: at 1440×900 user rows are ≤56px tall and at least 9 of 13 are visible. */
+/** at 1440×900 user rows are ≤56px tall and at least 9 of 13 are visible. */
 export async function checkUserRows(
   browser: ShotBrowser,
   results: Results,
   directory: string,
 ): Promise<void> {
-  await results.check(CARD, "№2", async () => {
+  await results.check(USERS_AREA, "row-density", async () => {
     await openAt(browser, USERS_PATH, FULL_HD);
     const counts = await ensureUsers(browser);
     const geometry = await rectsOf(browser, ROW_SELECTOR);
     const tooTall = geometry.filter((row) => row.height > ROW_LIMIT_PX);
-    const file = await shoot(browser, directory, "admin-users-2-rows-1440");
+    const file = await shoot(browser, directory, "admin-users-row-density-1440");
     const measured = {
       total: counts.total,
       visible: counts.visible,
@@ -174,8 +174,8 @@ export async function checkUserRows(
       rowsOverLimit: tooTall.length,
     };
     results.row({
-      card: CARD,
-      criterion: "№2",
+      area: USERS_AREA,
+      criterion: "row-density",
       shots: [file],
       measured,
       pass: counts.total >= ROW_MIN && counts.visible >= ROW_VISIBLE_MIN && tooTall.length === 0,
@@ -201,19 +201,21 @@ async function auditAtWidth(
     await setTheme(browser, theme);
     await openAt(browser, USERS_PATH, width);
     if (theme === "light") violations = (await auditA11y(browser)).violations;
-    shots.push(await shoot(browser, directory, `admin-users-7-users-${String(width)}-${theme}`));
+    shots.push(
+      await shoot(browser, directory, `admin-users-accessibility-${String(width)}-${theme}`),
+    );
   }
   await setTheme(browser, "light");
   return { width, violations, shots };
 }
 
-/** №7: shots at four widths in both themes and axe with no violations. */
+/** shots at four widths in both themes and axe with no violations. */
 export async function checkWidthsAndAxe(
   browser: ShotBrowser,
   results: Results,
   directory: string,
 ): Promise<void> {
-  await results.check(CARD, "№7", async () => {
+  await results.check(USERS_AREA, "accessibility", async () => {
     const audits: { width: number; violations: number }[] = [];
     const shots: string[] = [];
     for (const width of AUDIT_WIDTHS) {
@@ -223,8 +225,8 @@ export async function checkWidthsAndAxe(
     }
     const failed = audits.filter((entry) => entry.violations > 0).map((entry) => entry.width);
     results.row({
-      card: CARD,
-      criterion: "№7",
+      area: USERS_AREA,
+      criterion: "accessibility",
       shots,
       measured: { audits, widthsWithViolations: failed },
       pass: failed.length === 0,
@@ -259,7 +261,7 @@ async function longNameAtWidth(
   const shot = await shoot(
     browser,
     job.directory,
-    `admin-users-4-longname-${job.page}-${String(width)}`,
+    `admin-users-product-name-${job.page}-${String(width)}`,
   );
   return { probe, broken, shot };
 }
@@ -290,13 +292,13 @@ async function longNameOnPage(
   return { perWidth, shots, present, whole };
 }
 
-/** №4: the 34-letter word shows whole at 390 and 1440 on the product's four pages. */
+/** the 34-letter word shows whole at 390 and 1440 on the product's four pages. */
 export async function checkLongName(
   sessions: Readonly<Record<"admin" | "lead" | "head" | "viewer", ShotBrowser>>,
   results: Results,
   directory: string,
 ): Promise<void> {
-  await results.check(CARD, "№4", async () => {
+  await results.check(USERS_AREA, "product-name", async () => {
     const shots: string[] = [];
     const report: Record<string, unknown> = {};
     let allPresent = true;
@@ -309,8 +311,8 @@ export async function checkLongName(
       shots.push(...seen.shots);
     }
     results.row({
-      card: CARD,
-      criterion: "longname",
+      area: USERS_AREA,
+      criterion: "product-name",
       shots,
       measured: allPresent
         ? report

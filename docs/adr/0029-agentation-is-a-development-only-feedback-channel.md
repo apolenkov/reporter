@@ -48,6 +48,7 @@ Agentation stays a development tool behind a boundary that fails closed:
 The test `scripts/gates/operations/agentation-boundary.test.ts` checks the
 package declarations, the import locations and the deployment values, and it
 runs in `pnpm test:operations`.
+After the build, `pnpm check:full` runs `pnpm check:feedback-build` to verify that the production bundles exclude the widget.
 
 ## Alternatives
 

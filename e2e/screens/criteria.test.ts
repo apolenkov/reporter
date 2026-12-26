@@ -1,6 +1,5 @@
-// The criteria run: one scenario over the already-running app that measures
-// the open criteria of the shot cards and writes results.tsv — one line per
-// criterion: card, criterion, shot(s), measured value, verdict word.
+// Each screen check writes one results.tsv row with the area, criterion,
+// screenshots, measurement and verdict.
 // A failed criterion records a miss with its reason and never stops the
 // others. Language: the Russian interface; themes and widths as each names.
 import assert from "node:assert/strict";
@@ -66,16 +65,16 @@ async function phaseAdmin(sessions: Sessions, results: Results, directory: strin
   await checkUserRows(sessions.admin, results, directory);
   const created = await createCatalogProduct(sessions.admin, LONG_WORD);
   results.row({
-    card: "admin-users",
-    criterion: "longname-data",
+    area: "admin-users",
+    criterion: "product-name-data",
     shots: [],
     measured: created,
     pass: created.created,
   });
   const example = await createCatalogProduct(sessions.admin, EXAMPLE_PRODUCT);
   results.row({
-    card: "risk-cards",
-    criterion: "№5-data",
+    area: "risk-cards",
+    criterion: "word-wrap-data",
     shots: [],
     measured: example,
     pass: example.created,
