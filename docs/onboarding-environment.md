@@ -41,8 +41,8 @@ Kubernetes OrbStack, namespace `wr-dev`. `pnpm deps:up` применяет
   `NODE_ENV=production` (защита в `apps/api/src/lib/dev-auth-fence/dev-auth-fence.ts`). Там
   работает только Keycloak SAML.
 
-Для [показа панели замечаний на этом Mac](feedback-demo.md) есть команда
-`pnpm demo:feedback`. Она запускает локальный адаптер на порту 4747.
+Run `pnpm demo:feedback` for a [local feedback demo](feedback-demo.md)
+with the authenticated adapter on port 4747.
 
 Для проверки обратной связи с переключением ролей запусти отдельный локальный
 контур:

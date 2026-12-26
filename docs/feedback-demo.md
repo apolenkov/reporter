@@ -1,78 +1,69 @@
-# Замечания на локальном показе
+# Collect feedback during a local demo
 
-В подготовленном [локальном окружении](onboarding-environment.md) с учебными
-данными запустите из корня репозитория одну команду.
+From the repository root, start the [local environment](onboarding-environment.md)
+with sample data.
 
 ```sh
 pnpm demo:feedback
 ```
 
-Откройте <http://127.0.0.1:3000> и войдите под учебной учётной записью.
-Панель появляется после входа. В обычном режиме `pnpm dev:feedback` API
-слушает порт 3002. На показе тот же API слушает только 127.0.0.1 на порту 4747. Браузер обращается к своему адресу через `/api/v1/agentation`.
-Next.js направляет запросы в адаптер Репортёра. Автор и права определяются
-на сервере, замечания хранятся в PostgreSQL.
+Open <http://127.0.0.1:3000> and sign in with a demo account. The toolbar
+appears after sign-in. This command moves the API from its usual development
+port 3002 to 127.0.0.1:4747. Next.js forwards same-origin requests under
+`/api/v1/agentation` to the authenticated adapter. The server determines
+authorship and permissions and stores annotations in PostgreSQL.
 
-## Подключение агента
+## Connect Claude Code
 
-Если в Claude Code клиент подключён к `http://127.0.0.1:4747` без пути,
-он запросит `/sessions`. Репортёр принимает `/api/v1/agentation/sessions`.
-Кроме того, стандартный запуск `agentation-mcp server` сам занимает порт 4747. Освободите его до показа, закрыв сессию, которой принадлежит этот
-сервер. Не останавливайте чужие процессы.
+A client configured with only `http://127.0.0.1:4747` requests `/sessions`.
+The adapter expects `/api/v1/agentation/sessions`. If your client already uses
+the full base URL below with `--mcp-only`, keep it. If your own standalone
+Agentation server occupies port 4747, close its session before starting the demo.
 
-После `pnpm demo:feedback` откройте Claude Code из корня этого же дерева
-в другом терминале одной командой. Она действует только в этой сессии
-и не подключает остальные настроенные MCP-серверы.
+To use a session-specific configuration, run this in a second terminal at the
+repository root. This session excludes other configured MCP servers.
 
 ```sh
 claude --strict-mcp-config --mcp-config '{"mcpServers":{"reporter-feedback":{"command":"sh","args":["scripts/feedback-demo.sh","mcp"]}}}'
 ```
 
-Клиент запускает agentation-mcp в режиме `--mcp-only` с базой
-`http://127.0.0.1:4747/api/v1/agentation`. Если действующий клиент уже
-использует эту базу в таком режиме, достаточно его. Обоим процессам нужна
-[настроенная авторизация агента](onboarding-environment.md). Не переносите
-cookie из браузера в MCP. Доставку подтверждает только чтение замечания.
+The client starts agentation-mcp with `--mcp-only` and the base URL
+`http://127.0.0.1:4747/api/v1/agentation`. Both processes need
+[agent authorization](onboarding-environment.md). Keep browser cookies out of MCP.
+Verify delivery by reading the annotation through the client.
 
-## Приёмка на учебных данных
+## Check delivery and layout
 
-1. В чистом профиле откройте вкладку «Периоды» по адресу
-   <http://127.0.0.1:3000/admin?tab=periods> под учебным администратором.
-   В DevTools включите сохранение журнала Network. Перезагрузите страницу.
-   Проверьте заголовок Content-Security-Policy основного документа.
-   Директива connect-src разрешает HTTP и WebSocket только на 127.0.0.1:3000.
-2. Откройте панель, выберите заголовок «Периоды», добавьте уникальный
-   учебный текст и сохраните. В Network проверьте POST создания сессии
-   (при первом замечании), POST annotations, GET подтверждения и поток
-   events. Запросы панели должны идти только на 127.0.0.1:3000 под
-   `/api/v1/agentation`. Проверьте статус записи 2xx и сохранение метки
-   после перезагрузки. В журнал проверки запишите только метод, адрес без
-   параметров и код. Не сохраняйте HAR, заголовки авторизации и cookie.
-3. Через `agentation_list_sessions` найдите сессию показанной страницы.
-   В `agentation_get_pending` для её идентификатора сверьте текст, элемент
-   и его путь с выбранным заголовком. Повторите после перезагрузки,
-   убедитесь, что замечание одно. При ошибке доступа, потере текста или
-   элемента проверка не пройдена.
-4. Проверьте запрет внешней отправки без передачи данных. В консоли
-   страницы выполните `fetch("https://example.invalid/", { method: "HEAD" })`.
-   Требуется отказ именно по connect-src до выхода в сеть. Ошибка DNS
-   или CORS не подтверждает защиту. В панели не настраивайте вебхуки.
-5. Снимите видимую область при 1440 × 900 и 360 × 800, масштаб 100%.
-   На каждой ширине сохраните кадры до раскрытия, с открытой панелью,
-   с редактором заметки, после отправки и при фокусе в поиске внизу
-   прокрученного списка. Используйте имена вида `360-editor.png`.
-   Начальная позиция на широком экране — свободное нижнее правое поле.
-   На телефоне перетащите свёрнутую кнопку на свободный край под шапкой
-   над списком. Оставьте видимыми поиск, добавление периода и действия
-   строки. Повторите на вкладке «Задания» с заполненной очередью.
-   Если требуется перенос, приложите исходный кадр и кадр после него.
-   Автоматическое размещение и ручную коррекцию оцените отдельно.
+1. In a clean browser profile, sign in as a demo admin and open
+   [Periods](http://127.0.0.1:3000/admin?tab=periods). Enable Preserve log
+   in DevTools Network and reload. Check the document's Content-Security-Policy.
+   The connect-src directive allows HTTP and WebSocket only on 127.0.0.1:3000.
+2. Select the page heading with the toolbar, enter a unique sample comment
+   and save. Check the session creation POST on first use, the annotation
+   POST, the confirmation GET and the events stream. Toolbar requests should
+   use only 127.0.0.1:3000 under `/api/v1/agentation`. Verify a 2xx write and
+   a persistent marker after reload. Record only the method, path without
+   query parameters and status. Do not save HAR files, authorization headers
+   or cookies.
+3. Find the session with `agentation_list_sessions`. Call `agentation_get_pending`
+   with its ID and compare the comment, element and element path with the
+   selected heading. Reload and verify there is exactly one annotation.
+   Access errors or missing text or targets fail this check.
+4. In the page console, run `fetch("https://example.invalid/", { method: "HEAD" })`.
+   Verify that connect-src blocks the request before it reaches the network.
+   DNS and CORS errors do not prove this. Leave webhooks unset.
+5. At 100% zoom, capture the viewport at 1440 × 900 and 360 × 800 with the
+   toolbar collapsed, expanded, editing, after submission and with search
+   focused after scrolling through the list. Use names such as `360-editor.png`.
+   Try the free lower-right margin on desktop and the space below the header
+   on mobile. Keep search, period creation and row actions accessible.
+   Repeat on Jobs with a populated queue. If you drag the collapsed launcher,
+   capture and assess both the original and adjusted positions.
 
-Для проверки перекрытий на каждом кадре выполните в DevTools следующий
-фрагмент. Он возвращает только типы элементов и площадь пересечения
-с панелью в квадратных пикселях. Любое ненулевое пересечение проверьте
-на снимке и кликом при выключенном режиме выбора элемента. Отдельно
-проверьте границы всплывающего редактора и доступность кнопки отправки.
+Run this snippet in DevTools for each capture. It reports control types and
+overlap in square pixels. For each overlap, inspect the image and try clicking
+the control with element selection off. Check the editor bounds and submit
+button separately.
 
 ```js
 const toolbar = document.querySelector("agentation-toolbar").shadowRoot;
@@ -91,24 +82,20 @@ console.table(
 );
 ```
 
-## Рабочая сборка
+## Production build
 
-После `pnpm --dir apps/web build` выполните `pnpm check:feedback-build`.
-Проверка читает содержимое файлов в `.next/static` и `.next/server`.
-Она требует обе непустые папки и отклоняет признаки кода панели, её
-атрибуты разметки и порт 4747. В клиентских файлах она также отклоняет
-путь отправки `/api/v1/agentation`. Подписи старых записей, параметры
-переходов и отдельный адрес 127.0.0.1 допустимы. Правила хранения прежних
-записей описаны в [ADR 0029](adr/0029-agentation-is-a-development-only-feedback-channel.md).
+Run `pnpm --dir apps/web build` followed by `pnpm check:feedback-build`.
+Both `.next/static` and `.next/server` must contain files. The check rejects
+widget code markers, toolbar attributes and port 4747 in both trees, plus
+the delivery path `/api/v1/agentation` in client files. Historical labels,
+link parameters and standalone loopback references are allowed.
+See [the development-only feedback policy](adr/0029-agentation-is-a-development-only-feedback-channel.md).
 
-## Лицензия
+## License
 
-В поставке Agentation 3.1.2 файл `apps/web/node_modules/agentation/LICENSE`
-носит заголовок [PolyForm Shield 1.0.0](https://polyformproject.org/licenses/shield/1.0.0)
-и содержит сокращённый текст условий. По этому тексту локальный сбор замечаний
-к самому Репортёру допустим, пока продукт не конкурирует с Agentation или
-содержащими его продуктами и услугами правообладателя. Нужно сохранять
-уведомления об авторстве и лицензии, а при распространении включать копию
-лицензии. Перед превращением панели в самостоятельный сервис сбора обратной
-связи нужно отдельно проверить условие о конкуренции и согласовать права
-при пересечении функций.
+Agentation 3.1.2 ships abbreviated [PolyForm Shield 1.0.0](https://polyformproject.org/licenses/shield/1.0.0)
+terms in `apps/web/node_modules/agentation/LICENSE`. Local feedback on the
+reporting application appears permitted while it does not compete with the
+software or the licensor's products or services that include it. Preserve notices
+and include the license when redistributing. Review the competition clause and
+obtain any necessary permissions before offering a separate feedback service.
