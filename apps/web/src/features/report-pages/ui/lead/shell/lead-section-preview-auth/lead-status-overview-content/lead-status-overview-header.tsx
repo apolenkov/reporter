@@ -229,6 +229,7 @@ function RetryOverviewSave({
   return (
     <Button
       variant="ghost"
+      data-overview-retry=""
       aria-disabled={!!reason}
       title={reason}
       aria-description={reason}

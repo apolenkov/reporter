@@ -4,6 +4,7 @@ import {
   type ReactNode,
   useCallback,
   useLayoutEffect,
+  useState,
   useSyncExternalStore,
 } from "react";
 
@@ -42,11 +43,16 @@ function writeEntry(
   }
   const editor = controller.readyEditor;
   if (!editor) return;
+  const previous = memory.read(key);
   const draft: Draft = {
     ...createOverviewComposerState(editor, target, null),
     mode: "create",
     contextual: true,
     batch: input.batch,
+    previousBatch:
+      !input.batch && previous?.mode === "create"
+        ? (previous.batch ?? previous.previousBatch)
+        : undefined,
     target,
   };
   draft.draftStore.setters.setText(text);
@@ -65,39 +71,82 @@ function readEntry(draft: OverviewItemDialogState | null, ready: Ready | undefin
   return { value, busy };
 }
 
-function entryActions(controller: Controller, memory: Memory) {
+// A lost response may hide a successful write. Match only this attempt's
+// confirmed rows, consuming one occurrence for each saved identity.
+function remainingLines(
+  draft: OverviewItemDialogState | null,
+  ready: Ready | undefined,
+  lines: readonly string[],
+) {
+  if (draft?.mode !== "create" || !draft.previousBatch || !ready) return lines;
+  const ids = new Set(draft.previousBatch);
+  const rest = [...lines];
+  const accepted = ready.section.items.filter((item) => item.stableId && ids.has(item.stableId));
+  for (const item of accepted) {
+    const index = rest.indexOf(item.text.trim());
+    if (index !== -1) rest.splice(index, 1);
+  }
+  return rest;
+}
+
+function sameBatch(draft: OverviewItemDialogState | null, text: string) {
+  return draft?.mode === "create" && draft.batch && draft.draftStore.getSnapshot().text === text;
+}
+
+function retryBatch(ready: Ready) {
+  const recovery = ready.saveRecovery;
+  if (recovery?.phase === "ambiguous") ready.retrySameAttempt?.(recovery.token);
+}
+
+function pasteAction(controller: Controller, memory: Memory) {
   const { reportId, pasteLines } = controller.guided;
   const ready = controller.readyEditor?.draft;
   const recovery = ready?.saveRecovery;
-  const current = (target: Target) => memory.read(entryKey(reportId, target));
-  const read = (target: Target) => readEntry(current(target), ready);
-  const edit = (target: Target, text: string, composing = false) => {
-    const single = !composing && !text.includes("\n") && controller.canStartAction && !recovery;
-    const opened = single && text && controller.dialog.addItem(target, text);
-    writeEntry(memory, controller, { target, text: opened ? "" : text });
-  };
-  const paste = (target: Target, text: string, lines: readonly string[]) => {
-    const draft = current(target);
-    if (recovery && draft?.mode === "create" && draft.batch && read(target).value === text) {
-      if (recovery.phase === "ambiguous") ready.retrySameAttempt?.(recovery.token);
+  return (target: Target, text: string, lines: readonly string[]) => {
+    const draft = memory.read(entryKey(reportId, target));
+    if (recovery && sameBatch(draft, text)) {
+      retryBatch(ready);
       return;
     }
     writeEntry(memory, controller, { target, text });
     if (recovery || !controller.canStartAction) return;
-    void pasteLines(target, lines, {
-      rawCount: text.split("\n").length,
+    const rest = remainingLines(draft, ready, lines);
+    if (rest.length === 0) {
+      memory.write(entryKey(reportId, target), null);
+      return;
+    }
+    void pasteLines(target, rest, {
+      rawCount: text.split("\n").length - (lines.length - rest.length),
       prepared: (batch) => {
         writeEntry(memory, controller, { target, text, batch });
       },
     });
   };
-  return { read, edit, paste };
+}
+
+function entryActions(controller: Controller, memory: Memory) {
+  const { reportId } = controller.guided;
+  const ready = controller.readyEditor?.draft;
+  const recovery = ready?.saveRecovery;
+  const current = (target: Target) => memory.read(entryKey(reportId, target));
+  const read = (target: Target) => readEntry(current(target), ready);
+  const edit = (target: Target, text: string, composing = false) => {
+    const single =
+      !composing &&
+      !text.includes("\n") &&
+      controller.canStartAction &&
+      (!recovery || recovery.phase === "pending");
+    const opened = single && text && controller.dialog.addItem(target, text);
+    writeEntry(memory, controller, { target, text: opened ? "" : text });
+  };
+  return { read, edit, paste: pasteAction(controller, memory) };
 }
 
 interface EntryProps {
   readonly controller: Controller;
   readonly draft: Draft;
   readonly memory: Memory;
+  readonly restored: boolean;
 }
 function hasField(controller: Controller, { unitKind, unitId }: Target) {
   const unit = controller.model.units.find((u) => u.kind === unitKind && u.id === unitId);
@@ -114,7 +163,15 @@ function batchSaved(draft: Draft, ready: Ready | undefined) {
   return draft.batch.every((id) => ids.has(id));
 }
 
-function EntryIssue({ controller, draft, memory }: EntryProps) {
+function restoreEntryFocus(focus: string) {
+  const active = document.activeElement;
+  if (active !== document.body && !active?.hasAttribute("data-overview-retry")) return;
+  document
+    .querySelector<HTMLTextAreaElement>(`textarea[data-overview-focus="${CSS.escape(focus)}"]`)
+    ?.focus();
+}
+
+function EntryIssue({ controller, draft, memory, restored }: EntryProps) {
   const t = useTranslations("leadErrors");
   const key = entryKey(controller.guided.reportId, draft.target);
   const clear = useCallback(() => {
@@ -129,9 +186,7 @@ function EntryIssue({ controller, draft, memory }: EntryProps) {
   useLayoutEffect(() => {
     if (saved) {
       clear();
-      document
-        .querySelector<HTMLTextAreaElement>(`textarea[data-overview-focus="${CSS.escape(focus)}"]`)
-        ?.focus();
+      if (!restored) restoreEntryFocus(focus);
       return;
     }
     if (recovering) return;
@@ -140,7 +195,7 @@ function EntryIssue({ controller, draft, memory }: EntryProps) {
     return () => {
       onReasonDraft(id, null);
     };
-  }, [clear, focus, onReasonDraft, recovering, saved, t, text]);
+  }, [clear, focus, onReasonDraft, recovering, restored, saved, t, text]);
   if (hasField(controller, draft.target)) return null;
   return <MissingField text={text} clear={clear} />;
 }
@@ -169,12 +224,19 @@ export function OverviewEntryDrafts({
 }): JSX.Element {
   const memory = useEntryMemory();
   const entries = useSyncExternalStore(memory.subscribe, memory.snapshot, memory.snapshot);
+  const [restored] = useState(() => new WeakSet(entries.values()));
   const reportId = controller.guided.reportId;
   return (
     <OverviewEntryContext.Provider value={entryActions(controller, memory)}>
       {Array.from(entries, ([key, draft]) =>
         draft.mode === "create" && key === entryKey(reportId, draft.target) ? (
-          <EntryIssue key={key} draft={draft} controller={controller} memory={memory} />
+          <EntryIssue
+            restored={restored.has(draft)}
+            key={key}
+            draft={draft}
+            controller={controller}
+            memory={memory}
+          />
         ) : null,
       )}
       {children}

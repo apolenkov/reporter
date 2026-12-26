@@ -316,6 +316,7 @@ it("restores the saved rows and no list draft after leaving during a write", asy
   await waitFor(() => {
     expect(screen.getByRole("textbox", { name: fieldName })).toHaveValue("");
   });
+  expect(screen.getByRole("textbox", { name: fieldName })).not.toHaveFocus();
   expectBatch(save);
   expect(unloadBlocked()).toBe(false);
 });
