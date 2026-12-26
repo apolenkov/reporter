@@ -7,6 +7,7 @@ import {
   matchesShortcut,
   type ShortcutId,
 } from "../../../../shared/lib/keyboard/shortcut-registry";
+import type { SlideAddress } from "../../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
 import type { MeetingSlide } from "../../model/product-scope/meeting-slide-layout";
 
 const SWIPE_DISTANCE = 60;
@@ -113,26 +114,39 @@ function useDeckSwipe(
   });
 }
 
-/** Selection by slide key, with the paging keys and the swipe of a deck. */
-export function useDeckNavigation({
-  slides,
-  selectedKey,
-  onSelect,
-  rootRef,
-  pageKeys = false,
-  surfaceRef,
-}: {
+interface DeckNavigationInput {
   readonly slides: readonly MeetingSlide[];
+  readonly slide?: SlideAddress | undefined;
   readonly selectedKey: string | null;
   readonly onSelect: (key: string) => void;
   readonly pageKeys?: boolean;
   readonly rootRef: RefObject<HTMLElement | null>;
   readonly surfaceRef: RefObject<HTMLElement | null>;
-}): { readonly index: number; readonly go: (index: number) => void } {
-  const index = selectedSlideIndex(slides, selectedKey);
+}
+
+/** Selection by slide key, with the paging keys and the swipe of a deck. */
+export function useDeckNavigation({
+  slides,
+  selectedKey,
+  slide: address,
+  onSelect,
+  rootRef,
+  pageKeys = false,
+  surfaceRef,
+}: DeckNavigationInput): { readonly index: number; readonly go: (index: number) => void } {
+  const lastIndex = Math.max(0, slides.length - 1);
+  const index = address
+    ? Math.min(address.index, lastIndex)
+    : selectedSlideIndex(slides, selectedKey);
+  useEffect(() => {
+    if (address && slides.length > 0 && address.index !== index) address.select(index);
+  }, [address, index, slides.length]);
   const go = (next: number): void => {
-    const slide = slides[Math.min(Math.max(next, 0), slides.length - 1)];
-    if (slide !== undefined) onSelect(slide.key);
+    const target = Math.min(Math.max(next, 0), lastIndex);
+    const slide = slides[target];
+    if (slide === undefined) return;
+    if (address) address.select(target);
+    else onSelect(slide.key);
   };
   useDeckKeys(rootRef, pageKeys, { index, total: slides.length, go });
   useDeckSwipe(surfaceRef, (step) => {

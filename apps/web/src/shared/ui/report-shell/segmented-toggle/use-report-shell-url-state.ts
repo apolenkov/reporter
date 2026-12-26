@@ -7,7 +7,13 @@ import { type UpdateQuery, useReportQueryNavigation } from "./use-report-query-n
 
 export type ReportShellScopeValue = "product" | "lead";
 
+export interface SlideAddress {
+  readonly index: number;
+  readonly select: (index: number) => void;
+}
+
 export interface ReportShellUrlState {
+  readonly slide?: SlideAddress | undefined;
   // null/"" deletes a key. stripParams members are always deleted first so
   // one-shot markers never survive an in-shell navigation.
   readonly buildQuery: (overrides: Record<string, string | null>) => string;
@@ -29,7 +35,7 @@ function useReportShellSetters(updateQuery: UpdateQuery) {
   );
   const setScope = useCallback(
     (value: ReportShellScopeValue) => {
-      updateQuery({ scope: value === "lead" ? "lead" : null });
+      updateQuery({ scope: value === "lead" ? "lead" : null, slide: null });
     },
     [updateQuery],
   );
@@ -41,7 +47,7 @@ function useReportShellSetters(updateQuery: UpdateQuery) {
   );
   const navigateAuthor = useCallback(
     (authorId: string) => {
-      updateQuery({ scope: "lead", authorId });
+      updateQuery({ scope: "lead", authorId, slide: null });
     },
     [updateQuery],
   );
@@ -60,5 +66,12 @@ export function useReportShellUrlState({
     getScalarSearchParam(controlParams, "scope") === "lead" ? "lead" : "product";
   const reviewIntent = getScalarSearchParam(controlParams, "review") === "1";
   const setters = useReportShellSetters(updateQuery);
-  return { buildQuery, includeArchive, scope, reviewIntent, ...setters };
+  const number = Number(getScalarSearchParam(controlParams, "slide"));
+  const slide: SlideAddress = {
+    index: Number.isInteger(number) && number > 0 ? number - 1 : 0,
+    select: (index) => {
+      updateQuery({ slide: String(index + 1) }, "replace");
+    },
+  };
+  return { buildQuery, includeArchive, scope, reviewIntent, slide, ...setters };
 }

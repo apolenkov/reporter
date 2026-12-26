@@ -12,6 +12,7 @@ import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { RecordOmissionNotice } from "../../../shared/ui/feedback/record-omission-notice";
 import { StaleDataNotice } from "../../../shared/ui/feedback/stale-data/stale-data-notice";
 import { staleReads } from "../../../shared/ui/feedback/stale-data/stale-reads";
+import type { SlideAddress } from "../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
 import { buildActivitySlideModel } from "../model/activity-slide-model";
 import {
   layoutMeetingSlides,
@@ -25,6 +26,7 @@ import { headSlideDeckState, type HeadSlideQuery, slideDeckFallback } from "./he
 import { MeetingSlideDeck } from "./slide-layout/meeting-slide-deck";
 
 interface HeadSlidesClientBaseProps {
+  readonly slide?: SlideAddress | undefined;
   // When set, load the requested report period instead of the active period.
   readonly reportId?: string;
   // "product" aggregates every lead's content per product.
@@ -220,6 +222,7 @@ function HeadSlidesDeck(props: HeadSlidesDeckProps): JSX.Element {
       <MeetingSlideDeck
         pageKeys
         slides={props.deck.slides}
+        slide={props.props.slide}
         selectedKey={props.selectedKey}
         onSelect={props.onSelect}
         deckRef={props.props.deckRef}

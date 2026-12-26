@@ -120,6 +120,23 @@ describe("MeetingSlideDeck", () => {
     active(0);
   });
 
+  it("clamps a shared slide and replaces the address on navigation", () => {
+    const select = vi.fn();
+    const requested = 99;
+    render(
+      <MeetingSlideDeck
+        pageKeys
+        slides={SLIDES}
+        selectedKey={null}
+        onSelect={vi.fn()}
+        slide={{ index: requested, select }}
+      />,
+    );
+    expect(screen.getByTestId("slide-card-2")).toHaveAttribute("aria-current", "true");
+    fireEvent.keyDown(document.body, { key: "ArrowLeft" });
+    expect(select).toHaveBeenLastCalledWith(1);
+  });
+
   it("offers no editing", () => {
     render(<Deck />);
 

@@ -16,6 +16,27 @@ import { type ReportShellScopeValue, useReportShellUrlState } from "./use-report
 import { navigation } from "./use-report-shell-url-state.test-support";
 
 describe("useReportShellUrlState — 1", () => {
+  it("replaces the slide, keeps it across modes and resets it for a new scope", () => {
+    navigation.searchParams.mockReturnValue(new URLSearchParams("mode=slides&slide=2&archive=1"));
+    const { result, rerender } = renderHook(() => useReportShellUrlState({ stripParams: [] }));
+    expect(result.current.slide?.index).toBe(1);
+    act(() => {
+      result.current.slide?.select(2);
+    });
+    expect(navigation.replace).toHaveBeenCalledWith(
+      `${navigation.pathname}?mode=slides&slide=3&archive=1`,
+      { scroll: false },
+    );
+    expect(navigation.push).not.toHaveBeenCalled();
+    expect(result.current.buildQuery({ mode: null })).toBe("?slide=3&archive=1");
+    navigation.searchParams.mockReturnValue(new URLSearchParams("mode=slides&slide=3&archive=1"));
+    rerender();
+    act(() => {
+      result.current.setScope("lead");
+    });
+    expect(result.current.buildQuery({})).toBe("?mode=slides&archive=1&scope=lead");
+  });
+
   it.each([
     { shell: "viewer", stripParams: ["source", "recovery"] },
     { shell: "head", stripParams: [] },
