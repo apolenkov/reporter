@@ -3,8 +3,9 @@
 ### Requirement: A page without its content names the next action
 
 A missing page, a page closed to the role, a missing report, an absent period, a failed first load of a page
-and a sign-in error MUST share one layout: a level-one heading, one sentence and an action. A failed load
-MUST be announced as an alert and MUST offer a retry. The other states MUST NOT be announced as errors.
+and a sign-in error MUST share one layout: a level-one heading, one sentence and an action. Only an absent
+period with nothing for the reader to open MAY have no action. A failed load MUST be announced as an alert
+and MUST offer a retry. The other states MUST NOT be announced as errors.
 
 #### Scenario: A report link leads nowhere
 
@@ -34,6 +35,12 @@ MUST be announced as an alert and MUST offer a retry. The other states MUST NOT 
 - **WHEN** an Admin opens a report page and no period is open
 - **THEN** the page links to the list of periods in Admin
 - **AND** every other role reads that an Admin opens the week
+
+#### Scenario: No period is open and there is no history
+
+- **WHEN** a Head or an Admin opens a report page and no report exists, archived ones included
+- **THEN** the page does not link to the report history
+- **AND** the link stays while the history is loading or has failed to load
 
 ### Requirement: Sign-in explains itself and returns to the requested page
 

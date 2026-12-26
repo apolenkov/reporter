@@ -32,7 +32,7 @@ A finished step of the first launch MUST NOT be offered again.
 #### Scenario: No period is open and the first-launch data is unknown
 
 - **WHEN** an Admin opens a report page with no open period and the first-launch data is still loading or has failed
-- **THEN** the page states that no period is open and links to the history
+- **THEN** the page states that no period is open and links to the history, unless no report exists, archived ones included
 - **AND** it does not advise opening a week and offers no step
 
 ### Requirement: Other roles learn whom they wait for
