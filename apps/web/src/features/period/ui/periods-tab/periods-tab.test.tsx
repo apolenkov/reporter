@@ -247,6 +247,7 @@ describe("PeriodsTab", () => {
     await waitFor(() => {
       expect(screen.getByTestId("periods-active-error")).toBeInTheDocument();
     });
+    expect(screen.queryByText("0 active")).not.toBeInTheDocument();
     expect(screen.queryByTestId("periods-active-empty")).not.toBeInTheDocument();
     expect(screen.queryByTestId(`periods-active-row-${openRow.id}`)).not.toBeInTheDocument();
   });

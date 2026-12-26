@@ -107,9 +107,9 @@ function ErrorMessage({
   description,
 }: Readonly<ErrorMessageProps>): React.JSX.Element {
   return (
-    <div className="flex items-start gap-3">
+    <div className="flex max-w-full min-w-0 items-start gap-3">
       <TriangleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-destructive" />
-      <div className="min-w-0">
+      <div className="error-message-text min-w-0">
         <Title id={titleId} className={titleClass}>
           {title}
         </Title>

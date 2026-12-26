@@ -22,7 +22,12 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("../../../period", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../period")>()),
-  PeriodsTab: () => <p>Period list</p>,
+  PeriodsTab: ({ snapshotIssue }: { readonly snapshotIssue?: () => React.ReactNode }) => (
+    <>
+      {snapshotIssue?.()}
+      <p>Period list</p>
+    </>
+  ),
 }));
 
 type ContentProps = Parameters<typeof AdminPanelContent>[0];

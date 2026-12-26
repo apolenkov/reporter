@@ -11,6 +11,7 @@ describe("compact ErrorState", () => {
     render(
       <ErrorState
         size="compact"
+        description="Administration unavailable"
         title="Could not load the list"
         retryLabel="Load again"
         onRetry={onRetry}
@@ -18,6 +19,8 @@ describe("compact ErrorState", () => {
       />,
     );
 
+    const message = screen.getByText("Administration unavailable").closest(".error-message-text");
+    expect(message?.parentElement).toHaveClass("max-w-full", "min-w-0");
     expect(screen.getByRole("alert", { name: "Could not load the list" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Dismiss" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Load again" }));

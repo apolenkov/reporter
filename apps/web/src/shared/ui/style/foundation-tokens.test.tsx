@@ -244,14 +244,30 @@ describe("layer entrance", () => {
     expect(css).toContain(`@keyframes ${animation.replace("animate-", "")}`);
   });
 
-  it("hyphenates by syllables only inside a word wider than its column", () => {
+  it("limits automatic hyphenation to whole words and narrow screen headings and errors", () => {
     const hyphenated: string[] = [];
     const root = postcss.parse(readFileSync(path.join(UI_SRC, "styles/utilities.css"), "utf8"));
     root.walkDecls("hyphens", ({ parent, value }) => {
       if (value === "manual") return;
       if (parent?.type === "rule" && "selector" in parent) hyphenated.push(parent.selector);
     });
-    expect(hyphenated).toEqual([".whole-word"]);
+    const narrow = ":where(h1, h2, h3, .section-title, .error-message-text)";
+    expect(hyphenated).toEqual([narrow, ".whole-word"]);
+    root.walkRules(narrow, (rule) => {
+      expect(rule.parent).toMatchObject({
+        type: "atrule",
+        name: "media",
+        params: "screen and (width < 48rem)",
+      });
+      expect(rule.nodes).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ prop: "overflow-wrap", value: "break-word" }),
+          expect.objectContaining({ prop: "hyphens", value: "auto" }),
+          expect.objectContaining({ prop: "min-width", value: "0" }),
+          expect.objectContaining({ prop: "max-width", value: "100%" }),
+        ]),
+      );
+    });
 
     // No component switches hyphenation back on for ordinary text or a person's name.
     const overrides = [WEB_SRC, UI_SRC]
