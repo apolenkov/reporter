@@ -215,6 +215,7 @@ function CarryPending(props: CarryPendingProps): JSX.Element {
   );
 }
 
+// Keep this temporary notice below the rows so they stay in place when it disappears.
 function HistoryStatus({ incomplete }: { readonly incomplete: boolean }) {
   const t = useTranslations("guided");
   if (!incomplete) return null;
@@ -256,7 +257,6 @@ export function GuidedCarryStep(props: GuidedCarryStepProps): JSX.Element {
     >
       <h2 className="sr-only">{t("carry.title")}</h2>
       <CarryFailures message={failureMessage} />
-      <HistoryStatus incomplete={historyIncomplete && !historyFailed} />
       <CarryBody
         {...props}
         historyIncomplete={historyIncomplete}
@@ -265,6 +265,7 @@ export function GuidedCarryStep(props: GuidedCarryStepProps): JSX.Element {
         onApplyClick={apply}
       />
       <CarriedItemsList items={props.carriedItems} summaryRef={summaryRef} />
+      <HistoryStatus incomplete={historyIncomplete && !historyFailed} />
       <CarryStepFooter
         onContinue={props.onContinue}
         primary={candidates.length === 0 && !historyIncomplete}

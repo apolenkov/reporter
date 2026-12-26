@@ -5,6 +5,7 @@ import {
   type JSX,
   type ReactNode,
   type RefCallback,
+  type RefObject,
   useCallback,
   useContext,
   useEffect,
@@ -118,7 +119,8 @@ function observeScrollOffset(toolbar: HTMLElement, weekTabs: HTMLElement | null)
 // sticky only from 48rem; the week tabs stick at every width and add their
 // measured height to the same scroll offset. The tab element arrives through
 // context and is observed directly with ResizeObserver.
-function useStickyScrollOffset(active: boolean, weekTabs: HTMLElement | null) {
+export function useStickyScrollOffset(active: boolean): RefObject<HTMLDivElement | null> {
+  const weekTabs = useContext(StickyWeekTabsContext).element;
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -134,8 +136,7 @@ export function ReportToolbar({
   layoutKey,
 }: ReportToolbarProps): JSX.Element | null {
   const t = useTranslations("common");
-  const weekTabs = useContext(StickyWeekTabsContext).element;
-  const ref = useStickyScrollOffset(sticky && contextControls !== undefined, weekTabs);
+  const ref = useStickyScrollOffset(sticky && contextControls !== undefined);
   if (contextControls === undefined) return null;
   const frameClass = sticky ? REPORT_TOOLBAR_FRAME_STICKY_CLASS : REPORT_TOOLBAR_FRAME_CLASS;
   return (

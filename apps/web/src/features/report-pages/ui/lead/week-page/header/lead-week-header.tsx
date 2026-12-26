@@ -2,6 +2,8 @@
 
 import type { JSX, ReactNode } from "react";
 
+import { useStickyScrollOffset } from "../../../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
+
 export interface LeadWeekHeaderProps {
   readonly title: string;
   readonly titleHint?: string | undefined; // week number, goes to the title attribute
@@ -30,8 +32,10 @@ export function LeadWeekHeader({
   stateLine,
   actions,
 }: LeadWeekHeaderProps): JSX.Element {
+  const headerRef = useStickyScrollOffset(true);
   return (
     <header
+      ref={headerRef}
       className="lead-week-header flex min-w-0 flex-col gap-2 pb-2"
       data-layout-key="lead-report-header"
       data-layout-stability="position-size"

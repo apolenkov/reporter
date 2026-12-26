@@ -43,6 +43,15 @@ type SubmitConfirmationArgs = Pick<
   "generation" | "submitReadiness" | "submit"
 >;
 
+function announceSubmission(t: AppTranslator<"leadHeader">): void {
+  toast.success(t("toasts.reportSubmitted"));
+  // Once the dialog unmounts, its Submit trigger is gone on the locked form.
+  const heading = document.querySelector<HTMLElement>("[data-report-heading]");
+  requestAnimationFrame(() => {
+    if (document.activeElement === document.body) heading?.focus();
+  });
+}
+
 // Readiness is re-checked when the dialog is confirmed, not only when it
 // opens: the draft can go stale while the confirmation sits on screen.
 function useSubmitConfirmation({ generation, submitReadiness, submit }: SubmitConfirmationArgs) {
@@ -65,7 +74,7 @@ function useSubmitConfirmation({ generation, submitReadiness, submit }: SubmitCo
     void submit().then((outcome) => {
       if (outcome === "submitted") {
         setShowSubmitConfirm(false);
-        toast.success(t("toasts.reportSubmitted"));
+        announceSubmission(t);
       }
     });
   };

@@ -129,6 +129,8 @@ main.lead-overview-route {
   :root:has(.lead-week-header) {
     --sticky-toolbar-offset: 6rem;
     --sticky-toolbar-height: 6rem;
+
+    scroll-padding-top: var(--sticky-toolbar-offset);
   }
 
   /* No transform or filter here: they would break stickiness and portals. */
@@ -154,6 +156,10 @@ main.lead-overview-route {
   .lead-completion-scrollport:has(.lead-week-actions:not([data-menu-only])) {
     padding-bottom: 5rem;
     scroll-padding-bottom: 5rem;
+  }
+
+  :root:has(.lead-slides-page .lead-week-actions:not([data-menu-only])) {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
   }
 
   /* The slides page scrolls the document: the deck gets the same room below. */

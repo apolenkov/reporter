@@ -30,6 +30,7 @@ import { LeadFormToolbarControls } from "../../chrome/lead-form-dialogs/lead-for
 import { LeadSubmitReadinessSummary } from "../../chrome/lead-form-toolbar-layout/lead-submit-readiness-summary";
 import type { QuickAddKind } from "../../chrome/overview-completion-focus/quick-add-button";
 import { useSaveFailureNotice } from "../../chrome/overview-completion-focus/use-save-failure-notice";
+import { WeekActionScope } from "../../week-page/header/lead-week-actions";
 import { LeadSlidesPageTop } from "../../week-page/lead-slides-page-top";
 import {
   type CompletionPresentation,
@@ -205,19 +206,21 @@ function LoadedEditContent({
 function LoadedSlidesContent({ props, presentation, completion }: LoadedPartProps): JSX.Element {
   return (
     <div className="lead-slides-page space-y-5">
-      <LeadSlidesPageTop
-        view={props}
-        completion={completion}
-        fullscreen={
-          <SlideFullscreenButton
-            isFullscreen={presentation.slidesFullscreen.isFullscreen}
-            onToggle={presentation.slidesFullscreen.toggle}
-            buttonRef={presentation.fullscreenToggleRef}
-          />
-        }
-      />
-      <LoadedPastPeriodBanner props={props} />
-      <LoadedSlides props={props} presentation={presentation} />
+      <WeekActionScope>
+        <LeadSlidesPageTop
+          view={props}
+          completion={completion}
+          fullscreen={
+            <SlideFullscreenButton
+              isFullscreen={presentation.slidesFullscreen.isFullscreen}
+              onToggle={presentation.slidesFullscreen.toggle}
+              buttonRef={presentation.fullscreenToggleRef}
+            />
+          }
+        />
+        <LoadedPastPeriodBanner props={props} />
+        <LoadedSlides props={props} presentation={presentation} />
+      </WeekActionScope>
     </div>
   );
 }

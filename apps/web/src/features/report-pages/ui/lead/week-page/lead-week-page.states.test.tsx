@@ -42,6 +42,21 @@ describe("lead week page", () => {
     );
   });
 
+  it("places pinned actions after the step in keyboard order", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("height >= 32rem"),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    try {
+      const actions = await renderPage();
+      const step = await screen.findByTestId("status-overview");
+      expect(step.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("keeps the rare actions inside the more menu", async () => {
     const user = userEvent.setup();
     await renderPage();
