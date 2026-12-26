@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useEffect, useRef } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 
 import {
   isEditableTarget,
@@ -125,6 +125,27 @@ interface DeckNavigationInput {
   readonly surfaceRef: RefObject<HTMLElement | null>;
 }
 
+function useReaderIndex(slides: readonly MeetingSlide[], address: SlideAddress | undefined) {
+  const [linked, setLinked] = useState<{
+    source: string | undefined;
+    index: number;
+    key: string;
+  } | null>(null);
+  const requested = address?.index ?? 0;
+  const sameLink = linked && linked.source === address?.source && linked.index === requested;
+  const index = sameLink
+    ? selectedSlideIndex(slides, linked.key)
+    : Math.min(requested, Math.max(0, slides.length - 1));
+  const key = slides[index]?.key;
+  if (address && key !== undefined && (!sameLink || linked.key !== key)) {
+    setLinked({ source: address.source, index: requested, key });
+  }
+  useEffect(() => {
+    if (address && key !== undefined && address.index !== index) address.select(index);
+  }, [address, index, key]);
+  return index;
+}
+
 /** Selection by slide key, with the paging keys and the swipe of a deck. */
 export function useDeckNavigation({
   slides,
@@ -136,12 +157,8 @@ export function useDeckNavigation({
   surfaceRef,
 }: DeckNavigationInput): { readonly index: number; readonly go: (index: number) => void } {
   const lastIndex = Math.max(0, slides.length - 1);
-  const index = address
-    ? Math.min(address.index, lastIndex)
-    : selectedSlideIndex(slides, selectedKey);
-  useEffect(() => {
-    if (address && slides.length > 0 && address.index !== index) address.select(index);
-  }, [address, index, slides.length]);
+  const readerIndex = useReaderIndex(slides, address);
+  const index = address ? readerIndex : selectedSlideIndex(slides, selectedKey);
   const go = (next: number): void => {
     const target = Math.min(Math.max(next, 0), lastIndex);
     const slide = slides[target];

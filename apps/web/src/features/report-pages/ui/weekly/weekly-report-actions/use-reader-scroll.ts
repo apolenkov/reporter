@@ -1,10 +1,10 @@
-import { useLayoutEffect } from "react";
+import { useEffect } from "react";
 
 import { readPosition, rememberPosition } from "./reader-storage";
 
-/** Run only when the real report replaces its loading skeleton. */
+/** Next resets cached routes in a parent layout effect. Restore and subscribe afterwards. */
 export function useReaderScroll(report: string | null): void {
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (report === null) return;
     const key = `${report}:scroll`;
     const saved = Number(readPosition(key));

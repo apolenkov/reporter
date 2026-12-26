@@ -103,8 +103,9 @@ function useSavedToggle({ rootId, row, highlighted, navigationEpoch }: OpenableR
     return { navigationEpoch: 0, value: value === "1" };
   });
   useEffect(() => {
-    if (navigationEpoch > 0 || highlighted) rememberPosition(key, "1");
-  }, [key, navigationEpoch, highlighted]);
+    if (toggle?.navigationEpoch !== navigationEpoch && (navigationEpoch > 0 || highlighted))
+      rememberPosition(key, "1");
+  }, [key, navigationEpoch, highlighted, toggle]);
   return { key, toggle, setToggle };
 }
 

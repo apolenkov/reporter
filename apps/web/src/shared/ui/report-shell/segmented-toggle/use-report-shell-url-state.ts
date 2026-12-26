@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 
 import { getScalarSearchParam } from "../../../lib/navigation/scalar-search-param";
 import { type UpdateQuery, useReportQueryNavigation } from "./use-report-query-navigation";
@@ -8,6 +8,7 @@ import { type UpdateQuery, useReportQueryNavigation } from "./use-report-query-n
 export type ReportShellScopeValue = "product" | "lead";
 
 export interface SlideAddress {
+  readonly source?: string;
   readonly index: number;
   readonly select: (index: number) => void;
 }
@@ -54,24 +55,44 @@ function useReportShellSetters(updateQuery: UpdateQuery) {
   return { setIncludeArchive, setScope, setReviewIntent, navigateAuthor };
 }
 
+function useSlideAddress({
+  controlParams,
+  buildQuery,
+}: ReturnType<typeof useReportQueryNavigation>) {
+  const source = controlParams.toString();
+  const [local, setLocal] = useState<{ source: string; index: number } | null>(null);
+  if (local && local.source !== source) setLocal(null);
+  const number = Number(getScalarSearchParam(controlParams, "slide"));
+  const fromLink = Number.isInteger(number) && number > 0 ? number - 1 : 0;
+  const slide: SlideAddress = {
+    source: buildQuery({ slide: null }),
+    index: local?.index ?? fromLink,
+    select: (index) => {
+      const query = buildQuery({ slide: String(index + 1) });
+      window.history.replaceState(null, "", query + window.location.hash);
+      setLocal({ source, index });
+    },
+  };
+  return {
+    slide,
+    buildQuery: (overrides: Record<string, string | null>) =>
+      buildQuery(local ? { slide: String(local.index + 1), ...overrides } : overrides),
+  };
+}
+
 // One pending URL owner keeps overlapping controls and destination links aligned.
 export function useReportShellUrlState({
   stripParams,
 }: {
   readonly stripParams: readonly string[];
 }): ReportShellUrlState {
-  const { buildQuery, updateQuery, controlParams } = useReportQueryNavigation(stripParams);
+  const navigation = useReportQueryNavigation(stripParams);
+  const { updateQuery, controlParams } = navigation;
+  const { slide, buildQuery } = useSlideAddress(navigation);
   const includeArchive = getScalarSearchParam(controlParams, "archive") === "1";
   const scope: ReportShellScopeValue =
     getScalarSearchParam(controlParams, "scope") === "lead" ? "lead" : "product";
   const reviewIntent = getScalarSearchParam(controlParams, "review") === "1";
   const setters = useReportShellSetters(updateQuery);
-  const number = Number(getScalarSearchParam(controlParams, "slide"));
-  const slide: SlideAddress = {
-    index: Number.isInteger(number) && number > 0 ? number - 1 : 0,
-    select: (index) => {
-      updateQuery({ slide: String(index + 1) }, "replace");
-    },
-  };
   return { buildQuery, includeArchive, scope, reviewIntent, slide, ...setters };
 }

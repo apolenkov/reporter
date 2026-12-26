@@ -20,14 +20,22 @@ describe("useReportShellUrlState — 1", () => {
     navigation.searchParams.mockReturnValue(new URLSearchParams("mode=slides&slide=2&archive=1"));
     const { result, rerender } = renderHook(() => useReportShellUrlState({ stripParams: [] }));
     expect(result.current.slide?.index).toBe(1);
-    act(() => {
-      result.current.slide?.select(2);
+    const original = window.location.href;
+    navigation.replace.mockImplementationOnce(() => {
+      throw new Error("Offline");
     });
-    expect(navigation.replace).toHaveBeenCalledWith(
-      `${navigation.pathname}?mode=slides&slide=3&archive=1`,
-      { scroll: false },
-    );
-    expect(navigation.push).not.toHaveBeenCalled();
+    try {
+      act(() => {
+        result.current.slide?.select(2);
+      });
+      expect(navigation.replace).not.toHaveBeenCalled();
+      expect(window.location.search).toBe("?mode=slides&slide=3&archive=1");
+      expect(result.current.slide?.index).toBe(2);
+      expect(navigation.push).not.toHaveBeenCalled();
+    } finally {
+      window.history.replaceState(null, "", original);
+      navigation.replace.mockReset();
+    }
     expect(result.current.buildQuery({ mode: null })).toBe("?slide=3&archive=1");
     navigation.searchParams.mockReturnValue(new URLSearchParams("mode=slides&slide=3&archive=1"));
     rerender();

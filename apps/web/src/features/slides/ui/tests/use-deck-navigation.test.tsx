@@ -157,3 +157,23 @@ describe("useDeckNavigation selection", () => {
     expect(select(null)).toBe(0);
   });
 });
+
+it("keeps the linked product when refreshed slides move it", () => {
+  const select = vi.fn();
+  const { result, rerender } = renderHook(
+    (slides: typeof SLIDES) =>
+      useDeckNavigation({
+        slides,
+        selectedKey: null,
+        slide: { index: 1, select },
+        onSelect: vi.fn(),
+        rootRef: createRef<HTMLDivElement>(),
+        surfaceRef: createRef<HTMLDivElement>(),
+      }),
+    { initialProps: SLIDES },
+  );
+  expect(result.current.index).toBe(1);
+  rerender(SLIDES.slice(1));
+  expect(result.current.index).toBe(0);
+  expect(select).toHaveBeenCalledWith(0);
+});

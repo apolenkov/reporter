@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { itemRailTone, severityRailTone, STATUS_BADGE } from "./accordion-tokens";
+import { itemRailTone, severityRailTone, STATUS_BADGE } from "../../product/accordion-tokens";
 
 describe("record status tokens", () => {
   it("shares neutral pause badge and rail foreground", () => {
