@@ -78,7 +78,8 @@ function LeadDeckError(props: LeadDeckErrorProps): ReactElement {
       titleAs="h2"
       description={props.t("empty.leadLoadErrorMessage")}
       retry={{
-        label: props.isRetrying ? props.t("empty.retrying") : props.t("empty.retry"),
+        label: props.t("empty.retry"),
+        pendingLabel: props.t("empty.retrying"),
         retrying: props.isRetrying,
         onRetry: props.onRetry,
       }}

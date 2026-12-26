@@ -75,7 +75,8 @@ function SlideDeckError(props: SlideDeckErrorProps): ReactElement {
       titleAs="h2"
       description={props.t("empty.headLoadErrorMessage")}
       retry={{
-        label: props.retrying ? props.t("empty.retrying") : props.t("empty.retry"),
+        label: props.t("empty.retry"),
+        pendingLabel: props.t("empty.retrying"),
         retrying: props.retrying,
         onRetry: props.onRetry,
       }}

@@ -24,7 +24,8 @@ export function LeadSlidesLoadError({
       title={t("page.slidesLoadErrorTitle")}
       description={t("page.slidesLoadErrorText")}
       retry={{
-        label: isRetrying ? t("page.retrying") : t("page.retry"),
+        label: t("page.retry"),
+        pendingLabel: t("page.retrying"),
         retrying: isRetrying,
         onRetry,
       }}

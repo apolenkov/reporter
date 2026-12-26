@@ -244,7 +244,7 @@ describe("layer entrance", () => {
     expect(css).toContain(`@keyframes ${animation.replace("animate-", "")}`);
   });
 
-  it("limits automatic hyphenation to whole words and narrow error messages", () => {
+  it("limits automatic hyphenation to whole words even in narrow error messages", () => {
     const hyphenated: string[] = [];
     const root = postcss.parse(readFileSync(path.join(UI_SRC, "styles/utilities.css"), "utf8"));
     root.walkDecls("hyphens", ({ parent, value }) => {
@@ -252,7 +252,7 @@ describe("layer entrance", () => {
       if (parent?.type === "rule" && "selector" in parent) hyphenated.push(parent.selector);
     });
     const narrow = ":where(h1, h2, h3, .section-title, .error-message-text)";
-    expect(hyphenated).toEqual([".error-message-text", ".whole-word"]);
+    expect(hyphenated).toEqual([".whole-word"]);
     root.walkRules(narrow, (rule) => {
       expect(rule.parent).toMatchObject({
         type: "atrule",
