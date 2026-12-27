@@ -79,7 +79,7 @@ async function recordLayout(run: DayRun, size: string): Promise<void> {
     if (label === overview.sh.pe) {
       await savePause(run, size, baseline.result);
     }
-    await waitSaved();
+    await checkSavedChoice(run, label);
     assert.deepEqual((await command(["eval", measure])).result, baseline.result, label);
   }
 }
@@ -154,4 +154,22 @@ async function savePause(run: DayRun, size: string, expected: unknown): Promise<
   ]);
   await command(["fill", "input[name=status-reason]", "Waiting"]);
   await command(["press", "Enter"]);
+}
+
+async function checkSavedChoice(run: DayRun, label: string): Promise<void> {
+  if (label === common.progress.done) {
+    const choice = await command([
+      "eval",
+      `Boolean(${row}.querySelector('[data-testid=overview-status-next-step]'))`,
+    ]);
+    if (choice.result === true) await run.clickRole("button", overview.in.cm);
+  }
+  await waitSaved();
+  await run.clickRole("button", menu);
+  const current = "document.querySelector('[role=menuitem][aria-current=true]')";
+  await waitFn(`Boolean(${current})`);
+  const checked = await command(["eval", `${current}.textContent.trim()`]);
+  assert.equal(checked.result, label);
+  await command(["press", "Escape"]);
+  await waitFn("!document.querySelector('[role=menu]')");
 }
