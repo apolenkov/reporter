@@ -13,10 +13,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function NotFound(): JSX.Element {
+  const loading = <main id="main-content" tabIndex={-1} aria-busy="true" className="min-h-svh" />;
   return (
-    <Suspense>
+    <Suspense fallback={loading}>
       <SessionProvider>
-        <NotFoundContent />
+        <NotFoundContent loading={loading} />
       </SessionProvider>
     </Suspense>
   );

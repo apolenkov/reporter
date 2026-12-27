@@ -28,14 +28,13 @@ function GuestPage() {
   );
 }
 
-export function NotFoundContent(): JSX.Element {
+export function NotFoundContent({ loading }: { readonly loading: JSX.Element }): JSX.Element {
   const t = useTranslations("site");
   const nav = useTranslations("nav");
   const { user, isLoading } = useSession();
   const message = { title: t("notFound.title"), description: t("notFound.description") };
 
-  if (isLoading)
-    return <main id="main-content" tabIndex={-1} aria-busy="true" className="min-h-svh" />;
+  if (isLoading) return loading;
   if (!user) return <GuestPage />;
   return (
     <KeyboardCommandsProvider>

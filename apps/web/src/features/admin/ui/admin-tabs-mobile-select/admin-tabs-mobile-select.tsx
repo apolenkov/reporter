@@ -49,7 +49,7 @@ function MobileAlertLink({
         {accessibleCount}
       </span>
       <span
-        className="hidden flex-col items-center gap-2 text-xs leading-none tabular-nums max-sm:flex"
+        className="hidden flex-col items-center gap-2 text-xs leading-none max-sm:flex"
         aria-hidden="true"
       >
         <Icon size={16} />
