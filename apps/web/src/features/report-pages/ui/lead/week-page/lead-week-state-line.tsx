@@ -102,14 +102,8 @@ function lineSize(isSubmitted: boolean, undo: ReactNode) {
     : "h-12 overflow-y-auto wrap-anywhere";
 }
 
-export function LeadWeekStateLine({
-  viewModel,
-  isSubmitted,
-  saveStatus,
-  pendingInput,
-  undo,
-  retry,
-}: LeadWeekStateLineProps): JSX.Element {
+export function LeadWeekStateLine(props: LeadWeekStateLineProps): JSX.Element {
+  const { viewModel, isSubmitted, saveStatus, pendingInput, undo, retry } = props;
   const t = useTranslations("leadHeader");
   const { plainDraft, deadline } = draftLineState(viewModel, isSubmitted, pendingInput);
   return (
@@ -120,10 +114,14 @@ export function LeadWeekStateLine({
         <LeadReportStatusLine viewModel={viewModel} isSubmitted={isSubmitted} />
       </div>
       {!isSubmitted && (
-        <SaveState status={saveStatus} followed={pendingInput || deadline !== null} />
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 md:contents">
+          <SaveState status={saveStatus} followed={pendingInput || deadline !== null} />
+          {pendingInput ? <span className="min-w-0">{t("header.pendingInputHint")}</span> : null}
+          {deadline ? (
+            <DueText deadline={deadline} timeZone={viewModel.organizationTimeZone} />
+          ) : null}
+        </div>
       )}
-      {pendingInput ? <span className="min-w-0">{t("header.pendingInputHint")}</span> : null}
-      {deadline ? <DueText deadline={deadline} timeZone={viewModel.organizationTimeZone} /> : null}
       {undo}
       {retry}
     </div>

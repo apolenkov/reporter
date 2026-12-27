@@ -65,6 +65,14 @@ afterEach(() => {
 });
 
 describe("lead week state line", () => {
+  it("wraps status and deadline together beside Undo on narrow screens", () => {
+    renderLine({ undo: <button type="button">Undo</button> });
+    const text = screen.getByTestId("lead-report-deadline").parentElement;
+    expect(text).toContainElement(screen.getByTestId("overview-save-state"));
+    expect(text).not.toContainElement(screen.getByRole("button", { name: "Undo" }));
+    expect(text).toHaveClass("min-w-0", "flex-1", "flex-wrap");
+  });
+
   it("lets the phone state line grow for the only undo action", () => {
     renderLine({ undo: <button type="button">Undo</button> });
     expect(screen.getByRole("button", { name: "Undo" }).parentElement).toHaveClass(

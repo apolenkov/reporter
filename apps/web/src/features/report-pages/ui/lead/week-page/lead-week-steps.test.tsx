@@ -34,6 +34,7 @@ describe("lead week steps", () => {
 
     expect(screen.getByRole("navigation", { name: "Weekly report steps" })).toBeInTheDocument();
     expect(tab("This and next")).toHaveAttribute("aria-current", "step");
+    expect(tab("This and next").closest("ol")).toHaveClass("gap-x-2", "md:gap-x-5", "flex-wrap");
     expect(tab("This and next")).toHaveAccessibleDescription(/7 this week · 4 planned/u);
     expect(tab("Last week")).toHaveAccessibleDescription(/5 open/u);
     expect(tab("Last week")).toHaveTextContent("5");
