@@ -313,6 +313,8 @@ describe("AiTab", () => {
       ),
     );
 
+    expect(screen.queryByText(/0\/0 ready|Setup required/u)).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent("Loading AI configuration…");
     const providerTab = await screen.findByRole("tab", { name: "Provider" });
     const featuresTab = screen.getByRole("tab", { name: "Features" });
     expect(screen.getByRole("tablist")).toHaveClass(
@@ -321,7 +323,7 @@ describe("AiTab", () => {
       "grid-cols-[repeat(auto-fit,minmax(min(100%,7.5rem),1fr))]",
     );
     // R58: readiness is a status strip, never part of a tab's name or text.
-    const readiness = screen.getByRole("status", { name: "AI readiness" });
+    const readiness = await screen.findByRole("status", { name: "AI readiness" });
     await waitFor(() => {
       expect(readiness).toHaveTextContent("Provider Ready");
     });
@@ -368,7 +370,7 @@ describe("AiTab", () => {
     });
     const user = userEvent.setup();
     await screen.findByRole("tab", { name: "Provider" });
-    const readiness = screen.getByRole("status", { name: "AI readiness" });
+    const readiness = await screen.findByRole("status", { name: "AI readiness" });
     await waitFor(() => {
       expect(readiness).toHaveTextContent("Provider Ready");
     });
@@ -411,7 +413,7 @@ describe("AiTab", () => {
         }),
       },
     );
-    const readiness = screen.getByRole("status", { name: "AI readiness" });
+    const readiness = await screen.findByRole("status", { name: "AI readiness" });
     await waitFor(() => {
       expect(readiness).toHaveTextContent("Provider Failing");
     });

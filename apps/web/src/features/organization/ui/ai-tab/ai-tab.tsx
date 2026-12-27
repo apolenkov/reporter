@@ -23,6 +23,7 @@ import {
   AiDiscardDialog,
   type AiSelectionGuard,
   AiTabsList,
+  type Readiness,
   ReadinessSummary,
   RetryAlert,
   useAiSelectionGuard,
@@ -33,9 +34,10 @@ function providerReadinessLabel(
   provider: AiProviderControlRead | undefined,
   providerUnavailable: boolean,
   t: AppTranslator<"adminOrg">,
-): string {
+): string | null {
   if (providerUnavailable) return t("aiTab.readinessUnavailable");
-  if (provider?.availability !== "available") return t("aiTab.readinessSetup");
+  if (!provider) return null;
+  if (provider.availability !== "available") return t("aiTab.readinessSetup");
   if (provider.runtimeFailure) return t("aiTab.readinessFailing");
   return t("aiTab.readinessReady");
 }
@@ -44,29 +46,32 @@ function aiReadiness({
   provider,
   catalog,
   providerUnavailable,
+  catalogUnavailable,
   t,
 }: Readonly<{
   provider: AiProviderControlRead | undefined;
   catalog: AiPromptCatalogRead | undefined;
   providerUnavailable: boolean;
+  catalogUnavailable: boolean;
   t: AppTranslator<"adminOrg">;
-}>): Readonly<{ provider: string; features: string }> {
-  const features = catalog?.features ?? [];
-  const readyFeatures = features.filter(
+}>): Readiness {
+  const features = catalog?.features;
+  const fallback = catalogUnavailable ? t("aiTab.readinessUnavailable") : null;
+  const readyFeatures = features?.filter(
     (feature) => feature.control.availability === "available",
   ).length;
 
   return {
+    failed: providerUnavailable || (catalogUnavailable && !catalog),
     provider: providerReadinessLabel(provider, providerUnavailable, t),
-    features: t("aiTab.featuresReadyCount", { ready: readyFeatures, total: features.length }),
+    features:
+      features && readyFeatures !== undefined
+        ? t("aiTab.featuresReadyCount", { ready: readyFeatures, total: features.length })
+        : fallback,
   };
 }
 
-function AiTabIntro({
-  readiness,
-}: {
-  readonly readiness: Readonly<{ provider: string; features: string }>;
-}) {
+function AiTabIntro({ readiness }: { readonly readiness: Readiness }) {
   const t = useTranslations("adminOrg");
   return (
     <div>
@@ -144,6 +149,7 @@ function AiTabPanels({ data }: { readonly data: AiTabData }) {
 
       <TabsContent value="provider" className="pt-6">
         <AiProviderCard
+          onRetryCatalog={data.catalogQ.isError ? () => void data.catalogQ.refetch() : undefined}
           onRefreshDependents={data.refreshProviderDependents}
           onDirtyChange={guard.setActiveDirty}
         />
@@ -183,10 +189,11 @@ function CatalogError({ catalogQ }: Pick<AiTabData, "catalogQ">) {
 }
 
 // Loaded answers stay after a failed refresh; inside the panel its one notice reports them.
-function useShowsCatalogError({ providerQ, catalogQ }: AiTabData): boolean {
+function useShowsCatalogError({ activeTab, providerQ, catalogQ }: AiTabData): boolean {
   const covered = useStaleReadsCovered();
   useStaleReadRegistration("admin.aiProvider", providerQ);
   useStaleReadRegistration("admin.aiPrompts", catalogQ);
+  if (activeTab === "provider" && providerQ.isError && !providerQ.data) return false;
   return catalogQ.isError && (!covered || catalogQ.data === undefined);
 }
 
@@ -198,6 +205,7 @@ export function AiTab(): JSX.Element {
   const readiness = aiReadiness({
     provider: providerQ.data,
     catalog: catalogQ.data,
+    catalogUnavailable: catalogQ.isError,
     providerUnavailable: providerQ.isError && providerQ.data === undefined,
     t,
   });

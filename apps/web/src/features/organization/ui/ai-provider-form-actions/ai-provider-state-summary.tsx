@@ -2,6 +2,7 @@
 
 import type { AiProviderAvailability, AiProviderConfigurationRead } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import { Check, Pencil } from "lucide-react";
 import type { JSX } from "react";
 
@@ -243,6 +244,24 @@ function StateHeading({ state }: Readonly<{ state: ReturnType<typeof providerSta
           {t("status.nextPrefix", { text: state.next })}
         </p>
       ) : null}
+    </>
+  );
+}
+
+export function AiProviderSummarySkeleton(): JSX.Element {
+  const t = useTranslations("adminAi");
+  const heading = providerStateCopy("none", false, t);
+  const initial = { lifecycle: "none", providerAvailable: false, executionPending: false } as const;
+  return (
+    <>
+      <Skeleton>
+        <div className="invisible">
+          <StateHeading state={heading} />
+        </div>
+      </Skeleton>
+      <Skeleton className="mt-3 [&>*]:invisible">
+        <SetupWorkflow {...initial} />
+      </Skeleton>
     </>
   );
 }

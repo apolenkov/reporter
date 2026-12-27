@@ -2,6 +2,7 @@
 
 import type { AiFeatureKey } from "@weeklyreport/shared";
 import { ErrorState } from "@weeklyreport/ui/components/ui/data/states";
+import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import { TabsList, TabsTrigger } from "@weeklyreport/ui/components/ui/sheet/tabs";
 import { type JSX, type ReactNode, type RefObject, useRef, useState } from "react";
 
@@ -88,29 +89,37 @@ export function AiDiscardDialog({
   );
 }
 
-export function ReadinessSummary({
-  readiness,
-}: Readonly<{ readiness: Readonly<{ provider: string; features: string }> }>): JSX.Element {
+export type Readiness = Readonly<{
+  failed: boolean;
+  provider: string | null;
+  features: string | null;
+}>;
+
+export function ReadinessSummary({ readiness }: Readonly<{ readiness: Readiness }>): JSX.Element {
   const t = useTranslations("adminOrg");
+  const ready = !readiness.failed && readiness.provider !== null && readiness.features !== null;
   return (
-    <p
-      role="status"
-      aria-label={t("aiTab.readinessAria")}
+    <div
+      role={ready ? "status" : undefined}
+      aria-label={ready ? t("aiTab.readinessAria") : undefined}
       className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm"
     >
-      <span>
-        <span className="text-[var(--color-muted-foreground)]">{t("aiTab.providerLabel")} </span>
-        <strong className="font-semibold text-[var(--color-foreground)]">
-          {readiness.provider}
-        </strong>
-      </span>
-      <span>
-        <span className="text-[var(--color-muted-foreground)]">{t("aiTab.featuresLabel")} </span>
-        <strong className="font-semibold text-[var(--color-foreground)]">
-          {readiness.features}
-        </strong>
-      </span>
-    </p>
+      {(["provider", "features"] as const).map((part) => (
+        <div key={part}>
+          <span className="text-[var(--color-muted-foreground)]">{t(`aiTab.${part}Label`)} </span>
+          {readiness[part] === null ? (
+            <Skeleton
+              aria-hidden="true"
+              className={`inline-block h-[1em] align-middle ${part === "provider" ? "w-36" : "w-24"}`}
+            />
+          ) : (
+            <strong className="font-semibold text-[var(--color-foreground)]">
+              {readiness[part]}
+            </strong>
+          )}
+        </div>
+      ))}
+    </div>
   );
 }
 
