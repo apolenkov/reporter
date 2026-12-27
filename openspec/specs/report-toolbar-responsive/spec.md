@@ -53,16 +53,18 @@ The lead, head, and viewer report context bars MUST keep controls that answer th
 
 ### Requirement: Lead preview navigation remains readable on mobile
 
-The outer header at `/reporter/report/[reportId]/preview` MUST stack its title and
-description above the Back to form link below 640 CSS pixels. The link MUST
-retain one unwrapped label, a minimum height of 44 CSS pixels, and its existing
-form destination. At wider widths, the existing horizontal header MAY remain.
+The legacy `/reporter/report/[reportId]/preview` address MUST redirect to the same report with `?step=preview`. The overview MUST handle preview without a separate screen or header.
 
-#### Scenario: A lead returns from mobile preview
+#### Scenario: A lead returns from Review on a phone
 
-- **WHEN** a Lead opens Section Preview at 375 CSS pixels
-- **THEN** its header text and Back to form link fit without squeezing or overlap
-- **AND** Back to form remains a single-line, reachable link to the addressed form
+- **WHEN** a lead opens the preview address for an editable report at 375 CSS pixels wide
+- **THEN** the overview opens `Review` with a reachable `Back to edit draft` control that fits without overlap
+- **AND** activating it returns to `This and next` with the draft intact
+
+#### Scenario: A lead follows a preview link after submission
+
+- **WHEN** a lead opens the preview address for a submitted section
+- **THEN** the same report opens in its read-only overview without editable steps or a return-to-edit action
 
 ### Requirement: Sticky toolbar scroll offset reflects breakpoint stickiness
 

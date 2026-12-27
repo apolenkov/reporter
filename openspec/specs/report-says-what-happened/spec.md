@@ -4,7 +4,7 @@
 
 Answer "what happened this week?" from the report list itself: collapsed
 product rows state their essence, products and directions follow severity and
-fold quiet content, the header states readiness in one phrase and names
+fold quiet content, the header separates lifecycle and progress and names
 publication, and headings, tab titles and acknowledgement stay stable for
 readers and print.
 
@@ -117,29 +117,23 @@ accessible name MUST start with its visible text.
 - **WHEN** a direction has no records
 - **THEN** it renders no disclosure button
 
-### Requirement: The report header states readiness in one phrase and names publication
+### Requirement: The report header separates lifecycle and progress and names publication
 
-The report header MUST replace the separate lifecycle badge, working banner and
-draft/reopened badge with one readiness phrase. A live period MUST read
-"Live · 5 of 10 reporters submitted. Data may still change" (Russian: "В работе ·
-отправили 5 из 10 лидов. Данные ещё изменятся"). When the report read
-model provides approved and reopen-request totals, they MUST follow the ratio inside
-that phrase. A
-published or archived report MUST keep its lifecycle label and submission ratio
-and MUST show who published it and when when the typed publication prop carries a
-date; the publisher name is optional. An archived report MUST name its publication
-separately from the archive: "Archived · Published Dec 20, Ivanov I.P.".
+The header MUST show the report label, the organization when available and the lifecycle on one line, with submission progress in a separate paragraph for live reports. The lifecycle text MUST read `in progress, data will still change` for an open period and `reopened, data will still change` for a reopened period. When readiness totals are available, progress MUST include the reviewed section count and a link to return requests only when their count is positive.
 
-#### Scenario: Live report shows one readiness phrase
+A published or archived report MUST keep its lifecycle label and submission ratio. If a publication date is available, the header MUST show it and the publisher’s name if known. An archived report MUST distinguish publication from the archive, as in `Archived · Published Dec 20, {publisher}`.
+
+#### Scenario: Live report separates lifecycle and progress
 
 - **WHEN** a viewer opens a live report with 5 of 10 sections submitted
-- **THEN** the header shows "Live · 5 of 10 reporters submitted. Data may still change"
+- **THEN** the lifecycle line says `in progress, data will still change` and the progress paragraph says `Submitted 5 of 10 reporters`
 - **AND** no separate working banner or draft badge is shown
 
 #### Scenario: Head sees readiness totals
 
-- **WHEN** a head opens a live report whose read model carries approved and reopen-request totals
-- **THEN** the header additionally shows "approved N sections" and "reopen requests N"
+- **WHEN** a head opens a live report with three reviewed sections and two return requests
+- **THEN** progress includes `Reviewed 3 sections` and the link `Return requests: 2`
+- **AND** when no requests remain, the link disappears and the reviewed count remains
 
 #### Scenario: Published report names publication
 

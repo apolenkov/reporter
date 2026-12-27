@@ -164,7 +164,7 @@ The letter MUST go to the address the section author has at sending time, and th
 
 ### Requirement: Returned-section mail is named clearly in the action log
 
-The action-log dictionaries MUST contain a Russian and English name for the returned-section mail action that reads as clearly as the existing operation names, and the recorded action MUST be readable in both interface languages. The success record MUST be written when the letter's outbox row turns `sent`, never when it is only queued, so a letter that failed or was dropped leaves no success behind. The record MUST carry the correlation id of the request that returned the section, or the shared no-context value, and the role the reviewer had at the return, kept with the letter; a letter stored without that role MUST be recorded without one. A failure to write the record MUST be logged without stopping the letter.
+The action-log dictionaries MUST contain a Russian and English name for the returned-section mail action that reads as clearly as the existing operation names, and the recorded action MUST be readable in both interface languages. The success record MUST be written when the letter's outbox row turns `sent`, never when it is only queued, so a letter that failed or was dropped leaves no success behind. The record MUST carry the correlation id of the request that returned the section, or the shared no-context value, and the reviewer role read when creating the letter after the return decision. This role may differ from the role at the time of the decision. A letter stored without a role MUST be recorded without one. A failure to write the record MUST be logged without stopping the letter.
 
 #### Scenario: A queued letter has no success record yet
 
@@ -173,7 +173,7 @@ The action-log dictionaries MUST contain a Russian and English name for the retu
 
 #### Scenario: The reviewer's role changes while the letter waits
 
-- **WHEN** a head returns a section and has another role by the time the letter is sent
+- **WHEN** the reviewer has the head role at letter creation and changes roles before delivery
 - **THEN** the record names the head role
 
 #### Scenario: An admin reads the action log in Russian and English

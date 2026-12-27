@@ -261,12 +261,13 @@ Period and validity dates themselves stay UTC dates.
 ### Requirement: One name per admin action
 
 The system SHALL name adding a record “Add <record>” in the tab header, the dialog or form title, its submit button and
-the empty state, and SHALL label the search fields of users, groups, products and activities “Search <records>”.
+the empty state. Every admin section with search SHALL use a localized “Search <records>” hint in both supported languages.
 
 #### Scenario: Adding a period or a reminder
 
 - **WHEN** an administrator opens the periods or the reminders tab
 - **THEN** the action reads “Add period” or “Add reminder” everywhere it appears
+- **AND** the search hints read “Search periods…” and “Search reminders…” in English and “Поиск периодов…” and “Поиск напоминаний…” in Russian
 
 #### Scenario: An admin changes language
 

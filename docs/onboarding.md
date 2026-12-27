@@ -170,21 +170,27 @@ Moved to [Database](onboarding-database.md#5-database).
 
 ## 7. Gates and code style
 
-Run the following checks before submitting a change:
+While working, run the tests next to what you change. The local hooks run
+automatically:
 
-```bash
-pnpm check && pnpm build && pnpm spec:check
-```
+- Pre-commit: shared standard hashes, file naming, formatting of staged files,
+  ESLint for staged JS/TS and stylelint for staged CSS. The commit-message hook
+  checks Conventional Commits and co-author identity.
+- Pre-push: `pnpm check:push` verifies the outgoing working tree and index,
+  author addresses, secrets in new commits, formatting and linters of changed
+  files, generating the Prisma client when typed lint needs it. It normally
+  runs no types or tests. Without a usable comparison with `origin/main`,
+  it prints the reason and runs the whole full set.
 
-Before pushing, `pnpm check:push` runs: the author addresses and a secret
-search in the new commits, and the format and linters of the changed files; it
-runs no types and no tests. The full run happens once per wave before the
-merge: `pnpm check:full` and the short set of integration and browser tests
-([the commands](operations.md#full-run-before-a-merge)). Coverage, every
+Once per wave, before merging the assembled commit, run `pnpm check:full` and
+the short set of changed integration tests and browser scenarios
+([the commands](operations.md#full-run-before-a-merge)). The full gate covers
+Prisma client generation, formatting, lint, layers, copies, type checking,
+specification validation, dependency audit, secret scanning, tests and build.
+All required checks must pass; lint allows zero warnings. Coverage, every
 browser scenario, PDF, images and speed run
-[before a release](operations.md#full-run-before-a-release). Without a
-comparison with `origin/main`, `check:push` prints the reason and runs the
-whole set.
+[before a release](operations.md#full-run-before-a-release). See the
+[local quality gate](../CONTRIBUTING.md#local-quality-gate).
 
 The tools:
 
@@ -246,4 +252,6 @@ Moved to [Workflow: OpenSpec](onboarding-openspec.md#8-workflow-openspec).
    find a procedure call, trace it to the module service in
    `apps/api/src/modules/*` and to Prisma.
 4. Open the behaviour specification you need in `openspec/specs/`.
-5. Before any PR, run the checks in section 7.
+5. Run the relevant tests while working and let the local hooks check each
+   commit and push. Before merging, complete the full run in section 7;
+   before releasing, complete the release checks.
