@@ -114,7 +114,7 @@ export function LeadWeekStateLine(props: LeadWeekStateLineProps): JSX.Element {
         <LeadReportStatusLine viewModel={viewModel} isSubmitted={isSubmitted} />
       </div>
       {!isSubmitted && (
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 md:contents">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 max-md:max-h-12 max-md:overflow-y-auto md:contents">
           <SaveState status={saveStatus} followed={pendingInput || deadline !== null} />
           {pendingInput ? <span className="min-w-0">{t("header.pendingInputHint")}</span> : null}
           {deadline ? (

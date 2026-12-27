@@ -107,6 +107,13 @@ describe("lead week state line", () => {
     expect(screen.queryByTestId("lead-report-deadline")).not.toBeInTheDocument();
   });
 
+  it("keeps the open entry hint in the text area without scrolling Undo away", () => {
+    renderLine({ pendingInput: true, undo: <button type="button">Undo</button> });
+    const hint = screen.getByText("Save or discard the open change before using report actions.");
+    expect(hint.parentElement).toHaveClass("max-md:max-h-12", "max-md:overflow-y-auto");
+    expect(hint.parentElement).not.toContainElement(screen.getByRole("button", { name: "Undo" }));
+  });
+
   it.each(["Saving…", "Offline. Your text stays on this page"])("keeps %s whole", (status) => {
     renderLine({ saveStatus: status, retry: <button type="button">Retry saving</button> });
 

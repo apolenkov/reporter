@@ -202,6 +202,9 @@
   }
 
   .lead-completion-scrollport:has(.lead-week-actions:not([data-menu-only])) {
+    /* Editing temporarily wraps earlier records differently. Anchoring one
+       of them can leave the input displaced after its controls return. */
+    overflow-anchor: none;
     padding-bottom: 5rem;
     scroll-padding-bottom: 5rem;
   }

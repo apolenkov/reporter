@@ -74,6 +74,7 @@ describe("lead-week.css", () => {
 
     expect(scrollport?.toString()).toContain("padding-bottom: 5rem");
     expect(scrollport?.toString()).toContain("scroll-padding-bottom: 5rem");
+    expect(scrollport?.toString()).toContain("overflow-anchor: none");
   });
 
   it("gives the slides page the same room below the deck on a phone", () => {
