@@ -230,7 +230,7 @@ it("keeps the last return above the first field through draft saves until resubm
     ...section,
     version: 5,
     reviews: [
-      { ...review, isCurrent: false },
+      { ...review, isCurrent: false, isReturnPending: true },
       { ...review, reviewerId: "older", judgedVersion: 1, isCurrent: false, comment: "Old note" },
     ],
   };

@@ -261,7 +261,7 @@ function toSectionFields(derived: SectionRow, visible: SectionRow) {
     risks: toRiskViews(visible.risks),
     decisions: toDecisionViews(visible.decisions),
     activities: toActivityViews(visible.activityStatuses, derived.risks),
-    reviews: toReviewViews(visible.sectionReviews, visible.version),
+    reviews: toReviewViews(visible.sectionReviews, visible),
   };
 }
 

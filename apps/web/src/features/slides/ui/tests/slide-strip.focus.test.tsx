@@ -17,6 +17,14 @@ const slides = layoutMeetingSlides([
   ...productsOf(PLATFORM),
 ]);
 
+// jsdom does not track input modality for :focus-visible.
+function mockFocusVisible(card: HTMLElement, keyboard: boolean): void {
+  const matches = card.matches.bind(card);
+  vi.spyOn(card, "matches").mockImplementation((selector) =>
+    selector === ":focus-visible" ? keyboard : matches(selector),
+  );
+}
+
 it("scrolls an offscreen focused slide card into the strip without selecting it", async () => {
   const user = userEvent.setup();
   const onSelect = vi.fn();
@@ -31,6 +39,7 @@ it("scrolls an offscreen focused slide card into the strip without selecting it"
   vi.spyOn(first, "getBoundingClientRect").mockReturnValue(new DOMRect(110, 0, 165, 80));
   vi.spyOn(second, "getBoundingClientRect").mockReturnValue(new DOMRect(520, 0, 165, 80));
 
+  mockFocusVisible(second, true);
   await user.tab();
   expect(first).toHaveFocus();
   await user.tab();
@@ -39,4 +48,22 @@ it("scrolls an offscreen focused slide card into the strip without selecting it"
   expect(second).not.toHaveAttribute("aria-current");
   expect(onSelect).not.toHaveBeenCalled();
   expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ left: 460 }));
+});
+
+it("keeps a partially visible card under the pointer until click selects it", async () => {
+  const user = userEvent.setup();
+  const onSelect = vi.fn();
+  render(<SlideStrip slides={slides} selectedIndex={0} onSelect={onSelect} />);
+  const viewport = screen.getByTestId("slide-strip");
+  const card = screen.getByTestId("slide-card-1");
+  const scrollTo = vi.fn();
+  Object.defineProperty(viewport, "scrollTo", { configurable: true, value: scrollTo });
+  vi.spyOn(viewport, "getBoundingClientRect").mockReturnValue(new DOMRect(100, 0, 400, 80));
+  vi.spyOn(card, "getBoundingClientRect").mockReturnValue(new DOMRect(470, 0, 165, 80));
+  mockFocusVisible(card, false);
+  await user.pointer({ target: card, keys: "[MouseLeft>]" });
+  expect(card).toHaveFocus();
+  expect(scrollTo).not.toHaveBeenCalled();
+  await user.pointer({ keys: "[/MouseLeft]" });
+  expect(onSelect).toHaveBeenCalledWith(1);
 });

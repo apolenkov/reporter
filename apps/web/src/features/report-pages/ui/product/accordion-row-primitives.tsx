@@ -87,12 +87,15 @@ export function Gutter({
 
 // On phones the spacer spans rank, rail and two gaps (1.25 + 0.1875 + 1 rem).
 // It yields to the label when the remaining width is too small.
+export const STATUS_ALIGNMENT =
+  "flex min-w-0 justify-start pt-px max-sm:mb-2 max-sm:before:w-[2.4375rem] sm:justify-end";
+
 export function StatusBadge({ status }: { readonly status: StatusBadgeStatus }): JSX.Element {
   const tc = useTranslations("common");
   const cfg = STATUS_BADGE[status];
   const labelKey = STATUS_BADGE_KEYS[status];
   return (
-    <span className="flex min-w-0 justify-start pt-px max-sm:mb-2 max-sm:before:w-[2.4375rem] sm:justify-end">
+    <span className={STATUS_ALIGNMENT}>
       <Badge
         tone="plain"
         className={`max-w-full max-sm:shrink-0 whitespace-normal [overflow-wrap:normal] bg-[var(--status-badge-bg)] ${status === "planned" ? "md:px-1.5" : ""}`}

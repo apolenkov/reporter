@@ -21,6 +21,7 @@ interface CommentView {
 
 interface ReviewView {
   isCurrent: boolean;
+  isReturnPending: boolean;
   createdAt: Date;
   comment?: string;
   reviewerId: string;
@@ -38,19 +39,30 @@ const toCommentViews = (comments: readonly RecordCommentRow[]): CommentView[] =>
     createdAt: comment.createdAt,
   }));
 
+// A changes request and its revocation share a transaction, but the two
+// timestamps come from separate writes. Allow ten seconds for that gap.
+const RETURN_WRITE_TOLERANCE_MS = 10_000;
+
 export const toReviewViews = (
   reviews: readonly SectionReviewRow[],
-  version: number,
-): ReviewView[] =>
-  reviews.map((review) => ({
+  { version, status, revokedAt }: Pick<SectionRow, "version" | "status" | "revokedAt">,
+): ReviewView[] => {
+  const latest = reviews.reduce((max, review) => Math.max(max, review.judgedVersion), 0);
+  return reviews.map((review) => ({
     reviewerId: review.reviewerId,
     reviewerName: review.reviewer.name,
     verdict: review.verdict === "approved" ? "approved" : "changes_requested",
     judgedVersion: review.judgedVersion,
     ...(review.comment ? { comment: review.comment } : {}),
     isCurrent: review.judgedVersion === version,
+    isReturnPending:
+      status === "draft" &&
+      review.verdict === "changes_requested" &&
+      review.judgedVersion === latest &&
+      (!revokedAt || review.updatedAt.getTime() >= revokedAt.getTime() - RETURN_WRITE_TOLERANCE_MS),
     createdAt: review.createdAt,
   }));
+};
 
 interface ItemView {
   id: string;

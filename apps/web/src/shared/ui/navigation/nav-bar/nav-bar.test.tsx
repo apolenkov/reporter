@@ -477,7 +477,11 @@ describe("NavBar — returned section mark", () => {
     const section = makeReportSectionFixture({
       reviews: [returnedReview(true), returnedReview(true), returnedReview(false)],
     });
-    const edited = { ...section, version: 2, reviews: [returnedReview(false)] };
+    const edited = {
+      ...section,
+      version: 2,
+      reviews: [{ ...returnedReview(false), isReturnPending: true }],
+    };
     const resubmitted = makeReportSectionFixture({
       ...edited,
       status: "submitted",

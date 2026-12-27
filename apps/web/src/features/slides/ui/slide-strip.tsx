@@ -148,7 +148,7 @@ export function SlideStrip(props: SlideStripProps): JSX.Element {
       ref={viewportRef}
       role="group"
       onFocus={(event) => {
-        if (event.target instanceof HTMLButtonElement) {
+        if (event.target instanceof HTMLButtonElement && event.target.matches(":focus-visible")) {
           keepCardVisible(event.currentTarget, event.target, true);
         }
       }}

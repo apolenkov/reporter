@@ -3,6 +3,7 @@
 // and a Viewer reads the corrected record (openspec: returned-section-email).
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setTimeout } from "node:timers/promises";
 
 import { DEV_LOGIN_EMAIL_BY_ROLE } from "@weeklyreport/shared";
 
@@ -27,7 +28,7 @@ import {
   waitScope,
 } from "../helpers.js";
 import { clickIn, fillIn } from "./lifecycle/entry-controls.js";
-import { openRequestChanges } from "./lifecycle/reopen-actions.js";
+import { openRequestChanges, openRevokeSubmission } from "./lifecycle/reopen-actions.js";
 import { prepareSubmission, submitReport } from "./lifecycle/submission.js";
 import { openSlides } from "./sections/form-controls.js";
 import { createItem, openSlideRecord, saveSlide } from "./sections/slide-records.js";
@@ -132,10 +133,23 @@ async function returnedFieldTop(): Promise<number> {
   return result;
 }
 
+async function revokeWithoutVerdict(returnedAt: number): Promise<void> {
+  const session = headSession();
+  const dialog = await openRevokeSubmission(session);
+  await waitScope(dialog, session);
+  // Cross the ten-second timestamp tolerance of the original verdict transaction.
+  const remaining = returnedAt + 10_001 - Date.now();
+  if (remaining > 0) await setTimeout(remaining);
+  await clickIn(dialog, "Revoke", session);
+  await waitClosed(dialog, session);
+  await close(session);
+}
+
 void test("the first saved record keeps the return reason, mark and field position", async () => {
   await command(["set", "viewport", "1440", "900"]);
   await writeAndSubmit();
   await returnSection();
+  const returnedAt = Date.now();
   await reload();
   await continueToWriteStep();
   await waitText(REASON);
@@ -148,5 +162,11 @@ void test("the first saved record keeps the return reason, mark and field positi
   assert.equal((await command(["eval", mark])).result, true);
   await submitReport(CURRENT_ITEMS + 1);
   await command(["wait", "--fn", `!${mark}`]);
+  assert.ok(!(await snapshot()).snapshot.includes(REASON));
+  await revokeWithoutVerdict(returnedAt);
+  await openLeadReport();
+  await continueToWriteStep();
+  await waitText("E2E additional delivery detail");
+  assert.equal((await command(["eval", mark])).result, false);
   assert.ok(!(await snapshot()).snapshot.includes(REASON));
 });
