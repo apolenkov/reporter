@@ -214,6 +214,7 @@ function WeeklyReportBody(props: WeeklyReportBodyProps) {
 function weeklyReportPageParams(props: WeeklyReportPageProps) {
   const loadingAudience = props.loadingAudience ?? "head";
   return {
+    viewerSurface: props.controls?.audience === "viewer",
     reportId: props.reportId,
     redirectToCanonical: props.redirectToCanonical,
     canonicalBasePath: props.canonicalBasePath ?? "/head/report",

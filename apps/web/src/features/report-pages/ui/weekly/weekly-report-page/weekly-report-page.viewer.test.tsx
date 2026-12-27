@@ -1,6 +1,12 @@
 import "@testing-library/jest-dom/vitest";
 
-import { fireEvent, screen, waitForElementToBeRemoved, within } from "@testing-library/react";
+import {
+  fireEvent,
+  screen,
+  waitFor,
+  waitForElementToBeRemoved,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -14,12 +20,14 @@ import {
   AUTHOR_ID_A,
   makeWeeklyReportData,
   PRODUCT_ID_A,
+  PRODUCT_ID_B,
 } from "../tests/weekly-report-page-harness";
 import {
   renderWeeklyReportPage,
   showAllSections,
 } from "../weekly-report-content/weekly-report-page-test-harness";
 import {
+  draftSection,
   submittedSection,
   TWO_PRODUCT_OVERVIEW,
 } from "./weekly-report-page.section-filter.fixtures";
@@ -27,6 +35,43 @@ import {
 describe("WeeklyReportPage for an observer on a live week", () => {
   afterEach(() => {
     window.sessionStorage.clear();
+    vi.unstubAllGlobals();
+  });
+  it("restores the draft product and scroll offset only for the same week", async () => {
+    const data = makeWeeklyReportData("open", {
+      portfolioOverview: TWO_PRODUCT_OVERVIEW,
+      leadSections: [submittedSection(), draftSection()],
+    });
+    const visit = async (reportId = data.reportId) => {
+      const page = renderWeeklyReportPage({ ...data, reportId }, { role: "viewer" });
+      await waitForElementToBeRemoved(() => screen.queryByTestId("weekly-report-skeleton"));
+      return page;
+    };
+    const toggle = () =>
+      within(expectDefined(document.getElementById(`report-product-${PRODUCT_ID_B}`))).getByRole(
+        "button",
+        { name: /Product Beta/u },
+      );
+    const scroll = vi.fn();
+    vi.stubGlobal("scrollTo", scroll);
+    const first = await visit();
+    fireEvent.click(toggle());
+    expect(toggle()).toHaveAttribute("aria-expanded", "true");
+    vi.stubGlobal("scrollY", 500);
+    fireEvent.scroll(window);
+    // Bringing the History link into view scrolls the header to the top before unmount.
+    vi.stubGlobal("scrollY", 0);
+    fireEvent.scroll(window);
+    first.unmount();
+    const other = await visit("22222222-2222-4222-8222-aaaaaaaaaaaa");
+    expect(toggle()).toHaveAttribute("aria-expanded", "false");
+    expect(scroll).not.toHaveBeenCalledWith(0, 500);
+    other.unmount();
+    await visit();
+    expect(toggle()).toHaveAttribute("aria-expanded", "true");
+    await waitFor(() => {
+      expect(scroll).toHaveBeenCalledWith(0, 500);
+    });
   });
   it("remembers a product across visits without persisting its title", async () => {
     const data = makeWeeklyReportData("open", {
