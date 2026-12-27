@@ -7,7 +7,15 @@ import {
   QUEUE_NAMES,
   type QueueName,
 } from "@weeklyreport/shared";
-import { type ComponentProps, type JSX, useEffect, useMemo, useState } from "react";
+import {
+  type ComponentProps,
+  type JSX,
+  type RefObject,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
@@ -153,6 +161,7 @@ interface RemoveJobDialogProps {
   readonly isPending: boolean;
   readonly onRemove: (queue: QueueName, job: FailedJob) => void;
   readonly onCancel: () => void;
+  readonly restoreFocusRef: RefObject<HTMLElement | null>;
 }
 
 function RemoveJobDialog({
@@ -161,6 +170,7 @@ function RemoveJobDialog({
   isPending,
   onRemove,
   onCancel,
+  restoreFocusRef,
 }: RemoveJobDialogProps) {
   const t = useTranslations("adminOps");
   const common = useTranslations("common");
@@ -180,23 +190,39 @@ function RemoveJobDialog({
         if (pending) onRemove(pending.queue, pending.job);
       }}
       onCancel={onCancel}
+      triggerRef={restoreFocusRef}
     />
   );
 }
 
-function useJobsTab(timeZone: string) {
-  const selection = useQueueSelection();
+function useJobRemoval(
+  timeZone: string,
+  resetFocus: () => void,
+  focusQueueAfterRemoval: () => void,
+) {
   const [pendingRemoval, setPendingRemoval] = useState<PendingRemoval | null>(null);
-  const listQuery = useListedJobs(selection);
-  const search = selection.url.values.search;
-  const retry = useRetryFailedJob(selection.queue, timeZone);
   const clearPendingRemoval = () => {
     setPendingRemoval(null);
   };
-  const remove = useRemoveFailedJob(clearPendingRemoval, timeZone);
+  const openRemoval = (pending: PendingRemoval) => {
+    resetFocus();
+    setPendingRemoval(pending);
+  };
+  const remove = useRemoveFailedJob(() => {
+    focusQueueAfterRemoval();
+    clearPendingRemoval();
+  }, timeZone);
+  return { pendingRemoval, openRemoval, clearPendingRemoval, remove };
+}
+
+function useJobsTab(timeZone: string, resetFocus: () => void, focusQueueAfterRemoval: () => void) {
+  const selection = useQueueSelection();
+  const listQuery = useListedJobs(selection);
+  const search = selection.url.values.search;
+  const retry = useRetryFailedJob(selection.queue, timeZone);
   const filteredJobs = useFilteredJobs(listQuery.jobs, search);
-  const removal = { pendingRemoval, setPendingRemoval, clearPendingRemoval };
-  return { ...selection, ...removal, listQuery, search, retry, remove, filteredJobs };
+  const removal = useJobRemoval(timeZone, resetFocus, focusQueueAfterRemoval);
+  return { ...selection, ...removal, listQuery, search, retry, filteredJobs };
 }
 
 function addressHandlers(url: ReturnType<typeof useQueueSelection>["url"]) {
@@ -233,16 +259,27 @@ function JobsList({
       removePending={remove.isPending}
       onRetry={retry.retry}
       onRemove={(job) => {
-        tab.setPendingRemoval({ queue, job });
+        tab.openRemoval({ queue, job });
       }}
     />
   );
 }
 
 export function JobsTab({ timeZone }: { readonly timeZone: string }): JSX.Element {
-  const tab = useJobsTab(timeZone);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const resetFocus = () => {
+    restoreFocusRef.current = null;
+  };
+  const focusQueueAfterRemoval = () => {
+    // The original row can disappear after the dialog has already closed.
+    restoreFocusRef.current =
+      listRef.current?.querySelector<HTMLSelectElement>('[data-testid="jobs-queue-filter"]') ??
+      null;
+  };
+  const tab = useJobsTab(timeZone, resetFocus, focusQueueAfterRemoval);
   return (
-    <div className="space-y-4">
+    <div ref={listRef} className="space-y-4">
       <JobsList tab={tab} timeZone={timeZone} />
       <RemoveJobDialog
         pending={tab.pendingRemoval}
@@ -250,6 +287,7 @@ export function JobsTab({ timeZone }: { readonly timeZone: string }): JSX.Elemen
         isPending={tab.remove.isPending}
         onRemove={tab.remove.remove}
         onCancel={tab.clearPendingRemoval}
+        restoreFocusRef={restoreFocusRef}
       />
     </div>
   );

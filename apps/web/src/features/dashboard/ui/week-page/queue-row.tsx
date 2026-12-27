@@ -2,7 +2,7 @@
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { ChevronDown } from "lucide-react";
-import { type JSX, type RefObject, useRef, useState } from "react";
+import { Fragment, type JSX, type RefObject, useLayoutEffect, useRef, useState } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useOrganizationTimeZone } from "../../../../shared/lib/auth/session-provider";
@@ -82,6 +82,39 @@ function RowStatus({ lead }: { readonly lead: LeadInfo }) {
   );
 }
 
+// The queue switches to flex only in its narrow container layout. Follow the
+// computed layout instead of a viewport breakpoint so the DOM and focus order agree.
+function useNarrowQueueRow() {
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = useState(false);
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const update = () => {
+      setNarrow(window.getComputedStyle(row).display === "flex");
+    };
+    update();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(update);
+    observer.observe(row);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+  return { rowRef, narrow };
+}
+
+function RowRecords({ lead }: { readonly lead: LeadInfo }) {
+  const locale = useAppLocale();
+  return (
+    <span
+      className={`text-compact text-[var(--color-muted-foreground)] @max-[60rem]:order-5 ${QUEUE_ROW_CELL_CLASS.records}`}
+    >
+      {contentSummary(lead, locale)}
+    </span>
+  );
+}
+
 function RowSummary({
   lead,
   reportId,
@@ -89,23 +122,25 @@ function RowSummary({
   now,
   children,
 }: QueueRowProps & { readonly children: JSX.Element }) {
-  const locale = useAppLocale();
+  const { rowRef, narrow } = useNarrowQueueRow();
+  // Keep one keyed disclosure across layout changes, including the focused DOM node.
+  const details = <Fragment key="details">{children}</Fragment>;
   return (
-    <div className={QUEUE_ROW_GRID_CLASS}>
-      <LeadIdentity lead={lead} />
-      <RowFreshness lead={lead} now={now} />
-      <RowStatus lead={lead} />
-      <span
-        className={`text-compact text-[var(--color-muted-foreground)] @max-[60rem]:order-5 ${QUEUE_ROW_CELL_CLASS.records}`}
-      >
-        {contentSummary(lead, locale)}
-      </span>
-      <span
-        className={`flex min-h-[var(--touch-target-min)] items-center @max-[60rem]:order-6 @max-[60rem]:ml-auto ${QUEUE_ROW_CELL_CLASS.action}`}
-      >
-        <LeadPrimaryAction lead={lead} reportId={reportId} onMutated={onMutated} />
-      </span>
-      {children}
+    <div ref={rowRef} className={QUEUE_ROW_GRID_CLASS}>
+      {[
+        <LeadIdentity key="identity" lead={lead} />,
+        ...(narrow ? [details] : []),
+        <RowFreshness key="freshness" lead={lead} now={now} />,
+        <RowStatus key="status" lead={lead} />,
+        <RowRecords key="records" lead={lead} />,
+        <span
+          key="action"
+          className={`flex min-h-[var(--touch-target-min)] items-center @max-[60rem]:order-6 @max-[60rem]:ml-auto ${QUEUE_ROW_CELL_CLASS.action}`}
+        >
+          <LeadPrimaryAction lead={lead} reportId={reportId} onMutated={onMutated} />
+        </span>,
+        ...(!narrow ? [details] : []),
+      ]}
     </div>
   );
 }
