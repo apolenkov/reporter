@@ -35,6 +35,7 @@ const journeys = {
     ["return", "Вернуть на доработку"],
     ["reason", RU.reason, "Please clarify the schedule"],
     ["send-back", RU.sendBack],
+    ["next-section", "@button[data-product-accordion-toggle][aria-expanded=false]"],
     ["approve", "Согласовать раздел"],
     slides,
     ["close-slides", "^Отчёт$"],
