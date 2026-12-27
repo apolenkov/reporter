@@ -17,7 +17,7 @@ const SEGMENTS: readonly { value: ReviewMode; labelKey: "modeRead" | "modeReview
 
 // A switch of two on a phone, underlined tabs beside the scope tabs when wide.
 const MODE_CLASS =
-  "min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-4 text-sm text-[var(--color-muted-foreground)] aria-pressed:bg-[var(--color-muted)] aria-pressed:font-semibold aria-pressed:text-[var(--color-foreground)] md:rounded-none md:border-b-2 md:border-transparent md:px-0 md:aria-pressed:border-[var(--color-brand-accent)] md:aria-pressed:bg-transparent";
+  "min-h-[var(--touch-target-min)] rounded-[var(--radius-sm)] px-4 text-sm text-[var(--color-muted-foreground)] aria-pressed:bg-[var(--color-muted)] font-semibold aria-pressed:text-[var(--color-foreground)] md:rounded-none md:border-b-2 md:border-transparent md:px-0 md:aria-pressed:border-[var(--color-brand-accent)] md:aria-pressed:bg-transparent";
 
 interface ReviewModeToggleProps {
   readonly value: ReviewMode;

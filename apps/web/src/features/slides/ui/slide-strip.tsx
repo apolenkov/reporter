@@ -38,13 +38,21 @@ function CardStatus({ status }: Pick<MeetingSlide["product"], "status">) {
   );
 }
 
-function CardContent({
-  slide,
-  number,
-}: {
+function CardScope({ slide }: { readonly slide: MeetingSlide }) {
+  const t = useTranslations("siteSlides");
+  const scope = slide.product.statusScope;
+  if (slide.noRecords !== undefined || !scope) return null;
+  return (
+    <span className="text-xs text-[var(--color-muted-foreground)]">{t(`meeting.${scope}`)}</span>
+  );
+}
+
+interface CardContentProps {
   readonly slide: MeetingSlide;
   readonly number: { readonly part: number; readonly total: number };
-}) {
+}
+
+function CardContent({ slide, number }: CardContentProps) {
   const t = useTranslations("siteSlides");
   const summary = slide.noRecords !== undefined;
   const { owner, status } = slide.product;
@@ -62,6 +70,7 @@ function CardContent({
         </span>
       )}
       <CardStatus status={summary ? null : status} />
+      <CardScope slide={slide} />
       <span className="text-sm text-[var(--color-muted-foreground)]">
         {t("meeting.part", number)}
       </span>

@@ -14,6 +14,7 @@ const risk = (text: string, severity: "blocked" | "at-risk") => ({
   impact: " срыв срока ",
   mitigation: " замена ",
   severity,
+  stageNames: ["Planning"],
   projectId: "p1",
 });
 
@@ -88,6 +89,24 @@ describe("meetingProducts", () => {
     });
   });
 
+  it("distinguishes a blocked activity from a product risk", () => {
+    const source = section();
+    const model = buildSectionSlideModel({
+      ...source,
+      risks: [risk("Delay", "at-risk")],
+      activities: [
+        makeActivityFixture({
+          status: "red",
+          linkedProducts: [{ productId: "p1", productName: "Portal" }],
+        }),
+      ],
+    });
+    expect(meetingProducts(model, "product", "en")[0]).toMatchObject({
+      status: "red",
+      statusScope: "directions",
+    });
+  });
+
   it("lists every direction and lines up only the alarming ones", () => {
     const product = onlyProduct("product");
 
@@ -115,6 +134,18 @@ describe("meetingProducts", () => {
     });
     const [product] = meetingProducts(model, "product", "ru");
     expect(product?.lines.filter(({ name }) => name === "")).toHaveLength(notes);
+  });
+
+  it("separates the risk status from a worse unsupported mark", () => {
+    const model = buildSectionSlideModel(
+      { ...section(), risks: [risk("Delay", "at-risk")], activities: [] },
+      { productStatus: { status: "yellow", unbackedMark: "red" } },
+    );
+    expect(meetingProducts(model, "lead", "en")[0]).toMatchObject({
+      status: "yellow",
+      statusScope: "risks",
+      lines: [{ status: "red" }],
+    });
   });
 
   it("keeps the note of a mark that no risk explains", () => {

@@ -11,6 +11,8 @@
     "loadingAria": "Загрузка слайдов"
   },
   "meeting": {
+    "directions": "С учётом направлений",
+    "risks": "По рискам",
     "headings": {
       "risks": "Блокеры и риски",
       "current": "Текущая работа",

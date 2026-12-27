@@ -97,6 +97,10 @@ describe("ReportContent — Sections heading", () => {
     );
     const sections = screen.getByRole("region", { name: "Report sections" });
     const button = screen.getByRole("button", { name: "All sections" });
+    expect(button.querySelector("[data-label]")).toHaveAttribute(
+      "data-label",
+      "Only submitted sections",
+    );
     act(() => {
       button.focus();
     });

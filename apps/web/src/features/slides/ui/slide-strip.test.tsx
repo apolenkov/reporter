@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { expectDefined } from "../../../test-utils/expect-defined";
 import { PLATFORM, portalProduct, productsOf } from "../model/product-scope/meeting-slide.fixtures";
 import { layoutMeetingSlides } from "../model/product-scope/meeting-slide-layout";
+import { MeetingSlideHeader } from "./slide-row-marks/meeting-slide-header";
 import { SlideStrip } from "./slide-strip";
 
 // Both sets of the picture use one product id: give the first its own key.
@@ -33,6 +34,22 @@ describe("SlideStrip", () => {
     fireEvent.click(card(2));
     expect(onSelect).toHaveBeenCalledExactlyOnceWith(2);
     expect(errorSpy).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["directions", "Including activities"],
+    ["risks", "Based on risks"],
+  ] as const)("names the %s scope beside both status labels", (statusScope, label) => {
+    const first = expectDefined(slides[0]);
+    const slide = { ...first, product: { ...first.product, statusScope } };
+    render(
+      <>
+        <SlideStrip slides={[slide]} selectedIndex={0} onSelect={vi.fn()} />
+        <MeetingSlideHeader slide={slide} />
+      </>,
+    );
+    expect(screen.getAllByText(label)).toHaveLength(2);
+    expect(card(0)).toHaveTextContent(label);
   });
 
   it("keeps a long unbroken title inside its card", () => {

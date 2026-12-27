@@ -11,6 +11,8 @@
     "loadingAria": "Loading slides"
   },
   "meeting": {
+    "directions": "Including activities",
+    "risks": "Based on risks",
     "headings": {
       "risks": "Blockers and risks",
       "current": "Current work",

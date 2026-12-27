@@ -46,6 +46,7 @@ export interface MeetingProduct {
   readonly title: string;
   readonly owner: string | null;
   readonly status: TrafficLightStatus | null;
+  readonly statusScope?: "directions" | "risks" | undefined;
   /** A slide without product cards (activity fallback) keeps its own empty slide. */
   readonly fallback?: boolean | undefined;
   readonly counters: {
@@ -170,6 +171,24 @@ interface ProductContext extends RecordContext {
   readonly owner: string | null;
 }
 
+// A linked activity can raise the slide above the report. An unsupported
+// manual mark stays in the notes and cannot raise a risk to a blocker.
+function slideStatus(
+  card: GridProductCard,
+  directions: readonly MeetingDirection[],
+  risks: readonly MeetingRecord[],
+): Pick<MeetingProduct, "status" | "statusScope"> {
+  const base = aggregateTrafficLight([
+    card.status,
+    ...risks.map((risk) => (risk.tone === "blocked" ? "red" : "yellow")),
+  ]);
+  const status = aggregateTrafficLight([base, ...directions.map((direction) => direction.status)]);
+  if (status !== base) return { status, statusScope: "directions" };
+  if (card.unbackedMark === "red" && status === "yellow" && risks.length > 0)
+    return { status, statusScope: "risks" };
+  return { status };
+}
+
 function toProduct(card: GridProductCard, context: ProductContext): MeetingProduct {
   const key = `${context.slide.id}:${card.id}`;
   const records = productRecords(card, context);
@@ -180,11 +199,7 @@ function toProduct(card: GridProductCard, context: ProductContext): MeetingProdu
     title: card.name,
     owner: context.owner,
     fallback: false,
-    status: aggregateTrafficLight([
-      card.status,
-      ...lines.directions.map((direction) => direction.status),
-      ...records.risks.map((risk) => (risk.tone === "blocked" ? "red" : "yellow")),
-    ]),
+    ...slideStatus(card, lines.directions, records.risks),
     counters: { current: records.current.length, risks: records.risks.length, blockers },
     ...records,
     ...lines,

@@ -286,6 +286,10 @@ describe("BlockedAtRiskTable — preview and show more", () => {
     expect(collapse).toHaveAttribute("aria-expanded", "true");
     expect(collapse).toHaveAttribute("aria-controls", contentId);
 
+    expect(collapse.querySelector("[aria-hidden=true]")).toHaveAttribute(
+      "data-label",
+      "All 4 issues",
+    );
     collapse.focus();
     fireEvent.click(collapse);
     expect(screen.queryByText("Reason 3")).not.toBeInTheDocument();

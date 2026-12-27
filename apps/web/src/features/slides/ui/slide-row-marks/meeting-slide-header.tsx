@@ -51,7 +51,14 @@ export function MeetingSlideHeader({ slide }: { readonly slide: MeetingSlide }):
   const { product, part, partTotal } = slide;
   return (
     <header className="flex flex-col items-start gap-[0.444em] border-b border-[var(--color-border)] pb-[0.444em] @5xl:flex-row @5xl:items-center @5xl:gap-[0.889em]">
-      <StatusPill status={product.status} />
+      <div className="flex max-w-full flex-col items-start gap-1">
+        <StatusPill status={product.status} />
+        {product.statusScope ? (
+          <span className="text-sm text-[var(--color-muted-foreground)]">
+            {t(`meeting.${product.statusScope}`)}
+          </span>
+        ) : null}
+      </div>
       {/* The line estimate assumes this width for the title, in scene units. */}
       <h2 className="max-w-full min-w-0 text-scene-title-stacked leading-[1.2] font-bold break-words @5xl:max-w-[18.24em] @5xl:text-scene-title">
         {product.title}

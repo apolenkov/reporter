@@ -118,6 +118,7 @@ describe("WeeklyReportPage — review-mode split (report-review-mode) — 2", ()
 
     expect(await screen.findByRole("button", { name: "Review" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Read" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Review" })).toHaveClass("font-semibold");
     // Read mode renders read-only content — no verdict control, no composer, no
     // reviewer comments.
     expect(screen.queryByRole("button", { name: /^Approve /u })).not.toBeInTheDocument();
