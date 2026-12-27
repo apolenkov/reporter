@@ -27,7 +27,7 @@ it("emits risk edits and respects eligibility and save state", async () => {
       stageNames: ["Old"],
     },
     view: {
-      eligibleStages: ["New"],
+      eligibleStages: ["New", "Design"],
       authorName: "Lead",
       errors: { stageNames: "Select an eligible stage" },
       message: "Save failed",
@@ -42,8 +42,11 @@ it("emits risk edits and respects eligibility and save state", async () => {
   const { rerender } = render(<StatusOverviewInlineRiskForm {...props} />);
   expect(screen.getByText("Product A")).toBeInTheDocument();
   expect(screen.getByText("Save failed")).toHaveAttribute("role", "alert");
-  expect(screen.getByText("Select an eligible stage")).toBeInTheDocument();
+  expect(screen.getByText("Select an eligible stage")).toHaveClass("text-destructive");
   expect(screen.getByRole("button", { name: /Old/ })).toHaveAttribute("aria-pressed", "true");
+  const design = screen.getByRole("button", { name: "Design" });
+  expect(design).toHaveAttribute("title", "Design");
+  expect(design.querySelector("span")).toBeNull();
   await user.click(screen.getByRole("button", { name: "New" }));
   expect(onChange).toHaveBeenCalledWith({
     ...props.value,

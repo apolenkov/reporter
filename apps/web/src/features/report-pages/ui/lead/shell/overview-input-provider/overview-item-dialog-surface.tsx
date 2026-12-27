@@ -31,7 +31,7 @@ export function OverviewItemDialogSurface(props: OverviewItemDialogSurfaceProps)
         ref={panel}
         aria-modal="true"
         aria-describedby={undefined}
-        className="max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 bg-background max-sm:max-w-full"
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 sm:max-w-3xl max-sm:max-w-full"
         onOpenAutoFocus={(event) => {
           // The canonical editor focuses its description on mount and batch reset.
           event.preventDefault();

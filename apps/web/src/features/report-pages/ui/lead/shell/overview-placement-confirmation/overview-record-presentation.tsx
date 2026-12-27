@@ -3,8 +3,9 @@ import { Dialog, DialogContent, DialogTitle } from "@weeklyreport/ui/components/
 import { useState } from "react";
 
 import type { AppLocale } from "../../../../../../i18n/config";
-import { type AppTranslator, useTranslations } from "../../../../../../i18n/provider";
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../../../i18n/translate";
+import { stageDisplayName } from "../../../../../../shared/lib/format/stage/stage-label";
 import { ConfirmationDialog } from "../../../../../../shared/ui/dialogs/confirmation-dialog";
 import type {
   DecisionInput,
@@ -61,15 +62,16 @@ function singleProductStage(
 
 function RecordComposerTitle({ state, view }: Pick<ComposerParts, "state" | "view">) {
   const t = useTranslations("leadRecords");
+  const locale = useAppLocale();
   const heading = recordComposerHeading(state, t);
   const singleStage = singleProductStage(state, view.eligibleStages);
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="min-w-0 flex-1 space-y-1">
       <DialogTitle className="text-base">{heading}</DialogTitle>
-      <span className="text-[var(--color-muted-foreground)]">· {state.parent.name}</span>
+      <p className="break-words text-compact text-muted-foreground">{state.parent.name}</p>
       {singleStage ? (
         <span className="rounded bg-[var(--color-surface-muted)] px-1.5 py-0.5 text-[var(--color-muted-foreground)]">
-          {singleStage}
+          {stageDisplayName(singleStage, locale)}
         </span>
       ) : null}
     </div>
@@ -176,10 +178,10 @@ function RecordComposer(props: ComposerParts) {
       <DialogContent
         aria-describedby={undefined}
         showCloseButton={false}
-        className="gap-3 bg-background p-4 max-sm:max-w-full max-sm:max-h-dvh"
+        className="gap-3 p-4 sm:max-w-2xl max-sm:max-w-full max-sm:max-h-dvh"
         onOpenAutoFocus={focusPrimary}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex flex-wrap items-start justify-between gap-2 text-xs max-sm:flex-col">
           <RecordComposerTitle state={state} view={view} />
           <RecordKindSwitch record={record} state={state} />
         </div>

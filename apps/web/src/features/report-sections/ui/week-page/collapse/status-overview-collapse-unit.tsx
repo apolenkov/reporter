@@ -49,7 +49,9 @@ export function CollapseUnit(props: CollapseUnitProps): JSX.Element {
     <>
       {/* A folded card keeps its records off screen; a live region beside the
           fold says how many joined while the lead was not looking. */}
-      {props.collapsed && arrivals > 0 ? <ArrivedCount arrivals={arrivals} /> : null}
+      <span className={props.quiet ? "inline-flex shrink-0 justify-center md:w-10" : "contents"}>
+        {props.collapsed && arrivals > 0 ? <ArrivedCount arrivals={arrivals} /> : null}
+      </span>
       <Button
         variant="bare"
         type="button"

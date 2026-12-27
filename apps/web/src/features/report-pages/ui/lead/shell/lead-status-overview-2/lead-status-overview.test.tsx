@@ -1,3 +1,4 @@
+import { QueryClient } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { LeadOpenWorkHistoryOccurrence, ReportSectionReadModel } from "@weeklyreport/shared";
@@ -29,6 +30,29 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("LeadForm Overview", () => {
+  it("keeps both week placeholders until the draft arrives after its summary", async () => {
+    const draft = Promise.withResolvers<undefined>();
+    const client = new QueryClient();
+    render(
+      <Wrapper client={client} waitForForm={draft.promise}>
+        <LeadForm reportId={REPORT_ID} mode="overview" />
+      </Wrapper>,
+    );
+    await waitFor(() => {
+      expect(
+        client.getQueriesData({
+          queryKey: [["leadForm", "statusOverview"]],
+          type: "active",
+        })[0]?.[1],
+      ).toBeDefined();
+    });
+    expect(screen.getAllByTestId("lead-skeleton-week")).toHaveLength(2);
+    expect(screen.queryByTestId("lead-status-overview-page")).toBeNull();
+    draft.resolve(undefined);
+    expect(await screen.findByTestId("lead-status-overview-page")).toBeVisible();
+    expect(screen.queryByTestId("lead-form-skeleton")).toBeNull();
+  });
+
   it("confirms carried work under a covering risk without changing its status or opening an editor", async () => {
     const user = userEvent.setup();
     render(

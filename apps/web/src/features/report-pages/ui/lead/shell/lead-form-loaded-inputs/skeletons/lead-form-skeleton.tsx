@@ -147,30 +147,44 @@ function WeekStepsSkeleton() {
 
 const OVERVIEW_RECORD_ROWS = 3;
 
-// Mirrors one product card of the week page with 44px `.overview-record` rows.
+function WeekColumnSkeleton() {
+  return (
+    <div data-testid="lead-skeleton-week" className="min-w-0 space-y-2">
+      <Skeleton className="h-4 w-28" />
+      <Skeleton className="h-11 w-full rounded-md" />
+      {Array.from({ length: OVERVIEW_RECORD_ROWS }, (_, index) => (
+        <div
+          key={index}
+          data-testid="lead-skeleton-record-row"
+          className="overview-record flex min-h-[var(--touch-target-min)] min-w-0 items-center gap-3 border-b border-border px-1.5 py-1.5"
+        >
+          <Skeleton className="size-4 shrink-0 rounded-full" />
+          <Skeleton className="h-4 min-w-0 flex-1 max-w-[18rem]" />
+          <Skeleton className="ml-auto size-4 shrink-0" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function OverviewRecordsSkeleton() {
   return (
     <section
       data-testid="lead-skeleton-records"
       data-layout-key="report-overview-records"
       data-layout-stability="position-width"
-      className="min-w-0 max-w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-4"
+      className="@container/overview min-w-0 rounded-lg border border-border bg-card p-4"
     >
-      <Skeleton className="mb-3 h-6 w-48 max-w-full" />
-      <Skeleton className="mb-2 h-4 w-24" />
-      <div className="space-y-1">
-        {Array.from({ length: OVERVIEW_RECORD_ROWS }, (_, index) => (
-          <div
-            key={index}
-            data-testid="lead-skeleton-record-row"
-            className="overview-record flex min-h-[var(--touch-target-min)] min-w-0 items-center gap-2 rounded-md px-1.5"
-          >
-            <Skeleton className="h-4 w-4 shrink-0 rounded-full" />
-            <Skeleton className="h-4 min-w-0 flex-1 max-w-[18rem]" />
-          </div>
-        ))}
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        <Skeleton className="h-5 w-48 max-w-full" />
+        <Skeleton className="h-5 w-36 shrink-0 max-md:hidden" />
+        <Skeleton className="size-4 shrink-0" />
       </div>
-      <Skeleton className="mt-3 h-[var(--touch-target-min)] w-full rounded-md" />
+      <Skeleton className="mb-4 h-4 w-32" />
+      <div className="overview-week-columns">
+        <WeekColumnSkeleton />
+        <WeekColumnSkeleton />
+      </div>
     </section>
   );
 }

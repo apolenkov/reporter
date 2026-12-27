@@ -120,27 +120,35 @@ export function InlineRecordTextField(props: InlineRecordTextFieldProps): JSX.El
   );
 }
 
+function StageError({ id, message }: { readonly id: string; readonly message: string }) {
+  return (
+    <p className="text-compact text-destructive" id={`${id}-stages`}>
+      {message}
+    </p>
+  );
+}
+
 interface OwnedStageProps {
   readonly stageNames: readonly string[];
   readonly view: SharedRecordView;
   readonly onStagesChange: (next: readonly string[]) => void;
 }
 
-export function InlineRecordOwnedStages({
-  stageNames,
-  view,
-  id,
-  onStagesChange,
-}: OwnedStageProps & { readonly id: string }): JSX.Element {
+export function InlineRecordOwnedStages(
+  props: OwnedStageProps & { readonly id: string },
+): JSX.Element {
+  const { stageNames, view, id, onStagesChange } = props;
   const t = useTranslations("leadOverview");
 
   return (
     <fieldset
-      className="flex min-w-0 flex-wrap gap-2 text-sm"
+      className="min-w-0 space-y-1 text-sm"
       aria-invalid={Boolean(view.errors.stageNames)}
       aria-describedby={view.errors.stageNames ? `${id}-stages` : undefined}
     >
-      <legend>{t("sh.st")}</legend>
+      <legend className="mb-1 text-compact font-semibold text-muted-foreground">
+        {t("sh.st")}
+      </legend>
       {view.eligibleStages.length === 0 && <p>{t("rf.no")}</p>}
       <StageToggles
         owned={view.eligibleStages}
@@ -149,7 +157,7 @@ export function InlineRecordOwnedStages({
         allowEmpty
         onChange={onStagesChange}
       />
-      {view.errors.stageNames && <p id={`${id}-stages`}>{view.errors.stageNames}</p>}
+      {view.errors.stageNames && <StageError id={id} message={view.errors.stageNames} />}
     </fieldset>
   );
 }

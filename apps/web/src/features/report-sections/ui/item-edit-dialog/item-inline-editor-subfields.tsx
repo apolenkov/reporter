@@ -68,7 +68,11 @@ function InlineStageChoice({
         selected={form.stageNames}
         onChange={form.onStageChange}
       />
-      {form.stageError && <p role="alert">{form.stageError}</p>}
+      {form.stageError && (
+        <p role="alert" className="text-compact text-destructive">
+          {form.stageError}
+        </p>
+      )}
     </fieldset>
   );
 }
@@ -142,13 +146,15 @@ export function InlineEditDetails(props: InlineEditDetailsProps): JSX.Element {
   const { form, products, activities } = props;
   return (
     <>
-      <ParentPicker
-        id="item-product"
-        value={form.parent}
-        products={products}
-        activities={activities}
-        onChange={form.onParentChange}
-      />
+      <div className="min-w-0">
+        <ParentPicker
+          id="item-product"
+          value={form.parent}
+          products={products}
+          activities={activities}
+          onChange={form.onParentChange}
+        />
+      </div>
       <ItemPriorityField {...form} />
     </>
   );

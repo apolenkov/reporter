@@ -44,6 +44,15 @@ function renderHeader(value: StatusOverviewUnit) {
 
 describe("week-page unit header", () => {
   it.each([
+    ["product", "Product"],
+    ["activity", "Activity"],
+  ] as const)("identifies a %s without changing its heading", (kind, name) => {
+    renderHeader(unit({ kind }));
+    expect(screen.getByRole("img", { name })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Billing" })).toBeVisible();
+  });
+
+  it.each([
     ["blocked", "Blocked"],
     ["at-risk", "At risk"],
     ["on-track", "On track"],

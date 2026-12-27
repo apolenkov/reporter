@@ -86,16 +86,17 @@ function NamedStage({ name, eligible }: { readonly name: string; readonly eligib
   const t = useTranslations("leadOverview");
   const locale = useAppLocale();
   const onKeyDown = useFormKeys();
+  const iconOnly = eligible && Object.hasOwn(STAGE_ICONS, name);
   const label = stageDisplayName(name, locale) + (eligible ? "" : t("rf.nl"));
   return (
     <IconToggle
       value={name}
       onKeyDown={onKeyDown}
       label={label}
-      className="h-auto min-h-11 w-full min-w-0 justify-start gap-1.5 border border-border px-2 text-compact data-[state=on]:border-primary data-[state=on]:bg-muted data-[state=on]:text-primary pointer-coarse:h-auto pointer-coarse:w-full [&_svg]:shrink-0"
+      className={`gap-1.5 border border-border data-[state=on]:border-primary data-[state=on]:bg-muted data-[state=on]:text-primary data-[state=on]:ring-1 data-[state=on]:ring-inset data-[state=on]:ring-primary [&_svg]:shrink-0 ${iconOnly ? "size-11 [&_svg]:size-5" : "h-auto min-h-11 w-auto px-2 text-compact pointer-coarse:h-auto pointer-coarse:w-auto"}`}
     >
       <StageIcon name={name} />
-      <span className="text-left [overflow-wrap:anywhere]">{label}</span>
+      {!iconOnly && <span className="text-left [overflow-wrap:anywhere]">{label}</span>}
     </IconToggle>
   );
 }
@@ -108,7 +109,7 @@ export function StageToggles(props: StageToggleProps): JSX.Element {
       type="multiple"
       aria-label={t("sh.st")}
       disabled={disabled ?? false}
-      className="grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-1.5"
+      className="flex min-w-0 flex-wrap gap-1.5"
       value={[...selected]}
       onValueChange={(names) => {
         if (allowEmpty || names.length > 0) onChange(names);

@@ -21,6 +21,7 @@ export interface RouteOptions extends SectionOptions {
   readonly failOverview?: (() => boolean) | undefined;
   readonly failForm?: (() => boolean) | undefined;
   readonly failOpenWork?: (() => boolean) | undefined;
+  readonly waitForForm?: Promise<void>;
   readonly waitForOpenWork?: Promise<void>;
   readonly resolvePlan?:
     ((input: unknown, section: ReportSectionReadModel) => Promise<unknown>) | undefined;
@@ -122,12 +123,13 @@ function openWorkRoute({ openWork = [], failOpenWork, waitForOpenWork }: RouteOp
 }
 
 function byPeriodRoute(
-  { failForm, submitted = false, publishedItemStableIds = [] }: RouteOptions,
+  { failForm, waitForForm, submitted = false, publishedItemStableIds = [] }: RouteOptions,
   store: SectionStore,
 ): Route {
   return {
     path: ["leadForm", "byPeriod"],
-    queryByInput: () => {
+    queryByInput: async () => {
+      if (waitForForm) await waitForForm;
       if (failForm?.()) throw new Error("Form read failed");
       return {
         section: store.read(),

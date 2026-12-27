@@ -25,7 +25,7 @@ function WeekRadio({ week, active, disabled, onSelect }: WeekRadioProps) {
   const onKeyDown = useFormKeys();
   return (
     <label
-      className={`inline-flex min-h-[var(--touch-target-min)] flex-1 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border px-3 text-sm font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--color-ring)] has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-(--opacity-disabled) ${active ? "border-[var(--color-toggle-active)] bg-[var(--color-toggle-active)] text-[var(--color-primary-foreground)]" : "border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)]"}`}
+      className={`inline-flex min-h-[var(--touch-target-min)] flex-1 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border px-2 text-center text-compact font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--color-ring)] has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-(--opacity-disabled) ${active ? "border-primary bg-muted text-primary" : "border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)]"}`}
     >
       <input
         type="radio"
@@ -39,7 +39,7 @@ function WeekRadio({ week, active, disabled, onSelect }: WeekRadioProps) {
         }}
         className="sr-only"
       />
-      {overviewWeekLabel(week, tc)}
+      {tc(week === "current" ? "weekTabs.current" : "weekTabs.next")}
     </label>
   );
 }

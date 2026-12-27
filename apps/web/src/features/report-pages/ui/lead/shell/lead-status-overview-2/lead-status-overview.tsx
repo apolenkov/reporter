@@ -281,5 +281,7 @@ export function LeadStatusOverview(props: LeadStatusOverviewProps): JSX.Element 
       />
     );
   }
+  // A ready summary alone would briefly present an editable draft as read-only.
+  if (editor.status === "loading") return <LeadFormSkeleton mode="overview" />;
   return <LoadedOverview reads={reads} targetReportId={targetReportId} output={overviewQ.data} />;
 }

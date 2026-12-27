@@ -1,3 +1,4 @@
+import { Compass, Package } from "lucide-react";
 import type { JSX, MouseEvent, ReactNode } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -19,6 +20,18 @@ interface WeekUnitHeaderProps {
   /** The records count, the record starts and the collapse control. */
   readonly information?: ReactNode;
   readonly controls: ReactNode;
+}
+
+function UnitKind({ kind }: { readonly kind: StatusOverviewUnit["kind"] }) {
+  const t = useTranslations("leadOverview");
+  const product = kind === "product";
+  const Icon = product ? Package : Compass;
+  const label = product ? t("sh.p") : t("sh.a");
+  return (
+    <span title={label} className="mr-1 shrink-0 text-muted-foreground">
+      <Icon role="img" aria-label={label} className="size-4" />
+    </span>
+  );
 }
 
 function UnitTitle(props: WeekUnitHeaderProps): JSX.Element {
@@ -85,12 +98,13 @@ export function WeekUnitHeader(props: WeekUnitHeaderProps): JSX.Element {
   return (
     <div
       data-testid="week-header"
-      className="week-header relative grid min-w-0 cursor-pointer items-start gap-x-3 rounded-t-lg px-4 pt-2 hover:bg-[var(--color-surface-hover)] md:grid-cols-[minmax(0,1fr)_auto]"
+      className="week-header relative grid min-w-0 cursor-pointer items-start gap-x-3 rounded-lg px-4 pt-2 hover:bg-[var(--color-surface-hover)] md:grid-cols-[minmax(0,1fr)_auto]"
       onClickCapture={foldHeader}
     >
       {/* The name keeps its own line, so every status starts at the same place. */}
       <div className="min-w-0">
-        <div className="flex min-w-0 items-center gap-1 max-md:min-h-11 max-md:pr-12 md:min-h-8">
+        <div className="flex min-w-0 items-center gap-1 min-h-11 max-md:pr-12">
+          <UnitKind kind={unit.kind} />
           <UnitTitle {...props} />
           {props.headerAction}
         </div>
