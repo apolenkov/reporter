@@ -23,24 +23,34 @@ type HistoryTableProps = Pick<TrafficLightHistoryOutput, "periods" | "rows" | "o
 function HistoryGrid(
   props: HistoryTableProps & {
     readonly columns: readonly TrendsDisplayColumn<AnalyticsPeriod>[];
-    readonly mobile: boolean;
+    readonly mobile: boolean | undefined;
   },
 ) {
   if (props.rows.length === 0) return null;
-  if (props.mobile)
-    return (
-      <MobileHistory
-        rows={props.rows}
-        columns={props.columns}
-        latestIndex={props.periods.length - 1}
-        openRisks={props.openRisks}
-      />
-    );
-  return <HistoryDesktop {...props} />;
+  return (
+    <>
+      {props.mobile !== false && (
+        <MobileHistory
+          rows={props.rows}
+          columns={props.columns}
+          latestIndex={props.periods.length - 1}
+          openRisks={props.openRisks}
+        />
+      )}
+      {props.mobile !== true && (
+        <div className="[@media(width<=48rem)]:hidden">
+          <HistoryDesktop {...props} />
+        </div>
+      )}
+    </>
+  );
 }
 
 function HistoryContent(
-  props: HistoryTableProps & { readonly latestPeriod: AnalyticsPeriod; readonly mobile: boolean },
+  props: HistoryTableProps & {
+    readonly latestPeriod: AnalyticsPeriod;
+    readonly mobile: boolean | undefined;
+  },
 ) {
   const { periods, rows, latestPeriod } = props;
   const columns = buildTrendsDisplayColumns(periods, props.today);

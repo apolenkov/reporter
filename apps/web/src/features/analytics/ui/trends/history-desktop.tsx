@@ -39,12 +39,10 @@ function LatestNotes({ row, index }: { readonly row: HistoryRow; readonly index:
         />
       )}
       {risks > 0 && (
-        <>
+        <span className="basis-full text-compact text-muted-foreground">
           {" "}
-          <span className="block text-compact text-muted-foreground">
-            {t("trends.newRisksCount", { count: risks })}
-          </span>
-        </>
+          {t("trends.newRisksCount", { count: risks })}
+        </span>
       )}
     </>
   );
@@ -63,14 +61,16 @@ function HistoryCell({
 }) {
   return (
     <DataCell className={`${STATUS_CELL_CLASS} ${latest ? LATEST_CELL_CLASS : ""}`}>
-      <StatusReportLink
-        projectName={row.projectName}
-        periodStart={period.periodStart}
-        periodEnd={period.periodEnd}
-        reportId={period.reportId}
-        status={trafficLightToCanonical(row.statuses[index])}
-      />{" "}
-      {latest && <LatestNotes row={row} index={index} />}
+      <div className="flex flex-wrap items-center gap-x-2">
+        <StatusReportLink
+          projectName={row.projectName}
+          periodStart={period.periodStart}
+          periodEnd={period.periodEnd}
+          reportId={period.reportId}
+          status={trafficLightToCanonical(row.statuses[index])}
+        />{" "}
+        {latest && <LatestNotes row={row} index={index} />}
+      </div>
     </DataCell>
   );
 }

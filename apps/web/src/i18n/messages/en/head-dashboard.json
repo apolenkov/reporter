@@ -201,7 +201,6 @@
     "comparisonTitle": "Period comparison",
     "comparisonNeedTwo": "At least two published periods are required for comparison.",
     "loadingDataAria": "Loading data",
-    "loadingChangesAria": "Loading changes",
     "loadTrendError": "Could not load this trend.",
     "retrying": "Retrying…",
     "scrollHint": "Scroll horizontally to see all columns.",

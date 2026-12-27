@@ -9,7 +9,7 @@ import { useTranslations } from "../../../i18n/provider";
 import { AnalyticsTableSkeleton } from "./analytics-table";
 
 interface TrendsSectionSkeleton {
-  readonly summary: boolean;
+  readonly summary: boolean | JSX.Element;
   readonly hintClassName?: string | undefined;
 }
 

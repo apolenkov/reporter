@@ -30,11 +30,12 @@ function subscribe(change: () => void) {
   };
 }
 
-export function useMobileHistory(): boolean {
-  return useSyncExternalStore(
+export function useMobileHistory(): boolean | undefined {
+  // CSS selects the first paint. After hydration keep only the active layout mounted.
+  return useSyncExternalStore<boolean | undefined>(
     subscribe,
     () => typeof window.matchMedia === "function" && window.matchMedia(NARROW).matches,
-    () => false,
+    () => undefined,
   );
 }
 
@@ -96,6 +97,7 @@ function HistoryDisclosure({
   const [expanded, setExpanded] = useState(false);
   return (
     <details
+      className="mt-2"
       onToggle={(event) => {
         setExpanded(event.currentTarget.open);
       }}
@@ -145,56 +147,60 @@ function PastWeek({ row, column }: { readonly row: HistoryRow; readonly column: 
       projectName={row.projectName}
       {...column.period}
       status={status}
-      className="inline-flex min-w-0 items-center text-compact"
+      className="inline-flex min-w-0 items-center text-compact leading-tight"
     >
-      <span>
-        {statusLabel(status, "screen", locale)} {date}
-      </span>
+      <span className="@min-[18rem]:whitespace-pre-line">{`${statusLabel(status, "screen", locale)}\n${date}`}</span>
     </CompactWeekLink>
   );
 }
 
-function AllWeeksButton({
-  expanded,
-  onToggle,
-}: {
+interface AllWeeksButtonProps {
   readonly expanded: boolean;
+  readonly projectName: string;
+  readonly hasEarlier: boolean;
   readonly onToggle: () => void;
-}) {
+}
+
+function AllWeeksButton({ projectName, hasEarlier, expanded, onToggle }: AllWeeksButtonProps) {
   const t = useTranslations("headDashboard");
   return (
-    <button
-      type="button"
-      aria-expanded={expanded}
-      className="min-h-(--touch-target-min) min-w-(--touch-target-min) whitespace-nowrap rounded-sm text-compact font-semibold leading-tight text-primary underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring"
-      onClick={onToggle}
-    >
-      {t("trends.allWeeks")}
-    </button>
+    <div className="grid items-center leading-tight">
+      {hasEarlier && (
+        <span className="pointer-events-none col-start-1 row-start-1 pb-[1lh] text-muted-foreground">
+          {t("trends.earlier")}
+        </span>
+      )}
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-label={`${t("trends.allWeeks")}: ${projectName}`}
+        className={`col-start-1 row-start-1 min-h-(--touch-target-min) min-w-(--touch-target-min) whitespace-nowrap rounded-sm text-left font-semibold leading-tight text-primary underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring ${hasEarlier ? "pt-[1lh]" : ""}`}
+        onClick={onToggle}
+      >
+        {t("trends.allWeeks")}
+      </button>
+    </div>
   );
 }
 
 function EarlierWeeks({ row, columns }: { readonly row: HistoryRow; readonly columns: Columns }) {
-  const t = useTranslations("headDashboard");
   const [expanded, setExpanded] = useState(false);
   const earlier = recentPeriods(columns).slice(1).toReversed();
   if (earlier.length === 0 && !columns.some((column) => column.kind === "gap")) return null;
   return (
     <>
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 text-compact">
-        {earlier.length > 0 && <span className="text-muted-foreground">{t("trends.earlier")}</span>}
-        {earlier.map((column, index) => (
-          <span key={column.period.periodEnd} className="inline-flex min-w-0 items-center gap-x-2">
-            {index > 0 && <span aria-hidden="true">→</span>}
-            <PastWeek row={row} column={column} />
-          </span>
-        ))}
+      <div className="grid min-w-0 items-center gap-x-2 text-compact @min-[18rem]:grid-cols-[auto_1fr_1fr]">
         <AllWeeksButton
+          projectName={row.projectName}
+          hasEarlier={earlier.length > 0}
           expanded={expanded}
           onToggle={() => {
             setExpanded((value) => !value);
           }}
         />
+        {earlier.map((column) => (
+          <PastWeek key={column.period.periodEnd} row={row} column={column} />
+        ))}
       </div>
       {expanded && <StatusWeeks row={row} columns={columns} />}
     </>
@@ -261,7 +267,10 @@ export function MobileHistory({
   const grouped = groupHistoryRows(rows, latestIndex);
   const unchangedLabel = useUnchangedLabel(grouped.unchanged, latestIndex);
   return (
-    <div className="min-w-0" data-testid="mobile-status-history">
+    <div
+      className="@container min-w-0 [@media(width>48rem)]:hidden"
+      data-testid="mobile-status-history"
+    >
       <ProductList rows={grouped.attention} columns={columns} />
       {grouped.unchanged.length > 0 && (
         <HistoryDisclosure label={unchangedLabel}>

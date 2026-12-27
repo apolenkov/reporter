@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { TrafficLightHistoryOutput } from "@weeklyreport/shared";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { I18nProvider } from "../../../../i18n/provider";
@@ -51,6 +52,30 @@ function renderHistory() {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Changes-first history", () => {
+  it("selects the initial layout with CSS before hydration", () => {
+    const markup = renderToString(<TrafficLightHistoryTable {...HISTORY} headingId="history" />);
+    const html = markup.replaceAll("&lt;", "<").replaceAll("&gt;", ">");
+    expect(html).toContain("mobile-status-history");
+    expect(html).toContain("[@media(width<=48rem)]:hidden");
+    expect(html).toContain("[@media(width>48rem)]:hidden");
+    expect(html).toContain("<table");
+  });
+
+  it("hides the hint when the whole history fits", () => {
+    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1200);
+    const scroll = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(1200);
+    try {
+      renderHistory();
+      expect(screen.getByRole("region", { name: "Status history" })).not.toHaveAttribute(
+        "aria-describedby",
+      );
+      expect(screen.queryByText(/Scroll horizontally/u)).toBeNull();
+    } finally {
+      width.mockRestore();
+      scroll.mockRestore();
+    }
+  });
+
   it("renders worsened then improved, leaves risk-only and incomparable visible, folds genuine unchanged", async () => {
     renderHistory();
     const table = screen.getByRole("table", { name: "Status history data" });
@@ -89,8 +114,11 @@ describe("Changes-first history", () => {
     const list = screen.getByTestId("mobile-status-history");
     const product = within(list).getByRole("listitem", { name: "C worsened" });
     expect(product).toHaveTextContent("Earlier:");
+    expect(within(product).getByText("Earlier:").parentElement).toHaveClass("grid");
+    expect(within(product).getByText("Earlier:").closest("button")).toBeNull();
+    expect(list.querySelector("details")).toHaveClass("mt-2");
     expect(within(product).getByText("On track Aug 10–16")).toBeVisible();
-    expect(within(product).getByRole("button", { name: "All weeks" })).toHaveClass(
+    expect(within(product).getByRole("button", { name: "All weeks: C worsened" })).toHaveClass(
       "whitespace-nowrap",
     );
     expect(product.parentElement).toHaveClass("space-y-2");
@@ -105,7 +133,7 @@ describe("Changes-first history", () => {
       within(product).getByRole("link", { name: /On track: C worsened, Aug 10–16, 2026, Open/u }),
     ).toHaveAttribute("href", "/reports/r2");
     expect(product).not.toHaveTextContent("No reports");
-    const disclosure = within(product).getByRole("button", { name: "All weeks" });
+    const disclosure = within(product).getByRole("button", { name: "All weeks: C worsened" });
     disclosure.focus();
     await userEvent.setup().keyboard("{Enter}");
     expect(disclosure).toHaveAttribute("aria-expanded", "true");
@@ -135,7 +163,7 @@ describe("Changes-first history", () => {
     const product = screen.getByRole("listitem", { name: "Three weeks" });
     expect(within(product).getAllByRole("link")).toHaveLength(3);
     expect(product).not.toHaveTextContent("No reports");
-    const all = within(product).getByRole("button", { name: "All weeks" });
+    const all = within(product).getByRole("button", { name: "All weeks: Three weeks" });
     expect(all).toHaveAttribute("aria-expanded", "false");
     all.focus();
     await userEvent.setup().keyboard("{Enter}");
