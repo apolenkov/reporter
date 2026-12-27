@@ -104,7 +104,7 @@ non-published period.
 
 #### Scenario: An overdue reporter can be reminded from the summary
 
-- **GIVEN** an unsubmitted lead has missed the deadline and the current capability and exact active rule permit a reminder
+- **GIVEN** a lead has missed the deadline without submitting and the current capability and exact active rule permit a reminder
 - **WHEN** the head reads or expands that row
 - **THEN** Remind appears immediately in the summary action track and is not duplicated in the details
 - **AND** Open remains available in the details when the row has report content

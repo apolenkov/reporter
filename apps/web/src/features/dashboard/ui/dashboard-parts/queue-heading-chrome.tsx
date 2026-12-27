@@ -100,22 +100,42 @@ export function QueueFilterNotice(props: QueueFilterNoticeProps): JSX.Element | 
   );
 }
 
+function useQueueRequest() {
+  const requestedRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const cancel = () => {
+      requestedRef.current = undefined;
+    };
+    window.addEventListener("focusin", cancel);
+    window.addEventListener("popstate", cancel);
+    return () => {
+      window.removeEventListener("focusin", cancel);
+      window.removeEventListener("popstate", cancel);
+    };
+  }, []);
+  return requestedRef;
+}
+
 // Only the submissions tile requests this jump. History and the queue's
 // own switch can restore the same URL without moving the reader.
-export function usePendingQueueFocus(awaitingOnly: boolean, ready: boolean): () => void {
-  const requested = useRef(false);
+export function usePendingQueueFocus(
+  awaitingOnly: boolean,
+  reportId: string | undefined,
+  ready: boolean,
+): () => void {
+  const requestedRef = useQueueRequest();
   useEffect(() => {
-    if (!awaitingOnly) requested.current = false;
-  }, [awaitingOnly]);
+    if (!awaitingOnly || requestedRef.current !== reportId) requestedRef.current = undefined;
+  }, [awaitingOnly, reportId, requestedRef]);
   useEffect(() => {
-    if (!awaitingOnly || !requested.current || !ready) return;
+    if (!awaitingOnly || !ready || !requestedRef.current) return;
     const target = document.getElementById("lead-summary-heading");
     if (!target) return;
-    requested.current = false;
+    requestedRef.current = undefined;
     target.focus({ preventScroll: true });
     target.scrollIntoView({ block: "start", behavior: "auto" });
-  }, [awaitingOnly, ready]);
+  }, [awaitingOnly, ready, requestedRef]);
   return () => {
-    requested.current = !awaitingOnly;
+    requestedRef.current = awaitingOnly ? undefined : reportId;
   };
 }

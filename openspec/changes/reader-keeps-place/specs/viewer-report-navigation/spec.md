@@ -20,7 +20,7 @@ Reader slides SHALL use a one-based slide parameter and replace the current hist
 
 ### Requirement: Product disclosure survives a return
 
-The reader SHALL remember product expansion, the submission filter and the scroll offset for the same user and report during navigation in one tab. A fresh sign-in starts with the defaults. Only identifiers, display flags and the offset may be stored.
+The reader SHALL remember product expansion and the submission filter for the same user and report across navigation and reloads in one tab. Other users MUST see their own preferences or the defaults. Only identifiers and display flags may be stored.
 
 #### Scenario: Product disclosure survives a return
 
@@ -29,8 +29,14 @@ The reader SHALL remember product expansion, the submission filter and the scrol
 
 #### Scenario: Return from history to a draft
 
-- **WHEN** a reader opens a draft product, scrolls down, visits History and goes back
-- **THEN** the draft remains visible and expanded at the saved offset unless a link targets a specific section
+- **WHEN** a reader includes drafts, expands a product, visits History and goes back
+- **THEN** the draft remains visible and expanded
+
+#### Scenario: Reload and switch readers
+
+- **WHEN** the reader reloads the same report
+- **THEN** the same filter and product expansion still apply
+- **AND** a different reader in that tab does not inherit either setting
 
 ### Requirement: Export availability is visible before publication
 

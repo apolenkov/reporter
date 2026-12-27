@@ -1,12 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 
-import {
-  fireEvent,
-  screen,
-  waitFor,
-  waitForElementToBeRemoved,
-  within,
-} from "@testing-library/react";
+import { fireEvent, screen, waitForElementToBeRemoved, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -37,13 +31,13 @@ describe("WeeklyReportPage for an observer on a live week", () => {
     window.sessionStorage.clear();
     vi.unstubAllGlobals();
   });
-  it("restores the draft product and scroll offset only for the same week", async () => {
+  it("leaves scrolling to navigation and remembers drafts for the same user and week across reloads", async () => {
     const data = makeWeeklyReportData("open", {
       portfolioOverview: TWO_PRODUCT_OVERVIEW,
       leadSections: [submittedSection(), draftSection()],
     });
-    const visit = async (reportId = data.reportId) => {
-      const page = renderWeeklyReportPage({ ...data, reportId }, { role: "viewer" });
+    const visit = async (reportId = data.reportId, userId = "reader") => {
+      const page = renderWeeklyReportPage({ ...data, reportId }, { role: "viewer", userId });
       await waitForElementToBeRemoved(() => screen.queryByTestId("weekly-report-skeleton"));
       return page;
     };
@@ -55,6 +49,7 @@ describe("WeeklyReportPage for an observer on a live week", () => {
     const scroll = vi.fn();
     vi.stubGlobal("scrollTo", scroll);
     const first = await visit();
+    await showAllSections();
     fireEvent.click(toggle());
     expect(toggle()).toHaveAttribute("aria-expanded", "true");
     vi.stubGlobal("scrollY", 500);
@@ -63,15 +58,21 @@ describe("WeeklyReportPage for an observer on a live week", () => {
     vi.stubGlobal("scrollY", 0);
     fireEvent.scroll(window);
     first.unmount();
+    expect(JSON.stringify(window.sessionStorage)).not.toContain(":scroll");
     const other = await visit("22222222-2222-4222-8222-aaaaaaaaaaaa");
     expect(toggle()).toHaveAttribute("aria-expanded", "false");
     expect(scroll).not.toHaveBeenCalledWith(0, 500);
     other.unmount();
+    const anotherReader = await visit(data.reportId, "another-reader");
+    expect(toggle()).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "Only submitted sections" })).toBeVisible();
+    anotherReader.unmount();
+    vi.spyOn(performance, "timeOrigin", "get").mockReturnValue(performance.timeOrigin + 1000);
     await visit();
     expect(toggle()).toHaveAttribute("aria-expanded", "true");
-    await waitFor(() => {
-      expect(scroll).toHaveBeenCalledWith(0, 500);
-    });
+    expect(screen.getByRole("button", { name: "All sections" })).toBeVisible();
+    await new Promise(requestAnimationFrame);
+    expect(scroll).not.toHaveBeenCalled();
   });
   it("remembers a product across visits without persisting its title", async () => {
     const data = makeWeeklyReportData("open", {

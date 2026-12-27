@@ -119,8 +119,8 @@ backed by a recorded risk. The Risks & Blockers card MUST state the number of
 products marked without a risk as a separate number when it is not zero, also in its
 accessible name. A product group in the list whose product also carries an unbacked
 mark MUST show the note under its name unless the group already explains it.
-A red note MUST be omitted when any blocked issue in the group has a nonblank
-reason, even for a different stage or reporter. An at-risk issue alone does
+A red note MUST be omitted when any blocked issue in the group shows a reason
+with at least one visible character, even for a different stage or reporter. An at-risk issue alone does
 not explain a blocked status. An unexplained at-risk mark on the dashboard MUST say
 that the lead did not specify the reason for the status only where there is no
 reason displayed.
@@ -213,7 +213,9 @@ The dashboard MUST render the submission and risks cards as links. Activating
 the submission card MUST filter the Review queue to reporters who have
 not submitted and MUST move focus and scroll to the heading of the filtered queue
 once its data is ready. This jump MUST occur only once per activation, even
-when data arrives late. Browser history, the inline queue switch and later
+when data arrives late. The request applies only to the selected report.
+A failed or stalled source, a different report or a move of focus elsewhere
+MUST cancel the request. Browser history, the inline queue switch and later
 refreshes MUST NOT trigger it. Activating the submission card again MUST
 clear the filter. Activating the risks
 card MUST expand the Blocked & At Risk block, scroll the block into view and
@@ -232,6 +234,11 @@ reloading and the browser Back control restore the same view.
 - **AND** the queue shows only reporters whose status is not submitted
 - **AND** the queue shows the filtered count and a way to show every reporter
 - **AND** the filtered queue heading receives focus and scrolls into view without a jump to the page top
+
+#### Scenario: The head leaves a pending queue
+
+- **WHEN** a reporter queue is loading after a tile activation and the head focuses a different control
+- **THEN** the late response does not move focus or scroll the page
 
 #### Scenario: Back restores the previous view
 

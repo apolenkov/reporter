@@ -113,6 +113,37 @@ describe("PeriodPrismaRepository reopen atomicity (integration)", () => {
     expect(sections.every((s) => s.status === "draft")).toBe(true);
   });
 
+  it("keeps a draft return superseded by approval closed after reopening", async () => {
+    const section = await prisma.reportSection.update({
+      where: { reportId_authorId: { reportId: REPORT, authorId: USER } },
+      data: { status: "draft", submittedAt: null },
+    });
+    const review = await prisma.sectionReview.create({
+      data: {
+        reportSectionId: section.id,
+        reviewerId: USER,
+        judgedVersion: section.version,
+        verdict: "changes_requested",
+        comment: "Clarify the plan",
+      },
+    });
+    const submitted = await prisma.reportSection.update({
+      where: { id: section.id },
+      data: { status: "submitted", submittedAt: new Date(), version: { increment: 1 } },
+    });
+    await prisma.sectionReview.update({
+      where: { id: review.id },
+      data: { verdict: "approved", judgedVersion: submitted.version, comment: null },
+    });
+    await repository.reopenPeriod(REPORT, await expected(REPORT), { enforceSingleReopen: true });
+    const draft = await prisma.reportSection.findUniqueOrThrow({
+      where: { id: section.id },
+      include: { sectionReviews: true },
+    });
+    expect(draft).toMatchObject({ status: "draft", revokedAt: null, submittedAt: null });
+    expect(draft.sectionReviews).toMatchObject([{ verdict: "approved", comment: null }]);
+  });
+
   it.each([
     { status: "submitted", verdict: "changes_requested", clearReturn: true },
     { status: "submitted", verdict: "approved", clearReturn: false },
