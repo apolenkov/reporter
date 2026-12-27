@@ -28,7 +28,11 @@ const HEADER_PROBLEMS = `(() => {
   const problems = [];
   const root = document.documentElement;
   if (root.scrollWidth > root.clientWidth) problems.push('page scrolls sideways: ' + root.scrollWidth);
-  const controls = [...document.querySelectorAll('header a, header button, [data-testid=nav-identity]')]
+  const header = document.querySelector('[data-testid=nav-bar]');
+  if (!header?.classList.contains('app-header-quiet')) problems.push('missing quiet header');
+  if (header?.querySelector('[data-testid=nav-accent], [data-testid=nav-logout], [data-testid=theme-switcher]')) problems.push('unexpected header control');
+  if (!header?.querySelector('button[data-testid=nav-identity]')) problems.push('missing identity trigger');
+  const controls = [...document.querySelectorAll('header a, header button')]
     .filter(element => element.getClientRects().length > 0 && element.checkVisibility())
     .map(element => ({ name: element.textContent.trim() || element.getAttribute('aria-label'), box: element.getBoundingClientRect() }));
   controls.forEach(({ name, box }, index) => {

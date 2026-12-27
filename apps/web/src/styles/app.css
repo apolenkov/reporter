@@ -6,7 +6,6 @@
 @import "./print.css";
 @import "./lead-week.css";
 @import "./notifications.css";
-@import "./head-dashboard.css";
 
 @source "../";
 @source "../../../../packages/ui/src";
@@ -56,18 +55,6 @@
     scroll-padding-top: var(--sticky-toolbar-offset, 5rem);
   }
 
-  body {
-    background-color: var(--color-background);
-    background-image:
-      linear-gradient(180deg, var(--color-paper-body-wash), var(--color-paper-body-wash-end) 17rem),
-      linear-gradient(90deg, var(--color-paper-body-grid-column) 1px, transparent 1px),
-      linear-gradient(0deg, var(--color-paper-body-grid-row) 1px, transparent 1px);
-    background-size:
-      auto,
-      32px 32px,
-      32px 32px;
-  }
-
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
   a[href],
@@ -106,80 +93,12 @@
       overflow-y: visible;
     }
   }
-
-  .operational-paper-shell {
-    background-color: var(--color-background);
-    background-image:
-      linear-gradient(
-        180deg,
-        var(--color-paper-shell-wash) 0,
-        var(--color-paper-shell-wash-mid) 8rem,
-        var(--color-paper-shell-wash-end) 24rem
-      ),
-      repeating-linear-gradient(
-        90deg,
-        var(--color-paper-shell-grid) 0,
-        var(--color-paper-shell-grid) 1px,
-        transparent 1px,
-        transparent 10rem
-      ),
-      repeating-linear-gradient(
-        0deg,
-        var(--color-paper-shell-row) 0,
-        var(--color-paper-shell-row) 1px,
-        transparent 1px,
-        transparent 2rem
-      ),
-      linear-gradient(90deg, var(--color-paper-shell-gold), var(--color-paper-shell-gold-end) 22rem);
-    background-attachment: fixed;
-  }
 }
 
-@media (width >= 64rem) {
-  .operational-paper-shell {
-    background-image:
-      radial-gradient(ellipse 34rem 22rem at 4% 6%, var(--color-paper-shell-glow), transparent 72%),
-      radial-gradient(
-        ellipse 40rem 26rem at 94% 34%,
-        var(--color-paper-shell-glow-gold),
-        transparent 74%
-      ),
-      conic-gradient(
-        from 205deg at 54% 4%,
-        var(--color-paper-shell-beam),
-        transparent 18%,
-        var(--color-paper-shell-beam-soft) 36%,
-        transparent 62%,
-        transparent 80%,
-        var(--color-paper-shell-beam)
-      ),
-      linear-gradient(
-        180deg,
-        var(--color-paper-shell-wash) 0,
-        var(--color-paper-shell-wash-mid) 8rem,
-        var(--color-paper-shell-wash-end) 24rem
-      ),
-      repeating-linear-gradient(
-        90deg,
-        var(--color-paper-shell-grid) 0,
-        var(--color-paper-shell-grid) 1px,
-        transparent 1px,
-        transparent 10rem
-      ),
-      repeating-linear-gradient(
-        0deg,
-        var(--color-paper-shell-row) 0,
-        var(--color-paper-shell-row) 1px,
-        transparent 1px,
-        transparent 2rem
-      ),
-      linear-gradient(90deg, var(--color-paper-shell-gold), var(--color-paper-shell-gold-end) 22rem);
-  }
-
-  .operational-paper-shell > main#main-content {
-    background-color: transparent;
-    background-image: none;
-  }
+.operational-paper-shell,
+.operational-paper-shell > main#main-content {
+  background-color: var(--color-surface-muted);
+  background-image: none;
 }
 
 @layer components {
@@ -255,12 +174,6 @@
     letter-spacing: -0.025em;
   }
 
-  /* One header box on every page: both header modes share this row, so the
-     menu keeps the same top and left edge in each. The brand column is held
-     open at `xl` so the name never falls to a second line, the links take
-     only their own width, and the actions keep the rest. The row is a floor:
-     a large reader font grows it and nothing clips; the hairline and the
-     accent overlay its bottom edge instead of adding to the height. */
   .app-header-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -271,18 +184,11 @@
     min-height: var(--app-header-h);
     max-width: var(--container-7xl);
     margin-inline: auto;
-
-    /* The block padding keeps a wrapped second line off the accent drawn over
-       the bottom edge; one line still fits inside the minimum height. */
     padding-block: 0.25rem;
     padding-inline: var(--app-gutter);
   }
 
-  /* The quiet hairline is drawn over the bottom edge of the row, and the
-     full header pins its own accent there, so both boxes measure exactly the
-     one height and the row centers its controls at the same top. */
-  .app-header-quiet,
-  .app-header-full {
+  .app-header-quiet {
     position: relative;
   }
 

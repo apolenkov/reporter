@@ -6,7 +6,6 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
-  SheetTrigger,
 } from "@weeklyreport/ui/components/ui/sheet/sheet";
 import { Ellipsis, Menu } from "lucide-react";
 import { type JSX, type MouseEvent, useRef, useState } from "react";
@@ -28,15 +27,9 @@ interface MobileNavProps {
   readonly initials: string;
   readonly userName: string;
   readonly department: string;
-  readonly appearance?: "default" | "quiet" | undefined;
 }
 
-function MenuIdentity({
-  role,
-  initials,
-  userName,
-  department,
-}: Omit<MobileNavProps, "links" | "appearance">) {
+function MenuIdentity({ role, initials, userName, department }: Omit<MobileNavProps, "links">) {
   const t = useTranslations("common");
   return (
     <div className="flex items-center gap-3 px-4" data-testid="menu-identity">
@@ -56,7 +49,7 @@ function MenuIdentity({
   );
 }
 
-// The quiet header opens the same menu from the lead's name on a wide screen and
+// The quiet header opens the same menu from the reader's name on a wide screen and
 // from the Menu button below it.
 const MENU_TITLE = "menu.title";
 
@@ -82,7 +75,7 @@ function IdentityTrigger({
     <button
       type="button"
       disabled={disabled}
-      className="hidden min-h-11 min-w-0 items-center gap-1.5 rounded-sm px-2 text-compact font-medium text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] xl:inline-flex"
+      className="hidden min-h-11 min-w-0 items-center gap-2 rounded-sm px-2 text-compact font-medium text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] xl:inline-flex"
       aria-haspopup="dialog"
       aria-expanded={open}
       data-testid="nav-identity"
@@ -124,22 +117,6 @@ function QuietTriggers({ userName, open, onOpen }: QuietTriggersProps) {
   );
 }
 
-function DefaultTrigger() {
-  const t = useTranslations("nav");
-  const hydrated = useHydratedClient();
-  return (
-    <HintTooltip content={t(MENU_TITLE)} openOnClick={false}>
-      <SheetTrigger
-        disabled={!hydrated}
-        className="inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--color-input)] bg-[var(--color-card)] text-[var(--color-foreground)] transition-colors hover:border-[var(--color-brand-accent)] xl:hidden"
-        aria-label={t("menu.open")}
-      >
-        <Menu size={20} aria-hidden="true" />
-      </SheetTrigger>
-    </HintTooltip>
-  );
-}
-
 function useMenuState() {
   const [open, setOpen] = useState(false);
   const quickJumpRef = useRef(false);
@@ -173,14 +150,14 @@ function MenuFooter() {
     <div className="mt-auto flex w-full flex-col items-start gap-3 border-t border-[var(--color-border)] px-4 pt-4">
       <ThemeGroup />
       <LocaleSwitcher />
-      <NavLogoutButton labelled />
+      <NavLogoutButton />
     </div>
   );
 }
 
 interface MenuContentProps {
   readonly links: readonly ActiveNavLink[];
-  readonly identity: Omit<MobileNavProps, "links" | "appearance">;
+  readonly identity: Omit<MobileNavProps, "links">;
   readonly onCloseAutoFocus: (event: Event) => void;
   readonly onQuickJump: () => void;
   readonly onNavigate: () => void;
@@ -197,7 +174,7 @@ function MenuContent({
   return (
     <SheetContent
       side="right"
-      className="w-80 max-w-[calc(100vw-2rem)] pb-4"
+      className="w-80 max-w-[calc(100vw-2rem)] overflow-y-auto pb-4"
       aria-describedby={undefined}
       onCloseAutoFocus={onCloseAutoFocus}
     >
@@ -205,27 +182,19 @@ function MenuContent({
         <SheetTitle>{t(MENU_TITLE)}</SheetTitle>
       </SheetHeader>
       <MenuIdentity {...identity} />
-      <QuickJumpNavEntry variant="menu" onOpen={onQuickJump} />
+      <QuickJumpNavEntry onOpen={onQuickJump} />
       <MobileNavLinks links={links} onNavigate={onNavigate} />
       <MenuFooter />
     </SheetContent>
   );
 }
 
-export function MobileNav({
-  links,
-  appearance = "default",
-  ...identity
-}: MobileNavProps): JSX.Element {
+export function MobileNav({ links, ...identity }: MobileNavProps): JSX.Element {
   const menu = useMenuState();
 
   return (
     <Sheet open={menu.open} onOpenChange={menu.setOpen}>
-      {appearance === "quiet" ? (
-        <QuietTriggers userName={identity.userName} open={menu.open} onOpen={menu.openFrom} />
-      ) : (
-        <DefaultTrigger />
-      )}
+      <QuietTriggers userName={identity.userName} open={menu.open} onOpen={menu.openFrom} />
       <MenuContent
         links={links}
         identity={identity}

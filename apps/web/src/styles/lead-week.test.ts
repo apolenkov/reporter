@@ -50,13 +50,12 @@ describe("lead-week.css", () => {
     expect(app).toContain('@import "./lead-week.css";');
   });
 
-  it("removes the background only where the lead overview route is rendered", () => {
-    const plain = rules().filter((rule) => rule.toString().includes("background-image: none"));
-
-    expect(plain).toHaveLength(1);
-    for (const selector of plain.flatMap((rule) => rule.selectors)) {
-      expect(selector).toContain(".lead-overview-route");
-    }
+  it("shares the plain lead background across application pages", () => {
+    const app = readFileSync(resolve(process.cwd(), "src/styles/app.css"), "utf8");
+    expect(app).toMatch(
+      /\.operational-paper-shell > main#main-content\s*\{[^}]*background-color: var\(--color-surface-muted\);\s*background-image: none;/u,
+    );
+    expect(css).not.toContain("background-image:");
   });
 
   it("pins the phone actions only on a narrow screen that is tall enough", () => {

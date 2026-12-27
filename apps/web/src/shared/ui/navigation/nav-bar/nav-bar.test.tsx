@@ -327,10 +327,8 @@ describe("NavBar — role-aware visibility", () => {
       "hidden",
       "xl:flex",
     );
-    const signOut = screen.getByRole("button", { name: "Sign out" });
-    // The form around the button takes no box of its own.
-    expect(signOut.closest("form")).toHaveClass("contents");
-    expect(signOut.closest("form")?.parentElement).toHaveClass("hidden", "xl:flex");
+    expect(screen.getByTestId("nav-identity")).toHaveClass("hidden", "xl:inline-flex");
+    expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
   });
 
   it("offers the full identity, pages, language and sign-out in the menu", async () => {
@@ -370,21 +368,11 @@ describe("NavBar — role-aware visibility", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("renders exactly one navigation accent", () => {
+  it("has no navigation accent", () => {
     setRole("lead");
     const { container } = render(<NavBar />);
 
-    expect(container.querySelectorAll('[data-testid="nav-accent"]')).toHaveLength(1);
-  });
-
-  it("renders the head role's identity label from the shared ROLE_LABEL map", () => {
-    setRole("head");
-    const { container } = render(<NavBar />);
-
-    const identity = container.querySelector('[data-testid="nav-identity"]');
-
-    expect(identity?.textContent).toContain("Head");
-    expect(identity?.textContent).not.toContain("Group Head");
+    expect(container.querySelectorAll('[data-testid="nav-accent"]')).toHaveLength(0);
   });
 
   it("null session (still loading) renders NO role-gated links", () => {
@@ -404,7 +392,7 @@ describe("NavBar — role-aware visibility", () => {
       "/",
     );
     expect(container.querySelector('[aria-label="Main navigation"]')).toBeEmptyDOMElement();
-    expect(container.querySelectorAll('div[aria-hidden="true"]')).toHaveLength(3);
+    expect(container.querySelector('div[aria-hidden="true"]')).toHaveClass("size-11");
     expect(screen.queryByRole("button", { name: "Open navigation menu" })).not.toBeInTheDocument();
   });
 

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { ReactNode } from "react";
@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { I18nProvider } from "../i18n/provider";
 import { THEME_COOKIE } from "./config";
 import { ThemeProvider } from "./provider";
-import { ThemeGroup, ThemeMenu } from "./theme-switcher";
+import { ThemeGroup } from "./theme-switcher";
 
 function clearBrowserState(): void {
   document.cookie = `${THEME_COOKIE}=; max-age=0; path=/`;
@@ -86,7 +86,6 @@ describe("button borders", () => {
         <Button variant="outline">Outline</Button>
         <Button variant="destructive-outline">Delete</Button>
         <ThemeGroup />
-        <ThemeMenu />
       </>,
     );
     expect(screen.getByRole("button", { name: "Outline" })).toHaveClass("border-input");
@@ -94,82 +93,20 @@ describe("button borders", () => {
     expect(screen.getByRole("button", { name: "Тёмная" })).toHaveClass(
       "border-[var(--color-input)]",
     );
-    expect(screen.getByRole("button", { name: "Тема" })).toHaveClass("border-[var(--color-input)]");
   });
 });
 
-describe("ThemeMenu", () => {
-  it("opens one icon trigger with three radio-like items and applies the choice", async () => {
-    const user = userEvent.setup();
-    mount(<ThemeMenu />, "light");
-
-    const trigger = screen.getByRole("button", { name: "Тема" });
-    expect(trigger).toHaveClass("size-8");
-    expect(trigger).not.toHaveAttribute("title");
-    await user.click(trigger);
-
-    const menu = await screen.findByRole("menu");
-    const items = within(menu).getAllByRole("menuitemradio");
-    expect(items.map((item) => item.textContent)).toEqual(["Как в системе", "Светлая", "Тёмная"]);
-    expect(within(menu).getByRole("menuitemradio", { name: "Светлая" })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
-    expect(
-      within(menu).getByRole("menuitemradio", { name: "Светлая" }).querySelector("svg:last-child"),
-    ).not.toBeNull();
-    expect(
-      within(menu).getByRole("menuitemradio", { name: "Тёмная" }).querySelector("svg:last-child"),
-    ).toBeNull();
-
-    await user.click(within(menu).getByRole("menuitemradio", { name: "Тёмная" }));
-    expect(readThemeCookie()).toBe("dark");
-    expect(document.documentElement.dataset.theme).toBe("dark");
-
-    await user.click(trigger);
-    const reopened = await screen.findByRole("menu");
-    expect(within(reopened).getByRole("menuitemradio", { name: "Тёмная" })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
-  });
-
-  it("shows the hint on keyboard focus and keeps the menu keyboard-operable", async () => {
-    const user = userEvent.setup();
-    mount(<ThemeMenu />, "light");
-
-    const trigger = screen.getByRole("button", { name: "Тема" });
-    await user.tab();
-    expect(trigger).toHaveFocus();
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("Тема");
-
-    await user.keyboard("{Enter}");
-    const menu = await screen.findByRole("menu");
-    expect(within(menu).getByRole("menuitemradio", { name: "Светлая" })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
-
-    await user.keyboard("{Escape}");
-    await waitFor(() => {
-      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
-    });
-    await waitFor(() => {
-      expect(trigger).toHaveFocus();
-    });
-    expect(readThemeCookie()).toBeUndefined();
-
-    await user.keyboard("{Enter}");
-    const reopened = await screen.findByRole("menu");
-    within(reopened).getByRole("menuitemradio", { name: "Тёмная" }).focus();
-    await user.keyboard("{Enter}");
-    await waitFor(() => {
-      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
-    });
-    expect(readThemeCookie()).toBe("dark");
-    expect(document.documentElement.dataset.theme).toBe("dark");
-    await waitFor(() => {
-      expect(trigger).toHaveFocus();
-    });
-  });
+it("selects a theme from the keyboard and keeps focus on the pressed choice", async () => {
+  const user = userEvent.setup();
+  mount(<ThemeGroup />, "light");
+  const dark = screen.getByRole("button", { name: "Тёмная" });
+  dark.focus();
+  await user.keyboard("{Enter}");
+  expect(dark).toHaveFocus();
+  expect(dark).toHaveAttribute("aria-pressed", "true");
+  expect(readThemeCookie()).toBe("dark");
+  expect(document.documentElement.dataset.theme).toBe("dark");
+  await user.tab({ shift: true });
+  await user.keyboard(" ");
+  expect(readThemeCookie()).toBe("light");
 });

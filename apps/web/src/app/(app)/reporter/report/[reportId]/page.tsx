@@ -45,10 +45,6 @@ function preservedSearchParams(query: Awaited<Props["searchParams"]>): URLSearch
   return preserved;
 }
 
-// Soft brand wash under the form chrome; fades into page background by 160px.
-const LEAD_FORM_PAGE_BG =
-  "bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-brand-green)_4%,transparent)_0%,var(--color-background)_10rem)]";
-
 function screenHydration(context: ServerQueryContext | null) {
   return {
     ownerUserId: context ? prefetchedAuthUserId(context) : null,
@@ -91,7 +87,7 @@ function LeadReportFrame({
     <main
       id="main-content"
       tabIndex={-1}
-      className={`${mode === "overview" ? "lead-overview-route" : "flex-1"} ${LEAD_FORM_PAGE_BG}`}
+      className={mode === "overview" ? "lead-overview-route" : "flex-1"}
     >
       <div className={`app-page-frame ${mode === "overview" ? "lead-overview-route-frame" : ""}`}>
         {/* No Suspense here: the server streams a large boundary hidden behind its placeholder. */}

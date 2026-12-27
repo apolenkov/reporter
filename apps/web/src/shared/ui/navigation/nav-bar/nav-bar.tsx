@@ -6,12 +6,12 @@ import { type JSX, useState } from "react";
 import { useSession } from "../../../lib/auth/session-provider";
 import { getScalarSearchParam } from "../../../lib/navigation/scalar-search-param";
 import { webEnv } from "../../../lib/runtime/web-env";
+import { DevRoleSwitcher } from "../../role-switcher/role-switcher";
 import { DesktopNav } from "../desktop-nav";
 import { MobileNav } from "../mobile-nav";
 import { isActiveLink } from "../nav-active";
 import { NavBrand } from "../nav-brand";
 import type { ActiveNavLink } from "../nav-links/nav-links";
-import { NavRightRail } from "../nav-links/nav-right-rail";
 import { buildNavBarModel, type LeadReportNotice, navLinkMark } from "./nav-bar-model";
 
 // The report controls drop the one-shot `source` marker from the URL, so the menu
@@ -26,7 +26,6 @@ function useOpenedFromStatus(pathname: string): boolean {
 
 export interface NavBarProps {
   readonly leadReportNotice?: LeadReportNotice | null | undefined;
-  readonly appearance?: "default" | "quiet" | undefined;
 }
 
 interface NavHeaderProps {
@@ -34,11 +33,7 @@ interface NavHeaderProps {
   readonly links: readonly ActiveNavLink[];
 }
 
-function NavMenu({
-  model,
-  links,
-  appearance,
-}: NavHeaderProps & { readonly appearance: "default" | "quiet" }): JSX.Element | null {
+function NavMenu({ model, links }: NavHeaderProps): JSX.Element | null {
   if (model.role === null || model.userName === null) return null;
   return (
     <MobileNav
@@ -47,79 +42,31 @@ function NavMenu({
       initials={model.initials}
       userName={model.userName}
       department={model.department}
-      appearance={appearance}
     />
   );
 }
 
-// One calm row: the brand, plain text links and the lead's name that opens the menu.
+// One calm row: the brand, plain text links and the reader's name that opens the menu.
 function QuietHeader({ model, links }: NavHeaderProps): JSX.Element {
   return (
     <header className="app-header-quiet w-full bg-[var(--color-card)]" data-testid="nav-bar">
       <div className="app-header-row">
-        <NavBrand
-          role={model.role}
-          userName={model.userName}
-          department={model.department}
-          sessionLoading={model.sessionLoading}
-          appearance="quiet"
-        />
-        <DesktopNav links={links} appearance="quiet" />
+        <NavBrand role={model.role} />
+        <DesktopNav links={links} />
         <div className="flex min-w-0 items-center justify-end gap-2">
-          <NavRightRail
-            sessionLoading={model.sessionLoading}
-            hasUser={model.userName !== null}
-            menu={<NavMenu model={model} links={links} appearance="quiet" />}
-            appearance="quiet"
-          />
+          {model.sessionLoading ? (
+            <div className="size-11 rounded-full bg-[var(--color-muted)]/40" aria-hidden="true" />
+          ) : (
+            webEnv.devRoleSwitcher() && <DevRoleSwitcher />
+          )}
+          <NavMenu model={model} links={links} />
         </div>
       </div>
     </header>
   );
 }
 
-// Teal bottom accent — 3px tealA, rounded top corners. It lies over the
-// bottom edge of the row, so it never changes the header height.
-function NavAccent(): JSX.Element {
-  return (
-    <div className="absolute inset-x-0 bottom-0">
-      <div className="mx-auto max-w-7xl px-[var(--app-gutter)]">
-        <div className="h-0.75 rounded-t bg-[var(--color-brand-accent)]" data-testid="nav-accent" />
-      </div>
-    </div>
-  );
-}
-
-function DefaultHeader({ model, links }: NavHeaderProps): JSX.Element {
-  return (
-    <header className="app-header-full w-full bg-[var(--color-card)]" data-testid="nav-bar">
-      {/* The actions keep their full width and the identity gives way, so nothing covers the links. */}
-      <div className="app-header-row">
-        <NavBrand
-          role={model.role}
-          userName={model.userName}
-          department={model.department}
-          sessionLoading={model.sessionLoading}
-        />
-
-        <DesktopNav links={links} />
-
-        <NavRightRail
-          sessionLoading={model.sessionLoading}
-          hasUser={model.userName !== null}
-          menu={<NavMenu model={model} links={links} appearance="default" />}
-        />
-      </div>
-
-      <NavAccent />
-    </header>
-  );
-}
-
-export function NavBar({
-  leadReportNotice,
-  appearance = "default",
-}: NavBarProps = {}): JSX.Element {
+export function NavBar({ leadReportNotice }: NavBarProps = {}): JSX.Element {
   const pathname = usePathname();
   const openedFromStatus = useOpenedFromStatus(pathname);
   const { user, organization, isLoading: sessionLoading } = useSession();
@@ -138,7 +85,5 @@ export function NavBar({
     mark: navLinkMark(link, leadReportNotice),
   }));
 
-  const Header = appearance === "quiet" ? QuietHeader : DefaultHeader;
-
-  return <Header model={model} links={links} />;
+  return <QuietHeader model={model} links={links} />;
 }

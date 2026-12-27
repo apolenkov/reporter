@@ -54,9 +54,9 @@ opens a menu or sheet MUST still perform its own activation.
 - **THEN** the shared tooltip shows its text
 - **AND** the control keeps its accessible name
 
-#### Scenario: The theme menu and its hint work together
+#### Scenario: Theme choices work inside the navigation menu
 
-- **WHEN** a keyboard user focuses the theme menu trigger, opens the menu,
+- **WHEN** a keyboard user focuses the navigation menu trigger, opens the menu,
   chooses a theme and closes the menu with Escape
 - **THEN** the menu opens, changes the theme and returns focus to the trigger
 - **AND** the trigger hint does not block any of those steps

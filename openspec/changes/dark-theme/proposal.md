@@ -23,8 +23,7 @@ PDF output must always stay on white paper.
   selectors narrow it; print media forces light over a dark attribute and the
   print route stays light on screen.
 - A theme switcher beside the language control: a three-button 44px group in
-  the mobile menu and a single icon button with a three-item shared menu in the
-  wide header. Russian and English labels; selection is visible beyond color.
+  the navigation menu at all widths. Russian and English labels; selection is visible beyond color.
 - Literal colors in the body and paper gradients, the skeleton shimmer and the
   select chevron move to tokens; stray red, amber and white utility classes in
   organization, product feedback, the guided weekly flow and an inline text

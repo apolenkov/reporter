@@ -40,7 +40,7 @@ export function NotFoundContent(): JSX.Element {
   return (
     <KeyboardCommandsProvider>
       <div className="app-viewport bg-[var(--color-surface-muted)]">
-        <NavBar appearance="quiet" />
+        <NavBar />
         <main id="main-content" tabIndex={-1}>
           <PageState
             {...message}

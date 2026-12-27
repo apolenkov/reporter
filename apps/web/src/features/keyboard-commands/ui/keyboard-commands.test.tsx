@@ -187,7 +187,7 @@ describe("KeyboardCommandsProvider", () => {
     const user = userEvent.setup();
     render(
       <Harness>
-        <QuickJumpNavEntry variant="menu" />
+        <QuickJumpNavEntry />
       </Harness>,
     );
     const entry = screen.getByRole("button", { name: /Quick jump/ });
@@ -217,18 +217,18 @@ describe("KeyboardCommandsProvider", () => {
     expect(screen.getByRole("button", { name: "Open navigation menu" })).toHaveFocus();
   });
 
-  it("shows the rail hint with its keys without a native title and opens the palette", async () => {
+  it("exposes the jump shortcut and opens the palette from the keyboard", async () => {
     const user = userEvent.setup();
     render(
       <Harness>
-        <QuickJumpNavEntry variant="rail" />
+        <QuickJumpNavEntry />
       </Harness>,
     );
     const entry = screen.getByRole("button", { name: /Quick jump/ });
     expect(entry).not.toHaveAttribute("title");
     await user.tab();
     expect(entry).toHaveFocus();
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(/Quick jump.*Ctrl\+K/);
+    expect(entry).toHaveAttribute("aria-keyshortcuts", "Meta+K Control+K");
     await user.keyboard("{Enter}");
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     expect(screen.getByRole("combobox")).toHaveFocus();
