@@ -146,9 +146,10 @@ async function perform(run: DayRun, action: Action, rows: string[][]): Promise<v
     }
     await command([
       "eval",
-      "new Promise(resolve=>{let last=performance.now();const observer=new MutationObserver(()=>{last=performance.now()});observer.observe(document.body,{childList:true,subtree:true});const start=last;function settle(){const now=performance.now();if(now-last>350||now-start>3000){observer.disconnect();resolve(true)}else requestAnimationFrame(settle)}settle()})",
+      "new Promise(resolve=>{let last=performance.now();const observer=new MutationObserver(()=>{last=performance.now()});observer.observe(document,{childList:true,subtree:true});const start=last;function settle(){const now=performance.now();if(now-last>350||now-start>3000){observer.disconnect();resolve(true)}else requestAnimationFrame(settle)}settle()})",
     ]);
   } catch (error) {
+    if (String(error).includes("CDP response channel closed")) throw error;
     const message =
       String(error)
         .split("\n")
@@ -177,7 +178,35 @@ const saves = new Set([
   "confirm-publication",
   "confirm-archive",
 ]);
+// A navigation can replace the document between the click and the first read.
+const arrivals = new Map([
+  ["sign-in", "location.pathname==='/admin' && Boolean(document.querySelector('main'))"],
+  ["dashboard", "location.pathname==='/head/dashboard' && Boolean(document.querySelector('main'))"],
+  [
+    "latest",
+    "location.pathname.startsWith('/reports/') && Boolean(document.querySelector('main'))",
+  ],
+  [
+    "previous",
+    "location.pathname.startsWith('/reports/') && Boolean(document.querySelector('main'))",
+  ],
+]);
 async function expectOutcome(step: string): Promise<void> {
+  const arrival = arrivals.get(step);
+  if (arrival) await waitFn(arrival);
+  if (step === "review" || step === "next-section")
+    await waitFn(
+      "location.pathname.startsWith('/head/report/') && document.readyState==='complete' && Boolean(document.querySelector('[data-section-verdict]')) && !document.querySelector('main .animate-pulse')",
+    );
+  if (step === "return") await waitFn("Boolean(document.querySelector('[role=dialog] textarea'))");
+  if (step === "dashboard-return")
+    await waitFn(
+      "location.pathname==='/head/dashboard' && Boolean(document.querySelector('main a[href*=review]'))",
+    );
+  await expectResult(step);
+}
+
+async function expectResult(step: string): Promise<void> {
   if (saves.has(step))
     await waitFn(
       "!document.querySelector('[role=dialog],[role=alertdialog],dialog[open]')",
