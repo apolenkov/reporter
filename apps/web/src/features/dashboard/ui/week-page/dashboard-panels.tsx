@@ -9,6 +9,7 @@ import type { DashboardQueueFilter } from "../../../../shared/lib/navigation/das
 import { REPORTS_TRENDS_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import type { MappedReviewDashboard, MappedWeeklyDashboard } from "../../model/dashboard";
 import { AlertBar } from "../alert-bar";
+import { usePendingQueueFocus } from "../dashboard-parts/queue-heading-chrome";
 import {
   DashboardActivityIssue,
   DashboardReviewIssue,
@@ -166,6 +167,10 @@ export function DashboardPanels({
   readonly model: DashboardPanelsProps;
   readonly queueMenu: ReactNode;
 }): JSX.Element {
+  usePendingQueueFocus(
+    model.queueFilter === "pending",
+    model.queue !== undefined && model.weeklyReport !== undefined,
+  );
   return (
     <div className="flex flex-col gap-4">
       <DashboardFigures model={model} />

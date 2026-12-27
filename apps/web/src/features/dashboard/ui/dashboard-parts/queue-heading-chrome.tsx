@@ -2,7 +2,7 @@
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import Link from "next/link";
-import type { JSX } from "react";
+import { type JSX, useEffect, useRef } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 
@@ -99,4 +99,21 @@ export function QueueFilterNotice(props: QueueFilterNoticeProps): JSX.Element | 
       <QueueFilterLink {...props} />
     </div>
   );
+}
+
+// Only a transition into the filtered view requests focus. A delayed queue
+// render completes that same request without stealing focus on every refresh.
+export function usePendingQueueFocus(awaitingOnly: boolean, ready: boolean): void {
+  const previous = useRef(awaitingOnly);
+  const requested = useRef(false);
+  useEffect(() => {
+    if (previous.current !== awaitingOnly) requested.current = awaitingOnly;
+    previous.current = awaitingOnly;
+    if (!requested.current || !ready) return;
+    const target = document.getElementById("lead-summary-heading");
+    if (!target) return;
+    requested.current = false;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "start", behavior: "auto" });
+  }, [awaitingOnly, ready]);
 }

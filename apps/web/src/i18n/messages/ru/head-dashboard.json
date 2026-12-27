@@ -252,6 +252,7 @@
     "summaryOtherNoStatus": "у {count} нет статуса"
   },
   "hot": {
+    "missingReason": "Лид не указал причину статуса",
     "title": "Горит",
     "showAll": "Все {count, plural, one {# проблема} few {# проблемы} many {# проблем} other {# проблем}}"
   },

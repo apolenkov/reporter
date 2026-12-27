@@ -27,12 +27,14 @@ const reopenState: { items: ReopenRequestItem[] } = vi.hoisted(() => ({
 
 vi.mock("@tanstack/react-query", () => ({
   useQuery: () => ({ data: { count: 0 } }),
+  useMutation: () => ({ isPending: false, mutate: vi.fn() }),
   useInfiniteQuery: () => ({
     data: { pages: [{ items: reopenState.items, nextCursor: null }] },
   }),
 }));
 vi.mock("../../../../shared/lib/trpc/trpc-context", () => ({
   useTRPC: () => ({
+    reminders: { dispatchPending: { mutationOptions: () => ({}) } },
     admin: {
       pendingReopenCount: { queryOptions: () => ({ queryKey: ["admin.pendingReopenCount"] }) },
       listReopenRequests: {
@@ -169,6 +171,39 @@ describe("DashboardContent URL-driven views", () => {
     const queue = screen.getByRole("heading", { name: "Review queue" });
     expect(figures.compareDocumentPosition(urgent)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(urgent.compareDocumentPosition(queue)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("focuses the filtered queue heading after the missing-report filter settles", async () => {
+    const { rerender } = renderContent({});
+    const heading = screen.getByRole("heading", { name: "Review queue" });
+    expect(heading).not.toHaveFocus();
+    const scrollIntoView = vi.fn();
+    heading.scrollIntoView = scrollIntoView;
+    rerender(
+      <DashboardContent
+        organizationName="Organization"
+        weeklyReport={reportWithIssues()}
+        weeklyState={READY_STATE}
+        review={[]}
+        reviewState={READY_STATE}
+        activity={queueActivity([])}
+        activityState={READY_STATE}
+        revokeAllPending={false}
+        onRevokeAll={vi.fn()}
+        onRefreshDashboard={vi.fn()}
+        queueFilter="pending"
+        queueHref="/head/dashboard"
+        risksExpanded={false}
+        risksHref="/head/dashboard?risks=1"
+        onRisksExpandedChange={vi.fn()}
+      />,
+    );
+    await waitFor(() => {
+      expect(heading).toHaveFocus();
+    });
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start", behavior: "auto" });
+    expect(screen.getAllByTestId("lead-queue-row")).toHaveLength(1);
+    expect(screen.getByText("Showing reporters awaiting a report: 1 of 2")).toBeVisible();
   });
 
   it("filters the queue, marks reopen requests, and expands the blocked block", () => {

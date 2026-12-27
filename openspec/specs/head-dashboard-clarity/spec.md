@@ -45,46 +45,37 @@ current visible label, still prefixed by it.
   the lead name
 - **AND** the existing live feedback message and its timing remain unchanged
 
-### Requirement: The Blocked & At Risk issues are grouped into per-product cards
+### Requirement: The Blocked & At Risk issues are grouped into a compact per-product list
 
-The expanded `BlockedAtRiskTable` MUST cluster its issues into one card per
-product, in the report `ProductAccordion` idiom, so a product carrying several
-issues shows its name once instead of repeating it on every row. Each product
-card header MUST carry an avatar, the product name, a worst-severity status dot
-(blocked / at-risk), and the line of contributing assignees. Each issue row MUST
-show a left status rail (red for blocked, amber for at-risk), a
-stage-over-assignee gutter, the issue description, and a Blocked / At risk badge
-— the same row vocabulary the report accordion uses. Product cards MUST preserve
-the first-appearance order of the source data, and the trigger's issue count
-MUST remain the total across all cards. Each admitted risk occurrence MUST remain a distinct row during list updates even when its displayed fields match another row. Product avatars MUST use the same canonical name-to-initials owner as report accordions.
+The expanded `BlockedAtRiskTable` MUST group issues by product identity and
+display the name once, without an avatar, nested card, or duplicate status.
+Products with blocked issues MUST precede products with only at-risk issues;
+within each severity the source order MUST remain stable. Each issue MUST
+show its own status, description, stage, and assignee in a compact row, and
+each admitted risk occurrence MUST remain distinct even with identical displayed
+fields. The trigger MUST count every issue. The collapsed preview MUST remain
+unchanged.
 
 #### Scenario: a product with several issues shows its name once
 
 - **WHEN** the head expands the Blocked & At Risk block and one product has more
   than one blocked or at-risk issue
-- **THEN** that product name appears once in a single product-card header above
+- **THEN** that product name appears once in a single product heading above
   its issue rows
 - **AND** each issue row under it shows its own stage, assignee, and description
   without repeating the product name
 
-#### Scenario: each product card reads in the report accordion idiom
+#### Scenario: The expanded list remains compact and severity ordered
 
-- **WHEN** the head views an expanded product card
-- **THEN** its header shows an avatar, the product name, a status dot, and the
-  contributing assignees
-- **AND** each issue row shows a status rail, a stage-over-assignee gutter, the
-  description, and a Blocked / At risk badge
+- **WHEN** the head views an expanded list containing blocked and at-risk products
+- **THEN** products with blocked issues appear first and each product header states only its name and any applicable note
+- **AND** each issue row shows one status, its description, stage and assignee with no avatar or nested card
 
 #### Scenario: Two admitted risks have identical display fields
 
 - **WHEN** a product has two distinct risks with identical displayed fields and the list is updated
 - **THEN** both occurrences remain separate rows without duplicate React keys
 - **AND** occurrence removal and re-addition preserve the actual row count
-
-#### Scenario: The product has one word or an astral character
-
-- **WHEN** the product name is Billing, Marketing Portal or starts with an emoji
-- **THEN** its dashboard avatar agrees with the canonical report avatar
 
 ### Requirement: Dashboard surfaces MUST NOT present placeholder state as live data
 
@@ -124,8 +115,12 @@ placeholder.
 The Blocked & At Risk list and the Risks & Blockers counts MUST contain only issues
 backed by a recorded risk. The Risks & Blockers card MUST state the number of
 products marked without a risk as a separate number when it is not zero, also in its
-accessible name. A product card in the list whose product also carries an unbacked
-mark MUST show the note under its name. A Review queue row MUST state how many
+accessible name. A product group in the list whose product also carries an unbacked
+mark MUST show the note under its name unless the group already shows a reason
+for an at-risk status. An unexplained at-risk mark on the dashboard MUST say
+that the lead did not specify the reason for the status only where there is no
+reason displayed.
+A Review queue row MUST state how many
 products of that lead's own section carry an unbacked mark, and its details MUST
 name each of them with the note, because the list of issues leaves out a product that
 is only marked.
@@ -212,7 +207,8 @@ without a group sees only the whole-organization count there.
 
 The dashboard MUST render the submission and risks cards as links. Activating
 the submission card MUST filter the Review queue to reporters who have
-not submitted; activating it again MUST clear the filter. Activating the risks
+not submitted and MUST move focus and scroll to the heading of the filtered queue
+once it renders; activating it again MUST clear the filter. Activating the risks
 card MUST expand the Blocked & At Risk block, scroll the block into view and
 move focus to it; activating it again or using the block's own control MUST
 collapse it. That focus MUST remain after the navigation state settles. The
@@ -228,6 +224,7 @@ reloading and the browser Back control restore the same view.
 - **THEN** the page address records the awaiting filter
 - **AND** the queue shows only reporters whose status is not submitted
 - **AND** the queue shows the filtered count and a way to show every reporter
+- **AND** the filtered queue heading receives focus and scrolls into view without a jump to the page top
 
 #### Scenario: Back restores the previous view
 

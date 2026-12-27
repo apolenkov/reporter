@@ -4,7 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import type { ReminderDispatchResult } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Bell, Check } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
@@ -122,31 +122,38 @@ interface RemindLeadState {
   readonly send: () => void;
 }
 
+function cancelConfirmReset(timer: number | null): null {
+  if (timer !== null) window.clearTimeout(timer);
+  return null;
+}
+
 function useHeldConfirm() {
   const [confirm, setConfirm] = useState<ConfirmState>("idle");
+  const locked = useRef(false);
   const timerRef = useRef<number | null>(null);
-
-  const scheduleReset = useCallback(() => {
-    if (timerRef.current !== null) {
-      window.clearTimeout(timerRef.current);
-    }
+  const begin = () => {
+    if (locked.current) return false;
+    timerRef.current = cancelConfirmReset(timerRef.current);
+    locked.current = true;
+    return true;
+  };
+  const settle = (next: ConfirmState) => {
+    locked.current = SETTLED_CONFIRM_STATES.has(next);
+    setConfirm(next);
+    timerRef.current = cancelConfirmReset(timerRef.current);
     timerRef.current = window.setTimeout(() => {
+      locked.current = false;
       setConfirm("idle");
       timerRef.current = null;
     }, CONFIRM_HOLD_MS);
-  }, []);
-
+  };
   useEffect(
     () => () => {
-      if (timerRef.current !== null) {
-        window.clearTimeout(timerRef.current);
-        timerRef.current = null;
-      }
+      timerRef.current = cancelConfirmReset(timerRef.current);
     },
     [],
   );
-
-  return { confirm, setConfirm, scheduleReset };
+  return { confirm, begin, settle };
 }
 
 type RemindRequest = Pick<RemindLeadButtonProps, "reportId" | "ruleId" | "leadId" | "onMutated">;
@@ -155,24 +162,23 @@ type RemindRequest = Pick<RemindLeadButtonProps, "reportId" | "ruleId" | "leadId
 function useRemindLead(request: RemindRequest): RemindLeadState {
   const { reportId, ruleId, leadId, onMutated } = request;
   const trpc = useTRPC();
-  const { confirm, setConfirm, scheduleReset } = useHeldConfirm();
+  const { confirm, begin, settle } = useHeldConfirm();
   const mutation = useMutation(trpc.reminders.dispatchPending.mutationOptions());
 
   return {
     confirm,
     busy: mutation.isPending,
     send: () => {
+      if (!begin()) return;
       mutation.mutate(
         { reportId, ruleId, leadId },
         {
           onSuccess: (result) => {
-            setConfirm(confirmStateFromDispatch(result));
+            settle(confirmStateFromDispatch(result));
             onMutated();
-            scheduleReset();
           },
           onError: () => {
-            setConfirm("error");
-            scheduleReset();
+            settle("error");
           },
         },
       );

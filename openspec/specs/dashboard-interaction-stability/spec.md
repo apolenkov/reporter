@@ -10,7 +10,9 @@ Keep the desktop Dashboard queue stable while rows disclose details or transitio
 
 At desktop width, every Dashboard queue row MUST reserve a stable track for its
 primary action. Expanding or collapsing the row MUST NOT move the primary action,
-while the disclosure arrow keeps its own `44px` track and only turns over. The
+while the disclosure arrow keeps its own `44px` track and only turns over.
+The eligible overdue reminder uses the same summary track and MUST NOT be
+duplicated when the row expands. The
 expanded detail content MAY increase only the row height.
 
 #### Scenario: Head expands and collapses a lead row

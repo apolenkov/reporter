@@ -102,6 +102,14 @@ non-published period.
 - **WHEN** the queue displays a published period
 - **THEN** mutation actions that require an editable period are absent or disabled according to existing server capability fields
 
+#### Scenario: An overdue reporter can be reminded from the summary
+
+- **GIVEN** an unsubmitted lead has missed the deadline and the current capability and exact active rule permit a reminder
+- **WHEN** the head reads or expands that row
+- **THEN** Remind appears immediately in the summary action track and is not duplicated in the details
+- **AND** Open remains available in the details when the row has report content
+- **AND** a pending or settled reminder cannot dispatch a second request during the existing confirmation hold
+
 ### Requirement: Revoke all is secondary to per-lead queue actions
 
 The dashboard MUST place Revoke all in a secondary bulk/destructive action area

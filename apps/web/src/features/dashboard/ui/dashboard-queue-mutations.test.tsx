@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReminderDispatchResult } from "@weeklyreport/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -180,6 +180,70 @@ describe("dashboard queue mutation transitions", () => {
       leadId: "20000000-0000-4000-8000-000000000001",
     });
     expect(onMutated).toHaveBeenCalledTimes(1);
+  });
+
+  it("dispatches only once while a per-lead reminder is pending and settled", () => {
+    let completion: Required<MutationCallbacks> | undefined;
+    useMutationMock.mockImplementation((configuration: MockMutationOptions) => ({
+      isPending: false,
+      mutate: (input: unknown, callOptions?: MutationCallbacks) => {
+        mutate(input);
+        completion = callbacksFor(configuration, callOptions);
+      },
+    }));
+    render(
+      <RemindLeadButton
+        reportId="10000000-0000-4000-8000-000000000001"
+        ruleId={RULE_ID}
+        leadId="20000000-0000-4000-8000-000000000001"
+        leadName="Alice Lead"
+        onMutated={vi.fn()}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Remind Alice Lead" });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(mutate).toHaveBeenCalledTimes(1);
+    if (!completion) throw new Error("Missing reminder completion");
+    act(() => completion?.onSuccess({ queued: 1, alreadyRequested: 0, failed: 0, skipped: 0 }));
+    fireEvent.click(button);
+    expect(mutate).toHaveBeenCalledTimes(1);
+    expect(button).toBeDisabled();
+  });
+
+  it("does not unlock a pending retry when the prior error hold expires", () => {
+    vi.useFakeTimers();
+    try {
+      let attempts = 0;
+      useMutationMock.mockImplementation((configuration: MockMutationOptions) => ({
+        isPending: false,
+        mutate: (input: unknown, callOptions?: MutationCallbacks) => {
+          mutate(input);
+          attempts += 1;
+          if (attempts === 1)
+            callbacksFor(configuration, callOptions).onError(new Error("Dispatch failed"));
+        },
+      }));
+      render(
+        <RemindLeadButton
+          reportId="10000000-0000-4000-8000-000000000001"
+          ruleId={RULE_ID}
+          leadId="20000000-0000-4000-8000-000000000001"
+          leadName="Alice Lead"
+          onMutated={vi.fn()}
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Remind Alice Lead" }));
+      const retry = screen.getByRole("button", { name: "Retry Alice Lead" });
+      fireEvent.click(retry);
+      act(() => {
+        vi.advanceTimersByTime(2500);
+      });
+      fireEvent.click(retry);
+      expect(mutate).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it.each([

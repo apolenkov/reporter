@@ -90,6 +90,7 @@ function LeadQueueFacts({ lead, now }: { readonly lead: LeadInfo; readonly now: 
 
 function MarkedProductList({ products }: { readonly products: LeadInfo["markedProducts"] }) {
   const tc = useTranslations("common");
+  const t = useTranslations("headDashboard");
   if (products.length === 0) return null;
   return (
     <ul
@@ -101,7 +102,13 @@ function MarkedProductList({ products }: { readonly products: LeadInfo["markedPr
           <span className="block break-words font-medium text-[var(--color-foreground)]">
             <WholeWords text={name} />
           </span>
-          <UnbackedMarkNote mark={mark} />
+          {mark === "yellow" ? (
+            <span className="block break-words text-xs font-medium text-[var(--color-foreground)]">
+              {t("hot.missingReason")}
+            </span>
+          ) : (
+            <UnbackedMarkNote mark={mark} />
+          )}
         </li>
       ))}
     </ul>
