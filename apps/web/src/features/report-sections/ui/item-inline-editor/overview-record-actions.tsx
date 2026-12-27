@@ -119,12 +119,18 @@ function SubmitActions({
   );
 }
 
-export function PanelActions(props: PanelActionsProps): JSX.Element {
+type RecordToolsProps = Pick<
+  PanelActionsProps,
+  "item" | "editor" | "openDiscussion" | "moveReason" | "deletion" | "askDelete" | "dirty"
+>;
+
+/** The comments, the move in one press and Delete. */
+export function RecordTools(props: Readonly<RecordToolsProps>): JSX.Element {
   const { item, editor, openDiscussion, deletion, askDelete } = props;
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <>
       <RecordAction
         label={t("sh.dc2", { count: item.comments.length })}
         Icon={MessageSquare}
@@ -137,6 +143,14 @@ export function PanelActions(props: PanelActionsProps): JSX.Element {
         act={askDelete}
         reason={editor.pending ? t("rec.ss") : deletion}
       />
+    </>
+  );
+}
+
+export function PanelActions(props: PanelActionsProps): JSX.Element {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <RecordTools {...props} />
       <SubmitActions {...props} />
     </div>
   );

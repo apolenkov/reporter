@@ -157,8 +157,6 @@ describe("LeadForm Overview", () => {
 
     await openItemEditor(user, "Current work");
     await user.click(screen.getByRole("button", { name: "Cancel" }));
-
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(saveDraft).not.toHaveBeenCalled();
     // The marker is untouched, so the carried copy and confirm anchor remain.
     expect(

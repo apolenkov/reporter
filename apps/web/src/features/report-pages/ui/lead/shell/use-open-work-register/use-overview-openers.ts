@@ -147,7 +147,8 @@ function editItemOpener({
     const dialogItem = visibleItem ?? item;
     setDialog({
       ...editDialogState(editor, { target, week, item, dialogItem, promotionTarget }),
-      ...(record ? { surface: "record" as const } : {}),
+      // The window opens with every field; a next step alone has only its text.
+      ...(record ? { surface: "record" as const, detailsOpen: !target.focusNextStep } : {}),
     });
   };
 }

@@ -76,6 +76,15 @@ export function unfinishedDraftRecords(
   return [...risks, ...decisions];
 }
 
+// The status follows the risks: an old mark of a product without one is dropped.
+function submittedStageStatuses({ risks, stageStatuses = [] }: DraftSaveContent) {
+  const riskyProjects = new Set(risks.map((risk) => risk.projectId));
+  return stageStatuses.map((status) => ({
+    ...status,
+    status: (riskyProjects.has(status.projectId) ? status.status : null) ?? DEFAULT_SUBMIT_STATUS,
+  }));
+}
+
 /**
  * The submission built from a draft. Only finished risks and decisions travel:
  * callers refuse to submit while `unfinishedDraftRecords` is not empty, so
@@ -104,10 +113,7 @@ export function buildLeadSubmitPayload(
     activityStatuses: (draftPayload.activityStatuses ?? []).map((status) =>
       toActivityStatusPayload({ ...status, status: status.status ?? DEFAULT_SUBMIT_STATUS }),
     ),
-    stageStatuses: (draftPayload.stageStatuses ?? []).map((status) => ({
-      ...status,
-      status: status.status ?? DEFAULT_SUBMIT_STATUS,
-    })),
+    stageStatuses: submittedStageStatuses(draftPayload),
     confirmed: true,
   };
 }

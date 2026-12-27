@@ -53,7 +53,6 @@ describe("LeadForm Overview", () => {
     expect(screen.queryByText(/Cancel, then choose/)).toBeNull();
     await user.click(within(editor).getByRole("button", { name: "Cancel" }));
     await user.click(screen.getByRole("button", { name: "Discard" }));
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
 
     const settled = await itemPreview("Current work");
     await user.click(
@@ -219,7 +218,7 @@ describe("LeadForm Overview", () => {
       expect(recovery.getByRole("textbox", { name: /Description/ })).toHaveValue(
         "My unsaved result",
       );
-      expect(recovery.queryByRole("textbox", { name: /Next step/ })).toBeNull();
+      expect(recovery.getByRole("textbox", { name: /Next step/ })).toBeVisible();
       expect(recovery.getByRole("button", { name: "Save" })).toBeDisabled();
       fireEvent.keyDown(recovery.getByRole("textbox", { name: /Description/ }), {
         key: "Enter",

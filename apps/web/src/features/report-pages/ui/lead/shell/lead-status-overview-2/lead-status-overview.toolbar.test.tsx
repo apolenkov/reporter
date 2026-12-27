@@ -60,13 +60,10 @@ it("keeps unanswered plans on Last week and explains submission on Review", asyn
   expect(screen.queryByRole("link", { name: "1 plan to answer" })).toBeNull();
   await user.click(screen.getByRole("button", { name: "Edit details: Current work" }));
   const record = await screen.findByRole("dialog", { name: "Item" });
-  await user.click(within(record).getByRole("button", { name: "Details" }));
   expect(screen.queryByRole("link", { name: "1 plan to answer" })).toBeNull();
   expect(screen.queryByText("Save or cancel your changes to answer another plan.")).toBeNull();
   expect(screen.getAllByRole("dialog")).toEqual([record]);
   await user.click(within(record).getByRole("button", { name: "Cancel" }));
-  const recordDialog = await screen.findByRole("dialog", { name: "Item" });
-  await user.click(within(recordDialog).getByRole("button", { name: "Cancel" }));
   await user.click(screen.getByRole("button", { name: "Collapse Payments" }));
   await user.click(screen.getByRole("button", { name: /^Last week/ }));
   const choices = await screen.findByRole("group", {

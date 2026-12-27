@@ -10,7 +10,6 @@ import {
   StatusOverview,
   type StatusOverviewItem,
 } from "../../../../../report-sections";
-import { unitStatusEditor } from "../../chrome/lead-form-toolbar-layout/unit-status-editor";
 import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-status-overview-item-editor";
 import { overviewItemActions } from "../overview-placement-confirmation/overview-plan-presentation";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
@@ -132,10 +131,6 @@ function recordContextValue(
   controller: OverviewGridProps,
 ): React.ContextType<typeof OverviewRecordContext> {
   return {
-    statusEditor:
-      controller.canStartAction && controller.readyEditor && controller.verdict.onAddRecord
-        ? unitStatusEditor(controller.readyEditor, controller.verdict.onAddRecord)
-        : undefined,
     blockingIssues: controller.readiness.blockingIssues,
     active: controller.activeRecord,
     onReasonDraft: controller.onReasonDraft,

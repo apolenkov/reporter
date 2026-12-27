@@ -68,11 +68,6 @@ interface SubmitPromotion {
 function openStatusEditor(): HTMLElement | null {
   // The guided screen mounts the editor on another step.
   requestJumpTarget(STATUS_EDITOR_TARGET);
-  const panel = document.querySelector("details[data-unit-status]");
-  if (panel instanceof HTMLDetailsElement) {
-    panel.open = true;
-    return panel.querySelector("summary");
-  }
   const heading = document.querySelector<HTMLButtonElement>(
     '[data-testid="lead-section-product-status"] h2 button',
   );

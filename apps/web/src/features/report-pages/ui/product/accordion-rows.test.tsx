@@ -5,7 +5,7 @@ import type { ItemOutcomeEvent } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import type { WeeklyReportItem, WeeklyReportRisk } from "../../../report-sections";
-import { Gutter, RankMark } from "./accordion-row-primitives";
+import { Gutter, PriorityMark } from "./accordion-row-primitives";
 import { EscalationRow, ItemRow, RiskRow } from "./accordion-rows";
 
 const risk: WeeklyReportRisk = {
@@ -20,12 +20,11 @@ const risk: WeeklyReportRisk = {
   mitigation: "Fixing timeout",
 };
 
-describe("RankMark", () => {
-  it("keeps the priority number readable on the gold marker", () => {
-    render(<RankMark rank={1} />);
+describe("PriorityMark", () => {
+  it("keeps the word readable on the gold marker", () => {
+    render(<PriorityMark />);
 
-    const marker = screen.getByText("Priority 1");
-    expect(marker).toHaveTextContent("1");
+    const marker = screen.getByText("Priority");
     expect(marker).toHaveClass("bg-[var(--color-brand-gold)]", "text-[var(--color-foreground)]");
   });
 });

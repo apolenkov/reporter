@@ -91,7 +91,7 @@ function expectedStage(stage: Stage, risks: readonly Risk[]) {
   const validMark = recognisedMark(stage.status);
   const unbacked = validMark === "red" || validMark === "yellow" ? validMark : null;
   return {
-    status: alarm ?? (validMark === null ? null : "green"),
+    status: alarm ?? (validMark === "green" ? "green" : null),
     unbackedMark: covering.length === 0 ? unbacked : null,
   };
 }
@@ -103,8 +103,11 @@ describe("the product status rule — generated cases", () => {
         const project = projectWith(ownedStages);
         const result = deriveProductStatus(project, risks);
         const stages = ownedStages.map((stage) => expectedStage(stage, risks));
-        expect(result.status).toBe(worstStatus(stages.map(({ status }) => status)));
-        expect(result.unbackedMark).toBe(worstMark(stages.map(({ unbackedMark }) => unbackedMark)));
+        const worst = worstStatus(stages.map(({ status }) => status));
+        const unbacked = worstMark(stages.map(({ unbackedMark }) => unbackedMark));
+        // An unexplained mark leaves a calm product unknown and never hides an alarm.
+        expect(result.status).toBe(worst === "green" && unbacked !== null ? null : worst);
+        expect(result.unbackedMark).toBe(unbacked);
       }),
     );
   });

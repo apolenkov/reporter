@@ -360,7 +360,7 @@ describe("LeadForm Overview", () => {
     });
   });
 
-  it("returns focus to Details when dismissing unchanged fields", async () => {
+  it("returns focus to the pencil when dismissing unchanged fields", async () => {
     const user = userEvent.setup();
     const saveDraft = vi.fn();
     const resolvePlan = vi.fn(() => Promise.resolve({}));
@@ -375,11 +375,8 @@ describe("LeadForm Overview", () => {
 
     expect(saveDraft).not.toHaveBeenCalled();
     expect(resolvePlan).not.toHaveBeenCalled();
-    const moreDetails = await screen.findByRole("button", {
-      name: "Details",
-    });
     await pollUntil(() => {
-      expect(moreDetails).toHaveFocus();
+      expect(screen.getByRole("button", { name: "Edit details: Next work" })).toHaveFocus();
     });
   });
 

@@ -1,3 +1,4 @@
+import { Dialog, DialogContent, DialogTitle } from "@weeklyreport/ui/components/ui/dialog";
 import { PopoverContent } from "@weeklyreport/ui/components/ui/popover";
 import { Sheet, SheetContent, SheetTitle } from "@weeklyreport/ui/components/ui/sheet/sheet";
 import { isOnNotice } from "@weeklyreport/ui/lib/notice";
@@ -78,21 +79,21 @@ function focusFirstRecordField(event: Event) {
 function preventRestoreFocus(event: Event) {
   event.preventDefault();
 }
-function SheetSurface({
-  children,
-  outside,
-  escape,
-}: SurfaceHandlers & { readonly children: ReactNode }) {
+const layerProps = ({ outside, escape }: SurfaceHandlers) => ({
+  onInteractOutside: outside,
+  onEscapeKeyDown: escape,
+  onCloseAutoFocus: preventRestoreFocus,
+  onOpenAutoFocus: focusFirstRecordField,
+});
+type ModalSurfaceProps = SurfaceHandlers & { readonly children: ReactNode };
+function SheetSurface({ children, ...handlers }: ModalSurfaceProps) {
   const t = useTranslations("leadOverview");
   return (
     <Sheet open>
       <SheetContent
         side="bottom"
         aria-describedby={undefined}
-        onEscapeKeyDown={escape}
-        onInteractOutside={outside}
-        onCloseAutoFocus={preventRestoreFocus}
-        onOpenAutoFocus={focusFirstRecordField}
+        {...layerProps(handlers)}
         showCloseButton={false}
         className="p-4 [&_button]:min-h-11 [&_button]:min-w-11"
       >
@@ -100,6 +101,25 @@ function SheetSurface({
         {children}
       </SheetContent>
     </Sheet>
+  );
+}
+
+/** Every field at once needs the middle of the screen, not the space beside a line. */
+function DialogSurface({ children, ...handlers }: ModalSurfaceProps) {
+  const t = useTranslations("leadOverview");
+  return (
+    <Dialog open>
+      <DialogContent
+        size="lg"
+        aria-describedby={undefined}
+        {...layerProps(handlers)}
+        showCloseButton={false}
+        className="block overflow-y-auto overscroll-contain p-4 sm:max-w-3xl"
+      >
+        <DialogTitle className="sr-only">{t("rec.r")}</DialogTitle>
+        {children}
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -127,10 +147,7 @@ function PopoverSurface(props: PopoverSurfaceProps) {
         bottom: COLLISION_GAP_PX,
         left: COLLISION_GAP_PX,
       }}
-      onInteractOutside={outside}
-      onEscapeKeyDown={escape}
-      onCloseAutoFocus={preventRestoreFocus}
-      onOpenAutoFocus={focusFirstRecordField}
+      {...layerProps({ outside, escape })}
       onKeyDown={(event) => {
         leaveOnTab(event, { nested, trigger });
       }}
@@ -140,11 +157,20 @@ function PopoverSurface(props: PopoverSurfaceProps) {
   );
 }
 
+function useIsSheet(): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => typeof window.matchMedia === "function" && window.matchMedia(query).matches,
+    () => false,
+  );
+}
+
 export function OverviewRecordSurface({
   children,
   trigger,
   dirty,
   nested,
+  wide = false,
   close,
   cancel,
 }: {
@@ -152,17 +178,16 @@ export function OverviewRecordSurface({
   readonly trigger: RefObject<HTMLButtonElement | null>;
   readonly dirty: boolean;
   readonly nested: boolean;
+  /** The full form of a record instead of a single field. */
+  readonly wide?: boolean;
   readonly close: () => void;
   readonly cancel: () => void;
 }): JSX.Element {
-  const sheet = useSyncExternalStore(
-    subscribe,
-    () => typeof window.matchMedia === "function" && window.matchMedia(query).matches,
-    () => false,
-  );
+  const sheet = useIsSheet();
   const stickyOffset = useStickyToolbarOffset();
   const handlers = createSurfaceHandlers({ dirty, nested, close, cancel });
   if (sheet) return <SheetSurface {...handlers}>{children}</SheetSurface>;
+  if (wide) return <DialogSurface {...handlers}>{children}</DialogSurface>;
   return (
     <PopoverSurface {...handlers} {...{ stickyOffset, nested, trigger }}>
       {children}

@@ -141,7 +141,7 @@ it("opens Step 2 for an address that names a product", async () => {
   expect(screen.queryByTestId("guided-carry-step")).not.toBeInTheDocument();
 });
 
-it("opens the status editor on Step 2 from the Step 3 submit dialog", async () => {
+it("submits without asking for statuses: they follow the risks", async () => {
   const user = userEvent.setup();
   render(
     <Wrapper unsetAnalyticsStatus>
@@ -159,19 +159,8 @@ it("opens the status editor on Step 2 from the Step 3 submit dialog", async () =
   await screen.findByText("Closed Q3 funnel report");
   await user.click(screen.getByRole("button", { name: "Review" }));
   await user.click(await screen.findByRole("button", { name: "Confirm and submit" }));
-  expect(document.querySelector("details[data-unit-status]")).toBeNull();
-
-  await user.click(await screen.findByRole("button", { name: "Set statuses first" }));
-
-  const editor = document.querySelector("details[data-unit-status]");
-  expect(editor).toHaveAttribute("open");
-  await waitFor(() => {
-    expect(editor?.querySelector("summary")).toHaveFocus();
-  });
-  expect(screen.getByRole("button", { name: "This and next" })).toHaveAttribute(
-    "aria-current",
-    "step",
-  );
+  expect(await screen.findByRole("alertdialog")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Set statuses first" })).toBeNull();
 });
 
 function shell(setStep: GuidedWeeklyFlowHandle["setStep"], pendingInput: boolean) {

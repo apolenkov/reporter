@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { type JSX, type ReactNode, useId, useState } from "react";
+import { type JSX, type ReactNode, useId } from "react";
 
 import type { AppLocale } from "../../../../../../i18n/config";
 import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
@@ -21,10 +21,6 @@ interface LeadSubmitReadinessSummaryProps {
   readonly showSubmitAction?: boolean | undefined;
   readonly showAutosaveStatus?: boolean | undefined;
 }
-
-type Promotion = LeadSubmitReadiness["willAutoPromote"][number];
-
-const PROMOTION_GROUPS = [{ kind: "product" }, { kind: "activity" }, { kind: "stage" }] as const;
 
 function saveProgress(locale: AppLocale, online: boolean): string {
   const translate = createTranslatorFor(locale, "leadHeader");
@@ -153,78 +149,6 @@ function ReadinessHeader({
   );
 }
 
-function PromotionGroup({
-  title,
-  items,
-}: {
-  readonly title: string;
-  readonly items: readonly Promotion[];
-}) {
-  if (items.length === 0) return null;
-  return (
-    <div>
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
-        {title} ({items.length})
-      </h3>
-      <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-[var(--color-foreground)]">
-        {items.map((item) => (
-          <li key={item.id}>{item.label}</li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function PromotionGroups({ items }: { readonly items: LeadSubmitReadiness["willAutoPromote"] }) {
-  const t = useTranslations("leadHeader");
-  const groupTitle = {
-    product: t("readiness.products"),
-    activity: t("readiness.activities"),
-    stage: t("readiness.stages"),
-  } as const;
-  return (
-    <div className="grid max-h-64 gap-4 overflow-y-auto border-t border-[var(--color-border-subtle)] px-4 py-3 md:grid-cols-3">
-      {PROMOTION_GROUPS.map((group) => (
-        <PromotionGroup
-          key={group.kind}
-          title={groupTitle[group.kind]}
-          items={items.filter((item) => item.kind === group.kind)}
-        />
-      ))}
-    </div>
-  );
-}
-
-function AutomaticStatusChanges({
-  items,
-}: {
-  readonly items: LeadSubmitReadiness["willAutoPromote"];
-}) {
-  const t = useTranslations("leadHeader");
-  const [open, setOpen] = useState(false);
-  if (items.length === 0) return null;
-  return (
-    <details
-      open={open}
-      onToggle={(event) => {
-        setOpen(event.currentTarget.open);
-      }}
-      className="mt-2 rounded-[var(--radius)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-hover)]/40"
-      data-testid="lead-submit-automatic-statuses"
-    >
-      <summary className="min-h-[var(--touch-target-min)] cursor-pointer px-4 py-2 text-sm marker:text-[var(--color-muted-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-ring)]">
-        <span className="font-semibold text-[var(--color-foreground)]">
-          {t("readiness.whenSubmit")}
-        </span>{" "}
-        <span className="text-[var(--color-muted-foreground)]">
-          {t("readiness.autoPromote", { count: items.length })}
-        </span>
-      </summary>
-      <PromotionGroups items={items} />
-    </details>
-  );
-}
-
 function BlockingIssue({
   item,
   pendingInput,
@@ -296,7 +220,6 @@ export function LeadSubmitReadinessSummary(props: LeadSubmitReadinessSummaryProp
       {hasUnansweredPlans && (
         <p className="text-sm text-muted-foreground">{t("readiness.unansweredPlans")}</p>
       )}
-      <AutomaticStatusChanges items={readiness.willAutoPromote} />
       <BlockingIssues items={readiness.blockingIssues} pendingInput={pendingInput} />
     </section>
   );

@@ -158,25 +158,34 @@ function useWaiting(reportId: string) {
   return { pending, enter, remember };
 }
 
+// The waiting text itself counts as unsaved input, so only a save or an open
+// form holds it back.
+function isHeldBack(controller: Controller): boolean {
+  const { canEdit, writeFormOpen, readyEditor } = controller;
+  return !canEdit || writeFormOpen || Boolean(readyEditor?.draft.saveRecovery);
+}
+
 function useEntryActions(controller: Controller, memory: Memory) {
   const { reportId } = controller.guided;
   const ready = controller.readyEditor?.draft;
-  const recovery = ready?.saveRecovery;
+  const canOpen = !ready?.saveRecovery && controller.canStartAction;
   const current = (target: Target) => memory.read(entryKey(reportId, target));
   const read = (target: Target) => readEntry(current(target), ready);
   const { pending, enter, remember } = useWaiting(reportId);
   const edit = (target: Target, text: string, composing = false) => {
-    const single = !composing && !text.includes("\n") && controller.canStartAction;
-    remember(target, single && recovery ? text : "");
-    const opened = single && !recovery && text && controller.dialog.addItem(target, text);
+    const single = !composing && !text.includes("\n");
+    const opened = single && canOpen && text && controller.dialog.addItem(target, text);
+    // Typed while an earlier save runs: the text waits here and opens after it.
+    remember(target, single && !opened ? text : "");
     writeEntry(memory, controller, { target, text: opened ? "" : text });
-    return opened;
   };
   const resume = (target: Target) => {
     const next = pending.current.get(entryKey(reportId, target));
-    if (!next || recovery || !controller.canStartAction) return;
-    if (read(target).value !== next.text) return;
-    if (edit(target, next.text) && next.submit) requestAnimationFrame(submit.bind(null, target));
+    if (!next || isHeldBack(controller) || read(target).value !== next.text) return;
+    if (!controller.dialog.addItem(target, next.text)) return;
+    remember(target, "");
+    writeEntry(memory, controller, { target, text: "" });
+    if (next.submit) requestAnimationFrame(submit.bind(null, target));
   };
   useLayoutEffect(() => {
     const next = Array.from(pending.current.values()).find(({ target }) => canResume(target));

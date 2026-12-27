@@ -24,7 +24,6 @@ import { CollapseUnit } from "../week-page/collapse/status-overview-collapse-uni
 import { useUnitCollapse } from "../week-page/collapse/unit-collapse-context";
 import { cardRecordIds, useFoldedArrivals } from "../week-page/collapse/week-fold-signal";
 import { useUnitRecords } from "../week-page/week-records-toggle";
-import { UnitStatusEditor } from "../week-page/week-status-mark";
 import { WeekUnitHeader } from "../week-page/week-unit-header";
 import { unitTargets } from "./status-overview-props";
 import { UnitWeekSections } from "./status-overview-unit-row-parts";
@@ -35,7 +34,6 @@ function headerHasNews(unit: StatusOverviewUnit): boolean {
   return (
     unit.status === "blocked" ||
     unit.status === "at-risk" ||
-    Boolean(unit.unbackedMark) ||
     Boolean(unit.activityFields?.description?.trim())
   );
 }
@@ -152,26 +150,23 @@ function ClassicUnitHeader(
 }
 
 function UnitHeader(props: UnitHeaderProps): JSX.Element {
-  const { statusEditor } = useContext(OverviewRecordContext);
   if (!props.quiet) {
     return (
       <ClassicUnitHeader summary={props.summary} starts={props.starts} collapse={props.collapse} />
     );
   }
   return (
-    <UnitStatusEditor.Provider value={statusEditor?.(props.summary.unit)}>
-      <WeekUnitHeader
-        information={props.toggle}
-        {...props.summary}
-        readOnly={props.readOnly}
-        controls={
-          <>
-            {props.starts}
-            {props.collapse}
-          </>
-        }
-      />
-    </UnitStatusEditor.Provider>
+    <WeekUnitHeader
+      information={props.toggle}
+      {...props.summary}
+      readOnly={props.readOnly}
+      controls={
+        <>
+          {props.starts}
+          {props.collapse}
+        </>
+      }
+    />
   );
 }
 
@@ -201,31 +196,39 @@ function rowSummary(
   };
 }
 
-function FoldSummary({ row }: { readonly row: StatusOverviewUnitRowProps }) {
+type IssueKey = "noItems" | "needsStatus" | "unfinished";
+
+function issueKey(focus: string): IssueKey {
+  if (focus.startsWith("add:")) return "noItems";
+  return focus.startsWith("confirm:") ? "needsStatus" : "unfinished";
+}
+
+/** What the report still needs from this card, in words. */
+function CardIssues({ row }: { readonly row: StatusOverviewUnitRowProps }) {
   const { blockingIssues = [] } = useContext(OverviewRecordContext);
   const t = useTranslations("leadOverview");
   const targets = unitTargets(row);
-  const count = blockingIssues.filter(({ overviewFocus }) =>
-    targets.has(overviewFocus?.split("/")[0] ?? ""),
-  ).length;
-  const label = count ? t("wp.errors", { count }) : t("wp.empty");
-  if (!count && !isEmptyOnPaper(row.unit, row.rows, row.hidePreviousColumn)) return null;
+  const keys = blockingIssues
+    .map(({ overviewFocus }) => overviewFocus?.split("/")[0] ?? "")
+    .filter((focus) => targets.has(focus))
+    .map(issueKey);
+  if (keys.length === 0) return null;
   return (
-    <span
-      className={
-        count ? "text-compact font-bold text-destructive" : "text-compact text-muted-foreground"
-      }
-    >
-      {label}
+    <span className="text-compact font-bold text-destructive">
+      {[...new Set(keys)].map((key) => t(`wp.${key}`)).join(" · ")}
     </span>
   );
 }
 
 function HeaderCounts({ row, records, collapsed }: Omit<UnitRowTopProps, "setCollapsed">) {
+  const t = useTranslations("leadOverview");
+  if (!row.editable && !collapsed) return records.toggle;
   return (
     <>
-      {row.editable || collapsed ? <FoldSummary row={row} /> : null}
-      {records.toggle}
+      {records.toggle ?? (
+        <span className="text-compact text-muted-foreground">{t("wp.noRisks")}</span>
+      )}
+      <CardIssues row={row} />
     </>
   );
 }

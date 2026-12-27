@@ -5,6 +5,7 @@ import { Checkbox } from "@weeklyreport/ui/components/ui/forms/controls";
 import type { JSX, RefObject } from "react";
 
 import { useTranslations } from "../../../../../../../i18n/provider";
+import { ChoiceMenu } from "../../../../../../../shared/ui/forms/choice-menu";
 import type { CarryDestination, CarryTally } from "../guided-weekly-model";
 
 // Zeros say nothing: the tally shows once a choice waits to be applied.
@@ -116,7 +117,6 @@ const MARKED_DECISIONS: readonly {
 const CARRY_BUTTON = {
   type: "button",
   size: "sm",
-  className: "max-sm:w-full max-sm:px-2 max-sm:whitespace-normal",
 } as const;
 
 // One decision answering every marked row at once; inert until a row is marked.
@@ -128,24 +128,14 @@ function MarkedDecisions({
 }): JSX.Element {
   const t = useTranslations("guided");
   return (
-    <div
-      role="group"
-      aria-label={t("carry.decisionForMarked")}
-      className="flex flex-wrap items-center gap-2 max-sm:contents"
-    >
-      {MARKED_DECISIONS.map((option) => (
-        <Button
-          key={option.value}
-          variant="outline"
-          {...CARRY_BUTTON}
-          disabled={disabled}
-          onClick={() => {
-            onChooseForSelected(option.value);
-          }}
-        >
-          {t(option.labelKey)}
-        </Button>
-      ))}
+    <div className="w-full sm:w-52">
+      <ChoiceMenu
+        label={t("carry.decisionForMarked")}
+        placeholder={t("carry.chooseMarked")}
+        options={MARKED_DECISIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
+        disabled={disabled}
+        onChoose={onChooseForSelected}
+      />
     </div>
   );
 }
@@ -161,7 +151,7 @@ function CarryActionButtons({ applyRef, ...props }: CarryActionBarProps): JSX.El
         onSelectAllRows={props.onSelectAllRows}
       />
       <MarkedCount count={props.selectionCount} />
-      <div className="flex flex-wrap items-center gap-2 max-sm:grid max-sm:w-full max-sm:grid-cols-2 max-sm:items-stretch">
+      <div className="flex items-center gap-2 max-sm:w-full">
         <MarkedDecisions
           disabled={disabled || props.selectionCount === 0}
           onChooseForSelected={props.onChooseForSelected}

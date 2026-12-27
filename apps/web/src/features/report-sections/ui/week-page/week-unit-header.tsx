@@ -85,7 +85,7 @@ function ReaderHeader(props: WeekUnitHeaderProps): JSX.Element {
     <div className="flex min-w-0 flex-wrap items-center gap-x-3 px-4 md:pt-2">
       <UnitTitle {...props} />
       <div className={readOnly ? "max-md:order-1" : "contents"}>
-        <WeekStatusMark status={health?.status ?? unit.status} unbackedMark={unit.unbackedMark} />
+        <WeekStatusMark status={health?.status ?? unit.status} />
       </div>
       <HistoricalMark unit={unit} />
       <div
@@ -105,7 +105,7 @@ function foldHeader(event: MouseEvent<HTMLDivElement>): void {
   const header = event.currentTarget;
   if (
     !(event.target instanceof Element) ||
-    event.target.closest("button,a,input,textarea,select,details,[role=button]")
+    event.target.closest("button,a,input,textarea,select,[role=button]")
   )
     return;
   const selection = window.getSelection();
@@ -128,18 +128,17 @@ export function WeekUnitHeader(props: WeekUnitHeaderProps): JSX.Element {
       className="week-header relative grid min-w-0 cursor-pointer items-start gap-x-3 rounded-t-lg px-4 pt-2 hover:bg-[var(--color-surface-hover)] md:grid-cols-[minmax(0,1fr)_auto]"
       onClickCapture={foldHeader}
     >
-      <div className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-3">
-        <h4 className="min-w-0 py-1 font-semibold leading-5 max-md:min-h-11 max-md:basis-full max-md:content-center max-md:pr-12">
-          {unit.name}
-        </h4>
-        <WeekStatusMark
-          steady
-          status={health?.status ?? unit.status}
-          unbackedMark={unit.unbackedMark}
-        />
-        <HistoricalMark unit={unit} />
-        {props.information}
-        {props.headerAction}
+      {/* The name keeps its own line, so every status starts at the same place. */}
+      <div className="min-w-0">
+        <div className="flex min-w-0 items-center gap-1 max-md:min-h-11 max-md:pr-12 md:min-h-8">
+          <h4 className="min-w-0 py-1 font-semibold leading-5">{unit.name}</h4>
+          {props.headerAction}
+        </div>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3">
+          <WeekStatusMark status={health?.status ?? unit.status} />
+          <HistoricalMark unit={unit} />
+          {props.information}
+        </div>
       </div>
       <div className="week-actions flex min-w-0 items-start gap-2 max-md:-ml-1 md:justify-end">
         {props.controls}

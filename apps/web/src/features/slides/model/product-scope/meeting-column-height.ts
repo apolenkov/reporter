@@ -1,3 +1,4 @@
+import { createTranslatorFor } from "../../../../i18n/translate";
 import type { MeetingDirection, MeetingProduct, MeetingRecord } from "./meeting-slide-products";
 import { SCENE, textLines } from "./slide-text-height";
 
@@ -50,9 +51,12 @@ const SPREAD_GAP = 26;
 const textHeight = (text: string, width: number): number =>
   textLines(text, width) * SCENE.lineHeight;
 
+// Russian has the longer word: the estimate may only be too tall.
+const LONGEST_PRIORITY = createTranslatorFor("ru", "siteSlides")("header.priorityBadge");
+
 // The browser never breaks inside the author's name, so it is measured as one word.
 function recordText({ rank, text, author }: MeetingRecord): string {
-  const badge = rank === null ? "" : `P${String(rank)}\u00A0\u00A0 `;
+  const badge = rank === null ? "" : `${LONGEST_PRIORITY}\u00A0\u00A0 `;
   const name = `· ${author}`.replaceAll(" ", "\u00A0");
   return `${badge}${text} ${name}`;
 }

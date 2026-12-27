@@ -1,4 +1,3 @@
-import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
 import { GrowingTextarea } from "@weeklyreport/ui/components/ui/growing-textarea";
 import {
@@ -12,10 +11,15 @@ import {
 } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
-import { moveUnavailableReason, PanelActions } from "../item-inline-editor/overview-record-actions";
-import type {
-  ActiveRecordEditor,
-  PanelProps,
+import {
+  moveUnavailableReason,
+  PanelActions,
+  RecordTools as Tools,
+} from "../item-inline-editor/overview-record-actions";
+import {
+  type ActiveRecordEditor,
+  NextStepTaken,
+  type PanelProps,
 } from "../overview-record-context/overview-record-context";
 import { moveOnWeekShortcut } from "../overview-record-context/overview-record-shortcut";
 import { StageToggles } from "../overview-record-context/overview-stages";
@@ -60,22 +64,13 @@ function PanelFormActions({ panel, state }: PanelFormProps) {
   return <PanelActions {...state} {...{ item, editor, openDiscussion, moveReason }} />;
 }
 
-function RecordDetailsToggle({ editor }: { readonly editor: ActiveRecordEditor }) {
-  const t = useTranslations("leadOverview");
+function RecordTools({ panel, state }: PanelFormProps) {
+  const { item, editor, openDiscussion, moveReason } = panel;
+  const { deletion, askDelete, dirty } = state;
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      className="justify-start"
-      aria-expanded={editor.detailsOpen ?? false}
-      onClick={(event) => {
-        if (editor.detailsOpen) editor.collapse?.();
-        else editor.details(event.currentTarget);
-      }}
-    >
-      <span aria-hidden="true">{editor.detailsOpen ? "▾" : "▸"}</span>
-      {t("rec.details")}
-    </Button>
+    <div className="absolute top-2 right-2 flex">
+      <Tools {...{ item, editor, openDiscussion, moveReason, deletion, askDelete, dirty }} />
+    </div>
   );
 }
 
@@ -92,8 +87,12 @@ function PanelForm({ panel, state }: PanelFormProps) {
       }}
     >
       {!editor.detailsOpen && <PanelFields {...state} {...{ item, editor, owned, occupied }} />}
-      {!state.step && editor.fields && <RecordDetailsToggle editor={editor} />}
-      {editor.detailsOpen && editor.fields}
+      {editor.detailsOpen && (
+        <NextStepTaken.Provider value={occupied}>
+          <RecordTools panel={panel} state={state} />
+          {editor.fields}
+        </NextStepTaken.Provider>
+      )}
       {(invalid || editor.error) && <p role="alert">{invalid || editor.error}</p>}
       {!editor.detailsOpen && <PanelFormActions panel={panel} state={state} />}
     </div>
@@ -108,6 +107,7 @@ export function OverviewRecordPanel(props: PanelProps): JSX.Element {
   return (
     <OverviewRecordSurface
       trigger={trigger}
+      wide={!!editor.detailsOpen}
       dirty={dirty || editor.pending || !!editor.detailsOpen}
       nested={discussion || !!confirm}
       close={editor.leave ?? editor.close}

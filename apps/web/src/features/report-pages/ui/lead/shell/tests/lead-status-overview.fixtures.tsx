@@ -193,8 +193,7 @@ export async function openItemEditor(user: UserEvent, text: string): Promise<voi
       name: `Edit details: ${text}`,
     }),
   );
-  const record = await screen.findByRole("dialog", { name: "Item" });
-  await user.click(within(record).getByRole("button", { name: "Details" }));
+  await screen.findByRole("dialog", { name: "Item" });
 }
 
 export async function chooseUpdateProgress(user: UserEvent, text: string): Promise<void> {

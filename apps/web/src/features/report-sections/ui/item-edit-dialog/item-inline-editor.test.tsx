@@ -41,7 +41,6 @@ describe("ItemInlineEditor", () => {
         onSave={vi.fn()}
         onWeekChange={onWeekChange}
         showNextStep={false}
-        showPriority={false}
       />,
     );
 
@@ -89,7 +88,6 @@ describe("ItemInlineEditor", () => {
         draftStore={draftStore}
         onSave={onSave}
         showNextStep={false}
-        showPriority={false}
       />,
     );
 

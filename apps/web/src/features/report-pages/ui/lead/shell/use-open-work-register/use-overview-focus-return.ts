@@ -74,7 +74,18 @@ function revealCreated(control: FocusControl): void {
   });
 }
 
+// A field the lead has already moved to keeps the cursor: a save that finishes
+// late must not pull it back to where the saved text was typed.
+function isTypingElsewhere(key: string | null): boolean {
+  const active = document.activeElement;
+  return (
+    (active instanceof HTMLTextAreaElement || active instanceof HTMLInputElement) &&
+    active.dataset.overviewFocus !== (key ?? undefined)
+  );
+}
+
 function returnFocus(from: FocusOrigin): void {
+  if (isTypingElsewhere(from.key)) return;
   const buttons = [...document.querySelectorAll<FocusControl>("[data-overview-focus]")].filter(
     isVisibleAction,
   );
@@ -123,8 +134,7 @@ export function useOverviewFocusReturn(
     const key = originKey.current;
     const fallback = fallbackKey.current;
     const created = takeCreated?.() ?? null;
-    originKey.current = null;
-    fallbackKey.current = null;
+    // The keys stay: the next field may have opened, and set them, already.
     returnFocus({ key, fallback, created });
   });
   useEffect(() => {

@@ -31,10 +31,10 @@ it("saves a record through its anchored form using the section draft", async () 
     }),
   );
   const panel = await screen.findByRole("dialog", { name: "Item" });
-  const text = within(panel).getByRole("textbox", { name: "Item text" });
+  const text = within(panel).getByRole("textbox", { name: /^Description/ });
   await user.clear(text);
   await user.type(text, "Revised delivery");
-  await user.type(within(panel).getByRole("textbox", { name: "Next step" }), "Check result");
+  await user.type(within(panel).getByRole("textbox", { name: /^Next step/ }), "Check result");
   expect(saveDraft).not.toHaveBeenCalled();
   await user.click(within(panel).getByRole("button", { name: "Save" }));
   await waitFor(() => {

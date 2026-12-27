@@ -15,7 +15,7 @@ import type {
   RiskEntry,
 } from "../../model/status-overview-next-step/types";
 import {
-  buildRankOptions,
+  nextFreeRank,
   resolveItemParentName,
   resolveStatusSlot,
   type StatusSlot,
@@ -45,8 +45,7 @@ interface ItemEditDerivedFields {
   readonly effectiveStageNames: readonly string[];
   readonly isDeadEnd: boolean;
   readonly statusSlot: StatusSlot;
-  readonly takenRanks: ReadonlySet<number>;
-  readonly rankOptions: number[];
+  readonly freeRank: number;
 }
 
 interface ItemParentFields {
@@ -111,13 +110,6 @@ export function deriveItemEditFields(args: DeriveItemEditFieldsArgs): ItemEditDe
   const parent = deriveItemParentFields(args);
   const stage = deriveItemStageFields(args, parent);
 
-  const ranks = args.ownPeriodRanks ?? [];
-  // Ranks already taken by OTHER items. The item's own current rank is
-  // excluded so the user can keep it without seeing a false "taken" marker.
-  const takenRanks = new Set(ranks.filter((r) => r !== (args.item?.priorityRank ?? null)));
-  // Offer the standard ranks and retain an existing higher rank for editing.
-  const rankOptions = buildRankOptions(args.item?.priorityRank ?? null);
-
   const t = createTranslatorFor(args.locale ?? "en", "leadOverview");
   return {
     isActivityParent: parent.isActivityParent,
@@ -125,7 +117,6 @@ export function deriveItemEditFields(args: DeriveItemEditFieldsArgs): ItemEditDe
     parentName: parent.parentName,
     headerVerb: args.isCreate ? t("ed.ai") : t("ed.ei"),
     ...stage,
-    takenRanks,
-    rankOptions,
+    freeRank: nextFreeRank(args.item?.priorityRank ?? null, args.ownPeriodRanks ?? []),
   };
 }

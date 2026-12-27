@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { toast } from "sonner";
@@ -79,7 +79,7 @@ it("restores a discarded draft to its editor without writing or replacing newer 
     name: /Edit details:/,
   });
   await user.click(trigger);
-  await user.type(screen.getByRole("textbox", { name: "Item text" }), " retained{Escape}");
+  await user.type(screen.getByRole("textbox", { name: /^Description/ }), " retained{Escape}");
   await user.click(
     within(screen.getByRole("alertdialog")).getByRole("button", {
       name: "Discard",
@@ -98,9 +98,10 @@ it("restores a discarded draft to its editor without writing or replacing newer 
     }),
   );
   const record = await screen.findByRole("dialog", { name: "Item" });
-  await user.type(within(record).getByRole("textbox", { name: "Item text" }), " newer");
-  await user.click(screen.getByRole("button", { name: "Restore discarded draft" }));
-  expect(screen.getByRole("textbox", { name: "Item text" })).toHaveValue("Current work newer");
+  await user.type(within(record).getByRole("textbox", { name: /^Description/ }), " newer");
+  // The open window makes the page behind it inert, so the action is called directly.
+  fireEvent.click(screen.getByRole("button", { name: "Restore discarded draft", hidden: true }));
+  expect(screen.getByRole("textbox", { name: /^Description/ })).toHaveValue("Current work newer");
   expect(error).toHaveBeenCalledWith("Cannot put back now: save or close the open editor first.");
   await user.click(screen.getByRole("button", { name: "Cancel" }));
   await user.click(
@@ -109,6 +110,8 @@ it("restores a discarded draft to its editor without writing or replacing newer 
     }),
   );
   await user.click(screen.getByRole("button", { name: "Restore discarded draft" }));
-  expect(screen.getByRole("textbox", { name: "Item text" })).toHaveValue("Current work retained");
+  expect(screen.getByRole("textbox", { name: /^Description/ })).toHaveValue(
+    "Current work retained",
+  );
   expect(save).not.toHaveBeenCalled();
 });

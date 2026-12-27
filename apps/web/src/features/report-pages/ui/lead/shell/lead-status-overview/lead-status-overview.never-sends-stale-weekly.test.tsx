@@ -311,12 +311,9 @@ describe("LeadForm Overview", () => {
     await user.type(screen.getByLabelText(/Description \*/i), " unsaved");
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Discard" }));
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(
-      screen.getByRole("button", {
-        name: "Edit details: Current work",
-      }),
-    ).toHaveFocus();
+    await pollUntil(() => {
+      expect(screen.getByRole("button", { name: "Edit details: Current work" })).toHaveFocus();
+    });
     expect(screen.getByTestId("overview-save-state")).toHaveTextContent("All changes saved");
   });
 

@@ -45,8 +45,9 @@ interface ProductStatus {
 
 /**
  * The single status rule for one stage. Only the complete risks that cover the
- * stage raise an alarm; the author's mark alone says no more than "on track",
- * whatever its color, and an unmarked stage has no status.
+ * stage raise an alarm. A green mark alone means "on track"; a red or yellow
+ * one that no risk explains says nothing certain, so the stage has no status,
+ * and neither has an unmarked one.
  */
 export function deriveStageStatus(
   mark: string | null | undefined,
@@ -57,7 +58,7 @@ export function deriveStageStatus(
       canonicalToTrafficLight(riskSeverityToCanonicalFloor(severity)),
     ),
   );
-  return alarm ?? (asTrafficLight(mark) === null ? null : "green");
+  return alarm ?? (asTrafficLight(mark) === "green" ? "green" : null);
 }
 
 /**
@@ -125,10 +126,10 @@ export function deriveProductStatus(
       mark: markWithoutRisk(stage.status, covering.length > 0),
     };
   });
-  return {
-    status: aggregateTrafficLight(stages.map(({ status }) => status)),
-    unbackedMark: worstUnbackedMark(stages.map(({ mark }) => mark)),
-  };
+  const status = aggregateTrafficLight(stages.map((stage) => stage.status));
+  const unbackedMark = worstUnbackedMark(stages.map(({ mark }) => mark));
+  // One unexplained stage leaves the whole product unknown unless a risk alarms.
+  return { status: status === "green" && unbackedMark ? null : status, unbackedMark };
 }
 
 /**

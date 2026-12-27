@@ -18,13 +18,12 @@ const STATUS_BADGE_KEYS = {
   postponed: "progress.postponed",
 } as const;
 
-// Gold priority badge shown beside item text while keeping 1., 2., 3. row order numbers intact.
-export function RankMark({ rank }: { readonly rank: number }): JSX.Element {
+/** Gold priority badge beside the record text. */
+export function PriorityMark(): JSX.Element {
   const t = useTranslations("headReports");
-  const label = t("accordion.priority", { rank });
   return (
     <span className="mt-0.5 inline-flex shrink-0 items-center rounded-full bg-[var(--color-brand-gold)] px-2 py-0.5 text-xs font-semibold leading-none text-[var(--color-foreground)]">
-      {label}
+      {t("accordion.priority")}
     </span>
   );
 }

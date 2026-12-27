@@ -35,8 +35,8 @@ interface StatusRuleCase {
 
 /** One data set for the product status rule: every report surface must give these answers. */
 export const STATUS_RULE_CASES: readonly StatusRuleCase[] = [
-  { name: "Red mark, no risk", mark: "red", status: "green", unbackedMark: "red" },
-  { name: "Yellow mark, no risk", mark: "yellow", status: "green", unbackedMark: "yellow" },
+  { name: "Red mark, no risk", mark: "red", status: null, unbackedMark: "red" },
+  { name: "Yellow mark, no risk", mark: "yellow", status: null, unbackedMark: "yellow" },
   {
     name: "Red mark, at-risk risk",
     mark: "red",

@@ -3,14 +3,13 @@
 import type { ReactNode, RefObject } from "react";
 import { createContext } from "react";
 
-import type {
-  StatusOverviewItem,
-  StatusOverviewUnit,
-} from "../../model/status-overview-next-step/status-overview";
+import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import type { ItemEditDraftStore } from "../item-edit-dialog/item-edit-draft-store";
 
 export const OverviewUnitCollapsed = createContext(false);
 export const OverviewVisibleWeek = createContext<string | null>(null);
+/** The next week already holds this record's step: it is edited there. */
+export const NextStepTaken = createContext(false);
 
 /**
  * Entry texts of the Overview already on screen, keyed by
@@ -43,7 +42,6 @@ export interface ActiveRecordEditor {
   readonly move?: () => void;
 }
 export const OverviewRecordContext = createContext<{
-  readonly statusEditor?: ((unit: StatusOverviewUnit) => ReactNode) | undefined;
   readonly blockingIssues?: readonly { readonly overviewFocus?: string | undefined }[] | undefined;
   readonly onReasonDraft?: (
     id: string,

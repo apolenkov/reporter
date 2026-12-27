@@ -4,7 +4,7 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useEffect, useRef, useState } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
-import { RowActions } from "../../../../shared/ui/row-actions/row-actions";
+import { ChoiceMenu } from "../../../../shared/ui/forms/choice-menu";
 import { planOutcomeId } from "../../model/stage-ownership/status-overview-lineage";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import type { PlanVerdict } from "../../model/status-overview-next-step/status-overview-verdict";
@@ -43,11 +43,10 @@ interface VerdictChoiceProps {
   readonly item: StatusOverviewItem;
   readonly verdict: PlanVerdict;
   readonly busy: boolean;
-  readonly compact: boolean;
   readonly onChoose: (verdict: PlanVerdict) => void;
 }
 
-function VerdictChoice({ item, verdict, busy, compact, onChoose }: VerdictChoiceProps) {
+function VerdictChoice({ item, verdict, busy, onChoose }: VerdictChoiceProps) {
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
   return (
@@ -57,7 +56,7 @@ function VerdictChoice({ item, verdict, busy, compact, onChoose }: VerdictChoice
       disabled={busy}
       id={verdict === "done" ? planOutcomeId(item) : undefined}
       data-plan-outcome={verdict === "done" ? "" : undefined}
-      className={`inline-flex min-h-[var(--touch-target-min)] items-center gap-1 rounded-md border border-border bg-card px-2 text-compact font-semibold hover:bg-muted ${compact ? "md:min-h-9" : ""}`}
+      className="inline-flex min-h-[var(--touch-target-min)] items-center gap-1 rounded-md border border-border bg-card px-2 text-compact font-semibold hover:bg-muted"
       onClick={() => {
         onChoose(verdict);
       }}
@@ -68,46 +67,51 @@ function VerdictChoice({ item, verdict, busy, compact, onChoose }: VerdictChoice
   );
 }
 
-function ReasonMenu({ item, busy, onChoose }: Omit<VerdictChoiceProps, "verdict" | "compact">) {
+function VerdictMenu({ item, busy, onChoose }: Omit<VerdictChoiceProps, "verdict">) {
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
   return (
-    <RowActions
-      name={item.text}
-      items={VERDICT_ORDER.filter(needsReason).map((verdict) => ({
-        key: verdict,
+    <ChoiceMenu
+      label={t("vd.qa", { text: item.text })}
+      placeholder={t("vd.q")}
+      options={VERDICT_ORDER.map((verdict) => ({
+        value: verdict,
         label: verdictLabel(verdict, t, tc),
-        disabled: busy,
-        onSelect: () => {
-          onChoose(verdict);
-        },
+        icon: <VerdictIcon verdict={verdict} />,
       }))}
+      disabled={busy}
+      trigger={{ id: planOutcomeId(item), "data-plan-outcome": "" }}
+      onChoose={onChoose}
     />
   );
 }
 
 interface VerdictButtonsProps extends Omit<VerdictChoiceProps, "verdict"> {
+  readonly compact: boolean;
   readonly rail: React.RefObject<HTMLDivElement | null>;
 }
 
 function VerdictButtons({ item, busy, rail, compact, onChoose }: VerdictButtonsProps) {
   const t = useTranslations("leadOverview");
-  const shown = compact ? VERDICT_ORDER.filter((verdict) => !needsReason(verdict)) : VERDICT_ORDER;
+  if (compact)
+    return (
+      <div ref={rail}>
+        <VerdictMenu item={item} busy={busy} onChoose={onChoose} />
+      </div>
+    );
   return (
     <div ref={rail} role="group" aria-label={t("vd.qa", { text: item.text })} className="min-w-0">
-      <p className={compact ? "sr-only" : "text-sm font-semibold"}>{t("vd.q")}</p>
+      <p className="text-sm font-semibold">{t("vd.q")}</p>
       <div className="flex flex-wrap gap-2">
-        {shown.map((verdict) => (
+        {VERDICT_ORDER.map((verdict) => (
           <VerdictChoice
             key={verdict}
             item={item}
             verdict={verdict}
             busy={busy}
-            compact={compact}
             onChoose={onChoose}
           />
         ))}
-        {compact ? <ReasonMenu item={item} busy={busy} onChoose={onChoose} /> : null}
       </div>
     </div>
   );
@@ -122,7 +126,7 @@ function useCancelledFocus(asking: ReasonVerdict | null) {
     if (asking !== null || cancelledRef.current === null) return;
     const index = VERDICT_ORDER.indexOf(cancelledRef.current);
     cancelledRef.current = null;
-    // A compact rail keeps both reasons behind its last button.
+    // A compact rail is one field with every answer in its list.
     const buttons = rail.current?.querySelectorAll("button") ?? [];
     buttons[Math.min(index, buttons.length - 1)]?.focus();
   }, [asking]);
@@ -198,7 +202,7 @@ interface VerdictRailProps {
   readonly item: StatusOverviewItem;
   readonly onVerdict: VerdictHandler;
   readonly onDecided: () => void;
-  /** One line beside the record; the answers that ask for a reason sit in its menu. */
+  /** One field beside the record that opens the list of answers. */
   readonly compact?: boolean;
 }
 
@@ -213,9 +217,7 @@ export function VerdictRail(props: VerdictRailProps): JSX.Element {
   const { asking, busy, error } = flow;
   if (asking !== null) return <AskingReason item={item} asking={asking} flow={flow} />;
   return (
-    <div
-      className={compact ? "min-w-0 max-w-full [&_button]:rounded-md" : "order-last w-full min-w-0"}
-    >
+    <div className={compact ? "min-w-0" : "order-last w-full min-w-0"}>
       <VerdictButtons
         item={item}
         busy={busy}

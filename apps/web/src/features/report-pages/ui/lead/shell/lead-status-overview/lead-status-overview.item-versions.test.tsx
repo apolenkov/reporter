@@ -62,7 +62,7 @@ it("keeps local text on a version conflict and opens the other tab's saved revis
   await user.click(within(recovery).getByRole("button", { name: "Copy text" }));
   expect(await navigator.clipboard.readText()).toContain("Current work local edit");
   await user.click(await within(recovery).findByRole("button", { name: "Open latest version" }));
-  expect(await screen.findByRole("textbox", { name: "Item text" })).toHaveValue(
+  expect(await screen.findByRole("textbox", { name: /^Description/ })).toHaveValue(
     "Other tab revision",
   );
   expect(saveDraft).toHaveBeenCalledOnce();
@@ -89,7 +89,7 @@ it("accepts successive local edits to text, progress, parent stage and next step
     await screen.findByRole("button", { name: "Edit details: Current work revised" }),
   );
   const record = screen.getByRole("dialog", { name: "Item" });
-  await user.type(within(record).getByRole("textbox", { name: "Next step" }), "Verify");
+  await user.type(within(record).getByRole("textbox", { name: /^Next step/ }), "Verify");
   await user.click(within(record).getByRole("button", { name: "Save" }));
   await pollUntil(() => {
     expect(screen.queryByRole("dialog")).toBeNull();

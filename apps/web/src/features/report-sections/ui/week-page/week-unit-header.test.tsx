@@ -53,21 +53,6 @@ describe("week-page unit header", () => {
     expect(screen.getByText(word)).toBeInTheDocument();
   });
 
-  it("shows a mark without a risk that is worse than the counted status", () => {
-    render(<WeekStatusMark status="on-track" unbackedMark="yellow" />);
-    expect(screen.getByText("At risk, no risk given")).not.toHaveClass("sr-only");
-    expect(screen.queryByText("On track")).toBeNull();
-  });
-
-  it.each([
-    ["at-risk", "At risk"],
-    ["blocked", "Blocked"],
-  ] as const)("keeps the %s status and only reads out a mark that is no worse", (status, word) => {
-    render(<WeekStatusMark status={status} unbackedMark="yellow" />);
-    expect(screen.getByText(word)).toBeInTheDocument();
-    expect(screen.getByText("At risk, no risk given")).toHaveClass("sr-only");
-  });
-
   it("names the word of a stage only when it is off its schedule", () => {
     renderHeader(
       unit({

@@ -200,7 +200,7 @@ function controllerResult(parts: OverviewControllerParts): OverviewControllerRes
     pendingInput: editing.pendingInput || readinessSlice.hasReasonDraft,
     activeRecord: bindings.activeRecord && {
       ...bindings.activeRecord,
-      fields: editing.itemEditor,
+      fields: overviewEditor(view.readyEditor, editing.dialog, bindings.activeRecord.discard),
       collapse: () => editing.dialog.requestCloseRef.current?.(),
     },
     ...bindings.reversible,

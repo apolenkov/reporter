@@ -86,15 +86,16 @@ function projectRisks(
   });
 }
 
-function activityStatus(
+/** The risks alone set the status of a current unit: without one it is on track. */
+function statusFromRisks(
   unit: StatusOverviewUnit,
-  section: StatusOverviewSection,
   risks: ReportHealthUnit["risks"],
 ): CanonicalStatus {
-  if (unit.kind !== "activity" || unit.historical) return unit.status;
-  const stored = section.activities.find((activity) => activity.activityId === unit.id)?.status;
+  if (unit.historical) return unit.status;
+  // An old mark that no risk explains is unknown until the next submission.
+  if (risks.length === 0 && unit.unbackedMark) return "empty";
   return worstCanonicalStatus([
-    trafficLightToCanonical(stored),
+    trafficLightToCanonical(DEFAULT_SUBMIT_STATUS),
     ...risks.map((risk) => risk.severity),
   ]);
 }
@@ -105,7 +106,7 @@ function projectUnit(unit: StatusOverviewUnit, section: StatusOverviewSection): 
     key: unit.key,
     name: unit.name,
     kind: unit.kind,
-    status: activityStatus(unit, section, risks),
+    status: statusFromRisks(unit, risks),
     unbackedMark: unit.unbackedMark ?? null,
     stages: unit.stages,
     missingStages: unit.stages

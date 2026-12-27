@@ -170,12 +170,9 @@ export function resolveSaveProduct(
   );
 }
 
-// Offer standard priority ranks and retain an existing higher rank for editing.
-const MAX_ITEM_RANK = 10;
-
-export function buildRankOptions(existingRank: number | null): number[] {
-  const base = Array.from({ length: MAX_ITEM_RANK }, (_, i) => i + 1);
-  return existingRank != null && existingRank > MAX_ITEM_RANK ? [...base, existingRank] : base;
+/** The rank a newly marked priority is stored with: after every other one. */
+export function nextFreeRank(existingRank: number | null, ranks: readonly number[]): number {
+  return existingRank ?? Math.max(0, ...ranks) + 1;
 }
 
 /** The progress a new item starts with in each week. */

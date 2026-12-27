@@ -216,52 +216,29 @@ it("withholds Delete for published lineage outside the visible predecessor", asy
   expect(saveDraft).not.toHaveBeenCalled();
 });
 
-it.each([false, true])(
-  "keeps one editor when cancelling details (fields changed: %s)",
-  async (changed) => {
-    const user = userEvent.setup();
-    render(
-      <Wrapper>
-        <LeadForm reportId={REPORT_ID} mode="overview" />
-      </Wrapper>,
-    );
-    await user.click(
-      await screen.findByRole("button", {
-        name: "Edit details: Current work",
-      }),
-    );
-    const panel = screen.getByRole("dialog", { name: "Item" });
-    const field = within(panel).getByRole("textbox", { name: "Item text" });
-    await user.type(field, " plus draft");
-    const more = within(panel).getByRole("button", { name: "Details" });
-    await user.click(more);
-    const details = await screen.findByRole("dialog", { name: "Item" });
-    expect(screen.getAllByRole("dialog")).toHaveLength(1);
-    expect(panel).toBeInTheDocument();
-    if (changed) {
-      const description = within(details).getByRole("textbox", {
-        name: /Description/,
-      });
-      // This matches the record's saved text but differs from the pre-Sheet draft.
-      await user.clear(description);
-      await user.type(description, "Current work");
-    }
-    await user.click(within(details).getByRole("button", { name: "Cancel" }));
-    if (changed) {
-      const confirmation = await screen.findByRole("alertdialog", {
-        name: "Discard changes?",
-      });
-      await user.click(within(confirmation).getByRole("button", { name: "Discard" }));
-    }
-    await pollUntil(() => {
-      expect(more).toHaveFocus();
-    });
-    expect(panel).toBeInTheDocument();
-    expect(within(panel).getByRole("textbox", { name: "Item text" })).toHaveValue(
-      "Current work plus draft",
-    );
-  },
-);
+it("opens every field at once and closes the window when its edit is discarded", async () => {
+  const user = userEvent.setup();
+  render(
+    <Wrapper>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  await user.click(await screen.findByRole("button", { name: "Edit details: Current work" }));
+  const panel = screen.getByRole("dialog", { name: "Item" });
+  expect(within(panel).getByRole("textbox", { name: /^Next step/ })).toBeVisible();
+  expect(within(panel).getByRole("button", { name: "In progress" })).toBeVisible();
+  expect(within(panel).getByRole("radiogroup", { name: "Active week" })).toBeVisible();
+  expect(within(panel).getByLabelText("Product")).toBeVisible();
+  expect(within(panel).queryByRole("button", { name: "Details" })).toBeNull();
+  await user.type(within(panel).getByRole("textbox", { name: /^Description/ }), " plus draft");
+  await user.click(within(panel).getByRole("button", { name: "Cancel" }));
+  const confirmation = await screen.findByRole("alertdialog", { name: "Discard changes?" });
+  await user.click(within(confirmation).getByRole("button", { name: "Discard" }));
+  await pollUntil(() => {
+    expect(screen.getByRole("button", { name: "Edit details: Current work" })).toHaveFocus();
+  });
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
 
 it(
   "changes the status of a fresh result immediately after saving it from the entry line",
@@ -373,7 +350,7 @@ it("keeps Save and add another in the detailed create Sheet for the same unit an
   });
 });
 
-it("edits a Next week record in Details while preserving its hidden status and reason", async () => {
+it("edits a Next week record while preserving its hidden status and reason", async () => {
   const user = userEvent.setup();
   const saveDraft = saveWithIdentity();
   render(
@@ -386,9 +363,7 @@ it("edits a Next week record in Details while preserving its hidden status and r
       name: "Edit details: Next work",
     }),
   );
-  const record = await screen.findByRole("dialog", { name: "Item" });
   expect(screen.queryByText("Waiting for access")).toBeNull();
-  await user.click(within(record).getByRole("button", { name: "Details" }));
   const details = await screen.findByRole("dialog", { name: "Item" });
   expect(screen.getAllByRole("dialog")).toHaveLength(1);
   expect(within(details).queryByRole("button", { name: "Paused" })).toBeNull();

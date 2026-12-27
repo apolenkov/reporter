@@ -147,8 +147,7 @@ function OverviewItemDialog(props: OverviewItemDialogProps) {
         {...itemEditorDataProps(editor)}
         saveDisabled={saveDisabled}
         onWeekChange={props.onWeekChange}
-        showNextStep={false}
-        showPriority={dialog.mode === "edit"}
+        showNextStep={dialog.surface === "record"}
         onSave={(item) => {
           save(item, onSave);
         }}
@@ -264,6 +263,7 @@ export function latestRevision(state: {
       item,
       mode: "edit",
       surface: "record",
+      detailsOpen: true,
     });
     state.setError(null);
     state.resetAllAttempts();

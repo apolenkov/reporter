@@ -1,12 +1,12 @@
 "use client";
 
 import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
-import { SegmentedChoice } from "@weeklyreport/ui/components/ui/sheet/segmented-choice";
 import { type JSX, useId } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import { shortItemLabel } from "../../../../../../shared/lib/format/short-label";
 import { stageDisplayList } from "../../../../../../shared/lib/format/stage/stage-label";
+import { ChoiceMenu } from "../../../../../../shared/ui/forms/choice-menu";
 import { getPauseReasonError } from "../../../../../../shared/ui/forms/pause-reason-validation";
 import { RowActions } from "../../../../../../shared/ui/row-actions/row-actions";
 import {
@@ -108,13 +108,14 @@ function DestinationSwitch({
     label: t(option.labelKey),
   }));
   return (
-    <SegmentedChoice
+    <ChoiceMenu
       label={t("carry.destinationGroup", { text: candidate.text })}
+      placeholder={t("carry.choose")}
       options={options}
       value={value}
       disabled={disabled}
       describedBy={candidate.carryDisabledReason ? `carry-reason-${candidate.stableId}` : undefined}
-      onChange={onChange}
+      onChoose={onChange}
     />
   );
 }
@@ -164,7 +165,7 @@ function PauseReasonField({ checked, ...input }: PauseReasonProps): JSX.Element 
   const error =
     input.value.trim() === "" && !checked ? undefined : getPauseReasonError(input.value, locale);
   return (
-    <div className="block w-full min-w-0 space-y-2 sm:w-96 lg:w-full lg:[contain:inline-size]">
+    <div className="block w-full min-w-0 space-y-2">
       <PauseReasonInput {...input} errorId={error === undefined ? undefined : errorId} />
       {error === undefined ? null : (
         <p id={errorId} role="alert" className="text-compact text-[var(--color-destructive)]">
@@ -200,7 +201,7 @@ function PriorPlanVerdict({
   onKeptNext,
 }: Pick<CandidateProps, "onVerdict" | "onKeptNext"> & { readonly item: StatusOverviewItem }) {
   return (
-    <div className="flex w-full min-w-0 sm:w-64 sm:shrink-0 sm:justify-end lg:w-max lg:[&_[role=alert]]:[contain:inline-size] [&_[role=group]>div]:gap-2 lg:[&_[role=group]>div]:flex-nowrap">
+    <div className="w-full min-w-0 sm:w-64 sm:shrink-0">
       <VerdictRail
         compact
         item={overviewItem}
@@ -222,7 +223,8 @@ function OpenWorkActions({
   onOpenWork,
 }: Pick<CandidateProps, "candidate" | "disabled" | "onOpenWork">) {
   const { openWorkItem } = candidate;
-  if (candidate.source !== "open-work" || !openWorkItem) return null;
+  // The list of answers covers every work that can be carried from here.
+  if (candidate.source !== "open-work" || !openWorkItem || candidate.batchEligible) return null;
   return (
     <RowActions
       name={candidate.text}
@@ -239,20 +241,19 @@ function OpenWorkActions({
   );
 }
 
-// On wide screens the actions take only the width of their labels.
 function DestinationControl(props: CandidateProps): JSX.Element {
   const { candidate, value, disabled } = props;
   return (
-    <div className="flex w-full min-w-0 flex-col gap-2 sm:w-64 sm:shrink-0 sm:items-end lg:w-max">
-      <div className="flex w-full flex-wrap items-center justify-start gap-2 [&_button]:rounded-md [&_[role=group]]:gap-2 sm:justify-end lg:flex-nowrap lg:[&_[role=group]]:flex-nowrap">
+    <div className="flex w-full min-w-0 flex-col gap-2 sm:w-64 sm:shrink-0">
+      {candidate.batchEligible && (
         <DestinationSwitch
           candidate={candidate}
           value={value}
-          disabled={disabled || !candidate.batchEligible}
+          disabled={disabled}
           onChange={props.onChoose}
         />
-        <OpenWorkActions candidate={candidate} disabled={disabled} onOpenWork={props.onOpenWork} />
-      </div>
+      )}
+      <OpenWorkActions candidate={candidate} disabled={disabled} onOpenWork={props.onOpenWork} />
       {value === "pause" && (
         <PauseReasonField
           candidate={candidate}

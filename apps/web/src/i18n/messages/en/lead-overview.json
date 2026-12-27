@@ -74,7 +74,7 @@
     "o": "Owner",
     "r": "Risk",
     "dc": "Decision",
-    "pr": "Priority {rank}",
+    "pr": "Priority",
     "au": "Responsible",
     "ns": "Next step",
     "pg": "Progress",
@@ -247,9 +247,11 @@
     "done": "What got done?",
     "plan": "What is planned?",
     "added": "Added: {text}",
-    "empty": "Empty",
-    "errors": "{count, plural, one {# error} other {# errors}}",
-    "newCount": "{count, plural, one {# new record} other {# new records}}"
+    "newCount": "{count, plural, one {# new record} other {# new records}}",
+    "noRisks": "No risks",
+    "noItems": "Nothing for this week yet",
+    "needsStatus": "A record needs a status",
+    "unfinished": "A record is unfinished"
   },
   "wc": {
     "label": "Since last week:",
@@ -258,10 +260,6 @@
     "riskAdded": "risk appeared",
     "riskRemoved": "risk cleared",
     "sep": "; "
-  },
-  "mark": {
-    "red": "Blocked, no reason given",
-    "yellow": "At risk, no risk given"
   },
   "dp": {
     "dup": "This record already exists for {week} week.",

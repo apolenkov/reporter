@@ -112,7 +112,8 @@ describe("the product status rule — published weeks", () => {
   });
 
   it("answers by the rule for a stage without a published status", () => {
-    expect(stageStatusIn({ status: "red" }, [])).toBe("green");
+    expect(stageStatusIn({ status: "red" }, [])).toBeNull();
+    expect(stageStatusIn({ status: "green" }, [])).toBe("green");
     expect(stageStatusIn({ status: "green" }, [{ severity: "blocked" }])).toBe("red");
   });
 
