@@ -249,13 +249,11 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
     {
       action: "collapse card",
       work: async () => {
-        await markProbe("main article [data-unit-collapse]");
+        await run.clickRole("button", DAY.collapse(RECORD_PRODUCT), {
+          probe: `button[data-unit-collapse][aria-label=${JSON.stringify(DAY.collapse(RECORD_PRODUCT))}]`,
+        });
         await waitFn(
-          `Boolean(document.querySelector('main article button[data-lead-day-probe][aria-label^="Свернуть "]'))`,
-        );
-        await run.tap("main article button[data-lead-day-probe]");
-        await waitFn(
-          `document.querySelector('main article [data-unit-collapse]')?.getAttribute('aria-expanded') === 'false'`,
+          `document.querySelector('main article [data-lead-day-probe]')?.getAttribute('aria-expanded') === 'false'`,
         );
         return [];
       },
@@ -263,13 +261,11 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
     {
       action: "expand card",
       work: async () => {
-        await markProbe("main article [data-unit-collapse]");
+        await run.clickRole("button", DAY.expand(RECORD_PRODUCT), {
+          probe: `button[data-unit-collapse][aria-label=${JSON.stringify(DAY.expand(RECORD_PRODUCT))}]`,
+        });
         await waitFn(
-          `Boolean(document.querySelector('main article button[data-lead-day-probe][aria-label^="Развернуть "]'))`,
-        );
-        await run.tap("main article button[data-lead-day-probe]");
-        await waitFn(
-          `document.querySelector('main article [data-unit-collapse]')?.getAttribute('aria-expanded') === 'true'`,
+          `document.querySelector('main article [data-lead-day-probe]')?.getAttribute('aria-expanded') === 'true'`,
         );
         return [];
       },

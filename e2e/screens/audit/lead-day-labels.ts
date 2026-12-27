@@ -55,6 +55,8 @@ export const DAY = {
   addDetails: /^\+ Добавить влияние/u,
   saveRisk: overview.rf.sv,
   saveDecision: overview.rf.sc,
+  collapse: (name: string) => filled(overview.ln.co, { name }),
+  expand: (name: string) => filled(overview.ln.ex, { name }),
   collapseAll: header.toolbar.collapseAll,
   expandAll: header.toolbar.expandAll,
   deck: slides.carousel.deckAria,
