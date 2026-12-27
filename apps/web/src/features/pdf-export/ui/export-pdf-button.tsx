@@ -37,17 +37,15 @@ function RecoveryNotice() {
   );
 }
 
-function ExportActionButton({
-  disabled,
-  isGenerating,
-  onExport,
-  describedBy,
-}: {
+interface ExportActionButtonProps {
   readonly disabled: boolean;
   readonly isGenerating: boolean;
   readonly onExport: () => void;
   readonly describedBy?: string | undefined;
-}) {
+}
+
+function ExportActionButton(props: ExportActionButtonProps) {
+  const { disabled, isGenerating, onExport, describedBy } = props;
   const t = useTranslations("site");
   const exportLabel = t("pdf.exportPdf");
   return (
@@ -59,6 +57,7 @@ function ExportActionButton({
       onClick={onExport}
       disabled={disabled && !isGenerating}
       busy={isGenerating}
+      replacesIcon
       aria-describedby={describedBy}
       className="shrink-0 lg:w-8 lg:px-0"
     >
@@ -109,6 +108,8 @@ function UnavailableExport(props: UnavailableExportProps) {
   );
 }
 
+// Below lg the labelled pill has a visible caption for touch users.
+// The compact desktop icon keeps the tooltip and the screen reader description.
 function UnavailableReason({ id, reason }: { readonly id: string; readonly reason: string }) {
   const t = useTranslations("site");
   return (
@@ -165,21 +166,20 @@ export function ExportPdfButton({ reportId, periodStatus }: ExportPdfButtonProps
   const disabledReasonId = `${reportId}-export-pdf-disabled-reason`;
   const disabledReason = t("pdf.disabledReason");
   const action = { disabled, isGenerating, onExport: handleExport };
-  // Below lg the control is a labelled pill with a visible short reason (a
-  // tooltip never opens on touch); from lg it is the compact icon circle with the
-  // tooltip and the sr-only reason.
   return (
     <>
       {!isExportable ? (
-        <UnavailableExport
-          {...action}
-          {...{ disabledReasonId, disabledReason, tooltipOpen }}
-          onTooltipOpenChange={setTooltipOpen}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <UnavailableExport
+            {...action}
+            {...{ disabledReasonId, disabledReason, tooltipOpen }}
+            onTooltipOpenChange={setTooltipOpen}
+          />
+          <UnavailableReason id={disabledReasonId} reason={disabledReason} />
+        </div>
       ) : (
         <ExportActionButton {...action} />
       )}
-      {!isExportable ? <UnavailableReason id={disabledReasonId} reason={disabledReason} /> : null}
       <ExportOutcome job={job} />
     </>
   );

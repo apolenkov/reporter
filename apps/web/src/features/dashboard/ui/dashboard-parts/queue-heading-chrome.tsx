@@ -94,7 +94,7 @@ function QueueFilterLabel({ loaded, listed, total }: QueueFilterNoticeProps) {
 export function QueueFilterNotice(props: QueueFilterNoticeProps): JSX.Element | null {
   if (filterNoticeHidden(props)) return null;
   return (
-    <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-compact text-[var(--color-muted-foreground)]">
+    <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2 text-compact text-[var(--color-muted-foreground)]">
       {props.awaitingOnly ? <QueueFilterLabel {...props} /> : null}
       <QueueFilterLink {...props} />
     </div>

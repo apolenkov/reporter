@@ -16,7 +16,7 @@ import {
   waitClosed,
   waitScope,
 } from "./helpers.js";
-import { openReviewStep } from "./week-page.js";
+import { assertBlockedSubmit, openReviewStep } from "./week-page.js";
 
 registerE2eHooks();
 
@@ -93,14 +93,7 @@ for (const kind of ["risk", "decision"] as const) {
         null,
         "Unfinished details must block section submission",
       );
-      if (context.width >= 768) {
-        const submit = oneRef(await snapshot(), "button", /^Submit · \d+ to fix$/u);
-        assert.equal(
-          await getAttr(submit, "aria-disabled"),
-          "true",
-          "Unfinished details must block section submission",
-        );
-      }
+      await assertBlockedSubmit(oneRef(await snapshot(), "button", "What to fix"));
     });
   }
 }

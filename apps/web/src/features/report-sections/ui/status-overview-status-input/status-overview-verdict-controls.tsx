@@ -96,7 +96,7 @@ function VerdictButtons({ item, busy, rail, compact, onChoose }: VerdictButtonsP
   return (
     <div ref={rail} role="group" aria-label={t("vd.qa", { text: item.text })} className="min-w-0">
       <p className={compact ? "sr-only" : "text-sm font-semibold"}>{t("vd.q")}</p>
-      <div className="flex flex-wrap gap-1">
+      <div className="flex flex-wrap gap-2">
         {shown.map((verdict) => (
           <VerdictChoice
             key={verdict}
@@ -214,9 +214,7 @@ export function VerdictRail(props: VerdictRailProps): JSX.Element {
   if (asking !== null) return <AskingReason item={item} asking={asking} flow={flow} />;
   return (
     <div
-      className={
-        compact ? "min-w-0 sm:shrink-0 [&_button]:rounded-md" : "order-last w-full min-w-0"
-      }
+      className={compact ? "min-w-0 max-w-full [&_button]:rounded-md" : "order-last w-full min-w-0"}
     >
       <VerdictButtons
         item={item}

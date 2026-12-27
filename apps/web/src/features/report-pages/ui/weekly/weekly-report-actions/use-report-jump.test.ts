@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { requestJumpTarget } from "../../../../../shared/lib/keyboard/keyboard-events";
@@ -39,4 +39,38 @@ describe("useReportJump", () => {
 
     expect(navigate.mock.calls).toEqual([["draft"], ["ann"]]);
   });
+});
+
+it("reveals a filtered draft and focuses its exact risk after the report loads", async () => {
+  const setSubmissionFilter = vi.fn();
+  const draft = {
+    ...page,
+    submittedOnly: true,
+    handlers: { setSubmissionFilter },
+    activitySections: [{ authorId: "ann", status: "draft", risks: [{ id: "second" }] }],
+  } as unknown as typeof page;
+  window.history.replaceState(null, "", "#report-risk-second");
+  const target = document.createElement("div");
+  target.id = "report-risk-second";
+  target.tabIndex = -1;
+  target.scrollIntoView = vi.fn();
+  try {
+    const { rerender } = renderHook(
+      (model) => {
+        useReportJump(model, vi.fn());
+      },
+      {
+        initialProps: draft,
+      },
+    );
+    expect(setSubmissionFilter).toHaveBeenCalledWith("all");
+    document.body.append(target);
+    rerender({ ...draft, submittedOnly: false });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(target);
+    });
+  } finally {
+    target.remove();
+    window.history.replaceState(null, "", window.location.pathname);
+  }
 });

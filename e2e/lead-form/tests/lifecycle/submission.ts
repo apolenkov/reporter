@@ -31,7 +31,8 @@ export async function prepareSubmission(): Promise<void> {
   }
   await confirmCarriedItem();
   await waitSnapshot(
-    (data) => !data.snapshot.includes("to fix"),
+    (data) =>
+      !data.snapshot.includes("to fix") && refsByRole(data, "button", SUBMIT_BUTTON).length === 1,
     "Expected no remaining blockers before submit",
   );
 }
@@ -67,7 +68,7 @@ async function addCurrentCommitment(productName: string): Promise<void> {
 // A suggested continuation needs a status before submission: the lead picks
 // the one it already shows; no separate Confirm action exists.
 async function confirmCarriedItem(): Promise<void> {
-  const status = statusName(LEAD_FORM_FIXTURE.carriedText);
+  const status = `Mark done: ${LEAD_FORM_FIXTURE.carriedText}`;
   const unset = `Status not set`;
   const row = scopeSnapshot(
     await snapshot(),
@@ -140,6 +141,7 @@ export async function assertSubmitted(): Promise<void> {
   assert.equal(refsByRole(data, "button", "Save draft now").length, 0);
   assert.equal(refsByRole(data, "button", RETRY_SAVE).length, 0);
   assert.equal(refsByRole(data, "button", SUBMIT_BUTTON).length, 0);
+  assert.equal(refsByRole(data, "button", "What to fix").length, 0);
   assert.equal(refsByRole(data, "button", "Submit report").length, 0);
   assert.equal(refsByRole(data, "textbox", entryLabel(LEAD_FORM_FIXTURE.activityName)).length, 0);
   assert.equal(refsByRole(data, "button", statusName(LEAD_FORM_FIXTURE.currentText)).length, 0);

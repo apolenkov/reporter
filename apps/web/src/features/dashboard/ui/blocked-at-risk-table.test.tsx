@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import {
   buildEscalationsFromReadSections,
   reportSectionReadModelSchema,
@@ -9,7 +10,9 @@ import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { makeReportSectionFixture } from "../../../test-utils/report-section-fixtures";
+import { mapWeeklyDashboardData } from "../model/dashboard";
 import { escalationToBlockedItem } from "../model/dashboard-escalations";
+import { queueReport } from "../model/dashboard-queue.fixtures";
 import { BlockedAtRiskTable } from "./blocked-at-risk-table";
 
 const oneItem = [
@@ -310,16 +313,49 @@ describe("BlockedAtRiskTable — admitted repeated risks", () => {
         risks,
       }),
     );
-    return buildEscalationsFromReadSections([section])
-      .filter((row) => row.type === "blocked")
-      .map((row) => ({ ...escalationToBlockedItem(row), includesDrafts: false }));
+    return {
+      section,
+      items: buildEscalationsFromReadSections([section])
+        .filter((row) => row.type === "blocked")
+        .map((row) => ({ ...escalationToBlockedItem(row), includesDrafts: false })),
+    };
   }
+  it("opens each identical risk in the author's report with Enter or a click", async () => {
+    const { section } = admittedItems(true);
+    const report = {
+      ...queueReport([section]),
+      escalations: buildEscalationsFromReadSections([section]),
+    };
+    const { blockedAtRisk } = mapWeeklyDashboardData({ weeklyReport: report });
+    const user = userEvent.setup();
+    const activated: string[] = [];
+    const { container } = render(<BlockedAtRiskTable items={blockedAtRisk} />);
+    container.addEventListener("click", (event) => {
+      event.preventDefault();
+      if (event.target instanceof Element)
+        activated.push(event.target.closest("a")?.getAttribute("href") ?? "");
+    });
+    const targets = section.risks.map(
+      (risk) =>
+        `/head/report/${report.reportId}?authorId=${section.authorId}&scope=lead#report-risk-${risk.id ?? "missing"}`,
+    );
+    const links = screen.getAllByRole("link", { name: /Needs approval/u });
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(targets);
+    await user.tab();
+    expect(links[0]).toHaveFocus();
+    await user.keyboard("{Enter}");
+    const second = links.at(1);
+    if (!second) throw new Error("Missing second risk");
+    await user.click(within(second).getByText("Needs approval"));
+    expect(activated).toEqual(targets);
+  });
+
   it.each([true, false])(
     "retains all admitted risks without duplicate keys, duplicate=%s",
     (duplicate) => {
       const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
       try {
-        const items = admittedItems(duplicate);
+        const { items } = admittedItems(duplicate);
         const rendered = render(<BlockedAtRiskTable items={items} />);
         const rows = () => rendered.container.querySelectorAll("[data-blocked-row]");
         expect(rows()).toHaveLength(2);

@@ -2,7 +2,7 @@
 
 import "@testing-library/jest-dom/vitest";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
@@ -54,9 +54,24 @@ function renderShell(...failing: Read[]) {
 function renderReport(Shell: typeof ViewerReportShell, failing: Read[], archived = false) {
   const broken = new Set<Read>(failing);
   const calls = { active: 0, publication: 0, report: 0, history: 0, roster: 0 };
-  const answer = (read: Read, data: unknown) => () => {
+  let held: Promise<void> | undefined;
+  const answer = (read: Read, data: unknown) => async () => {
     calls[read] += 1;
-    return broken.has(read) ? Promise.reject(new Error("offline")) : data;
+    await held;
+    if (broken.has(read)) throw new Error("offline");
+    return data;
+  };
+  /** Keeps every following answer waiting until the returned function runs. */
+  const holdAnswers = () => {
+    const { promise, resolve } = Promise.withResolvers<undefined>();
+    held = promise.then(() => undefined);
+    return async () => {
+      held = undefined;
+      await act(async () => {
+        resolve(undefined);
+        await promise;
+      });
+    };
   };
   const hasReport = (input: unknown) =>
     typeof input === "object" && input !== null && "reportId" in input;
@@ -117,7 +132,7 @@ function renderReport(Shell: typeof ViewerReportShell, failing: Read[], archived
       await client.refetchQueries();
     });
   };
-  return { broken, calls, loseConnection, refreshOnly };
+  return { broken, calls, holdAnswers, loseConnection, refreshOnly };
 }
 
 const acknowledge = () => screen.findByRole("button", { name: /mark as read|acknowledge/i });
@@ -141,7 +156,6 @@ describe("one notice for a lost connection", () => {
 
     const before = { ...page.calls };
     page.broken.clear();
-    // The publish button offers the same retry; take the one in the page notice.
     await userEvent.click(
       within(screen.getByTestId("stale-data-notice")).getByRole("button", { name: "Retry" }),
     );
@@ -203,7 +217,9 @@ describe("one notice for a lost connection", () => {
   ] as const)("lets the %s speak for itself when only it fails", async (read, own, other) => {
     renderShell(read);
 
-    expect(await screen.findByText(own)).toBeVisible();
+    // The header repeats the roster's words beside its Retry; the alert stands at the part itself.
+    expect(await screen.findByRole("alert")).toHaveTextContent(own);
+    if (read === "history") expect(screen.getByRole("alert")).toHaveClass("text-status-at-risk-fg");
     expect(screen.queryByText(other)).not.toBeInTheDocument();
     expect(screen.queryByTestId("stale-data-notice")).not.toBeInTheDocument();
     expect(screen.queryByText("Period history not loaded yet")).not.toBeInTheDocument();
@@ -262,7 +278,10 @@ describe.each([
     ["roster", "history"],
   ] as const)("retries missing %s alongside stale %s", async (missing, stale) => {
     const page = renderReport(Shell, [missing]);
-    await screen.findByText(missing === "history" ? HISTORY_FAILED : ROSTER_FAILED);
+    // The header may repeat the same words beside its Retry; the alert is the part itself.
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      missing === "history" ? HISTORY_FAILED : ROSTER_FAILED,
+    );
     await waitFor(() => {
       expect(page.calls[stale]).toBeGreaterThan(0);
     });
@@ -311,4 +330,75 @@ it.each(["active", "publication"] as const)("retries an isolated %s refresh", as
   await waitFor(() => {
     expect(page.calls[read]).toBeGreaterThan(before);
   });
+});
+
+const HISTORY_GAP = "Period history not loaded yet";
+it.each([
+  { role: "head", Shell: HeadReportShell, read: "history", words: HISTORY_FAILED },
+  { role: "head", Shell: HeadReportShell, read: "roster", words: ROSTER_FAILED },
+  { role: "head", Shell: HeadReportShell, read: "active", words: HISTORY_GAP },
+  { role: "head", Shell: HeadReportShell, read: "publication", words: HISTORY_GAP },
+  { role: "viewer", Shell: ViewerReportShell, read: "history", words: HISTORY_FAILED },
+  { role: "viewer", Shell: ViewerReportShell, read: "roster", words: ROSTER_FAILED },
+  { role: "viewer", Shell: ViewerReportShell, read: "publication", words: HISTORY_GAP },
+] as const)(
+  "explains the $role header Retry and keeps it in place while the missing $read repeats",
+  async ({ Shell, read, words }) => {
+    // Only an archived report outside the list asks for its publication by id.
+    const page = renderReport(Shell, [read], read === "publication");
+    const button = await screen.findByRole("button", { name: "Retry" });
+    const header = button.closest("header");
+    if (!header) throw new Error("Retry is outside the report header");
+    expect(await within(header).findByText(words)).toBeVisible();
+
+    const release = page.holdAnswers();
+    const before = page.calls[read];
+    await userEvent.click(button);
+    await waitFor(() => {
+      expect(page.calls[read]).toBe(before + 1);
+    });
+    await waitFor(() => {
+      expect(button).toHaveAttribute("aria-busy", "true");
+    });
+    expect(button).toBeInTheDocument();
+    expect(button).toHaveFocus();
+    expect(within(header).getByText(words)).toBeVisible();
+
+    await release();
+    await waitFor(() => {
+      expect(button).not.toHaveAttribute("aria-busy");
+    });
+    expect(button).toBeInTheDocument();
+    expect(button).toHaveFocus();
+    expect(await within(header).findByText(words)).toBeVisible();
+
+    page.broken.clear();
+    await userEvent.click(button);
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+    });
+  },
+);
+
+it.each([
+  { role: "head", Shell: HeadReportShell },
+  { role: "viewer", Shell: ViewerReportShell },
+])("keeps the $role history caption while Retry waits offline", async ({ Shell }) => {
+  const page = renderReport(Shell, ["history"]);
+  const button = await screen.findByRole("button", { name: "Retry" });
+  const wasOnline = onlineManager.isOnline();
+  try {
+    onlineManager.setOnline(false);
+    await userEvent.click(button);
+    expect(page.calls.history).toBe(1);
+    expect(screen.getByText(HISTORY_FAILED)).toBeVisible();
+    expect(button).toHaveFocus();
+    page.broken.clear();
+    onlineManager.setOnline(true);
+    await waitFor(() => {
+      expect(button).not.toBeInTheDocument();
+    });
+  } finally {
+    onlineManager.setOnline(wasOnline);
+  }
 });

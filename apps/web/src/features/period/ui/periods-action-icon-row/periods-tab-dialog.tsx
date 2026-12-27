@@ -14,7 +14,11 @@ import { FormDialog } from "../../../../shared/ui/dialogs/form-dialog";
 import { useFormDiscardGuard } from "../../../../shared/ui/dialogs/use-discard-guard";
 import { PeriodDialogActions } from "./periods-tab-dialog-chrome";
 import { CreatePeriodFields } from "./periods-tab-dialog-fields";
-import { computeDeadlineError, nextMonday } from "./periods-tab-dialog-helpers";
+import {
+  computeDeadlineError,
+  computePeriodEndError,
+  nextMonday,
+} from "./periods-tab-dialog-helpers";
 
 // `deadline` and `weekLabel` are nullable so edit-mode can clear an existing
 // value with an explicit `null` — a period without a deadline is legal and
@@ -135,29 +139,6 @@ function buildPeriodSubmitValues({
   return buildCreatePeriodValues(values, timeZone, isEdit);
 }
 
-function isEndBeforeStart(periodStart: string, periodEnd: string) {
-  return new Date(`${periodEnd}T23:59:59.999Z`) < new Date(`${periodStart}T00:00:00.000Z`);
-}
-
-function isInvalidEnd(periodEnd: string) {
-  return periodEnd !== "" && Number.isNaN(new Date(`${periodEnd}T23:59:59.999Z`).getTime());
-}
-
-function computePeriodEndError(
-  { periodStart, periodEnd }: Pick<PeriodFieldValues, "periodStart" | "periodEnd">,
-  isEdit: boolean,
-  t: AppTranslator<"adminPeriod">,
-) {
-  if (isEdit && periodEnd === "") return t("dialog.periodEndRequired");
-  if (isInvalidEnd(periodEnd)) {
-    return t("dialog.periodEndInvalid");
-  }
-  if (periodStart && periodEnd && isEndBeforeStart(periodStart, periodEnd)) {
-    return t("dialog.periodEndBeforeStart");
-  }
-  return null;
-}
-
 interface PeriodDialogFormState {
   readonly values: PeriodFieldValues;
   readonly setters: PeriodFieldSetters;
@@ -194,14 +175,8 @@ function derivePeriodDialogValidation(
   const { values } = form;
   const { isEdit, locale, t } = context;
   const periodStartError = periodStartValidation(values.periodStart, t);
-  const deadlineError = computeDeadlineError({
-    deadline: values.deadline,
-    periodStart: values.periodStart,
-    periodEnd: values.periodEnd,
-    timeZone: props.timeZone,
-    locale,
-  });
-  const periodEndError = computePeriodEndError(values, isEdit, t);
+  const deadlineError = computeDeadlineError({ ...values, timeZone: props.timeZone, locale });
+  const periodEndError = computePeriodEndError(values, { ...props, locale }, t);
   return {
     periodStartError,
     deadlineError,
@@ -217,6 +192,8 @@ function derivePeriodDialogValidation(
 }
 
 interface CreatePeriodDialogProps {
+  readonly existing?: readonly PeriodListItem[] | undefined;
+  readonly periodLengthDays?: number | undefined;
   // `create` opens as «Add period» with a scheduler-aligned default; `edit`
   // opens as «Edit period» prefilled from `initialValues` (the row being edited).
   readonly mode: "create" | "edit";
@@ -290,6 +267,7 @@ function CreatePeriodDialogModal({ dialog }: PeriodDialogPartProps) {
     <FormDialog
       title={dialog.setup.copy.title}
       description={dialog.setup.copy.description}
+      scrollDescription
       size="sm"
       pending={dialog.isPending}
       overlayTestId="periods-create-dialog"
@@ -300,7 +278,7 @@ function CreatePeriodDialogModal({ dialog }: PeriodDialogPartProps) {
           onSubmit={dialog.submit}
           isPending={dialog.isPending}
           canSubmit={dialog.setup.validation.canSubmit}
-          submitLabel={dialog.setup.copy.submit[dialog.isPending ? "pending" : "idle"]}
+          submitLabel={dialog.setup.copy.submit}
         />
       }
     >

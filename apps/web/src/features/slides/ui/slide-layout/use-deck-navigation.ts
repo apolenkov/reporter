@@ -1,12 +1,13 @@
 "use client";
 
-import { type RefObject, useEffect, useRef } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 
 import {
   isEditableTarget,
   matchesShortcut,
   type ShortcutId,
 } from "../../../../shared/lib/keyboard/shortcut-registry";
+import type { SlideAddress } from "../../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
 import type { MeetingSlide } from "../../model/product-scope/meeting-slide-layout";
 
 const SWIPE_DISTANCE = 60;
@@ -46,26 +47,34 @@ function keyBelongsElsewhere(event: KeyboardEvent): boolean {
   }
   const { target } = event;
   if (isEditableTarget(target)) return true;
-  return target instanceof Element && target.closest('[role$="dialog"]') !== null;
+  return (
+    target instanceof Element &&
+    target.closest(
+      'dialog, [role$="dialog"], [role="menu"], [role="menubar"], [role="listbox"], [role="combobox"], [role="textbox"], details[open]',
+    ) !== null
+  );
 }
 
 function useDeckKeys(
   rootRef: RefObject<HTMLElement | null>,
+  pageKeys: boolean,
   { index, total, go }: Position & { readonly go: (index: number) => void },
 ): void {
   useEffect(() => {
     const root = rootRef.current;
     if (root === null) return;
-    const onKey = (event: KeyboardEvent): void => {
+    const onKey = (event: Event): void => {
+      if (!(event instanceof KeyboardEvent)) return;
       if (total === 0 || keyBelongsElsewhere(event)) return;
       const match = KEY_TARGETS.find(([id]) => matchesShortcut(event, id));
       if (match === undefined) return;
       event.preventDefault();
       go(match[1]({ index, total }));
     };
-    root.addEventListener("keydown", onKey);
+    const target = pageKeys ? root.ownerDocument : root;
+    target.addEventListener("keydown", onKey);
     return () => {
-      root.removeEventListener("keydown", onKey);
+      target.removeEventListener("keydown", onKey);
     };
   });
 }
@@ -106,26 +115,58 @@ function useDeckSwipe(
   });
 }
 
+interface DeckNavigationInput {
+  readonly slides: readonly MeetingSlide[];
+  readonly slide?: SlideAddress | undefined;
+  readonly selectedKey: string | null;
+  readonly onSelect: (key: string) => void;
+  readonly pageKeys?: boolean;
+  readonly rootRef: RefObject<HTMLElement | null>;
+  readonly surfaceRef: RefObject<HTMLElement | null>;
+}
+
+function useReaderIndex(slides: readonly MeetingSlide[], address: SlideAddress | undefined) {
+  const [linked, setLinked] = useState<{
+    source: string | undefined;
+    index: number;
+    key: string;
+  } | null>(null);
+  const requested = address?.index ?? 0;
+  const sameLink = linked && linked.source === address?.source && linked.index === requested;
+  const index = sameLink
+    ? selectedSlideIndex(slides, linked.key)
+    : Math.min(requested, Math.max(0, slides.length - 1));
+  const key = slides[index]?.key;
+  if (address && key !== undefined && (!sameLink || linked.key !== key)) {
+    setLinked({ source: address.source, index: requested, key });
+  }
+  useEffect(() => {
+    if (address && key !== undefined && address.index !== index) address.select(index);
+  }, [address, index, key]);
+  return index;
+}
+
 /** Selection by slide key, with the paging keys and the swipe of a deck. */
 export function useDeckNavigation({
   slides,
   selectedKey,
+  slide: address,
   onSelect,
   rootRef,
+  pageKeys = false,
   surfaceRef,
-}: {
-  readonly slides: readonly MeetingSlide[];
-  readonly selectedKey: string | null;
-  readonly onSelect: (key: string) => void;
-  readonly rootRef: RefObject<HTMLElement | null>;
-  readonly surfaceRef: RefObject<HTMLElement | null>;
-}): { readonly index: number; readonly go: (index: number) => void } {
-  const index = selectedSlideIndex(slides, selectedKey);
+}: DeckNavigationInput): { readonly index: number; readonly go: (index: number) => void } {
+  const lastIndex = Math.max(0, slides.length - 1);
+  const readerIndex = useReaderIndex(slides, address);
+  const index = address ? readerIndex : selectedSlideIndex(slides, selectedKey);
   const go = (next: number): void => {
-    const slide = slides[Math.min(Math.max(next, 0), slides.length - 1)];
-    if (slide !== undefined) onSelect(slide.key);
+    const target = Math.min(Math.max(next, 0), lastIndex);
+    const slide = slides[target];
+    if (slide === undefined) return;
+    if (address) address.select(target);
+    else onSelect(slide.key);
   };
-  useDeckKeys(rootRef, { index, total: slides.length, go });
+  useDeckKeys(rootRef, pageKeys, { index, total: slides.length, go });
   useDeckSwipe(surfaceRef, (step) => {
     go(index + step);
   });

@@ -48,6 +48,7 @@ Product capabilities are listed in [README.md](README.md).
 - [audit-target-coverage](./audit-target-coverage/spec.md) — Audited operations cover the intended event targets.
 - [observability-metrics-coverage](./observability-metrics-coverage/spec.md) — Operational metrics use bounded names and cover the required runtime paths.
 - [web-loading-performance](./web-loading-performance/spec.md) — Web loading behavior keeps critical surfaces responsive.
+- [first-screen-from-server](./first-screen-from-server/spec.md) — Signed-in screens receive their main data in the server's first response; prefetching is pure acceleration that never breaks or changes the screen, and hydrated state belongs to its signed-in owner.
 
 ### Deployment and configuration
 

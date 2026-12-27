@@ -8,15 +8,20 @@ The other product capabilities are listed in [README.md](README.md).
 
 #### Review
 
-- [head-dashboard-clarity](./head-dashboard-clarity/spec.md) — The dashboard emphasizes triage through one activity feed, compact period summaries, actionable reminders, and deduplicated product-grouped risks. `[roles: Head, Admin]`
-- [head-report-visibility](./head-report-visibility/spec.md) — Heads see live drafts before submission while submission continues to gate publish and rollback. `[roles: Head, Admin]`
-- [report-card-clarity](./report-card-clarity/spec.md) — Product cards remain scannable, scope-correct, aligned, owner-attributed, and free of duplicated attention signals. `[roles: Lead, Head, Viewer]`
+- [head-dashboard-clarity](./head-dashboard-clarity/spec.md) — The dashboard names the scope of its figures and highlights urgent issues. See `dashboard-review-queue` for individual reports. `[roles: Head, Admin]`
+- [dashboard-review-queue](./dashboard-review-queue/spec.md) — The Review queue shows one expandable row per reporter with section status, signals and available actions. `[roles: Head, Admin]`
+- [head-report-visibility](./head-report-visibility/spec.md) — Heads see live drafts before submission while submission continues to gate publish and rollback; overview disclosure lives in report-overview-disclosure. `[roles: Head, Admin]`
+- [report-overview-disclosure](./report-overview-disclosure/spec.md) — Overview surfaces disclose delivered content: the no-content empty state, every delivered product, what drafts add, and what count lines include. `[roles: Head, Viewer, Admin]`
+- [report-card-clarity](./report-card-clarity/spec.md) — Product cards remain scannable, scope-correct, aligned, owner-attributed, and free of duplicated attention signals; the overview band lives in report-overview-navigation. `[roles: Lead, Head, Viewer]`
+- [report-overview-navigation](./report-overview-navigation/spec.md) — The report overview band groups by the active scope and every activation opens and scrolls to its destination afresh, scoped to product accordions and rank order. `[roles: Lead, Head, Viewer]`
+- [head-report-page](./head-report-page/spec.md) — One readable head report page: every product listed once with its substance line, directions following by what they have to say, the week and its actions named in the header, one card per lead, and the observer reading without the head's actions. `[roles: Head, Viewer]`
+- [report-says-what-happened](./report-says-what-happened/spec.md) — The report list itself answers what happened this week: collapsed product rows state their essence, severity order folds quiet content, and the header states readiness and publication in one phrase. `[roles: Head, Viewer]`
 - [review-verdict-integrity](./review-verdict-integrity/spec.md) — Every verdict records the reviewed section version and rejects concurrent resubmission races. `[roles: Head, Admin]`
 
 #### Publish
 
 - [period-lifecycle-ui](./period-lifecycle-ui/spec.md) — Only heads and admins receive confirmed publish and reopen controls backed by canonical period status. `[roles: Head, Admin]`
-- [review-acknowledge-placement](./review-acknowledge-placement/spec.md) — Review acknowledgement sits inside publish-and-lock as supporting context rather than a separate gate. `[roles: Head, Admin]`
+- [review-acknowledge-placement](./review-acknowledge-placement/spec.md) — Reviewers mark a report as read after its content. Publication does not require acknowledgement. `[roles: Head, Admin]`
 
 #### Consume/Search
 
@@ -46,8 +51,11 @@ Authority model:
 - [ai-provider-test-queue](./ai-provider-test-queue/spec.md) — Provider test requests survive queue failures: the handoff is recoverable, the audit records an enqueue only when it happened and retries never cross suite versions. `[roles: Admin]`
 - [ai-provider-admin-layout](./ai-provider-admin-layout/spec.md) — The top-level Admin AI surface keeps provider configuration compact, accessible, aligned, responsive, and free of horizontal overflow. `[roles: Admin]`
 - [admin-dialog-focus-management](./admin-dialog-focus-management/spec.md) — Admin CRUD dialogs move focus inside on open and restore it to the initiating control on close. `[roles: Admin]`
+- [admin-console-clarity](./admin-console-clarity/spec.md) — Admin screens stay readable for decisions: raw codes, identifiers and server errors stay in details, moments use the organization clock, and one failure block with retry and unsaved-edit protection replaces silent loss. `[roles: Admin]`
+- [admin-list-usability](./admin-list-usability/spec.md) — Admin lists stay readable and predictable: tab headers separate identity from filters, one shared row-actions control reserves red for permanent deletion, filters live in the page URL, and counts read in calm, deadline-aware tones. `[roles: Admin]`
 - [admin-reminders-ui](./admin-reminders-ui/spec.md) — Admins configure reminder policies through plain-language cards, inline editing, presets, and explicit permanent removal. `[roles: Admin]`
-- [admin-settings-ui](./admin-settings-ui/spec.md) — Admin Settings provides honest live policy controls and resilient unsaved form state. `[roles: Admin]`
+- [admin-settings-ui](./admin-settings-ui/spec.md) — Admin Settings provides honest live policy controls with validated period, policy and timezone inputs; resilient unsaved form state lives in settings-unsaved-changes. `[roles: Admin]`
+- [settings-unsaved-changes](./settings-unsaved-changes/spec.md) — Settings forms preserve unsaved edits through reseeds and concurrent drafts, gate Save on a real change, and ask before leaving a changed section. `[roles: Admin]`
 - [admin-navigation-responsive](./admin-navigation-responsive/spec.md) — Defines Admin tab and primary navigation, Settings secondary navigation and the responsive access to operational alerts and records on every supported viewport. `[roles: Admin]`
 - [admin-snapshot-restore](./admin-snapshot-restore/spec.md) — Admin snapshot restore recovers selected admin entities, reminder delivery state, and immutable published report documents while preserving reporting-group head assignments. `[roles: Admin]`
 - [admin-snapshot-reminder-restore](./admin-snapshot-reminder-restore/spec.md) — Snapshot restore keeps reminder rules, policies and delivery state. `[roles: Admin]`

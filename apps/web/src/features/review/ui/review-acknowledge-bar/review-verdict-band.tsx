@@ -109,7 +109,7 @@ function useVerdictRows(sections: readonly SectionReviewRow[]) {
 }
 
 const BAND_CLASS =
-  "flex flex-col gap-1.5 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]";
+  "flex flex-col gap-2 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]";
 
 interface ReviewVerdictBandProps {
   readonly sections: readonly SectionReviewRow[];

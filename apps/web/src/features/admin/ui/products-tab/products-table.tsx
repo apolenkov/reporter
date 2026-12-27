@@ -8,10 +8,12 @@ import { SetupEmptyState } from "../../../../shared/ui/feedback/admin-states/set
 import { RowActions } from "../../../../shared/ui/row-actions/row-actions";
 import type { AdminProductView, AdminUserView } from "../../model/admin-types/admin-types";
 import { ActiveProductRow } from "../active-product-row";
+import { ResetCatalogFilters } from "../reset-catalog-filters";
 import type { ProductArchiveScope } from "../use-products-tab-state/use-product-filters";
 import type { OwningGroup } from "./use-group-products";
 
 interface ProductsTableProps {
+  readonly onReset?: (() => void) | undefined;
   readonly activeProducts: readonly AdminProductView[];
   readonly isFiltering: boolean;
   readonly archiveScope: ProductArchiveScope;
@@ -65,10 +67,21 @@ function ActiveProductList({ table }: ProductsTablePropsWrapper) {
   ));
 }
 
+function FilteredProductsEmptyState({ table }: ProductsTablePropsWrapper) {
+  const t = useTranslations("adminCore");
+  return (
+    <EmptyState
+      title={t("products.emptySearch")}
+      action={table.onReset && <ResetCatalogFilters onReset={table.onReset} />}
+    />
+  );
+}
+
 function ProductsEmptyState({ table }: ProductsTablePropsWrapper) {
   const t = useTranslations("adminCore");
   if (table.activeProducts.length > 0) return null;
-  if (table.isFiltering) return <EmptyState title={t("products.emptySearch")} />;
+  if (table.archiveScope === "all" && table.archivedProducts.length > 0) return null;
+  if (table.isFiltering) return <FilteredProductsEmptyState table={table} />;
   return (
     <SetupEmptyState
       title={t("products.empty")}
@@ -96,7 +109,7 @@ export function ProductsTable(props: ProductsTableProps): JSX.Element {
       {/* An archive-only view has nothing for this container to hold, and an
           empty one would only pad the space between the sections. */}
       {activeVisible && (
-        <div className="space-y-3" data-testid="products-table">
+        <div className="space-y-4" data-testid="products-table">
           {props.countsError && (
             <p className="text-compact text-[var(--color-destructive)]" role="alert">
               {t("products.countsError")}
@@ -113,6 +126,7 @@ export function ProductsTable(props: ProductsTableProps): JSX.Element {
 }
 
 interface ArchivedProductListProps {
+  readonly onReset?: (() => void) | undefined;
   readonly archivedProducts: readonly AdminProductView[];
   readonly archiveScope: ProductArchiveScope;
   readonly deepLinkArchived: boolean;
@@ -128,7 +142,9 @@ function ArchivedProductList(props: ArchivedProductListProps) {
   if (props.archivedProducts.length === 0) {
     // With no active list above it the archive keeps its own empty state instead
     // of leaving the tab blank; under an active list one empty state is enough.
-    return activeListVisible(props) ? null : <ArchivedEmptyState isFiltering={props.isFiltering} />;
+    return activeListVisible(props) ? null : (
+      <ArchivedEmptyState isFiltering={props.isFiltering} onReset={props.onReset} />
+    );
   }
   return (
     <div className="space-y-2">
@@ -148,11 +164,15 @@ function ArchivedProductList(props: ArchivedProductListProps) {
   );
 }
 
-function ArchivedEmptyState({ isFiltering }: { readonly isFiltering: boolean }) {
+function ArchivedEmptyState({
+  isFiltering,
+  onReset,
+}: Pick<ArchivedProductListProps, "isFiltering" | "onReset">) {
   const t = useTranslations("adminCore");
   return (
     <EmptyState
       title={isFiltering ? t("products.emptySearch") : t("products.archivedEmpty")}
+      action={onReset && <ResetCatalogFilters onReset={onReset} />}
       data-testid="products-archived-empty"
     />
   );

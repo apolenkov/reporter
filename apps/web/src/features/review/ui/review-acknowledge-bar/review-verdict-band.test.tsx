@@ -119,6 +119,11 @@ describe("ReviewVerdictBand", () => {
   });
   it("names every verdict button after its lead", () => {
     renderBand([ADA, GRACE]);
+    expect(
+      screen
+        .getByRole("button", { name: "Approve Ada Lovelace" })
+        .closest("[data-section-verdict]"),
+    ).toHaveClass("gap-2");
 
     expect(screen.getByRole("button", { name: "Approve Ada Lovelace" })).toHaveTextContent(
       "Approve",

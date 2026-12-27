@@ -26,6 +26,7 @@ type DialogContentProps = ComponentProps<typeof DialogContent>;
 interface FormDialogProps {
   readonly title: ReactNode;
   readonly description?: ReactNode;
+  readonly scrollDescription?: boolean;
   readonly size?: DialogContentProps["size"] | "xl";
   /** A save is running: the fields are locked and nothing dismisses the window. */
   readonly pending?: boolean | undefined;
@@ -68,13 +69,18 @@ function closeOnDismiss(onRequestClose: () => void) {
 
 function FormDialogFields({ form }: { readonly form: FormDialogProps }): JSX.Element {
   const { title, description, pending = false, footer, children } = form;
+  const note =
+    description === undefined ? null : <DialogDescription>{description}</DialogDescription>;
   return (
     <fieldset disabled={pending} className="contents">
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
-        {description === undefined ? null : <DialogDescription>{description}</DialogDescription>}
+        {!form.scrollDescription && note}
       </DialogHeader>
-      <DialogBody className="min-h-32">{children}</DialogBody>
+      <DialogBody className="min-h-32">
+        {form.scrollDescription && note}
+        {children}
+      </DialogBody>
       <div className="sticky bottom-0 shrink-0 bg-popover">{footer}</div>
     </fieldset>
   );

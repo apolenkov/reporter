@@ -58,7 +58,7 @@ describe("LeadForm Overview", () => {
     const settled = await itemPreview("Current work");
     await user.click(
       await within(settled).findByRole("button", {
-        name: /^Choose outcome: Current work/,
+        name: /^All statuses: Current work/,
       }),
     );
     await user.click(
@@ -376,7 +376,7 @@ describe("LeadForm Overview", () => {
     expect(screen.queryByRole("link", { name: "Risks & decisions" })).toBeNull();
     expect(screen.queryByTestId("lead-report-form")).toBeNull();
     expect(documentActions).toBeVisible();
-    expect(screen.getByRole("button", { name: /^Submit\b/ })).toBeVisible();
+    expect(screen.getByRole("button", { name: "What to fix" })).toBeVisible();
     expect(screen.queryByTestId("report-toolbar")).toBeNull();
   });
 });

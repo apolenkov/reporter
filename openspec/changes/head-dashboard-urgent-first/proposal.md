@@ -23,3 +23,10 @@ The head dashboard shows several counts that disagree with each other and do not
 ## Impact
 
 `apps/web/src/features/dashboard`, `apps/web/src/features/report-pages/ui`, `apps/web/src/features/report-sections/ui/activity`, `apps/web/src/features/review/ui`, and the `ru`/`en` dictionaries.
+
+## Remaining work
+
+The dashboard now shows the figures before the queue on phones and lists issues
+as rows. Reconcile the phone order and per-product grouping with the pending
+dashboard page before closing these two requirements. The other requirements
+are in the current specifications.

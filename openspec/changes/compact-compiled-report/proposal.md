@@ -39,3 +39,7 @@ without removing any text, status, icon, link or control.
 direction strip in `apps/web/src/features/report-sections/ui/activity` and
 their colocated tests. OpenSpec delta for
 `report-card-clarity`.
+
+## Remaining work
+
+The compiled list renders adjacent product rows with borders. Verify the specified spacing in both grouping modes. The delta covers the remaining work. The other requirements are in the current specifications.

@@ -52,7 +52,7 @@ export interface RemindersRepository extends RemindersScopeRepository {
     payload: ReminderReturnedSectionQueuePayload,
   ) => Promise<ReturnedSectionEmailRecordResult>;
   readonly recordReturnedSectionEmailAction: (
-    candidate: ReturnedSectionEmailCandidate,
+    executionId: string,
     correlationId: string,
   ) => Promise<void>;
   readonly claimReturnedSectionEmailForSending: (
@@ -168,7 +168,6 @@ export interface ReturnedSectionEmailCandidate {
   readonly id: string;
   readonly reportSectionId: string;
   readonly reviewerId: string;
-  readonly reviewerRole: Role;
   readonly sectionVersion: number;
   readonly recipientEmail: string;
   readonly dedupeKey: string;
@@ -215,6 +214,7 @@ interface ReminderReturnedSectionPayload {
 
 export type ReminderReturnedSectionQueuePayload = ReminderReturnedSectionPayload & {
   readonly contractVersion: 1;
+  readonly reviewerRole?: Role | undefined;
 };
 
 export type ReturnedSectionEmailPayload = ReminderReturnedSectionPayload;

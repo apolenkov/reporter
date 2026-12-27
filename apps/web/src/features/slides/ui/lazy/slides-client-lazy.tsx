@@ -49,11 +49,12 @@ const DECKS = {
 } as const;
 
 /** Fetches the deck after the report is on screen, so that the switch to Slides does not wait. */
-export function useSlidesPreload(audience: keyof typeof DECKS): void {
+export function useSlidesPreload(audience: keyof typeof DECKS, ready: boolean): void {
   useEffect(() => {
+    if (!ready) return;
     // A failed early fetch is not an error yet: opening Slides tries again.
     DECKS[audience].load().catch(() => undefined);
-  }, [audience]);
+  }, [audience, ready]);
 }
 
 interface DeckLoad<Props> {

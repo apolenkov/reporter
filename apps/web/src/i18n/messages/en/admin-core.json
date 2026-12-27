@@ -1,5 +1,6 @@
 {
   "shell": {
+    "addShort": "Add",
     "title": "Admin Panel",
     "tabsAria": "Admin tabs",
     "mobileTabLabel": "Admin tab",
@@ -89,6 +90,7 @@
     "fieldFirstName": "First name",
     "fieldMiddleName": "Middle name",
     "fieldPosition": "Position",
+    "duplicateEmail": "This email is already in use.",
     "fieldEmail": "Email",
     "fieldRole": "Role",
     "fieldOwningGroup": "Owning group",

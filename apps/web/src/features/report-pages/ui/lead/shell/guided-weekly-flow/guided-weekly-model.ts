@@ -23,6 +23,11 @@ import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-r
 export type GuidedWeeklyStep = "carry" | "write" | "preview";
 export type CarryDestination = "current" | "next" | "pause";
 
+// The open tab travels in the address as `?step=`; anything else is no tab at all.
+export function guidedStepFromParam(raw: string | null): GuidedWeeklyStep | null {
+  return raw === "carry" || raw === "write" || raw === "preview" ? raw : null;
+}
+
 export interface CarryTally {
   readonly current: number;
   readonly next: number;

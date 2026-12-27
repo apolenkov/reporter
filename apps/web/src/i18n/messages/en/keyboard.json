@@ -28,6 +28,8 @@
       "saveAndAdd": "Save and add another",
       "moveNext": "Move record to next week",
       "movePrev": "Move record to this week",
+      "recordsUp": "Previous record, or back to the entry field",
+      "recordsDown": "Next record, or back to the entry field",
       "slidesNext": "Next slide",
       "slidesPrev": "Previous slide",
       "slidesFirst": "First slide",

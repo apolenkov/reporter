@@ -134,9 +134,10 @@ function SendReminderButton({
             if (ruleId) onSend(ruleId);
           }}
           busy={busy}
+          pendingLabel={t("alert.requesting")}
           aria-disabled={ruleId === null}
         >
-          {busy ? t("alert.requesting") : t("alert.sendReminder")}
+          {t("alert.sendReminder")}
         </Button>
       </ReasonTooltip>
     </TooltipProvider>
@@ -150,7 +151,7 @@ export function AlertBar({ pendingLeads, reportId, ruleId }: AlertBarProps): JSX
   if (pendingLeads.length === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--color-border-subtle)] py-1.5 text-sm">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[var(--color-border-subtle)] py-1.5 text-sm">
       <span className="flex-1">
         <strong>{pendingLeads.length}</strong>{" "}
         {t("alert.notStarted", { count: pendingLeads.length })}
@@ -162,6 +163,11 @@ export function AlertBar({ pendingLeads, reportId, ruleId }: AlertBarProps): JSX
           dispatchMut.mutate({ reportId, ruleId: activeRuleId });
         }}
       />
+      {!ruleId && (
+        <span aria-hidden="true" className="text-compact text-[var(--color-muted-foreground)]">
+          {t("alert.ruleRequired")}
+        </span>
+      )}
       {!ruleId && <ConfigureRemindersLink />}
     </div>
   );

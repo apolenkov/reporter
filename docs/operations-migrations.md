@@ -32,7 +32,7 @@ is unsafe — a completed artifact may exist only as
 recovery is forward-only: fix forward and preserve every durable row,
 artifact, and queue entry.
 
-### Перед деплоем OCR-правок 287
+### Before deploying the migrations that tighten stored data
 
 Run these on the real target database (read-only queries, the owner runs them)
 before applying any of these migrations:

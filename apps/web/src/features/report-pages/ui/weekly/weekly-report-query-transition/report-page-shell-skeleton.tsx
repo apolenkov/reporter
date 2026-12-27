@@ -31,7 +31,7 @@ function HeaderActionsSkeleton({ audience, view }: ReportShellSkeletonProps): JS
       <div className="max-md:order-1 max-md:basis-full">
         <div
           data-testid="weekly-skeleton-document-actions"
-          className="flex min-w-0 flex-wrap items-center justify-start gap-1.5 sm:justify-end max-sm:grid max-sm:grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))]"
+          className="flex min-w-0 flex-wrap items-center justify-start gap-2 sm:justify-end max-sm:grid max-sm:grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))]"
         >
           <ActionSkeleton audience={audience} />
         </div>
@@ -63,7 +63,7 @@ export function ReportPageHeaderSkeleton({
       data-testid="weekly-skeleton-header"
       data-layout-key="weekly-report-header"
       data-layout-stability="position-size"
-      className="flex flex-wrap items-center gap-x-3 gap-y-1"
+      className="flex flex-wrap items-center gap-x-3 gap-y-2"
     >
       <h1 className="sr-only">{t("shell.statusReport")}</h1>
       <Skeleton aria-hidden="true" className="h-7 w-40 max-w-full md:h-8" />
@@ -120,10 +120,10 @@ export function SlidesTabsSkeleton(): JSX.Element {
       data-testid="weekly-skeleton-view-tabs"
       data-layout-key="report-context-toolbar"
       data-layout-stability="position-size"
-      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1"
+      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2"
     >
       <ScopeTabsSkeleton />
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <div className="flex gap-6" aria-hidden="true">
           <Skeleton className="h-[var(--touch-target-min)] w-12 rounded-none" />
           <Skeleton className="h-[var(--touch-target-min)] w-14 rounded-none" />

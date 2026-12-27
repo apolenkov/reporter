@@ -11,6 +11,7 @@ import type {
   AdminProductView,
   AdminUserView,
 } from "../../model/admin-types/admin-types";
+import { ResetCatalogFilters } from "../reset-catalog-filters";
 import { GroupEditDialog } from "./group-edit-dialog";
 import { GroupsTabHeader } from "./groups-tab-header";
 import { type GroupsTabState, useGroupsTab } from "./groups-tab-hooks/use-groups-tab";
@@ -61,22 +62,28 @@ function GroupsTabContent({ groups, tab }: GroupsTabContentProps) {
         onRestore={commands.restore}
       />
 
-      {filters.filteredGroups.length === 0 && (
-        <GroupsEmptyState hasGroups={groups.length > 0} onAdd={openNewGroup(commands)} />
-      )}
+      <GroupsEmptyState groups={groups} tab={tab} />
     </div>
   );
 }
 
-interface GroupsEmptyStateProps {
-  readonly hasGroups: boolean;
-  readonly onAdd: () => void;
-}
-
-function GroupsEmptyState({ hasGroups, onAdd }: GroupsEmptyStateProps) {
+function GroupsEmptyState({ groups, tab }: GroupsTabContentProps) {
   const t = useTranslations("adminCore");
-  if (hasGroups) return <EmptyState title={t("groups.emptySearch")} />;
-  return <SetupEmptyState title={t("groups.empty")} addLabel={t("groups.add")} onAdd={onAdd} />;
+  if (tab.filters.filteredGroups.length > 0) return null;
+  if (groups.length > 0)
+    return (
+      <EmptyState
+        title={t("groups.emptySearch")}
+        action={<ResetCatalogFilters onReset={tab.filters.resetFilters} />}
+      />
+    );
+  return (
+    <SetupEmptyState
+      title={t("groups.empty")}
+      addLabel={t("groups.add")}
+      onAdd={openNewGroup(tab.commands)}
+    />
+  );
 }
 
 interface GroupsTabDialogsProps {

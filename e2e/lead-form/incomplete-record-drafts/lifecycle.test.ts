@@ -156,11 +156,16 @@ void test("concurrent Lead edits recover unsaved input without overwriting the s
       !state.priorButtons.some(
         (name: unknown) =>
           typeof name === "string" &&
-          /^Choose outcome: |^(?:Done|In progress|Next week|Paused…|Won’t do…)$/u.test(name),
+          /^(?:All statuses: |Mark done: |Choose outcome: )|^(?:Done|In progress|Next week|Paused…|Won’t do…)$/u.test(
+            name,
+          ),
       ),
     );
     assert.equal(refsByRole(data, "textbox", /^(?:Add what happened|Plan something) — /).length, 0);
-    assert.equal(refsByRole(data, "button", /^Choose outcome: /).length, 0);
+    assert.equal(
+      refsByRole(data, "button", /^(?:All statuses: |Mark done: |Choose outcome: )/).length,
+      0,
+    );
     await assertModalSubmissionLocked();
     assert.equal(await reportActionsDisabled(), true);
     await clickIn(recovery, "Cancel");

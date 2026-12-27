@@ -84,7 +84,7 @@ function RecordCommentThread({
 }: RecordCommentThreadProps) {
   const t = useTranslations("leadRecords");
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-2">
       <span className="text-xs font-bold uppercase tracking-[0.09em] text-[var(--color-muted-foreground)]">
         {t("review.comments.noteCount", { count: comments.length })}
       </span>
@@ -208,7 +208,7 @@ export function RecordComments(props: RecordCommentsProps): JSX.Element | null {
   const canCompose = canReview && c.id !== undefined && UUID_RE.test(c.id);
   if (comments.length === 0 && !canCompose) return null;
   return (
-    <div className="mt-1.5 flex flex-col gap-2 pl-2 md:pl-[calc(1.25rem+0.1875rem+7.75rem+3.5rem)]">
+    <div className="mt-4 flex flex-col gap-2 pl-2 md:pl-[calc(1.25rem+0.1875rem+7.75rem+3.5rem)]">
       <RecordThread state={c} comments={comments} viewer={props} />
 
       <CommentFeedbackMessage feedback={c.feedback} id={c.feedbackId} />

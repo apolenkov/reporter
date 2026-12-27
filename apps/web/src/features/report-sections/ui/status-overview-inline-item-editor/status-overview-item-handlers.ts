@@ -8,6 +8,7 @@ import type {
   StatusOverviewRecordTarget,
 } from "../../model/status-overview-next-step/status-overview";
 import type { PlanVerdict } from "../../model/status-overview-next-step/status-overview-verdict";
+import type { PasteStatus } from "../overview-record-context/overview-entry-input";
 import type {
   StatusOverviewEditorSlot,
   StatusOverviewRecordSlot,
@@ -52,7 +53,7 @@ export interface ItemHandlers {
   readonly onPasteLines?:
     | ((target: StatusOverviewCreateTarget, lines: readonly string[], rawCount: number) => void)
     | undefined;
-  readonly pasteStatusByKey?: Readonly<Record<string, string>> | undefined;
+  readonly pasteStatusByKey?: Readonly<Record<string, PasteStatus>> | undefined;
   readonly keptNextStableIds?: ReadonlySet<string> | undefined;
   readonly onAddRecord?: ((target: StatusOverviewRecordTarget) => void) | undefined;
   readonly onPlanItem?: ((item: StatusOverviewItem) => void) | undefined;

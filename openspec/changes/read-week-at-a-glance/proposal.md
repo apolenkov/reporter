@@ -19,3 +19,7 @@ Readers of the weekly report and Trends still have to work to see the essentials
 ## Impact
 
 `apps/web/src/features/analytics/ui`, `apps/web/src/features/dashboard/ui`, `apps/web/src/features/report-pages/ui/weekly`, their `ru`/`en` dictionaries and tests.
+
+## Remaining work
+
+The history table reserves a fixed minimum width for an unbroken badge. Verify the narrow-screen wrapping rule with enlarged text. The delta covers the remaining work. The other requirements are in the current specifications.

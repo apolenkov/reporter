@@ -8,7 +8,7 @@ import {
 } from "@weeklyreport/shared";
 import { Input } from "@weeklyreport/ui/components/ui/forms/controls";
 import { Field } from "@weeklyreport/ui/components/ui/forms/field";
-import { type ChangeEvent, type JSX } from "react";
+import { type ChangeEvent, type JSX, type RefObject, useLayoutEffect, useRef } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 
@@ -222,10 +222,26 @@ function WeekLabelField({
   );
 }
 
+function useRevealFieldError(
+  root: RefObject<HTMLDivElement | null>,
+  error: string | null,
+  id: string,
+) {
+  useLayoutEffect(() => {
+    if (!error) return;
+    const message = root.current?.querySelector(`#${id}-error`);
+    message?.closest('[data-slot="field"]')?.scrollIntoView({ block: "end", inline: "nearest" });
+  }, [error, id, root]);
+}
+
 export function CreatePeriodFields(props: CreatePeriodFieldsProps): JSX.Element {
+  const root = useRef<HTMLDivElement>(null);
+  useRevealFieldError(root, props.periodStartError, "period-start");
+  useRevealFieldError(root, props.periodEndError, "period-end");
+  useRevealFieldError(root, props.deadlineError, "period-deadline");
   const t = useTranslations("adminPeriod");
   return (
-    <div className="mt-4 space-y-4">
+    <div ref={root} className="mt-4 space-y-4">
       {props.envelopeFrozen && (
         <p id={FROZEN_ENVELOPE_ID} className="text-sm text-[var(--color-muted-foreground)]">
           {t("dialog.frozenNote")}

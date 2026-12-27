@@ -24,8 +24,8 @@ function FeedbackRecord({ record }: { readonly record: LeadReviewFeedbackRecord 
   const kindLabel = t(FEEDBACK_KIND_KEYS[record.kind]);
   const anchor = reviewRecordAnchor(record.kind, record.id);
   return (
-    <li className="flex flex-col gap-1.5">
-      <span className="text-xs font-bold uppercase tracking-[0.09em] text-[var(--color-muted-foreground)]">
+    <li className="flex flex-col gap-2">
+      <span className="text-xs font-semibold text-[var(--color-muted-foreground)]">
         {kindLabel} &middot; {record.productName}
       </span>
       <a
@@ -73,15 +73,17 @@ function FeedbackHeader({
 }) {
   const t = useTranslations("leadRecords");
   return (
-    <header className="flex flex-wrap items-center gap-2">
-      <Badge tone="atRisk" className="px-2.5 py-1">
+    <header className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+      {/* Same background as the section: the badge is really the title, so it
+          drops its pill padding and sits on the body text's left edge. */}
+      <Badge tone="atRisk" className="px-0 py-0">
         {t("review.leadFeedback.badge")}
       </Badge>
       {/* Copy stays verdict-neutral: comments can exist pre-verdict on a
           still-submitted section, so the marker must not assert a
           resubmission that was never requested. */}
       {hasRecords ? (
-        <span className="text-sm font-semibold text-[var(--color-foreground)]">
+        <span className="text-sm text-[var(--color-muted-foreground)]">
           {t("review.leadFeedback.notesOnRecords", { count: total })}
         </span>
       ) : null}
@@ -98,8 +100,8 @@ function ReviewReason({
 }) {
   const t = useTranslations("leadRecords");
   return (
-    <div data-testid="section-review-reason" className="flex flex-col gap-1.5">
-      <span className="text-xs font-bold uppercase tracking-[0.09em] text-[var(--color-muted-foreground)]">
+    <div data-testid="section-review-reason" className="flex flex-col gap-2">
+      <span className="text-xs font-semibold text-[var(--color-muted-foreground)]">
         {t("review.leadFeedback.changesRequestedBy", {
           name: review.reviewerName ?? t("review.leadFeedback.theReviewer"),
         })}
@@ -146,11 +148,23 @@ export function LeadReviewFeedback({
       {reasons.map((review) => (
         <ReviewReason key={review.reviewerId} review={review} firstRecord={firstRecord} />
       ))}
-      <ul className="flex flex-col gap-3">
-        {records.map((record) => (
-          <FeedbackRecord key={`${record.kind}-${record.id}`} record={record} />
-        ))}
-      </ul>
+      <FeedbackRecords records={records} />
     </section>
+  );
+}
+
+// No records: no empty list, so the panel does not trail dead space.
+function FeedbackRecords({
+  records,
+}: {
+  readonly records: readonly LeadReviewFeedbackRecord[];
+}): JSX.Element | null {
+  if (records.length === 0) return null;
+  return (
+    <ul className="flex flex-col gap-3">
+      {records.map((record) => (
+        <FeedbackRecord key={`${record.kind}-${record.id}`} record={record} />
+      ))}
+    </ul>
   );
 }

@@ -101,31 +101,40 @@ function EntryTextarea({ input, ...props }: EntryFormProps): JSX.Element {
   );
 }
 
+// The stage picker joins the controls only where a product offers a choice.
+function stagePicker(props: EntryFormProps): JSX.Element | null {
+  if (props.target.parent.kind !== "product" || props.view.eligibleStages.length < 2) return null;
+  return (
+    <EntryStages
+      choosing={props.choosing}
+      setChoosing={props.setChoosing}
+      value={props.value}
+      view={props.view}
+      onChange={props.onChange}
+    />
+  );
+}
+
+// Controls answer the week page at the thumb height: both action buttons
+// rest at 44 px so a save never asks for a pointer.
 function EntryControls(props: EntryFormProps): JSX.Element | null {
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
   if (props.value.text.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1">
-      {props.target.parent.kind === "product" && props.view.eligibleStages.length > 1 && (
-        <EntryStages
-          choosing={props.choosing}
-          setChoosing={props.setChoosing}
-          value={props.value}
-          view={props.view}
-          onChange={props.onChange}
-        />
-      )}
+    <div className="flex flex-wrap items-center gap-2">
+      {stagePicker(props)}
       <Button
         type="button"
         variant="ghost"
+        size="touch"
         onClick={(event) => {
           props.onDetails(event.currentTarget);
         }}
       >
         {t("sh.md")}
       </Button>
-      <Button type="submit" disabled={props.view.pending}>
+      <Button type="submit" size="touch" disabled={props.view.pending}>
         {tc("actions.save")}
       </Button>
     </div>
@@ -150,7 +159,7 @@ export function EntryForm(props: EntryFormProps): JSX.Element {
     <form
       aria-label={props.formLabel}
       onSubmit={props.onSubmit}
-      className="grid gap-1"
+      className="grid gap-2"
       onBlur={props.onBlur}
     >
       <EntryTextarea {...props} />

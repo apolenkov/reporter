@@ -61,7 +61,7 @@ function RecordComposerTitle({ state, view }: Pick<ComposerParts, "state" | "vie
   const heading = recordComposerHeading(state, t);
   const singleStage = singleProductStage(state, view.eligibleStages);
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-2">
       <span className="font-semibold uppercase tracking-[0.06em] text-[var(--color-foreground)]">
         {heading}
       </span>

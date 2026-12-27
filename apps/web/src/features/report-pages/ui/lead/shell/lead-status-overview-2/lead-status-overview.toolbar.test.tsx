@@ -18,7 +18,7 @@ it("explains editing and sends blocked Submit to the readiness list", async () =
     </Wrapper>,
   );
   expect(await screen.findByRole("list", { name: "Report steps" })).toBeVisible();
-  const blocked = screen.getByRole("button", { name: /Submit.*to fix/ });
+  const blocked = screen.getByRole("button", { name: "What to fix" });
   await user.click(blocked);
   expect(await screen.findByTestId("guided-preview-step")).toBeVisible();
   expect(
@@ -52,9 +52,13 @@ it("links an unanswered plan to its outcome inside a collapsed unit and explains
   await user.click(screen.getByRole("button", { name: "This and next" }));
   await screen.findByRole("link", { name: "1 plan to answer" });
   expect(screen.getByText("0 of 1 answered")).toBeVisible();
+  // The submission explanation lives on the Review tab; the write tab stays clean.
+  await user.click(screen.getByRole("button", { name: "Review" }));
   expect(
-    within(screen.getByTestId("lead-submit-readiness")).getByText(/Plans without an answer/),
+    within(await screen.findByTestId("lead-submit-readiness")).getByText(/Plans without an answer/),
   ).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "This and next" }));
+  await screen.findByRole("link", { name: "1 plan to answer" });
   await user.click(screen.getByRole("button", { name: "Edit details: Current work" }));
   const record = await screen.findByRole("dialog", { name: "Item" });
   await user.click(within(record).getByRole("button", { name: "More details" }));
@@ -123,8 +127,8 @@ it("counts a carried plan under submission blockers until the lead sets its stat
   );
   expect(await screen.findByText("0 of 1 answered")).toBeVisible();
   expect(screen.queryByRole("link", { name: /plans? to answer/ })).toBeNull();
-  expect(screen.getByRole("button", { name: /Submit.*to fix/ })).toBeVisible();
-  await user.click(screen.getByRole("button", { name: /Submit.*to fix/ }));
+  expect(screen.getByRole("button", { name: "What to fix" })).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "What to fix" }));
   const reviewLink = within(screen.getByTestId("lead-submit-readiness")).getByRole("link", {
     name: /Review "Current work"/,
   });

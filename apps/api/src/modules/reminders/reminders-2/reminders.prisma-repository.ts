@@ -198,10 +198,10 @@ export class RemindersPrismaRepository implements RemindersRepository {
   };
 
   readonly recordReturnedSectionEmailAction = (
-    candidate: ReturnedSectionEmailCandidate,
+    executionId: string,
     correlationId: string,
   ): Promise<void> => {
-    return recordReturnedSectionEmailAction(this.prisma, candidate, correlationId);
+    return recordReturnedSectionEmailAction(this.prisma, executionId, correlationId);
   };
 
   readonly claimReturnedSectionEmailForSending = (

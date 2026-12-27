@@ -67,6 +67,7 @@ describe("DecisionCard deadline chip", () => {
       name: "Edit decision: Adopt new framework",
     });
     expect(edit).toHaveAttribute("aria-label", "Edit decision: Adopt new framework");
+    expect(edit.parentElement).toHaveClass("gap-2");
     expect(edit).toHaveAttribute("data-record-stable-id", "88888888-8888-4888-8888-888888888888");
     expect(BASE_DECISION.id).not.toBe(BASE_DECISION.stableId);
   });

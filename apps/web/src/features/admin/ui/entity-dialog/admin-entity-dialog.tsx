@@ -15,6 +15,7 @@ import type { AppLocale } from "../../../../i18n/config";
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
 import { Form } from "../../../../shared/ui/forms/form/form";
+import { WholeWords } from "../../../../shared/ui/layout/whole-words";
 import {
   type AdminFieldRefusalField,
   adminRefusedField,
@@ -38,6 +39,8 @@ export function useAdminFieldError(field: AdminFieldRefusalField): string | unde
 interface AdminEntityDialogProps {
   readonly title: string;
   readonly saveLabel: string;
+  readonly shortLabel?: string | undefined;
+  readonly saveBlocked?: boolean | undefined;
   readonly fieldsLabel?: string | undefined;
   /** Current values; once they differ from the opened ones, every way out asks first. */
   readonly form: object;
@@ -104,6 +107,8 @@ interface SubmitInput {
 
 interface AdminEntityFormProps {
   readonly saveLabel: string;
+  readonly shortLabel?: string | undefined;
+  readonly saveBlocked?: boolean | undefined;
   readonly fieldsLabel?: string | undefined;
   readonly canSave: boolean;
   readonly isSaving: boolean;
@@ -137,17 +142,37 @@ function useAdminSubmit({ canSave, isSaving, failure, recordChanged, onSave }: S
 interface AdminEntityFooterProps {
   readonly failure: string | undefined;
   readonly saveLabel: string;
+  readonly shortLabel?: string | undefined;
+  readonly saveBlocked?: boolean | undefined;
   readonly isSaving: boolean;
   readonly onRequestClose: () => void;
 }
 
-function AdminEntityFooter({
-  failure,
-  saveLabel,
-  isSaving,
-  onRequestClose,
-}: AdminEntityFooterProps) {
+function AdminSaveButton({ saveLabel, shortLabel, saveBlocked, isSaving }: AdminEntityFooterProps) {
   const t = useTranslations("adminCore");
+  return (
+    <Button
+      type="submit"
+      disabled={saveBlocked}
+      aria-label={shortLabel && !isSaving ? saveLabel : undefined}
+      busy={isSaving}
+      pendingLabel={t("shell.saving")}
+      data-interaction-effect="mutation-required"
+    >
+      {shortLabel ? (
+        <>
+          <span className="sm:hidden">{shortLabel}</span>
+          <span className="hidden sm:inline">{saveLabel}</span>
+        </>
+      ) : (
+        saveLabel
+      )}
+    </Button>
+  );
+}
+
+function AdminEntityFooter(props: AdminEntityFooterProps) {
+  const { failure, isSaving, onRequestClose } = props;
   const common = useTranslations("common");
   return (
     <DialogFooter>
@@ -159,9 +184,7 @@ function AdminEntityFooter({
       <Button type="button" variant="outline" onClick={onRequestClose} disabled={isSaving}>
         {common("actions.cancel")}
       </Button>
-      <Button type="submit" busy={isSaving} data-interaction-effect="mutation-required">
-        {isSaving ? t("shell.saving") : saveLabel}
-      </Button>
+      <AdminSaveButton {...props} />
     </DialogFooter>
   );
 }
@@ -200,6 +223,8 @@ function AdminEntityForm(props: AdminEntityFormProps): JSX.Element {
         <AdminEntityFooter
           failure={footerFailure}
           saveLabel={props.saveLabel}
+          shortLabel={props.shortLabel}
+          saveBlocked={props.saveBlocked}
           isSaving={isSaving}
           onRequestClose={onRequestClose}
         />
@@ -244,7 +269,9 @@ function AdminEntityWindow({ title, requestClose, ...formProps }: EntityWindowPr
         aria-describedby={undefined}
       >
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
+          <DialogTitle>
+            <WholeWords text={title} />
+          </DialogTitle>
         </DialogHeader>
         <AdminEntityForm {...formProps} onRequestClose={requestClose} />
       </DialogContent>

@@ -88,17 +88,26 @@ export async function queryReturnedSectionEmailContext(
 
 export const RETURNED_SECTION_EMAIL_ACTION_PROCEDURE = "review.returnedSectionEmail";
 
+// Called only after the CAS turned the row `sent`, so the journal records the
+// delivery fact, never the queue wish. The row keeps the reviewer and their role
+// of the return; a letter stored before the role was kept is journalled without one.
 export async function recordReturnedSectionEmailAction(
   prisma: PrismaService,
-  candidate: ReturnedSectionEmailCandidate,
+  executionId: string,
   correlationId: string,
 ): Promise<void> {
+  const letter = await prisma.returnedSectionEmail.findUnique({
+    where: { id: executionId },
+    select: { reviewerId: true, reportSectionId: true, queuePayload: true },
+  });
+  if (!letter) return;
+  const stored = returnedSectionQueuePayloadSchema.safeParse(letter.queuePayload);
   await prisma.userActionLog.create({
     data: {
-      userId: candidate.reviewerId,
-      role: candidate.reviewerRole,
+      userId: letter.reviewerId,
+      role: stored.data?.reviewerRole ?? null,
       procedure: RETURNED_SECTION_EMAIL_ACTION_PROCEDURE,
-      targetId: candidate.reportSectionId,
+      targetId: letter.reportSectionId,
       status: "success",
       reason: null,
       ip: null,

@@ -193,7 +193,12 @@ it("keeps carried items from Step 1 in deterministic durable identity order acro
 
   const carryStep = await screen.findByTestId("guided-carry-step");
   expect(await within(carryStep).findByText("Third carried paused item")).toBeVisible();
-  await user.click(within(carryStep).getByRole("button", { name: "This week for all" }));
+  await user.click(within(carryStep).getByRole("checkbox", { name: "Select all" }));
+  await user.click(
+    within(
+      within(carryStep).getByRole("group", { name: "One decision for the marked rows" }),
+    ).getByRole("button", { name: "This week" }),
+  );
   await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
   await waitFor(() => {
     expect(within(carryStep).getByTestId("guided-carried-summary")).toBeVisible();
@@ -244,7 +249,7 @@ it("does not offer a predecessor whose stableId is already resolved in this week
   expect(within(carryStep).queryByRole("button", { name: "Apply" })).toBeNull();
 });
 
-it("skips a paused predecessor in This week for all and keeps its paused status and reason", async () => {
+it("marks and clears a paused row with Select all and keeps its paused status and reason", async () => {
   const user = userEvent.setup();
   const saved: { current: ReportSectionReadModel | null } = { current: null };
   const paused: ReportSectionReadModel["items"][number] = {
@@ -270,7 +275,20 @@ it("skips a paused predecessor in This week for all and keeps its paused status 
   const pausedGroup = within(pausedRow).getByRole("group", {
     name: "Destination: Waiting migration",
   });
-  await user.click(within(carryStep).getByRole("button", { name: "This week for all" }));
+  await user.click(within(carryStep).getByRole("checkbox", { name: "Select all" }));
+  const box = within(pausedRow).getByRole("checkbox", { name: "Mark: Waiting migration" });
+  expect(box).toBeChecked();
+  expect(within(carryStep).getByTestId("guided-marked-count")).toHaveTextContent("2 marked");
+  await user.click(within(carryStep).getByRole("checkbox", { name: "Select all" }));
+  expect(box).not.toBeChecked();
+  await user.click(within(carryStep).getByRole("checkbox", { name: "Select all" }));
+  await user.click(box);
+  expect(within(carryStep).getByTestId("guided-marked-count")).toHaveTextContent("1 marked");
+  await user.click(
+    within(
+      within(carryStep).getByRole("group", { name: "One decision for the marked rows" }),
+    ).getByRole("button", { name: "This week" }),
+  );
   expect(within(pausedGroup).getByRole("button", { name: "This week" })).toHaveAttribute(
     "aria-pressed",
     "false",
@@ -289,7 +307,7 @@ it("skips a paused predecessor in This week for all and keeps its paused status 
   });
 });
 
-it("does not overwrite a manual destination with This week for all", async () => {
+it("applies the shared decision only to the marked rows, keeping other choices", async () => {
   const user = userEvent.setup();
   render(
     <Wrapper predecessorItems={[CARRY_ITEM, CARRY_SECOND]}>
@@ -297,11 +315,21 @@ it("does not overwrite a manual destination with This week for all", async () =>
     </Wrapper>,
   );
   const carryStep = await screen.findByTestId("guided-carry-step");
-  const firstGroup = within(carryRow(carryStep, CARRY_ITEM.text)).getByRole("group", {
+  const firstRow = carryRow(carryStep, CARRY_ITEM.text);
+  const firstGroup = within(firstRow).getByRole("group", {
     name: `Destination: ${CARRY_ITEM.text}`,
   });
   await user.click(within(firstGroup).getByRole("button", { name: "Next week" }));
-  await user.click(within(carryStep).getByRole("button", { name: "This week for all" }));
+  await user.click(
+    within(carryRow(carryStep, CARRY_SECOND.text)).getByRole("checkbox", {
+      name: `Mark: ${CARRY_SECOND.text}`,
+    }),
+  );
+  await user.click(
+    within(
+      within(carryStep).getByRole("group", { name: "One decision for the marked rows" }),
+    ).getByRole("button", { name: "This week" }),
+  );
   expect(within(firstGroup).getByRole("button", { name: "Next week" })).toHaveAttribute(
     "aria-pressed",
     "true",

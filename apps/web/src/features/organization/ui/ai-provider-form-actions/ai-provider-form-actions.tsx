@@ -7,7 +7,7 @@ import { type JSX, useId, useState } from "react";
 import { useTranslations } from "../../../../i18n/provider";
 import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
 import { hasPendingExecution } from "../ai-provider-configuration-fields/ai-provider-configuration-fields.types";
-import { actionCopy, activateButtonLabel, testButtonLabel } from "./ai-provider-action-labels";
+import { actionCopy, testButtonLabel } from "./ai-provider-action-labels";
 
 type RevisionRead = AiProviderConfigurationRead;
 
@@ -55,9 +55,10 @@ function SaveDraftAction({
         type="submit"
         disabled={preparing || !hasChanges || actionPendingElsewhere(busy, savePending)}
         busy={savePending}
+        pendingLabel={t("actions.saving")}
         aria-describedby={showNoChanges ? noChangesId : undefined}
       >
-        {savePending ? t("actions.saving") : t("actions.saveDraft")}
+        {t("actions.saveDraft")}
       </Button>
       {showNoChanges && <NoChangesHint id={noChangesId} />}
     </>
@@ -92,12 +93,13 @@ function TestButton({ revision, revisionId, busy, testPending, onTest }: Actions
       variant="outline"
       disabled={!canTest || actionPendingElsewhere(busy, testPending)}
       busy={testPending}
+      pendingLabel={t("actions.testing")}
       aria-describedby="ai-provider-action-guidance"
       onClick={() => {
         if (revisionId) onTest(revisionId);
       }}
     >
-      {testButtonLabel(testPending, revision?.latestExecution?.state, t)}
+      {testButtonLabel(revision?.latestExecution?.state, t)}
     </Button>
   );
 }
@@ -118,12 +120,13 @@ function ActivateButton({
       type="button"
       disabled={!canActivate || actionPendingElsewhere(busy, activatePending)}
       busy={activatePending}
+      pendingLabel={t("actions.activating")}
       aria-describedby="ai-provider-action-guidance"
       onClick={() => {
         setConfirmation("activate");
       }}
     >
-      {activateButtonLabel(activatePending, preparing, t)}
+      {preparing ? t("actions.resumeActivation") : t("actions.activate")}
     </Button>
   );
 }
@@ -140,11 +143,12 @@ function DisableButton({
       variant="outline"
       disabled={actionPendingElsewhere(busy, disablePending)}
       busy={disablePending}
+      pendingLabel={t("actions.disabling")}
       onClick={() => {
         setConfirmation("disable");
       }}
     >
-      {disablePending ? t("actions.disabling") : t("actions.disable")}
+      {t("actions.disable")}
     </Button>
   );
 }

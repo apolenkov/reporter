@@ -92,12 +92,16 @@ function actionResponse(path: string, action: "retry" | "remove"): Response {
   throw new Error(`Unexpected tRPC request: ${path}`);
 }
 
-function listResponse(requestPaths: readonly string[]): Response {
+async function listResponse(
+  requestPaths: readonly string[],
+  listRefresh?: Promise<void>,
+): Promise<Response> {
   const listRequestCount = requestPaths.filter((item) => item === "admin.jobs.listFailed").length;
+  if (listRequestCount > 1) await listRefresh;
   return trpcResponse({ jobs: listRequestCount === 1 ? [JOB] : [], nextCursor: null });
 }
 
-function renderWithRealTransport(action: "retry" | "remove") {
+function renderWithRealTransport(action: "retry" | "remove", listRefresh?: Promise<void>) {
   const requestPaths: string[] = [];
   vi.stubGlobal(
     "fetch",
@@ -105,7 +109,7 @@ function renderWithRealTransport(action: "retry" | "remove") {
       batchAware((path) => {
         requestPaths.push(path);
         if (path === "admin.dlqCount") return trpcResponse(DLQ_COUNT);
-        if (path === "admin.jobs.listFailed") return listResponse(requestPaths);
+        if (path === "admin.jobs.listFailed") return listResponse(requestPaths, listRefresh);
         return actionResponse(path, action);
       }),
     ),
@@ -127,12 +131,88 @@ function renderWithRealTransport(action: "retry" | "remove") {
   return { invalidateSpy, proxy, requestPaths };
 }
 
+async function openRemovalWithKeyboard() {
+  const row = await screen.findByTestId(`jobs-row-${JOB.id}`);
+  const user = userEvent.setup();
+  const picker = screen.getByLabelText("Queue");
+  const search = screen.getByLabelText("Search failed jobs");
+  await user.tab();
+  expect(picker).toHaveFocus();
+  await user.tab();
+  expect(search).toHaveFocus();
+  await user.keyboard("job-refresh");
+  expect(search).toHaveValue("job-refresh");
+  await user.tab();
+  await user.tab();
+  await user.tab();
+  const trigger = within(row).getByRole("button", { name: /^Delete failed job from/ });
+  expect(trigger).toHaveFocus();
+  await user.keyboard("{Enter}");
+  const dialog = await screen.findByRole("alertdialog", { name: "Delete failed job?" });
+  expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus();
+  return { row, user, picker, trigger, dialog };
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.unstubAllGlobals();
 });
 
 describe("JobsTab failed-list refresh through the real tRPC transport", () => {
+  it("returns keyboard focus to the queue picker after removing the last matching failed job", async () => {
+    const { requestPaths } = renderWithRealTransport("remove");
+    const { row, user, picker, dialog } = await openRemovalWithKeyboard();
+    await user.tab();
+    await user.keyboard("{Enter}");
+    await waitFor(() => {
+      expect(row).not.toBeInTheDocument();
+      expect(dialog).not.toBeInTheDocument();
+    });
+    await waitFor(
+      () => {
+        expect(picker).toHaveFocus();
+      },
+      { timeout: 1000 },
+    );
+    expect(requestPaths.filter((path) => path === "admin.jobs.removeFailed")).toHaveLength(1);
+  });
+
+  it("keeps focus on the queue picker when the removed row disappears after closing the dialog", async () => {
+    const refresh = Promise.withResolvers<undefined>();
+    renderWithRealTransport("remove", refresh.promise);
+    const { row, user, picker, dialog } = await openRemovalWithKeyboard();
+    await user.tab();
+    await user.keyboard("{Enter}");
+    try {
+      await waitFor(
+        () => {
+          expect(dialog).not.toBeInTheDocument();
+          expect(picker).toHaveFocus();
+        },
+        { timeout: 1000 },
+      );
+      expect(row).toBeInTheDocument();
+    } finally {
+      refresh.resolve(undefined);
+    }
+    await waitFor(() => {
+      expect(row).not.toBeInTheDocument();
+    });
+    expect(picker).toHaveFocus();
+  });
+
+  it("returns focus to the original Delete button when removal is cancelled with Escape", async () => {
+    const { requestPaths } = renderWithRealTransport("remove");
+    const { row, user, trigger, dialog } = await openRemovalWithKeyboard();
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(dialog).not.toBeInTheDocument();
+      expect(trigger).toHaveFocus();
+    });
+    expect(row).toBeInTheDocument();
+    expect(requestPaths).not.toContain("admin.jobs.removeFailed");
+  });
+
   it.each(["retry", "remove"] as const)(
     "%s success refetches the infinite list and removes the stale row",
     async (action) => {

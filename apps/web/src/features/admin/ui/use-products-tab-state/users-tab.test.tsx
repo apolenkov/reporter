@@ -408,3 +408,61 @@ describe("UsersTab — invalidation contract", () => {
     });
   });
 });
+
+it("resets empty user filters", () => {
+  renderTab();
+  const status = screen.getByTestId("users-status-filter");
+  const role = screen.getByTestId("users-role-filter");
+  const group = screen.getByTestId("users-group-filter");
+  fireEvent.change(group, { target: { value: GROUP.id } });
+  fireEvent.change(role, { target: { value: "head" } });
+  fireEvent.change(status, { target: { value: "inactive" } });
+  expect(group).toHaveValue(GROUP.id);
+  expect(role).toHaveValue("head");
+  expect(status).toHaveValue("inactive");
+  expect(screen.getByTestId("users-table")).not.toHaveTextContent(USER.email);
+  fireEvent.change(screen.getByRole("searchbox", { name: "Search users" }), {
+    target: { value: "missing" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
+  expect(screen.getByRole("searchbox", { name: "Search users" })).toHaveValue("");
+  expect(group).toHaveValue("all");
+  expect(role).toHaveValue("all");
+  expect(status).toHaveValue("all");
+  expect(screen.getByTestId("users-table")).toHaveTextContent(USER.email);
+});
+
+it("keeps the initial action for an empty user directory", () => {
+  renderTab([]);
+  expect(screen.queryByRole("button", { name: "Reset filters" })).toBeNull();
+});
+
+it("shows an email match before saving", () => {
+  renderTab();
+  openDialog();
+  const field = screen.getByLabelText(/^email$/i);
+  fireEvent.change(field, { target: { value: USER.email.toUpperCase() } });
+  expect(screen.getByText("This email is already in use.")).toBeVisible();
+  expect(field).toHaveAttribute("aria-invalid", "true");
+  const save = within(screen.getByRole("dialog")).getByRole("button", { name: "Add user" });
+  expect(save).toBeDisabled();
+  expect(within(save).getByText("Add")).toHaveClass("sm:hidden");
+  fireEvent.change(field, { target: { value: "other@example.com" } });
+  expect(screen.queryByText("This email is already in use.")).toBeNull();
+  expect(save).toBeEnabled();
+});
+
+it("allows unchanged email and compares against inactive users", () => {
+  const { result } = renderState([
+    USER,
+    { ...USER, id: "inactive", isActive: false, email: "other@example.com" },
+  ]);
+  act(() => {
+    result.current.openEdit(USER);
+  });
+  expect(result.current.duplicateEmail).toBe(false);
+  act(() => {
+    result.current.setForm({ ...result.current.form, email: " OTHER@example.com " });
+  });
+  expect(result.current.duplicateEmail).toBe(true);
+});

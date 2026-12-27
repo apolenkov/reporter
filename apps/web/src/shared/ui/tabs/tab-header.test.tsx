@@ -78,7 +78,7 @@ describe("TabHeader composition", () => {
     expect(count.parentElement).toHaveClass("max-w-full", "flex-wrap");
   });
 
-  it("puts the title and primary action in one phone row with counter and description below", () => {
+  it("wraps the phone action before the counter and description", () => {
     render(
       <TabHeader
         title="Users"
@@ -95,12 +95,12 @@ describe("TabHeader composition", () => {
     const count = screen.getByText("13 users").parentElement;
     const description = screen.getByText("Manage group members and their roles.");
     const row = title.parentElement?.parentElement?.parentElement;
-    expect(row).toHaveClass("grid", "grid-cols-[minmax(0,1fr)_auto]", "sm:flex");
-    expect(title).toHaveClass("col-start-1", "row-start-1", "break-words");
+    expect(row).toHaveClass("flex", "flex-wrap", "sm:items-start", "sm:justify-between");
+    expect(title).toHaveClass("min-w-0", "break-words");
     expect(title).not.toHaveClass("hyphens-auto");
-    expect(add.parentElement).toHaveClass("col-start-2", "row-start-1");
-    expect(count).toHaveClass("col-span-2", "row-start-2");
-    expect(description).toHaveClass("col-span-2", "row-start-3");
+    expect(add.parentElement).toHaveClass("max-sm:max-w-full", "flex-wrap");
+    expect(count?.parentElement).toHaveClass("max-sm:basis-full", "max-sm:order-1", "sm:contents");
+    expect(description).toHaveClass("max-sm:order-2", "max-sm:basis-full");
   });
 
   it("puts search and the filters button in one phone row above the filter panel", async () => {
@@ -138,14 +138,28 @@ describe("TabHeader composition", () => {
 });
 
 describe("TabPrimaryButton", () => {
-  it("keeps its accessible name while hiding the label on a phone", () => {
+  it("keeps a visible phone action and the full accessible name", () => {
     render(
       <TabPrimaryButton label="Add user" ariaLabel="Add new user" onClick={() => undefined} />,
     );
 
     const button = screen.getByRole("button", { name: "Add new user" });
     expect(button).toHaveTextContent("Add user");
-    expect(within(button).getByText("Add user")).toHaveClass("max-sm:hidden");
+    expect(within(button).getByText("Add user")).not.toHaveClass("max-sm:hidden");
+  });
+
+  it("shows the short phone action and the full label from sm", () => {
+    render(
+      <TabPrimaryButton
+        label="Add user"
+        phoneLabel="Add"
+        ariaLabel="Add new user"
+        onClick={() => undefined}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Add new user" });
+    expect(within(button).getByText("Add")).toHaveClass("sm:hidden");
+    expect(within(button).getByText("Add user")).toHaveClass("hidden", "sm:inline");
   });
 });
 

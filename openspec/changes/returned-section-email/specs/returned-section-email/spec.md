@@ -164,7 +164,17 @@ The letter MUST go to the address the section author has at sending time, and th
 
 ### Requirement: Returned-section mail is named clearly in the action log
 
-The action-log dictionaries MUST contain a Russian and English name for the returned-section mail action that reads as clearly as the existing operation names, and the recorded action MUST be readable in both interface languages. The record MUST carry the correlation id of the request that returned the section, or the shared no-context value, and a failure to write it MUST be logged without stopping the letter.
+The action-log dictionaries MUST contain a Russian and English name for the returned-section mail action that reads as clearly as the existing operation names, and the recorded action MUST be readable in both interface languages. The success record MUST be written when the letter's outbox row turns `sent`, never when it is only queued, so a letter that failed or was dropped leaves no success behind. The record MUST carry the correlation id of the request that returned the section, or the shared no-context value, and the reviewer role read when creating the letter after the return decision. This role may differ from the role at the time of the decision. A letter stored without a role MUST be recorded without one. A failure to write the record MUST be logged without stopping the letter.
+
+#### Scenario: A queued letter has no success record yet
+
+- **WHEN** a return was answered and its letter waits in the queue or a send attempt failed
+- **THEN** the action log holds no returned-section mail record for that letter
+
+#### Scenario: The reviewer's role changes while the letter waits
+
+- **WHEN** the reviewer has the head role at letter creation and changes roles before delivery
+- **THEN** the record names the head role
 
 #### Scenario: An admin reads the action log in Russian and English
 

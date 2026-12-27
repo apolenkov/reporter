@@ -11,10 +11,10 @@ function SlidesHeaderSkeleton() {
       data-testid="lead-skeleton-header"
       data-layout-key="lead-report-header"
       data-layout-stability="position-size"
-      className="lead-week-header flex min-w-0 flex-col gap-0.5 pb-2 md:pt-2"
+      className="lead-week-header flex min-w-0 flex-col gap-2 pb-2"
     >
       <div className="flex min-h-[var(--touch-target-min)] min-w-0 items-center justify-between gap-x-3">
-        <div className="flex min-w-0 items-center gap-x-1 md:gap-x-2">
+        <div className="flex min-w-0 items-center gap-x-2">
           <Skeleton className="h-7 w-60 max-w-full" />
           <Skeleton className="h-[var(--touch-target-min)] w-24" />
         </div>
@@ -34,13 +34,13 @@ function SlidesTabsSkeleton() {
       data-testid="lead-skeleton-slides-tabs"
       data-layout-key="report-context-toolbar"
       data-layout-stability="position-size"
-      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1"
+      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2"
     >
       <div className="flex gap-6">
         <Skeleton className="h-[var(--touch-target-min)] w-20" />
         <Skeleton className="h-[var(--touch-target-min)] w-12" />
       </div>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <div className="flex gap-6">
           <Skeleton className="h-[var(--touch-target-min)] w-14" />
           <Skeleton className="h-[var(--touch-target-min)] w-14" />

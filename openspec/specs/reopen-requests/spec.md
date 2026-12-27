@@ -325,15 +325,15 @@ editable again.
 
 #### Scenario: Another request cannot replace a pending response draft
 
-- **GIVEN** Alice's response with a note is pending
-- **WHEN** Bob's request is also visible
-- **THEN** Bob's Respond button is disabled
-- **AND** Alice's note cannot be edited before the response settles
+- **GIVEN** a response with a note for request A is pending
+- **WHEN** request B is also visible
+- **THEN** the Respond button for request B is disabled
+- **AND** the note for request A cannot be edited before the response settles
 
 #### Scenario: A failed response preserves its note
 
-- **WHEN** Alice's response fails
-- **THEN** Alice's note remains visible and editable
+- **WHEN** the response to request A fails
+- **THEN** the note for request A remains visible and editable
 - **AND** Respond controls become available again
 
 ### Requirement: The return request dialog promises only delivered feedback
@@ -348,3 +348,36 @@ and MUST NOT promise the head's note, because the lead form does not show it.
 - **WHEN** a lead opens Request reopen
 - **THEN** the dialog explains who sees the request and what happens after approval
 - **AND** it mentions neither an email nor a note from the head
+
+### Requirement: Reopen response drafts are kept per request
+
+Each reopen request MUST own its response note draft. Starting a response on
+another request, switching between requests or cancelling and reopening a
+response form MUST NOT erase another request's note. Reopening the same request
+MUST show its previous unsaved note. A successful decision MUST clear only the
+answered request's draft; a failed decision MUST keep that request's note.
+
+#### Scenario: Switch between two request notes
+
+- **GIVEN** the reviewer has typed a response note for request A
+- **WHEN** the reviewer starts a response to request B without sending the first response
+- **THEN** the form for request B is empty
+- **AND** returning to request A restores the typed note
+
+#### Scenario: Cancel keeps the note for later
+
+- **GIVEN** the reviewer typed a note for request A
+- **WHEN** the reviewer cancels the response form and opens it again
+- **THEN** the note for request A is still present
+
+#### Scenario: A successful decision clears only its own draft
+
+- **GIVEN** request A and request B each have an unsent response note
+- **WHEN** the reviewer successfully sends the decision for request A
+- **THEN** the note for request A is cleared
+- **AND** reopening the form for request B shows its original note
+
+#### Scenario: A failed decision keeps the note
+
+- **WHEN** the response to request A fails
+- **THEN** the note for request A remains visible and editable

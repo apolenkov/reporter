@@ -77,6 +77,7 @@ export interface LeadInfo extends ReviewPresentation {
 export function reviewPresentation(
   reviews: readonly SectionReviewView[],
   locale: AppLocale = "en",
+  status?: LeadStatus,
 ): ReviewPresentation {
   const t = createTranslatorFor(locale, "headDashboard");
   const current = reviews.filter((review) => review.isCurrent);
@@ -88,6 +89,9 @@ export function reviewPresentation(
   }
   if (current.some((review) => review.verdict === "approved")) {
     return { reviewState: "approved", reviewLabel: t("queue.reviewApproved") };
+  }
+  if (status === "submitted" && reviews.some((review) => review.verdict === "changes_requested")) {
+    return { reviewState: "awaiting", reviewLabel: t("queue.reviewCorrected") };
   }
   return reviews.length > 0
     ? { reviewState: "awaiting", reviewLabel: t("queue.reviewAwaiting") }

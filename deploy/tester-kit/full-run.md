@@ -67,9 +67,12 @@ What happens:
    `unclassified`. e2e (`pnpm test:e2e`) does not run on the stand (see
    [why E2E requires dev sign-in](README.md#why-the-stand-has-no-e2e)); `full-run.ts` writes about
    this into `e2e.txt`.
-5. `explain.ts` before the final reset: `EXPLAIN (ANALYZE, BUFFERS)` of the
-   heaviest queries on the stand's data, and a trial index in a transaction
-   that rolls back.
+5. Before each reset wipes the database, the pre-reset hook runs
+   `explain.ts` on that segment's data: `EXPLAIN (ANALYZE, BUFFERS)` of the
+   heaviest queries and a trial index in a transaction that rolls back. It
+   writes `segments/explain-<number>.json` and warns if collection fails.
+   The analysis ignores the initial segment (`00`) and keeps the richest
+   result per statement from the remaining segments.
 6. The final `reset.ts --yes`, then `analyze.ts` assembles `report.md` and
    `report.json`.
 
@@ -82,8 +85,8 @@ mode `--states all` takes 7 times longer than the full walk of one state.
 The run directory: `~/.local/state/wr-tester/full-run-<time>/` (`--out` changes
 the path): `report.md`, `report.json`, `timings.txt`, `quick/` and `full/` (the
 walker's reports, screenshots, video, console and network), `segments/` (api
-logs, metrics, coverage, statistics), `logs/` (web, edge, postgres),
-`explain.json`.
+logs, metrics, coverage, statistics and per-segment plans such as
+`explain-01.json`), `logs/` (web, edge, postgres).
 
 How to read procedure coverage: the API writes the lines
 `trpc request start` (the procedure, the role) and `trpc request end`

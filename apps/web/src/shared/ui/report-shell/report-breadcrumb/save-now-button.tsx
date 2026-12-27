@@ -147,6 +147,12 @@ function SaveViewButton({ buttonRef, view, isSaving, isEnabled, onClick }: SaveV
       className="min-w-[6.5rem] aria-busy:aria-disabled:opacity-100"
       disabled={!isEnabled && !isSaving}
       busy={isSaving}
+      reserveLabels={[
+        t("saveNow.save"),
+        t("saveNow.saving"),
+        t("saveNow.retry"),
+        t("saveNow.saved"),
+      ]}
       onClick={onClick}
       aria-label={t(view.ariaLabelKey)}
     >

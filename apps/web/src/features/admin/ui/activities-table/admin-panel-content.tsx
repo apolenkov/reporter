@@ -52,14 +52,21 @@ function PeriodsContent(props: AdminPanelContentProps) {
   if (props.settingsError) {
     return <AdminQueryIssue description={t(LOAD_SETTINGS_ERROR)} onRetry={props.retrySettings} />;
   }
-  // The list works without the snapshot; only the empty block's next step needs it.
+  const snapshotIssue = (retryLists?: () => void) => (
+    <AdminQueryIssue
+      description={t("shell.loadAdminError")}
+      onRetry={() => {
+        props.retrySnapshot();
+        retryLists?.();
+      }}
+    />
+  );
   return props.settings ? (
-    <>
-      {props.snapshotError && (
-        <AdminQueryIssue description={t("shell.loadAdminError")} onRetry={props.retrySnapshot} />
-      )}
-      <PeriodsTab timeZone={props.settings.defaultTimezone} />
-    </>
+    <PeriodsTab
+      periodLengthDays={props.settings.periodLengthDays}
+      timeZone={props.settings.defaultTimezone}
+      snapshotIssue={props.snapshotError ? snapshotIssue : undefined}
+    />
   ) : (
     <AdminTabSkeleton variant={TABLE_SKELETON} />
   );
@@ -138,7 +145,11 @@ function SnapshotContent(props: AdminPanelContentProps) {
       <AdminQueryIssue description={t("shell.loadAdminError")} onRetry={props.retrySnapshot} />
     );
   }
-  if (!props.data) return <AdminTabSkeleton variant={TABLE_SKELETON} />;
+  if (!props.data) {
+    const tab = props.activeTab;
+    const catalog = tab === "users" || tab === "groups" || tab === "products" ? tab : undefined;
+    return <AdminTabSkeleton variant={TABLE_SKELETON} catalog={catalog} />;
+  }
 
   return (
     <SnapshotTab

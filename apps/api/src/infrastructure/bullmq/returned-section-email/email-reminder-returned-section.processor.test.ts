@@ -157,6 +157,7 @@ describe("EmailReminderProcessor — returned-section jobs", () => {
       ),
     ).rejects.toThrow("SMTP error");
 
+    expect(reminders.markReturnedSectionEmailSent).not.toHaveBeenCalled();
     expect(reminders.releaseReturnedSectionEmailClaim).toHaveBeenCalledWith("returned-exec-1");
     expect(reminders.markReturnedSectionEmailFailed).not.toHaveBeenCalled();
   });
@@ -178,6 +179,7 @@ describe("EmailReminderProcessor — returned-section jobs", () => {
     expect(stack).toContain(message);
     expect(stack).not.toContain("lead@example.test");
 
+    expect(reminders.markReturnedSectionEmailSent).not.toHaveBeenCalled();
     expect(reminders.markReturnedSectionEmailFailed).toHaveBeenCalledWith(
       "returned-exec-1",
       "550 5.1.1 <[redacted]>: Recipient address rejected",

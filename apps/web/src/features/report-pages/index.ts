@@ -12,4 +12,3 @@ export {
   useReportDocumentTitle,
 } from "./ui/weekly/use-weekly-report-page-effects";
 export { WeeklyReportPage } from "./ui/weekly/weekly-report-page/weekly-report-page";
-export { WeeklyReportSkeleton } from "./ui/weekly/weekly-report-query-transition/weekly-report-skeleton";

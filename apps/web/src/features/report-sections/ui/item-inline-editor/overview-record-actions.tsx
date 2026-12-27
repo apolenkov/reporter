@@ -132,7 +132,7 @@ export function PanelActions(props: PanelActionsProps): JSX.Element {
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <div className="flex flex-wrap items-center gap-2">
       <RecordAction
         label={t("sh.dc2", { count: item.comments.length })}
         Icon={MessageSquare}

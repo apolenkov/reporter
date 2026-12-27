@@ -110,6 +110,7 @@ describe("history: kept unfinished drafts", () => {
       reportSectionId: SECTION_ID,
     });
     expect(await screen.findByText("Vendor may slip")).toBeInTheDocument();
+    expect(screen.getByText("Vendor may slip").closest("li")).toHaveClass("gap-4");
     expect(dialog).toHaveTextContent(
       "This report is published and can no longer be edited, so these drafts are read-only.",
     );

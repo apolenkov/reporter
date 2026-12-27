@@ -62,8 +62,9 @@ function ArchivePageButton({ paging }: { readonly paging: ArchivePaging }) {
         size="touch"
         onClick={paging.onLoadMore}
         busy={paging.isFetchingNextPage}
+        pendingLabel={t("archive.loading")}
       >
-        {paging.isFetchingNextPage ? t("archive.loading") : label}
+        {label}
       </Button>
     </div>
   );

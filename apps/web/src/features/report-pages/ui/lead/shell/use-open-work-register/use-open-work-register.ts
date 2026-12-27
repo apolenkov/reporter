@@ -15,6 +15,7 @@ import { createTranslatorFor } from "../../../../../../i18n/translate";
 import { mutationErrorMessage } from "../../../../../../shared/lib/errors/mutation-error-message";
 import { useTRPC } from "../../../../../../shared/lib/trpc/trpc-context";
 import type { ActiveRecordEditor, StatusOverviewModel } from "../../../../../report-sections";
+import type { GuidedWeeklyStep } from "../guided-weekly-flow/guided-weekly-model";
 import type { GuidedWeeklyFlowHandle } from "../guided-weekly-flow/use-guided-weekly-flow";
 import { useGuidedWeeklyFlow } from "../guided-weekly-flow/use-guided-weekly-flow";
 import {
@@ -210,7 +211,7 @@ interface OverviewFlowInput {
     readonly write: (change: OverviewUndoWrite) => Promise<boolean>;
     readonly commit: (change: OverviewCommitChange) => Promise<boolean>;
   };
-  readonly initialStep?: "preview" | undefined;
+  readonly initialStep?: GuidedWeeklyStep | undefined;
 }
 
 export interface OverviewFlowResult {

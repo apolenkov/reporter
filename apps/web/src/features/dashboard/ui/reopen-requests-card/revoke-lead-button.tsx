@@ -50,6 +50,7 @@ function RevokeTrigger({
   readonly onClick: () => void;
 }) {
   const t = useTranslations("headDashboard");
+  const [idleLabel, busyLabel] = [t("actions.revoke"), t("actions.revoking")] as const;
   const revokeAria = t("actions.revokeAria", { name: leadName });
   return (
     <Button
@@ -58,13 +59,14 @@ function RevokeTrigger({
       size="touch"
       className="rounded-[var(--radius)]"
       busy={pending}
+      reserveLabels={[idleLabel, busyLabel]}
       onClick={onClick}
       aria-label={pending ? undefined : revokeAria}
       title={revokeAria}
       data-testid="revoke-lead-button"
     >
       {!pending && <RotateCcw strokeWidth={2} aria-hidden="true" className="size-4" />}
-      <span>{pending ? t("actions.revoking") : t("actions.revoke")}</span>
+      <span>{pending ? busyLabel : idleLabel}</span>
     </Button>
   );
 }

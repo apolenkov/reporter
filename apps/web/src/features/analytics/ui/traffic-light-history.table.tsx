@@ -254,9 +254,10 @@ function HistoryGrid({
   const t = useTranslations("headDashboard");
   const latestIndex = periods.length - 1;
   const rankedRows = rankByLatestStatus(rows, latestIndex);
-  const columnKinds = columns.map((column): AnalyticsColumnKind =>
-    column.kind === "gap" ? "gap" : "data",
-  );
+  const columnKinds = columns.map((column): AnalyticsColumnKind => {
+    if (column.kind === "gap") return "gap";
+    return column.index === latestIndex && latestIndex > 0 ? "change" : "data";
+  });
   return (
     <AnalyticsTable
       headingId={headingId}

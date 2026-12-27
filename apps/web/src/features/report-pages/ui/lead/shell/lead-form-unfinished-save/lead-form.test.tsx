@@ -336,7 +336,9 @@ describe("LeadForm mutation wiring", () => {
     act(() => {
       expectDefined(editableChip).click();
     });
-    expect(screen.getByText(/Pending|Saving/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/^(Pending|Saving)…$/, { selector: '[role="status"]' }),
+    ).toBeInTheDocument();
     await act(() => vi.advanceTimersByTimeAsync(5000));
     await act(() => vi.advanceTimersByTimeAsync(0));
     expect(saveDraftEntry.mutationFn).toHaveBeenCalledTimes(1);
@@ -553,11 +555,15 @@ describe("LeadForm mutation wiring", () => {
 
     // Wait for the dirty indicator to replace "Autosaved".
     await waitFor(() => {
-      expect(screen.queryByText(/Pending|Saving/i)).not.toBeNull();
+      expect(
+        screen.queryByText(/^(Pending|Saving)…$/, { selector: '[role="status"]' }),
+      ).not.toBeNull();
     });
 
     expect(screen.queryByText("Autosaved")).toBeNull();
-    expect(screen.getByText(/Pending|Saving/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/^(Pending|Saving)…$/, { selector: '[role="status"]' }),
+    ).toBeInTheDocument();
   });
 
   it("same-payload refetch preserves unsaved local draft edits", async () => {
@@ -592,7 +598,9 @@ describe("LeadForm mutation wiring", () => {
     });
 
     await waitFor(() => {
-      expect(screen.queryByText(/Pending|Saving/i)).not.toBeNull();
+      expect(
+        screen.queryByText(/^(Pending|Saving)…$/, { selector: '[role="status"]' }),
+      ).not.toBeNull();
     });
 
     // React Query may refetch the same server payload while the local debounce
@@ -604,6 +612,8 @@ describe("LeadForm mutation wiring", () => {
     });
 
     expect(screen.queryByText("Autosaved")).toBeNull();
-    expect(screen.getByText(/Pending|Saving/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/^(Pending|Saving)…$/, { selector: '[role="status"]' }),
+    ).toBeInTheDocument();
   });
 });

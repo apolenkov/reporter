@@ -93,8 +93,14 @@ function LoadMoreButton({
   const t = useTranslations("adminOps");
   return (
     <div className="flex justify-center">
-      <Button type="button" variant="outline" onClick={onClick} busy={isFetching}>
-        {isFetching ? t("actionLog.loading") : t("actionLog.loadMore")}
+      <Button
+        type="button"
+        variant="outline"
+        onClick={onClick}
+        busy={isFetching}
+        pendingLabel={t("actionLog.loading")}
+      >
+        {t("actionLog.loadMore")}
       </Button>
     </div>
   );

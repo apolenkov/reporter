@@ -1,5 +1,6 @@
 {
   "shell": {
+    "addShort": "Добавить",
     "title": "Администрирование",
     "tabsAria": "Вкладки администрирования",
     "mobileTabLabel": "Раздел администрирования",
@@ -89,6 +90,7 @@
     "fieldFirstName": "Имя",
     "fieldMiddleName": "Отчество",
     "fieldPosition": "Должность",
+    "duplicateEmail": "Эта почта уже используется.",
     "fieldEmail": "Почта",
     "fieldRole": "Роль",
     "fieldOwningGroup": "Отчётная группа",

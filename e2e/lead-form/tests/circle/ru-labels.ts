@@ -97,8 +97,10 @@ export function editTrigger(text: string): string {
   return filled(overview.mt.ta, { text, action: overview.mt.et, week: common.weeks.current });
 }
 
+// A confirmed carried row is writable, so Done lands on its quick icon;
+// that icon's name is what proves the status was written.
 export function statusPrefix(text: string): string {
-  return filled(overview.ctl.co, { text, status: common.progress.inProgress, unplanned: "" });
+  return filled(overview.ctl.md, { text });
 }
 
 type HeadControl = "review" | "details" | "requestChanges" | "requestDialog";

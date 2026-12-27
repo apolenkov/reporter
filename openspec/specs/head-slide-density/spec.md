@@ -119,21 +119,28 @@ The active head slide MUST reuse the shared fullscreen affordance (`DeckFullscre
 
 ### Requirement: Slide status renders exactly once per slide
 
-The slide status (Blocked / Review / Ready) MUST render exactly once per slide.
-No secondary list-card or heading badge may duplicate the focused slide's status.
+The active slide article header MUST render the slide's status exactly once.
+The carousel card MAY also render the slide's compact status glyph and word so
+the strip is readable without opening a slide; that status MUST come from the
+same worst-status signal as the active article header and MUST use the same
+status word. No other list card or heading badge may duplicate the focused
+slide's status. The product card of a slide that titles one product shows that
+product's own status, which is not the status of the slide.
 
 #### Scenario: a slide has a status
 
-- **WHEN** a slide resolves to a Blocked / Review / Ready status
-- **THEN** that status badge renders exactly once on the surface
-- **AND** it is not repeated in a separate list card and slide header
+- **WHEN** a slide resolves to a Blocked / At risk / On track / No status state
+- **THEN** its status pill renders exactly once in the active slide article
+- **AND** the carousel card shows the matching compact status glyph and the
+  same status word
+- **AND** no other badge repeats the status
 
 ### Requirement: The head slides deck renders no standalone heading band
 
 The head status deck MUST NOT render its own standalone title/subtitle heading
 band; the report shell slides-mode header
 (`apps/web/src/features/report-pages/ui/head/head-report-shell.tsx` - the
-`Status Report` title plus the department context label) is the single title for
+`Summary report` title plus the department context label) is the single title for
 the surface. This mirrors the lead-slides layout: in slides mode the head deck
 reads like the lead deck's slides chrome, with no extra heading band above the
 carousel and with actions hosted on the report toolbar / header line. The deck
@@ -145,7 +152,7 @@ the deck chrome.
 
 - **WHEN** the head views a report in `?mode=slides`
 - **THEN** the only report title on the surface is the report shell header
-  (`Status Report` plus context label)
+  (`Summary report` plus context label)
 - **AND** the deck renders no standalone "Group Status Slides" heading band or
   duplicate subtitle above the carousel
 

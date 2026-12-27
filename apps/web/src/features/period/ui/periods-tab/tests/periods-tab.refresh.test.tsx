@@ -2,6 +2,8 @@ import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 
+import { AdminQueryIssue } from "../../../../../shared/ui/feedback/admin-states/admin-query-issue";
+
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
   useRouter: () => ({
@@ -55,3 +57,33 @@ it.each([false, true])(
     });
   },
 );
+
+it("retries the snapshot and both unavailable lists from one alert", async () => {
+  const fail = () => {
+    throw new Error("Unavailable");
+  };
+  const activeQuery = vi.fn(fail);
+  const archivePages = vi.fn(fail);
+  const retrySnapshot = vi.fn();
+  renderTab({
+    activeQuery,
+    archivePages,
+    snapshotIssue: (retryLists) => (
+      <AdminQueryIssue
+        description={retryLists ? "All unavailable" : "Snapshot unavailable"}
+        onRetry={() => {
+          retrySnapshot();
+          retryLists?.();
+        }}
+      />
+    ),
+  });
+  expect(await screen.findByText("All unavailable")).toBeVisible();
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+  await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(retrySnapshot).toHaveBeenCalledOnce();
+  await waitFor(() => {
+    expect(activeQuery).toHaveBeenCalledTimes(2);
+    expect(archivePages).toHaveBeenCalledTimes(2);
+  });
+});

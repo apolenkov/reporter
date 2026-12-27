@@ -63,8 +63,8 @@ export function disabledRef(data: BrowserSnapshot, role: string, name: string | 
 }
 
 // The header owns the only completion cluster; it has no group of its own, so
-// its buttons are found by name. Submit carries the open blocker count.
-export const SUBMIT_BUTTON = /^Submit(?: · \d+ to fix)?$/u;
+// its buttons are found by name.
+export const SUBMIT_BUTTON = /^Submit$/u;
 
 export const RETRY_SAVE = "Retry save";
 
@@ -83,7 +83,7 @@ export async function clickCompletion(name: "Submit" | typeof RETRY_SAVE): Promi
 
 export function assertPendingSubmissionActions(data: BrowserSnapshot): void {
   assert.equal(refsByRole(data, "button", "Submit report").length, 0);
-  disabledRef(data, "button", SUBMIT_BUTTON);
+  disabledRef(data, "button", "What to fix");
 }
 
 export async function clickIn(
@@ -123,7 +123,7 @@ export function scopePredicate(scope: Scope): string {
 /** The item's status control: a button on editable rows named with the full item text. */
 export function statusName(text: string): RegExp {
   const label = text.replaceAll(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`);
-  return new RegExp(String.raw`^Choose outcome: ${label}\. Status: `);
+  return new RegExp(`^All statuses: ${label}$`);
 }
 
 // The accessible name carries a priority suffix, so the page strips it before matching.

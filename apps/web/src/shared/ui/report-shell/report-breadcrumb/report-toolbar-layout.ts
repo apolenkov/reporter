@@ -8,5 +8,4 @@ export const REPORT_TOOLBAR_FRAME_STICKY_CLASS = `${REPORT_TOOLBAR_FRAME_BASE_CL
 
 // Context controls wrap at narrow widths so every action remains visible and
 // keyboard-reachable without creating a second horizontal scroll surface.
-export const REPORT_TOOLBAR_ROW_CLASS =
-  "flex min-w-0 flex-wrap items-center gap-1.5 md:flex-nowrap";
+export const REPORT_TOOLBAR_ROW_CLASS = "flex min-w-0 flex-wrap items-center gap-2 md:flex-nowrap";

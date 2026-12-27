@@ -1,3 +1,5 @@
+"use client";
+
 import { type JSX, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -5,6 +7,7 @@ import type { AppLocale } from "../../../../i18n/config";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../i18n/translate";
 import type { ItemComposerProps } from "../../model/contextual-entry-contract";
+import { entryFieldArrows } from "../week-page/column-entry/week-column-nav";
 import { useOverviewLayout } from "../week-page/overview-layout-context";
 import { EntryForm, type EntryFormProps } from "./overview-entry-form";
 
@@ -230,6 +233,7 @@ function entryKey(
 function entryActions(
   props: OverviewEntryLineProps,
   editing: EntryEditingState,
+  quiet: boolean,
 ): EntryActionsState {
   return {
     onSubmit: (event: React.SubmitEvent<HTMLFormElement>) => {
@@ -248,6 +252,9 @@ function entryActions(
       });
     },
     onKeyDown: (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      // An empty editor on the week page answers the bare arrows by walking
+      // the column; a filled one keeps its caret.
+      if (quiet) entryFieldArrows(event);
       entryKey(event, editing.save, editing.clear);
     },
   };
@@ -256,7 +263,7 @@ function entryActions(
 function useOverviewEntryModel(props: OverviewEntryLineProps): EntryFormProps {
   const editing = useEntryEditing(props);
   const labels = useEntryLabels(props);
-  const actions = entryActions(props, editing);
+  const actions = entryActions(props, editing, useOverviewLayout() === "week-page");
   return {
     ...editing,
     ...labels,

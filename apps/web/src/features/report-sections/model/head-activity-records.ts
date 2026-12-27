@@ -9,7 +9,7 @@ import type { AppLocale } from "../../../i18n/config";
 import { createTranslatorFor } from "../../../i18n/translate";
 import { activityDisplayTitle } from "../../../shared/lib/activity/activity-display";
 
-export type ActivitySectionSlice = Pick<
+type ActivitySectionSlice = Pick<
   ReportSectionReadModel,
   | "reportSectionId"
   | "authorId"

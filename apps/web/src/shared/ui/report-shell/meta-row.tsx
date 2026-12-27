@@ -11,7 +11,7 @@ function StageChips({ stageTags }: { readonly stageTags: readonly string[] }) {
   if (stageTags.length === 0) return null;
   const occurrences = new Map<string, number>();
   return (
-    <span className="inline-flex flex-wrap items-center gap-1">
+    <span className="inline-flex flex-wrap items-center gap-2">
       {stageTags.map((stage) => {
         const occurrence = occurrences.get(stage) ?? 0;
         occurrences.set(stage, occurrence + 1);

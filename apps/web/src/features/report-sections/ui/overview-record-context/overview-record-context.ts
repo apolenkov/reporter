@@ -9,6 +9,16 @@ import type { ItemEditDraftStore } from "../item-edit-dialog/item-edit-draft-sto
 export const OverviewUnitCollapsed = createContext(false);
 export const OverviewVisibleWeek = createContext<string | null>(null);
 
+/**
+ * Entry texts of the Overview already on screen, keyed by
+ * `weekEntryTextsKey(kind, id, week)` and normalized. The create guard compares
+ * a new entry against it; outside a rendered Overview (a detached dialog, say)
+ * there is nothing to compare against and the guard stays out of the way.
+ */
+export const OverviewWeekEntryTexts = createContext<ReadonlyMap<string, readonly string[]> | null>(
+  null,
+);
+
 export interface ActiveRecordEditor {
   readonly id: string;
   readonly stableId?: string | null;
@@ -28,6 +38,7 @@ export interface ActiveRecordEditor {
   readonly move?: () => void;
 }
 export const OverviewRecordContext = createContext<{
+  readonly blockingIssues?: readonly { readonly overviewFocus?: string | undefined }[] | undefined;
   readonly onReasonDraft?: (
     id: string,
     issue: { label: string; overviewFocus: string } | null,

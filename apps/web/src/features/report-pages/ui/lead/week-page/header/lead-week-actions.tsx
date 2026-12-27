@@ -1,9 +1,36 @@
 "use client";
 
 import Link from "next/link";
-import type { JSX, ReactNode } from "react";
+import { createContext, type JSX, type ReactNode, useContext, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { useTranslations } from "../../../../../../i18n/provider";
+
+const PhoneActionsTarget = createContext<HTMLDivElement | null>(null);
+
+// Keep one set of actions. Only the pinned bar belongs after the step in tab order.
+export function WeekActionScope({ children }: { readonly children: ReactNode }): JSX.Element {
+  const [target, setTarget] = useState<HTMLDivElement | null>(null);
+  const [pinned, setPinned] = useState(false);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const media = window.matchMedia("screen and (width < 48rem) and (height >= 32rem)");
+    const update = () => {
+      setPinned(media.matches);
+    };
+    update();
+    media.addEventListener("change", update);
+    return () => {
+      media.removeEventListener("change", update);
+    };
+  }, []);
+  return (
+    <PhoneActionsTarget.Provider value={pinned ? target : null}>
+      {children}
+      {pinned ? <div className="contents" ref={setTarget} /> : null}
+    </PhoneActionsTarget.Provider>
+  );
+}
 
 export interface LeadWeekActionsProps {
   readonly saveStatusShort: string | undefined; // aria-hidden, phones only
@@ -40,6 +67,13 @@ function SlidesActionLink({ href }: { readonly href: string }): JSX.Element {
   );
 }
 
+function useActionTarget(primary: ReactNode, saveStatusShort: string | undefined) {
+  const target = useContext(PhoneActionsTarget);
+  // A lone menu stays beside the title even on a phone.
+  const menuOnly = primary === null && saveStatusShort === undefined;
+  return { menuOnly, target: menuOnly ? null : target };
+}
+
 // One group in the DOM: beside the title on a wide screen, pinned to the bottom
 // of a phone by the page styles. The positioned root also anchors the menu.
 export function LeadWeekActions({
@@ -49,12 +83,8 @@ export function LeadWeekActions({
   primary,
 }: LeadWeekActionsProps): JSX.Element {
   const tc = useTranslations("common");
-  // On a phone only the save status, the primary actions and this menu are visible
-  // (the slides link belongs to the tabs line below md). When only the menu is
-  // left, the pinned bar hides itself and the menu returns to the header line:
-  // in flow it hugs the right edge instead of wrapping below the title.
-  const menuOnly = primary === null && saveStatusShort === undefined;
-  return (
+  const { menuOnly, target } = useActionTarget(primary, saveStatusShort);
+  const actions = (
     <div
       className={`lead-week-actions flex min-w-0 items-center justify-end gap-2 max-md:relative ${
         menuOnly ? "max-md:ml-auto max-md:shrink-0" : "max-md:w-full"
@@ -71,4 +101,5 @@ export function LeadWeekActions({
       <div className="flex min-w-0 justify-end">{primary}</div>
     </div>
   );
+  return target ? createPortal(actions, target) : actions;
 }

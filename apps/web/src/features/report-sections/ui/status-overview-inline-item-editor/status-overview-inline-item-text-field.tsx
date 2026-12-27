@@ -38,7 +38,7 @@ export function TextFields(props: FieldProps): JSX.Element {
   const onKeyDown = useFormKeys();
   return (
     <>
-      <label className="block space-y-1 text-sm">
+      <label className="block space-y-2 text-sm">
         {t("sh.d")}
         <Textarea
           ref={description}
@@ -96,7 +96,7 @@ export function InlineRecordTextField({
 }: InlineRecordTextFieldProps): JSX.Element {
   const { id, name, label, required, compact, value, error } = props;
   return (
-    <label className="grid min-w-0 gap-1 text-sm">
+    <label className="grid min-w-0 gap-2 text-sm">
       <RecordFieldCaption label={label} required={required} compact={compact} />
       <Textarea
         ref={inputRef}

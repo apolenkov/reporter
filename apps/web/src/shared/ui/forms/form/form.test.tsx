@@ -99,6 +99,15 @@ describe("Form with fields", () => {
     );
     expect(screen.getByRole("switch")).toHaveClass("h-5", "before:-inset-y-3.5");
   });
+
+  it("grows the note field to ten lines and then scrolls", () => {
+    render(<GrowingTextarea aria-label="Growing" />);
+    expect(screen.getByRole("textbox", { name: "Growing" })).toHaveClass(
+      "field-sizing-content",
+      "max-h-[10lh]",
+      "resize-none",
+    );
+  });
 });
 
 describe("Button", () => {

@@ -5,6 +5,8 @@ import {
   type ReminderQueuePayload,
   reminderQueuePayloadSchema,
   reminderReturnedSectionPayloadSchema,
+  type Role,
+  roleSchema,
 } from "@weeklyreport/shared";
 import { z } from "zod";
 
@@ -31,15 +33,18 @@ export function buildPersistedQueuePayload(
 }
 
 export const returnedSectionQueuePayloadSchema = reminderReturnedSectionPayloadSchema
-  .extend({ contractVersion: z.literal(1) })
+  // The reviewer's role at the return, for the journal only; older rows lack it.
+  .extend({ contractVersion: z.literal(1), reviewerRole: roleSchema.optional() })
   .strict();
 
 export function buildPersistedReturnedSectionPayload(
   payload: ReturnedSectionEmailPayload,
+  reviewerRole: Role,
 ): ReminderReturnedSectionQueuePayload {
   return returnedSectionQueuePayloadSchema.parse({
     ...payload,
     contractVersion: 1,
+    reviewerRole,
   });
 }
 

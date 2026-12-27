@@ -6,7 +6,6 @@ import { useAppLocale } from "../../../../../../i18n/provider";
 import {
   type ActiveRecordEditor,
   buildStatusOverviewLineage,
-  type LeadSubmitReadiness,
   ownedStagesForProject,
   projectReportHealthPulse,
   projectStatusOverview,
@@ -15,6 +14,7 @@ import {
   type StatusOverviewModel,
   type StatusOverviewRecordTarget,
 } from "../../../../../report-sections";
+import type { GuidedWeeklyStep } from "../guided-weekly-flow/guided-weekly-model";
 import type { GuidedWeeklyFlowHandle } from "../guided-weekly-flow/use-guided-weekly-flow";
 import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-status-overview-item-editor";
 import { openWorkDisabledReason } from "../lead-status-overview-2/open-work-register/open-work-register-model";
@@ -56,7 +56,6 @@ import {
 } from "./use-overview-plan-actions";
 import {
   type OverviewReadinessSlice,
-  type ReasonIssue,
   useOverviewCompletion,
   useOverviewReadiness,
 } from "./use-overview-readiness";
@@ -77,7 +76,8 @@ export interface OverviewEditingResult {
   readonly writeFormOpen: boolean;
 }
 
-export interface OverviewControllerResult extends OverviewEditingResult {
+export interface OverviewControllerResult
+  extends OverviewEditingResult, Readonly<OverviewReadinessSlice> {
   readonly readyEditor: ReadyEditor | null;
   readonly ownedStageStartsForProduct: ((productId: string) => string[]) | undefined;
   readonly canEdit: boolean;
@@ -95,9 +95,6 @@ export interface OverviewControllerResult extends OverviewEditingResult {
   readonly verdict: OverviewVerdictActions & {
     readonly onAddRecord: (target: StatusOverviewRecordTarget) => void;
   };
-  readonly saveStatus: string | undefined;
-  readonly readiness: LeadSubmitReadiness;
-  readonly onReasonDraft: (id: string, issue: ReasonIssue | null) => void;
   readonly openWork: OpenWorkRegisterQuery;
   readonly openWorkBlocker: string | null;
   readonly onActivityFieldsChange:
@@ -115,7 +112,7 @@ interface OverviewControllerInput {
   readonly targetReportId: string;
   readonly output: LeadStatusOverviewOutput;
   readonly editor: AvailableEditor;
-  readonly initialStep?: "preview" | undefined;
+  readonly initialStep?: GuidedWeeklyStep | undefined;
 }
 
 interface OverviewModelView {
@@ -200,14 +197,13 @@ function controllerResult(parts: OverviewControllerParts): OverviewControllerRes
   return {
     ...controllerViewFields(parts),
     ...editing,
+    pendingInput: editing.pendingInput || readinessSlice.hasReasonDraft,
     activeRecord: bindings.activeRecord,
     ...bindings.reversible,
     latestUndo: undo.latestUndo,
     guided: flow.guided,
     verdict: { ...verdict, onAddRecord: editing.record.open },
-    saveStatus: readinessSlice.saveStatus,
-    readiness: readinessSlice.readiness,
-    onReasonDraft: readinessSlice.onReasonDraft,
+    ...readinessSlice,
     openWork: flow.openWork,
   };
 }
@@ -275,7 +271,6 @@ function useOverviewEditing(input: OverviewEditingInput): OverviewEditingResult 
   const { dialog, plan, record } = useOverviewForms(input);
   const planPresentation = overviewPlanPresentation(plan, model);
   const itemSlot = overviewInlineItemSlot(readyEditor, model, dialog);
-  const itemEditor = overviewEditor(readyEditor, dialog);
   const recordPresentation = overviewRecordPresentation(readyEditor, model, { record, locale });
   const pendingInput =
     record.state !== null || dialog.dialog !== null || plan.dialog !== null || activityPending;
@@ -286,7 +281,7 @@ function useOverviewEditing(input: OverviewEditingInput): OverviewEditingResult 
     planPresentation,
     recordPresentation,
     itemSlot,
-    itemEditor,
+    itemEditor: overviewEditor(readyEditor, dialog),
     pendingInput,
     writeFormOpen: [itemSlot, planPresentation.slot, recordPresentation.slot].some(Boolean),
   };

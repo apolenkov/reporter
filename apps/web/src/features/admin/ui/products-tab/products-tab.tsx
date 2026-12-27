@@ -67,6 +67,7 @@ function ProductsTableSlot({ state }: ProductsTabSlotProps) {
     <ProductsTable
       activeProducts={state.activeProducts}
       isFiltering={state.isFiltering}
+      onReset={state.hasProducts ? state.resetFilters : undefined}
       archiveScope={state.archiveScope}
       deepLinkArchived={state.deepLinkArchived}
       onAdd={state.openAdd}

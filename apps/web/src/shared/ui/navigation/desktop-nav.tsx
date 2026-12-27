@@ -60,10 +60,7 @@ export function DesktopNav({
 }): JSX.Element {
   const t = useTranslations("nav");
   return (
-    <nav
-      aria-label={t("menu.mainNavigation")}
-      className="hidden xl:flex xl:items-center xl:gap-0.5"
-    >
+    <nav aria-label={t("menu.mainNavigation")} className="hidden xl:flex xl:items-center xl:gap-2">
       {links.map((link) => (
         <DesktopNavLink key={link.href} link={link} appearance={appearance} />
       ))}

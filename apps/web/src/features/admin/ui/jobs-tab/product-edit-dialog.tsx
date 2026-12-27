@@ -11,6 +11,7 @@ import type { ProductFormData } from "../../model/admin-types/product-form";
 import { AdminEntityDialog, useMissingValue } from "../entity-dialog/admin-entity-dialog";
 
 interface ProductEditDialogProps {
+  readonly duplicateName?: boolean;
   readonly editingProduct: AdminProductView | null;
   readonly form: ProductFormData;
   readonly onFormChange: (form: ProductFormData) => void;
@@ -128,15 +129,22 @@ function LeadOwnerField(props: LeadOwnerFieldProps) {
 }
 
 function ProductNameField({
+  duplicateName,
   form,
   onFormChange,
   error,
-}: Pick<ProductEditDialogProps, "form" | "onFormChange"> & {
+}: Pick<ProductEditDialogProps, "form" | "onFormChange" | "duplicateName"> & {
   readonly error: string | undefined;
 }) {
   const t = useTranslations("adminCore");
   return (
-    <Field id="product-name" label={t("products.fieldName")} required error={error}>
+    <Field
+      id="product-name"
+      hint={duplicateName ? t("products.duplicateName") : undefined}
+      label={t("products.fieldName")}
+      required
+      error={error}
+    >
       <Input
         type="text"
         name="productName"
@@ -152,7 +160,7 @@ function ProductNameField({
 
 type ProductFormFieldsProps = Pick<
   ProductEditDialogProps,
-  "form" | "onFormChange" | "leads" | "retainedOwner" | "leadProductCount"
+  "form" | "onFormChange" | "duplicateName" | "leads" | "retainedOwner" | "leadProductCount"
 > & { readonly showErrors: boolean };
 
 function ProductFormFields(props: ProductFormFieldsProps) {
@@ -160,7 +168,12 @@ function ProductFormFields(props: ProductFormFieldsProps) {
   const missing = useMissingValue(props.showErrors);
   return (
     <>
-      <ProductNameField form={form} onFormChange={onFormChange} error={missing(form.name)} />
+      <ProductNameField
+        duplicateName={Boolean(props.duplicateName)}
+        form={form}
+        onFormChange={onFormChange}
+        error={missing(form.name)}
+      />
       <LeadOwnerField
         value={form.leadId}
         onChange={(leadId) => {

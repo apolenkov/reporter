@@ -91,7 +91,7 @@ describe("LeadForm Overview", () => {
     expect(within(form).getByRole("alert")).toHaveTextContent(/changed|stale/i);
     expect(within(form).getByRole("button", { name: "Save weekly fields" })).toBeDisabled();
     expect(screen.getByTestId("overview-save-state")).toHaveTextContent(/unsaved change/i);
-    expect(screen.getByRole("button", { name: /^Submit\b/, hidden: true })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "What to fix", hidden: true })).toHaveAttribute(
       "aria-disabled",
       "true",
     );
@@ -150,7 +150,7 @@ describe("LeadForm Overview", () => {
 
     expect(screen.getByTestId("overview-save-state")).toHaveTextContent(/unsaved change/i);
     expect(screen.queryByText("Autosaved")).toBeNull();
-    expect(screen.getByRole("button", { name: /^Submit\b/, hidden: true })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "What to fix", hidden: true })).toHaveAttribute(
       "aria-disabled",
       "true",
     );
@@ -172,7 +172,8 @@ describe("LeadForm Overview", () => {
     await user.click(screen.getByTestId(`activity-fields-cancel-${ACTIVITY_ID}`));
     expect(screen.getByTestId(`activity-fields-edit-${ACTIVITY_ID}`)).toHaveFocus();
     expect(screen.getByTestId("overview-save-state")).toHaveTextContent("All changes saved");
-    expect(screen.getByText(/^Before you submit/, { selector: "summary" })).toBeVisible();
+    // The fix list lives on the Review step only; the writing step stays clean.
+    expect(screen.queryByTestId("lead-submit-readiness")).toBeNull();
     const unload = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(unload);
     expect(unload.defaultPrevented).toBe(false);
@@ -204,7 +205,8 @@ describe("LeadForm Overview", () => {
           name: `Edit details: ${updated}`,
         }),
       ).toHaveFocus();
-      expect(await screen.findByText(/^Before you submit/, { selector: "summary" })).toBeVisible();
+      // The fix list lives on the Review step only; the writing step stays clean.
+      expect(screen.queryByTestId("lead-submit-readiness")).toBeNull();
       expect(
         screen.queryByText("Save or discard the open changes to edit another item."),
       ).toBeNull();

@@ -10,8 +10,8 @@ function range(start: string, locale: "en" | "ru"): string {
 
 describe("lead week range", () => {
   it("names one month once", () => {
-    expect(range("2026-12-21", "ru")).toBe("21–27 декабря");
-    expect(range("2026-12-21", "en")).toBe("December 21–27");
+    expect(range("2026-12-21", "ru")).toBe("21–\u206027 декабря");
+    expect(range("2026-12-21", "en")).toBe("December 21–\u206027");
   });
 
   it("names both months when the week crosses them", () => {

@@ -24,7 +24,7 @@
 
 ## 5. Review fixes
 
-- [x] 5.1 Blocked issues precede at-risk issues in the preview; product headers and assignees use every product issue; narrow issue rows put the reason on its own full-width line.
+- [ ] 5.1 Blocked issues precede at-risk issues in the preview; product headers and assignees use every product issue; narrow issue rows put the reason on its own full-width line.
 - [x] 5.2 The risks card scrolls and focuses the block, is static at zero records, and the collapse control appears only with hidden issues.
 - [x] 5.3 KPI links fill their cards with centred content and a full focus ring; dashboard copy wraps only between count caption pairs; marked-without-risk labels return to summary rows.
 - [x] 5.4 Admin without a group sees only the whole-organization count; group counts stay hidden until group data loads; awaiting empty state requires a loaded non-empty queue; "Show all" is a 44px shared button that focuses the queue heading.
@@ -32,3 +32,4 @@
 - [x] 5.6 Open-period transition test is restored without fixture substitution and the type cast is removed from the dashboard content test.
 - [x] 5.7 Review-fix checks pass and the change validates with `--strict`.
 - [x] 5.8 Visual review: KPI cards align left and vertically centre; Period Summary labels use a wider wrapping column with the marked-products note under the record count; expanded-row action cells fit the longest Russian label on one line and fill the width on phones.
+- [ ] 5.9 Check the queue order on phones against the dashboard page specification.

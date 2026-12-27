@@ -2,44 +2,58 @@
 
 import type { JSX, ReactNode } from "react";
 
+import { WholeWords } from "../../../../../../shared/ui/layout/whole-words";
+import { useStickyScrollOffset } from "../../../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
+
 export interface LeadWeekHeaderProps {
   readonly title: string;
+  readonly range?: string | undefined;
   readonly titleHint?: string | undefined; // week number, goes to the title attribute
   readonly arrows: ReactNode;
   readonly stateLine: ReactNode;
   readonly actions: ReactNode;
 }
 
-function WeekTitle({ title, titleHint }: Pick<LeadWeekHeaderProps, "title" | "titleHint">) {
+function WeekTitle({
+  title,
+  titleHint,
+  range,
+}: Pick<LeadWeekHeaderProps, "title" | "titleHint" | "range">) {
+  const prefix = range && title.endsWith(range) ? title.slice(0, -range.length) : "";
   return (
     <h1
       tabIndex={-1}
       data-report-heading=""
       title={titleHint}
-      className="min-w-0 font-[family-name:var(--font-sans)] text-lg font-semibold tracking-tight text-[var(--color-foreground)] focus-visible:outline-none md:text-2xl"
+      aria-label={title}
+      className="app-page-heading text-[var(--color-foreground)] focus-visible:outline-none"
     >
-      {title}
+      {prefix && <span className="max-md:sr-only">{prefix}</span>}
+      <WholeWords text={title.slice(prefix.length)} />
     </h1>
   );
 }
 
 export function LeadWeekHeader({
   title,
+  range,
   titleHint,
   arrows,
   stateLine,
   actions,
 }: LeadWeekHeaderProps): JSX.Element {
+  const headerRef = useStickyScrollOffset(true);
   return (
     <header
-      className="lead-week-header flex min-w-0 flex-col gap-0.5 pb-2 md:pt-2"
+      ref={headerRef}
+      className="lead-week-header flex min-w-0 flex-col gap-2 pb-2"
       data-layout-key="lead-report-header"
       data-layout-stability="position-size"
     >
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2">
         {/* On a phone a long title wraps beside the arrows and keeps the first field high. */}
-        <div className="flex min-w-0 items-center gap-x-1 md:flex-wrap md:gap-x-2">
-          <WeekTitle title={title} titleHint={titleHint} />
+        <div className="flex min-w-0 items-center gap-2 md:flex-wrap">
+          <WeekTitle range={range} title={title} titleHint={titleHint} />
           {arrows}
         </div>
         {actions}

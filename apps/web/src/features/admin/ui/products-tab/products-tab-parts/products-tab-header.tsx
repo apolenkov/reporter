@@ -26,7 +26,7 @@ interface UnassignedFilterProps {
 function UnassignedFilter(props: UnassignedFilterProps) {
   const t = useTranslations("adminCore");
   return (
-    <div className="flex min-w-0 flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-2">
       <TabFilter
         value={props.unassignedOnly ? "unassigned" : "all"}
         onChange={(value) => {
@@ -193,6 +193,7 @@ function ProductsAddButton({ onAdd }: ProductsAddButtonProps) {
   const t = useTranslations("adminCore");
   return (
     <TabPrimaryButton
+      phoneLabel={t("shell.addShort")}
       label={t("products.add")}
       ariaLabel={t("products.addAria")}
       icon={<PlusIcon />}

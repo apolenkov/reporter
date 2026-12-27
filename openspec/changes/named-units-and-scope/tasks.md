@@ -6,7 +6,7 @@
 
 ## 2. Selection behind a figure
 
-- [x] 2.1 Say on the risk card, the issue list and the report overview whether drafts are counted.
+- [ ] 2.1 Say on the risk card, the issue list and the report overview whether drafts are counted.
 - [x] 2.2 Say the same on the line about products without positions and on the printed summary.
 
 ## 3. Checks

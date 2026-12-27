@@ -31,10 +31,6 @@ function formatterFor(locale: AppLocale) {
   return createFormatterFor(locale);
 }
 
-function monthShortLabel(date: Date, locale: AppLocale): string {
-  return formatterFor(locale).dateTime(date, { month: "short", timeZone: "UTC" });
-}
-
 function dayLabel(date: Date, locale: AppLocale): string {
   return formatterFor(locale).dateTime(date, { day: "numeric", timeZone: "UTC" });
 }
@@ -54,8 +50,7 @@ function sameUtcMonth(s: Date, e: Date): boolean {
 
 // Inside one month Russian names the month once, after both days.
 function ruPeriodRange(s: Date, e: Date, locale: AppLocale): string {
-  if (sameUtcMonth(s, e))
-    return `${dayLabel(s, locale)}–${dayLabel(e, locale)} ${monthShortLabel(s, locale)}`;
+  if (sameUtcMonth(s, e)) return `${dayLabel(s, locale)}–${shortDateLabel(e, locale)}`;
   return `${shortDateLabel(s, locale)} — ${shortDateLabel(e, locale)}`;
 }
 

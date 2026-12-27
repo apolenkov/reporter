@@ -33,7 +33,7 @@ export function ActivitiesTable(props: ActivitiesTableProps): JSX.Element {
   return (
     <>
       {props.archiveScope !== "archived" && (
-        <div className="space-y-3" data-testid="activities-table">
+        <div className="space-y-4" data-testid="activities-table">
           <ActiveActivityList {...props} unknownGroup={t("activities.unknownGroup")} />
         </div>
       )}

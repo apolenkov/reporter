@@ -182,10 +182,11 @@ function RetryButton({ job, period, created, ...retry }: PdfRecoveryActionsProps
         onRetry(job);
       }}
       busy={isRetrying}
+      pendingLabel={t("pdf.retrying")}
       disabled={retryPending && retryingId !== job.jobId}
       aria-label={isRetrying ? undefined : t("pdf.retryAria", { period, time: created })}
     >
-      {isRetrying ? t("pdf.retrying") : tCommon("actions.retry")}
+      {tCommon("actions.retry")}
     </Button>
   );
 }

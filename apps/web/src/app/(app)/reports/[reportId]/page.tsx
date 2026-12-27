@@ -1,6 +1,6 @@
 import { type JSX, Suspense } from "react";
 
-import { WeeklyReportSkeleton } from "../../../../features/report-pages";
+import { WeeklyReportSkeleton } from "../../../../features/report-pages/client";
 import { ViewerReportShell } from "../../../../features/viewer";
 import { pageMetadata } from "../../../../shared/server/organization/page-metadata";
 
@@ -26,7 +26,7 @@ export default async function PublishedReportPage({
 
   return (
     <main id="main-content" tabIndex={-1} className="flex-1 bg-[var(--color-background)]">
-      <div className="mx-auto max-w-7xl space-y-4 px-[var(--app-gutter)] py-6">
+      <div className="app-page-frame app-page-stack">
         <Suspense fallback={<WeeklyReportSkeleton mode={mode} audience="viewer" />}>
           <ViewerReportShell reportId={reportId} mode={mode} authorId={resolvedAuthorId} />
         </Suspense>

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Keep analytics query results and cache keys correct under lead scoping, republished periods, and nested cache-key inputs.
+Keep analytics query results correct under lead scoping, republished periods, frozen publication snapshots and omission disclosure. Cache-key hashing and cache invalidation fencing live in `analytics-cache-freshness`.
 
 ## Requirements
 
@@ -106,26 +106,6 @@ in the output; mutable live users MUST NOT supply historical membership.
 - **WHEN** `leadVelocity` reads that period
 - **THEN** that lead's `submittedSections` is 0
 
-### Requirement: analytics cache keys hash nested objects correctly
-
-The analytics service's cache-key hashing function MUST sort object keys at
-every nesting level independently, not only at the top level, so that two
-structurally-equivalent inputs (including nested objects) always produce the
-same cache key, and two inputs differing at any depth always produce
-different keys.
-
-#### Scenario: a nested key survives hashing
-
-- **WHEN** two cache-key inputs are deep-equal except that a nested object's
-  key ordering differs
-- **THEN** the two inputs hash to the same cache key
-
-#### Scenario: a nested value difference changes the hash
-
-- **WHEN** two cache-key inputs are identical except for a nested object
-  key's value
-- **THEN** the two inputs hash to different cache keys
-
 ### Requirement: Published-floor analytics queries exclude reopened periods
 
 Published-floor analytics queries MUST require both companion `status:
@@ -179,24 +159,6 @@ snapshot MUST fail closed.
 - **WHEN** analytics attempts to read the report
 - **THEN** the read fails with a snapshot-integrity error instead of falling back to live rows
 
-### Requirement: Every successful publish path invalidates the analytics cache
-
-Every successful report-publish path, including `PeriodService.publishPeriod` and `PublicationService.publishAuto`, MUST invalidate `AnalyticsCache` after the publish commits. `emitPublishSideEffects` MUST require an analytics-cache invalidation dependency; a composition root or caller MUST NOT silently omit it. The next call to `AnalyticsService.trafficLightHistory`, `leadVelocity`, or `periodComparison` after publish MUST recompute against post-publish data rather than serve a cached pre-publish value.
-
-#### Scenario: Automatic publish evicts a cached pre-publish analytics result
-
-- **GIVEN** an analytics query has cached a result before a due report is published
-- **WHEN** `PublicationService.publishAuto` successfully publishes that report
-- **THEN** the matching analytics cache entries are invalidated
-- **AND** the next analytics read recomputes and does not return the cached pre-publish result
-
-#### Scenario: Manual publish evicts a cached pre-publish analytics result
-
-- **GIVEN** an analytics query has cached a result before a report is published
-- **WHEN** `PeriodService.publishPeriod` successfully publishes that report
-- **THEN** the matching analytics cache entries are invalidated
-- **AND** the next analytics read recomputes and does not return the cached pre-publish result
-
 ### Requirement: Analytics returns the winning frozen period range
 
 The tRPC analytics procedures `trafficLightHistory`, `leadVelocity`, and
@@ -239,42 +201,6 @@ winning snapshot MUST provide both the returned period pair and cells.
 - **WHEN** one side has no snapshots
 - **THEN** its metadata is null and its cells contain no status or risk facts
 
-### Requirement: A failed invalidation epoch bump does not let an in-flight computation cache its result
-
-When an analytics cache invalidation runs and its generation increment fails, a
-computation in the same API process that started before that invalidation MUST
-NOT write its result to the cache. Its caller still receives the computed
-value. The invalidation MUST still remove matching cache entries, MUST log and
-count the failed increment, and MUST complete without failing its publish or
-reopen caller. This guarantee covers computations in the API process that
-performed the invalidation. The deployment runs a single API replica, and a
-multi-process deployment MUST add a cross-process fence before scaling out.
-
-#### Scenario: Epoch bump failure does not resurrect a pre-invalidation value
-
-- **GIVEN** an analytics computation that started before a publish committed
-- **AND** a cached entry that matches the invalidated prefix
-- **WHEN** the cache invalidation runs in the same API process and its generation increment fails
-- **THEN** the invalidation removes the matching entry, logs and counts the failure, and completes
-- **AND** the computation returns its value to its caller without writing it to the cache
-- **AND** the next read recomputes and may cache the post-publish value
-
-### Requirement: Cache invalidation preserves its freshness fence
-
-The read-through cache's prefix invalidation MUST remove matching data entries while retaining its own generation metadata. A full-prefix or metadata-matching prefix MUST NOT reset the generation fence used by in-progress computations.
-
-#### Scenario: Full-prefix invalidation preserves metadata
-
-- **WHEN** cache invalidation is requested with an empty prefix
-- **THEN** matching data entries are removed
-- **AND** the generation metadata retains the advanced generation
-
-#### Scenario: A metadata-matching prefix cannot delete the fence
-
-- **WHEN** invalidation matches both generation metadata and ordinary data keys
-- **THEN** the data keys are deleted
-- **AND** the generation metadata remains available
-
 ### Requirement: Analytics communicates scoped publication omissions
 
 `trafficLightHistory`, `periodComparison`, and `leadVelocity` MUST convey omission state from the winning frozen snapshot for each returned period and admitted section scope. Missing legacy metadata MUST mean unknown, not zero. Incomplete risks and decisions MUST NOT enter derived status, risk facts or aggregates; inaccessible section omissions MUST NOT affect the response.
@@ -310,3 +236,97 @@ Analytics MUST choose its existing winning snapshot before applying lead and Pro
 
 - **WHEN** no publication is admitted for one comparison side
 - **THEN** that side retains null period metadata and no omission claim about an inaccessible or absent publication
+
+### Requirement: Analytics periods identify their report and history counts weekly open risks
+
+Every `AnalyticsPeriod` returned by `trafficLightHistory`, `leadVelocity` and
+`periodComparison` MUST carry `reportId` of the winning admitted snapshot.
+`trafficLightHistory` MUST also return `openRisks`, an array parallel to
+`periods` with the number of open risks per period, and each history row MUST
+carry `riskCounts` parallel to `statuses` with that project's open risks per
+period. Counts MUST come only from complete risks of the winning snapshot,
+using the same group admission, lead filter and product filter as the statuses;
+a foreign group's risks MUST NOT be counted. Response validation MUST reject
+arrays whose lengths differ from the period count, and cached responses without
+these fields MUST be recomputed.
+
+#### Scenario: History returns report ids and weekly risk counts
+
+- **WHEN** an authorized session reads two published periods with two and one
+  complete risks
+- **THEN** each period carries the report id of its winning snapshot
+- **AND** `openRisks` is `[2, 1]`
+- **AND** each row's `riskCounts` has two entries matching its project's risks
+
+#### Scenario: Another group's risks do not leak
+
+- **GIVEN** one published report holds a group-A section without risks and a
+  group-B section with a risk
+- **WHEN** a group-A head reads `trafficLightHistory`
+- **THEN** the weekly open risk count and the project risk counts are zero
+- **AND** an admin sees the group-B risk counted once
+
+#### Scenario: Risk arrays have the wrong length
+
+- **WHEN** a history response has `openRisks` or a row's `riskCounts` shorter
+  than its `periods`
+- **THEN** the schema rejects it
+
+### Requirement: History counts new risks by the records themselves
+
+`trafficLightHistory` MUST return `newRiskCounts` on each project row and
+`newRisksWithoutProduct` for the other risks, both parallel to `periods`. A
+period without an earlier period in the response MUST be `null`: there is
+nothing to compare with. Both MUST use the same winning snapshots, group
+admission, lead filter and product filter as the open risk counts, and the
+response MUST NOT carry risk texts. Cached responses without these fields MUST
+be recomputed.
+
+A risk of a period is new when the previous period holds no risk of the same
+product with the same `stableId` or the same text. Texts MUST be compared after
+Unicode NFKC normalization, trimming, collapsing whitespace runs to one space
+and lower-casing. Matching MUST be one to one, identities before texts, so one
+earlier risk explains at most one later risk. Risks without a product form
+their own group. Risk records carry no closed state, so every risk of the
+previous period takes part.
+
+Known limits: a risk that was reworded and got a new `stableId` counts as new;
+a risk absent from the previous period counts as new even if an older period
+held it.
+
+#### Scenario: One risk closed and another opened
+
+- **WHEN** one of two risks is gone and a different one appears
+- **THEN** the period counts one new risk
+
+#### Scenario: A copied risk has a new identity
+
+- **WHEN** a risk has a new `stableId` and its text differs only by case,
+  spacing or Unicode form
+- **THEN** it is not new
+
+#### Scenario: The same text twice against one earlier risk
+
+- **WHEN** a period holds two risks with the text of one earlier risk
+- **THEN** one of them is new
+
+#### Scenario: A reworded risk with a new identity
+
+- **WHEN** a risk has a new `stableId` and a different wording
+- **THEN** it counts as new
+
+#### Scenario: Another product has the same text
+
+- **WHEN** the only earlier risk with that text belongs to another product
+- **THEN** the risk is new
+
+#### Scenario: The identity was already there
+
+- **WHEN** the previous period holds a risk with the same `stableId` and product
+- **THEN** the risk is not new, whatever its text says now
+
+#### Scenario: Another group's new risks stay hidden
+
+- **WHEN** a session from one group reads history of a report that also holds
+  another group's new risk
+- **THEN** that risk is absent from every new risk count

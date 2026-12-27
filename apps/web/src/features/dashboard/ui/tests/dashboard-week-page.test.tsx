@@ -232,3 +232,28 @@ describe("head week page", () => {
     expect(screen.getByTestId("reopen-requests-error")).toBeVisible();
   });
 });
+
+it("links weekly changes to the dashboard period rather than today's date", () => {
+  render(page());
+  expect(screen.getByRole("link", { name: "Changes this week" })).toHaveAttribute(
+    "href",
+    "/reports/trends?periodTo=2026-07-19",
+  );
+});
+
+it("reserves a phone touch target below the figures on the heading side", () => {
+  render(page());
+  const link = screen.getByRole("link", { name: "Changes this week" });
+  expect(link).not.toHaveClass("md:-my-4");
+  expect(link.parentElement).toHaveClass("md:gap-2");
+  expect(link.parentElement?.parentElement).toHaveClass("gap-4");
+  expect(link).not.toHaveClass("-mt-3");
+  expect(link).not.toHaveClass("-mb-[var(--touch-target-min)]");
+  expect(link).toHaveClass(
+    "max-md:min-h-[var(--touch-target-min)]",
+    "self-start",
+    "max-md:mb-1",
+    "max-md:items-center",
+    "md:self-end",
+  );
+});

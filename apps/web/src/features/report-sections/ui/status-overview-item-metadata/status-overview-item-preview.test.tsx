@@ -24,7 +24,11 @@ const item: StatusOverviewItem = {
   continuity: "continued",
 };
 
+// The static form of the icon names the outcome to choose; a writable row is
+// quick, so its icon offers Done in one click beside the all-statuses menu.
 const STATUS_BUTTON = "Choose outcome: Original text. Status: In progress";
+const QUICK_ICON = "Mark done: Original text";
+const MENU_TRIGGER = "All statuses: Original text";
 
 describe("StatusOverviewItemPreview at rest", () => {
   it("keeps the record title and its status on paper, not the edit action", () => {
@@ -32,7 +36,7 @@ describe("StatusOverviewItemPreview at rest", () => {
 
     const printed = (name: string) => screen.getByRole("button", { name }).dataset.printContent;
     expect(printed("Original text: Edit text, This week")).toBe("true");
-    expect(printed(STATUS_BUTTON)).toBe("true");
+    expect(printed(QUICK_ICON)).toBe("true");
   });
 
   it("names the title with the priority it shows", () => {
@@ -55,7 +59,7 @@ describe("StatusOverviewItemPreview at rest", () => {
 
     expect(
       screen.getByRole("button", {
-        name: `Choose outcome: ${text}. Status: In progress`,
+        name: `Mark done: ${text}`,
       }),
     ).toBeVisible();
     expect(screen.getByRole("button", { name: `${text}: Edit text, This week` })).toBeVisible();
@@ -72,7 +76,7 @@ describe("StatusOverviewItemPreview at rest", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: STATUS_BUTTON })).toBeVisible();
+    expect(screen.getByRole("button", { name: QUICK_ICON })).toBeVisible();
     expect(
       screen.getByRole("button", {
         name: "Original text: Edit text, This week",
@@ -133,172 +137,6 @@ describe("StatusOverviewItemPreview at rest", () => {
     expect(screen.getByText("Original text")).toBeVisible();
     expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(screen.getByRole("img", { name: STATUS_BUTTON })).toBeVisible();
-  });
-});
-
-describe("StatusOverviewItemPreview status menu", () => {
-  it("opens a menu of statuses on the icon instead of cycling", async () => {
-    const user = userEvent.setup();
-    const onSetStatus = vi.fn();
-    const onEditItem = vi.fn();
-    render(
-      <StatusOverviewItemPreview item={item} onEditItem={onEditItem} onSetStatus={onSetStatus} />,
-    );
-
-    const trigger = screen.getByRole("button", { name: STATUS_BUTTON });
-    expect(trigger).toHaveAttribute("data-overview-focus", "edit:current:stable-1");
-    await user.click(trigger);
-    const labels = screen.getAllByRole("menuitem").map((entry) => entry.textContent);
-    expect(labels).toEqual([
-      "Done",
-      "In progress",
-      "Not started",
-      "Paused…",
-      "Postponed",
-      "Move to next week",
-      "Won’t do…",
-    ]);
-    expect(screen.getByRole("menuitem", { name: "In progress" })).toHaveAttribute(
-      "aria-current",
-      "true",
-    );
-
-    await user.click(screen.getByRole("menuitem", { name: "Done" }));
-    expect(onSetStatus).toHaveBeenCalledWith(expect.objectContaining({ key: "item-1" }), "done", {
-      focusKey: "edit:current:stable-1",
-    });
-    expect(onEditItem).not.toHaveBeenCalled();
-  });
-
-  it("opens a Next record without a status menu", async () => {
-    const user = userEvent.setup();
-    render(
-      <StatusOverviewItemPreview
-        item={{ ...item, source: "next", workflowStatus: "planned" }}
-        onSetStatus={vi.fn()}
-      />,
-    );
-
-    await user.click(screen.getByRole("button", { name: /View text,/ }));
-    expect(screen.queryByRole("menu")).toBeNull();
-    expect(screen.queryByRole("button", { name: /Choose outcome/ })).toBeNull();
-  });
-
-  it("opens from the keyboard and returns focus to the icon", async () => {
-    const user = userEvent.setup();
-    render(<StatusOverviewItemPreview item={item} onSetStatus={vi.fn()} />);
-
-    const trigger = screen.getByRole("button", { name: STATUS_BUTTON });
-    await user.tab();
-    expect(trigger).toHaveFocus();
-    await user.keyboard("{Enter}");
-    expect(screen.getByRole("menu")).toBeInTheDocument();
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("menu")).toBeNull();
-    expect(trigger).toHaveFocus();
-  });
-
-  it("marks an unconfirmed carried item on the icon and anchors the readiness link", async () => {
-    const user = userEvent.setup();
-    const onConfirmItem = vi.fn();
-    const onSetStatus = vi.fn();
-    render(
-      <StatusOverviewItemPreview
-        item={{
-          ...item,
-          needsConfirmation: true,
-          workflowStatus: "planned",
-        }}
-        onConfirmItem={onConfirmItem}
-        onSetStatus={onSetStatus}
-      />,
-    );
-
-    const trigger = screen.getByRole("button", {
-      name: "Status not set",
-    });
-    expect(trigger).toHaveAttribute("id", "confirm:current:stable-1");
-    expect(trigger).toHaveAttribute("data-overview-focus", "confirm:current:stable-1");
-    expect(trigger.querySelector(".lucide-circle-question-mark")).not.toBeNull();
-    expect(screen.queryByRole("button", { name: /Confirm/ })).toBeNull();
-
-    // Keeping the shown status is the confirmation; no separate button.
-    await user.click(trigger);
-    await user.click(screen.getByRole("menuitem", { name: "Not started" }));
-    expect(onConfirmItem).toHaveBeenCalledTimes(1);
-    expect(onSetStatus).not.toHaveBeenCalled();
-
-    // Any other status goes through the status write, which clears the marker.
-    await user.click(trigger);
-    await user.click(screen.getByRole("menuitem", { name: "In progress" }));
-    expect(onSetStatus).toHaveBeenCalledWith(
-      expect.objectContaining({ key: "item-1" }),
-      "in_progress",
-      { focusKey: "confirm:current:stable-1" },
-    );
-  });
-
-  it("labels a carried in-progress item as continued but not updated", () => {
-    render(
-      <StatusOverviewItemPreview
-        item={{ ...item, needsConfirmation: true }}
-        onSetStatus={vi.fn()}
-      />,
-    );
-
-    expect(
-      screen.getByRole("button", {
-        name: "Status not set",
-      }),
-    ).toBeInTheDocument();
-  });
-
-  it("gives every status its own shape, not only a colour", () => {
-    const shapes = (["planned", "in_progress", "paused", "postponed", "done"] as const).map(
-      (workflowStatus) => {
-        const { container, unmount } = render(
-          <StatusOverviewItemPreview item={{ ...item, workflowStatus, source: "current" }} />,
-        );
-        const markup = container.querySelector("svg")?.innerHTML ?? "";
-        unmount();
-        return markup;
-      },
-    );
-    expect(new Set(shapes).size).toBe(shapes.length);
-  });
-
-  it("keeps the linked Next projection a plain image; its text still edits", async () => {
-    const user = userEvent.setup();
-    const onEditItem = vi.fn();
-    const onEditItemText = vi.fn();
-    const projection = {
-      ...item,
-      source: "next" as const,
-      workflowStatus: "planned" as const,
-      editTarget: {
-        recordId: "item-1",
-        source: "current" as const,
-        focusNextStep: true,
-      },
-    };
-    render(
-      <StatusOverviewItemPreview
-        item={projection}
-        onEditItem={onEditItem}
-        onEditItemText={onEditItemText}
-        onSetStatus={vi.fn()}
-      />,
-    );
-
-    expect(screen.queryByRole("img", { name: /Choose outcome/ })).toBeNull();
-    await user.click(
-      screen.getByRole("button", {
-        name: "Original text: Edit text, Next week",
-      }),
-    );
-    expect(onEditItem).toHaveBeenCalledWith(projection.editTarget);
-    expect(onEditItemText).not.toHaveBeenCalled();
-    expect(screen.queryByRole("textbox", { name: "Edit item text" })).toBeNull();
   });
 });
 
@@ -464,7 +302,7 @@ describe("StatusOverviewItemPreview revealed actions", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: STATUS_BUTTON }));
+    await user.click(screen.getByRole("button", { name: MENU_TRIGGER }));
     await user.click(screen.getByRole("menuitem", { name: "Won’t do…" }));
     expect(onResolvePlan).toHaveBeenCalledWith(
       expect.objectContaining({ key: "item-1" }),

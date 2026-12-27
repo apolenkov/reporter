@@ -89,19 +89,21 @@ async function enqueueWrittenRow(
   }
 }
 
-async function recordReturnAction(
+async function recordSentLetterAction(
   deps: ReturnedSectionEmailOperationDeps,
-  candidate: ReturnedSectionEmailCandidate,
+  executionId: string,
 ): Promise<void> {
   try {
     await deps.repository.recordReturnedSectionEmailAction(
-      candidate,
+      executionId,
+      // Inside the worker this reads back the correlation id of the request
+      // that enqueued the letter; without a trace context, the shared sentinel.
       deps.telemetry.captureJobContext().correlationId ?? NO_CORRELATION_ID,
     );
   } catch (error: unknown) {
-    // Delivery is tracked by the outbox row; a lost audit row must not stop the letter.
+    // The letter is delivered; a lost audit row must not fail the job.
     deps.logger.warn("failed to record returned section email action", {
-      executionId: candidate.id,
+      executionId,
       error: errorMessage(error),
     });
   }
@@ -115,7 +117,6 @@ function buildCandidate(
     id: crypto.randomUUID(),
     reportSectionId: input.reportSectionId,
     reviewerId: input.reviewerId,
-    reviewerRole: context.reviewerRole,
     sectionVersion: input.sectionVersion,
     recipientEmail: context.lead.email.trim(),
     dedupeKey: buildReturnedSectionEmailDedupeKey(input),
@@ -128,7 +129,10 @@ async function requestReturnedSectionEmailOperation(
 ): Promise<void> {
   const context = await deps.repository.getReturnedSectionEmailContext(input);
   if (!context || !recipientAllowed(context, input.reviewerId)) return;
-  const payload = buildPersistedReturnedSectionPayload(await buildPayload(deps, context, input));
+  const payload = buildPersistedReturnedSectionPayload(
+    await buildPayload(deps, context, input),
+    context.reviewerRole,
+  );
   const candidate = buildCandidate(context, input);
   const written = await deps.repository.insertReturnedSectionEmailOnConflict(candidate, payload);
   const { record, outcome } = written;
@@ -140,8 +144,8 @@ async function requestReturnedSectionEmailOperation(
     executionId: record.id,
     reportSectionId: input.reportSectionId,
   });
-  // A revived row keeps its own id, not the one of this candidate.
-  await recordReturnAction(deps, { ...candidate, id: record.id });
+  // The success journal entry waits for the actual send in
+  // `markReturnedSectionEmailSentOperation`; a queued letter proved nothing yet.
   // Not awaited: the reviewer's answer waits for this operation, and an
   // unreachable Redis holds `add`. The written row is the reaper's to retry.
   void enqueueWrittenRow(deps, written);
@@ -158,15 +162,17 @@ async function claimReturnedSectionEmailOperation(
 }
 
 async function markReturnedSectionEmailSentOperation(
-  repository: RemindersRepository,
+  deps: ReturnedSectionEmailOperationDeps,
   executionId: string,
 ): Promise<void> {
-  const sent = await repository.markReturnedSectionEmailSent(executionId, new Date());
+  const sent = await deps.repository.markReturnedSectionEmailSent(executionId, new Date());
   if (!sent) {
     throw new ReminderDomainError(
       `Returned section email ${executionId} is not claimed for sending.`,
     );
   }
+  // Success is journalled by the CAS that delivered the letter, never at enqueue.
+  await recordSentLetterAction(deps, executionId);
 }
 
 async function reEnqueueStuckReturnedSectionEmailOperation(
@@ -213,7 +219,7 @@ export abstract class ReturnedSectionEmails {
   }
 
   async markReturnedSectionEmailSent(executionId: string): Promise<void> {
-    await markReturnedSectionEmailSentOperation(this.returnedSectionDeps().repository, executionId);
+    await markReturnedSectionEmailSentOperation(this.returnedSectionDeps(), executionId);
   }
 
   async markReturnedSectionEmailFailed(executionId: string, message: string): Promise<void> {

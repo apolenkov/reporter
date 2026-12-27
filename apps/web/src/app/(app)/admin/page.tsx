@@ -41,7 +41,7 @@ function TabLink({ tab, active }: { readonly tab: AdminTab; readonly active: boo
   return (
     <Link
       href={`${ADMIN_ROUTE}?tab=${tab}`}
-      className={`relative flex min-h-[var(--touch-target-min)] items-center gap-1.5 rounded-[var(--radius-pill)] px-3 py-2 text-sm font-semibold capitalize tracking-normal transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2 ${
+      className={`relative flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--radius-pill)] px-3 py-2 text-sm font-semibold capitalize tracking-normal transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2 ${
         active
           ? "bg-[var(--color-brand-accent)] text-[var(--color-primary-foreground)] shadow-[0_0.0625rem_0.1875rem_var(--color-ring)]"
           : "text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-foreground)]"
@@ -66,7 +66,7 @@ function AdminTabsStrip({ activeTab }: { readonly activeTab: AdminTab }) {
         {ADMIN_TAB_GROUPS.map(({ id, tabs }) => (
           <div key={id} role="group" aria-labelledby={`admin-tab-group-${id}`}>
             <AdminTabGroupLabel id={`admin-tab-group-${id}`} group={id} />
-            <div className="flex flex-wrap gap-1">
+            <div className="flex flex-wrap gap-2">
               {tabs.map((tab) => (
                 <TabLink key={tab} tab={tab} active={tab === activeTab} />
               ))}
@@ -86,8 +86,8 @@ export default async function AdminPage({ searchParams }: Props): Promise<JSX.El
 
   return (
     <main id="main-content" tabIndex={-1} className="operational-paper-shell flex-1">
-      <div className="mx-auto max-w-7xl px-[var(--app-gutter)] py-6">
-        <div className="space-y-6">
+      <div className="app-page-frame">
+        <div className="app-page-stack">
           <div className="flex items-center justify-between gap-3">
             <AdminPageHeading />
           </div>

@@ -244,14 +244,34 @@ describe("layer entrance", () => {
     expect(css).toContain(`@keyframes ${animation.replace("animate-", "")}`);
   });
 
-  it("hyphenates by syllables only inside a word wider than its column", () => {
+  it("limits automatic hyphenation to whole words even in narrow error messages", () => {
     const hyphenated: string[] = [];
     const root = postcss.parse(readFileSync(path.join(UI_SRC, "styles/utilities.css"), "utf8"));
     root.walkDecls("hyphens", ({ parent, value }) => {
       if (value === "manual") return;
       if (parent?.type === "rule" && "selector" in parent) hyphenated.push(parent.selector);
     });
+    const narrow = ":where(h1, h2, h3, .section-title, .error-message-text)";
     expect(hyphenated).toEqual([".whole-word"]);
+    root.walkRules(narrow, (rule) => {
+      expect(rule.parent).toMatchObject({
+        type: "atrule",
+        name: "media",
+        params: "screen and (width < 48rem)",
+      });
+      expect(rule.nodes).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ prop: "overflow-wrap", value: "break-word" }),
+          expect.objectContaining({ prop: "max-width", value: "100%" }),
+          expect.objectContaining({ prop: "min-width", value: "0" }),
+        ]),
+      );
+    });
+    expect(
+      root.nodes
+        .flatMap((node) => (node.type === "atrule" ? node.nodes : []))
+        .some((node) => node?.type === "rule" && node.selector === narrow),
+    ).toBe(true);
 
     // No component switches hyphenation back on for ordinary text or a person's name.
     const overrides = [WEB_SRC, UI_SRC]

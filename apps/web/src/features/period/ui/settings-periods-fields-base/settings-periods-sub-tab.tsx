@@ -66,11 +66,12 @@ function SavePeriodPolicyRow(props: SavePeriodPolicyRowProps) {
         size="touch"
         onClick={onSave}
         busy={isSaving}
+        pendingLabel={t("settings.saving")}
         disabled={disabled}
         aria-label={isSaving ? undefined : t("settings.saveAria")}
         aria-describedby={showNoChanges ? noChangesId : undefined}
       >
-        {isSaving ? t("settings.saving") : t("settings.saveLabel")}
+        {t("settings.saveLabel")}
       </Button>
       {showNoChanges && (
         <span id={noChangesId} className="text-compact text-[var(--color-muted-foreground)]">

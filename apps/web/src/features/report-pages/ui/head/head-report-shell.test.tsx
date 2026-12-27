@@ -150,8 +150,8 @@ describe("HeadReportShell slides view tabs", () => {
     render(<HeadReportShell reportId={TEST_REPORT_ID} mode="slides" />);
 
     const line = screen.getByTestId("slides-view-tabs");
-    expect(line).toHaveClass("flex-wrap");
-    expect(line.lastElementChild).toHaveClass("flex-wrap");
+    expect(line).toHaveClass("flex-wrap", "gap-y-2");
+    expect(line.lastElementChild).toHaveClass("flex-wrap", "gap-y-2");
     expect(within(line).getByRole("navigation", { name: "Report view" })).toBeVisible();
   });
 
@@ -270,7 +270,7 @@ describe("HeadReportShell slides header parity", () => {
 
     render(<HeadReportShell reportId={TEST_REPORT_ID} mode="slides" />);
 
-    expect(screen.getByRole("heading", { level: 1, name: /June 8–14/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: /June 8–\u206014/ })).toBeInTheDocument();
     const status = screen.getByTestId("report-page-status");
     expect(status).toHaveTextContent("Summary report · in progress, data will still change");
     expect(status).toHaveTextContent("Submitted 5 of 10 reporters");

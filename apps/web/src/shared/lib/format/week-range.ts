@@ -33,7 +33,10 @@ export function formatWeekRange(periodStart: Date, locale: AppLocale, now: Date)
     current && startYear !== endYear
       ? `${format.format(periodStart)} – ${format.format(end)}`
       : format.formatRange(periodStart, end);
-  return plainSpaces(range)
-    .replaceAll("—", "–")
-    .replace(/(\d) – (\d)/u, "$1–$2");
+  return (
+    plainSpaces(range)
+      .replaceAll("—", "–")
+      // Keep adjacent day numbers together while leaving month names free to wrap.
+      .replace(/(\d) ?– ?(\d)/u, "$1–\u2060$2")
+  );
 }

@@ -11,7 +11,27 @@ main.lead-overview-route {
 
 /* The status icon and the last control line up with the column edges. */
 [data-overview-variant="week-page"] .overview-record {
+  isolation: isolate;
   margin-inline: calc((1.25rem - var(--touch-target-min)) / 2);
+}
+
+/* Each week list reserves as many touch targets as its longest status group. */
+@media (width >= 48rem) {
+  [data-overview-variant="week-page"] ol:has(.overview-status-buttons > button:nth-child(2)) {
+    --status-slots: 2;
+  }
+
+  [data-overview-variant="week-page"] ol:has(.overview-status-buttons > button:nth-child(3)) {
+    --status-slots: 3;
+  }
+
+  [data-overview-variant="week-page"] ol:has(.overview-status-buttons > button:nth-child(4)) {
+    --status-slots: 4;
+  }
+
+  [data-overview-variant="week-page"] ol .overview-status-buttons {
+    min-inline-size: calc(var(--status-slots, 1) * var(--touch-target-min));
+  }
 }
 
 /* A plan waiting for its answer has no status icon: its text starts at the edge. */
@@ -23,6 +43,19 @@ main.lead-overview-route {
 [data-overview-variant="week-page"]
   .overview-record:not(:has(.overview-record-detail-action, [data-review-discussion])) {
   margin-inline-end: 0;
+}
+
+/* The detail pencil rests visible and quiet here: a control found only by
+   hovering is not found. It brightens on hover and focus, as elsewhere. */
+[data-overview-variant="week-page"] .overview-record-detail-action {
+  opacity: 1;
+  pointer-events: auto;
+  color: var(--color-muted-foreground);
+}
+
+[data-overview-variant="week-page"] .overview-record:hover .overview-record-detail-action,
+[data-overview-variant="week-page"] .overview-record:focus-within .overview-record-detail-action {
+  color: var(--color-primary);
 }
 
 /* The text field takes the whole row, up to the column edge. */
@@ -46,6 +79,12 @@ main.lead-overview-route {
   padding-inline: calc(var(--touch-target-min) + 0.25rem) 0.75rem;
 }
 
+@media (width >= 48rem) {
+  [data-overview-variant="week-page"] ol .overview-record > p {
+    padding-inline-start: calc(var(--status-slots, 1) * var(--touch-target-min) + 0.5rem);
+  }
+}
+
 /* The details control stays on the text line: a row of its own costs a screen. */
 @media (width < 48rem) and (pointer: coarse) {
   [data-overview-variant="week-page"]
@@ -55,10 +94,81 @@ main.lead-overview-route {
   }
 }
 
+/* A large reading size leaves too little room beside the two controls. */
+@container overview (width < 16rem) {
+  [data-overview-variant="week-page"] .overview-record:has(.overview-record-detail-action) {
+    margin-inline: 0;
+  }
+
+  [data-overview-variant="week-page"]
+    .overview-record:has(.overview-record-detail-action)
+    .overview-record-trigger[data-editable="true"] {
+    order: 1;
+    flex: 0 0 100%;
+    display: block;
+  }
+
+  .overview-record-detail-action {
+    position: static;
+    margin-inline-start: auto;
+  }
+
+  .overview-record:has(.overview-record-detail-action) .overview-edit-cue {
+    display: none;
+  }
+
+  .overview-record > p {
+    order: 2;
+  }
+}
+
 .overview-week-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
+}
+
+/* The record keeps negative margins so its icon lines up with the column
+   edge, but that puts the hover tint into the neighbour's column. The band
+   is therefore drawn as an inset layer, back inside the column. */
+[data-overview-variant="week-page"] .overview-record:has([data-editable="true"]):hover {
+  background-color: transparent;
+}
+
+[data-overview-variant="week-page"] .overview-record:has([data-editable="true"])::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc((var(--touch-target-min) - 1.25rem) / 2);
+  z-index: -1;
+  border-radius: var(--radius-sm);
+  pointer-events: none;
+}
+
+[data-overview-variant="week-page"] .overview-record:has([data-editable="true"]):hover::before {
+  background-color: var(--color-surface-hover);
+}
+
+/* A record the lead has just added rests one second in the hover tone so the
+   eye can find it; under reduced motion it simply holds, without the fade. */
+[data-overview-variant="week-page"] .overview-new-entry[data-new-record] {
+  background-color: var(--color-surface-hover);
+  border-radius: var(--radius-sm);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-overview-variant="week-page"] .overview-new-entry[data-new-record] {
+    animation: week-record-flash 1200ms ease-out both;
+  }
+}
+
+@keyframes week-record-flash {
+  from {
+    background-color: var(--color-surface-hover);
+  }
+
+  to {
+    background-color: transparent;
+  }
 }
 
 @container overview (width >= 44rem) {
@@ -72,6 +182,8 @@ main.lead-overview-route {
   :root:has(.lead-week-header) {
     --sticky-toolbar-offset: 6rem;
     --sticky-toolbar-height: 6rem;
+
+    scroll-padding-top: var(--sticky-toolbar-offset);
   }
 
   /* No transform or filter here: they would break stickiness and portals. */
@@ -99,6 +211,10 @@ main.lead-overview-route {
     scroll-padding-bottom: 5rem;
   }
 
+  :root:has(.lead-slides-page .lead-week-actions:not([data-menu-only])) {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+
   /* The slides page scrolls the document: the deck gets the same room below. */
   .lead-slides-page:has(.lead-week-actions:not([data-menu-only])) {
     padding-bottom: 5rem;
@@ -111,5 +227,9 @@ main.lead-overview-route {
     padding: 0;
     border-top: 0;
     background-color: transparent;
+  }
+
+  [data-overview-focus] {
+    scroll-margin-bottom: 1rem;
   }
 }

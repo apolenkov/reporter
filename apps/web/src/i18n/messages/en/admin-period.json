@@ -72,6 +72,7 @@
     "periodStartInvalid": "Enter a valid period start.",
     "periodEndRequired": "End date is required when editing a period.",
     "periodEndInvalid": "Enter a valid period end.",
+    "periodOverlap": "A period already exists for these dates: {dates}.",
     "periodEndBeforeStart": "End date cannot be before period start.",
     "deadlineInvalid": "Enter a valid deadline.",
     "deadlineBeforeStart": "Deadline cannot be before period start.",

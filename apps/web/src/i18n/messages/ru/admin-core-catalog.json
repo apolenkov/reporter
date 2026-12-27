@@ -33,6 +33,7 @@
     "addTitle": "Добавить продукт",
     "saveChanges": "Сохранить изменения",
     "fieldsAria": "Поля продукта",
+    "duplicateName": "Продукт с таким названием уже есть.",
     "fieldName": "Название продукта",
     "fieldReporter": "Лид",
     "selectReporter": "Выберите лида…",

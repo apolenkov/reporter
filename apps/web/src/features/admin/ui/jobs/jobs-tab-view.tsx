@@ -148,8 +148,14 @@ function JobsLoadMore({
           {t("jobs.loadMoreError")}
         </p>
       )}
-      <Button type="button" variant="outline" onClick={fetchNextPage} busy={isFetchingNextPage}>
-        {isFetchingNextPage ? t("jobs.loading") : label}
+      <Button
+        type="button"
+        variant="outline"
+        onClick={fetchNextPage}
+        busy={isFetchingNextPage}
+        pendingLabel={t("jobs.loading")}
+      >
+        {label}
       </Button>
     </div>
   );
@@ -169,11 +175,21 @@ function jobsCount(
   return loaded;
 }
 
+function isEmptyQueue(props: JobsTabViewProps) {
+  return (
+    props.query.data !== undefined &&
+    props.jobs.length === 0 &&
+    !props.hasNextPage &&
+    props.search === ""
+  );
+}
+
 function JobsSearch(props: JobsTabViewProps) {
   const t = useTranslations("adminOps");
   return (
-    <div className="space-y-2">
+    <div className="flex min-w-0 flex-col gap-2 md:flex-row md:items-end md:gap-3">
       <TabFilter
+        fitOptions
         value={props.queue}
         onChange={(value) => {
           props.onQueueChange(value as QueueName);
@@ -188,13 +204,7 @@ function JobsSearch(props: JobsTabViewProps) {
         placeholder={t("jobs.searchPlaceholder")}
         testId="jobs-search"
         ariaLabel={t("jobs.searchAria")}
-        // R54: nothing to search in an empty queue.
-        disabled={
-          props.query.data !== undefined &&
-          props.jobs.length === 0 &&
-          !props.hasNextPage &&
-          props.search === ""
-        }
+        disabled={isEmptyQueue(props)}
       />
     </div>
   );

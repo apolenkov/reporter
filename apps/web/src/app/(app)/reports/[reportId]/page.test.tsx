@@ -20,7 +20,7 @@ vi.mock("../../../../features/viewer", () => ({
   ViewerReportShell: viewerReportShellMock,
 }));
 
-vi.mock("../../../../features/report-pages", () => ({
+vi.mock("../../../../features/report-pages/client", () => ({
   WeeklyReportSkeleton: () => <div data-testid="weekly-report-skeleton" />,
 }));
 

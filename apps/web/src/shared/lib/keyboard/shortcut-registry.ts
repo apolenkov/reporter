@@ -10,6 +10,8 @@ export type ShortcutId =
   | "saveAndAdd"
   | "moveNext"
   | "movePrev"
+  | "recordsUp"
+  | "recordsDown"
   | "slidesNext"
   | "slidesPrev"
   | "slidesFirst"
@@ -25,6 +27,8 @@ type ShortcutLabelKey =
   | "shortcuts.items.saveAndAdd"
   | "shortcuts.items.moveNext"
   | "shortcuts.items.movePrev"
+  | "shortcuts.items.recordsUp"
+  | "shortcuts.items.recordsDown"
   | "shortcuts.items.slidesNext"
   | "shortcuts.items.slidesPrev"
   | "shortcuts.items.slidesFirst"
@@ -93,6 +97,20 @@ const DEFINITIONS: readonly ShortcutDefinition[] = [
     id: "movePrev",
     labelKey: "shortcuts.items.movePrev",
     keys: { key: "ArrowLeft", alt: true },
+    screens: ["overview"],
+    roles: LEAD_ONLY,
+  },
+  {
+    id: "recordsUp",
+    labelKey: "shortcuts.items.recordsUp",
+    keys: { key: "ArrowUp" },
+    screens: ["overview"],
+    roles: LEAD_ONLY,
+  },
+  {
+    id: "recordsDown",
+    labelKey: "shortcuts.items.recordsDown",
+    keys: { key: "ArrowDown" },
     screens: ["overview"],
     roles: LEAD_ONLY,
   },
@@ -166,6 +184,8 @@ export function detectMac(): boolean {
 const KEY_LABELS: Readonly<Record<string, string>> = {
   ArrowRight: "→",
   ArrowLeft: "←",
+  ArrowUp: "↑",
+  ArrowDown: "↓",
   Enter: "Enter",
   "?": "?",
 };

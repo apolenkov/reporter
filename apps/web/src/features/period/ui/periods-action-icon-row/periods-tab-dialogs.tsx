@@ -24,6 +24,8 @@ interface PeriodsTabDialogsProps {
 }
 
 interface AllPeriodDialogsProps extends PeriodsTabDialogsProps {
+  readonly existing?: readonly PeriodListItem[] | undefined;
+  readonly periodLengthDays?: number | undefined;
   readonly timeZone: string;
 }
 
@@ -122,12 +124,20 @@ function PeriodDeleteConfirm({ dialogs, mutations }: PeriodsTabDialogsProps) {
   );
 }
 
-function PeriodCreateForm({ dialogs, mutations, timeZone }: AllPeriodDialogsProps) {
+function PeriodCreateForm({
+  dialogs,
+  mutations,
+  timeZone,
+  existing,
+  periodLengthDays,
+}: AllPeriodDialogsProps) {
   const { createMut } = mutations;
   if (!dialogs.showCreate) return null;
   return (
     <CreatePeriodDialog
       mode="create"
+      existing={existing}
+      periodLengthDays={periodLengthDays}
       timeZone={timeZone}
       onCancel={dialogs.closeCreate}
       // Create mode never emits `null` for weekLabel, but TS cannot see that
@@ -164,13 +174,21 @@ function PeriodEditForm({ dialogs, mutations, timeZone }: AllPeriodDialogsProps)
 }
 
 export function PeriodsTabDialogs({
+  existing,
+  periodLengthDays,
   dialogs,
   mutations,
   timeZone,
 }: AllPeriodDialogsProps): JSX.Element {
   return (
     <>
-      <PeriodCreateForm dialogs={dialogs} mutations={mutations} timeZone={timeZone} />
+      <PeriodCreateForm
+        existing={existing}
+        periodLengthDays={periodLengthDays}
+        dialogs={dialogs}
+        mutations={mutations}
+        timeZone={timeZone}
+      />
       <PeriodEditForm dialogs={dialogs} mutations={mutations} timeZone={timeZone} />
 
       <PeriodPublishConfirm dialogs={dialogs} mutations={mutations} />

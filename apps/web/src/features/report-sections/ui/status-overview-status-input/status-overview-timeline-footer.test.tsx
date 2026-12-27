@@ -1,9 +1,17 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { StatusOverviewUnit } from "../../model/status-overview-next-step/status-overview";
-import { StatusOverviewTimelineFooter, UnitEntryInput } from "./status-overview-timeline-footer";
+import type {
+  StatusOverviewItem,
+  StatusOverviewUnit,
+} from "../../model/status-overview-next-step/status-overview";
+import {
+  OverviewEntryContext,
+  UnitEntryInput,
+} from "../overview-record-context/overview-entry-input";
+import { StatusOverviewTimelineFooter } from "./status-overview-timeline-footer";
 
 function overviewUnit(overrides: Partial<StatusOverviewUnit> = {}): StatusOverviewUnit {
   return {
@@ -92,4 +100,90 @@ it("offers one quiet entry line for each editable week", () => {
   render(<StatusOverviewTimelineFooter unit={overviewUnit()} onAddItem={vi.fn()} />);
   expect(screen.getByPlaceholderText("+ What happened this week")).toBeVisible();
   expect(screen.getByPlaceholderText("+ Plan for next week")).toBeVisible();
+});
+
+describe("pasted-line de-duplication", () => {
+  it("writes the whole block immediately, including matches", () => {
+    const onPasteLines = vi.fn();
+    const unit = overviewUnit({
+      columns: {
+        lastWeek: { availability: "available", items: [] },
+        priorCommitments: { availability: "available", items: [] },
+        currentWeek: {
+          availability: "available",
+          items: [{ text: "Ship importer" } as unknown as StatusOverviewItem],
+        },
+        nextWeek: { availability: "available", items: [] },
+      },
+    });
+    render(
+      <UnitEntryInput
+        unit={unit}
+        source="current"
+        onAddItem={vi.fn()}
+        onPasteLines={onPasteLines}
+      />,
+    );
+    const field = screen.getByRole("textbox", {
+      name: "Add what happened — Incident duty, This week",
+    });
+
+    fireEvent.paste(field, { clipboardData: { getData: () => "SHIP  importer\nFix flaky test" } });
+    expect(onPasteLines).toHaveBeenCalledWith(
+      expect.anything(),
+      ["SHIP  importer", "Fix flaky test"],
+      2,
+    );
+  });
+
+  it("includes a line that repeats another line of the same paste", () => {
+    const onPasteLines = vi.fn();
+    render(
+      <UnitEntryInput
+        unit={overviewUnit()}
+        source="current"
+        onAddItem={vi.fn()}
+        onPasteLines={onPasteLines}
+      />,
+    );
+    const field = screen.getByRole("textbox", {
+      name: "Add what happened — Incident duty, This week",
+    });
+
+    fireEvent.paste(field, { clipboardData: { getData: () => "Fix flaky test\nfix FLAKY test" } });
+    expect(onPasteLines).toHaveBeenCalledWith(
+      expect.anything(),
+      ["Fix flaky test", "fix FLAKY test"],
+      2,
+    );
+  });
+});
+
+function RefusedEntry() {
+  const [text, setText] = useState("");
+  const add = () => false;
+  return (
+    <OverviewEntryContext.Provider
+      value={{
+        read: () => ({ value: text, busy: false }),
+        paste: vi.fn(),
+        edit: (_, value) => {
+          if (!add()) setText(value);
+        },
+      }}
+    >
+      <UnitEntryInput unit={overviewUnit()} source="current" onAddItem={add} />
+    </OverviewEntryContext.Provider>
+  );
+}
+
+it("retains a refused first character and a refused single-line paste", async () => {
+  const user = userEvent.setup();
+  render(<RefusedEntry />);
+  const field = screen.getByRole("textbox");
+  await user.type(field, "X");
+  expect(field).toHaveValue("X");
+  await user.clear(field);
+  await user.paste("One line");
+  expect(field).toHaveValue("One line");
 });

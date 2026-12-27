@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 
 import type { Strategy as SamlStrategy } from "@node-saml/passport-saml";
 import type { PrismaClient } from "@prisma/client";
-import express, { type Request, type Response } from "express";
+import express, { type Request, type RequestHandler, type Response } from "express";
 import passport from "passport";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -86,6 +86,34 @@ describe("SAML authentication callback", () => {
       expect(next).not.toHaveBeenCalled();
     },
   );
+
+  it.each([
+    ["no profile", null, false],
+    ["an error", new Error("invalid signature"), PROFILE],
+  ])("ignores the details Passport adds to a refusal with %s", (_name, error, user) => {
+    const req = makeReq();
+    const res = makeRes();
+    const next = vi.fn();
+    const { deps, loginFail } = makeDeps();
+    const callback = createSamlAuthenticationCallback(deps, { req, res, next });
+
+    const answer: Parameters<passport.AuthenticateCallback> = [
+      error,
+      user,
+      { message: "detail from the provider" },
+    ];
+    callback(...answer);
+
+    expect(loginFail).toHaveBeenCalledTimes(1);
+    expect(loginFail).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: "invalid_assertion" }),
+    );
+    expect(res.redirect.mock.calls).toEqual([
+      [`${FRONTEND_URL}/auth/error?reason=invalid_assertion`],
+    ]);
+    expect(next).not.toHaveBeenCalled();
+    expect(req.user).toBeUndefined();
+  });
 
   it("audits and meters a production-parser signature rejection before provisioning", async () => {
     const req = makeReq();
@@ -216,6 +244,22 @@ describe("SAML post-passport callback — audit error hygiene", () => {
     expect(deps.authController.issueSessionCookie).not.toHaveBeenCalled();
     expect(loginFail).toHaveBeenCalledTimes(1);
     expect(reportSignInFailure).toHaveBeenCalledTimes(1);
+  });
+
+  it("never passes a failed sign-in on to the next handler", async () => {
+    const req = makeReq();
+    req.user = PROFILE;
+    const res = makeRes();
+    const next = vi.fn();
+    const { deps } = makeCallbackDeps(vi.fn<AuditLogger["loginFail"]>());
+
+    // Express passes `next` although the handler does not declare it.
+    const handler: RequestHandler = createSamlCallbackHandler(deps);
+    const call: Parameters<RequestHandler> = [req, res, next];
+    await handler(...call);
+
+    expect(res.redirect).toHaveBeenCalledTimes(1);
+    expect(next).not.toHaveBeenCalled();
   });
 
   it("opens the error page even when reporting the failure throws", async () => {

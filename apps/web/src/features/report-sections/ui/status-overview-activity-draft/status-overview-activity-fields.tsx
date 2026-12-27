@@ -181,7 +181,7 @@ export function ActivityFieldActions({
 }): ReactElement | null {
   const t = useTranslations("leadOverview");
   return (
-    <div className="mt-1 flex flex-wrap items-center gap-1">
+    <div className="mt-2 flex flex-wrap items-center gap-2">
       <Button
         type="submit"
         variant="ghost"

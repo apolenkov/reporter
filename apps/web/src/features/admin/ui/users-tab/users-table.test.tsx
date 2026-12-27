@@ -155,6 +155,7 @@ describe("UsersTable responsive rows", () => {
     expect(actionCell.closest("tr")).not.toHaveClass("group");
     // A collapsed cell border stays behind when the cell sticks, so the edge of
     // the pinned column is an inset shadow from the theme, on cells and heading.
+    expect(actionCell.closest("tbody")).toHaveClass("sm:[&_button]:scroll-mt-16");
     expect(actionCell).not.toHaveClass("sm:border-l");
     expect(THEME_CSS).toMatch(/--shadow-pinned-column:\s*inset 1px 0 0 var\(--color-border\);/u);
   });

@@ -35,7 +35,7 @@ function UserCell({
       >
         {actorLabel(row.userId, userName, locale)}
       </div>
-      <div className="text-xs text-[var(--color-muted-foreground)]">
+      <div className="relative top-px text-xs text-[var(--color-muted-foreground)]">
         {row.role ? common(`roles.${row.role}`) : "-"}
       </div>
     </TableCell>

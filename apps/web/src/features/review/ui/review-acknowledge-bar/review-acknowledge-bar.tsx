@@ -13,6 +13,7 @@ import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { PageStaleContext } from "../../../../shared/ui/feedback/stale-data/page-stale";
 import { StaleDataNotice } from "../../../../shared/ui/feedback/stale-data/stale-data-notice";
 import {
+  isMissingRead,
   StaleReadsProvider,
   useCombinedStaleRead,
   useStaleReadRegistration,
@@ -69,6 +70,7 @@ function RosterRefresh() {
 }
 
 function useAcknowledgementsQuery(reportId: string, groupId: string) {
+  const t = useTranslations("leadRecords");
   const trpc = useTRPC();
   const qc = useQueryClient();
   const acksQ = useQuery(trpc.review.acknowledgements.queryOptions({ reportId, groupId }));
@@ -81,6 +83,8 @@ function useAcknowledgementsQuery(reportId: string, groupId: string) {
   const pageStale = useContext(PageStaleContext);
   useStaleReadRegistration(`roster:${reportId}:${groupId}`, {
     retryMissing: true,
+    missingLabel: t("review.acknowledge.couldNotLoad"),
+    errorUpdateCount: pageStale ? 0 : acksQ.errorUpdateCount,
     isError: acksQ.isError && !pageStale,
     data: acksQ.data,
     dataUpdatedAt: acksQ.dataUpdatedAt,
@@ -100,7 +104,7 @@ function useAcknowledgeGroup(reportId: string, groupId: string, currentUserId: s
   const errors = useTranslations("leadErrors");
   const { trpc, qc, acksQ, pageStale } = useAcknowledgementsQuery(reportId, groupId);
   const combined = useCombinedStaleRead();
-  const rosterUnavailable = acksQ.isError && acksQ.data === undefined;
+  const rosterUnavailable = isMissingRead(acksQ);
   const acks: ReviewAcknowledgementView[] = acksQ.data ?? [];
   const ackMut = useMutation(
     trpc.review.acknowledge.mutationOptions({
@@ -119,23 +123,26 @@ function useAcknowledgeGroup(reportId: string, groupId: string, currentUserId: s
     acks,
     acknowledged: acks.some((ack) => ack.userId === currentUserId),
     rosterUnavailable,
-    rosterQuiet: rosterUnavailable && (pageStale || combined !== undefined),
+    rosterQuiet: rosterUnavailable && (pageStale || (combined?.updatedAt ?? 0) > 0),
     rosterLoading: acksQ.isPending,
     ackMut,
   };
 }
 
-function acknowledgeLabel(
-  state: {
-    readonly pending: boolean;
-    readonly rosterLoading: boolean;
-    readonly acknowledged: boolean;
-  },
-  t: AppTranslator<"leadRecords">,
-) {
-  if (state.pending) return t("review.acknowledge.acknowledging");
-  if (state.rosterLoading) return t("review.acknowledge.loading");
-  return state.acknowledged ? t("review.acknowledge.acknowledged") : t("review.acknowledge.action");
+function acknowledgeLabels({ t, group }: AcknowledgeControlButtonProps) {
+  const suffix = ` · ${group.label}`;
+  return {
+    action: t("review.acknowledge.action") + suffix,
+    acknowledged: t("review.acknowledge.acknowledged") + suffix,
+    loading: t("review.acknowledge.loading") + suffix,
+    pending: t("review.acknowledge.acknowledging") + suffix,
+  };
+}
+
+function acknowledgeState(props: AcknowledgeControlButtonProps) {
+  if (props.pending) return "pending";
+  if (props.rosterLoading) return "loading";
+  return props.acknowledged ? "acknowledged" : "action";
 }
 
 function RosterMissing({ quiet }: { readonly quiet: boolean }): JSX.Element {
@@ -189,27 +196,20 @@ interface AcknowledgeControlButtonProps {
 }
 
 function AcknowledgeControlButton(props: AcknowledgeControlButtonProps) {
-  const suffix = ` · ${props.group.label}`;
-  const label = acknowledgeLabel(
-    {
-      pending: props.pending,
-      rosterLoading: props.rosterLoading,
-      acknowledged: props.acknowledged,
-    },
-    props.t,
-  );
+  const labels = acknowledgeLabels(props);
   return (
     <Button
       type="button"
       variant="ghost"
       size="touch"
-      className="px-0 text-left font-semibold text-[var(--color-brand-accent)] hover:underline"
+      className="px-4 text-left font-semibold text-[var(--color-brand-accent)] hover:underline"
       onClick={props.onAcknowledge}
       disabled={props.acknowledged || props.rosterUnavailable}
       busy={props.pending || props.rosterLoading}
+      reserveLabels={Object.values(labels)}
       aria-pressed={props.rosterLoading ? undefined : props.acknowledged}
     >
-      {label + suffix}
+      {labels[acknowledgeState(props)]}
     </Button>
   );
 }

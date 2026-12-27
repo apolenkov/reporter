@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { type JSX, useId, useState } from "react";
+import { type JSX, type ReactNode, useId, useState } from "react";
 
 import type { AppLocale } from "../../../../../../i18n/config";
 import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
@@ -13,6 +13,7 @@ import { autosaveReadinessCopy } from "../autosave-state-copy";
 import { focusCompletionIssue } from "../overview-completion-focus/overview-completion-focus";
 
 interface LeadSubmitReadinessSummaryProps {
+  readonly reminder?: ReactNode;
   readonly hasUnansweredPlans?: boolean;
   readonly pendingInput?: boolean;
   readonly readiness: LeadSubmitReadiness;
@@ -25,16 +26,31 @@ type Promotion = LeadSubmitReadiness["willAutoPromote"][number];
 
 const PROMOTION_GROUPS = [{ kind: "product" }, { kind: "activity" }, { kind: "stage" }] as const;
 
-function readinessStatusCopy(readiness: LeadSubmitReadiness, locale: AppLocale): string {
+function saveProgress(locale: AppLocale, online: boolean): string {
   const translate = createTranslatorFor(locale, "leadHeader");
-  if (readiness.submitPending) return translate("readiness.submitting");
+  return online ? translate("readiness.saving") : translate("autosave.offlineStatus");
+}
+
+function readinessMessages(
+  { readiness, showAutosaveStatus }: ReadinessTextProps,
+  locale: AppLocale,
+  online: boolean,
+) {
+  const translate = createTranslatorFor(locale, "leadHeader");
+  const detail = showAutosaveStatus
+    ? autosaveReadinessCopy(readiness.autosaveState, online, locale)
+    : undefined;
+  if (readiness.submitPending) return { status: translate("readiness.submitting"), detail };
   if (readiness.blockingIssues.length > 0) {
     const guidance = translate("readiness.guidance");
-    return readiness.pendingReviewCount > 0
-      ? `${pendingReviewLabel(readiness.pendingReviewCount, locale)}. ${guidance}`
-      : guidance;
+    const status = `${pendingReviewLabel(readiness.blockingIssues.length, locale)}. ${guidance}`;
+    return { status, detail };
   }
-  return translate("readiness.ready");
+  if (["pending", "saving"].includes(readiness.autosaveState)) {
+    const status = detail ?? saveProgress(locale, online);
+    return { status, detail: undefined };
+  }
+  return { status: translate("readiness.ready"), detail };
 }
 
 interface ReadinessTextProps {
@@ -42,12 +58,27 @@ interface ReadinessTextProps {
   readonly showAutosaveStatus: boolean;
 }
 
-function ReadinessText({ readiness, showAutosaveStatus }: ReadinessTextProps) {
+function ReadinessStatus({ children }: { readonly children: string }) {
+  const t = useTranslations("leadHeader");
+  return (
+    <p className="mt-2 grid text-sm font-semibold" role="status">
+      <span className="col-start-1 row-start-1">{children}</span>
+      <span
+        aria-hidden="true"
+        data-reserve-label={t("readiness.ready")}
+        className="invisible col-start-1 row-start-1 before:content-[attr(data-reserve-label)]"
+      />
+    </p>
+  );
+}
+
+function ReadinessText(props: ReadinessTextProps) {
   const t = useTranslations("leadHeader");
   const locale = useAppLocale();
   // The same onlineManager signal useSaveStatus uses, so the paragraph cannot
   // claim a save is in flight while the status line reports it paused.
   const online = useIsOnline();
+  const { status, detail } = readinessMessages(props, locale, online);
   return (
     <div>
       <h2
@@ -56,13 +87,9 @@ function ReadinessText({ readiness, showAutosaveStatus }: ReadinessTextProps) {
       >
         {t("readiness.title")}
       </h2>
-      <p className="mt-1 text-sm font-semibold" role="status">
-        {readinessStatusCopy(readiness, locale)}
-      </p>
-      {showAutosaveStatus ? (
-        <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
-          {autosaveReadinessCopy(readiness.autosaveState, online, locale)}
-        </p>
+      <ReadinessStatus>{status}</ReadinessStatus>
+      {detail ? (
+        <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">{detail}</p>
       ) : null}
     </div>
   );
@@ -136,7 +163,7 @@ function PromotionGroup({
       <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
         {title} ({items.length})
       </h3>
-      <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-[var(--color-foreground)]">
+      <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-[var(--color-foreground)]">
         {items.map((item) => (
           <li key={item.id}>{item.label}</li>
         ))}
@@ -205,14 +232,13 @@ function BlockingIssue({
   const focus =
     pendingInput && item.id.startsWith("submit-validation:") ? undefined : item.overviewFocus;
   return (
-    <li>
+    <li tabIndex={-1}>
       {focus ? (
         <a
           href={`#${focus}`}
           onClick={(event) => {
             if (isModifiedNavigation(event)) return;
-            // The editor owns focus after a completion link opens its dialog.
-            if (document.getElementById(focus)?.dataset.completionField) event.preventDefault();
+            if (focus.startsWith("finish-")) event.preventDefault();
             focusCompletionIssue(focus);
           }}
           className="block min-h-11 content-center rounded-[var(--radius-sm)] font-semibold text-[var(--color-primary)] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
@@ -241,7 +267,10 @@ function BlockingIssues({
         {t("readiness.fixBefore")}
       </h3>
       {pendingInput && <p>{t("readiness.saveOrCancelOpen")}</p>}
-      <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-[var(--color-foreground)]">
+      <ul
+        data-blocking-issues=""
+        className="mt-4 list-disc space-y-2 pl-5 text-sm text-[var(--color-foreground)]"
+      >
         {items.map((item) => (
           <BlockingIssue key={item.id} item={item} pendingInput={pendingInput} />
         ))}
@@ -250,14 +279,8 @@ function BlockingIssues({
   );
 }
 
-export function LeadSubmitReadinessSummary({
-  hasUnansweredPlans,
-  pendingInput = false,
-  readiness,
-  onSubmit,
-  showSubmitAction,
-  showAutosaveStatus = true,
-}: LeadSubmitReadinessSummaryProps): JSX.Element {
+export function LeadSubmitReadinessSummary(props: LeadSubmitReadinessSummaryProps): JSX.Element {
+  const { reminder, hasUnansweredPlans, pendingInput = false, readiness } = props;
   const t = useTranslations("leadHeader");
   return (
     <section
@@ -265,12 +288,8 @@ export function LeadSubmitReadinessSummary({
       className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-3 shadow-sm"
       data-testid="lead-submit-readiness"
     >
-      <ReadinessHeader
-        readiness={readiness}
-        onSubmit={onSubmit}
-        showSubmitAction={showSubmitAction}
-        showAutosaveStatus={showAutosaveStatus}
-      />
+      <ReadinessHeader {...props} />
+      {reminder}
       {hasUnansweredPlans && (
         <p className="text-sm text-muted-foreground">{t("readiness.unansweredPlans")}</p>
       )}

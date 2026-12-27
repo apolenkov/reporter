@@ -71,11 +71,12 @@ function RowAction({
       className="shrink-0"
       disabled={busy && !pending}
       busy={pending}
+      pendingLabel={t(pendingKey)}
       onClick={() => {
         onRequest(action);
       }}
     >
-      {t(pending ? pendingKey : `diagnostics.${action}`)}
+      {t(`diagnostics.${action}`)}
     </Button>
   );
 }

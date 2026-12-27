@@ -17,20 +17,23 @@ interface ConfirmationPhase {
 // Retry, and a request paused by a lost connection says that it is waiting.
 export function useConfirmLabel({
   confirmLabel,
-  isPending,
   pendingLabel,
   failure,
 }: ConfirmationPhase & { readonly confirmLabel: string }): {
   readonly label: string;
-  readonly showSpinner: boolean;
+  readonly pending: string;
+  readonly widths: readonly string[];
 } {
   const t = useTranslations("common");
   const isOnline = useIsOnline();
-  if (isPending) {
-    const pending = isOnline ? pendingLabel : t("confirmation.offlinePending");
-    return { label: pending ?? confirmLabel, showSpinner: pending !== undefined };
-  }
-  return { label: failure ? t("actions.retry") : confirmLabel, showSpinner: false };
+  const offline = t("confirmation.offlinePending");
+  const pending = pendingLabel ?? confirmLabel;
+  const retry = t("actions.retry");
+  return {
+    label: failure ? retry : confirmLabel,
+    pending: isOnline ? pending : offline,
+    widths: [confirmLabel, pending, offline, retry],
+  };
 }
 
 // One live region per attempt, so losing the connection mid-request updates it

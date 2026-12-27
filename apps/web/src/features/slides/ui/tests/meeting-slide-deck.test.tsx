@@ -44,7 +44,7 @@ function Deck({
 }) {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   return (
-    <MeetingSlideDeck slides={slides} selectedKey={selectedKey} onSelect={setSelectedKey}>
+    <MeetingSlideDeck pageKeys slides={slides} selectedKey={selectedKey} onSelect={setSelectedKey}>
       {children}
     </MeetingSlideDeck>
   );
@@ -73,6 +73,7 @@ describe("MeetingSlideDeck", () => {
     render(<Deck slides={[]} />);
 
     expect(screen.getByText("No slides available")).toBeInTheDocument();
+    expect(screen.getByText(/Return to the week and choose another period/)).toBeVisible();
     expect(screen.queryByTestId("slide-strip")).not.toBeInTheDocument();
     expect(screen.queryByTestId("meeting-slide")).not.toBeInTheDocument();
   });
@@ -90,6 +91,51 @@ describe("MeetingSlideDeck", () => {
       ),
     );
     expect(shown).toHaveLength(source.length);
+  });
+
+  it("pages immediately but leaves fields, menus and dialogs alone", () => {
+    render(
+      <Deck>
+        <input aria-label="Search" />
+        <div role="menu" aria-label="Actions" />
+        <div role="dialog" aria-label="Details" />
+      </Deck>,
+    );
+    const active = (index: number) => {
+      expect(screen.getByTestId(`slide-card-${String(index)}`)).toHaveAttribute(
+        "aria-current",
+        "true",
+      );
+    };
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    active(1);
+    for (const role of ["textbox", "menu", "dialog"]) {
+      fireEvent.keyDown(screen.getByRole(role), { key: "End" });
+      active(1);
+    }
+    fireEvent.keyDown(document.body, { key: "End" });
+    active(2);
+    fireEvent.keyDown(document.body, { key: "ArrowLeft" });
+    active(1);
+    fireEvent.keyDown(document.body, { key: "Home" });
+    active(0);
+  });
+
+  it("clamps a shared slide and replaces the address on navigation", () => {
+    const select = vi.fn();
+    const requested = 99;
+    render(
+      <MeetingSlideDeck
+        pageKeys
+        slides={SLIDES}
+        selectedKey={null}
+        onSelect={vi.fn()}
+        slide={{ index: requested, select }}
+      />,
+    );
+    expect(screen.getByTestId("slide-card-2")).toHaveAttribute("aria-current", "true");
+    fireEvent.keyDown(document.body, { key: "ArrowLeft" });
+    expect(select).toHaveBeenLastCalledWith(1);
   });
 
   it("offers no editing", () => {

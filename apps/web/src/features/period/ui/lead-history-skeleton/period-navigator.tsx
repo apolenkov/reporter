@@ -38,9 +38,9 @@ interface PeriodNavigatorProps {
 }
 
 const NAVIGATOR_CLASS = {
-  all: "grid min-w-0 max-w-full shrink-0 basis-full grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-1.5 md:flex md:basis-auto",
-  arrows: "flex shrink-0 items-center md:gap-1",
-  picker: "flex min-w-0 max-w-full flex-wrap items-center gap-1.5",
+  all: "grid min-w-0 max-w-full shrink-0 basis-full grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-2 md:flex md:basis-auto",
+  arrows: "flex shrink-0 items-center gap-2",
+  picker: "flex min-w-0 max-w-full flex-wrap items-center gap-2",
 } as const;
 
 const TRIGGER_CLASS =
@@ -136,7 +136,7 @@ function useDisplayedPeriod(props: PeriodNavigatorProps) {
 function TrailingControls({ children }: { readonly children: ReactNode }) {
   if (!children) return null;
   return (
-    <div className="col-start-3 row-start-2 flex min-w-0 items-center gap-1.5 md:col-auto md:row-auto md:shrink-0">
+    <div className="col-start-3 row-start-2 flex min-w-0 items-center gap-2 md:col-auto md:row-auto md:shrink-0">
       {children}
     </div>
   );

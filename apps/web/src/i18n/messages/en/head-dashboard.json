@@ -81,6 +81,7 @@
     "statusNotStarted": "Not started",
     "reviewChangesRequested": "Changes requested",
     "reviewApproved": "Approved",
+    "reviewCorrected": "Corrected, needs review",
     "reviewAwaiting": "Awaiting review",
     "reviewNone": "Not reviewed",
     "attentionNoSignal": "No status",
@@ -191,6 +192,8 @@
     "someFailed": "Some requests could not be loaded"
   },
   "trends": {
+    "weekChanges": "Changes this week",
+    "through": "Published reports through {date}.",
     "title": "Trends",
     "subtitle": "How product statuses and risks changed over recent periods.",
     "trafficLightTitle": "Status history",

@@ -98,6 +98,7 @@ interface ProductsTabState {
   leadProductCount: number;
   retainedOwner: AdminUserView | undefined;
   canSave: boolean;
+  duplicateName: boolean;
   isSaving: boolean;
   restoringId: string | undefined;
   saveFailure: string | undefined;
@@ -131,6 +132,8 @@ interface ProductsTabState {
   leadOptions: readonly ProductFilterOption[];
   activeFilterCount: number;
   isFiltering: boolean;
+  hasProducts: boolean;
+  resetFilters: () => void;
   filterMatched: boolean;
   deepLinkArchived: boolean;
   activeProducts: AdminProductView[];
@@ -184,6 +187,7 @@ function useProductCatalog({ products, users, productFilter }: UseProductsTabSta
   });
   return {
     ...filters,
+    hasProducts: products.length > 0,
     stageCountByProject,
     countsError,
     countsLoading,
@@ -262,16 +266,26 @@ function useWriteStatus({
   };
 }
 
+function hasMatchingProductName(
+  products: AdminProductView[],
+  dialog: ReturnType<typeof useProductEditDialog>,
+): boolean {
+  const name = dialog.form.name.trim().toLowerCase();
+  return (
+    name !== "" &&
+    products.some(
+      (row) => row.id !== dialog.editingProduct?.id && row.name.trim().toLowerCase() === name,
+    )
+  );
+}
+
 export function useProductsTabState(args: UseProductsTabStateArgs): ProductsTabState {
   const { leads, getUserById } = useProductLeads(args.users);
   const expansion = useProductExpansion(args.products, args.productFilter);
   const dialog = useProductEditDialog();
   const catalog = useProductCatalog(args);
   const writes = useProductWrites(dialog, getUserById);
-  const dialogActions = dialogActionsWithReset(dialog, () => {
-    writes.saveProjectMut.reset();
-  });
-  const leadProductCount = useLeadProductCount(args.products, dialog.form.leadId);
+  const dialogActions = dialogActionsWithReset(dialog, writes.saveProjectMut.reset);
   return {
     ...dialog,
     ...dialogActions,
@@ -283,12 +297,12 @@ export function useProductsTabState(args: UseProductsTabStateArgs): ProductsTabS
     showLatest: writes.showLatest,
     leads,
     getUserById,
-    leadProductCount,
+    leadProductCount: useLeadProductCount(args.products, dialog.form.leadId),
     // A product still owned by a deactivated lead keeps that owner as a retained
     // disabled option; active-only `leads` are the replacement choices.
     retainedOwner: retainedOwnerFor(leads, getUserById, dialog.editingProduct),
-    // leadOwnerId is a required uuid on the wire — an unselected owner must
-    // not submit.
+    duplicateName: hasMatchingProductName(args.products, dialog),
+    // A lead owner is required on the wire.
     canSave: dialog.form.name.trim().length > 0 && dialog.form.leadId !== "",
   };
 }

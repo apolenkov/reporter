@@ -65,6 +65,8 @@ it("closes the open confirmation when a refresh is demanded while it is shown", 
   // the disabled publish beside the retry stays as the only publish control.
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   expect(screen.getByText("Refresh the data first")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(refreshRequired.onRetry).toHaveBeenCalledOnce();
   expect(screen.getByRole("button", { name: "Publish" })).toBeDisabled();
 });
 

@@ -18,6 +18,7 @@ import { type AppTranslator, useTranslations } from "../../../i18n/provider";
 import { useSession } from "../../../shared/lib/auth/session-provider";
 import { logClientError } from "../../../shared/lib/errors/client-error-reporting";
 import { StaleDataNotice } from "../../../shared/ui/feedback/stale-data/stale-data-notice";
+import { WholeWords } from "../../../shared/ui/layout/whole-words";
 import { useProductFeedbackInbox } from "../model/use-product-feedback-inbox";
 import { FeedbackRecordCard, feedbackStatusLabel, feedbackTypeLabel } from "./feedback-record-card";
 import {
@@ -266,9 +267,9 @@ function PageHeading() {
         <h1
           id={FEEDBACK_LIST_HEADING_ID}
           tabIndex={-1}
-          className="text-2xl font-semibold tracking-tight text-[var(--color-primary)]"
+          className="app-page-heading text-[var(--color-primary)]"
         >
-          {t("page.title")}
+          <WholeWords text={t("page.title")} />
         </h1>
         <p className="mt-1 max-w-[65ch] text-sm text-[var(--color-muted-foreground)]">
           {t("page.subtitleWithTool", { scope: scopeLabel })}
@@ -286,11 +287,7 @@ export function ProductFeedbackPage(): JSX.Element {
   });
 
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="mx-auto w-full max-w-7xl px-[var(--app-gutter)] py-6"
-    >
+    <main id="main-content" tabIndex={-1} className="app-page-frame w-full">
       <PageHeading />
 
       <div className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm">

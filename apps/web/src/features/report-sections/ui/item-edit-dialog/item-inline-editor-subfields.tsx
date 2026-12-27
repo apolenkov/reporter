@@ -85,7 +85,7 @@ export function InlineEditPrimaryFields({
     <>
       <ItemDescriptionField {...form} week={week} />
       {(showNextStep || nextStepRevealed) && week === "current" ? (
-        <div className="space-y-1">
+        <div className="space-y-2">
           <ItemNextStepField {...form} nextStepTextareaRef={nextStepTextareaRef} />
         </div>
       ) : null}

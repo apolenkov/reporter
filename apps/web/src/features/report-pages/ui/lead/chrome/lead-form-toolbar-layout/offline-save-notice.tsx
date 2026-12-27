@@ -15,7 +15,7 @@ export function OfflineSaveNotice({ saving }: { readonly saving: boolean }): JSX
     <span
       role="status"
       aria-live="polite"
-      className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-status-blocked-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--color-destructive)]"
+      className="inline-flex items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-status-blocked-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--color-destructive)]"
     >
       <WifiOff aria-hidden="true" className="size-3" />
       {t("autosave.offlineStatus")}

@@ -162,7 +162,7 @@ function PeriodRow({ row, testIdPrefix, timeZone, now, ...actions }: PeriodRowPr
     <TableRow
       data-testid={`periods-${testIdPrefix}-row-${row.id}`}
       data-period-state={row.periodState}
-      className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7.5rem),1fr))] gap-x-3 py-3 hover:bg-[var(--color-surface-hover)] sm:table-row sm:py-0"
+      className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-x-3 py-3 hover:bg-[var(--color-surface-hover)] sm:table-row sm:py-0"
     >
       <PeriodNameCell row={row} />
       <PeriodStateCell row={row} />

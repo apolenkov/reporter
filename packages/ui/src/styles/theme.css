@@ -59,6 +59,13 @@
      values. */
   --app-header-h: 3.75rem;
   --app-gutter: 1.75rem;
+
+  /* One page indent below the header and one gap under the heading, on every
+     page and at both widths: the h1 box top then sits 24px below the header
+     row (84px on a wide screen, 78px on a phone), and the first block of the
+     page starts one variable below the heading. */
+  --app-page-indent: 1.5rem;
+  --app-heading-gap: 1.5rem;
   --dashboard-action-h: var(--touch-target-min);
   --dashboard-detail-action-w: 14rem;
   --color-skeleton: light-dark(#d8ddd4, #2e3432);

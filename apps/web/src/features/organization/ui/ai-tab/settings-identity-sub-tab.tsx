@@ -157,17 +157,15 @@ function SavedMark() {
   );
 }
 
-function SaveIdentityRow({
-  isOver,
-  hasChanges,
-  isSaving,
-  isSaved,
-}: {
+interface SaveIdentityRowProps {
   readonly isOver: boolean;
   readonly hasChanges: boolean;
   readonly isSaving: boolean;
   readonly isSaved: boolean;
-}) {
+}
+
+function SaveIdentityRow(props: SaveIdentityRowProps) {
+  const { isOver, hasChanges, isSaving, isSaved } = props;
   const t = useTranslations("adminOrg");
   const noChangesId = useId();
   const showNoChanges = !hasChanges && !isSaving && !isSaved;
@@ -177,10 +175,11 @@ function SaveIdentityRow({
         type="submit"
         disabled={(!hasChanges || isOver) && !isSaving}
         busy={isSaving}
+        pendingLabel={t("identity.saving")}
         aria-label={isSaving ? undefined : t("identity.saveAria")}
         aria-describedby={showNoChanges ? noChangesId : undefined}
       >
-        {isSaving ? t("identity.saving") : t("identity.saveLabel")}
+        {t("identity.saveLabel")}
       </Button>
       {showNoChanges && <NoChangesHint id={noChangesId} />}
       {isSaved && <SavedMark />}

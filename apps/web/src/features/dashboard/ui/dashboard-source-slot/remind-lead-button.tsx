@@ -196,6 +196,7 @@ interface RemindTriggerProps {
 }
 
 function RemindTrigger({ state, inDetail, label, accessibleName }: RemindTriggerProps) {
+  const t = useTranslations("headDashboard");
   return (
     <Button
       type="button"
@@ -206,6 +207,7 @@ function RemindTrigger({ state, inDetail, label, accessibleName }: RemindTrigger
       }
       onClick={state.send}
       busy={state.busy}
+      reserveLabels={[t("remind.requesting"), t("remind.remind")]}
       disabled={SETTLED_CONFIRM_STATES.has(state.confirm)}
       // WCAG 2.5.3: the accessible name must start with the visible label.
       aria-label={accessibleName}

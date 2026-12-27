@@ -5,6 +5,7 @@ import {
   carryFailureMessage,
 } from "../guided-weekly-flow/guided-weekly-actions";
 import type { CarryDestination, GuidedWeeklyStep } from "../guided-weekly-flow/guided-weekly-model";
+import type { BatchStatus } from "../overview-week-actions/guided-weekly-paste";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
 
 interface UnsavedPlacement {
@@ -27,9 +28,11 @@ export interface ReportFlowState {
   readonly chosenStep: GuidedWeeklyStep | null;
   readonly keptNextIds: ReadonlySet<string>;
   readonly sessionCarriedIds: ReadonlySet<string>;
-  readonly pasteStatusByKey: Readonly<Record<string, string>>;
+  readonly pasteStatusByKey: Readonly<Record<string, BatchStatus>>;
   readonly choices: Readonly<Record<string, CarryDestination>>;
   readonly pauseReasons: Readonly<Record<string, string>>;
+  // Rows the lead marked to receive one shared decision and one shared undo.
+  readonly selectedIds: ReadonlySet<string>;
   readonly carryFailureMessage: string | null;
   readonly unsavedCarry: UnsavedCarry | null;
   readonly pauseReasonsChecked: boolean;
@@ -49,6 +52,7 @@ export function emptyFlowState(reportId: string): ReportFlowState {
     pasteStatusByKey: {},
     choices: {},
     pauseReasons: {},
+    selectedIds: new Set(),
     carryFailureMessage: null,
     unsavedCarry: null,
     pauseReasonsChecked: false,
@@ -67,6 +71,7 @@ export function clearAppliedChoices(
   return {
     choices: withoutKeys(state.choices, appliedIds),
     pauseReasons: withoutKeys(state.pauseReasons, appliedIds),
+    selectedIds: new Set([...state.selectedIds].filter((id) => !appliedIds.includes(id))),
   };
 }
 

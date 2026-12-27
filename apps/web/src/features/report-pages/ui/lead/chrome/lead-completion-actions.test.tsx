@@ -383,3 +383,60 @@ describe("LeadCompletionActions", () => {
     expect(submit).toHaveAttribute("data-variant", "default");
   });
 });
+
+it.each(["impact", "mitigation", "deadline"])(
+  "opens nested panels and focuses only the requested %s field",
+  (field) => {
+    render(
+      <article>
+        <button
+          aria-expanded="false"
+          aria-controls="card-body"
+          data-unit-collapse=""
+          onClick={() => document.getElementById("card-body")?.removeAttribute("inert")}
+        >
+          Expand
+        </button>
+        <div id="card-body" inert>
+          <button
+            aria-controls="records"
+            aria-expanded="false"
+            onClick={() => document.getElementById("records")?.removeAttribute("inert")}
+          >
+            Records
+          </button>
+          <div id="records" inert>
+            <button
+              data-overview-focus="finish-risk:one"
+              data-record-field="impact"
+              onClick={() => document.getElementById("editor")?.removeAttribute("hidden")}
+            >
+              Edit
+            </button>
+          </div>
+          <form id="editor" hidden>
+            <button
+              type="button"
+              aria-expanded="false"
+              aria-controls="record-details"
+              onClick={() => document.getElementById("record-details")?.removeAttribute("hidden")}
+            >
+              Details
+            </button>
+            <div id="record-details" hidden>
+              <textarea name="impact" aria-label="impact" />
+              <textarea name="mitigation" aria-label="mitigation" />
+              <input name="deadline" aria-label="deadline" />
+            </div>
+          </form>
+        </div>
+      </article>,
+    );
+    act(() => {
+      focusCompletionIssue(`finish-risk:one/${field}`);
+    });
+    expect(screen.getByLabelText(field)).toBeVisible();
+    expect(screen.getByLabelText(field)).toHaveFocus();
+    expect(screen.getByText("Edit").closest("[inert]")).toBeNull();
+  },
+);

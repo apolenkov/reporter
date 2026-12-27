@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import type { LeadOpenWorkHistoryOccurrence, ReportSectionReadModel } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
-import { expectDefined } from "../../../../../../test-utils/expect-defined.js";
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
 import {
   chooseUpdateProgress,
@@ -72,7 +71,7 @@ describe("LeadForm Overview", () => {
     );
     await user.click(
       await screen.findByRole("button", {
-        name: "Choose outcome: Current work. Status: In progress",
+        name: "All statuses: Current work",
       }),
     );
     await user.click(screen.getByRole("menuitem", { name: "Paused…" }));
@@ -84,11 +83,18 @@ describe("LeadForm Overview", () => {
     });
     expect(screen.queryByRole("textbox", { name: /Description/ })).toBeNull();
     await user.keyboard("Waiting for access{Enter}");
+    // The paused row keeps its quick icon — Done still lands in one click —
+    // so the written status is read from the menu that lists it as current.
     expect(
       await screen.findByRole("button", {
-        name: "Choose outcome: Current work. Status: Paused",
+        name: "Mark done: Current work",
       }),
     ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "All statuses: Current work" }));
+    expect(screen.getByRole("menuitem", { name: "Paused…" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
   });
 
   it("clears a linked next step inline when choosing Done", async () => {
@@ -100,7 +106,7 @@ describe("LeadForm Overview", () => {
     );
     await user.click(
       await screen.findByRole("button", {
-        name: "Choose outcome: Current work. Status: In progress",
+        name: "All statuses: Current work",
       }),
     );
     await user.click(screen.getByRole("menuitem", { name: "Done" }));
@@ -115,14 +121,16 @@ describe("LeadForm Overview", () => {
     expect(screen.queryByText("Verify production")).toBeNull();
     expect(screen.queryByText(/Cancel, then choose/)).toBeNull();
   });
-  it("keeps one Submit and one autosave indicator while preserving the end summary", async () => {
+  it("keeps one completion action and one autosave indicator with the summary on Review", async () => {
     render(
       <Wrapper>
         <LeadForm reportId={REPORT_ID} mode="overview" />
       </Wrapper>,
     );
+    expect(screen.queryByTestId("lead-submit-readiness")).toBeNull();
+    await userEvent.click(await screen.findByRole("button", { name: "Review" }));
     await screen.findByTestId("lead-submit-readiness");
-    expect(screen.getAllByRole("button", { name: /^Submit\b/u })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "What to fix" })).toHaveLength(1);
     expect(screen.queryByText("Autosaved")).toBeNull();
     expect(screen.queryByText("Draft is saved.")).toBeNull();
     expect(screen.getByTestId("overview-save-state")).toHaveTextContent("All changes saved");
@@ -141,10 +149,14 @@ describe("LeadForm Overview", () => {
         <LeadForm reportId={REPORT_ID} mode="overview" />
       </Wrapper>,
     );
+    // The fix list lives on the Review step only, so the walk opens it first.
+    await userEvent.click(await screen.findByRole("button", { name: "Review" }));
     const action = await screen.findByRole("link", {
       name: /Review "Current work"/,
     });
     await userEvent.click(action);
+    // The carried row needs confirmation, so its icon keeps the plain
+    // "Status not set" name and opens the menu; the jump focuses it.
     expect(
       screen.getByRole("button", {
         name: "Status not set",
@@ -169,13 +181,8 @@ describe("LeadForm Overview", () => {
       "data-layout-key",
       "lead-report-header",
     );
-    const readiness = document.getElementById("overview-readiness");
-    expect(
-      screen
-        .getByTestId("status-overview")
-        .compareDocumentPosition(expectDefined(readiness ?? undefined)) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    // The fix list no longer trails the writing cards; it lives on Review only.
+    expect(document.getElementById("overview-readiness")).toBeNull();
     const link = within(feedback).getByRole("link", { name: "Current work" });
     const preview = await itemPreview("Current work");
     expect(link).toHaveAttribute("href", `#${preview.id}`);

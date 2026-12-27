@@ -93,9 +93,10 @@ describe("LeadForm Overview", () => {
 
     // The draft takes the change at once (autosave persists it as for any
     // other draft edit); no editor opens and no Confirm button was needed.
+    // The quick Done icon appears exactly when the carried marker is cleared.
     expect(
       await screen.findByRole("button", {
-        name: "Choose outcome: Current work. Status: In progress",
+        name: "Mark done: Current work",
       }),
     ).toBeVisible();
     expect(screen.queryByRole("form", { name: "This week update for Payments" })).toBeNull();
@@ -112,7 +113,7 @@ describe("LeadForm Overview", () => {
 
     await user.click(
       await screen.findByRole("button", {
-        name: "Choose outcome: Current work. Status: In progress",
+        name: "All statuses: Current work",
       }),
     );
     await user.click(screen.getByRole("menuitem", { name: "Paused…" }));
@@ -126,16 +127,17 @@ describe("LeadForm Overview", () => {
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(
       await screen.findByRole("button", {
-        name: "Choose outcome: Current work. Status: In progress",
+        name: "All statuses: Current work",
       }),
     ).toBeVisible();
 
     await user.click(
       screen.getByRole("button", {
-        name: "Choose outcome: Current work. Status: In progress",
+        name: "All statuses: Current work",
       }),
     );
     await user.click(screen.getByRole("menuitem", { name: "Done" }));
+    // Done is already set, so the icon itself now names the outcome to change.
     expect(
       await screen.findByRole("button", {
         name: "Choose outcome: Current work. Status: Done",

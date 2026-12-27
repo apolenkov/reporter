@@ -197,7 +197,7 @@ void test("empty report states explain why authoring is unavailable", async () =
   assert.equal(await getAttr(await roleRef("link", "Report history"), "href"), "/reports");
   assert.equal(
     namedRefs(await snapshot(), "button", (name) =>
-      /^(?:Save draft now|Retry saving draft|Submit(?: report| · \d+ to fix)?$|Add item to |\+ Add )/.test(
+      /^(?:Save draft now|Retry saving draft|What to fix$|Submit(?: report| · \d+ to fix)?$|Add item to |\+ Add )/.test(
         name,
       ),
     ).length,

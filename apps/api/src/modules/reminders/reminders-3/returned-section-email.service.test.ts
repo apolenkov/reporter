@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { NO_CORRELATION_ID } from "../../../lib/actor-sentinels.js";
 import type { AppLogger } from "../../../lib/logger/logger";
 import type { OrganizationService } from "../../organization/organization.service.js";
+import { NOOP_REMINDERS_TELEMETRY } from "../reminders/reminders.ports.js";
 import { RemindersService } from "../reminders-2/reminders.service.js";
 import type { ReminderQueueJobData } from "../reminders-editable-report/reminders-queue-payload.js";
 import { unusedRemindersRepositoryStubs } from "../tests/reminders-scope.repository-stub.js";
@@ -46,6 +47,7 @@ const PERSISTED_PAYLOAD: ReminderReturnedSectionQueuePayload = {
   reason: REQUEST.reason,
   sectionUrl: "https://app.example.test/lead/report/33333333-3333-4333-8333-333333333333",
   organization: { shortName: "Demo", fullName: "Demo Department" },
+  reviewerRole: "head",
 };
 
 function makeLogger() {
@@ -87,15 +89,14 @@ function makeRecord(
 
 function makeService(
   overrides: Partial<RemindersRepository>,
-  queue = makeQueue(),
-  logger = makeLogger(),
+  { queue = makeQueue(), logger = makeLogger(), telemetry = NOOP_REMINDERS_TELEMETRY } = {},
 ) {
   const repo: RemindersRepository = {
     ...unusedRemindersRepositoryStubs(),
     getReturnedSectionEmailContext: vi.fn().mockResolvedValue(CONTEXT),
     ...overrides,
   };
-  const service = new RemindersService(repo, logger, queue, undefined, makeOrganizationService(), {
+  const service = new RemindersService(repo, logger, queue, telemetry, makeOrganizationService(), {
     APP_BASE_URL: "https://app.example.test/",
   });
   return { service, repo, queue, logger };
@@ -115,7 +116,6 @@ describe("RemindersService — returned-section email request", () => {
       expect.objectContaining({
         reportSectionId: SECTION,
         reviewerId: REVIEWER,
-        reviewerRole: "head",
         sectionVersion: 3,
         recipientEmail: "lead@example.test",
         dedupeKey: `${SECTION}:returnedSection:3:${REVIEWER}`,
@@ -196,8 +196,7 @@ describe("RemindersService — returned-section email request", () => {
           .fn()
           .mockResolvedValue({ record, outcome: "created" as const }),
       },
-      queue,
-      makeLogger(),
+      { queue },
     );
 
     await expect(service.requestReturnedSectionEmail(REQUEST)).resolves.toBeUndefined();
@@ -211,42 +210,94 @@ describe("RemindersService — returned-section email request", () => {
 });
 
 describe("RemindersService — returned-section email action log", () => {
-  const created = () =>
-    vi.fn().mockResolvedValue({ record: makeRecord(), outcome: "created" as const });
-
-  it("records the action without a request context under the shared sentinel", async () => {
+  it("does not journal the letter success while the letter is only queued", async () => {
     const recordAction = vi.fn().mockResolvedValue(undefined);
     const { service } = makeService({
-      insertReturnedSectionEmailOnConflict: created(),
+      insertReturnedSectionEmailOnConflict: vi
+        .fn()
+        .mockResolvedValue({ record: makeRecord(), outcome: "created" as const }),
       recordReturnedSectionEmailAction: recordAction,
     });
 
     await service.requestReturnedSectionEmail(REQUEST);
 
-    expect(recordAction).toHaveBeenCalledWith(
-      expect.objectContaining({ reviewerId: REVIEWER, reportSectionId: SECTION }),
-      NO_CORRELATION_ID,
-    );
+    expect(recordAction).not.toHaveBeenCalled();
   });
 
-  it.each(["created", "revived"] as const)(
-    "warns with the id of the %s row and still queues the letter",
-    async (outcome) => {
-      const record = makeRecord();
-      const { service, queue, logger } = makeService({
-        insertReturnedSectionEmailOnConflict: vi.fn().mockResolvedValue({ record, outcome }),
-        recordReturnedSectionEmailAction: vi.fn().mockRejectedValue(new Error("log is read-only")),
-      });
+  it("keeps the request correlation and journals only the winning send", async () => {
+    const recordAction = vi.fn().mockResolvedValue(undefined);
+    const { service } = makeService(
+      {
+        markReturnedSectionEmailSent: vi.fn().mockResolvedValueOnce(true).mockResolvedValue(false),
+        recordReturnedSectionEmailAction: recordAction,
+      },
+      {
+        telemetry: {
+          ...NOOP_REMINDERS_TELEMETRY,
+          captureJobContext: () => ({ correlationId: "request-1" }),
+        },
+      },
+    );
 
-      await service.requestReturnedSectionEmail(REQUEST);
+    await service.markReturnedSectionEmailSent("row-1");
+    await expect(service.markReturnedSectionEmailSent("row-1")).rejects.toThrow(
+      "not claimed for sending",
+    );
+    expect(recordAction).toHaveBeenCalledExactlyOnceWith("row-1", "request-1");
+  });
 
-      expect(logger.warn).toHaveBeenCalledWith("failed to record returned section email action", {
-        executionId: record.id,
-        error: "log is read-only",
-      });
-      expect(queue.enqueue).toHaveBeenCalledOnce();
-    },
-  );
+  it("does not journal a skipped claim or a failed delivery", async () => {
+    const recordAction = vi.fn().mockResolvedValue(undefined);
+    const { service } = makeService({
+      claimReturnedSectionEmailForSending: vi.fn().mockResolvedValue(null),
+      markReturnedSectionEmailFailed: vi.fn().mockResolvedValue(undefined),
+      recordReturnedSectionEmailAction: recordAction,
+    });
+
+    await expect(service.claimReturnedSectionEmailForSending("skipped")).resolves.toBeNull();
+    await service.markReturnedSectionEmailFailed("failed", "SMTP down");
+    expect(recordAction).not.toHaveBeenCalled();
+  });
+
+  it("journals the success without a request context under the shared sentinel", async () => {
+    const recordAction = vi.fn().mockResolvedValue(undefined);
+    const { service } = makeService({
+      markReturnedSectionEmailSent: vi.fn().mockResolvedValue(true),
+      recordReturnedSectionEmailAction: recordAction,
+    });
+
+    await service.markReturnedSectionEmailSent("row-1");
+
+    expect(recordAction).toHaveBeenCalledExactlyOnceWith("row-1", NO_CORRELATION_ID);
+  });
+
+  it("warns with the id of the sent letter and keeps the send successful when the journal write fails", async () => {
+    const { service, logger } = makeService({
+      markReturnedSectionEmailSent: vi.fn().mockResolvedValue(true),
+      recordReturnedSectionEmailAction: vi.fn().mockRejectedValue(new Error("log is read-only")),
+    });
+
+    await expect(service.markReturnedSectionEmailSent("row-1")).resolves.toBeUndefined();
+
+    expect(logger.warn).toHaveBeenCalledWith("failed to record returned section email action", {
+      executionId: "row-1",
+      error: "log is read-only",
+    });
+  });
+
+  it("journals nothing when the row is not claimed for sending", async () => {
+    const recordAction = vi.fn().mockResolvedValue(undefined);
+    const { service } = makeService({
+      markReturnedSectionEmailSent: vi.fn().mockResolvedValue(false),
+      recordReturnedSectionEmailAction: recordAction,
+    });
+
+    await expect(service.markReturnedSectionEmailSent("row-1")).rejects.toThrow(
+      "is not claimed for sending",
+    );
+
+    expect(recordAction).not.toHaveBeenCalled();
+  });
 });
 
 describe("RemindersService — returned-section email lifecycle", () => {

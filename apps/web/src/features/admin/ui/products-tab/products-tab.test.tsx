@@ -491,3 +491,43 @@ describe("ProductsTab — retained owner in edit dialog", () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 });
+
+it("resets empty product filters", () => {
+  renderTab({ products: [mockProduct], productFilter: "missing" });
+  expect(screen.getByRole("button", { name: "Reset filters" })).toBeInTheDocument();
+});
+
+it("keeps the initial action for an empty product directory", () => {
+  renderTab({ products: [] });
+  expect(screen.queryByRole("button", { name: "Reset filters" })).toBeNull();
+});
+
+it("resets an empty archive to the whole product directory", () => {
+  renderTab({ products: [mockProduct] });
+  fireEvent.change(screen.getByRole("combobox", { name: "Filter by archive status" }), {
+    target: { value: "archived" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
+  expect(screen.getByRole("combobox", { name: "Filter by archive status" })).toHaveValue("all");
+  expect(screen.getByRole("button", { name: `Edit ${mockProduct.name}` })).toBeInTheDocument();
+});
+
+it("shows a product name match before saving", () => {
+  renderTab({ products: [mockProduct] });
+  openAddAndPickLead();
+  const field = screen.getByLabelText(/product name/i);
+  fireEvent.change(field, { target: { value: `  ${mockProduct.name.toUpperCase()}  ` } });
+  expect(screen.getByText("A product with this name already exists.")).toBeVisible();
+  fireEvent.change(field, { target: { value: "Another name" } });
+  expect(screen.queryByText("A product with this name already exists.")).toBeNull();
+});
+
+it("excludes the edited product but includes archived names", () => {
+  renderTab({ products: [mockProduct, { ...secondProduct, status: "archived" }] });
+  fireEvent.click(screen.getByRole("button", { name: `Edit ${mockProduct.name}` }));
+  expect(screen.queryByText("A product with this name already exists.")).toBeNull();
+  fireEvent.change(screen.getByLabelText(/product name/i), {
+    target: { value: secondProduct.name },
+  });
+  expect(screen.getByText("A product with this name already exists.")).toBeVisible();
+});

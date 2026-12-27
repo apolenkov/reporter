@@ -2,7 +2,14 @@
 
 import { useQuery } from "@tanstack/react-query";
 import type { ActivityLiveResponse, WeeklyReportGetResponse } from "@weeklyreport/shared";
-import { type JSX, type ReactElement, type RefObject, useMemo, useState } from "react";
+import {
+  type JSX,
+  type ReactElement,
+  type RefObject,
+  useLayoutEffect,
+  useMemo,
+  useState,
+} from "react";
 
 import type { AppLocale } from "../../../i18n/config";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
@@ -12,6 +19,7 @@ import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { RecordOmissionNotice } from "../../../shared/ui/feedback/record-omission-notice";
 import { StaleDataNotice } from "../../../shared/ui/feedback/stale-data/stale-data-notice";
 import { staleReads } from "../../../shared/ui/feedback/stale-data/stale-reads";
+import type { SlideAddress } from "../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
 import { buildActivitySlideModel } from "../model/activity-slide-model";
 import {
   layoutMeetingSlides,
@@ -25,6 +33,8 @@ import { headSlideDeckState, type HeadSlideQuery, slideDeckFallback } from "./he
 import { MeetingSlideDeck } from "./slide-layout/meeting-slide-deck";
 
 interface HeadSlidesClientBaseProps {
+  readonly onNoticeChange?: ((visible: boolean) => void) | undefined;
+  readonly slide?: SlideAddress | undefined;
   // When set, load the requested report period instead of the active period.
   readonly reportId?: string;
   // "product" aggregates every lead's content per product.
@@ -165,7 +175,14 @@ interface HeadSlidesView {
 }
 
 // The header above the deck keeps quiet under this notice, so its retry repeats those reads too.
-function DeckStaleNotice(stale: NonNullable<ReturnType<typeof staleReads>>) {
+function DeckStaleNotice({
+  onNoticeChange,
+  ...stale
+}: NonNullable<ReturnType<typeof staleReads>> & Pick<HeadSlidesClientProps, "onNoticeChange">) {
+  useLayoutEffect(() => {
+    onNoticeChange?.(true);
+    return () => onNoticeChange?.(false);
+  }, [onNoticeChange]);
   const refreshReport = useReportRefresh();
   return (
     <StaleDataNotice
@@ -189,7 +206,9 @@ function headSlidesView(
       ? [deck.weeklyQ, deck.activityQ]
       : [deck.weeklyQ],
   );
-  const staleNotice = stale ? <DeckStaleNotice {...stale} /> : null;
+  const staleNotice = stale ? (
+    <DeckStaleNotice {...stale} onNoticeChange={props.onNoticeChange} />
+  ) : null;
   const fallback = slideDeckFallback(
     headSlideDeckState(deck.weeklyQ, deck.activityQ, {
       needsActivityFallback: deck.needsActivityFallback,
@@ -218,7 +237,9 @@ function HeadSlidesDeck(props: HeadSlidesDeckProps): JSX.Element {
       {props.staleNotice}
       {recordOmissions === null ? null : <RecordOmissionNotice summary={recordOmissions} />}
       <MeetingSlideDeck
+        pageKeys
         slides={props.deck.slides}
+        slide={props.props.slide}
         selectedKey={props.selectedKey}
         onSelect={props.onSelect}
         deckRef={props.props.deckRef}

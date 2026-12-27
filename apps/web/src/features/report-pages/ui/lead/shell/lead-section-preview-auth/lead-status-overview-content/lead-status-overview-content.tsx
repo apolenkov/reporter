@@ -8,16 +8,15 @@ import { StickyWeekTabsProvider } from "../../../../../../../shared/ui/report-sh
 import { countPendingPlans, type projectStatusOverview } from "../../../../../../report-sections";
 import { LeadFormDialogsLazy } from "../../../chrome/lazy/lead-form-dialogs-lazy";
 import { LeadCompletionLayout } from "../../../chrome/lead-completion-layout";
-import {
-  LeadOverviewDetails,
-  OverviewReadiness,
-} from "../../lead-form-unfinished-save/lead-overview-details";
+import { LeadOverviewDetails } from "../../lead-form-unfinished-save/lead-overview-details";
 import { OverviewPlacementConfirmation } from "../../overview-placement-confirmation/overview-placement-confirmation";
 export { buildStatusOverviewDetailsHref } from "./lead-status-overview-content-helpers";
+import { guidedStepFromParam } from "../../guided-weekly-flow/guided-weekly-model";
 import { GuidedWeeklyShell } from "../../guided-weekly-flow/guided-weekly-shell";
 import { OverviewGrid } from "../../lead-form-unfinished-save/lead-overview-grid";
 import { OpenWorkRegister } from "../../lead-status-overview-2/open-work-register/open-work-register";
 import { openWorkOutsideTimeline } from "../../lead-status-overview-2/open-work-register/open-work-register-model";
+import { OverviewEntryDrafts } from "../../overview-week-actions/overview-entry-drafts";
 import { useLandingEntryFocus } from "../../retained-record-copy-form/use-landing-entry-focus";
 import {
   type AvailableEditor,
@@ -98,7 +97,6 @@ function OverviewWriteBody({
         {...controller}
         hidePreviousColumn={guidedActive}
         hideStepsList={guidedActive}
-        onPasteLines={controller.guided.pasteLines}
         pasteStatusByKey={controller.guided.pasteStatusByKey}
         keptNextStableIds={controller.guided.keptNextStableIds}
         detailsHref={detailsHref}
@@ -109,25 +107,7 @@ function OverviewWriteBody({
   );
 }
 
-// Review carries its own readiness summary.
-function ReadinessBelowCards({
-  controller,
-  hasUnansweredPlans,
-}: {
-  readonly controller: OverviewControllerResult;
-  readonly hasUnansweredPlans: boolean;
-}) {
-  if (controller.canEdit && controller.guided.step === "preview") return null;
-  return (
-    <OverviewReadiness
-      hasUnansweredPlans={hasUnansweredPlans}
-      readiness={controller.readiness}
-      editor={controller.readyEditor}
-      pendingInput={controller.pendingInput}
-    />
-  );
-}
-
+// The fix list lives on the Review step only: the guided tabs must not repeat it.
 function OverviewPageHeader({ controller }: { readonly controller: OverviewControllerResult }) {
   const { readyEditor, model, guided } = controller;
   if (!readyEditor) return null;
@@ -136,7 +116,13 @@ function OverviewPageHeader({ controller }: { readonly controller: OverviewContr
       editor={readyEditor}
       emptySet={model.units.length === 0}
       pendingInput={controller.pendingInput}
-      completionActions={controller.completion.completionActions}
+      completionActions={{
+        ...controller.completion.completionActions,
+        submitDisabled: !controller.readiness.canOpenConfirmation,
+        submitDisabledReason: controller.pendingInput
+          ? controller.pendingInputReason
+          : controller.completion.completionActions.submitDisabledReason,
+      }}
       saveStatus={controller.saveStatus}
       blockers={controller.readiness.blockingIssues.length}
       latestUndo={controller.latestUndo}
@@ -167,7 +153,7 @@ function OverviewGuided(props: OverviewGuidedProps) {
       hasUnansweredPlans={hasUnansweredPlans}
       pendingInput={controller.pendingInput}
       canStartAction={controller.canStartAction}
-      submitDisabled={controller.completion.completionActions.submitDisabled}
+      submitDisabled={!controller.readiness.canOpenConfirmation}
       onVerdict={verdict.onVerdict}
       onOpenWork={plan.openWork}
       onClarifyRecord={controller.dialog.editRecord}
@@ -218,7 +204,7 @@ function OverviewPage(props: OverviewPageProps) {
     );
   return (
     <div
-      className="min-w-0 space-y-3 pb-6 md:pb-0"
+      className="min-w-0 space-y-4 pb-6 md:pb-0"
       data-testid="lead-status-overview-page"
       data-layout-key="report-page"
       data-layout-stability="position-width"
@@ -230,19 +216,14 @@ function OverviewPage(props: OverviewPageProps) {
         detailsHref={detailsHref}
         hasUnansweredPlans={hasUnansweredPlans}
       />
-      <ReadinessBelowCards controller={controller} hasUnansweredPlans={hasUnansweredPlans} />
     </div>
   );
 }
 
-export function LeadStatusOverviewContent({
-  targetReportId,
-  output,
-  editor,
-  refreshError,
-  onRefresh,
-}: LeadStatusOverviewContentProps): JSX.Element {
-  const initialStep = useSearchParams().get("step") === "preview" ? "preview" : undefined;
+export function LeadStatusOverviewContent(props: LeadStatusOverviewContentProps): JSX.Element {
+  const { targetReportId, output, editor, refreshError, onRefresh } = props;
+
+  const initialStep = guidedStepFromParam(useSearchParams().get("step")) ?? undefined;
   const controller = useOverviewController({ targetReportId, output, editor, initialStep });
   const { readyEditor, verdict, guided } = controller;
   const detailsHref = useOverviewDetailsHref(readyEditor, targetReportId);
@@ -251,13 +232,15 @@ export function LeadStatusOverviewContent({
     <SdlcTooltipProvider>
       <StickyWeekTabsProvider>
         <LeadCompletionLayout>
-          <OverviewPage
-            controller={controller}
-            editor={editor}
-            refreshError={refreshError}
-            onRefresh={onRefresh}
-            detailsHref={detailsHref}
-          />
+          <OverviewEntryDrafts controller={controller}>
+            <OverviewPage
+              controller={controller}
+              editor={editor}
+              refreshError={refreshError}
+              onRefresh={onRefresh}
+              detailsHref={detailsHref}
+            />
+          </OverviewEntryDrafts>
         </LeadCompletionLayout>
         <OverviewOverlays placement={verdict.placement} editor={readyEditor} />
       </StickyWeekTabsProvider>

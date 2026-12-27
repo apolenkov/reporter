@@ -87,7 +87,7 @@ export function ItemCardBadges({
   const lockTitle = statusLockTitle(alarmLocked, lockAuthorName, t);
   const statusPill = renderStatusPill(badge, displayStatus, t);
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+    <div className="flex shrink-0 flex-wrap items-center gap-2">
       {lockTitle ? (
         <HintTooltip content={lockTitle} describedBy>
           {statusPill}

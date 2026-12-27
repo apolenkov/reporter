@@ -121,3 +121,8 @@ export function useRetainedOverviewState<Kind extends "item" | "plan" | "record"
     },
   ] as const;
 }
+
+export type EntryMemory = ReturnType<typeof createOverviewInputMemory<OverviewItemDialogState>>;
+export function useEntryMemory(): EntryMemory {
+  return useOverviewMemory("item");
+}

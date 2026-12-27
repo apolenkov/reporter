@@ -8,12 +8,13 @@ import { expect, it, vi } from "vitest";
 
 import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../../test-utils/mock-trpc";
-import { ReviewAcknowledgeBar } from "../review-acknowledge-bar/review-acknowledge-bar";
+import {
+  type AcknowledgeGroup,
+  ReviewAcknowledgeBar,
+} from "../review-acknowledge-bar/review-acknowledge-bar";
 
-it("keeps both rosters usable and retries both groups from one line", async () => {
+function renderRosters(read: () => Promise<unknown>, groups: AcknowledgeGroup[]) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const roster = [{ userId: "other", userName: "Reader" }];
-  const read = vi.fn().mockResolvedValue(roster);
   const { proxy } = createMockTRPC([
     { path: ["review", "acknowledgements"], queryByInput: read },
     { path: ["review", "acknowledge"], mutation: true },
@@ -23,16 +24,58 @@ it("keeps both rosters usable and retries both groups from one line", async () =
       <TRPCProxyContext.Provider value={proxy}>
         <ReviewAcknowledgeBar
           reportId="report"
-          groups={[
-            { groupId: "one", label: "First" },
-            { groupId: "two", label: "Second" },
-          ]}
+          groups={groups}
           currentUserId="current"
           isHeadOrAdmin
         />
       </TRPCProxyContext.Provider>
     </QueryClientProvider>,
   );
+  return client;
+}
+
+it("keeps Retry after a second failure when no roster has loaded", async () => {
+  const read = vi.fn<() => Promise<unknown>>().mockRejectedValue(new Error("offline"));
+  renderRosters(read, [{ groupId: "one", label: "First" }]);
+
+  await userEvent.click(await screen.findByRole("button", { name: "Retry" }));
+  await waitFor(() => {
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not load acknowledgements");
+  });
+  expect(screen.queryByText(/data as of/i)).not.toBeInTheDocument();
+  read.mockResolvedValue([{ userId: "other", userName: "Reader" }]);
+  await userEvent.click(await screen.findByRole("button", { name: "Retry" }));
+  expect(await screen.findByText("Seen by Reader")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+});
+
+it("keeps the missing roster caption during an outstanding retry", async () => {
+  const held = Promise.withResolvers<unknown>();
+  const read = vi
+    .fn<() => Promise<unknown>>()
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockReturnValueOnce(held.promise);
+  renderRosters(read, [{ groupId: "one", label: "First" }]);
+  const retry = await screen.findByRole("button", { name: "Retry" });
+  await userEvent.click(retry);
+  await waitFor(() => {
+    expect(retry).toHaveAttribute("aria-busy", "true");
+  });
+  expect(screen.getByRole("alert")).toHaveTextContent("Could not load acknowledgements");
+  expect(retry).toHaveFocus();
+  held.resolve([{ userId: "other", userName: "Reader" }]);
+  expect(await screen.findByText("Seen by Reader")).toBeVisible();
+  expect(retry).not.toBeInTheDocument();
+});
+
+it("keeps both rosters usable and retries both groups from one line", async () => {
+  const roster = [{ userId: "other", userName: "Reader" }];
+  const read = vi.fn<() => Promise<unknown>>().mockResolvedValue(roster);
+  const client = renderRosters(read, [
+    { groupId: "one", label: "First" },
+    { groupId: "two", label: "Second" },
+  ]);
   await waitFor(() => {
     expect(screen.getAllByText("Seen by Reader")).toHaveLength(2);
   });

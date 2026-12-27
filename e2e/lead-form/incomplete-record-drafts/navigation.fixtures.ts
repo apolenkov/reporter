@@ -62,7 +62,7 @@ export type Snapshot = Awaited<ReturnType<typeof snapshot>>;
 export const EARLIER_OPEN_WORK_LINE = /^\d+ earlier open items?$/;
 
 export const OVERVIEW_WRITE_CONTROL =
-  /^(?:Save draft now|Retry saving draft|Submit.*$|Choose outcome: |.+: Edit text, .+ week$|Edit details: |\+ (?:Risk|Decision)|Move to .+ week$|Restore$|Edit weekly fields for )/;
+  /^(?:Save draft now|Retry saving draft|What to fix$|Submit|All statuses: |Mark done: |Choose outcome: |.+: Edit text, .+ week$|Edit details: |\+ (?:Risk|Decision)|Move to .+ week$|Restore$|Edit weekly fields for )/;
 
 export function namedRefs(
   data: Snapshot,
@@ -192,14 +192,12 @@ export async function assertVisibility(name: "Everyone" | "Mine only"): Promise<
   await closeWeekMore();
 }
 
-// The Overview toolbar owns the only completion control. Autosave has no
-// healthy Save action; Submit (with the count still to fix) is the persistent
-// control even when readiness disables it.
-const SUBMIT_BUTTON = /^Submit(?: · \d+ to fix)?$/u;
+// This fixture opens a draft with unresolved carry items.
+const SUBMIT_BUTTON = /^What to fix$/u;
 
 export async function submitRef(): Promise<string> {
   const refs = namedRefs(await snapshot(), "button", (name) => SUBMIT_BUTTON.test(name));
-  assert.equal(refs.length, 1, "Expected exactly one Submit control");
+  assert.equal(refs.length, 1, "Expected exactly one What to fix control");
   const submit = refs.at(0);
   assert.ok(submit);
   return submit.ref;
@@ -208,7 +206,7 @@ export async function submitRef(): Promise<string> {
 export async function waitCompletionActions(): Promise<void> {
   await waitSnapshot(
     (data) => namedRefs(data, "button", (name) => SUBMIT_BUTTON.test(name)).length === 1,
-    "Expected one Submit control",
+    "Expected one What to fix control",
   );
 }
 
@@ -257,7 +255,7 @@ export async function assertReadOnlySlide(): Promise<void> {
   const data = await snapshot();
   assert.equal(
     namedRefs(data, "button", (name) =>
-      /^(?:Save draft now|Retry saving draft|Submit(?: report| · \d+ to fix)?$|Add item to |\+ Add )/.test(
+      /^(?:Save draft now|Retry saving draft|What to fix$|Submit(?: report| · \d+ to fix)?$|Add item to |\+ Add )/.test(
         name,
       ),
     ).length,

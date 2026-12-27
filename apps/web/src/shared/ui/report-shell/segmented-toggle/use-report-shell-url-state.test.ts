@@ -16,6 +16,35 @@ import { type ReportShellScopeValue, useReportShellUrlState } from "./use-report
 import { navigation } from "./use-report-shell-url-state.test-support";
 
 describe("useReportShellUrlState — 1", () => {
+  it("replaces the slide, keeps it across modes and resets it for a new scope", () => {
+    navigation.searchParams.mockReturnValue(new URLSearchParams("mode=slides&slide=2&archive=1"));
+    const { result, rerender } = renderHook(() => useReportShellUrlState({ stripParams: [] }));
+    expect(result.current.slide?.index).toBe(1);
+    const original = window.location.href;
+    navigation.replace.mockImplementationOnce(() => {
+      throw new Error("Offline");
+    });
+    try {
+      act(() => {
+        result.current.slide?.select(2);
+      });
+      expect(navigation.replace).not.toHaveBeenCalled();
+      expect(window.location.search).toBe("?mode=slides&slide=3&archive=1");
+      expect(result.current.slide?.index).toBe(2);
+      expect(navigation.push).not.toHaveBeenCalled();
+    } finally {
+      window.history.replaceState(null, "", original);
+      navigation.replace.mockReset();
+    }
+    expect(result.current.buildQuery({ mode: null })).toBe("?slide=3&archive=1");
+    navigation.searchParams.mockReturnValue(new URLSearchParams("mode=slides&slide=3&archive=1"));
+    rerender();
+    act(() => {
+      result.current.setScope("lead");
+    });
+    expect(result.current.buildQuery({})).toBe("?mode=slides&archive=1&scope=lead");
+  });
+
   it.each([
     { shell: "viewer", stripParams: ["source", "recovery"] },
     { shell: "head", stripParams: [] },

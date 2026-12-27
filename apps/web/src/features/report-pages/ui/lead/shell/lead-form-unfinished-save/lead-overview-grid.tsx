@@ -3,6 +3,7 @@ import type { JSX } from "react";
 
 import { useTranslations } from "../../../../../../i18n/provider";
 import {
+  type LeadSubmitReadiness,
   OverviewRecordContext,
   StatusOverview,
   type StatusOverviewItem,
@@ -51,6 +52,7 @@ function overviewDirectActions(
 
 type GridProps = ComponentProps<typeof StatusOverview>;
 interface OverviewGridProps {
+  readonly readiness: LeadSubmitReadiness;
   readonly activeRecord: React.ContextType<typeof OverviewRecordContext>["active"];
   readonly onReasonDraft: NonNullable<
     React.ContextType<typeof OverviewRecordContext>["onReasonDraft"]
@@ -60,7 +62,6 @@ interface OverviewGridProps {
   >;
   readonly move: NonNullable<GridProps["onMoveItem"]>;
   readonly editItemText: NonNullable<GridProps["onEditItemText"]>;
-  readonly onPasteLines?: GridProps["onPasteLines"];
   readonly pasteStatusByKey?: GridProps["pasteStatusByKey"];
   readonly keptNextStableIds?: GridProps["keptNextStableIds"];
   readonly hidePreviousColumn?: boolean | undefined;
@@ -107,13 +108,12 @@ function onlyWhen<Value>(enabled: boolean, value: Value): Value | undefined {
 
 // The order of the keys matters: later entries override the direct actions.
 function overviewActionProps(controller: OverviewGridProps, blockedMessage: string) {
-  const { canStartAction, canEdit, dialog, plan, verdict, itemSlot } = controller;
+  const { canStartAction, canEdit, dialog, plan, verdict } = controller;
   return {
     ...overviewItemActions(canStartAction, dialog, plan),
     onEditItemText: onlyWhen(canStartAction, controller.editItemText),
     planActionsBlocked: canEdit && !canStartAction,
-    onAddItem: onlyWhen(itemSlot?.mode === "create" || canStartAction, dialog.addItem),
-    onPasteLines: onlyWhen(canStartAction, controller.onPasteLines),
+    onAddItem: onlyWhen(canEdit, dialog.addItem),
     ...overviewDirectActions(canStartAction, dialog, verdict),
     onVerdict: overviewOnVerdict(canStartAction, {
       canEdit,
@@ -128,6 +128,7 @@ function recordContextValue(
   controller: OverviewGridProps,
 ): React.ContextType<typeof OverviewRecordContext> {
   return {
+    blockingIssues: controller.readiness.blockingIssues,
     active: controller.activeRecord,
     onReasonDraft: controller.onReasonDraft,
     deleteRecord: onlyWhen(controller.canStartAction, controller.deleteUnitRecord),

@@ -25,6 +25,7 @@ import {
   type ItemReplyPort,
   ItemReplyProvider,
 } from "../../../../../report-sections";
+import { useSlidesPreload } from "../../../../../slides";
 import {
   LeadFormLoadError,
   LeadFormSharedContentError,
@@ -232,16 +233,15 @@ function awaitsOverview({ overviewQ, activeQ }: LeadStatusOverviewReads): boolea
   return overviewQ.isLoading || (!overviewQ.data && activeQ.isPending);
 }
 
-function LoadedOverview({
-  reads,
-  targetReportId,
-  output,
-}: {
+interface LoadedOverviewProps {
   readonly reads: LeadStatusOverviewReads;
   readonly targetReportId: string;
   readonly output: LeadStatusOverviewOutput;
-}) {
+}
+
+function LoadedOverview({ reads, targetReportId, output }: LoadedOverviewProps) {
   const { editor, overviewQ, replyPort } = reads;
+  useSlidesPreload("lead", editor.status === "ready");
   const { stale, refreshError, refreshAll } = useOverviewStaleReads(editor, overviewQ);
   return (
     <DraftStageMemoryProvider memory={editor.status === "ready" ? editor.draft.stageMemory : null}>

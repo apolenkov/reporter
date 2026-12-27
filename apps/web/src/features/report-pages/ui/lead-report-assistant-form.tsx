@@ -22,6 +22,7 @@ function AskButton({ isBusy, isEmpty }: { readonly isBusy: boolean; readonly isE
       aria-label={isBusy ? t("assistant.searching") : t("assistant.ask")}
       disabled={isEmpty}
       busy={isBusy}
+      replacesIcon
       data-testid="lead-report-assistant-submit"
     >
       {isBusy ? null : <ArrowRight className="size-4" aria-hidden="true" />}

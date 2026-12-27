@@ -27,6 +27,20 @@ describe("useUrlFilters", () => {
     navigation.replace.mockReset();
   });
 
+  it("clears the whole selection in one navigation and preserves other tabs", () => {
+    navigation.search = "tab=users&usersSearch=alice&usersRole=head&groupsSearch=keep";
+    const { result } = renderHook(() => useUrlFilters(FIELDS));
+    act(() => {
+      result.current.resetFilters({ status: "all" });
+    });
+    expect(navigation.replace).toHaveBeenCalledTimes(1);
+    expect(navigation.replace).toHaveBeenCalledWith(
+      "/admin?tab=users&groupsSearch=keep&usersStatus=all",
+      { scroll: false },
+    );
+    expect(result.current.values).toEqual({ search: "", role: "all", status: "all" });
+  });
+
   it("reads tab values from the address and drops unknown values", () => {
     navigation.search = "tab=users&usersRole=lead&usersStatus=bogus&usersSearch=alice";
 

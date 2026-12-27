@@ -42,7 +42,7 @@ function CompletionActions({ flow, firstRef }: CompletionActionsProps) {
   const tc = useTranslations("common");
   const cancelKey = escapeCanceller(flow);
   return (
-    <div className="flex flex-wrap gap-1">
+    <div className="flex flex-wrap gap-2">
       <Button
         ref={firstRef}
         type="button"
@@ -78,7 +78,7 @@ function CompletionChoice({ flow }: { readonly flow: StatusInputFlow }) {
       aria-busy={flow.busy}
       aria-label={t("in.rg")}
       data-testid="overview-status-next-step"
-      className="min-w-0 space-y-1"
+      className="min-w-0 space-y-2"
     >
       <p className="text-sm">{t("in.mp")}</p>
       <CompletionActions flow={flow} firstRef={firstAction} />

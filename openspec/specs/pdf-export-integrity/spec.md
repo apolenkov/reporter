@@ -1,6 +1,6 @@
 ## Purpose
 
-Keep PDF export state, generation, access and delivery integrity. Render readiness, recovery generations and client status live in their own capabilities (pdf-export-render-readiness, pdf-export-state-integrity, pdf-export-recovery-generations, pdf-export-client-status).
+Keep PDF export state, generation, access and delivery integrity. Render readiness, recovery generations and client status live in their own capabilities (pdf-export-render-readiness, pdf-export-state-integrity, pdf-export-recovery-generations, pdf-export-client-status), and the authorized artifact download response lives in `pdf-artifact-download`.
 
 ## Requirements
 
@@ -93,8 +93,10 @@ is added to the queue.
 
 PDF export eligibility MUST require both companion `status: 'published'` and
 `periodStatus: 'published'`. The repository MUST return `null`, the service
-MUST raise `PdfExportDomainError` without creating or enqueueing a job, and the
-web export control MUST remain disabled while a period is reopened.
+MUST raise `PdfExportDomainError` without creating or enqueueing a job. The web
+report surfaces MUST NOT render the export control until the period is
+published; an unavailable export control before publication MUST be absent
+rather than shown disabled.
 
 #### Scenario: A reopened report cannot be exported
 
@@ -105,9 +107,9 @@ web export control MUST remain disabled while a period is reopened.
 
 #### Scenario: The web control agrees with backend eligibility
 
-- **GIVEN** a report whose `periodStatus` is `'reopened'`
-- **WHEN** the Export PDF control renders
-- **THEN** the control is disabled
+- **GIVEN** a report whose `periodStatus` is `'reopened'` or `'open'`
+- **WHEN** the web report surface renders
+- **THEN** no Export PDF control is rendered
 
 #### Scenario: A genuinely published report remains exportable
 
@@ -141,31 +143,6 @@ validated, job-bound frozen snapshot; it MUST NOT load mutable live sections.
   another report
 - **WHEN** the PDF repository loads the report
 - **THEN** it raises a published-snapshot integrity error
-
-### Requirement: PDF artifact download is authorized by frozen job ownership
-
-The authenticated PDF download handler MUST authorize a completed artifact by
-the immutable `PdfExportJob.requestedBy` user identity persisted at enqueue
-time. It MUST NOT re-run mutable report-read, group-membership, section, or
-admin visibility checks when serving the bytes. The export request itself still
-checks report scope before creating the job; download authorization is a
-separate owner-only boundary for the already-created artifact.
-
-#### Scenario: Later group reassignment does not transfer an artifact
-
-- **GIVEN** a completed PDF job owned by user A
-- **WHEN** the report's groups or live sections are reassigned after the job was
-  created
-- **THEN** user A can still download the completed artifact
-- **AND** a different user cannot download it merely because their current
-  report scope now includes the report
-
-#### Scenario: Artifact access ends only with invalid owner identity
-
-- **GIVEN** a completed PDF job whose `requestedBy` is user A
-- **WHEN** user A's identity is no longer valid for session authentication
-- **THEN** the download is rejected by the session/authentication boundary
-- **AND** the handler does not substitute mutable report or group authorization
 
 ### Requirement: PDF export behavior has colocated product tests
 
@@ -233,60 +210,6 @@ its first entity header.
 - **THEN** it emits neither a Product Reports heading nor a page break for that absent collection
 - **AND** Activity Reports content and nonempty Product report output remain unchanged
 
-### Requirement: PDF artifact download resolves the completed generation's file
-
-The authenticated download handler MUST keep the public URL
-`/pdfs/{jobId}.pdf` and MUST resolve the physical file
-`${jobId}-g${generation}.pdf` from the completed row's persisted generation.
-It MUST serve bytes only when the row is `completed`, the stored artifact URL
-is the canonical public one, and the caller is the immutable requester. It
-MUST NOT serve a file whose generation differs from the completed row's
-generation, and a missing generation file MUST answer 404. Generation
-resolution is mandatory: the handler MUST NOT fall back to the legacy
-un-suffixed `${jobId}.pdf` filename. Files left behind
-by older generations are inert residue: they MUST NOT be served, adopted, or
-deleted by the download or publication paths.
-
-The artifact MUST be opened without following a symlink at the artifact path.
-A symlink there MUST answer the same empty 404 as a missing file and MUST emit
-one warning log, distinct from the missing-file case, carrying only the job id
-and the errno code. Any other artifact open failure MUST answer 500 with an
-error log carrying only the job id and the errno code.
-
-#### Scenario: A completed export serves its own generation's bytes
-
-- **GIVEN** a row `completed` at generation g
-- **WHEN** the owner requests `/pdfs/{jobId}.pdf`
-- **THEN** the handler streams `${jobId}-g${g}.pdf` after the ownership check
-
-#### Scenario: An old generation file is never served
-
-- **GIVEN** files for generations g and g+1 both on disk while the row
-  completed at g+1
-- **WHEN** the owner downloads the artifact
-- **THEN** only the g+1 file is served
-- **AND** the g file is never selected by path or fallback
-
-#### Scenario: A missing generation file fails closed
-
-- **WHEN** the completed row's generation file is absent from the artifact
-  directory — including when only a legacy un-suffixed `${jobId}.pdf` exists
-- **THEN** the download responds 404 rather than serving any other file
-
-#### Scenario: A symlinked artifact is refused opaquely and logged
-
-- **GIVEN** a completed row whose generation artifact path is a symlink
-- **WHEN** the owner requests `/pdfs/{jobId}.pdf`
-- **THEN** the response is an empty 404
-- **AND** exactly one warning log names the job id and the code `ELOOP`
-- **AND** no error log is emitted and no file path is logged
-
-#### Scenario: A missing artifact stays silent
-
-- **WHEN** the completed row's generation file is absent
-- **THEN** the response is 404
-- **AND** no warning or error log is emitted
-
 ### Requirement: The export UI presents recovery quarantine as a terminal state
 
 When the status query returns `recovery_required`, the export control MUST
@@ -338,16 +261,6 @@ The initial `pdfExport.request` dispatch failure MUST remain the primary error r
 - **WHEN** initial dispatch rejects and failure persistence succeeds
 - **THEN** the request service rejects with the original dispatch error
 - **AND** the generation-bound export is marked failed by the existing terminal-state fence
-
-### Requirement: Authorized PDF artifact responses declare a private no-storage cache policy
-
-The authenticated `/pdfs/{jobId}.pdf` download handler MUST send `Cache-Control: private, no-store` before streaming an authorized artifact. The response MUST retain its PDF content type, attachment disposition, and completed-generation artifact bytes.
-
-#### Scenario: Requester downloads a completed artifact
-
-- **WHEN** an authenticated requester downloads their completed canonical PDF artifact
-- **THEN** the response carries `Cache-Control: private, no-store`
-- **AND** the response retains PDF content type, attachment disposition, and the authorized generation's bytes
 
 ### Requirement: A broken stored export invariant is an internal error
 

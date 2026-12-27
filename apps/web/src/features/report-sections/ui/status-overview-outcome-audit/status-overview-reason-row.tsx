@@ -18,21 +18,27 @@ import {
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { OverviewRecordContext } from "../overview-record-context/overview-record-context";
 
-function ReasonActions({
-  busy,
-  onCancel,
-  onKeyDown,
-}: {
+interface ReasonActionsProps {
   readonly busy: boolean;
   readonly onCancel: () => void;
   readonly onKeyDown: (event: KeyboardEvent) => void;
-}) {
+}
+
+function ReasonActions(props: ReasonActionsProps) {
+  const { busy, onCancel, onKeyDown } = props;
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
   return (
     <>
-      <Button type="submit" variant="ghost" size="touch" busy={busy} onKeyDown={onKeyDown}>
-        {busy ? t("sh.sv2") : tc("actions.save")}
+      <Button
+        type="submit"
+        variant="ghost"
+        size="touch"
+        busy={busy}
+        pendingLabel={t("sh.sv2")}
+        onKeyDown={onKeyDown}
+      >
+        {tc("actions.save")}
       </Button>
       <Button
         type="button"
@@ -171,7 +177,7 @@ interface ReasonControlsProps extends ReasonInputProps {
 
 function ReasonControls({ onCancel, ...input }: ReasonControlsProps) {
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-1">
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
       <ReasonInput {...input} />
       <ReasonActions busy={input.busy} onCancel={onCancel} onKeyDown={input.onKeyDown} />
     </div>
@@ -202,7 +208,7 @@ export function ReasonRow(props: ReasonRowProps): JSX.Element {
     <form
       onSubmit={submit}
       aria-busy={busy}
-      className="flex min-w-0 flex-col gap-1"
+      className="flex min-w-0 flex-col gap-2"
       data-testid="overview-status-reason"
     >
       <ReasonControls

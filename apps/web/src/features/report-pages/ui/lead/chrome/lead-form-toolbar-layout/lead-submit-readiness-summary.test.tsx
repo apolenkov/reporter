@@ -64,6 +64,38 @@ describe("LeadSubmitReadinessSummary", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it("keeps one status line until a slow draft save finishes on Review", () => {
+    const summary = (readiness: LeadSubmitReadiness) => (
+      <LeadSubmitReadinessSummary
+        readiness={readiness}
+        onSubmit={vi.fn()}
+        showAutosaveStatus={false}
+      />
+    );
+    const { rerender } = render(summary(ready));
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("This report is ready to submit.");
+    for (const autosaveState of ["pending", "saving"] as const) {
+      rerender(summary({ ...ready, autosaveState, canOpenConfirmation: false }));
+      expect(status).toHaveTextContent(/^Saving changes…$/);
+      expect(screen.queryByRole("list")).toBeNull();
+    }
+    rerender(summary(ready));
+    expect(status).toHaveTextContent("This report is ready to submit.");
+  });
+
+  it("announces each save phase only once inside the form summary", () => {
+    const summary = (autosaveState: "pending" | "saving") => (
+      <LeadSubmitReadinessSummary readiness={{ ...ready, autosaveState }} onSubmit={vi.fn()} />
+    );
+    const { rerender } = render(summary("pending"));
+    expect(screen.getByRole("status")).toHaveTextContent("Draft changes are waiting to save.");
+    expect(screen.queryByText("Saving changes…")).toBeNull();
+    rerender(summary("saving"));
+    expect(screen.getByRole("status")).toHaveTextContent("Draft changes are saving.");
+    expect(screen.queryByText("Saving changes…")).toBeNull();
+  });
+
   it("explains the offline pause instead of claiming a save is in flight", () => {
     const saving: LeadSubmitReadiness = { ...ready, autosaveState: "saving" };
     onlineManager.setOnline(false);
@@ -139,7 +171,7 @@ describe("LeadSubmitReadinessSummary", () => {
     );
 
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Complete the items below before submitting.",
+      "1 to review. Complete the items below before submitting.",
     );
     expect(screen.getByText("Fix before submitting")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Submit report" })).toBeNull();
@@ -156,14 +188,14 @@ describe("LeadSubmitReadinessSummary", () => {
       <LeadSubmitReadinessSummary
         readiness={{
           ...ready,
-          pendingReviewCount: 2,
+          pendingReviewCount: 1,
           blockingIssues: [
             {
               id: "submit-validation:UNCONFIRMED_CARRIED_ITEM:a",
               label: 'Review "A".',
             },
             {
-              id: "submit-validation:UNCONFIRMED_CARRIED_ITEM:b",
+              id: "risk-stage:b",
               label: 'Review "B".',
             },
           ],

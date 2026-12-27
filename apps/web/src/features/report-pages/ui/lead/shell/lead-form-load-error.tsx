@@ -18,7 +18,8 @@ export function LeadFormLoadError({ isRetrying, onRetry }: LeadFormLoadErrorProp
       title={t("page.loadErrorTitle")}
       description={t("page.loadErrorText")}
       retry={{
-        label: isRetrying ? t("page.retrying") : t("page.retry"),
+        label: t("page.retry"),
+        pendingLabel: t("page.retrying"),
         retrying: isRetrying,
         onRetry,
       }}

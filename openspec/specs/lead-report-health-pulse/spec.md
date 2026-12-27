@@ -10,7 +10,7 @@ Lead Report, with contextual detail and no duplicate status-editing forms.
 ### Requirement: Lead Report MUST expose a problem-first health pulse
 
 Canonical Lead Report MUST use one compact pulse near Status overview instead
-of separate lower Product Status and Project Activities editing accordions.
+of separate lower Product Status and Activities editing accordions.
 The pulse MUST show affected units and concrete stage or activity locations,
 ordered blocked, at risk, then missing status. Counts MUST identify current
 reporting units as their denominator and exclude historical-only units.
@@ -68,7 +68,7 @@ native 200% browser zoom, without horizontal overflow or clipped controls.
 
 ### Requirement: Lead Report MUST expose one compact read-only health pulse
 
-Canonical Lead Report MUST replace its lower Product Status and Project Activities status-editing accordions with one compact health pulse near the weekly overview. By default the pulse MUST render as one summary line that names the counts of blocked, at-risk and missing-status units with their denominators, and MUST expand on demand to identify affected reporting units and concrete stage or activity locations before healthy detail. While the disclosure is closed, only the summary line MUST be mounted; attention entries and their inspection controls MUST render only after it opens. Closing the disclosure MUST remove those entries from the reading and keyboard order. It MUST distinguish blocked, at-risk and missing-status information without implying that missing data is healthy. Its totals MUST name their denominator and count each current unit once per stated category, without including historical-only units.
+Canonical Lead Report MUST replace its lower Product Status and Activities status-editing accordions with one compact health pulse near the weekly overview. By default the pulse MUST render as one summary line that names the counts of blocked, at-risk and missing-status units with their denominators, and MUST expand on demand to identify affected reporting units and concrete stage or activity locations before healthy detail. While the disclosure is closed, only the summary line MUST be mounted; attention entries and their inspection controls MUST render only after it opens. Closing the disclosure MUST remove those entries from the reading and keyboard order. It MUST distinguish blocked, at-risk and missing-status information without implying that missing data is healthy. Its totals MUST name their denominator and count each current unit once per stated category, without including historical-only units.
 
 #### Scenario: Problems exist across a product and an activity
 
@@ -91,7 +91,7 @@ Canonical Lead Report MUST replace its lower Product Status and Project Activiti
 
 #### Scenario: The health disclosure is opened and closed
 
-- **WHEN** the lead opens the Report health disclosure
+- **WHEN** the lead opens the Report status disclosure
 - **THEN** affected units and their inspection actions become available
 - **AND** closing it removes the attention entries and their controls while preserving the summary and draft
 

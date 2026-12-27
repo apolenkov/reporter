@@ -24,3 +24,7 @@ The head and viewer report lists products twice and never says what happened. Tw
 `apps/web` report pages, product accordion, portfolio overview, activity strip and record details, viewer shell, head report shell, review acknowledge bar and the `ru` / `en` dictionaries. OpenSpec deltas for `report-says-what-happened`, `head-report-visibility`, `portfolio-content-presence`, `report-card-clarity`, `report-toolbar-layout` and `review-acknowledge-placement`.
 
 This change restates requirements that `single-product-status` and `ui-texts-terminology` also modify; archive it after them.
+
+## Remaining work
+
+The single product list replaces the separate linked overview. Reconcile the contents links and level-two heading with the current report page. The delta covers the remaining work. The other requirements are in the current specifications.
