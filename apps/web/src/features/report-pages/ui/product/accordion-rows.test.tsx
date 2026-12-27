@@ -178,6 +178,8 @@ it("gives status words their own line on phones and enough space in wide rows", 
   );
   const badge = screen.getByText("Blocked");
   expect(badge).toHaveClass("[overflow-wrap:normal]", "whitespace-normal");
+  expect(badge).toHaveClass("max-sm:shrink-0");
+  expect(badge.parentElement).toHaveClass("max-sm:before:w-[2.4375rem]", "max-sm:mb-2");
   const row = badge.closest("[data-accordion-row]");
   expect(row?.className).toContain("minmax(6.5rem,max-content)");
   expect(row).toHaveClass("max-sm:[&>:nth-child(5)]:col-span-full");
