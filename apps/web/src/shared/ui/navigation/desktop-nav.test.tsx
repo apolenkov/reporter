@@ -44,17 +44,13 @@ describe("DesktopNav route transition contract", () => {
     }
   });
 
-  it("gives the links one row height in both header appearances", () => {
-    const wide = render(<DesktopNav links={links} appearance="default" />);
-    for (const link of wide.getAllByRole("link")) {
+  it("keeps text links one row high with an unambiguous active link", () => {
+    render(<DesktopNav links={links} />);
+    for (const link of screen.getAllByRole("link")) {
       expect(link).toHaveClass("min-h-11");
+      expect(link.querySelector("svg")).toBeNull();
     }
-    wide.unmount();
-
-    const quiet = render(<DesktopNav links={links} appearance="quiet" />);
-    for (const link of quiet.getAllByRole("link")) {
-      expect(link).toHaveClass("min-h-11");
-    }
-    quiet.unmount();
+    expect(screen.getByRole("link", { name: "History" })).toHaveClass("font-bold");
+    expect(screen.getByRole("link", { name: "Status" })).toHaveClass("font-medium");
   });
 });

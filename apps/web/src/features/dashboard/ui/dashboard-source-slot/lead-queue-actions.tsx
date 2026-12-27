@@ -70,12 +70,27 @@ function ReadOnlyNote() {
   );
 }
 
+// Keep the existing fixed summary action track; an overdue lead's reminder is
+// immediate, while its Open action remains available in the expanded row.
+function queuePrimaryAction(lead: LeadInfo) {
+  const primary = primaryAction(lead);
+  if (
+    primary === "open" &&
+    lead.deadlinePassed &&
+    lead.status !== "submitted" &&
+    lead.actions.canRemind &&
+    lead.reminderRuleId?.trim()
+  )
+    return "remind";
+  return primary;
+}
+
 export function LeadPrimaryAction({
   lead,
   reportId,
   onMutated,
 }: LeadQueueActionsProps): JSX.Element {
-  const action = primaryAction(lead);
+  const action = queuePrimaryAction(lead);
   if (action === "review" || action === "open") {
     return (
       <QueueLink
@@ -107,7 +122,7 @@ function requestChangesTarget(lead: LeadInfo): SecondaryActionState["requestChan
 }
 
 function secondaryActionState(lead: LeadInfo): SecondaryActionState {
-  const primary = primaryAction(lead);
+  const primary = queuePrimaryAction(lead);
   return {
     showOpen: lead.actions.canOpen && primary !== "open",
     showRemind: lead.actions.canRemind && primary !== "remind",

@@ -173,7 +173,7 @@ export const EMPTY_SCREENS: readonly Screen[] = [
     id: "head-empty",
     session: "head",
     path: ROLE_HOME_PATH.head,
-    ready: { text: { en: "No open period", ru: "Нет открытого периода" } },
+    ready: { text: { en: "No open week", ru: "Нет открытой недели" } },
   },
   {
     id: "admin-empty",
@@ -195,8 +195,8 @@ export const EMPTY_SCREENS: readonly Screen[] = [
     path: ROLE_HOME_PATH.lead,
     ready: {
       text: {
-        en: "No products or activities are assigned to you",
-        ru: "Вам не назначены ни продукты, ни направления",
+        en: "No products are assigned to you yet",
+        ru: "Вам пока не назначены продукты",
       },
     },
   },

@@ -129,6 +129,12 @@ describe("AdminPanel query gating", () => {
     render(<AdminPanel activeTab={"periods" satisfies AdminTab} />);
 
     expect(screen.getByRole("status")).toHaveTextContent("groups");
+    expect(screen.getByText("Add a period").closest("li")).toHaveTextContent("You are here");
+    expect(screen.queryByRole("link", { name: "Add a period" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Create a group" })).toHaveAttribute(
+      "href",
+      "/admin?tab=groups",
+    );
   });
 
   it("offers no action in an empty block until the first-launch data is loaded", () => {

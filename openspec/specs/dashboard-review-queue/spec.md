@@ -102,6 +102,14 @@ non-published period.
 - **WHEN** the queue displays a published period
 - **THEN** mutation actions that require an editable period are absent or disabled according to existing server capability fields
 
+#### Scenario: An overdue reporter can be reminded from the summary
+
+- **GIVEN** a lead has missed the deadline without submitting and the current capability and exact active rule permit a reminder
+- **WHEN** the head reads or expands that row
+- **THEN** Remind appears immediately in the summary action track and is not duplicated in the details
+- **AND** Open remains available in the details when the row has report content
+- **AND** a pending or settled reminder cannot dispatch a second request during the existing confirmation hold
+
 ### Requirement: Revoke all is secondary to per-lead queue actions
 
 The dashboard MUST place Revoke all in a secondary bulk/destructive action area
@@ -262,11 +270,13 @@ At desktop width, the product status MUST sit in its own column and the other st
 - **AND** the row height stays at most `6.5rem`
 - **AND** the marked-products copy sits in the notes column, not under the record count
 
-### Requirement: The awaiting queue filter clears through a shared button and returns focus
+### Requirement: The awaiting queue filter clears through a shared button and retains focus
 
 The Review queue "Show all" control MUST use the shared button component with
-a 44px touch target. Activating it MUST clear the awaiting filter and move
-keyboard focus to the Review queue heading. When the queue is loaded, contains
+a 44px touch target. Activating it MUST clear the awaiting filter. The inline
+switch MUST retain focus in both directions. Neither this switch nor browser
+history may trigger the submissions tile's jump to the queue heading.
+When the queue is loaded, contains
 more than zero reporters, and every reporter has submitted, the filtered empty
 state MUST say every reporter submitted; an empty loaded queue MUST show the
 previous empty-queue state instead. Without a weekly report, the panel MUST show
@@ -280,7 +290,7 @@ text that it may be incomplete.
 
 - **WHEN** the head activates "Show all" on the filtered queue
 - **THEN** the queue filter is cleared
-- **AND** keyboard focus is on the Review queue heading
+- **AND** keyboard focus remains on the inline switch
 - **AND** the control uses a shared button with a 44px touch target
 
 #### Scenario: Filtered queue has nobody awaiting

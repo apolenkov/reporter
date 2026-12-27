@@ -9,6 +9,7 @@ import type { DashboardQueueFilter } from "../../../../shared/lib/navigation/das
 import { REPORTS_TRENDS_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import type { MappedReviewDashboard, MappedWeeklyDashboard } from "../../model/dashboard";
 import { AlertBar } from "../alert-bar";
+import { usePendingQueueFocus } from "../dashboard-parts/queue-heading-chrome";
 import {
   DashboardActivityIssue,
   DashboardReviewIssue,
@@ -42,8 +43,20 @@ export interface DashboardPanelsProps {
   readonly now?: Date | undefined;
 }
 
+function useQueueFocus(props: DashboardPanelsProps) {
+  const ready = props.queue !== undefined && props.queueLoaded !== false;
+  const sources = [props.queueSource, props.reviewSource, props.activitySource];
+  const failed = !ready && sources.some((source) => source.isError || source.stalled);
+  return usePendingQueueFocus(
+    props.queueFilter === "pending",
+    failed ? undefined : props.weeklyReport?.reportId,
+    ready,
+  );
+}
+
 function DashboardKpiPanel(props: DashboardPanelsProps) {
   const t = useTranslations("headDashboard");
+  const requestQueueFocus = useQueueFocus(props);
   return (
     <DashboardSourceSlot
       kind="kpi"
@@ -57,6 +70,7 @@ function DashboardKpiPanel(props: DashboardPanelsProps) {
           items={props.weekly.blockedAtRisk}
           returns={<ReopenKpiTile />}
           queueHref={props.queueHref}
+          onQueueActivate={requestQueueFocus}
           risksHref={props.risksHref}
           queueFiltered={props.queueFilter === "pending"}
           risksExpanded={props.risksExpanded ?? false}

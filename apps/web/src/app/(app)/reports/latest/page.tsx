@@ -55,6 +55,7 @@ function ReportsLatestBody({
   onRetry,
 }: ReportsLatestBodyProps): JSX.Element {
   const t = useTranslations("headReports");
+  const site = useTranslations("site");
   if (isResolving) {
     return <ResolvingStatus />;
   }
@@ -67,9 +68,13 @@ function ReportsLatestBody({
       />
     );
   }
-  // No published weeks means the history is empty too: no link there, just the
-  // people who can publish the first week.
-  return <PageState title={t("latest.emptyTitle")} description={t("latest.emptyBody")} />;
+  return (
+    <PageState
+      title={t("latest.emptyTitle")}
+      description={t("latest.emptyBody")}
+      links={[{ href: REPORTS_ROUTE, label: site("states.history") }]}
+    />
+  );
 }
 
 function useLatestReportRedirect() {

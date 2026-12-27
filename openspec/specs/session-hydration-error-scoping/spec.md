@@ -126,19 +126,19 @@ its retry action instead of children.
 - **WHEN** `auth.me` ends in a query error
 - **THEN** the provider renders the session error with a retry action instead of children
 
-### Requirement: The Lead section preview waits for an unresolved auth.me
+### Requirement: The lead review step waits for the shared session
 
-The Lead section preview MUST render the shared weekly-report skeleton while its
-own `auth.me` query is pending, including a retry paused offline or in a
-background tab, and MUST open the report with the Lead's author id once
-`auth.me` resolves.
+The lead week MUST wait for the shared session before showing a draft in
+Review. The legacy preview address MUST keep its role gate and redirect a
+lead to the same report with `step=preview`.
 
-#### Scenario: Preview retry is paused
+#### Scenario: Session retry is paused
 
-- **WHEN** the first `auth.me` request on the preview fails and the browser goes offline before the retry
-- **THEN** the preview shows the weekly-report skeleton and does not open the report without an author
+- **WHEN** the session check is unresolved and a retry pauses offline
+- **THEN** the week stays in its loading state without showing a draft
 
-#### Scenario: Preview auth.me resolves
+#### Scenario: A lead follows an old preview link
 
-- **WHEN** the preview's `auth.me` resolves with the Lead's session
-- **THEN** the preview opens the report with the Lead's author id
+- **WHEN** the lead opens a preview link to an editable section
+- **THEN** the week opens Review with the lead's live draft
+- **AND** the preview has no separate session query or standalone report

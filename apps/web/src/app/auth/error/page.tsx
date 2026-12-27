@@ -20,11 +20,7 @@ export default async function AuthErrorPage({ searchParams }: Props): Promise<JS
   const resolvedReason = typeof reason === "string" ? reason : "";
 
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="flex min-h-svh items-center justify-center bg-[var(--color-card)] p-6"
-    >
+    <main id="main-content" tabIndex={-1} className="flex min-h-svh bg-[var(--color-card)]">
       <AuthErrorContent reason={resolvedReason} />
     </main>
   );

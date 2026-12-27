@@ -2,7 +2,7 @@
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import Link from "next/link";
-import type { JSX } from "react";
+import { type JSX, useEffect, useRef } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 
@@ -59,15 +59,14 @@ interface QueueFilterNoticeProps {
   readonly listed: number;
   readonly total: number;
   readonly clearHref: string | undefined;
-  readonly onShowAll: () => void;
 }
 
-function QueueFilterLink({ awaitingOnly, clearHref, onShowAll }: QueueFilterNoticeProps) {
+function QueueFilterLink({ awaitingOnly, clearHref }: QueueFilterNoticeProps) {
   const t = useTranslations("headDashboard");
   if (!clearHref) return null;
   return (
     <Button asChild variant="outline" size="touch">
-      <Link href={clearHref} scroll={false} onClick={onShowAll}>
+      <Link href={clearHref} scroll={false}>
         {t(awaitingOnly ? "queue.showAll" : "queue.showPending")}
       </Link>
     </Button>
@@ -99,4 +98,44 @@ export function QueueFilterNotice(props: QueueFilterNoticeProps): JSX.Element | 
       <QueueFilterLink {...props} />
     </div>
   );
+}
+
+function useQueueRequest() {
+  const requestedRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const cancel = () => {
+      requestedRef.current = undefined;
+    };
+    window.addEventListener("focusin", cancel);
+    window.addEventListener("popstate", cancel);
+    return () => {
+      window.removeEventListener("focusin", cancel);
+      window.removeEventListener("popstate", cancel);
+    };
+  }, []);
+  return requestedRef;
+}
+
+// Only the submissions tile requests this jump. History and the queue's
+// own switch can restore the same URL without moving the reader.
+export function usePendingQueueFocus(
+  awaitingOnly: boolean,
+  reportId: string | undefined,
+  ready: boolean,
+): () => void {
+  const requestedRef = useQueueRequest();
+  useEffect(() => {
+    if (!awaitingOnly || requestedRef.current !== reportId) requestedRef.current = undefined;
+  }, [awaitingOnly, reportId, requestedRef]);
+  useEffect(() => {
+    if (!awaitingOnly || !ready || !requestedRef.current) return;
+    const target = document.getElementById("lead-summary-heading");
+    if (!target) return;
+    requestedRef.current = undefined;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "start", behavior: "auto" });
+  }, [awaitingOnly, ready, requestedRef]);
+  return () => {
+    requestedRef.current = awaitingOnly ? undefined : reportId;
+  };
 }

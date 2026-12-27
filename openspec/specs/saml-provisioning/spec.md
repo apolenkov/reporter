@@ -167,3 +167,19 @@ MUST be refused without creating, updating, re-linking, or adopting a user.
   `samlId`
 - **THEN** the stored account is not matched and a separate account is
   provisioned
+
+### Requirement: Sign-in errors identify the product and the public reason
+
+The error page MUST use the sign-in background and product name, explain a
+known public reason and show its code in small type. It MUST retain the link
+to sign-in and MUST NOT echo unrecognized or repeated parameters.
+
+#### Scenario: A person needs help signing in
+
+- **WHEN** sign-in returns a single known reason
+- **THEN** the page explains the next step in the selected language and shows that public code
+
+#### Scenario: The reason cannot be recognized
+
+- **WHEN** the reason is unknown, repeated or absent
+- **THEN** the page offers general guidance without a code

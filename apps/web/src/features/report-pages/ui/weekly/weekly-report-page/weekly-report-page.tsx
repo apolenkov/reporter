@@ -214,6 +214,7 @@ function WeeklyReportBody(props: WeeklyReportBodyProps) {
 function weeklyReportPageParams(props: WeeklyReportPageProps) {
   const loadingAudience = props.loadingAudience ?? "head";
   return {
+    viewerSurface: props.controls?.audience === "viewer",
     reportId: props.reportId,
     redirectToCanonical: props.redirectToCanonical,
     canonicalBasePath: props.canonicalBasePath ?? "/head/report",
@@ -253,7 +254,7 @@ interface WeeklyReportReadyViewProps extends WeeklyReportHeaderProps {
 function WeeklyReportReadyView(props: WeeklyReportReadyViewProps) {
   return (
     <div
-      className="head-dashboard-route app-page-stack"
+      className="app-page-stack"
       data-layout-key="report-page"
       data-layout-stability="position-width"
     >

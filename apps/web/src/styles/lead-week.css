@@ -1,14 +1,3 @@
-/* The page where a lead fills the week. These rules stay outside the layers
-   because they must win over the unlayered shell rules in app.css. */
-
-/* A plain canvas: no paper grid and no colour spots. */
-body:has(.lead-overview-route),
-.operational-paper-shell:has(.lead-overview-route),
-main.lead-overview-route {
-  background-color: var(--color-surface-muted);
-  background-image: none;
-}
-
 /* The status icon and the last control line up with the column edges. */
 [data-overview-variant="week-page"] .overview-record {
   isolation: isolate;
@@ -213,6 +202,9 @@ main.lead-overview-route {
   }
 
   .lead-completion-scrollport:has(.lead-week-actions:not([data-menu-only])) {
+    /* Editing temporarily wraps earlier records differently. Anchoring one
+       of them can leave the input displaced after its controls return. */
+    overflow-anchor: none;
     padding-bottom: 5rem;
     scroll-padding-bottom: 5rem;
   }

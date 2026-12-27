@@ -107,34 +107,31 @@ describe("NavLogoutButton", () => {
     }
   });
 
-  it("uses the shared responsive toolbar geometry", () => {
+  it("uses a labelled touch target in the menu", () => {
     renderWithQueryClient(<NavLogoutButton />);
 
     const button = screen.getByRole("button", { name: "Sign out" });
     expect(button).toHaveAttribute("data-slot", "button");
     expect(button).toHaveAttribute("data-variant", "outline");
-    expect(button).toHaveAttribute("data-size", "icon-sm");
-    expect(button).toHaveClass("size-8", "max-md:size-(--touch-target-min)");
+    expect(button).toHaveAttribute("data-size", "touch");
+    expect(button).toHaveTextContent("Sign out");
     expect(button).not.toHaveAttribute("title");
   });
 
-  it.each([false, true])(
-    "signs out through a plain form before the page script is ready (labelled: %s)",
-    (labelled) => {
-      const page = new DOMParser().parseFromString(
-        renderToString(
-          <QueryClientProvider client={new QueryClient()}>
-            <NavLogoutButton labelled={labelled} />
-          </QueryClientProvider>,
-        ),
-        "text/html",
-      );
-      const button = page.querySelector<HTMLButtonElement>('[data-testid="nav-logout"]');
-      expect(button?.type).toBe("submit");
-      expect(button?.form?.getAttribute("action")).toBe("/auth/logout");
-      expect(button?.form?.method).toBe("post");
-    },
-  );
+  it("signs out through a plain form without a script handler", () => {
+    const page = new DOMParser().parseFromString(
+      renderToString(
+        <QueryClientProvider client={new QueryClient()}>
+          <NavLogoutButton />
+        </QueryClientProvider>,
+      ),
+      "text/html",
+    );
+    const button = page.querySelector<HTMLButtonElement>('[data-testid="nav-logout"]');
+    expect(button?.type).toBe("submit");
+    expect(button?.form?.getAttribute("action")).toBe("/auth/logout");
+    expect(button?.form?.method).toBe("post");
+  });
 
   it("leaves no second request to the browser once the page script is ready", async () => {
     fetchMock.mockResolvedValue({ ok: false });
@@ -158,12 +155,13 @@ describe("NavLogoutButton", () => {
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
-  it("shows the icon control hint on keyboard focus", async () => {
+  it("keeps a visible label on keyboard focus", () => {
     renderWithQueryClient(<NavLogoutButton />);
 
     const button = screen.getByRole("button", { name: "Sign out" });
     button.focus();
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("Sign out");
+    expect(button).toHaveFocus();
+    expect(button).toHaveTextContent("Sign out");
   });
 
   it("keeps transition pending until logout resolves and then redirects to root", async () => {

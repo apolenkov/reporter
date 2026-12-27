@@ -6,6 +6,7 @@
 // (entry lines, edit triggers, save status) are imported from it instead.
 import common from "../../../apps/web/src/i18n/messages/ru/common.json" with { type: "json" };
 import guided from "../../../apps/web/src/i18n/messages/ru/guided.json" with { type: "json" };
+import errors from "../../../apps/web/src/i18n/messages/ru/lead-errors-overview.json" with { type: "json" };
 import header from "../../../apps/web/src/i18n/messages/ru/lead-header.json" with { type: "json" };
 import overview from "../../../apps/web/src/i18n/messages/ru/lead-overview.json" with { type: "json" };
 import editor from "../../../apps/web/src/i18n/messages/ru/lead-overview-editor.json" with { type: "json" };
@@ -27,6 +28,10 @@ const weekLabel: Readonly<Record<EntryWeek, string>> = {
 };
 
 export const DAY = {
+  editMinimal: filled(overview.mt.edt, { text: "Minimal editable report item" }),
+  delete: common.actions.delete,
+  deleteTitle: editor.rec.de,
+  entryDeleted: errors.overview.entryDeleted,
   submitted: header.status.submitted,
   tabsLabel: guided.stepper.navLabel,
   stepCarry: guided.stepper.step1.title,
@@ -50,9 +55,10 @@ export const DAY = {
   addDetails: /^\+ Добавить влияние/u,
   saveRisk: overview.rf.sv,
   saveDecision: overview.rf.sc,
+  collapse: (name: string) => filled(overview.ln.co, { name }),
+  expand: (name: string) => filled(overview.ln.ex, { name }),
   collapseAll: header.toolbar.collapseAll,
   expandAll: header.toolbar.expandAll,
-  nextSlide: slides.carousel.nextSlide,
   deck: slides.carousel.deckAria,
 } as const;
 

@@ -183,7 +183,9 @@ function UnitCards(props: UnitCardsProps) {
   // opened again by a command or a link into a collapsed card.
   return (
     <UnitCollapseProvider>
-      <UnitCollapseAll unitKeys={overview.model.units.map((unit) => unit.key)} />
+      {!overview.hideStepsList && (
+        <UnitCollapseAll unitKeys={overview.model.units.map((unit) => unit.key)} />
+      )}
       <UnitGroupCards {...props} quiet />
     </UnitCollapseProvider>
   );

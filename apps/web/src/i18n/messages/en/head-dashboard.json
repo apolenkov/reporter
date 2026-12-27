@@ -252,6 +252,7 @@
     "summaryOtherNoStatus": "{count} no status"
   },
   "hot": {
+    "missingReason": "The reporter did not specify the reason for the status",
     "title": "Urgent",
     "showAll": "All {count, plural, one {# issue} other {# issues}}"
   },

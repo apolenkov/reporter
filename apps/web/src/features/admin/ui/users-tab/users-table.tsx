@@ -9,8 +9,8 @@ import {
   TableHeader,
   TableRow,
 } from "@weeklyreport/ui/components/ui/data/table";
-import type { JSX } from "react";
-import { type ReactNode, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { type JSX, type ReactNode, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import type { AdminUserView } from "../../model/admin-types/admin-types";
@@ -52,7 +52,7 @@ type ColumnSpec = (typeof COLUMN_SPECS)[number];
 
 // Between `sm` and `lg` the columns tighten so that none hides under the pinned one;
 // below `md` they cannot all fit, so the actions column is not pinned there.
-const USER_CELL_CLASS = "min-w-0 px-3 py-1 sm:px-4 sm:py-2 sm:align-middle sm:max-lg:px-1.5";
+const USER_CELL_CLASS = "min-w-0 px-0 py-0 sm:px-4 sm:py-2 sm:align-middle sm:max-lg:px-1.5";
 
 interface ColumnHeadProps extends SortHeadProps {
   readonly column: ColumnSpec;
@@ -141,7 +141,7 @@ function UserMetadataCell({
     <TableCell
       className={`${USER_CELL_CLASS} break-words text-[var(--color-muted-foreground)]${fullWidth ? " col-span-full" : ""} ${className}`}
     >
-      <span className="mb-1 block text-xs font-semibold sm:hidden">{label}</span>
+      <span className="sr-only sm:hidden">{label}</span>
       {children}
     </TableCell>
   );
@@ -160,29 +160,68 @@ function EmailText({ email }: { readonly email: string }) {
   );
 }
 
-function UserNameCell({ user }: { readonly user: AdminUserView }) {
+interface UserNameProps {
+  readonly user: AdminUserView;
+  readonly expanded: boolean;
+  readonly onToggle: () => void;
+}
+
+function UserDisclosure({ user, expanded, onToggle }: UserNameProps) {
+  const t = useTranslations("adminCore");
+  return (
+    <button
+      type="button"
+      aria-expanded={expanded}
+      aria-label={t("users.detailsAria", { name: user.name })}
+      onClick={onToggle}
+      className={`shrink-0 rounded-sm sm:hidden ${
+        expanded
+          ? "flex size-11 items-center justify-center"
+          : "after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[var(--color-ring)]"
+      }`}
+    >
+      <ChevronDown size={16} className={expanded ? "rotate-180" : undefined} aria-hidden="true" />
+    </button>
+  );
+}
+
+function UserNameCell(props: UserNameProps) {
+  const { user } = props;
   const t = useTranslations("adminCore");
   return (
     <TableCell
-      className={`${USER_CELL_CLASS} col-span-full font-medium text-[var(--color-foreground)]`}
+      className={`${USER_CELL_CLASS} col-start-1 row-start-1 self-center font-medium text-[var(--color-foreground)]`}
     >
-      <span className="flex flex-wrap items-center gap-2 break-words">
-        {shortName(user)}
-        {!user.isActive && (
-          <Badge tone="neutral" className="px-2">
-            {t("users.inactiveBadge")}
-          </Badge>
-        )}
+      <span className="flex items-center gap-2 sm:flex-wrap">
+        <UserDisclosure {...props} />
+        <span className="flex flex-wrap items-center gap-2">
+          {shortName(user)}
+          {!user.isActive && (
+            <Badge tone="neutral" className="px-2">
+              {t("users.inactiveBadge")}
+            </Badge>
+          )}
+        </span>
       </span>
     </TableCell>
   );
 }
 
-function PositionCell({ position }: { readonly position: string }) {
+function PositionCell({
+  position,
+  visibility,
+}: {
+  readonly position: string;
+  readonly visibility: string;
+}) {
   const t = useTranslations("adminCore");
   if (position) {
     return (
-      <UserMetadataCell label={t("users.colPosition")} fullWidth className="sm:max-lg:text-compact">
+      <UserMetadataCell
+        label={t("users.colPosition")}
+        fullWidth
+        className={`${visibility} sm:max-lg:text-compact`}
+      >
         <span className="block sm:max-w-40 lg:truncate" title={position}>
           {position}
         </span>
@@ -203,7 +242,11 @@ function PositionCell({ position }: { readonly position: string }) {
 function GroupCell({ department }: { readonly department: string }) {
   const t = useTranslations("adminCore");
   return (
-    <UserMetadataCell label={t("users.colGroup")} fullWidth className="sm:max-lg:text-compact">
+    <UserMetadataCell
+      label={t("users.colGroup")}
+      fullWidth
+      className="row-start-2 sm:max-lg:text-compact"
+    >
       <span className="block sm:max-w-40 lg:truncate" title={department}>
         {department}
       </span>
@@ -211,27 +254,48 @@ function GroupCell({ department }: { readonly department: string }) {
   );
 }
 
+function UserEmailCell({
+  email,
+  visibility,
+}: {
+  readonly email: string;
+  readonly visibility: string;
+}) {
+  const t = useTranslations("adminCore");
+  return (
+    <UserMetadataCell
+      label={t("users.colEmail")}
+      fullWidth
+      className={`${visibility} sm:max-lg:text-compact xl:whitespace-nowrap`}
+    >
+      <EmailText email={email} />
+    </UserMetadataCell>
+  );
+}
+
 function UserRow(props: UserRowProps) {
   const { user } = props;
   const t = useTranslations("adminCore");
+  const [expanded, setExpanded] = useState(false);
+  const visibility = expanded ? "block sm:table-cell" : "hidden sm:table-cell";
   return (
-    <TableRow className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(7rem,40%)),1fr))] gap-x-3 py-3 hover:bg-[var(--color-surface-hover)] has-[button[aria-expanded=true]]:bg-[color-mix(in_srgb,var(--color-muted)_45%,transparent)] sm:table-row sm:py-0">
-      <UserNameCell user={user} />
-      <UserMetadataCell
-        label={t("users.colEmail")}
-        fullWidth
-        className="sm:max-lg:text-compact xl:whitespace-nowrap"
-      >
-        <EmailText email={user.email} />
-      </UserMetadataCell>
-      <UserMetadataCell label={t("users.colRole")}>
+    <TableRow className="grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_auto] items-center gap-2 py-3 hover:bg-[var(--color-surface-hover)] has-[button[aria-expanded=true]]:bg-[color-mix(in_srgb,var(--color-muted)_45%,transparent)] max-sm:relative max-sm:px-1 max-sm:text-xs sm:table-row sm:py-0">
+      <UserNameCell
+        user={user}
+        expanded={expanded}
+        onToggle={() => {
+          setExpanded((open) => !open);
+        }}
+      />
+      <UserEmailCell email={user.email} visibility={visibility} />
+      <UserMetadataCell label={t("users.colRole")} className="col-start-2 row-start-1">
         <RoleBadge role={user.role} />
       </UserMetadataCell>
       <GroupCell department={user.department} />
-      <PositionCell position={user.position?.trim() ?? ""} />
+      <PositionCell position={user.position?.trim() ?? ""} visibility={visibility} />
       <TableCell
         stickyEnd
-        className={`${USER_CELL_CLASS} col-span-full pt-3 text-right sm:align-middle sm:max-md:static sm:max-md:shadow-none`}
+        className={`${USER_CELL_CLASS} ${visibility} col-span-full text-right max-sm:relative sm:align-middle sm:max-md:static sm:max-md:shadow-none`}
       >
         <UserRowActions {...props} />
       </TableCell>
@@ -241,6 +305,22 @@ function UserRow(props: UserRowProps) {
 
 function RoleBadge({ role }: { readonly role: AdminUserView["role"] }) {
   const common = useTranslations("common");
+  const t = useTranslations("adminCore");
+  const label = common(`roles.${role}`);
+  const compact = role === "admin" ? t("users.adminShort") : label;
 
-  return <Badge tone="neutral">{common(`roles.${role}`)}</Badge>;
+  return (
+    <Badge tone="neutral" className="max-sm:bg-transparent max-sm:px-0">
+      {compact === label ? (
+        label
+      ) : (
+        <>
+          <span className="max-sm:sr-only">{label}</span>
+          <span aria-hidden="true" className="sm:hidden">
+            {compact}
+          </span>
+        </>
+      )}
+    </Badge>
+  );
 }

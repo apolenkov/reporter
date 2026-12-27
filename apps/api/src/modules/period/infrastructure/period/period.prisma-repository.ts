@@ -173,17 +173,32 @@ function assertReopenTransitioned(outcome: ReopenCasOutcome): void {
   );
 }
 
+async function endSubmittedReturns(
+  tx: Prisma.TransactionClient,
+  reportId: string,
+  reopenedAt: Date,
+): Promise<void> {
+  // A change request on a draft has no revocation timestamp. End that
+  // return too, without marking untouched sections as returned.
+  await tx.reportSection.updateMany({
+    where: {
+      reportId,
+      status: "submitted",
+      OR: [
+        { revokedAt: { not: null } },
+        { sectionReviews: { some: { verdict: "changes_requested" } } },
+      ],
+    },
+    data: { revokedAt: reopenedAt },
+  });
+}
+
 async function returnSectionsToDraft(
   tx: Prisma.TransactionClient,
   reportId: string,
   reopenedAt: Date,
 ): Promise<void> {
-  // End previous returns before resetting submissions. A first revocation
-  // timestamp would incorrectly mark an untouched section as returned.
-  await tx.reportSection.updateMany({
-    where: { reportId, status: "submitted", revokedAt: { not: null } },
-    data: { revokedAt: reopenedAt },
-  });
+  await endSubmittedReturns(tx, reportId, reopenedAt);
   await tx.reportSection.updateMany({
     where: { reportId, status: "submitted" },
     data: { status: "draft", submittedAt: null },

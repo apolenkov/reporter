@@ -12,6 +12,7 @@ const MAIN_CONTENT_ROUTES = [
   "src/app/login-page-roles/login-page.client.tsx",
   "src/app/auth/error/page.tsx",
   "src/app/not-found.tsx",
+  "src/app/not-found-content/not-found-content.tsx",
   "src/app/(app)/admin/page.tsx",
   "src/app/(app)/head/dashboard/page.tsx",
   "src/app/(app)/head/report/page.tsx",

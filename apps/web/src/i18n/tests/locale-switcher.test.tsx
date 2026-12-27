@@ -49,6 +49,8 @@ describe("LocaleSwitcher", () => {
     expect(ru).toHaveAttribute("aria-pressed", "true");
     expect(en).toHaveAttribute("aria-pressed", "false");
     expect(group).toHaveClass("h-11");
+    expect(group).not.toHaveClass("xl:h-[var(--toolbar-control-h)]");
+    expect(group).not.toHaveClass("border");
     for (const button of [ru, en]) {
       expect(button).toHaveClass("h-full");
       expect(button).not.toHaveAttribute("aria-label");

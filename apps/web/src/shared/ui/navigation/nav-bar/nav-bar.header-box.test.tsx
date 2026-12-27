@@ -72,7 +72,7 @@ function setRoute(pathname: string, query = ""): void {
   navigationMock.searchParams = new URLSearchParams(query);
 }
 
-describe("NavBar — one header box in both appearances", () => {
+describe("NavBar — one header box across routes", () => {
   beforeEach(() => {
     vi.stubEnv("NEXT_PUBLIC_DEV_ROLE_SWITCHER", "false");
     useSessionMock.mockReset();
@@ -83,46 +83,29 @@ describe("NavBar — one header box in both appearances", () => {
     vi.unstubAllEnvs();
   });
 
-  function headerParts(appearance: "default" | "quiet") {
-    setRole("head");
-    const { container, unmount } = render(<NavBar appearance={appearance} />);
-    const header = container.querySelector('[data-testid="nav-bar"]');
-    const row = header?.querySelector(".app-header-row");
-    if (!header || !row) {
-      throw new Error(`the ${appearance} header renders no app-header-row`);
-    }
-    return { header, row, unmount };
-  }
-
-  it("gives both appearances one row under one box rule", () => {
-    const full = headerParts("default");
-    full.unmount();
-    const quiet = headerParts("quiet");
-
-    // One class list on the row: one height, one edge, and one menu column
-    // in the wide layout, whatever appearance the page asked for.
-    expect(quiet.row.className).toBe(full.row.className);
-    expect(full.header).toHaveClass("app-header-full");
-    expect(quiet.header).toHaveClass("app-header-quiet");
-    quiet.unmount();
-  });
-
-  it("keeps the menu trigger the same size in both appearances", () => {
-    const full = headerParts("default");
-    const fullTrigger = screen.getByRole("button", { name: "Open navigation menu" });
-    full.unmount();
-    const quiet = headerParts("quiet");
-    const quietTrigger = screen.getByRole("button", { name: "Open navigation menu" });
-
-    // The same box in the same-height row puts the menu at the same top edge.
-    expect(fullTrigger).toHaveClass("size-11");
-    expect(quietTrigger).toHaveClass("size-11");
-    quiet.unmount();
-  });
-
-  it("keeps the brand name on one line instead of growing the header", () => {
-    const full = headerParts("default");
+  it.each([
+    ["head", "/head/dashboard", ""],
+    ["head", "/head/report", ""],
+    ["admin", "/admin", ""],
+    ["head", "/pdf-exports", ""],
+    ["lead", "/reports", ""],
+    ["viewer", "/reports/trends", ""],
+    ["lead", "/reporter/report/abc", "mode=slides"],
+    ["viewer", "/reports/abc", "mode=slides"],
+    [null, "/reports", ""],
+  ] as const)("keeps one row for %s on %s %s", (role, path, query) => {
+    setRole(role);
+    setRoute(path, query);
+    render(<NavBar />);
+    const header = screen.getByTestId("nav-bar");
+    expect(header).toHaveClass("app-header-quiet");
+    expect(header.querySelector(".app-header-row")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Weekly Report/u })).toHaveClass("whitespace-nowrap");
-    full.unmount();
+    expect(screen.queryByTestId("nav-accent")).toBeNull();
+    expect(screen.queryByTestId("nav-logout")).toBeNull();
+    if (role !== null) {
+      expect(screen.getByRole("button", { name: "Open navigation menu" })).toHaveClass("size-11");
+      expect(screen.getByTestId("nav-identity").tagName).toBe("BUTTON");
+    }
   });
 });

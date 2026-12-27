@@ -20,7 +20,7 @@
 
 ## 5. Header and publication
 
-- [x] 5.1 The header shows one readiness phrase; the head sees approved and reopen-request totals when available.
+- [x] 5.1 Show submissions, reviews and a link for pending returns on live reports. Show publisher, publication date and submissions on published reports.
 - [x] 5.2 A published report shows the publication date and optional publisher name through a typed prop.
 
 - [x] 5.3 Publication days in the report header and in history use the organization time zone for every role.

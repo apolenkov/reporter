@@ -93,9 +93,19 @@ Below 48rem the action group MUST be pinned to the bottom with a short save stat
 - **WHEN** the lead tabs to the last input on a phone
 - **THEN** the focused control is fully above the bar
 
-### Requirement: Weekly reports and the head dashboard MUST share the quiet application header
+### Requirement: All signed-in pages share one quiet header
 
-The application MUST show a single-row header with the brand, text links with the active one dark and bold, and the user's name as the menu button. The lead menu MUST offer quick jump, language, theme, sign out, role and department. The quiet header MUST appear on the lead week page, on a single report for a viewer, and on the dashboard and individual reports for heads and admins. Report slides, the viewer report list, trends and the latest-report shortcut MUST keep the standard header.
+The application MUST show a single row with the brand, plain text links and
+a bold active link on a flat background. The name on wide screens and the
+Menu button on smaller ones MUST open the same keyboard-accessible menu with
+identity, role, department, quick jump, language, theme and sign out.
+Its row MUST reserve the same height across roles and during session loading.
+
+#### Scenario: A reader changes sections
+
+- **WHEN** a reader opens history, trends, status, slides, exports or administration
+- **THEN** the header and plain page background match the week and dashboard
+- **AND** full-screen slides retain their existing presentation
 
 #### Scenario: Other roles open their weekly reports
 

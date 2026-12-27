@@ -26,12 +26,16 @@ vi.mock("../../../lib/trpc/trpc-context", () => ({
   }),
 }));
 
-function renderFor(role: Role, state: React.JSX.Element, history?: History) {
+function renderFor(role: Role, state: React.JSX.Element, historyOrFailure?: History | Error) {
+  const history = historyOrFailure instanceof Error ? undefined : historyOrFailure;
+  const failure = historyOrFailure instanceof Error ? historyOrFailure : undefined;
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
   if (history !== undefined) client.setQueryData(["history"], history);
-  loadHistory.mockReset().mockImplementation(() => new Promise(() => undefined));
+  loadHistory
+    .mockReset()
+    .mockImplementation(() => (failure ? Promise.reject(failure) : new Promise(() => undefined)));
   render(
     <SessionContext.Provider
       value={{
@@ -48,7 +52,7 @@ function renderFor(role: Role, state: React.JSX.Element, history?: History) {
 }
 
 function linkTargets() {
-  return screen.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")]);
+  return screen.queryAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")]);
 }
 
 describe("ReportNotFoundState", () => {
@@ -69,12 +73,37 @@ describe("ReportNotFoundState", () => {
   });
 });
 
+describe("first launch without an open week", () => {
+  it("tells the Head what appears and whom to contact without an empty History action", () => {
+    renderFor("head", <NoPeriodState />, EMPTY);
+    expect(screen.getByRole("heading", { level: 1, name: "No open week" })).toBeVisible();
+    expect(
+      screen.getByText(
+        "The report appears once an administrator opens the week. Contact your administrator if you are waiting for the week to open.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Report history" })).toBeNull();
+  });
+
+  it("keeps viewer History without requesting a new report history", () => {
+    renderFor("viewer", <NoPeriodState />);
+    expect(screen.getByRole("heading", { level: 1, name: "No open week" })).toBeVisible();
+    expect(screen.getByText(/once an Admin opens the week/)).toBeVisible();
+    expect(screen.getByRole("link", { name: "Report history" })).toHaveAttribute(
+      "href",
+      "/reports",
+    );
+    expect(loadHistory).not.toHaveBeenCalled();
+  });
+});
+
 describe("NoPeriodState", () => {
-  it.each(["periods", undefined] as const)("lets an Admin open the period (%s)", (step) => {
+  it.each(["periods", undefined] as const)("lets an Admin add a period (%s)", (step) => {
     vi.mocked(useOpenSetupStep).mockReturnValue({ isUnknown: false, step });
     renderFor("admin", <NoPeriodState />);
 
-    expect(linkTargets()[0]).toEqual(["Open a period", "/admin?tab=periods"]);
+    expect(screen.getByText("Add a period to start collecting reports.")).toBeVisible();
+    expect(linkTargets()[0]).toEqual(["Add period", "/admin?tab=periods"]);
   });
 
   it("sends an Admin to the first open step before the period", () => {
@@ -82,45 +111,92 @@ describe("NoPeriodState", () => {
     renderFor("admin", <NoPeriodState />);
 
     expect(linkTargets()[0]).toEqual(["Create a group", "/admin?tab=groups"]);
-    expect(screen.queryByRole("link", { name: "Open a period" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add period" })).toBeNull();
   });
 
   it("offers no step and no advice while the Admin data is unknown", () => {
     vi.mocked(useOpenSetupStep).mockReturnValue({ isUnknown: true, step: undefined });
     renderFor("admin", <NoPeriodState />);
 
-    expect(screen.getByRole("heading", { level: 1, name: "No open period" })).toBeInTheDocument();
-    expect(screen.queryByText("Open a week to start collecting reports.")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "No open week" })).toBeInTheDocument();
+    expect(screen.queryByText("Add a period to start collecting reports.")).toBeNull();
     expect(screen.queryByText("Finish the first launch first.")).toBeNull();
-    expect(linkTargets()).toEqual([["Report history", "/reports"]]);
-  });
-
-  it.each(["lead", "head", "viewer"] as const)("tells a %s who opens the week", (role) => {
-    renderFor(role, <NoPeriodState />);
-
-    expect(screen.getByText(/once an Admin opens the week/)).toBeInTheDocument();
     expect(linkTargets()).toEqual([["Report history", "/reports"]]);
   });
 });
 
-describe.each(["head", "admin"] as const)("history for %s without an open period", (role) => {
-  it.each([
-    ["no reports", EMPTY, false],
-    ["a report", { entries: [{ id: "report-a" }], archiveCount: 0 }, true],
-    ["archived reports only", { entries: [], archiveCount: 2 }, true],
-    ["an unfinished lookup", undefined, true],
-  ] as const)("checks the history link with %s", (_case, history, shown) => {
-    vi.mocked(useOpenSetupStep).mockReturnValue({ isUnknown: false, step: "periods" });
-    renderFor(role, <NoPeriodState />, history);
-    const link = screen.queryByRole("link", { name: "Report history" });
-    if (shown) expect(link).toHaveAttribute("href", "/reports");
-    else expect(link).toBeNull();
-    if (role === "admin") expect(screen.getByRole("link", { name: "Open a period" })).toBeVisible();
-    if (history === undefined) expect(loadHistory).toHaveBeenCalledOnce();
+const PRESENT_HISTORY = [
+  ["a report", { entries: [{ id: "report-a" }], archiveCount: 0 }],
+  ["archived reports only", { entries: [], archiveCount: 2 }],
+] as const;
+
+describe("Head history without an open week", () => {
+  it.each(PRESENT_HISTORY)("keeps History with %s", (_case, history) => {
+    renderFor("head", <NoPeriodState />, history);
+    expect(screen.getByRole("link", { name: "Report history" })).toHaveAttribute(
+      "href",
+      "/reports",
+    );
   });
-  it("keeps the link when the history lookup fails", async () => {
+
+  it("hides confirmed empty History", () => {
+    renderFor("head", <NoPeriodState />, EMPTY);
+    expect(screen.queryByRole("link", { name: "Report history" })).toBeNull();
+  });
+
+  it("hides History while the first lookup is still pending", () => {
+    renderFor("head", <NoPeriodState />);
+    expect(screen.queryByRole("link", { name: "Report history" })).toBeNull();
+    expect(loadHistory).toHaveBeenCalledOnce();
+  });
+
+  it("preserves History after the initial history request fails", async () => {
+    renderFor("head", <NoPeriodState />, new Error("offline"));
+    expect(await screen.findByRole("link", { name: "Report history" })).toHaveAttribute(
+      "href",
+      "/reports",
+    );
+  });
+
+  it("keeps confirmed empty History hidden after a failed refresh", async () => {
+    const client = renderFor("head", <NoPeriodState />, EMPTY);
+    loadHistory.mockRejectedValue(new Error("offline"));
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: ["history"] });
+    });
+    expect(screen.queryByRole("link", { name: "Report history" })).toBeNull();
+    expect(loadHistory).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Admin history without an open week", () => {
+  it.each(PRESENT_HISTORY)("keeps History and Add period with %s", (_case, history) => {
+    vi.mocked(useOpenSetupStep).mockReturnValue({ isUnknown: false, step: "periods" });
+    renderFor("admin", <NoPeriodState />, history);
+    expect(screen.getByRole("link", { name: "Report history" })).toHaveAttribute(
+      "href",
+      "/reports",
+    );
+    expect(screen.getByRole("link", { name: "Add period" })).toBeVisible();
+  });
+
+  it("hides confirmed empty History but keeps Add period", () => {
+    vi.mocked(useOpenSetupStep).mockReturnValue({ isUnknown: false, step: "periods" });
+    renderFor("admin", <NoPeriodState />, EMPTY);
+    expect(screen.queryByRole("link", { name: "Report history" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Add period" })).toBeVisible();
+  });
+
+  it("keeps History while the first lookup is pending", () => {
+    vi.mocked(useOpenSetupStep).mockReturnValue({ isUnknown: false, step: "periods" });
+    renderFor("admin", <NoPeriodState />);
+    expect(screen.getByRole("link", { name: "Report history" })).toBeVisible();
+    expect(loadHistory).toHaveBeenCalledOnce();
+  });
+
+  it("keeps History after a failed refresh", async () => {
     vi.mocked(useOpenSetupStep).mockReturnValue({ isUnknown: true, step: undefined });
-    const client = renderFor(role, <NoPeriodState />, EMPTY);
+    const client = renderFor("admin", <NoPeriodState />, EMPTY);
     loadHistory.mockRejectedValue(new Error("offline"));
     await act(async () => {
       await client.invalidateQueries({ queryKey: ["history"] });
@@ -132,10 +208,25 @@ describe.each(["head", "admin"] as const)("history for %s without an open period
   });
 });
 
-it.each(["lead", "viewer"] as const)("does not look up report history for a %s", (role) => {
+it.each(["lead", "viewer"] as const)("keeps History without a new lookup for a %s", (role) => {
   renderFor(role, <NoPeriodState />);
   expect(linkTargets()).toEqual([["Report history", "/reports"]]);
   expect(loadHistory).not.toHaveBeenCalled();
+});
+
+it("supports a primary action without announcing an alert; history stays secondary", async () => {
+  const onAction = vi.fn();
+  render(
+    <PageState
+      title="Empty"
+      action={{ label: "Copy", onAction }}
+      links={[{ href: "/reports", label: "History" }]}
+    />,
+  );
+  expect(screen.queryByRole("alert")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Copy" }));
+  expect(onAction).toHaveBeenCalledOnce();
+  expect(screen.getByRole("link", { name: "History" })).toHaveAttribute("data-variant", "outline");
 });
 
 describe("PageState with a retry", () => {

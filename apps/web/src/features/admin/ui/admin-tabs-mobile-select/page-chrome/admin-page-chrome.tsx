@@ -9,7 +9,7 @@ import type { AdminTab, AdminTabGroupId } from "../../../model/admin-tab-depende
 export function AdminPageHeading(): JSX.Element {
   const t = useTranslations("adminCore");
   return (
-    <h1 className="app-page-heading text-[var(--color-brand-green)]">
+    <h1 className="app-page-heading max-sm:sr-only text-[var(--color-brand-green)]">
       <WholeWords text={t("shell.title")} />
     </h1>
   );

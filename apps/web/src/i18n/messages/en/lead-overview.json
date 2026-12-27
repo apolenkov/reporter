@@ -9,7 +9,7 @@
     "s3": "Plan next week",
     "s4": "Review & submit",
     "e": "No reporting units are available for this period.",
-    "na": "No products or activities are assigned to you",
+    "na": "No products are assigned to you yet",
     "nh": "Ask an administrator to assign you a product or activity. You can fill in the report after that.",
     "hw": "How it went · read-only",
     "pg": "Progress",
@@ -19,7 +19,12 @@
     "pi": "The published prior plan is unavailable",
     "hp": "Historical product",
     "ha": "Historical activity",
-    "ag": "Activities"
+    "ag": "Activities",
+    "copyRequest": "Copy request to administrator",
+    "requestText": "Hello! Please assign me a product or activity for my weekly report. Thank you.",
+    "requestCopied": "Request copied",
+    "requestCopyFailed": "Could not copy. Copy the text manually:",
+    "requestHint": "Copy the request and send it to your administrator. Once a product or activity is assigned, you can fill in the report."
   },
   "uf": {
     "l": "Not saved, unfinished",

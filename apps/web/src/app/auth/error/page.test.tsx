@@ -24,7 +24,7 @@ describe("AuthErrorPage — query parameters", () => {
 
   it.each([
     ["account_not_ready", /ask an admin to check your group and email/i],
-    ["invalid_assertion", /the sso response was invalid/i],
+    ["invalid_assertion", /could not confirm your identity/i],
     ["sign_in_failed", /contact your administrator/i],
     ["too_many_attempts", /wait a minute, then sign in again/i],
     ["<b>text from the address</b>", /contact your administrator/i],
@@ -32,6 +32,20 @@ describe("AuthErrorPage — query parameters", () => {
     await renderPage(reason);
     expect(screen.getByText(message)).toBeInTheDocument();
     expect(screen.queryByText(/text from the address/i)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    "session_expired",
+    "account_not_ready",
+    "invalid_assertion",
+    "sign_in_failed",
+    "too_many_attempts",
+    "unauthorized",
+  ])("shows only the public code %s next to the explanation", async (reason) => {
+    await renderPage(reason);
+    expect(screen.getByText(reason).tagName).toBe("CODE");
+    expect(screen.getByText("Weekly Report")).toBeVisible();
+    expect(screen.getByRole("main").querySelector(".pulse-bg")).toBeInTheDocument();
   });
 
   it("ignores repeated reason values", async () => {
@@ -43,6 +57,7 @@ describe("AuthErrorPage — query parameters", () => {
 
   it("keeps the fallback for a reason named like a built-in property", async () => {
     await renderPage("constructor");
+    expect(screen.queryByRole("code")).toBeNull();
     expect(screen.getByText(/contact your administrator/i)).toBeInTheDocument();
   });
 

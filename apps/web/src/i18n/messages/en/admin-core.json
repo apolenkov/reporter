@@ -62,6 +62,8 @@
     "colEmail": "Email",
     "colRole": "Role",
     "colGroup": "Group",
+    "detailsAria": "Details and actions for {name}",
+    "adminShort": "Admin",
     "colPosition": "Position",
     "colActions": "Actions",
     "sortAria": "Sort users",
@@ -114,6 +116,7 @@
   "groups": {
     "title": "Groups",
     "description": "Reporting groups (organisational units). {activeCount} active.",
+    "countActive": "{activeCount} active",
     "count": "{totalCount} groups",
     "filterAria": "Filter by archive status",
     "filterActive": "Active",
@@ -169,6 +172,14 @@
   },
   "setup": {
     "title": "First launch",
-    "done": "done"
+    "done": "done",
+    "progress": "Done {done} of {total}",
+    "why": {
+      "groups": "A group brings report participants together.",
+      "users": "Reporters fill in weekly reports.",
+      "products": "The report shows a status for each product.",
+      "periods": "A period is the reporting week; Reporters can fill in their reports."
+    },
+    "here": "You are here"
   }
 }

@@ -63,11 +63,14 @@ function ReadinessStatus({ children }: { readonly children: string }) {
   return (
     <p className="mt-2 grid text-sm font-semibold" role="status">
       <span className="col-start-1 row-start-1">{children}</span>
-      <span
-        aria-hidden="true"
-        data-reserve-label={t("readiness.ready")}
-        className="invisible col-start-1 row-start-1 before:content-[attr(data-reserve-label)]"
-      />
+      {[t("readiness.ready"), t("autosave.offlineStatus")].map((label) => (
+        <span
+          key={label}
+          aria-hidden="true"
+          data-reserve-label={label}
+          className="invisible col-start-1 row-start-1 before:content-[attr(data-reserve-label)]"
+        />
+      ))}
     </p>
   );
 }

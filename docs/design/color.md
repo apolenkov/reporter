@@ -16,38 +16,37 @@ stay recognizable without glowing.
 
 ## Core surfaces, text and borders
 
-| Role             | Token                                            | Light                    | Dark                      | Usage                                                  |
-| ---------------- | ------------------------------------------------ | ------------------------ | ------------------------- | ------------------------------------------------------ |
-| Page paper       | `--color-background`                             | `#eef1ec`                | `#141716`                 | Body and base report background                        |
-| Main text        | `--color-foreground`                             | `rgb(0 0 0 / 87%)`       | `#e9ecea`                 | Body and headings                                      |
-| Muted surface    | `--color-muted`                                  | `#e2e6df`                | `#252a28`                 | Secondary controls and selected neutral surfaces       |
-| Muted text       | `--color-muted-foreground`                       | `rgb(0 0 0 / 62%)`       | `#a9b1ad`                 | Captions, hints, inactive controls                     |
-| Accent surface   | `--color-accent`                                 | `#dbe2d8`                | `#2d3331`                 | Hover and accent utility surface                       |
-| Accent text      | `--color-accent-foreground`                      | `rgb(0 0 0 / 87%)`       | `#e9ecea`                 | Text on accent                                         |
-| Quiet surface    | `--color-surface-muted`                          | `#f7f8f4`                | `#181b1a`                 | Low-emphasis grouped content                           |
-| Hover surface    | `--color-surface-hover`                          | `#f8f6f2`                | `#222725`                 | Hover fills and toolbar frame                          |
-| Empty surface    | `--color-surface-empty`                          | `#fafaf7`                | `#1a1d1c`                 | Empty states and neutral shell interiors               |
-| Inset surface    | `--color-surface-inset`                          | `rgb(0 0 0 / 2%)`        | `rgb(230 240 233 / 3.5%)` | Subtle recessed surfaces                               |
-| Skeleton tint    | `--color-surface-skeleton`                       | `rgb(0 0 0 / 4%)`        | `rgb(230 240 233 / 5%)`   | Loading surface tint                                   |
-| Empty card       | `--color-surface-empty-card`                     | `rgb(0 0 0 / 4.5%)`      | `rgb(230 240 233 / 5.5%)` | Empty card interior                                    |
-| Empty badge      | `--color-surface-empty-badge`                    | `rgb(255 255 255 / 35%)` | `rgb(230 240 233 / 10%)`  | Quiet badge surface                                    |
-| Destructive wash | `--color-destructive-surface-subtle`             | `rgb(200 32 20 / 8%)`    | `rgb(227 137 128 / 14%)`  | Destructive area wash                                  |
-| Approval wash    | `--color-approval-surface`                       | `rgb(0 117 74 / 4%)`     | `rgb(124 203 168 / 8%)`   | Approval accent wash                                   |
-| Card             | `--color-card`                                   | `#fffefb`                | `#1c201e`                 | Elevated cards, tables, skeleton containers            |
-| Card text        | `--color-card-foreground`                        | `rgb(0 0 0 / 87%)`       | `#e9ecea`                 | Text on cards                                          |
-| Popover          | `--color-popover`                                | `#fff`                   | `#262b29`                 | Dialog, menu, and popover surfaces                     |
-| Popover text     | `--color-popover-foreground`                     | `rgb(0 0 0 / 87%)`       | `#e9ecea`                 | Text in popovers                                       |
-| Tooltip          | `--color-tooltip`                                | `#212121`                | `#353b39`                 | Opaque tooltip surface                                 |
-| Tooltip text     | `--color-tooltip-foreground`                     | `#eef1ec`                | `#f2f0eb`                 | Text on tooltip                                        |
-| Border           | `--color-border`                                 | `#ccd4c8`                | `#343a38`                 | Default border: cards, buttons and dividers            |
-| Field boundary   | `--color-input`                                  | `#748071`                | `#7a837e`                 | Inputs, text areas, selects, the off switch            |
-| Warm hairline    | `--color-border-warm`                            | `#ece8e2`                | `#2d3230`                 | Login-card and role-picker boundaries                  |
-| Subtle border    | `--color-border-subtle`                          | `rgb(0 0 0 / 8%)`        | `rgb(230 240 233 / 8%)`   | Hairlines and report toolbar frames                    |
-| Strong border    | `--color-border-strong`                          | `rgb(0 0 0 / 20%)`       | `rgb(230 235 232 / 20%)`  | Emphasized outline controls                            |
-| Accent border    | `--color-border-accent-hover`                    | `rgb(0 117 74 / 30%)`    | `rgb(126 208 171 / 40%)`  | Hovered product/action outlines                        |
-| Focus ring       | `--color-ring`                                   | `#006241`                | `#86d6b1`                 | Opaque keyboard focus outline and rings                |
-| Overlay          | `--color-overlay`                                | `rgb(0 0 0 / 50%)`       | `rgb(6 11 9 / 72%)`       | Dialog/backdrop overlay                                |
-| Paper texture    | `--color-paper-body-*` / `--color-paper-shell-*` | see `theme.css`          | see `theme.css`           | Page and report shell washes, grid lines and gold edge |
+| Role             | Token                                | Light                    | Dark                      | Usage                                            |
+| ---------------- | ------------------------------------ | ------------------------ | ------------------------- | ------------------------------------------------ |
+| Page paper       | `--color-background`                 | `#eef1ec`                | `#141716`                 | Body and base report background                  |
+| Main text        | `--color-foreground`                 | `rgb(0 0 0 / 87%)`       | `#e9ecea`                 | Body and headings                                |
+| Muted surface    | `--color-muted`                      | `#e2e6df`                | `#252a28`                 | Secondary controls and selected neutral surfaces |
+| Muted text       | `--color-muted-foreground`           | `rgb(0 0 0 / 62%)`       | `#a9b1ad`                 | Captions, hints, inactive controls               |
+| Accent surface   | `--color-accent`                     | `#dbe2d8`                | `#2d3331`                 | Hover and accent utility surface                 |
+| Accent text      | `--color-accent-foreground`          | `rgb(0 0 0 / 87%)`       | `#e9ecea`                 | Text on accent                                   |
+| Quiet surface    | `--color-surface-muted`              | `#f7f8f4`                | `#181b1a`                 | Low-emphasis grouped content                     |
+| Hover surface    | `--color-surface-hover`              | `#f8f6f2`                | `#222725`                 | Hover fills and toolbar frame                    |
+| Empty surface    | `--color-surface-empty`              | `#fafaf7`                | `#1a1d1c`                 | Empty states and neutral shell interiors         |
+| Inset surface    | `--color-surface-inset`              | `rgb(0 0 0 / 2%)`        | `rgb(230 240 233 / 3.5%)` | Subtle recessed surfaces                         |
+| Skeleton tint    | `--color-surface-skeleton`           | `rgb(0 0 0 / 4%)`        | `rgb(230 240 233 / 5%)`   | Loading surface tint                             |
+| Empty card       | `--color-surface-empty-card`         | `rgb(0 0 0 / 4.5%)`      | `rgb(230 240 233 / 5.5%)` | Empty card interior                              |
+| Empty badge      | `--color-surface-empty-badge`        | `rgb(255 255 255 / 35%)` | `rgb(230 240 233 / 10%)`  | Quiet badge surface                              |
+| Destructive wash | `--color-destructive-surface-subtle` | `rgb(200 32 20 / 8%)`    | `rgb(227 137 128 / 14%)`  | Destructive area wash                            |
+| Approval wash    | `--color-approval-surface`           | `rgb(0 117 74 / 4%)`     | `rgb(124 203 168 / 8%)`   | Approval accent wash                             |
+| Card             | `--color-card`                       | `#fffefb`                | `#1c201e`                 | Elevated cards, tables, skeleton containers      |
+| Card text        | `--color-card-foreground`            | `rgb(0 0 0 / 87%)`       | `#e9ecea`                 | Text on cards                                    |
+| Popover          | `--color-popover`                    | `#fff`                   | `#262b29`                 | Dialog, menu, and popover surfaces               |
+| Popover text     | `--color-popover-foreground`         | `rgb(0 0 0 / 87%)`       | `#e9ecea`                 | Text in popovers                                 |
+| Tooltip          | `--color-tooltip`                    | `#212121`                | `#353b39`                 | Opaque tooltip surface                           |
+| Tooltip text     | `--color-tooltip-foreground`         | `#eef1ec`                | `#f2f0eb`                 | Text on tooltip                                  |
+| Border           | `--color-border`                     | `#ccd4c8`                | `#343a38`                 | Default border: cards, buttons and dividers      |
+| Field boundary   | `--color-input`                      | `#748071`                | `#7a837e`                 | Inputs, text areas, selects, the off switch      |
+| Warm hairline    | `--color-border-warm`                | `#ece8e2`                | `#2d3230`                 | Login-card and role-picker boundaries            |
+| Subtle border    | `--color-border-subtle`              | `rgb(0 0 0 / 8%)`        | `rgb(230 240 233 / 8%)`   | Hairlines and report toolbar frames              |
+| Strong border    | `--color-border-strong`              | `rgb(0 0 0 / 20%)`       | `rgb(230 235 232 / 20%)`  | Emphasized outline controls                      |
+| Accent border    | `--color-border-accent-hover`        | `rgb(0 117 74 / 30%)`    | `rgb(126 208 171 / 40%)`  | Hovered product/action outlines                  |
+| Focus ring       | `--color-ring`                       | `#006241`                | `#86d6b1`                 | Opaque keyboard focus outline and rings          |
+| Overlay          | `--color-overlay`                    | `rgb(0 0 0 / 50%)`       | `rgb(6 11 9 / 72%)`       | Dialog/backdrop overlay                          |
 
 ## Actions, statuses and identity
 

@@ -123,10 +123,10 @@ function StepTab({ step, active, disabled, onSelectStep }: StepTabProps): JSX.El
 export function LeadWeekSteps(props: LeadWeekStepsProps): JSX.Element {
   const t = useTranslations("guided");
   return (
-    <nav aria-label={t("stepper.navLabel")} className="min-w-0">
+    <nav aria-label={t("stepper.navLabel")} className="min-w-0 flex-auto">
       <ol
         aria-label={t("stepper.listLabel")}
-        className="flex min-w-0 flex-wrap gap-x-5 border-b border-[var(--color-border)]"
+        className="flex min-w-0 flex-wrap gap-x-2 border-b border-[var(--color-border)] md:gap-x-5"
       >
         {buildSteps(t, props).map((step) => (
           <StepTab

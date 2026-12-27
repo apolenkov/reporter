@@ -23,6 +23,7 @@ import { WeeklyReportPage } from "../weekly-report-page/weekly-report-page";
 export type WeeklyReportPageOptions = Readonly<{
   readonly authorId?: string;
   readonly role?: SessionUser["role"];
+  readonly userId?: string;
   readonly scope?: "product" | "lead";
   readonly exportAction?: ReactNode;
   readonly controls?: ReportPageControls;
@@ -68,9 +69,12 @@ const queryClient = (): QueryClient =>
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
 
-const sessionStateFor = (role: SessionUser["role"]): SessionState => ({
+const sessionStateFor = ({
+  role = "head",
+  userId = "head-user-id",
+}: WeeklyReportPageOptions): SessionState => ({
   user: {
-    id: "head-user-id",
+    id: userId,
     name: "Test User",
     email: "test.user@example.com",
     role,
@@ -83,9 +87,9 @@ const sessionStateFor = (role: SessionUser["role"]): SessionState => ({
 const providersFor = (
   proxy: ReturnType<typeof createMockTRPC>["proxy"],
   client: QueryClient,
-  role: SessionUser["role"],
+  options: WeeklyReportPageOptions,
 ) => {
-  const sessionState = sessionStateFor(role);
+  const sessionState = sessionStateFor(options);
   return function wrapper({ children }: { readonly children: ReactNode }) {
     return (
       <QueryClientProvider client={client}>
@@ -111,7 +115,7 @@ export function renderWeeklyReportPage(
       publication={options.publication}
       titlePage={options.titlePage}
     />,
-    { wrapper: providersFor(proxy, queryClient(), options.role ?? "head") },
+    { wrapper: providersFor(proxy, queryClient(), options) },
   );
   return { ...renderResult, captured };
 }

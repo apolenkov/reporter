@@ -13,6 +13,7 @@ import type { BlockedAtRiskItem } from "../model/dashboard";
 import { keyIssues } from "../model/dashboard-escalations";
 import { reportHref } from "./dashboard-source-slot/lead-row-format";
 import {
+  HOT_EXPANDED_ROW_CLASS,
   HOT_HEADER_CLASS,
   HOT_ROW_CLASS,
   HOT_TITLE_CLASS,
@@ -65,32 +66,12 @@ function issueHref(item: BlockedAtRiskItem) {
     : report;
 }
 
-function IssueDescription({
-  item,
-  showMark,
-}: {
-  readonly item: BlockedAtRiskItem;
-  readonly showMark: boolean;
-}) {
-  const locale = useAppLocale();
-  const mark = showMark ? item.unbackedMark : null;
-  return (
-    <span className="min-w-0 basis-full break-words text-sm">
-      {item.description}
-      {mark ? (
-        <span className="block text-compact text-[var(--color-muted-foreground)]">
-          {unbackedMarkText(mark, locale)}
-        </span>
-      ) : null}
-    </span>
-  );
-}
 function IssueRow({
   item,
-  showMark,
+  repeated,
 }: {
   readonly item: BlockedAtRiskItem;
-  readonly showMark: boolean;
+  readonly repeated: boolean;
 }) {
   return (
     <li>
@@ -100,10 +81,12 @@ function IssueRow({
         data-blocked-row={item.severity}
       >
         <SeverityMark severity={item.severity} />
-        <span className="min-w-0 break-words text-sm font-semibold">
+        <span className={repeated ? "sr-only" : "min-w-0 break-words text-sm font-semibold"}>
           <WholeWords text={item.product} />
         </span>
-        <IssueDescription item={item} showMark={showMark} />
+        <span className="min-w-0 basis-full break-words text-sm @[52rem]:col-start-3">
+          {item.description}
+        </span>
         <span className="min-w-0 break-words text-compact text-[var(--color-muted-foreground)] @[52rem]:text-right">
           {item.stage} · {unbrokenName(item.assignee)}
         </span>
@@ -115,22 +98,102 @@ function IssueRow({
 function IssueList({
   contentId,
   items,
-  showMarks,
 }: {
   readonly contentId: string;
   readonly items: readonly BlockedAtRiskItem[];
-  readonly showMarks: boolean;
 }) {
-  // A product's unexplained mark is said once, at its first row.
-  const marked = new Set<BlockedAtRiskItem>(
-    [...Map.groupBy(items, (item) => item.productId).values()].flatMap((group) =>
-      group.slice(0, 1),
-    ),
-  );
   return (
     <ul id={contentId}>
-      {keyIssues(items).map(({ item, key }) => (
-        <IssueRow key={key} item={item} showMark={showMarks && marked.has(item)} />
+      {keyIssues(items).map(({ item, key }, index) => (
+        <IssueRow
+          key={key}
+          item={item}
+          repeated={
+            item.productId === items[index - 1]?.productId &&
+            item.product === items[index - 1]?.product
+          }
+        />
+      ))}
+    </ul>
+  );
+}
+
+function ProductNote({ items }: { readonly items: readonly BlockedAtRiskItem[] }) {
+  const locale = useAppLocale();
+  const t = useTranslations("headDashboard");
+  const marks = new Set(items.map((item) => item.unbackedMark));
+  if (items.some((item) => item.description.trim())) marks.delete("yellow");
+  if (items.some((item) => item.severity === "blocked" && item.description.trim()))
+    marks.delete("red");
+  return [...marks].map((mark) =>
+    mark ? (
+      <span
+        key={mark}
+        className="block break-words text-compact text-[var(--color-muted-foreground)]"
+      >
+        {mark === "yellow" ? t("hot.missingReason") : unbackedMarkText(mark, locale)}
+      </span>
+    ) : null,
+  );
+}
+
+function ProductHeader({
+  name,
+  items,
+}: {
+  readonly name: string;
+  readonly items: readonly BlockedAtRiskItem[];
+}) {
+  return (
+    <header className="mb-2 min-w-0">
+      <h3 className="break-words text-sm font-semibold">
+        <WholeWords text={name} />
+      </h3>
+      <ProductNote items={items} />
+    </header>
+  );
+}
+
+function ExpandedIssueRow({ item }: { readonly item: BlockedAtRiskItem }) {
+  return (
+    <li>
+      <a href={issueHref(item)} data-blocked-row={item.severity} className={HOT_EXPANDED_ROW_CLASS}>
+        <SeverityMark severity={item.severity} />
+        <span className="min-w-0 basis-full break-words text-sm">{item.description}</span>
+        <span className="min-w-0 break-words text-compact text-[var(--color-muted-foreground)]">
+          {item.stage} · {unbrokenName(item.assignee)}
+        </span>
+      </a>
+    </li>
+  );
+}
+
+function ProductIssues({ items }: { readonly items: readonly BlockedAtRiskItem[] }) {
+  const first = items[0];
+  if (!first) return null;
+  return (
+    <li className="min-w-0">
+      <ProductHeader name={first.product} items={items} />
+      <ul>
+        {keyIssues(items).map(({ item, key }) => (
+          <ExpandedIssueRow key={key} item={item} />
+        ))}
+      </ul>
+    </li>
+  );
+}
+
+function ExpandedIssueList({
+  contentId,
+  items,
+}: {
+  readonly contentId: string;
+  readonly items: readonly BlockedAtRiskItem[];
+}) {
+  return (
+    <ul id={contentId} className="space-y-4">
+      {[...Map.groupBy(items, (item) => item.productId)].map(([id, group]) => (
+        <ProductIssues key={id} items={group} />
       ))}
     </ul>
   );
@@ -212,11 +275,11 @@ export function BlockedAtRiskTable(table: BlockedAtRiskTableProps): JSX.Element 
         contentId={contentId}
         onToggle={toggleExpanded}
       />
-      <IssueList
-        contentId={contentId}
-        items={isExpanded ? ordered : ordered.slice(0, PREVIEW_LIMIT)}
-        showMarks={isExpanded}
-      />
+      {isExpanded ? (
+        <ExpandedIssueList contentId={contentId} items={ordered} />
+      ) : (
+        <IssueList contentId={contentId} items={ordered.slice(0, PREVIEW_LIMIT)} />
+      )}
     </section>
   );
 }

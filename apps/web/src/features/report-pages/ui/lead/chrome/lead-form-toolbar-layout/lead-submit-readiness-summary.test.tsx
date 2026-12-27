@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { I18nProvider } from "../../../../../../i18n/provider";
 import {
   type LeadSubmitReadiness,
   StatusOverview,
@@ -75,6 +76,11 @@ describe("LeadSubmitReadinessSummary", () => {
     const { rerender } = render(summary(ready));
     const status = screen.getByRole("status");
     expect(status).toHaveTextContent("This report is ready to submit.");
+    expect(status.querySelector('[data-reserve-label*="offline"]')).toHaveClass(
+      "invisible",
+      "col-start-1",
+      "row-start-1",
+    );
     for (const autosaveState of ["pending", "saving"] as const) {
       rerender(summary({ ...ready, autosaveState, canOpenConfirmation: false }));
       expect(status).toHaveTextContent(/^Saving changes…$/);
@@ -94,6 +100,31 @@ describe("LeadSubmitReadinessSummary", () => {
     rerender(summary("saving"));
     expect(screen.getByRole("status")).toHaveTextContent("Draft changes are saving.");
     expect(screen.queryByText("Saving changes…")).toBeNull();
+  });
+
+  it("reserves the full localized offline notice before the connection drops", () => {
+    const summary = (
+      <I18nProvider initialLocale="ru">
+        <LeadSubmitReadinessSummary
+          readiness={{ ...ready, autosaveState: "pending" }}
+          onSubmit={vi.fn()}
+          showAutosaveStatus={false}
+        />
+      </I18nProvider>
+    );
+    const { unmount } = render(summary);
+    const line = screen.getByRole("status");
+    const reserve = line.querySelector<HTMLElement>('[data-reserve-label^="Вы не в сети"]');
+    expect(reserve).toHaveAttribute("aria-hidden", "true");
+    expect(line).not.toHaveTextContent(/Вы не в сети/u);
+    unmount();
+    onlineManager.setOnline(false);
+    try {
+      render(summary);
+      expect(screen.getByRole("status").textContent).toBe(reserve?.dataset.reserveLabel);
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
 
   it("explains the offline pause instead of claiming a save is in flight", () => {

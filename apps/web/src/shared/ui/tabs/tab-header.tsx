@@ -46,14 +46,17 @@ interface HeaderIdentityProps {
 }
 
 function CountBadge({ count }: { readonly count: ReactNode }) {
+  if (count === null || count === undefined) return null;
   return (
-    <Badge tone="neutral" className={COUNTER_PILL_CLASS}>
-      {typeof count === "string" || typeof count === "number" ? (
-        <span className={COUNTER_PART_CLASS}>{count}</span>
-      ) : (
-        count
-      )}
-    </Badge>
+    <div data-tab-count className="max-sm:order-1 max-sm:basis-full sm:contents">
+      <Badge tone="neutral" className={COUNTER_PILL_CLASS}>
+        {typeof count === "string" || typeof count === "number" ? (
+          <span className={COUNTER_PART_CLASS}>{count}</span>
+        ) : (
+          count
+        )}
+      </Badge>
+    </div>
   );
 }
 
@@ -65,14 +68,13 @@ function HeaderIdentity({ title, description, count, actions }: HeaderIdentityPr
           <h2 className="section-title min-w-0 break-words max-sm:max-w-full">
             <WholeWords text={title} />
           </h2>
-          {count === undefined || count === null ? null : (
-            <div className="max-sm:order-1 max-sm:basis-full sm:contents">
-              <CountBadge count={count} />
-            </div>
-          )}
+          <CountBadge count={count} />
         </div>
         {description ? (
-          <p className="max-w-[65ch] text-sm text-[var(--color-muted-foreground)] max-sm:order-2 max-sm:basis-full">
+          <p
+            data-tab-intro
+            className="max-w-[65ch] text-sm text-[var(--color-muted-foreground)] max-sm:order-2 max-sm:basis-full"
+          >
             {description}
           </p>
         ) : null}

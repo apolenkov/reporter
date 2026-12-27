@@ -16,6 +16,7 @@ The address MUST retain the chosen step in the `step` parameter without dropping
 
 - **WHEN** the lead is on `This and next` and the report has two submission blockers
 - **THEN** the header or phone bar shows a secondary `What to fix` button without a number, as wide as `Submit`, and the Review tab shows two blockers
+- **AND** in both themes the enabled button uses primary text and border on a card surface, a tinted hover background and a visible focus ring, with at least 4.5:1 text and 3:1 border contrast
 - **AND** each press opens or stays on Review and focuses the first blocker without scrolling if it is visible
 
 #### Scenario: Repeated presses keep a visible fix in place
@@ -30,6 +31,7 @@ The address MUST retain the chosen step in the `step` parameter without dropping
 - **THEN** the green `Submit` label stays in place and neither the Review badge nor its summary counts input or saving as a fix
 - **AND** confirmation remains unavailable until the edit and save finish
 - **AND** during an online save with no blockers, the same status line shows `Saving changes…` and returns to the ready message after success without shifting the content below
+- **AND** at 360 CSS pixels the localized offline notice fits the same reserved space without moving the list
 - **AND** a failed save adds one blocker and changes the action to `What to fix`
 
 #### Scenario: Readiness is shown on the Review step only

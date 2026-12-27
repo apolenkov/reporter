@@ -7,8 +7,6 @@ import { toast } from "sonner";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { LOGOUT_PATH, logoutThenRedirect } from "../../../lib/auth/logout-then-redirect";
-import { HintTooltip } from "../../report-shell/reason-tooltip";
-
 function LogoutIcon() {
   return (
     <svg
@@ -70,51 +68,22 @@ function LogoutForm({
   );
 }
 
-function logoutButton({
-  labelled,
-  pending,
-  label,
-}: {
-  readonly labelled: boolean;
-  readonly pending: boolean;
-  readonly label: string;
-}): JSX.Element {
-  return (
-    <Button
-      type="submit"
-      variant="outline"
-      size={labelled ? "touch" : "icon-sm"}
-      busy={pending}
-      replacesIcon
-      data-testid="nav-logout"
-      aria-label={labelled ? undefined : label}
-    >
-      {pending ? null : <LogoutIcon />}
-      {labelled && label}
-    </Button>
-  );
-}
-
-export function NavLogoutButton({
-  labelled = false,
-}: {
-  /** The menu has room for the word; the header shows the icon. */
-  readonly labelled?: boolean;
-}): JSX.Element {
+export function NavLogoutButton(): JSX.Element {
   const t = useTranslations("nav");
-  const label = t("logout.label");
   const { pending, logout } = useLogout();
-
-  const button = logoutButton({ labelled, pending, label });
   return (
     <LogoutForm pending={pending} onLogout={logout}>
-      {labelled ? (
-        button
-      ) : (
-        <HintTooltip content={label} openOnClick={false}>
-          {button}
-        </HintTooltip>
-      )}
+      <Button
+        type="submit"
+        variant="outline"
+        size="touch"
+        busy={pending}
+        replacesIcon
+        data-testid="nav-logout"
+      >
+        {pending ? null : <LogoutIcon />}
+        {t("logout.label")}
+      </Button>
     </LogoutForm>
   );
 }

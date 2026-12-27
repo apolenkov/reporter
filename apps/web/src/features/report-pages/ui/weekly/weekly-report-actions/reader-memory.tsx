@@ -1,15 +1,38 @@
 "use client";
 
-import { createContext, type JSX, type ReactNode, useContext } from "react";
+import { createContext, type JSX, type ReactNode, useContext, useState } from "react";
 
 import { SessionContext } from "../../../../../shared/lib/auth/session-provider";
+import type { SubmissionFilter } from "../../../../review";
+import { readPosition, rememberPosition } from "./reader-storage";
 
 export const ReaderReport = createContext<string | null>(null);
 
-function useReaderReport(reportId: string, viewerSurface: boolean): string | null {
+function useReaderReport(reportId: string | undefined, viewerSurface: boolean): string | null {
   const user = useContext(SessionContext)?.user;
-  if (!user || !(viewerSurface || user.role === "viewer")) return null;
+  if (!reportId || !user || !(viewerSurface || user.role === "viewer")) return null;
   return `weeklyreport:reader:${encodeURIComponent(user.id)}:${encodeURIComponent(reportId)}`;
+}
+
+// A draft row has no panel to reopen until the reader's filter includes drafts.
+export function useReaderFilter(
+  reportId: string | undefined,
+  viewerSurface: boolean,
+): {
+  readonly submissionFilter: SubmissionFilter;
+  readonly setSubmissionFilter: (value: SubmissionFilter) => void;
+} {
+  const report = useReaderReport(reportId, viewerSurface);
+  const key = report && `${report}:filter`;
+  const initial = (): SubmissionFilter => (readPosition(key) === "all" ? "all" : "submitted");
+  const [choice, setChoice] = useState(() => ({ key, value: initial() }));
+  if (choice.key !== key) setChoice({ key, value: initial() });
+  const setSubmissionFilter = (value: SubmissionFilter) => {
+    if (choice.value === value) return;
+    rememberPosition(key, value);
+    setChoice({ key, value });
+  };
+  return { submissionFilter: choice.value, setSubmissionFilter };
 }
 
 interface ReaderMemoryProps {

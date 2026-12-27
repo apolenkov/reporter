@@ -18,6 +18,7 @@ import {
   useCanonicalReportRedirect,
   useReportDocumentTitle,
 } from "./use-weekly-report-page-effects";
+import { useReaderFilter } from "./weekly-report-actions/reader-memory";
 import {
   resolveTerminalNotice,
   type TerminalNotice,
@@ -34,6 +35,7 @@ import {
 } from "./weekly-report-query-transition/use-weekly-report-query";
 
 interface UseWeeklyReportPageParams {
+  readonly viewerSurface?: boolean;
   readonly reportId?: string | undefined;
   readonly redirectToCanonical?: boolean | undefined;
   readonly canonicalBasePath: string;
@@ -143,10 +145,10 @@ function useWeeklyReportPageView(args: WeeklyReportPageViewArgs): WeeklyReportPa
 // Client-only display preferences. `submitted` is effective only when review
 // is enabled; `read` lands access-holders on the assembled report, and
 // reviewers opt into per-record comments and section verdicts via the toggle.
-function useReportViewPreferences() {
-  const [submissionFilter, setSubmissionFilter] = useState<SubmissionFilter>("submitted");
+function useReportViewPreferences(id: string | undefined, viewer: boolean) {
+  const filter = useReaderFilter(id, viewer);
   const [reviewMode, setReviewMode] = useState<ReviewMode>("read");
-  return { submissionFilter, setSubmissionFilter, reviewMode, setReviewMode };
+  return { ...filter, reviewMode, setReviewMode };
 }
 
 interface ReadyStateArgs {
@@ -264,7 +266,7 @@ function resolveReviewPreference({
   };
 }
 
-function useLoadedReport(params: UseWeeklyReportPageParams, submissionFilter: SubmissionFilter) {
+function useLoadedReport(params: UseWeeklyReportPageParams) {
   const { reportId, redirectToCanonical, canonicalBasePath, scope } = params;
   const focusedAuthorId = params.authorId ?? null;
   const query = useWeeklyReportQuery(reportId, focusedAuthorId);
@@ -277,8 +279,14 @@ function useLoadedReport(params: UseWeeklyReportPageParams, submissionFilter: Su
   });
   const { weeklyQ, reportData } = query;
   useReportDocumentTitle(reportData, params.titlePage);
-  const view = useWeeklyReportPageView({ reportData, scope, focusedAuthorId, submissionFilter });
-  return { weeklyQ, reportData, view };
+  const preferences = useReportViewPreferences(reportData?.reportId, params.viewerSurface === true);
+  const view = useWeeklyReportPageView({
+    reportData,
+    scope,
+    focusedAuthorId,
+    submissionFilter: preferences.submissionFilter,
+  });
+  return { weeklyQ, reportData, view, preferences };
 }
 
 function blockedState(
@@ -298,8 +306,7 @@ export function useWeeklyReportPage(params: UseWeeklyReportPageParams): WeeklyRe
   const t = useTranslations("headReports");
   const mutations = useWeeklyReportMutations();
   const refreshAll = useReportRefresh();
-  const preferences = useReportViewPreferences();
-  const { weeklyQ, reportData, view } = useLoadedReport(params, preferences.submissionFilter);
+  const { weeklyQ, reportData, view, preferences } = useLoadedReport(params);
 
   const refresh = () => ({
     retry: () => void weeklyQ.refetch(),

@@ -211,7 +211,14 @@ describe("PeriodPrismaRepository.reopenPeriod — overlap translation", () => {
         expect(tx.report.updateMany).toHaveBeenCalledOnce();
         expect(tx.reportSection.updateMany).toHaveBeenCalledTimes(2);
         expect(tx.reportSection.updateMany).toHaveBeenNthCalledWith(1, {
-          where: { reportId: "report-1", status: "submitted", revokedAt: { not: null } },
+          where: {
+            reportId: "report-1",
+            status: "submitted",
+            OR: [
+              { revokedAt: { not: null } },
+              { sectionReviews: { some: { verdict: "changes_requested" } } },
+            ],
+          },
           data: { revokedAt: reopenedAt },
         });
         expect(tx.reportSection.updateMany).toHaveBeenNthCalledWith(2, {
@@ -355,7 +362,14 @@ describe("PeriodPrismaRepository.reopenPeriod — overlap translation", () => {
     ).resolves.toBeUndefined();
 
     expect(tx.reportSection.updateMany).toHaveBeenNthCalledWith(1, {
-      where: { reportId, status: "submitted", revokedAt: { not: null } },
+      where: {
+        reportId,
+        status: "submitted",
+        OR: [
+          { revokedAt: { not: null } },
+          { sectionReviews: { some: { verdict: "changes_requested" } } },
+        ],
+      },
       data: { revokedAt: new Date("2026-09-01T00:00:00.000Z") },
     });
     expect(tx.reopenRequest.updateMany.mock.calls[0]?.[0]).toMatchObject({

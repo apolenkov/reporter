@@ -27,12 +27,14 @@ const reopenState: { items: ReopenRequestItem[] } = vi.hoisted(() => ({
 
 vi.mock("@tanstack/react-query", () => ({
   useQuery: () => ({ data: { count: 0 } }),
+  useMutation: () => ({ isPending: false, mutate: vi.fn() }),
   useInfiniteQuery: () => ({
     data: { pages: [{ items: reopenState.items, nextCursor: null }] },
   }),
 }));
 vi.mock("../../../../shared/lib/trpc/trpc-context", () => ({
   useTRPC: () => ({
+    reminders: { dispatchPending: { mutationOptions: () => ({}) } },
     admin: {
       pendingReopenCount: { queryOptions: () => ({ queryKey: ["admin.pendingReopenCount"] }) },
       listReopenRequests: {
@@ -99,10 +101,11 @@ function reportWithIssues(escalationCount = 4) {
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 
-function renderContent(options: {
+function contentFor(options: {
   readonly queueFilter?: "pending" | null;
   readonly risksExpanded?: boolean;
   readonly reviewPending?: boolean;
+  readonly reviewError?: boolean;
   readonly activityPending?: boolean;
   readonly escalations?: number;
   readonly session?: SessionState;
@@ -113,7 +116,11 @@ function renderContent(options: {
   readonly activityRows?: Parameters<typeof queueActivity>[0] | undefined;
 }) {
   const weeklyState = { ...READY_STATE, updatedAt: options.weeklyUpdatedAt ?? 0 };
-  const reviewState = { ...READY_STATE, updatedAt: options.reviewUpdatedAt ?? 0 };
+  const reviewState = {
+    ...READY_STATE,
+    updatedAt: options.reviewUpdatedAt ?? 0,
+    isError: options.reviewError ?? false,
+  };
   const activityState = { ...READY_STATE, updatedAt: options.activityUpdatedAt ?? 0 };
   const content = (
     <DashboardContent
@@ -128,19 +135,25 @@ function renderContent(options: {
       onRevokeAll={vi.fn()}
       onRefreshDashboard={vi.fn()}
       queueFilter={options.queueFilter ?? null}
-      queueHref="/head/dashboard"
+      queueHref={options.queueFilter ? "/head/dashboard" : "/head/dashboard?queue=pending"}
       risksExpanded={options.risksExpanded ?? false}
       risksHref="/head/dashboard?risks=1"
       onRisksExpandedChange={vi.fn()}
     />
   );
-  return render(
-    options.session ? (
-      <SessionContext.Provider value={options.session}>{content}</SessionContext.Provider>
-    ) : (
-      content
-    ),
+  return options.session ? (
+    <SessionContext.Provider value={options.session}>{content}</SessionContext.Provider>
+  ) : (
+    content
   );
+}
+
+function renderContent(options: Parameters<typeof contentFor>[0]) {
+  return render(contentFor(options));
+}
+
+function submissionsLink() {
+  return within(screen.getByRole("region", { name: /^Reporter submissions:/ })).getByRole("link");
 }
 
 function timedReport(editTime: Date): {
@@ -169,6 +182,128 @@ describe("DashboardContent URL-driven views", () => {
     const queue = screen.getByRole("heading", { name: "Review queue" });
     expect(figures.compareDocumentPosition(urgent)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(urgent.compareDocumentPosition(queue)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("focuses an available queue even after a background error", () => {
+    const { rerender } = renderContent({ reviewError: true });
+    const heading = screen.getByRole("heading", { name: "Review queue" });
+    const scroll = vi.fn();
+    heading.scrollIntoView = scroll;
+    fireEvent.click(submissionsLink());
+    rerender(contentFor({ queueFilter: "pending", reviewError: true }));
+    expect(heading).toHaveFocus();
+    expect(scroll).toHaveBeenCalledOnce();
+  });
+
+  it("waits for the tile's queue and leaves later focus alone on refresh", () => {
+    const { rerender } = renderContent({ reviewPending: true });
+    const heading = screen.getByRole("heading", { name: "Review queue" });
+    const scroll = vi.fn();
+    heading.scrollIntoView = scroll;
+    fireEvent.click(submissionsLink());
+    rerender(contentFor({ queueFilter: "pending", reviewPending: true }));
+    expect(heading).not.toHaveFocus();
+    expect(scroll).not.toHaveBeenCalled();
+    rerender(contentFor({ queueFilter: "pending" }));
+    expect(heading).toHaveFocus();
+    expect(scroll).toHaveBeenCalledOnce();
+    const toggle = screen.getByRole("link", { name: "Show all" });
+    toggle.focus();
+    rerender(contentFor({ queueFilter: "pending", activityPending: true }));
+    rerender(contentFor({ queueFilter: "pending", activityUpdatedAt: 1 }));
+    expect(toggle).toHaveFocus();
+    expect(scroll).toHaveBeenCalledOnce();
+  });
+
+  it.each(["focus", "error", "report"] as const)(
+    "drops a pending tile jump on a change of %s",
+    (reason) => {
+      const { rerender } = renderContent({ reviewPending: true });
+      const heading = screen.getByRole("heading", { name: "Review queue" });
+      const scroll = vi.fn();
+      heading.scrollIntoView = scroll;
+      submissionsLink().focus();
+      fireEvent.click(submissionsLink());
+      rerender(contentFor({ queueFilter: "pending", reviewPending: true }));
+      const toggle = screen.getByRole("link", { name: "Show all" });
+      if (reason === "focus") toggle.focus();
+      if (reason === "error")
+        rerender(contentFor({ queueFilter: "pending", reviewPending: true, reviewError: true }));
+      const report = reportWithIssues();
+      const weeklyReport =
+        reason === "report"
+          ? { ...report, reportId: "22222222-2222-4222-8222-aaaaaaaaaaaa" }
+          : report;
+      rerender(contentFor({ queueFilter: "pending", weeklyReport }));
+      expect(screen.getByRole("heading", { name: "Review queue" })).not.toHaveFocus();
+      expect(scroll).not.toHaveBeenCalled();
+      if (reason === "focus") expect(toggle).toHaveFocus();
+    },
+  );
+
+  it("keeps the tile request when the same queue loads before the URL changes", () => {
+    const { rerender } = renderContent({ reviewPending: true });
+    const heading = screen.getByRole("heading", { name: "Review queue" });
+    const scroll = vi.fn();
+    heading.scrollIntoView = scroll;
+    fireEvent.click(submissionsLink());
+    rerender(contentFor({}));
+    expect(scroll).not.toHaveBeenCalled();
+    rerender(contentFor({ queueFilter: "pending" }));
+    expect(heading).toHaveFocus();
+    expect(scroll).toHaveBeenCalledOnce();
+  });
+
+  it("leaves the queue switch focused and ignores filter changes from history", () => {
+    const { rerender } = renderContent({});
+    const heading = screen.getByRole("heading", { name: "Review queue" });
+    const scroll = vi.fn();
+    heading.scrollIntoView = scroll;
+    const toggle = screen.getByRole("link", { name: "Show awaiting reports" });
+    toggle.focus();
+    fireEvent.click(toggle);
+    rerender(contentFor({ queueFilter: "pending" }));
+    expect(screen.getByRole("link", { name: "Show all" })).toHaveFocus();
+    fireEvent.click(toggle);
+    rerender(contentFor({}));
+    submissionsLink().focus();
+    rerender(contentFor({ queueFilter: "pending" }));
+    expect(submissionsLink()).toHaveFocus();
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it("focuses the filtered queue heading after the missing-report filter settles", async () => {
+    const { rerender } = renderContent({});
+    const heading = screen.getByRole("heading", { name: "Review queue" });
+    expect(heading).not.toHaveFocus();
+    const scrollIntoView = vi.fn();
+    heading.scrollIntoView = scrollIntoView;
+    fireEvent.click(submissionsLink());
+    rerender(
+      <DashboardContent
+        organizationName="Organization"
+        weeklyReport={reportWithIssues()}
+        weeklyState={READY_STATE}
+        review={[]}
+        reviewState={READY_STATE}
+        activity={queueActivity([])}
+        activityState={READY_STATE}
+        revokeAllPending={false}
+        onRevokeAll={vi.fn()}
+        onRefreshDashboard={vi.fn()}
+        queueFilter="pending"
+        queueHref="/head/dashboard"
+        risksExpanded={false}
+        risksHref="/head/dashboard?risks=1"
+        onRisksExpandedChange={vi.fn()}
+      />,
+    );
+    await waitFor(() => {
+      expect(heading).toHaveFocus();
+    });
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start", behavior: "auto" });
+    expect(screen.getAllByTestId("lead-queue-row")).toHaveLength(1);
+    expect(screen.getByText("Showing reporters awaiting a report: 1 of 2")).toBeVisible();
   });
 
   it("filters the queue, marks reopen requests, and expands the blocked block", () => {

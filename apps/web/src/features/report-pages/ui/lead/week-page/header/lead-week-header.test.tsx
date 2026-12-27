@@ -65,12 +65,19 @@ afterEach(() => {
 });
 
 describe("lead week state line", () => {
+  it("wraps status and deadline together beside Undo on narrow screens", () => {
+    renderLine({ undo: <button type="button">Undo</button> });
+    const text = screen.getByTestId("lead-report-deadline").parentElement;
+    expect(text).toContainElement(screen.getByTestId("overview-save-state"));
+    expect(text).not.toContainElement(screen.getByRole("button", { name: "Undo" }));
+    expect(text).toHaveClass("min-w-0", "flex-1", "flex-wrap", "basis-40");
+  });
+
   it("lets the phone state line grow for the only undo action", () => {
     renderLine({ undo: <button type="button">Undo</button> });
     expect(screen.getByRole("button", { name: "Undo" }).parentElement).toHaveClass(
       "min-h-12",
-      "md:h-12",
-      "md:overflow-y-auto",
+      "flex-wrap",
     );
   });
   it("shows the save status and a short due day in a draft", () => {
@@ -99,10 +106,20 @@ describe("lead week state line", () => {
     expect(screen.queryByTestId("lead-report-deadline")).not.toBeInTheDocument();
   });
 
+  it("keeps the open entry hint in the text area without scrolling Undo away", () => {
+    renderLine({ pendingInput: true, undo: <button type="button">Undo</button> });
+    const hint = screen.getByText("Save or discard the open change before using report actions.");
+    expect(hint.parentElement).not.toHaveClass("max-md:max-h-12");
+    expect(hint.parentElement).not.toHaveClass("max-md:overflow-y-auto");
+    expect(hint.parentElement).not.toContainElement(screen.getByRole("button", { name: "Undo" }));
+  });
+
   it.each(["Saving…", "Offline. Your text stays on this page"])("keeps %s whole", (status) => {
     renderLine({ saveStatus: status, retry: <button type="button">Retry saving</button> });
 
-    expect(screen.getByRole("status")).toHaveTextContent(status);
+    const message = screen.getByRole("status");
+    expect(message).toHaveTextContent(status);
+    expect(message.closest(".overflow-y-auto")).toBeNull();
     expect(screen.getByRole("button", { name: "Retry saving" })).toBeInTheDocument();
   });
 

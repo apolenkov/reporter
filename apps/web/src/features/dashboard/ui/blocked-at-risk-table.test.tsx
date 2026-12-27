@@ -125,7 +125,7 @@ describe("BlockedAtRiskTable — preview and grouping by product", () => {
     },
   ];
 
-  it("says each issue with its severity, product, reason, stage and lead", () => {
+  it("names adjacent preview issues once and keeps the name accessible on each link", () => {
     render(<BlockedAtRiskTable items={sameProduct} />);
 
     const rows = Array.from(document.querySelectorAll("[data-blocked-row]"));
@@ -133,9 +133,124 @@ describe("BlockedAtRiskTable — preview and grouping by product", () => {
       "BlockedMarketing PortalVendor patch pendingDev · Anna",
       "At riskMarketing PortalQA capacity shortTesting · Boris",
     ]);
+    const [first, repeated] = screen.getAllByText("Marketing Portal");
+    expect(first?.closest(".sr-only")).toBeNull();
+    expect(repeated?.closest(".sr-only")).toBeInTheDocument();
   });
 
-  it("keeps a red mark out of the preview and says it under the reason once expanded", () => {
+  it("repeats the name after a different product without moving or adding a row", () => {
+    const item = sameProduct[0];
+    if (!item) throw new Error("missing fixture");
+    render(
+      <BlockedAtRiskTable
+        items={[
+          item,
+          { ...item, productId: "other", product: "Billing" },
+          { ...item, description: "Third" },
+          { ...item, description: "Fourth" },
+        ]}
+      />,
+    );
+    const rows = [...document.querySelectorAll("[data-blocked-row]")];
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toHaveTextContent("Marketing Portal");
+    expect(rows[1]).toHaveTextContent("Billing");
+    expect(rows[2]).toHaveTextContent("Marketing PortalThird");
+    expect(screen.queryByText("Fourth")).toBeNull();
+  });
+
+  it("omits a red note when a different lead explains a blocker on the same product", () => {
+    const [blocked, risk] = sameProduct;
+    if (!blocked || !risk) throw new Error("missing fixture");
+    const flagged = { ...risk, unbackedMark: "red" as const };
+    const { rerender } = render(<BlockedAtRiskTable items={[flagged, blocked]} expanded />);
+    expect(screen.getByText("Vendor patch pending")).toBeVisible();
+    expect(screen.queryByText("Blocked status without a blocker")).toBeNull();
+    rerender(<BlockedAtRiskTable items={[flagged, { ...blocked, description: "  " }]} expanded />);
+    expect(screen.getByText("Blocked status without a blocker")).toBeVisible();
+  });
+
+  it("groups only the expanded issues by product identity and keeps every risk link", () => {
+    const items = sameProduct.map((item, index) => ({
+      ...item,
+      reportId: "report",
+      riskId: `risk-${index}`,
+    }));
+    const first = items[0];
+    if (!first) throw new Error("missing fixture");
+    render(
+      <BlockedAtRiskTable
+        items={[
+          ...items,
+          { ...first, productId: "another", description: "Separate product", riskId: "risk-other" },
+        ]}
+        expanded
+      />,
+    );
+    expect(screen.getAllByText("Marketing Portal")).toHaveLength(2);
+    const links = screen.getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      expect.stringContaining("#report-risk-risk-0"),
+      expect.stringContaining("#report-risk-risk-1"),
+      expect.stringContaining("#report-risk-risk-other"),
+    ]);
+    expect(links[0]).toHaveTextContent("Dev");
+    expect(links[0]).toHaveTextContent("Anna");
+    expect(links[1]).toHaveTextContent("Boris");
+    expect(screen.getByText("Vendor patch pending")).toBeVisible();
+    expect(screen.getByText("QA capacity short")).toBeVisible();
+  });
+
+  it("groups blocked products before at-risk products", () => {
+    const risk = { ...itemWithDescription(1), product: "Risk product" };
+    const blocked = { ...itemWithDescription(2), product: "Blocked product" };
+    render(<BlockedAtRiskTable items={[risk, blocked]} expanded />);
+
+    expect(
+      screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent),
+    ).toEqual(["Blocked product", "Risk product"]);
+    const [first] = screen.getAllByRole("heading", { level: 3 });
+    expect(first?.closest("header")).toHaveClass("mb-2");
+    expect(first?.closest("ul")).toHaveClass("space-y-4");
+  });
+
+  it("keeps only the product title above a single issue and status", () => {
+    render(<BlockedAtRiskTable items={oneItem} expanded />);
+
+    const heading = screen.getByRole("heading", { name: "Billing" });
+    expect(heading.parentElement).toHaveTextContent(/^Billing$/);
+    expect(screen.getAllByText("Blocked")).toHaveLength(1);
+    expect(screen.getByText("Needs approval")).toBeVisible();
+  });
+
+  it("does not contradict a real reason with a missing reason note", () => {
+    const item = oneItem[0];
+    if (!item) throw new Error("expected blocked fixture");
+    render(
+      <BlockedAtRiskTable
+        items={[{ ...item, severity: "at-risk", unbackedMark: "yellow" }]}
+        expanded
+      />,
+    );
+    expect(screen.getByText("Needs approval")).toBeVisible();
+    expect(screen.queryByText("The reporter did not specify the reason for the status")).toBeNull();
+  });
+
+  it("keeps the missing reason note when no reason is shown", () => {
+    const item = oneItem[0];
+    if (!item) throw new Error("expected blocked fixture");
+    render(
+      <BlockedAtRiskTable
+        items={[{ ...item, severity: "at-risk", unbackedMark: "yellow", description: "" }]}
+        expanded
+      />,
+    );
+    expect(
+      screen.getByText("The reporter did not specify the reason for the status"),
+    ).toBeVisible();
+  });
+
+  it("keeps a red mark out of the preview and says it under the product name once expanded", () => {
     const item = oneItem[0];
     if (!item) throw new Error("expected blocked fixture");
     const items = [{ ...item, severity: "at-risk" as const, unbackedMark: "red" as const }];
@@ -145,7 +260,7 @@ describe("BlockedAtRiskTable — preview and grouping by product", () => {
     rerender(<BlockedAtRiskTable items={items} expanded />);
     const note = screen.getByText("Blocked status without a blocker");
     expect(note).toBeVisible();
-    expect(note.parentElement).toHaveTextContent("Needs approvalBlocked status without a blocker");
+    expect(note.parentElement).toHaveTextContent("BillingBlocked status without a blocker");
     expect(screen.queryByText("Blocked")).toBeNull();
   });
 });

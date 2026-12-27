@@ -82,20 +82,21 @@ function AdminTabsStrip({ activeTab }: { readonly activeTab: AdminTab }) {
 export default async function AdminPage({ searchParams }: Props): Promise<JSX.Element> {
   const { tab, filter } = await searchParams;
   const activeTab = resolveTab(tab);
+  const intro = activeTab === "jobs" ? "" : "max-sm:[&_[data-tab-intro]]:sr-only";
   const productFilter = typeof filter === "string" ? filter : null;
 
   return (
     <main id="main-content" tabIndex={-1} className="operational-paper-shell flex-1">
-      <div className="app-page-frame">
-        <div className="app-page-stack">
-          <div className="flex items-center justify-between gap-3">
-            <AdminPageHeading />
-          </div>
+      <div className="app-page-frame max-sm:py-2">
+        <div className="app-page-stack max-sm:gap-2">
+          <AdminPageHeading />
 
           <AdminTabsMobileSelect activeTab={activeTab} />
           <AdminTabsStrip activeTab={activeTab} />
 
-          <div className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm">
+          <div
+            className={`rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-2 shadow-sm sm:p-6 max-sm:[&_input[type=search]]:placeholder:text-compact ${intro} max-sm:[&_[data-tab-count]]:order-none max-sm:[&_[data-tab-count]]:basis-auto max-sm:[&_header_.section-title]:sr-only`}
+          >
             <AdminPanel activeTab={activeTab} productFilter={productFilter} />
           </div>
         </div>

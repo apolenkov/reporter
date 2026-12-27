@@ -124,6 +124,60 @@ describe("lead queue contextual actions", () => {
     expect(screen.queryByRole("button", { name: "Revoke" })).not.toBeInTheDocument();
   });
 
+  it.each([
+    { deadlinePassed: false, canRemind: true, reminderRuleId: "rule" },
+    { deadlinePassed: true, canRemind: false, reminderRuleId: "rule" },
+    { deadlinePassed: true, canRemind: true, reminderRuleId: null },
+    { deadlinePassed: true, canRemind: true, reminderRuleId: "" },
+  ])(
+    "keeps Open as the primary action without an eligible reminder (%o)",
+    ({ deadlinePassed, canRemind, reminderRuleId }) => {
+      const value = {
+        ...lead({
+          canOpen: true,
+          canRemind,
+          canReview: false,
+          canRequestChanges: false,
+          canRevoke: false,
+        }),
+        deadlinePassed,
+        reminderRuleId,
+      };
+      render(<LeadPrimaryAction lead={value} reportId={REPORT_ID} onMutated={vi.fn()} />);
+      expect(
+        screen.getByRole("link", { name: "Open Alice Lead report section" }),
+      ).toHaveTextContent("Open");
+      expect(screen.queryByRole("button", { name: "Remind" })).toBeNull();
+    },
+  );
+
+  it("puts exactly one eligible overdue reminder in the summary, with Open in details", () => {
+    const value = {
+      ...lead({
+        canOpen: true,
+        canRemind: true,
+        canReview: false,
+        canRequestChanges: false,
+        canRevoke: false,
+      }),
+      deadlinePassed: true,
+    };
+    const onMutated = vi.fn();
+    const { rerender } = render(
+      <LeadPrimaryAction lead={value} reportId={REPORT_ID} onMutated={onMutated} />,
+    );
+    expect(screen.getByRole("button", { name: "Remind" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Open Alice Lead report section" })).toBeNull();
+    rerender(
+      <>
+        <LeadPrimaryAction lead={value} reportId={REPORT_ID} onMutated={onMutated} />
+        <LeadSecondaryActions lead={value} reportId={REPORT_ID} onMutated={onMutated} />
+      </>,
+    );
+    expect(screen.getAllByRole("button", { name: "Remind" })).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Open Alice Lead report section" })).toBeVisible();
+  });
+
   it("makes Review primary and keeps Open, Request changes, and Revoke distinct", () => {
     renderActions({
       ...lead({

@@ -108,7 +108,9 @@ describe("AdminTabsMobileSelect", () => {
   it("owns the compact breakpoint and token-driven focus treatment", () => {
     const { container } = render(<AdminTabsMobileSelect activeTab="users" />);
 
-    expect(container.firstElementChild).toHaveClass("xl:hidden");
+    expect(container.firstElementChild).toHaveClass("flex", "items-center", "gap-2", "xl:hidden");
+    expect(screen.getByText("Admin tab")).toHaveClass("sr-only");
+    expect(screen.getByRole("button", { name: /^Admin tab/ })).not.toHaveClass("mt-2");
     expect(screen.getByRole("button", { name: /^Admin tab/ })).toHaveClass(
       "min-h-11",
       "focus-visible:ring-2",
@@ -157,7 +159,7 @@ describe("AdminTabsMobileSelect", () => {
       expect(screen.getByTestId("mobile-reopen-tab-count")).toHaveTextContent(
         "Pending reopen count unavailable",
       );
-      expect(screen.getByText("Pending reopen count unavailable")).not.toHaveClass("sr-only");
+      expect(screen.getByText("Pending reopen count unavailable")).toHaveClass("max-sm:sr-only");
       expect(screen.getByRole("link", { name: "Failed job count unavailable" })).toHaveAttribute(
         "href",
         "/admin?tab=jobs",
@@ -165,7 +167,8 @@ describe("AdminTabsMobileSelect", () => {
       expect(screen.getByTestId("mobile-jobs-tab-count")).toHaveTextContent(
         "Failed job count unavailable",
       );
-      expect(screen.getByText("Failed job count unavailable")).not.toHaveClass("sr-only");
+      expect(screen.getByText("Failed job count unavailable")).toHaveClass("max-sm:sr-only");
+      expect(screen.getAllByText("?")).toHaveLength(2);
     } finally {
       errorSpy.mockRestore();
     }
@@ -183,10 +186,10 @@ describe("AdminTabsMobileSelect", () => {
       "href",
       "/admin?tab=reopen",
     );
-    expect(screen.getByText("3 pending reopen requests")).not.toHaveClass("sr-only");
+    expect(screen.getByText("3 pending reopen requests")).toHaveClass("max-sm:sr-only");
     expect(screen.getByRole("link", { name: /jobs/i })).toHaveAttribute("href", "/admin?tab=jobs");
-    expect(screen.getByText("2 failed jobs in DLQ")).not.toHaveClass("sr-only");
-    expect(within(alerts).queryByText("2", { exact: true })).toBeNull();
+    expect(screen.getByText("2 failed jobs in DLQ")).toHaveClass("max-sm:sr-only");
+    expect(within(alerts).getByText("2", { exact: true })).toHaveAttribute("aria-hidden", "true");
     for (const link of within(alerts).getAllByRole("link")) {
       expect(link).toHaveClass(
         "focus-visible:ring-2",
@@ -211,8 +214,8 @@ describe("AdminTabsMobileSelect", () => {
     expect(link).toHaveAttribute("href", "/admin?tab=reopen");
     expect(link).toHaveClass("text-[var(--color-muted-foreground)]");
     expect(link).not.toHaveClass("text-[var(--color-destructive)]");
-    expect(within(link).getByText("1 pending reopen request")).not.toHaveClass("sr-only");
-    expect(within(link).queryByText("1", { exact: true })).toBeNull();
+    expect(within(link).getByText("1 pending reopen request")).toHaveClass("max-sm:sr-only");
+    expect(within(link).getByText("1", { exact: true })).toHaveClass("hidden", "max-sm:flex");
   });
 
   it("describes one failed job in the visible destination", () => {
@@ -226,8 +229,8 @@ describe("AdminTabsMobileSelect", () => {
 
     const link = screen.getByRole("link", { name: "1 failed job in DLQ" });
     expect(link).toHaveAttribute("href", "/admin?tab=jobs");
-    expect(within(link).getByText("1 failed job in DLQ")).not.toHaveClass("sr-only");
-    expect(within(link).queryByText("1", { exact: true })).toBeNull();
+    expect(within(link).getByText("1 failed job in DLQ")).toHaveClass("max-sm:sr-only");
+    expect(within(link).getByText("1", { exact: true })).toHaveClass("hidden", "max-sm:flex");
   });
 
   it("shares operational query identity and refresh semantics with the wide labels", () => {

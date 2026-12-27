@@ -7,6 +7,7 @@
   "notFound": {
     "title": "Page not found",
     "description": "This page does not exist or has been moved.",
+    "latestReport": "Latest report",
     "goHome": "Go to home"
   },
   "authError": {
@@ -14,7 +15,8 @@
     "returnLabel": "Return to Login",
     "fallback": "Sign-in could not be completed. Return to the login page and try again, or contact your administrator if it keeps happening.",
     "reasons": {
-      "invalid_assertion": "The SSO response was invalid. Please try again.",
+      "sign_in_failed": "Sign-in was interrupted. Try again. If this continues, contact your administrator and share this code.",
+      "invalid_assertion": "Your organization could not confirm your identity. Please sign in again.",
       "session_expired": "Your session has expired. Please sign in again.",
       "unauthorized": "You do not have access to this resource.",
       "too_many_attempts": "Too many sign-in attempts in a row. Wait a minute, then sign in again.",
@@ -176,10 +178,11 @@
     "reportNotFoundBody": "This week has not opened yet, or the link is out of date.",
     "currentReport": "Current report",
     "history": "Report history",
-    "noPeriodTitle": "No open period",
+    "noPeriodTitle": "No open week",
     "noPeriodBody": "The report will appear here once an Admin opens the week.",
-    "noPeriodAdminBody": "Open a week to start collecting reports.",
-    "openPeriod": "Open a period",
-    "noPeriodSetupBody": "Finish the first launch first."
+    "noPeriodAdminBody": "Add a period to start collecting reports.",
+    "openPeriod": "Add period",
+    "noPeriodSetupBody": "Finish the first launch first.",
+    "noPeriodHeadBody": "The report appears once an administrator opens the week. Contact your administrator if you are waiting for the week to open."
   }
 }

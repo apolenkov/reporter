@@ -1,17 +1,10 @@
 "use client";
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@weeklyreport/ui/components/ui/dropdown-menu";
-import { Check, type LucideIcon, Monitor, Moon, Sun } from "lucide-react";
+import { Check } from "lucide-react";
 import { type JSX, useId } from "react";
 
 import { useTranslations } from "../i18n/provider";
-import { HintTooltip } from "../shared/ui/report-shell/reason-tooltip";
 import { type AppTheme, THEMES } from "./config";
 import { useAppTheme, useSetAppTheme } from "./provider";
 
@@ -20,65 +13,6 @@ const THEME_LABEL_KEYS = {
   light: "theme.light",
   dark: "theme.dark",
 } as const satisfies Record<AppTheme, string>;
-
-const THEME_ICONS: Readonly<Record<AppTheme, LucideIcon>> = {
-  system: Monitor,
-  light: Sun,
-  dark: Moon,
-};
-
-function ThemeMenuChoice({ choice }: { readonly choice: AppTheme }) {
-  const t = useTranslations("common");
-  const active = choice === useAppTheme();
-  const setTheme = useSetAppTheme();
-  const Icon = THEME_ICONS[choice];
-  return (
-    <DropdownMenuItem
-      role="menuitemradio"
-      aria-checked={active}
-      onSelect={() => {
-        setTheme(choice);
-      }}
-      className="min-h-11 gap-2"
-    >
-      <Icon className="size-4" aria-hidden="true" />
-      <span className="flex-1">{t(THEME_LABEL_KEYS[choice])}</span>
-      {active ? <Check className="size-4" aria-hidden="true" /> : null}
-    </DropdownMenuItem>
-  );
-}
-
-// Native buttons keep Tab/Enter/Space behaviour. In the header menu the three
-// choices are radio-like items; in the mobile sheet they are a labelled group
-// of 44px targets with the pressed state and a check mark.
-export function ThemeMenu(): JSX.Element {
-  const t = useTranslations("common");
-  const theme = useAppTheme();
-  const label = t("theme.label");
-  const CurrentIcon = THEME_ICONS[theme];
-  return (
-    <DropdownMenu>
-      <HintTooltip content={label} openOnClick={false}>
-        <DropdownMenuTrigger asChild>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            aria-label={label}
-            className="border-[var(--color-input)] bg-[var(--color-card)] hover:border-[var(--color-brand-accent)]"
-          >
-            <CurrentIcon className="size-4" aria-hidden="true" />
-          </Button>
-        </DropdownMenuTrigger>
-      </HintTooltip>
-      <DropdownMenuContent align="end">
-        {THEMES.map((choice) => (
-          <ThemeMenuChoice key={choice} choice={choice} />
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
 
 function ThemeOption({ choice }: { readonly choice: AppTheme }) {
   const t = useTranslations("common");

@@ -100,10 +100,7 @@ MUST stay recognizable without glowing.
 
 ### Requirement: The theme switcher sits beside the language control
 
-The mobile navigation menu MUST offer a labelled group of three theme buttons
-with at least 44px touch targets; the wide header MUST offer one icon button
-that opens a three-item menu built from shared `packages/ui` dropdown parts and
-does not widen the header. The selected choice MUST be visible by more than
+The navigation menu MUST offer a labelled group of three theme buttons with at least 44px touch targets at all widths. The selected choice MUST be visible by more than
 color (pressed state and check mark). Russian and English dictionaries MUST
 provide the labels «Тема», «Как в системе», «Светлая», «Тёмная» and their
 English equivalents. At a 360px phone width with 160% text nothing may overflow
@@ -118,12 +115,12 @@ horizontally.
 #### Scenario: A desktop reader picks a theme from the header
 
 - **WHEN** the header menu opens and the reader chooses Light
-- **THEN** the menu exposes three radio-like items with the selected one checked
-- **AND** the header still holds one icon trigger instead of a wider group
+- **THEN** the menu marks Light as pressed and shows its check mark
+- **AND** the header keeps the same row height
 
 ### Requirement: Raw colors live only in owned palettes
 
-Body and paper gradient layers in `app.css`, the skeleton shimmer and the select
+Plain page surfaces in `app.css`, the skeleton shimmer and the select
 chevron in `utilities.css` MUST resolve through tokens, and the chevron MUST
 follow `--color-muted-foreground`. The stray red, amber and white utility
 classes in organization, product feedback, the guided weekly flow and the
