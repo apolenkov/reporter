@@ -25,34 +25,6 @@ import { NumberedWeekItemRow } from "./status-overview-week-item-row";
 
 export { RowOrderNumber } from "./status-overview-week-item-row";
 
-export function MobilePeriodsSummary({
-  periods,
-}: {
-  readonly periods: StatusOverviewModel["periods"];
-}): JSX.Element {
-  const t = useTranslations("leadOverview");
-  const tc = useTranslations("common");
-  return (
-    <div
-      data-testid="overview-mobile-periods"
-      role="group"
-      aria-label={t("gr.rp")}
-      className="mx-3 mb-2 grid grid-cols-3 gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-muted)] px-2 py-1.5 md:hidden"
-    >
-      {STATUS_OVERVIEW_COLUMNS.map((column) => (
-        <div key={column.key} className="min-w-0">
-          <span className="block text-xs font-semibold text-[var(--color-muted-foreground)]">
-            {tc(column.labelKey)}
-          </span>
-          <p className="break-words text-xs text-[var(--color-muted-foreground)]">
-            {periods[column.key] ?? tc("periodUnavailable")}
-          </p>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 interface WeekSectionProps {
   readonly column: WeekColumn;
   readonly rows: readonly StatusOverviewLineageRow[];

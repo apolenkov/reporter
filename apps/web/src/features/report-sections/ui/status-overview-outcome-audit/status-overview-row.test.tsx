@@ -22,6 +22,36 @@ const unit: StatusOverviewUnit = {
   },
 };
 
+it("shows unavailable previous-week context once in the actual unit row", () => {
+  const { container } = render(
+    <StatusOverviewUnitRow
+      unit={{
+        ...unit,
+        columns: {
+          ...unit.columns,
+          lastWeek: { availability: "unavailable", reason: "no_predecessor", items: [] },
+        },
+      }}
+      periods={{
+        previouslyPlanned: null,
+        currentWeek: "31 Aug–6 Sep 2026",
+        nextWeek: "7–13 Sep 2026",
+      }}
+      rows={[]}
+      panelId="panel"
+      healthPanelId="health"
+      healthExpanded={false}
+      onInspect={vi.fn()}
+      onCloseHealth={vi.fn()}
+      onAddItem={vi.fn()}
+    />,
+  );
+  const lane = container.querySelector<HTMLElement>('[data-overview-lineage-lane="previous"]');
+  if (!lane) throw new Error("Expected previous lane");
+  expect(within(lane).getByText("Last week’s report isn’t available.")).toBeVisible();
+  expect(screen.getAllByText("Last week’s report isn’t available.")).toHaveLength(1);
+});
+
 it("starts an entry in the selected Product and week", async () => {
   const user = userEvent.setup();
   const onAddItem = vi.fn();

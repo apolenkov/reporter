@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { LeadReviewFeedback } from "../../../../review";
 import type { StatusOverviewLineageRow } from "../../../model/stage-ownership/status-overview-lineage";
 import type { StatusOverviewItem } from "../../../model/status-overview-next-step/status-overview";
-import { LineageRowList, MobilePeriodsSummary } from "./status-overview-lineage-row";
+import { LineageRowList } from "./status-overview-lineage-row";
 
 const periods = {
   previouslyPlanned: "24–30 Aug 2026",
@@ -106,21 +106,40 @@ describe("mobile lineage layout", () => {
     expect(targets[0]).toHaveAttribute("tabindex", "-1");
   });
 
-  it("places all dates in one shared three-column strip, not three stacked rows", () => {
-    render(<MobilePeriodsSummary periods={periods} />);
-    const summary = screen.getByRole("group", { name: "Reporting periods" });
-    expect(summary).toBe(screen.getByTestId("overview-mobile-periods"));
-    for (const label of ["Last week", "This week", "Next week"]) {
-      const heading = within(summary).getByText(label);
-      expect(heading).not.toHaveClass("sr-only");
-      expect(heading).toHaveClass("block", "text-xs");
-      expect(heading.nextElementSibling).toHaveTextContent(/2026/);
+  it("names each period once in the live lineage lanes", () => {
+    const { container } = render(
+      <LineageRowList rows={[row(1)]} periods={periods} editorSlot={undefined} handlers={{}} />,
+    );
+    for (const [selector, period] of [
+      ['[data-overview-lineage-lane="previous"]', periods.previouslyPlanned],
+      ['[data-overview-lineage-lane="current"]', periods.currentWeek],
+      ['[data-overview-lineage-lane="next"]', periods.nextWeek],
+    ] as const) {
+      const lane = container.querySelector<HTMLElement>(selector);
+      if (!lane) throw new Error(`Expected ${selector} lane`);
+      expect(within(lane).getByText(`· ${period}`)).not.toHaveClass("sr-only");
+      expect(screen.getAllByText(`· ${period}`)).toHaveLength(1);
     }
-    expect(summary).toHaveClass("grid", "grid-cols-3", "md:hidden");
-    expect(summary.children).toHaveLength(3);
-    for (const period of Object.values(periods)) {
-      expect(within(summary).getByText(period)).toBeInTheDocument();
-    }
+    expect(screen.queryByTestId("overview-mobile-periods")).not.toBeInTheDocument();
+  });
+
+  it("preserves missing previous-week context in the live lane once", () => {
+    const { container } = render(
+      <LineageRowList
+        rows={[row(1)]}
+        periods={{ ...periods, previouslyPlanned: null }}
+        previousNotice="Last week’s report isn’t available."
+        editorSlot={undefined}
+        handlers={{}}
+      />,
+    );
+    const lane = container.querySelector<HTMLElement>('[data-overview-lineage-lane="previous"]');
+    if (!lane) throw new Error("Expected previous lane");
+    expect(within(lane).getByText("Last week’s report isn’t available.")).toBeVisible();
+    expect(screen.getAllByText("Last week’s report isn’t available.")).toHaveLength(1);
+    expect(screen.queryByText(`· ${periods.previouslyPlanned}`)).not.toBeInTheDocument();
+    expect(screen.getByText(`· ${periods.currentWeek}`)).toBeVisible();
+    expect(screen.getByText(`· ${periods.nextWeek}`)).toBeVisible();
   });
 
   it("reveals a collapsed Previous row on mobile before focusing its record", async () => {
@@ -199,11 +218,6 @@ describe("mobile lineage layout", () => {
     await user.click(screen.getByRole("button", { name: "Show previous rows" }));
     expect(prior.closest("[inert]")).toBeNull();
     expect(prior.closest("button")).toBeNull();
-  });
-
-  it("retains unavailable-period context only in the shared strip", () => {
-    render(<MobilePeriodsSummary periods={{ ...periods, previouslyPlanned: null }} />);
-    expect(screen.getByText("Period unavailable")).toBeInTheDocument();
   });
 
   it("renders a stacked numbered week section without duplicate period text when periods are omitted", () => {
