@@ -59,7 +59,6 @@ export interface DayRun {
     name: string,
     opts?: { inside?: Scope; probe?: string },
   ) => Promise<void>;
-  clickWhenShown: (name: string, inside?: Scope) => Promise<readonly (readonly string[])[]>;
   typeEntry: (unit: string, week: EntryWeek, text: string) => Promise<void>;
   fillField: (inside: Scope, label: RegExp, text: string) => Promise<void>;
   showsField: (inside: Scope, label: RegExp) => Promise<boolean>;
@@ -114,6 +113,12 @@ const rectRows = (before: Anchors, after: Anchors): Row[] =>
 
 function baseRows(before: Anchors, after: Anchors, presses: number): Row[] {
   return [
+    {
+      measure: "report-scroll",
+      was: px(before.reportScroll),
+      became: px(after.reportScroll),
+      diff: px(after.reportScroll - before.reportScroll),
+    },
     { measure: "focus", was: before.focus, became: after.focus, diff: "—" },
     { measure: "presses", was: "0", became: String(presses), diff: String(presses) },
     {
@@ -212,22 +217,13 @@ const createFinder = (): Pick<DayRun, "findRef" | "showsField"> => ({
 function createClicks(
   input: Pick<DayRun, "tap">,
   finder: Pick<DayRun, "findRef">,
-): Pick<DayRun, "clickRole" | "clickWhenShown"> {
+): Pick<DayRun, "clickRole"> {
   const { tap } = input;
   const { findRef } = finder;
   return {
     clickRole: async (role, name, opts = {}) => {
       if (opts.probe !== undefined) await markProbe(opts.probe);
       await tap(await findRef(role, name, opts.inside));
-    },
-    clickWhenShown: async (name, inside) => {
-      const found = refsByRole(inScope(await snapshot(), inside), "button", name).at(0);
-      if (found === undefined) {
-        return [["button", "none", "none", "0"]];
-      }
-      await markProbe(`button[aria-label=${JSON.stringify(name)}]`);
-      await tap(found);
-      return [];
     },
   };
 }
@@ -300,7 +296,7 @@ async function walkStep(ledger: Ledger, index: number, plan: StepPlan): Promise<
     "--full",
     join(options.directory, `lead-day-${String(options.width)}-${stepId}.png`),
   ]);
-  const hovered = plan.hover === false ? null : await hoverCard(before);
+  const hovered = plan.hover === false ? null : await hoverCard(after);
   const rows = [
     ...rectRows(before, after),
     ...baseRows(before, after, counter.value()),

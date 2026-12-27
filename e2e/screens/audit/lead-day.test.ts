@@ -40,7 +40,7 @@ import { E2E_BASE_URL } from "../../setup/environment/base-url.js";
 import { LEAD_FORM_FIXTURE } from "../../setup/fixture-data.js";
 import { prepareE2eData } from "../../setup/lane/reset.js";
 import { SHOTS_DIR_ENV, shotsDirectory } from "../screen-catalog.js";
-import { fillRecordForm } from "./lead-day-forms.js";
+import { confirmProgress, fillRecordForm } from "./lead-day-forms.js";
 import {
   DAY,
   decisionForm,
@@ -250,7 +250,10 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
       action: "collapse card",
       work: async () => {
         await markProbe("main article [data-unit-collapse]");
-        await run.tap(await run.findRef("button", /^Свернуть /u));
+        await waitFn(
+          `Boolean(document.querySelector('main article button[data-lead-day-probe][aria-label^="Свернуть "]'))`,
+        );
+        await run.tap("main article button[data-lead-day-probe]");
         await waitFn(
           `document.querySelector('main article [data-unit-collapse]')?.getAttribute('aria-expanded') === 'false'`,
         );
@@ -261,7 +264,10 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
       action: "expand card",
       work: async () => {
         await markProbe("main article [data-unit-collapse]");
-        await run.tap(await run.findRef("button", /^Развернуть /u));
+        await waitFn(
+          `Boolean(document.querySelector('main article button[data-lead-day-probe][aria-label^="Развернуть "]'))`,
+        );
+        await run.tap("main article button[data-lead-day-probe]");
         await waitFn(
           `document.querySelector('main article [data-unit-collapse]')?.getAttribute('aria-expanded') === 'true'`,
         );
@@ -271,25 +277,21 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
     {
       action: "collapse all",
       work: async () => {
-        const notes = await run.clickWhenShown(DAY.collapseAll);
-        if (notes.length === 0) {
-          await waitFn(
-            `[...document.querySelectorAll('main article [data-unit-collapse]')].every((b) => b.getAttribute('aria-expanded') === 'false')`,
-          );
-        }
-        return notes;
+        await run.clickRole("button", DAY.collapseAll);
+        await waitFn(
+          `[...document.querySelectorAll('main article [data-unit-collapse]')].every((b) => b.getAttribute('aria-expanded') === 'false')`,
+        );
+        return [];
       },
     },
     {
       action: "expand all",
       work: async () => {
-        const notes = await run.clickWhenShown(DAY.expandAll);
-        if (notes.length === 0) {
-          await waitFn(
-            `[...document.querySelectorAll('main article [data-unit-collapse]')].every((b) => b.getAttribute('aria-expanded') === 'true')`,
-          );
-        }
-        return notes;
+        await run.clickRole("button", DAY.expandAll);
+        await waitFn(
+          `[...document.querySelectorAll('main article [data-unit-collapse]')].every((b) => b.getAttribute('aria-expanded') === 'true')`,
+        );
+        return [];
       },
     },
     {
@@ -352,9 +354,13 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
           return [["errors", "none", "none", "0"]];
         }
         await markProbe('#overview-readiness a[href^="#"]');
-        await run.tap('#overview-readiness a[href^="#"]');
+        await run.tap("#overview-readiness a[data-lead-day-probe]");
         await waitScope(overviewRegion);
-        return [["errors", String(count), "navigated", "—"]];
+        const resolved = await confirmProgress(run);
+        return [
+          ["errors", String(count), "navigated", "—"],
+          ["progress", String(resolved), "0", String(-resolved)],
+        ];
       },
     },
     {
@@ -417,10 +423,14 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
       action: "next slide",
       hover: false,
       work: async () => {
-        await run.clickRole("button", DAY.nextSlide, {
-          probe: `[aria-label=${JSON.stringify(DAY.nextSlide)}]`,
-        });
-        return [];
+        await waitFn(
+          `Boolean(document.querySelector('[data-testid="slide-card-0"][aria-current="true"]'))`,
+        );
+        await run.tap('button[data-testid="slide-card-1"]');
+        await waitFn(
+          `Boolean(document.querySelector('[data-testid="slide-card-1"][aria-current="true"]'))`,
+        );
+        return [["slide", "1", "2", "1"]];
       },
     },
   ];
@@ -444,7 +454,9 @@ async function walkWidth(target: WalkTarget): Promise<number> {
     await signInAsLead(POINTER);
     const run = createDayRun({ directory, file, width });
     await emptyDraft(run);
-    for (const [index, plan] of journey(run, signal).entries()) {
+    const steps = journey(run, signal);
+    assert.equal(steps.length, EXPECTED_STEPS);
+    for (const [index, plan] of steps.entries()) {
       await run.step(index + 1, plan);
     }
     return run.rows;

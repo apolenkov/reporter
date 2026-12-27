@@ -57,7 +57,6 @@ export const DAY = {
   saveDecision: overview.rf.sc,
   collapseAll: header.toolbar.collapseAll,
   expandAll: header.toolbar.expandAll,
-  nextSlide: slides.carousel.nextSlide,
   deck: slides.carousel.deckAria,
 } as const;
 

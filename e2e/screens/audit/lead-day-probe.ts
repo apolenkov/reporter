@@ -23,6 +23,7 @@ export interface Anchors {
   readonly tabs: Rect | null;
   readonly focus: string;
   readonly scrollY: number;
+  readonly reportScroll: number;
   readonly hiddenButtons: number;
   readonly hiddenNames: string;
   readonly headerOpacity: number | null;
@@ -67,6 +68,7 @@ const ANCHORS_SCRIPT = String.raw`(label => {
     tabs: rect(tabs),
     focus,
     scrollY: Math.round(window.scrollY),
+    reportScroll: document.querySelector('[data-testid=lead-completion-scrollport]')?.scrollTop ?? 0,
     hiddenButtons: hiddenOnHover.length,
     hiddenNames: hiddenOnHover
       .map((b) => (b.getAttribute('aria-label') ?? b.textContent ?? b.tagName).trim().slice(0, 40))
@@ -105,8 +107,8 @@ export async function open(path: string): Promise<void> {
 }
 
 /** Points the pointer at the first card header, reads the reveal, moves away. */
-export async function hoverCard(before: Anchors): Promise<Anchors | null> {
-  if (before.header === null || !(await anchors()).header) return null;
+export async function hoverCard(after: Anchors): Promise<Anchors | null> {
+  if (after.header === null) return null;
   await command(["hover", "main article [data-unit-collapse]"]);
   const hovered = await anchors();
   await command(["hover", "body"]);

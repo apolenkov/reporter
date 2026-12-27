@@ -1,5 +1,8 @@
-// The risk and decision forms of the lead-day run.
+// Form actions for the lead-day run.
+import { refsByRole, snapshot } from "../../lead-form/browser.js";
 import { waitClosed, waitScope } from "../../lead-form/helpers.js";
+import { waitSnapshot } from "../../lead-form/overview/wait-snapshot.js";
+import { RU } from "../../lead-form/tests/circle/ru-labels.js";
 import { DAY } from "./lead-day-labels.js";
 import { waitSaved } from "./lead-day-probe.js";
 import type { DayRun, Scope } from "./lead-day-support.js";
@@ -23,11 +26,28 @@ export async function fillRecordForm(run: DayRun, spec: RecordFormSpec): Promise
   const first = spec.details[0];
   if (first !== undefined && !(await run.showsField(form, first[0]))) {
     await run.tap(await run.findRef("button", DAY.addDetails, form));
-    for (const [label, text] of spec.details) {
-      await run.fillField(form, label, text);
-    }
+  }
+  for (const [label, text] of spec.details) {
+    await run.fillField(form, label, text);
   }
   await run.tap(await run.findRef("button", spec.saveLabel, form));
   await waitClosed(form);
   await waitSaved();
+}
+
+/** Carrying work into this week can add required progress choices. */
+export async function confirmProgress(run: DayRun): Promise<number> {
+  const buttons = (data: Awaited<ReturnType<typeof snapshot>>) =>
+    refsByRole(data, "button", RU.unsetStatus);
+  const count = buttons(await snapshot()).length;
+  for (let pending = count; pending > 0; pending -= 1) {
+    await run.clickRole("button", RU.unsetStatus);
+    await run.clickRole("menuitem", RU.inProgress);
+    await waitSnapshot(
+      (data) => buttons(data).length < pending,
+      "Expected fewer unconfirmed carried items",
+    );
+  }
+  if (count > 0) await waitSaved();
+  return count;
 }
