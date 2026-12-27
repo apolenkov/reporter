@@ -30,6 +30,7 @@ The address MUST retain the chosen step in the `step` parameter without dropping
 - **THEN** the green `Submit` label stays in place and neither the Review badge nor its summary counts input or saving as a fix
 - **AND** confirmation remains unavailable until the edit and save finish
 - **AND** during an online save with no blockers, the same status line shows `Saving changes…` and returns to the ready message after success without shifting the content below
+- **AND** at 360 CSS pixels the localized offline notice fits the same reserved space without moving the list
 - **AND** a failed save adds one blocker and changes the action to `What to fix`
 
 #### Scenario: Readiness is shown on the Review step only

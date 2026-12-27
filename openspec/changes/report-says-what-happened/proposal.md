@@ -8,7 +8,7 @@ The head and viewer report lists products twice and never says what happened. Tw
 - Products are ordered blocked, at-risk, no status, on track. Products without updates fold into one expandable "No updates: N" line.
 - The Portfolio Overview becomes a dense table of contents with links to sections instead of repeating the section cards. Its section-filter note appears only when the filter exists.
 - Directions follow the products, sort by severity, hide zero counters, fold calm empty directions into "No events: N", and have no button when they have no records.
-- A published report shows who published it and when. The header carries one readiness phrase instead of three statuses; the head additionally sees approved and reopen-request totals when the server provides them.
+- A live report shows submission and review totals and links nonzero return requests to the dashboard. A published report shows who published it, when, and how many leads submitted.
 - "Portfolio Overview" is an h2 and each product section is an h3 with its button inside. Accessible names of disclosure controls start with their visible text. Report, Trends and History keep their own browser tab titles through the shared template.
 - Acknowledge is renamed "Mark as read" / "Read" and sits after the report content for every role.
 - Existing print attributes and print-time expansion are preserved.
