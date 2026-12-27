@@ -145,6 +145,7 @@ it.each(["success", "error"] as const)(
       );
     }
     const rendered = render(<RenderReport reportId={REPORT_ID} />);
+    await user.click(await screen.findByRole("button", { name: /^Last week/ }));
     await user.click(
       await screen.findByRole("button", {
         name: /^Replan deferred work: Report scoped deferred work, /,
@@ -155,6 +156,7 @@ it.each(["success", "error"] as const)(
       expect(resolvePlan).toHaveBeenCalledOnce();
     });
     rendered.rerender(<RenderReport reportId={reportB} />);
+    await user.click(await screen.findByRole("button", { name: /^Last week/ }));
     const replanB = await screen.findByRole("button", {
       name: /^Replan deferred work: Report scoped deferred work, /,
     });
@@ -233,6 +235,7 @@ it.each(["success", "error"] as const)(
     });
     expect(toast.success).toHaveBeenCalledOnce();
     expect(toast.success).toHaveBeenCalledWith("Plan outcome saved");
+    await user.click(screen.getByRole("button", { name: "This and next" }));
     await itemPreview("Only B's authored commitment");
     expect(
       screen.getByRole("textbox", {

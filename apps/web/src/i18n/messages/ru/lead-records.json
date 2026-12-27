@@ -29,15 +29,7 @@
       "metaReadOnly": "Только чтение — ответственный: другой лид",
       "collapse": "Свернуть: {title}",
       "expand": "Развернуть: {title}",
-      "archiveToggle": "Показать закрытые (архивные) отчётные периоды",
-      "showInReport": "Показать в отчёте",
-      "showInReportAria": "Показать в отчёте: {text}",
-      "completeDetails": "Дополнить детали",
-      "editRecordAria": "{text}: изменить {kind}",
-      "kinds": {
-        "risk": "риск",
-        "decision": "решение"
-      }
+      "archiveToggle": "Показать закрытые (архивные) отчётные периоды"
     }
   },
   "overview": {

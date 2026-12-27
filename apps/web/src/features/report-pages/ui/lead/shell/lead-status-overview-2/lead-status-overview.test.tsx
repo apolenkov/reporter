@@ -41,7 +41,7 @@ describe("LeadForm Overview", () => {
       }),
     );
     expect(screen.getByRole("menu")).toHaveAccessibleDescription(
-      "Set by risk: Access unavailable — resolve it in Risks & Blockers",
+      "Set by risk: Access unavailable — edit the risk in its card",
     );
     expect(screen.getByRole("menuitem", { name: "Done" })).toHaveAttribute("aria-disabled", "true");
     await user.click(screen.getByRole("menuitem", { name: "In progress" }));
@@ -289,6 +289,7 @@ describe("LeadForm Overview", () => {
       </Wrapper>,
     );
 
+    await user.click(await screen.findByRole("button", { name: /^Last week/ }));
     await user.click(
       await screen.findByRole("button", {
         name: /^Replan deferred work: Deferred provider rollout, /,
@@ -363,6 +364,7 @@ describe("LeadForm Overview", () => {
       </Wrapper>,
     );
 
+    await user.click(await screen.findByRole("button", { name: /^Last week/ }));
     await user.click(
       await screen.findByRole("button", {
         name: /^Replan deferred work: Deferred provider rollout, /,
@@ -372,6 +374,7 @@ describe("LeadForm Overview", () => {
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("form", { name: "Resolve plan" })).toBeNull();
 
+    await user.click(await screen.findByRole("button", { name: /^Last week/ }));
     await user.click(
       await screen.findByRole("button", {
         name: /^Replan deferred work: Deferred provider rollout, /,

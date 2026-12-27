@@ -96,7 +96,7 @@
     "nsh": "What should carry forward after this update?",
     "pc2": "This plan is retained, but carry-over is suspended until you resume this item.",
     "pp": "Why is this paused? (e.g. waiting on a dependency)",
-    "sl": "Status is set by the covering risk/blocker — resolve it in Risks & Blockers to change."
+    "sl": "Status is set by the covering risk/blocker — edit the risk in its card."
   },
   "ed": {
     "ai": "Add item",

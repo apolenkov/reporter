@@ -162,6 +162,7 @@ function riskRecords(
     .filter((row) => (kind === "product" ? row.projectId : row.activityId) === id)
     .map((risk, index) => ({
       key: `risk:${risk.stableId ?? risk.id ?? index}`,
+      recordId: risk.id,
       stableId: risk.stableId,
       kind: "risk" as const,
       text: risk.risk,
@@ -178,6 +179,7 @@ function decisionRecords(section: StatusOverviewSection, { kind, id, t }: Record
     .filter((row) => (kind === "product" ? row.productId : row.activityId) === id)
     .map((decision, index) => ({
       key: `decision:${decision.stableId ?? decision.id ?? index}`,
+      recordId: decision.id,
       stableId: decision.stableId,
       kind: "decision" as const,
       text: decision.text,

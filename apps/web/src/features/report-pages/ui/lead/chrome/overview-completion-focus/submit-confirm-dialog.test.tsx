@@ -88,7 +88,7 @@ describe("SubmitConfirmDialog", () => {
   it("also prioritizes setting statuses when only own stages are unset", async () => {
     render(
       <>
-        <details id="overview-status-editor">
+        <details data-unit-status="">
           <summary>Set statuses</summary>
         </details>
         <SubmitConfirmDialogHost
@@ -113,6 +113,6 @@ describe("SubmitConfirmDialog", () => {
 
     // The stage pipeline sits in the status editor, so the same button reaches stages.
     fireEvent.click(setStatuses);
-    expect(document.getElementById("overview-status-editor")).toHaveAttribute("open");
+    expect(document.querySelector("details[data-unit-status]")).toHaveAttribute("open");
   });
 });

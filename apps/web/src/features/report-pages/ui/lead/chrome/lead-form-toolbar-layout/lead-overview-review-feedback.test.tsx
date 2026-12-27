@@ -1,17 +1,13 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
-import { useMemo, useState } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { buildLeadFormLoadedViewModel } from "../../../../../report-sections";
+import { OverviewRecordContext, StatusOverview } from "../../../../../report-sections";
 import { makeDraftMergeSection } from "../../../../../report-sections/model/lead-form/draft/lead-form-draft-merge-test-fixtures";
+import { model } from "../../../../../report-sections/ui/status-overview-status-input/status-overview.fixtures";
+import { focusCompletionIssue } from "../overview-completion-focus/overview-completion-focus";
 import { LeadOverviewReviewFeedback } from "./lead-overview-review-feedback";
-import {
-  type LeadOverviewSupportActions,
-  LeadOverviewSupportSections,
-} from "./lead-overview-support-sections";
-
 function withReviewerFeedback(section: ReportSectionReadModel): ReportSectionReadModel {
   const firstItem = section.items[0];
   if (!firstItem) throw new Error("Expected the fixture to contain an item");
@@ -35,106 +31,20 @@ function withReviewerFeedback(section: ReportSectionReadModel): ReportSectionRea
   };
 }
 
-function buildViewModel(section: ReportSectionReadModel) {
-  return buildLeadFormLoadedViewModel({
-    active: section,
-    draftSection: section,
-    serverReadOnly: false,
-    canRequestReopen: false,
-    publishedLineage: { itemStableIds: [], decisionStableIds: [] },
-    history: [],
-    crossAuthors: [],
-    foreignContent: undefined,
-    isEveryone: false,
-    visibilityHydrated: true,
-    isForeignSlidesDeck: false,
-    isSubmitted: false,
-    selectedPeriodId: null,
-    showArchivePeriods: false,
-  });
-}
-
-interface HarnessProps {
-  readonly pendingInput?: boolean;
-  readonly groupExpanded?: boolean;
+function Harness({
+  initialSection = withReviewerFeedback(makeDraftMergeSection()),
+}: {
   readonly initialSection?: ReportSectionReadModel;
+}) {
+  return <LeadOverviewReviewFeedback section={initialSection} placement="support" />;
 }
-
-function Harness({ pendingInput = false, groupExpanded = true, initialSection }: HarnessProps) {
-  const [risksAddSignal, setRisksAddSignal] = useState(0);
-  const section = useMemo(
-    () => initialSection ?? withReviewerFeedback(makeDraftMergeSection()),
-    [initialSection],
-  );
-  const viewModel = useMemo(() => buildViewModel(section), [section]);
-  const actions: LeadOverviewSupportActions = {
-    onActivityStatusChange: () => undefined,
-    onActivityRaiseRequiresRisk: () => undefined,
-    onProductsChange: () => undefined,
-    onRisksChange: () => undefined,
-    risksAddSignal,
-    riskPrefill: null,
-    addRisk: () => {
-      setRisksAddSignal((value) => value + 1);
-    },
-    onDecisionsChange: () => undefined,
-    addDecision: () => undefined,
-    decisionSeed: null,
-    addDecisionFor: () => undefined,
-    decisionsAddSignal: 0,
-  };
-
-  return (
-    <LeadOverviewSupportSections
-      viewModel={viewModel}
-      actions={actions}
-      draftSection={section}
-      serverSection={section}
-      groupExpanded={groupExpanded}
-      recordVisibility="mine"
-      visibilityHydrated
-      crossAuthorEntries={[]}
-      pendingInput={pendingInput}
-    />
-  );
-}
-
-describe("LeadOverviewSupportSections", () => {
-  it("lists records with links to their units and keeps creation at the unit", () => {
-    render(<Harness />);
-    expect(screen.getByRole("link", { name: "Show in report: Existing risk" })).toHaveAttribute(
-      "href",
-      expect.stringContaining("#show-in-report:risk:"),
-    );
-    expect(screen.getByRole("link", { name: "Show in report: Existing decision" })).toBeVisible();
-    expect(screen.queryByRole("button", { name: "+ Add risk" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "+ Add decision" })).toBeNull();
-  });
-
-  it.each(["risk", "decision"])(
-    "opens the existing completed %s for editing from its summary",
-    async (kind) => {
-      const user = userEvent.setup();
-      render(<Harness />);
-      await user.click(screen.getByRole("button", { name: `Existing ${kind}: edit ${kind}` }));
-      expect(screen.getByRole("dialog")).toBeVisible();
-      expect(screen.getByDisplayValue(`Existing ${kind}`)).toBeVisible();
-    },
-  );
-
-  it("renders support parity without duplicating Current or Next item sections", () => {
+describe("LeadOverviewReviewFeedback", () => {
+  it("keeps reviewer comments above the cards", () => {
     render(<Harness />);
 
-    expect(screen.queryByText("Product Status")).toBeNull();
-    expect(screen.queryByText("Activities")).toBeNull();
-    expect(screen.getByText("Risks & Blockers")).toBeInTheDocument();
-    expect(screen.getByText("Decisions")).toBeInTheDocument();
     expect(screen.getByTestId("lead-review-feedback")).toHaveTextContent(
       "Clarify the delivery outcome.",
     );
-    expect(screen.queryByTestId("lead-section-current-week")).toBeNull();
-    expect(screen.queryByTestId("lead-section-next-week")).toBeNull();
-    expect(screen.queryByTestId("lead-section-unified-items")).toBeNull();
   });
 
   it("does not duplicate priority changes-requested feedback in the lower support block", () => {
@@ -158,7 +68,7 @@ describe("LeadOverviewSupportSections", () => {
   });
 
   it.each(["risk", "decision"] as const)(
-    "focuses the %s card from feedback and opens its collapsed accordion",
+    "focuses the %s card from feedback and opens its collapsed unit",
     async (kind) => {
       const user = userEvent.setup();
       const base = makeDraftMergeSection();
@@ -182,7 +92,20 @@ describe("LeadOverviewSupportSections", () => {
           comments: kind === "decision" ? comments : [],
         })),
       };
-      render(<Harness initialSection={section} groupExpanded={false} />);
+      const recordId = kind === "risk" ? section.risks[0]?.id : section.decisions[0]?.id;
+      const baseUnit = model.units[0];
+      if (!baseUnit) throw new Error("Missing test unit");
+      const unit = {
+        ...baseUnit,
+        records: [{ key: kind, recordId, kind, text: "Saved", details: [] }],
+      };
+      render(
+        <>
+          <Harness initialSection={section} />
+          <StatusOverview variant="week-page" editable model={{ ...model, units: [unit] }} />
+        </>,
+      );
+      await user.click(screen.getByRole("button", { name: `Collapse ${unit.name}` }));
       const text = kind === "risk" ? "Existing risk" : "Existing decision";
       const link = screen.getByRole("link", { name: text });
       const id = kind === "risk" ? section.risks[0]?.id : section.decisions[0]?.id;
@@ -195,22 +118,7 @@ describe("LeadOverviewSupportSections", () => {
       expect(target?.closest("[inert]")).toBeNull();
     },
   );
-
-  it("disables support writes while another Overview input is pending", () => {
-    render(<Harness pendingInput />);
-    expect(screen.queryByRole("group", { name: "Status for Ops rotation" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "+ Add risk" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "+ Add decision" })).toBeNull();
-  });
-
-  it("reveals the risk summary without opening an editor", async () => {
-    render(<Harness groupExpanded={false} />);
-    await userEvent.click(screen.getByRole("button", { name: /Risks & Blockers/ }));
-    expect(screen.getByRole("link", { name: "Show in report: Existing risk" })).toBeVisible();
-    expect(screen.queryByRole("dialog")).toBeNull();
-  });
 });
-
 it("keeps the last return above the first field through draft saves until resubmission", () => {
   const review = {
     reviewerId: "head",
@@ -247,3 +155,32 @@ it("keeps the last return above the first field through draft saves until resubm
   );
   expect(screen.queryByTestId("section-review-reason")).toBeNull();
 });
+
+it.each(["risk", "decision"] as const)(
+  "reveals a folded %s from What to fix before editing",
+  async (kind) => {
+    const base = model.units[0];
+    if (!base) throw new Error("Missing test unit");
+    const record = {
+      kind,
+      key: `${kind}:one`,
+      stableId: "one",
+      text: "Explain delay",
+      details: [],
+    };
+    const unit = { ...base, records: [record] };
+    const editRecord = vi.fn();
+    render(
+      <OverviewRecordContext.Provider value={{ active: null, submitted: false, editRecord }}>
+        <StatusOverview variant="week-page" editable model={{ ...model, units: [unit] }} />
+      </OverviewRecordContext.Provider>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: `Collapse ${unit.name}` }));
+    act(() => {
+      focusCompletionIssue(`finish-${record.key}`);
+    });
+    expect(screen.getByText(record.text).closest("[inert]")).toBeNull();
+    expect(editRecord).toHaveBeenCalledExactlyOnceWith(kind, "one");
+  },
+);

@@ -1,9 +1,12 @@
 "use client";
 
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import { createContext } from "react";
 
-import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
+import type {
+  StatusOverviewItem,
+  StatusOverviewUnit,
+} from "../../model/status-overview-next-step/status-overview";
 import type { ItemEditDraftStore } from "../item-edit-dialog/item-edit-draft-store";
 
 export const OverviewUnitCollapsed = createContext(false);
@@ -38,6 +41,7 @@ export interface ActiveRecordEditor {
   readonly move?: () => void;
 }
 export const OverviewRecordContext = createContext<{
+  readonly statusEditor?: ((unit: StatusOverviewUnit) => ReactNode) | undefined;
   readonly blockingIssues?: readonly { readonly overviewFocus?: string | undefined }[] | undefined;
   readonly onReasonDraft?: (
     id: string,

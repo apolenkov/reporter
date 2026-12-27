@@ -159,11 +159,11 @@ it("opens the status editor on Step 2 from the Step 3 submit dialog", async () =
   await screen.findByText("Closed Q3 funnel report");
   await user.click(screen.getByRole("button", { name: "Review" }));
   await user.click(await screen.findByRole("button", { name: "Confirm and submit" }));
-  expect(document.getElementById("overview-status-editor")).toBeNull();
+  expect(document.querySelector("details[data-unit-status]")).toBeNull();
 
   await user.click(await screen.findByRole("button", { name: "Set statuses first" }));
 
-  const editor = document.getElementById("overview-status-editor");
+  const editor = document.querySelector("details[data-unit-status]");
   expect(editor).toHaveAttribute("open");
   await waitFor(() => {
     expect(editor?.querySelector("summary")).toHaveFocus();
@@ -220,4 +220,25 @@ it("keeps the step while there is unsaved input and stops listening once gone", 
     requestJumpTarget(`product:${PROJECT_ID}`);
   });
   expect(setStep).toHaveBeenCalledOnce();
+});
+
+it("opens a linked risk on the writing step and focuses its row", async () => {
+  const id = "show-in-report:risk:a0000000-0000-4000-8000-000000000099";
+  window.history.replaceState(null, "", `#${id}`);
+  render(
+    <Wrapper coveringRisk predecessorItem={PRIOR_ITEM}>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  await waitFor(() => {
+    expect(document.getElementById(id)).toHaveFocus();
+  });
+  expect(screen.getByRole("button", { name: "This and next" })).toHaveAttribute(
+    "aria-current",
+    "step",
+  );
+  expect(document.getElementById(id)?.closest("article")).toHaveAttribute(
+    "id",
+    `product:${PROJECT_ID}`,
+  );
 });

@@ -112,7 +112,6 @@ interface RiskAddProps {
 
 interface RisksAccordionProps extends RiskAddProps {
   readonly groupExpanded: boolean;
-  readonly summaryOnly?: boolean | undefined;
   readonly openSignal?: AccordionOpenSignal;
   readonly riskCount: number;
 }
@@ -132,7 +131,6 @@ function AddRiskButton({ productCount, activityCount, onAddRisk }: Omit<RiskAddP
 
 export function RisksAccordion({
   groupExpanded,
-  summaryOnly,
   openSignal,
   riskCount,
   ...add
@@ -149,9 +147,9 @@ export function RisksAccordion({
       badge={`${riskCount}`}
       badgeStyle={riskCount > 0 ? RISK_BADGE_STYLE : undefined}
       subtitle={t("br.rs")}
-      actions={!add.readOnly && !summaryOnly ? <AddRiskButton {...add} /> : null}
+      actions={!add.readOnly ? <AddRiskButton {...add} /> : null}
     >
-      <LeadFormSyncBridge.Risks summaryOnly={summaryOnly} />
+      <LeadFormSyncBridge.Risks />
     </AccordionSection>
   );
 }

@@ -90,10 +90,10 @@ function GuidedCarryPanels({
         query={{
           ...openWork,
           openItems: [],
-          terminalItems: [],
+
           isLoading: openWork.isLoading && Boolean(openWork.error),
         }}
-        actionsDisabled={false}
+        actionsDisabled={!carry.canStartAction}
         disabledReason={null}
         onOpen={carry.onOpenWork}
       />

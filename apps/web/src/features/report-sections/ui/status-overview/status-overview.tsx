@@ -211,24 +211,17 @@ function HealthPulse({ health, inspecting }: HealthPulseProps) {
   return <ReportHealthPulseView health={health} onInspect={inspecting.openInspection} />;
 }
 
-interface ReportNotesProps extends HealthPulseProps {
+interface ReadOnlyNotesProps extends HealthPulseProps {
   readonly overview: StatusOverviewProps;
-  readonly grid: ReturnType<typeof weekGridProps>;
-  readonly showProgress: boolean;
 }
 
-// The week page puts the cards first; the report-wide notes follow them.
-function ReportNotes({ overview, grid, showProgress, health, inspecting }: ReportNotesProps) {
+// A submitted report keeps its inspection tools.
+function ReadOnlyNotes({ overview, health, inspecting }: ReadOnlyNotesProps) {
   return (
     <div className="mt-4">
       <HealthPulse health={health} inspecting={inspecting} />
       <StageLegend />
       <StatusOverviewMeta overview={overview} />
-      {showProgress && grid.planCount > 0 ? (
-        <OverviewWeekGrid {...grid} showProgress>
-          {null}
-        </OverviewWeekGrid>
-      ) : null}
     </div>
   );
 }
@@ -242,7 +235,9 @@ function OverviewHeading({ id }: { readonly id: string }) {
   );
 }
 
-interface OverviewBodyProps extends ReportNotesProps {
+interface OverviewBodyProps extends ReadOnlyNotesProps {
+  readonly grid: ReturnType<typeof weekGridProps>;
+  readonly showProgress: boolean;
   readonly idPrefix: string;
   readonly lineage: Lineage;
 }
@@ -263,14 +258,8 @@ function OverviewBody(props: OverviewBodyProps) {
         />
         <UnitCards idPrefix={idPrefix} overview={overview} lineage={lineage} health={inspecting} />
       </OverviewWeekGrid>
-      {quiet ? (
-        <ReportNotes
-          overview={overview}
-          grid={grid}
-          showProgress={showProgress}
-          health={health}
-          inspecting={inspecting}
-        />
+      {quiet && !overview.editable ? (
+        <ReadOnlyNotes overview={overview} health={health} inspecting={inspecting} />
       ) : null}
     </>
   );

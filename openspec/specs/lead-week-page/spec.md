@@ -58,7 +58,7 @@ An editable unit card MUST show the unit name, its status as a dot and a word, a
 #### Scenario: A unit with saved risks and decisions
 
 - **WHEN** a unit has two risks and two decisions, all complete
-- **THEN** the card states both counts and keeps the records closed until the count is activated
+- **THEN** the card states both counts and shows both risks followed by both decisions below the columns, with edit and delete controls for owned records
 - **AND** an incomplete, new, edited or linked record is open
 
 #### Scenario: Five records in one card

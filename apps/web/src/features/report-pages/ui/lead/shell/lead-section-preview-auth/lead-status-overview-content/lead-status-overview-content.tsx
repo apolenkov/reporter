@@ -8,7 +8,7 @@ import { StickyWeekTabsProvider } from "../../../../../../../shared/ui/report-sh
 import { countPendingPlans, type projectStatusOverview } from "../../../../../../report-sections";
 import { LeadFormDialogsLazy } from "../../../chrome/lazy/lead-form-dialogs-lazy";
 import { LeadCompletionLayout } from "../../../chrome/lead-completion-layout";
-import { LeadOverviewDetails } from "../../lead-form-unfinished-save/lead-overview-details";
+import { LeadOverviewReviewFeedback } from "../../../chrome/lead-form-toolbar-layout/lead-overview-review-feedback";
 import { OverviewPlacementConfirmation } from "../../overview-placement-confirmation/overview-placement-confirmation";
 export { buildStatusOverviewDetailsHref } from "./lead-status-overview-content-helpers";
 import { guidedStepFromParam } from "../../guided-weekly-flow/guided-weekly-model";
@@ -91,8 +91,10 @@ function OverviewWriteBody({
   readonly guidedActive: boolean;
   readonly detailsHref: string | undefined;
 }) {
+  const section = controller.readyEditor?.view.data.byPeriodData?.section;
   return (
     <>
+      {section && <LeadOverviewReviewFeedback section={section} placement="support" />}
       <OverviewGrid
         {...controller}
         hidePreviousColumn={guidedActive}
@@ -101,8 +103,7 @@ function OverviewWriteBody({
         keptNextStableIds={controller.guided.keptNextStableIds}
         detailsHref={detailsHref}
       />
-      <OverviewOpenWork controller={controller} />
-      <LeadOverviewDetails editor={controller.readyEditor} pendingInput={controller.pendingInput} />
+      {!guidedActive && <OverviewOpenWork controller={controller} />}
     </>
   );
 }

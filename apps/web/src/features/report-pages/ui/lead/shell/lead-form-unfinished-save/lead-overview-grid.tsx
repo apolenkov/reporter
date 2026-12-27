@@ -1,16 +1,20 @@
 import type { ComponentProps, RefObject } from "react";
 import type { JSX } from "react";
+import { useEffect } from "react";
 
-import { useTranslations } from "../../../../../../i18n/provider";
+import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
+import { revealAndFocus } from "../../../../../../shared/ui/feedback/reveal-and-focus";
 import {
   type LeadSubmitReadiness,
   OverviewRecordContext,
   StatusOverview,
   type StatusOverviewItem,
 } from "../../../../../report-sections";
+import { unitStatusEditor } from "../../chrome/lead-form-toolbar-layout/unit-status-editor";
 import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-status-overview-item-editor";
 import { overviewItemActions } from "../overview-placement-confirmation/overview-plan-presentation";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
+import { visibleUnitRecords } from "./visible-unit-records";
 interface OverviewDialogSlice {
   readonly dialog: OverviewItemDialogState | null;
   readonly recoveryReason: string | null;
@@ -128,6 +132,10 @@ function recordContextValue(
   controller: OverviewGridProps,
 ): React.ContextType<typeof OverviewRecordContext> {
   return {
+    statusEditor:
+      controller.canStartAction && controller.readyEditor && controller.verdict.onAddRecord
+        ? unitStatusEditor(controller.readyEditor, controller.verdict.onAddRecord)
+        : undefined,
     blockingIssues: controller.readiness.blockingIssues,
     active: controller.activeRecord,
     onReasonDraft: controller.onReasonDraft,
@@ -137,8 +145,26 @@ function recordContextValue(
   };
 }
 
+function useLinkedRecord(ready: boolean) {
+  useEffect(() => {
+    if (!ready) return;
+    const reveal = () => {
+      const target = document.getElementById(window.location.hash.slice(1));
+      if (!target?.matches('[id^="show-in-report:"],li[id^="review-record:"]')) return;
+      revealAndFocus(target, { scope: target.closest("article") });
+    };
+    reveal();
+    window.addEventListener("hashchange", reveal);
+    return () => {
+      window.removeEventListener("hashchange", reveal);
+    };
+  }, [ready]);
+}
+
 export function OverviewGrid(controller: OverviewGridProps): JSX.Element {
+  useLinkedRecord(controller.readyEditor !== null);
   const t = useTranslations("leadShell");
+  const locale = useAppLocale();
   const { model, itemSlot, detailsHref } = controller;
   return (
     <OverviewRecordContext.Provider value={recordContextValue(controller)}>
@@ -147,7 +173,7 @@ export function OverviewGrid(controller: OverviewGridProps): JSX.Element {
         editable={controller.canEdit}
         hidePreviousColumn={controller.hidePreviousColumn}
         hideStepsList={controller.hideStepsList}
-        model={model}
+        model={visibleUnitRecords(model, controller.readyEditor?.view.viewModel, locale)}
         lineage={controller.lineage}
         ownedStageStartsForProduct={controller.ownedStageStartsForProduct}
         health={controller.health}

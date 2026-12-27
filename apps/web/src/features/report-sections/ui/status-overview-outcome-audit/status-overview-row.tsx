@@ -24,7 +24,9 @@ import { CollapseUnit } from "../week-page/collapse/status-overview-collapse-uni
 import { useUnitCollapse } from "../week-page/collapse/unit-collapse-context";
 import { cardRecordIds, useFoldedArrivals } from "../week-page/collapse/week-fold-signal";
 import { useUnitRecords } from "../week-page/week-records-toggle";
+import { UnitStatusEditor } from "../week-page/week-status-mark";
 import { WeekUnitHeader } from "../week-page/week-unit-header";
+import { unitTargets } from "./status-overview-props";
 import { UnitWeekSections } from "./status-overview-unit-row-parts";
 
 // The header alone is worth paper with a note, an alarm or an unexplained mark,
@@ -150,23 +152,26 @@ function ClassicUnitHeader(
 }
 
 function UnitHeader(props: UnitHeaderProps): JSX.Element {
+  const { statusEditor } = useContext(OverviewRecordContext);
   if (!props.quiet) {
     return (
       <ClassicUnitHeader summary={props.summary} starts={props.starts} collapse={props.collapse} />
     );
   }
   return (
-    <WeekUnitHeader
-      information={props.toggle}
-      {...props.summary}
-      readOnly={props.readOnly}
-      controls={
-        <>
-          {props.starts}
-          {props.collapse}
-        </>
-      }
-    />
+    <UnitStatusEditor.Provider value={statusEditor?.(props.summary.unit)}>
+      <WeekUnitHeader
+        information={props.toggle}
+        {...props.summary}
+        readOnly={props.readOnly}
+        controls={
+          <>
+            {props.starts}
+            {props.collapse}
+          </>
+        }
+      />
+    </UnitStatusEditor.Provider>
   );
 }
 
@@ -194,20 +199,6 @@ function rowSummary(
     onInspect: row.onInspect,
     headerAction: row.headerAction,
   };
-}
-
-function unitTargets({ unit, rows }: StatusOverviewUnitRowProps): Set<string> {
-  const targets = new Set([unit.key, `add:${unit.key}`, `add:${unit.key}:next`]);
-  for (const record of unit.records ?? []) targets.add(`finish-${record.key}`);
-  for (const item of rows
-    .flatMap((row) => [row.current, row.next])
-    .filter((entry) => entry !== null)) {
-    const id = item.stableId ?? item.recordId ?? item.key;
-    targets.add(`title:${item.source}:${id}`);
-    targets.add(`edit:${item.source}:${id}`);
-    targets.add(`confirm:${item.source}:${id}`);
-  }
-  return targets;
 }
 
 function FoldSummary({ row }: { readonly row: StatusOverviewUnitRowProps }) {

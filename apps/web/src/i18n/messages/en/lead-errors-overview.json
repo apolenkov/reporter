@@ -46,7 +46,7 @@
     "originalSaveNotConfirmed": "The original save has not been confirmed. Your input is retained; another Save cannot resolve this outcome.",
     "reportReadOnlyReload": "This report is read-only. Reload the report.",
     "updateNoLongerAvailable": "This update is no longer available. Reload the report.",
-    "setByRisk": "Set by risk: {risk} — resolve it in Risks & Blockers",
+    "setByRisk": "Set by risk: {risk} — edit the risk in its card",
     "addStatusInput": "Add the required status input, then try again.",
     "undoNotConfirmed": "Undo was not confirmed.",
     "stillSavingUndo": "Still saving. Try Undo in a moment.",

@@ -440,6 +440,7 @@ it.each(["pending", "failed"] as const)(
       );
     }
     const rendered = render(<RenderReport reportId={REPORT_ID} />);
+    await user.click(await screen.findByRole("button", { name: /^Last week/ }));
     await user.click(
       await screen.findByRole("button", {
         name: /^Replan deferred work: Report scoped deferred work, /,
@@ -456,6 +457,7 @@ it.each(["pending", "failed"] as const)(
       name: "Add what happened — Payments, This week",
     });
     expect(screen.queryByText("Could not save. Try again.")).not.toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: /^Last week/ }));
     const bAction = screen.getByRole("button", {
       name: /^Replan deferred work: Report scoped deferred work, /,
     });

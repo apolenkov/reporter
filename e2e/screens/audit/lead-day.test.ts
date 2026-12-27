@@ -40,7 +40,7 @@ import { E2E_BASE_URL } from "../../setup/environment/base-url.js";
 import { LEAD_FORM_FIXTURE } from "../../setup/fixture-data.js";
 import { prepareE2eData } from "../../setup/lane/reset.js";
 import { SHOTS_DIR_ENV, shotsDirectory } from "../screen-catalog.js";
-import { confirmProgress, fillRecordForm } from "./lead-day-forms.js";
+import { confirmProgress, fillRecordForm, waitVisibleRecord } from "./lead-day-forms.js";
 import {
   DAY,
   decisionForm,
@@ -253,6 +253,7 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
           ],
           saveLabel: DAY.saveRisk,
         });
+        await waitVisibleRecord(activityName, "risk", RISK_TEXT);
         return [];
       },
     },
@@ -268,6 +269,7 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
           details: [[field(DAY.impactField), `${DECISION_TEXT} — impact`]],
           saveLabel: DAY.saveDecision,
         });
+        await waitVisibleRecord(activityName, "decision", DECISION_TEXT);
         return [];
       },
     },

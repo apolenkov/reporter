@@ -226,17 +226,15 @@ function OpenWorkActions({
   return (
     <RowActions
       name={candidate.text}
-      items={[
-        {
-          key: "open-work",
-          label: openWorkItem.action.label,
-          ariaLabel: `${openWorkItem.action.label}: ${shortItemLabel(candidate.text)}, ${candidate.periodLabel}`,
-          disabled,
-          onSelect: () => {
-            onOpenWork(openWorkItem);
-          },
+      primaryAction={{
+        variant: "outline",
+        label: openWorkItem.action.label,
+        ariaLabel: `${openWorkItem.action.label}: ${shortItemLabel(candidate.text)}, ${candidate.periodLabel}`,
+        disabled,
+        onClick: () => {
+          onOpenWork(openWorkItem);
         },
-      ]}
+      }}
     />
   );
 }

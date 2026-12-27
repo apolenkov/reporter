@@ -41,10 +41,10 @@ describe("week-page overview", () => {
     expect(screen.queryByRole("heading", { name: "Activities" })).toBeNull();
   });
 
-  it("puts the report-wide notes after the cards", () => {
+  it("ends with cards without report notes", () => {
     renderUnits(products(1));
-    const card = screen.getByRole("article");
-    const source = screen.getByText(/^Prior plan:/u);
-    expect(card.compareDocumentPosition(source)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.getByRole("article")).toBeVisible();
+    expect(screen.queryByText(/^Prior plan:/u)).toBeNull();
+    expect(screen.queryByText(/Stage legend/iu)).toBeNull();
   });
 });

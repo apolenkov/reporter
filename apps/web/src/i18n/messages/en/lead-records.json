@@ -29,15 +29,7 @@
       "metaReadOnly": "Read-only — responsible: another reporter",
       "collapse": "Collapse {title}",
       "expand": "Expand {title}",
-      "archiveToggle": "Show closed (archived) report periods",
-      "showInReport": "Show in report",
-      "showInReportAria": "Show in report: {text}",
-      "completeDetails": "Complete details",
-      "editRecordAria": "{text}: edit {kind}",
-      "kinds": {
-        "risk": "risk",
-        "decision": "decision"
-      }
+      "archiveToggle": "Show closed (archived) report periods"
     }
   },
   "overview": {

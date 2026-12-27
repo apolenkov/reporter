@@ -122,7 +122,7 @@ export function createOverviewRecordState(
     const value: RiskInput = {
       ...input,
       mitigation: null,
-      severity: "at-risk",
+      severity: target.severity ?? "at-risk",
     };
     return { ...common, kind: "risk", value, initial: value };
   }

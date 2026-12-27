@@ -4,7 +4,7 @@ import { waitClosed, waitScope } from "../../lead-form/helpers.js";
 import { waitSnapshot } from "../../lead-form/overview/wait-snapshot.js";
 import { RU } from "../../lead-form/tests/circle/ru-labels.js";
 import { DAY } from "./lead-day-labels.js";
-import { waitSaved } from "./lead-day-probe.js";
+import { waitFn, waitSaved } from "./lead-day-probe.js";
 import type { DayRun, Scope } from "./lead-day-support.js";
 
 interface RecordFormSpec {
@@ -50,4 +50,16 @@ export async function confirmProgress(run: DayRun): Promise<number> {
   }
   if (count > 0) await waitSaved();
   return count;
+}
+
+export async function waitVisibleRecord(
+  unit: string,
+  kind: "risk" | "decision",
+  text: string,
+): Promise<void> {
+  await waitFn(
+    `Array.from(document.querySelectorAll('main article [id^="show-in-report:${kind}:"]')).some(row =>
+            row.closest('article')?.getAttribute('aria-label') === ${JSON.stringify(unit)} &&
+            row.getClientRects().length > 0 && row.textContent.includes(${JSON.stringify(text)}))`,
+  );
 }

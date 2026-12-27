@@ -328,12 +328,12 @@ describe("Overview inline status input", () => {
       }),
     );
     expect(screen.getByRole("menu")).toHaveAccessibleDescription(
-      "Set by risk: Access unavailable — resolve it in Risks & Blockers",
+      "Set by risk: Access unavailable — edit the risk in its card",
     );
     const current = screen.getByRole("menuitem", { name: "In progress" });
     expect(current).not.toHaveAttribute("aria-disabled", "true");
     expect(current).toHaveAccessibleDescription(
-      "Set by risk: Access unavailable — resolve it in Risks & Blockers",
+      "Set by risk: Access unavailable — edit the risk in its card",
     );
     for (const entry of screen.getAllByRole("menuitem").filter((entry) => entry !== current))
       expect(entry).toHaveAttribute("aria-disabled", "true");
@@ -422,7 +422,7 @@ describe("Overview inline status input", () => {
       }),
     );
     expect(
-      screen.getByText("Set by risk: Access unavailable — resolve it in Risks & Blockers"),
+      screen.getByText("Set by risk: Access unavailable — edit the risk in its card"),
     ).toBeVisible();
     for (const entry of screen.getAllByRole("menuitem")) {
       expect(entry).toHaveAttribute("aria-disabled", "true");

@@ -53,19 +53,13 @@ interface RecordsPanelInput {
   readonly keys: readonly string[];
   readonly incomplete: boolean;
   readonly editing: boolean;
-  /** A reader comes for the risks and decisions: they start open. */
-  readonly readOnly?: boolean | undefined;
 }
 
-/**
- * Closed until something needs the records: an incomplete one, a new one or an
- * open editor. Once opened that way the panel stays until the lead closes it.
- */
-function useWeekRecordsPanel({ keys, incomplete, editing, readOnly = false }: RecordsPanelInput): {
+function useWeekRecordsPanel({ keys, incomplete, editing }: RecordsPanelInput): {
   readonly open: boolean;
   readonly setOpen: (open: boolean) => void;
 } {
-  const [open, setOpen] = useState(incomplete || editing || readOnly);
+  const [open, setOpen] = useState(true);
   const [seen, setSeen] = useState({ keys, incomplete, editing });
   const added = keys.some((key) => !seen.keys.includes(key));
   if (
@@ -147,7 +141,6 @@ export function useUnitRecords(props: UnitRecordsArgs): UnitRecordsResult {
     keys: records.map((record) => record.key),
     incomplete: hasIncompleteRecord(records, t),
     editing,
-    readOnly,
   });
   const id = `${panelId}-records`;
   const toggle =
@@ -160,7 +153,7 @@ export function useUnitRecords(props: UnitRecordsArgs): UnitRecordsResult {
         readOnly={readOnly}
       />
     ) : null;
-  return { quiet, toggle, panel: quiet ? { id, open } : undefined };
+  return { quiet, toggle, panel: quiet && records.length > 0 ? { id, open } : undefined };
 }
 
 function RecordListIcon({ counts }: { readonly counts: string }) {

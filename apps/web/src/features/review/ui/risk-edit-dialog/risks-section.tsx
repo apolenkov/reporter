@@ -7,9 +7,7 @@ import type { AppLocale } from "../../../../i18n/config";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { stageDisplayList } from "../../../../shared/lib/format/stage/stage-label";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
-import { RecordSummary } from "../../../../shared/ui/report-shell/record-summary";
 import type { ParentActivityOption, Product, RiskEntry } from "../../../report-sections";
-import { unfinishedRecordLabel } from "../../../report-sections";
 import { RiskCard } from "../review-acknowledge-bar/risk-card";
 import { riskDisplayName } from "../review-acknowledge-bar/risk-card-parts";
 import { deriveRiskDialogSeedProps } from "../review-acknowledge-bar/risk-edit-dialog-helpers";
@@ -21,7 +19,6 @@ import { useRiskListEditing } from "../section-verdict-control/use-risk-list-edi
 import { RiskEditDialog } from "./risk-edit-dialog";
 
 interface RisksSectionProps {
-  readonly summaryOnly?: boolean | undefined;
   readonly risks: readonly RiskEntry[];
   readonly readOnly?: boolean | undefined;
   readonly onChange?: ((next: readonly RiskEntry[]) => void) | undefined;
@@ -148,32 +145,17 @@ interface RiskRecordsProps {
   readonly editing: RiskListEditing;
 }
 
-// The author's own rows as a summary, everything else as full cards.
 function RiskRecords({ section, readOnly, editing }: RiskRecordsProps) {
-  const locale = useAppLocale();
-  const { summaryOnly, risks } = section;
   return (
-    <>
-      {summaryOnly && (
-        <RecordSummary
-          records={risks.filter((record) => !record.foreign)}
-          incompleteLabel={(record) => unfinishedRecordLabel(record.draftSaveState, locale)}
-          kind="risk"
-          onEdit={readOnly ? undefined : editing.openEdit}
-        />
-      )}
-      {(!summaryOnly || risks.some((record) => record.foreign)) && (
-        <RiskList
-          risks={summaryOnly ? risks.filter((record) => record.foreign) : risks}
-          readOnly={readOnly}
-          products={section.products}
-          sectionAuthorName={section.sectionAuthorName}
-          onEdit={editing.openEdit}
-          onDelete={editing.requestDeleteById}
-          onToggleSeverity={editing.toggleSeverity}
-        />
-      )}
-    </>
+    <RiskList
+      risks={section.risks}
+      readOnly={readOnly}
+      products={section.products}
+      sectionAuthorName={section.sectionAuthorName}
+      onEdit={editing.openEdit}
+      onDelete={editing.requestDeleteById}
+      onToggleSeverity={editing.toggleSeverity}
+    />
   );
 }
 

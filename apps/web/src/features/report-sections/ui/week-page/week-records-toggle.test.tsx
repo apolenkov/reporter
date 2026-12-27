@@ -78,14 +78,18 @@ describe("week-page records", () => {
   it("offers the starts but no toggle without records", () => {
     render(overview([]));
     expect(screen.queryByRole("button", { name: COUNTS })).toBeNull();
+    expect(document.querySelector('[id$="-records"]')).toBeNull();
     expect(screen.getByRole("button", { name: "+ Risk" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "+ Decision" })).toBeEnabled();
   });
 
-  it("starts closed, stays printable and opens in place", async () => {
+  it("starts open, stays printable and opens in place", async () => {
     const user = userEvent.setup();
     render(overview(complete));
     expect(toggle()).toHaveTextContent("2 risks · 2 decisions");
+    expect(toggle()).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Record r1")).toBeVisible();
+    await user.click(toggle());
     expect(toggle()).toHaveAttribute("aria-expanded", "false");
     expect(panel()).toHaveAttribute("inert");
     expect(panel()).toHaveClass("hidden", "print:block");
@@ -107,8 +111,12 @@ describe("week-page records", () => {
     expect(toggle()).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("opens when a record is added", () => {
+  it("opens when a record is added", async () => {
+    const user = userEvent.setup();
     const view = render(overview([record("r1", "risk")]));
+    expect(toggle()).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Record r1")).toBeVisible();
+    await user.click(toggle());
     expect(toggle()).toHaveAttribute("aria-expanded", "false");
     view.rerender(overview([record("r1", "risk"), record("r2", "risk")]));
     expect(toggle()).toHaveAttribute("aria-expanded", "true");
@@ -118,6 +126,7 @@ describe("week-page records", () => {
     const user = userEvent.setup();
     render(overview(complete));
     await user.click(screen.getByRole("button", { name: "Collapse Billing" }));
+    expect(toggle()).toHaveTextContent("2 risks · 2 decisions");
     const target = document.getElementById("show-in-report:r1");
     await act(async () => {
       revealAndFocus(target, { scope: target?.closest("article") ?? null });

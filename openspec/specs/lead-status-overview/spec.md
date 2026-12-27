@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Keep the lead Overview readable and contained by grouping reporting units and using the canonical health vocabulary. Its temporal columns are specified in `lead-overview-timeline`; the report header line, the collapsed legend and the first-screen layout live in `lead-report-header-and-first-screen`.
+Keep the lead Overview readable and contained by grouping reporting units and using the canonical health vocabulary. Its temporal columns are specified in `lead-overview-timeline`; the report header line, the first-screen layout live in `lead-report-header-and-first-screen`.
 
 ## Requirements
 
@@ -132,20 +132,15 @@ or published snapshots.
 - **THEN** report and lifecycle rows remain unchanged
 - **AND** each temporal source count equals its rendered item count
 
-### Requirement: Earlier open work MUST be collapsed by default
+### Requirement: Last week retains earlier work
 
-The register of earlier open work (paused and unscheduled work from earlier periods) MUST render as a single disclosure line stating its count and MUST show its items only when the lead expands it. Its content, once expanded, and the replan actions MUST remain as specified for tracked work.
+The lead MUST be able to answer prior plans and replan older open work on Last week. This and next MUST NOT repeat the register, source, progress, legend or health summary. Manual status controls MUST be available from the owning unit status.
 
-#### Scenario: earlier open work exists
+#### Scenario: Earlier work exists
 
-- **WHEN** four earlier open items exist
-- **THEN** the Overview shows one line stating four earlier open items, collapsed
-- **AND** expanding it reveals the items with their existing replan action
-
-#### Scenario: no earlier open work exists
-
-- **WHEN** no earlier open item exists
-- **THEN** the register renders nothing
+- **WHEN** the lead opens Last week
+- **THEN** pending plans and older open items are available without duplication
+- **AND** completed and cancelled history remains accessible
 
 ### Requirement: Overview previews MUST preserve reading and secondary-action access
 
@@ -226,7 +221,7 @@ lead's draft until the lead cancels.
 
 ### Requirement: Expanded reporting units show their entire timeline
 
-A Lead MUST see all rows of an expanded product or activity, including unanswered plans. Every desktop column MUST retain its week heading while the grid scrolls. A gap between records MUST remain visually empty and expose the week-specific empty description to screen readers. These presentation rules supersede the two-row preview and visible dash of the earlier quick-entry layout. The wide product header MUST group the status, record counts and creation action on one line when space permits.
+A Lead MUST see all rows of an expanded product or activity, with unanswered plans on Last week. Every desktop column MUST retain its week heading while the grid scrolls. A gap between records MUST remain visually empty and expose the week-specific empty description to screen readers. These presentation rules supersede the two-row preview and visible dash of the earlier quick-entry layout. The wide product header MUST group the status, record counts and creation action on one line when space permits.
 
 #### Scenario: A product has five timeline rows
 
@@ -237,7 +232,7 @@ A Lead MUST see all rows of an expanded product or activity, including unanswere
 #### Scenario: A Lead works through last week's plans
 
 - **WHEN** three plans have one answered outcome
-- **THEN** the progress strip shows one of three answered and links to the first of the two remaining plans
+- **THEN** Last week offers the two remaining plans for an answer
 - **AND** each answer applies to a single plan
 
 ### Requirement: Make editing visible before interaction
@@ -252,11 +247,11 @@ An editable unit MUST be a distinct card on a plain canvas with its name and act
 
 ### Requirement: Keep reporting controls compact
 
-The editable overview MUST present its workflow through the three tabs in `Report steps` (`Last week`, `This and next`, `Review`). Secondary controls (fill from a past report, week picker and archived weeks, record visibility, the report assistant) MUST live in one disclosure named `More report actions`. Week and stage labels MUST use This week and Stage. The detailed entry form MUST use Save. The bottom record summary MUST link to individual records in their units while creation stays with the parent. Risk and decision capture MUST use application-styled 44 px choices and a primary save action.
+The editable overview MUST present its workflow through the three tabs in `Report steps` (`Last week`, `This and next`, `Review`). Secondary controls (fill from a past report, week picker and archived weeks, record visibility, the report assistant) MUST live in one disclosure named `More report actions`. Week and stage labels MUST use This week and Stage. The detailed entry form MUST use Save. The writing tab MUST end with unit cards. Each expanded card MUST show saved risks then decisions below its week columns by default. Record links MUST reveal the owning card and focus the record. Risk and decision capture MUST use application-styled 44 px choices and a primary save action.
 
 #### Scenario: A Lead looks for a risk or a different report view
 
-- **WHEN** a record is listed in the summary
+- **WHEN** a reviewer links to a record in a collapsed card
 - **THEN** its link reveals the record at its reporting unit
 - **AND** secondary controls are accessible through `More report actions`
 

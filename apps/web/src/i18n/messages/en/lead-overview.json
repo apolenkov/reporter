@@ -125,7 +125,7 @@
     "ns": "Status not set",
     "co": "Choose outcome: {text}. Status: {status}{unplanned}",
     "un": " · Unplanned",
-    "rr": "Set by risk: {text} — resolve it in Risks & Blockers",
+    "rr": "Set by risk: {text} — edit the risk in its card",
     "cc": "This item cannot be closed here.",
     "wd": "Won’t do…",
     "cm": "This item cannot be moved.",
@@ -152,7 +152,7 @@
     "i": "inspect status",
     "s": "{blocked} blocked · {atRisk} at risk · {missing} missing status · {total, plural, one {# reporting unit} other {# reporting units}} in total",
     "uc": "{count, plural, one {# current reporting unit} other {# current reporting units}}",
-    "ih": "Select a product or activity below. Change its status in Risks & Blockers.",
+    "ih": "Select a product or activity below. Change its status in the card.",
     "as": "All stages for {name}",
     "rd": "No risk details available for this unit.",
     "c": "Cause",
@@ -161,7 +161,7 @@
     "cl": "Close status",
     "hi": "Archived product or activity. Not part of the current report status.",
     "ai": "Activity health is independent of linked products.",
-    "ro": "Read-only inspection. Manage causes and mitigation in Risks & Blockers below."
+    "ro": "Read-only inspection. See the risks in the corresponding card."
   },
   "pk": {
     "p": "Parent",
@@ -223,7 +223,7 @@
     "rs": "Risks and blockers that need attention, with impact, mitigation, and affected stages.",
     "ar": "+ Add risk",
     "np": "No products or activities assigned — contact an administrator",
-    "ch": "This stage's status comes from a covering risk. Resolve it in Risks & Blockers to change the stage.",
+    "ch": "This stage's status comes from a covering risk. Edit the risk to change the stage.",
     "fh": "Another reporter’s risk highlights the stage until it is resolved."
   },
   "vd": {

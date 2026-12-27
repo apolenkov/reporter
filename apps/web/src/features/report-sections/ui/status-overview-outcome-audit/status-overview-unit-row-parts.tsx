@@ -110,7 +110,7 @@ export function UnitWeekSections(props: UnitWeekSectionsProps): JSX.Element {
   return (
     <>
       <UnitRecordSlot unit={unit} recordSlot={recordSlot} />
-      <SavedRecords unit={unit} editable={editable} panel={recordsPanel} />
+      {!recordsPanel && <SavedRecords unit={unit} editable={editable} panel={undefined} />}
       <LineageRowList
         readOnly={!editable}
         rows={rows}
@@ -121,6 +121,7 @@ export function UnitWeekSections(props: UnitWeekSectionsProps): JSX.Element {
         renderEntryFooter={footer}
         handlers={handlers}
       />
+      {recordsPanel && <SavedRecords unit={unit} editable={editable} panel={recordsPanel} />}
     </>
   );
 }

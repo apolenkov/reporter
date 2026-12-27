@@ -112,6 +112,7 @@ describe("LeadForm Overview", () => {
         <LeadForm reportId={REPORT_ID} mode="overview" />
       </Wrapper>,
     );
+    await user.click(await screen.findByRole("button", { name: /^Last week/ }));
     await user.click(
       await screen.findByRole("button", {
         name: /^Replan deferred work: Deferred provider rollout, /,

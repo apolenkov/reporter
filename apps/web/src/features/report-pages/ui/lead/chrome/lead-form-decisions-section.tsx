@@ -20,7 +20,6 @@ export interface LeadFormDecisionsActions {
 }
 
 interface LeadFormDecisionsSectionProps {
-  readonly summaryOnly?: boolean | undefined;
   readonly viewModel: LeadFormLoadedViewModel;
   readonly actions: LeadFormDecisionsActions;
   readonly groupExpanded: boolean;
@@ -40,14 +39,12 @@ function AddDecisionButton({ onClick }: { readonly onClick: () => void }) {
 function DecisionRecords({
   viewModel,
   actions,
-  summaryOnly,
   stagesForProduct,
 }: Omit<LeadFormDecisionsSectionProps, "groupExpanded">) {
   const { activityOptions, currentUser, decisions, isReadOnly } = viewModel;
   const { products, publishedLockedDecisionIds } = viewModel;
   return (
     <DecisionsSection
-      summaryOnly={summaryOnly}
       decisions={decisions}
       readOnly={isReadOnly}
       onChange={actions.onDecisionsChange}
@@ -71,8 +68,8 @@ export function LeadFormDecisionsSection({
   ...records
 }: LeadFormDecisionsSectionProps): JSX.Element {
   const t = useTranslations("leadHeader");
-  const { viewModel, actions, summaryOnly } = records;
-  const showAdd = !viewModel.isReadOnly && !summaryOnly;
+  const { viewModel, actions } = records;
+  const showAdd = !viewModel.isReadOnly;
   return (
     <AccordionSection
       groupExpanded={groupExpanded}
