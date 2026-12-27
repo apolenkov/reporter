@@ -57,7 +57,8 @@ report id or the head-only `/head/report` surface.
 - **GIVEN** a viewer whose accessible groups have no period with a viewer-visible
   section
 - **WHEN** the viewer activates the Status entry
-- **THEN** an empty state is shown
+- **THEN** an empty state says that the report appears once an administrator opens the week and a Reporter submits a report
+- **AND** the viewer can open History without a new report query
 - **AND** no scheduled-future or non-visible period is exposed
 
 #### Scenario: History remains available and lists only openable reports

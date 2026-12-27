@@ -197,7 +197,7 @@ describe("WeeklyReportPage — pending is not terminal emptiness", () => {
         });
         expect(query).not.toHaveBeenCalled();
         expect(screen.getByTestId("weekly-report-skeleton")).toBeInTheDocument();
-        expect(screen.queryByText("No open period")).not.toBeInTheDocument();
+        expect(screen.queryByText("No open week")).not.toBeInTheDocument();
         act(() => {
           onlineManager.setOnline(true);
         });
@@ -205,12 +205,12 @@ describe("WeeklyReportPage — pending is not terminal emptiness", () => {
           expect(query).toHaveBeenCalledOnce();
         });
         if (outcome === "no-period")
-          expect(await screen.findByText("No open period")).toBeInTheDocument();
+          expect(await screen.findByText("No open week")).toBeInTheDocument();
         else {
           await waitFor(() => {
             expect(screen.queryByTestId("weekly-report-skeleton")).not.toBeInTheDocument();
           });
-          expect(screen.queryByText("No open period")).not.toBeInTheDocument();
+          expect(screen.queryByText("No open week")).not.toBeInTheDocument();
           expect(
             document.getElementById("report-product-11111111-1111-4111-8111-cccccccccccc"),
           ).not.toBeNull();

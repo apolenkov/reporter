@@ -369,7 +369,7 @@ describe("DashboardPage progressive readiness", () => {
       data: { status: "no-period", report: null },
     });
     render(<DashboardPage />);
-    expect(screen.getByText("No open period")).toBeInTheDocument();
+    expect(screen.getByText("No open week")).toBeInTheDocument();
     expect(screen.queryByTestId("dashboard-leads-loading")).not.toBeInTheDocument();
   });
 

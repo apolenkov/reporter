@@ -211,7 +211,7 @@ it("keeps text available for copying after refresh removes the product", async (
   await act(async () => {
     await client.refetchQueries();
   });
-  await screen.findByText("No products or activities are assigned to you");
+  await screen.findByText("No products are assigned to you yet");
   expect(screen.getByRole("textbox")).toHaveValue(invalid);
   expect(unloadBlocked()).toBe(true);
 });

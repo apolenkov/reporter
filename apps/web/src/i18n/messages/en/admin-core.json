@@ -172,6 +172,14 @@
   },
   "setup": {
     "title": "First launch",
-    "done": "done"
+    "done": "done",
+    "progress": "Done {done} of {total}",
+    "why": {
+      "groups": "A group brings report participants together.",
+      "users": "Reporters fill in weekly reports.",
+      "products": "The report shows a status for each product.",
+      "periods": "A period is the reporting week; Reporters can fill in their reports."
+    },
+    "here": "You are here"
   }
 }

@@ -82,11 +82,20 @@ function AdminNoPeriodState({ hideHistory }: NoPeriodProps): JSX.Element {
   );
 }
 
-function NoPeriodMessage({ hideHistory }: NoPeriodProps) {
+const NO_PERIOD_BODY = {
+  lead: "states.noPeriodBody",
+  head: "states.noPeriodHeadBody",
+  viewer: "states.noPeriodBody",
+} as const;
+
+function NoPeriodMessage({
+  hideHistory,
+  audience,
+}: NoPeriodProps & { readonly audience: "lead" | "head" | "viewer" }) {
   const t = useTranslations("site");
   const links = useHistoryLinks(hideHistory);
   return (
-    <PageState title={t(NO_PERIOD_TITLE)} description={t("states.noPeriodBody")} links={links} />
+    <PageState title={t(NO_PERIOD_TITLE)} description={t(NO_PERIOD_BODY[audience])} links={links} />
   );
 }
 
@@ -99,15 +108,14 @@ function ManagedNoPeriodState({ admin }: { readonly admin: boolean }) {
     procedure: "reports.compiledHistory",
   });
   // The history page can also open the archive, so an archive alone keeps the link.
-  const hideHistory =
-    history.isSuccess &&
-    !history.isFetching &&
-    history.data.entries.length === 0 &&
-    history.data.archiveCount === 0;
+  const empty = history.data?.entries.length === 0 && history.data.archiveCount === 0;
+  const hideHistory = admin
+    ? history.isSuccess && !history.isFetching && empty
+    : (history.data === undefined && !history.isError) || empty;
   return admin ? (
     <AdminNoPeriodState hideHistory={hideHistory} />
   ) : (
-    <NoPeriodMessage hideHistory={hideHistory} />
+    <NoPeriodMessage hideHistory={hideHistory} audience="head" />
   );
 }
 
@@ -115,5 +123,5 @@ function ManagedNoPeriodState({ admin }: { readonly admin: boolean }) {
 export function NoPeriodState(): JSX.Element {
   const role = useViewerRole();
   if (role === "head" || role === "admin") return <ManagedNoPeriodState admin={role === "admin"} />;
-  return <NoPeriodMessage hideHistory={false} />;
+  return <NoPeriodMessage hideHistory={false} audience={role} />;
 }

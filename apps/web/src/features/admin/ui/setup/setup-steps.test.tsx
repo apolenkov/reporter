@@ -40,6 +40,35 @@ describe("SetupSteps", () => {
     expect(currentStep()).toHaveTextContent("Create a group");
   });
 
+  it("shows completion progress and the reason for each step with the next action primary", () => {
+    render(<SetupSteps snapshot={{ ...EMPTY, groups: [GROUP] }} />);
+    expect(screen.getByText("Done 1 of 4")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Add people and assign Reporters" })).toHaveAttribute(
+      "data-variant",
+      "default",
+    );
+    expect(screen.getByText("A group brings report participants together.")).toBeVisible();
+    expect(screen.getByText("Reporters fill in weekly reports.")).toBeVisible();
+    expect(screen.getByText("The report shows a status for each product.")).toBeVisible();
+    expect(
+      screen.getByText("A period is the reporting week; Reporters can fill in their reports."),
+    ).toBeVisible();
+  });
+
+  it("shows the active tab as You are here without a self-link and keeps row alignment", () => {
+    render(<SetupSteps snapshot={{ ...EMPTY, groups: [GROUP] }} activeTab="users" />);
+    const step = currentStep();
+    expect(step).toHaveTextContent("You are here");
+    expect(step?.querySelector("a")).toBeNull();
+    expect(step?.querySelector("svg")).toBeInTheDocument();
+    expect(step?.querySelector("[data-setup-title]")?.parentElement).toHaveClass("gap-2");
+    expect(screen.getByRole("list")).toHaveClass("space-y-4");
+    expect(screen.getByRole("link", { name: "Add a period" })).toHaveAttribute(
+      "href",
+      "/admin?tab=periods",
+    );
+  });
+
   it("does not count an inactive Reporter", () => {
     render(<SetupSteps snapshot={{ ...EMPTY, groups: [GROUP], users: [reporter(false)] }} />);
 

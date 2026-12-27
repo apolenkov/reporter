@@ -15,7 +15,7 @@
     "unavailableBody": "Could not load the summary report.",
     "tryAgain": "Try again",
     "emptyTitle": "No summary report yet",
-    "emptyBody": "It will appear here once the Head publishes the first week. If you need the report now, ask your Head or an administrator."
+    "emptyBody": "It will appear here once an administrator opens the week and a Reporter submits a report. If you need the report now, ask your Head or an administrator."
   },
   "viewer": {
     "historyUnavailable": "Period history unavailable",
@@ -85,7 +85,7 @@
   "reportSummary": {
     "missingReason": "Reason not stated",
     "noOutcome": "No outcome this week",
-    "submittedRatio": "{submitted}\u00a0of\u00a0{total, plural, one {# reporter} other {# reporters}} submitted",
+    "submittedRatio": "{submitted} of {total, plural, one {# reporter} other {# reporters}} submitted",
     "otherGroupProduct": "another group's product"
   },
   "page": {
@@ -115,7 +115,7 @@
     "byLead": "By reporter",
     "stateLive": "in progress, data will still change",
     "stateReopened": "reopened, data will still change",
-    "sentStart": "Submitted {submitted}\u00a0of\u00a0{total}",
+    "sentStart": "Submitted {submitted} of {total}",
     "sentEnd": "{total, plural, one {reporter} other {reporters}}",
     "approvedStart": "Reviewed {count}",
     "approvedEnd": "{count, plural, one {section} other {sections}}",

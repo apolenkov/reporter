@@ -178,10 +178,11 @@
     "reportNotFoundBody": "This week has not opened yet, or the link is out of date.",
     "currentReport": "Current report",
     "history": "Report history",
-    "noPeriodTitle": "No open period",
+    "noPeriodTitle": "No open week",
     "noPeriodBody": "The report will appear here once an Admin opens the week.",
     "noPeriodAdminBody": "Open a week to start collecting reports.",
-    "openPeriod": "Open a period",
-    "noPeriodSetupBody": "Finish the first launch first."
+    "openPeriod": "Open a week",
+    "noPeriodSetupBody": "Finish the first launch first.",
+    "noPeriodHeadBody": "The report appears once an administrator opens the week. Contact your administrator if you are waiting for the week to open."
   }
 }
