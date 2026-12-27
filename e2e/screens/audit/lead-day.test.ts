@@ -4,8 +4,8 @@
 // of the tab row before and after the action, plus what holds focus, how many
 // presses the step took, whether the page scrolled on its own, and which card
 // buttons stay hidden until hover (opacity and visibility compared around a
-// pointer move over the header). A shift never fails the run — it is one TSV
-// line; only a step whose control never arrives fails it. Every selector is a
+// pointer move over the header). A missing entry field or a shift over one CSS pixel
+// after a save fails the step. Every selector is a
 // role and a dictionary label, so the walk fits the current cards and the
 // coming field-on-top cards alike. Output: lead-day.tsv plus one full-page
 // screenshot per step, named by its step number, in $SHOTS_DIR.
@@ -41,7 +41,14 @@ import { LEAD_FORM_FIXTURE } from "../../setup/fixture-data.js";
 import { prepareE2eData } from "../../setup/lane/reset.js";
 import { SHOTS_DIR_ENV, shotsDirectory } from "../screen-catalog.js";
 import { fillRecordForm } from "./lead-day-forms.js";
-import { DAY, decisionForm, type EntryWeek, riskForm, unitCard } from "./lead-day-labels.js";
+import {
+  DAY,
+  decisionForm,
+  entryLine,
+  type EntryWeek,
+  riskForm,
+  unitCard,
+} from "./lead-day-labels.js";
 import { markProbe, open, waitFn, waitSaved } from "./lead-day-probe.js";
 import {
   createDayRun,
@@ -83,8 +90,21 @@ async function entryQuestion(): Promise<readonly (readonly string[])[]> {
   return [data.result as readonly string[]];
 }
 
+/** The minimal open draft has just one item. Delete it through the normal editor. */
+async function emptyDraft(run: DayRun): Promise<void> {
+  await run.clickRole("button", DAY.stepWrite);
+  await waitScope({ role: "region", name: RU.overview });
+  await run.clickRole("button", DAY.editMinimal);
+  await run.clickRole("button", DAY.delete);
+  const inside = { role: "alertdialog", name: DAY.deleteTitle };
+  await waitScope(inside);
+  await run.clickRole("button", DAY.delete, { inside });
+  await waitText(DAY.entryDeleted);
+  await waitClosed(inside);
+}
+
 /** One lead day at one width: the steps of the brief, in the walked order. */
-function journey(run: DayRun): readonly StepPlan[] {
+function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
   const F = LEAD_FORM_FIXTURE;
   const activityName = unitCard(F.activityName, "activity");
   const carriedName = unitCard(F.carriedProductName, "product");
@@ -94,27 +114,38 @@ function journey(run: DayRun): readonly StepPlan[] {
   const previewRegion: Scope = { role: "region", name: DAY.previewRegion };
   const overviewRegion: Scope = { role: "region", name: RU.overview };
 
-  const addRecord =
-    (unit: string, week: EntryWeek, text: string) =>
-    async (): Promise<readonly (readonly string[])[]> => {
+  const addRecord = (unit: string, week: EntryWeek, index: number): StepPlan => ({
+    action: week === "current" ? `record ${String(index)} of 5` : `plan ${String(index)} of 3`,
+    fieldLabel: entryLine(unit, week),
+    work: async () => {
+      const text = week === "current" ? doneText(index) : planText(index);
       await run.typeEntry(unit, week, text);
       await waitReadable(text);
       await waitSaved();
       return [];
-    };
+    },
+  });
 
   return [
     {
       action: "open empty week",
       work: async () => {
-        await open(weekPath(F.futureReportId));
+        await open(weekPath(F.reportId));
         await waitScope(WEEK_HEADING);
-        return [];
+        await run.clickRole("button", DAY.stepWrite);
+        await waitScope(overviewRegion);
+        await waitFn("Boolean(document.querySelector('main textarea:enabled'))");
+        const rows = await command(["get", "count", "main .overview-record"]);
+        assert.equal(rows.count, 0, "The open draft must have no records after reload");
+        return [["records", "0", String(rows.count), "0"]];
       },
     },
     {
       action: "open populated week",
       work: async () => {
+        await command(["open", "about:blank"]);
+        await prepareE2eData("demo", signal);
+        await signInAsLead(POINTER);
         await open(weekPath(F.reportId));
         await waitScope(WEEK_HEADING);
         return [];
@@ -131,14 +162,14 @@ function journey(run: DayRun): readonly StepPlan[] {
     // Five done records and three plans, spread over the units the demo
     // week has: only the activity needs no stage choice, and the products
     // get the current items the submit check later demands.
-    { action: "record 1 of 5", work: addRecord(RECORD_PRODUCT, "current", doneText(1)) },
-    { action: "record 2 of 5", work: addRecord(F.singleStageProductName, "current", doneText(2)) },
-    { action: "record 3 of 5", work: addRecord(F.activityName, "current", doneText(3)) },
-    { action: "record 4 of 5", work: addRecord(F.activityName, "current", doneText(4)) },
-    { action: "record 5 of 5", work: addRecord(F.activityName, "current", doneText(5)) },
-    { action: "plan 1 of 3", work: addRecord(F.activityName, "next", planText(1)) },
-    { action: "plan 2 of 3", work: addRecord(F.activityName, "next", planText(2)) },
-    { action: "plan 3 of 3", work: addRecord(F.activityName, "next", planText(3)) },
+    addRecord(RECORD_PRODUCT, "current", 1),
+    addRecord(F.singleStageProductName, "current", 2),
+    addRecord(F.activityName, "current", 3),
+    addRecord(F.activityName, "current", 4),
+    addRecord(F.activityName, "current", 5),
+    addRecord(F.activityName, "next", 1),
+    addRecord(F.activityName, "next", 2),
+    addRecord(F.activityName, "next", 3),
     {
       action: "close entry field",
       work: async () => {
@@ -407,13 +438,13 @@ async function walkWidth(target: WalkTarget): Promise<number> {
   const { width, directory, file, signal } = target;
   beginTestSessions(signal);
   try {
-    // The day submits the week it wrote, so the stand is reset first.
-    await prepareE2eData("demo", signal);
+    await prepareE2eData("minimal", signal);
     await command(["set", "viewport", String(width), String(VIEWPORT_HEIGHT)]);
     await command(["cookies", "set", LOCALE_COOKIE, "ru", "--url", E2E_BASE_URL]);
     await signInAsLead(POINTER);
     const run = createDayRun({ directory, file, width });
-    for (const [index, plan] of journey(run).entries()) {
+    await emptyDraft(run);
+    for (const [index, plan] of journey(run, signal).entries()) {
       await run.step(index + 1, plan);
     }
     return run.rows;

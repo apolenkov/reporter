@@ -34,15 +34,18 @@ const SHELL_READY =
   " && !document.querySelector('main :is(.skeleton, .animate-pulse)')";
 
 /** One page-side script reads every anchor the run measures around an action. */
-const ANCHORS_SCRIPT = String.raw`(() => {
+const ANCHORS_SCRIPT = String.raw`(label => {
   const rect = (el) => {
     if (!(el instanceof Element)) return null;
     const r = el.getBoundingClientRect();
-    return { top: Math.round(r.top * 10) / 10, left: Math.round(r.left * 10) / 10 };
+    return { top: r.top, left: r.left };
   };
   const active = document.activeElement;
   const typed = active instanceof HTMLTextAreaElement || active instanceof HTMLInputElement;
-  const field = typed ? active : document.querySelector('main textarea');
+  const field = label === null
+    ? (typed ? active : document.querySelector('main textarea'))
+    : Array.from(document.querySelectorAll('main textarea, main input'))
+        .find((el) => el.getAttribute('aria-label') === label && el.getClientRects().length);
   const card = document.querySelector('main article');
   const header = card === null ? null : card.querySelector('[data-unit-collapse]');
   const tabs = document.querySelector('nav[aria-label=${JSON.stringify(DAY.tabsLabel)}]');
@@ -73,10 +76,12 @@ const ANCHORS_SCRIPT = String.raw`(() => {
       ? null
       : Math.round(Number.parseFloat(getComputedStyle(header).opacity) * 100) / 100,
   };
-})()`;
+})`;
 
-export const anchors = (): Promise<Anchors> =>
-  command(["eval", ANCHORS_SCRIPT]).then((data) => data.result as Anchors);
+export const anchors = (fieldLabel?: string): Promise<Anchors> =>
+  command(["eval", `${ANCHORS_SCRIPT}(${JSON.stringify(fieldLabel ?? null)})`]).then(
+    (data) => data.result as Anchors,
+  );
 
 /** Names the control the next press will hit, so before and after read one node. */
 export async function markProbe(css: string): Promise<void> {
@@ -101,7 +106,7 @@ export async function open(path: string): Promise<void> {
 
 /** Points the pointer at the first card header, reads the reveal, moves away. */
 export async function hoverCard(before: Anchors): Promise<Anchors | null> {
-  if (before.header === null) return null;
+  if (before.header === null || !(await anchors()).header) return null;
   await command(["hover", "main article [data-unit-collapse]"]);
   const hovered = await anchors();
   await command(["hover", "body"]);

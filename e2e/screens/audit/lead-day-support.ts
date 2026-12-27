@@ -1,10 +1,7 @@
 // The lead-day run's machinery: one width's walk counts the presses of every
 // step and writes one screenshot and the TSV rows around each action. A
-// measure whose element is missing on either side writes no row; a step whose
-// control never arrives fails through the shared snapshot waits, so only an
-// unfulfilled step can stop the run while every shift stays a line. Clicks,
-// keys and fills go through the counted input, so each step reports how many
-// presses it took.
+// saved entry must keep its input in place. Other anchors are recorded when
+// present on both sides of the action.
 import assert from "node:assert/strict";
 import { appendFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -39,6 +36,7 @@ export interface Scope {
 
 export interface StepPlan {
   readonly action: string;
+  readonly fieldLabel?: string;
   readonly hover?: boolean;
   readonly work: () => Promise<readonly (readonly string[])[]>;
 }
@@ -266,14 +264,37 @@ interface Ledger {
   readonly written: { value: number };
 }
 
+async function beforeStep(plan: StepPlan): Promise<Anchors> {
+  if (plan.fieldLabel !== undefined) {
+    const selector = `main textarea[aria-label=${JSON.stringify(plan.fieldLabel)}]`;
+    await command([
+      "eval",
+      `document.querySelector(${JSON.stringify(selector)})?.scrollIntoView({block: 'center', behavior: 'instant'})`,
+    ]);
+    await markProbe(selector);
+  }
+  return await anchors(plan.fieldLabel);
+}
+
+function checkField(plan: StepPlan, before: Anchors, after: Anchors): void {
+  if (plan.fieldLabel === undefined) return;
+  assert(before.field && after.field, `Missing entry field: ${plan.fieldLabel}`);
+  const dx = after.field.left - before.field.left;
+  const dy = after.field.top - before.field.top;
+  assert(
+    Math.abs(dx) <= 1 && Math.abs(dy) <= 1,
+    `${plan.action} moved the field by (${String(dx)}, ${String(dy)})px`,
+  );
+}
+
 /** One step: reads the anchors, acts, shoots, hovers, appends its rows. */
 async function walkStep(ledger: Ledger, index: number, plan: StepPlan): Promise<void> {
   const { options, counter, written } = ledger;
   counter.reset();
   const stepId = String(index).padStart(2, "0");
-  const before = await anchors();
+  const before = await beforeStep(plan);
   const notes = await plan.work();
-  const after = await anchors();
+  const after = await anchors(plan.fieldLabel);
   await command([
     "screenshot",
     "--full",
@@ -295,6 +316,7 @@ async function walkStep(ledger: Ledger, index: number, plan: StepPlan): Promise<
     .join("\n");
   await appendFile(options.file, `${text}\n`, "utf8");
   written.value += rows.length;
+  checkField(plan, before, after);
 }
 
 /** One width's walk: presses counted, rows written, shots named by the step. */
