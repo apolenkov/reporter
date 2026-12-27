@@ -157,11 +157,11 @@ function UnitHeader(props: UnitHeaderProps): JSX.Element {
   }
   return (
     <WeekUnitHeader
+      information={props.toggle}
       {...props.summary}
       readOnly={props.readOnly}
       controls={
         <>
-          {props.toggle}
           {props.starts}
           {props.collapse}
         </>
@@ -219,7 +219,24 @@ function FoldSummary({ row }: { readonly row: StatusOverviewUnitRowProps }) {
   ).length;
   const label = count ? t("wp.errors", { count }) : t("wp.empty");
   if (!count && !isEmptyOnPaper(row.unit, row.rows, row.hidePreviousColumn)) return null;
-  return <span className="text-compact text-muted-foreground">{label}</span>;
+  return (
+    <span
+      className={
+        count ? "text-compact font-bold text-destructive" : "text-compact text-muted-foreground"
+      }
+    >
+      {label}
+    </span>
+  );
+}
+
+function HeaderCounts({ row, records, collapsed }: Omit<UnitRowTopProps, "setCollapsed">) {
+  return (
+    <>
+      {row.editable || collapsed ? <FoldSummary row={row} /> : null}
+      {records.toggle}
+    </>
+  );
 }
 
 function UnitRowTop(props: UnitRowTopProps): JSX.Element {
@@ -229,24 +246,21 @@ function UnitRowTop(props: UnitRowTopProps): JSX.Element {
     <OverviewUnitRecords editable={row.editable} unit={row.unit} onAddRecord={row.onAddRecord} />
   );
   const collapse = (
-    <>
-      {collapsed && records.quiet ? <FoldSummary row={row} /> : null}
-      <CollapseUnit
-        collapsed={collapsed}
-        setCollapsed={setCollapsed}
-        panelId={row.panelId}
-        quiet={records.quiet}
-        name={row.unit.name}
-        arrivals={arrivals}
-      />
-    </>
+    <CollapseUnit
+      collapsed={collapsed}
+      setCollapsed={setCollapsed}
+      panelId={row.panelId}
+      quiet={records.quiet}
+      name={row.unit.name}
+      arrivals={arrivals}
+    />
   );
   return (
     <UnitHeader
       quiet={records.quiet}
       readOnly={!row.editable}
       summary={rowSummary(row)}
-      toggle={records.toggle}
+      toggle={<HeaderCounts row={row} records={records} collapsed={collapsed} />}
       starts={starts}
       collapse={collapse}
     />
@@ -296,13 +310,20 @@ export function StatusOverviewUnitRow(props: StatusOverviewUnitRowProps): JSX.El
       className={state.records.quiet ? QUIET_CARD : CLASSIC_CARD}
     >
       <UnitCardContent row={props} state={state} />
-      {props.health && props.healthExpanded ? (
-        <ReportHealthDetail
-          unit={props.health}
-          panelId={props.healthPanelId}
-          onClose={props.onCloseHealth}
-        />
-      ) : null}
+      <UnitInspection row={props} state={state} />
     </article>
+  );
+}
+
+function UnitInspection({ row: props, state }: UnitCardContentProps) {
+  if (state.collapsed && props.editable) return null;
+  if (!props.health || !props.healthExpanded) return null;
+  return (
+    <ReportHealthDetail
+      note={props.editable ? props.unit.activityFields?.description : undefined}
+      unit={props.health}
+      panelId={props.healthPanelId}
+      onClose={props.onCloseHealth}
+    />
   );
 }

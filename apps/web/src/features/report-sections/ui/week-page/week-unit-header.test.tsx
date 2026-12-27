@@ -81,7 +81,7 @@ describe("week-page unit header", () => {
     expect(within(screen.getByText(/^Testing/u)).getByText(/Blocked/u)).not.toHaveClass("sr-only");
   });
 
-  it("keeps the description in sight while the other facts are folded", () => {
+  it("keeps the description in the health details instead of above the columns", () => {
     render(
       <WeekUnitHeader
         unit={unit({
@@ -109,7 +109,7 @@ describe("week-page unit header", () => {
         controls={null}
       />,
     );
-    expect(screen.getByText("Move the archive")).toBeInTheDocument();
+    expect(screen.queryByText("Move the archive")).toBeNull();
   });
 
   it("puts a reader's count beside the status on a phone, not beside the name", () => {

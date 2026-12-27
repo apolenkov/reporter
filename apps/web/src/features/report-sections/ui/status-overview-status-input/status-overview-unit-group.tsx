@@ -187,11 +187,11 @@ function UnitEntry(props: UnitEntryProps) {
 
 // A plain function: it holds no state, and UnitGroup passes its own props through.
 function unitEntries(
-  props: UnitGroupProps,
+  props: Omit<UnitGroupProps, "group">,
   units: readonly StatusOverviewUnit[],
   disclosure: ActivityFieldsDisclosure,
 ) {
-  const { group, idPrefix } = props;
+  const { idPrefix } = props;
   return units.map((unit, index) => (
     <UnitEntry
       key={unit.key}
@@ -203,10 +203,18 @@ function unitEntries(
       healthPanelId={props.healthPanelId}
       onInspect={props.onInspect}
       onCloseHealth={props.onCloseHealth}
-      panelId={`${idPrefix}-${group.kind}-${String(index)}`}
+      panelId={`${idPrefix}-${unit.kind}-${String(index)}`}
       disclosure={disclosure}
     />
   ));
+}
+
+export function WeekList(props: Omit<UnitGroupProps, "group">): JSX.Element {
+  const disclosure = useActivityFieldsDisclosure();
+  const ordered = UNIT_GROUPS.flatMap(({ kind }) =>
+    props.overview.model.units.filter((unit) => unit.kind === kind),
+  );
+  return <>{unitEntries(props, ordered, disclosure)}</>;
 }
 
 export function UnitGroup(props: UnitGroupProps): JSX.Element | null {

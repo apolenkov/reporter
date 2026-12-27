@@ -49,6 +49,7 @@ interface DayRunOptions {
 }
 
 export interface DayRun extends DayInput {
+  readonly directory: string;
   readonly width: number;
   readonly rows: number;
   findRef: (role: string, name?: string | RegExp, inside?: Scope) => Promise<string>;
@@ -306,6 +307,7 @@ export function createDayRun(options: DayRunOptions): DayRun {
   const ledger: Ledger = { options, counter, written };
   return {
     width: options.width,
+    directory: options.directory,
     get rows() {
       return written.value;
     },

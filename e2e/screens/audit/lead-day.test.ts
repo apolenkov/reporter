@@ -49,6 +49,7 @@ import {
   riskForm,
   unitCard,
 } from "./lead-day-labels.js";
+import { verifyWeekLayout } from "./lead-day-layout.js";
 import { markProbe, open, waitFn, waitSaved } from "./lead-day-probe.js";
 import {
   createDayRun,
@@ -233,6 +234,7 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
           "Expected the chosen status on the carried item",
         );
         await waitSaved();
+        await verifyWeekLayout(run);
         return [];
       },
     },

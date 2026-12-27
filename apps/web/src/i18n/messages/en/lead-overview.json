@@ -122,7 +122,6 @@
     "rs": "Restore"
   },
   "ctl": {
-    "quick": "{action}: {text}",
     "ns": "Status not set",
     "co": "Choose outcome: {text}. Status: {status}{unplanned}",
     "un": " · Unplanned",
@@ -151,8 +150,8 @@
     "h": "{count, plural, =0 {No current reporting units.} one {1 current unit healthy} other {all # current units healthy}}",
     "rh": "Report status",
     "i": "inspect status",
-    "s": "{blocked} blocked · {atRisk} at risk · {missing} missing status · {total, plural, one {# product or activity} other {# products and activities}} in total",
-    "uc": "{count, plural, one {# current reporting unit} other {# current reporting units}} · Products and activities",
+    "s": "{blocked} blocked · {atRisk} at risk · {missing} missing status · {total, plural, one {# reporting unit} other {# reporting units}} in total",
+    "uc": "{count, plural, one {# current reporting unit} other {# current reporting units}}",
     "ih": "Select a product or activity below. Change its status in Risks & Blockers.",
     "as": "All stages for {name}",
     "rd": "No risk details available for this unit.",

@@ -15,7 +15,11 @@ import { OverviewWeekGrid } from "../overview-week-grid/overview-week-grid";
 import { ReportHealthPulseView } from "../overview-week-grid/report-health-pulse";
 import { STATUS_OVERVIEW_COLUMN_HEADER_IDS } from "../status-overview-item-metadata/status-overview-layout";
 import type { StatusOverviewProps as OverviewContentProps } from "../status-overview-outcome-audit/status-overview-props";
-import { UNIT_GROUPS, UnitGroup } from "../status-overview-status-input/status-overview-unit-group";
+import {
+  UNIT_GROUPS,
+  UnitGroup,
+  WeekList,
+} from "../status-overview-status-input/status-overview-unit-group";
 import { UnitCollapseAll, UnitCollapseProvider } from "../week-page/collapse/unit-collapse-context";
 import { type OverviewLayout, OverviewLayoutContext } from "../week-page/overview-layout-context";
 import { ColumnHeading, StepsList, UnitsEmptyState } from "./overview-static-blocks";
@@ -154,25 +158,26 @@ interface UnitGroupCardsProps extends UnitCardsProps {
 }
 
 function UnitGroupCards({ quiet, idPrefix, overview, lineage, health }: UnitGroupCardsProps) {
+  const cards = {
+    idPrefix,
+    overview,
+    lineage,
+    inspectionKey: health.inspection?.key,
+    healthPanelId: health.healthPanelId,
+    onInspect: health.openInspection,
+    onCloseHealth: health.closeInspection,
+  };
   return (
     <div
       className={
         quiet ? "space-y-3" : "space-y-4 rounded-lg bg-[var(--color-surface-muted)] p-2 md:p-3"
       }
     >
-      {UNIT_GROUPS.map((group) => (
-        <UnitGroup
-          key={group.kind}
-          group={group}
-          idPrefix={idPrefix}
-          overview={overview}
-          lineage={lineage}
-          inspectionKey={health.inspection?.key}
-          healthPanelId={health.healthPanelId}
-          onInspect={health.openInspection}
-          onCloseHealth={health.closeInspection}
-        />
-      ))}
+      {quiet && overview.editable ? (
+        <WeekList {...cards} />
+      ) : (
+        UNIT_GROUPS.map((group) => <UnitGroup key={group.kind} group={group} {...cards} />)
+      )}
     </div>
   );
 }

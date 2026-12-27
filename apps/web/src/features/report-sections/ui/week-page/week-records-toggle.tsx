@@ -1,4 +1,5 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
+import { List } from "lucide-react";
 import { type JSX, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -20,7 +21,7 @@ interface WeekRecordsToggleProps {
 }
 
 /** "2 risks · 2 decisions": opens the saved records of a card in place. */
-function WeekRecordsToggle({
+function RecordsButton({
   counts,
   panelId,
   open,
@@ -43,7 +44,7 @@ function WeekRecordsToggle({
         readOnly ? "max-md:order-1 max-md:ml-auto" : ""
       }`}
     >
-      {counts}
+      {readOnly ? counts : <RecordListIcon counts={counts} />}
     </Button>
   );
 }
@@ -160,4 +161,25 @@ export function useUnitRecords(props: UnitRecordsArgs): UnitRecordsResult {
       />
     ) : null;
   return { quiet, toggle, panel: quiet ? { id, open } : undefined };
+}
+
+function RecordListIcon({ counts }: { readonly counts: string }) {
+  return (
+    <>
+      <span className="sr-only">{counts}</span>
+      <List aria-hidden="true" className="size-4" />
+    </>
+  );
+}
+function WeekRecordsToggle(props: WeekRecordsToggleProps) {
+  return (
+    <>
+      {!props.readOnly && (
+        <span aria-hidden="true" className="text-compact text-muted-foreground">
+          {props.counts}
+        </span>
+      )}
+      <RecordsButton {...props} />
+    </>
+  );
 }

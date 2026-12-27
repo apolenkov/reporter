@@ -41,7 +41,7 @@ The three steps of the lead page MUST be thin tabs, and this applies instead of 
 
 ### Requirement: The lead week cards MUST show two weeks and quiet records
 
-An editable unit card MUST show the unit name, its status as a dot and a word, a count of risks and decisions that opens them in place, `+ Risk` and `+ Decision`, and two columns `This week` and `Next week` with an entry input directly under each column heading, above that column's rows. The input MUST keep the same size and place in both states (the plain field and the opened creation editor), a confirmed Enter MUST leave it in place, empty and focused, and new records MUST appear in entry order, newest last within the same priority and column. Each new record MUST flash once in a token colour and be announced through a live region, without motion when the reader asked for reduced motion. Priority MUST be quiet text under or beside the record. Green MUST be used only for actions, and the page background MUST be plain, without grid or colour spots.
+An editable unit card MUST show the unit name, its status as a dot and a word, a count of risks and decisions, `+ Risk` and `+ Decision`, and two columns `This week` and `Next week` with an entry input directly under each column heading, above that column's rows. The input MUST keep the same size and place in both states (the plain field and the opened creation editor), a confirmed Enter MUST leave it in place, empty and focused, and new records MUST appear in entry order, newest last within the same priority and column. Each new record MUST flash once in a token color and be announced through a live region, without motion when the reader asked for reduced motion. Priority MUST be quiet text under or beside the record. Green MUST be used only for actions, and the page background MUST be plain, without grid or color spots.
 
 #### Scenario: The lead writes at the top of a column
 
@@ -183,3 +183,13 @@ On the lead week page the `Details` and `Save` buttons of the entry form MUST be
 
 - **WHEN** the lead opens the entry form on any screen
 - **THEN** both `Details` and `Save` measure at least 44 px tall
+
+### Requirement: Week controls keep a stable position
+
+The editable week MUST use the same header and columns for every reporting unit. Only assigned stages appear. The name, status, emphasized error count and record counts precede any name edit control. The add and fold controls MUST stay aligned independently of the summary. Clicking non-interactive header content MUST toggle the existing disclosure without interfering with text selection or other buttons.
+
+#### Scenario: The lead selects a different status
+
+- **WHEN** a lead changes the status of an editable item
+- **THEN** one status icon and one menu arrow remain, with the current choice checked in the menu
+- **AND** the text starts at the same position and a reason prompt opens below it without narrowing it

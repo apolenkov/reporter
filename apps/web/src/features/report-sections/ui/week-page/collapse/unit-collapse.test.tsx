@@ -196,3 +196,17 @@ it("distinguishes an empty folded card from one with submission errors", async (
   expect(screen.getByText("2 errors")).toBeVisible();
   expect(screen.getByText("Empty")).toBeVisible();
 });
+
+it("folds by name or blank space but ignores selected text", async () => {
+  const user = userEvent.setup();
+  render(overview([unit(1)]));
+  const name = screen.getByText("Duty 1");
+  await user.click(name);
+  expect(folds()[0]).toHaveAttribute("aria-expanded", "false");
+  const header = screen.getByTestId("week-header");
+  await user.click(header);
+  expect(folds()[0]).toHaveAttribute("aria-expanded", "true");
+  window.getSelection()?.selectAllChildren(name);
+  header.click();
+  expect(folds()[0]).toHaveAttribute("aria-expanded", "true");
+});

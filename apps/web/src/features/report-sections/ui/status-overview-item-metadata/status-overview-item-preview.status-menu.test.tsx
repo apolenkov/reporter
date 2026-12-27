@@ -205,33 +205,22 @@ describe("StatusOverviewItemPreview status menu", () => {
   });
 });
 
-it("starts or pauses work directly on the week page through the usual status handler", async () => {
-  const user = userEvent.setup();
-  const onSetStatus = vi.fn();
-  render(
-    <OverviewLayoutContext.Provider value="week-page">
-      <StatusOverviewItemPreview
-        item={{ ...item, workflowStatus: "planned" }}
-        onSetStatus={onSetStatus}
-      />
-    </OverviewLayoutContext.Provider>,
-  );
-  await user.click(screen.getByRole("button", { name: "In progress: Original text" }));
-  await user.click(screen.getByRole("button", { name: "Paused…: Original text" }));
-  expect(onSetStatus).toHaveBeenCalledOnce();
-  await user.type(screen.getByRole("textbox"), "Waiting");
-  await user.click(screen.getByRole("button", { name: "Save" }));
-  expect(onSetStatus).toHaveBeenLastCalledWith(
-    expect.anything(),
-    "paused",
-    expect.objectContaining({ input: { pausedReason: "Waiting" } }),
-  );
-  expect(onSetStatus).toHaveBeenNthCalledWith(
-    1,
-    expect.anything(),
-    "in_progress",
-    expect.anything(),
-  );
-  expect(onSetStatus).toHaveBeenCalledTimes(2);
-  expect(screen.queryByRole("menu")).toBeNull();
-});
+it.each(["planned", "in_progress", "paused", "postponed", "done"] as const)(
+  "shows only the icon and menu for %s",
+  async (workflowStatus) => {
+    const user = userEvent.setup();
+    render(
+      <OverviewLayoutContext.Provider value="week-page">
+        <StatusOverviewItemPreview item={{ ...item, workflowStatus }} onSetStatus={vi.fn()} />
+      </OverviewLayoutContext.Provider>,
+    );
+    const menu = screen.getByRole("button", { name: MENU_TRIGGER });
+    expect(menu.parentElement?.querySelectorAll("button")).toHaveLength(2);
+    await user.click(menu);
+    expect(
+      screen
+        .getAllByRole("menuitem")
+        .filter((choice) => choice.getAttribute("aria-current") === "true"),
+    ).toHaveLength(1);
+  },
+);

@@ -9,7 +9,7 @@ Keep the lead Overview readable and contained by grouping reporting units and us
 ### Requirement: Overview MUST group and identify reporting units clearly
 
 Products and Activities MUST remain peer reporting-unit types in stable
-Product-first order, with explicit group boundaries and counts. The visible
+Product-first order. The editable week MUST show one list without group headings. Other views retain explicit group boundaries and counts. The visible
 label of each unit MUST retain its complete identity at the accepted desktop
 viewports; a status badge or metadata MUST NOT force the only name label into a
 single-line ellipsis. Grouping MUST NOT duplicate Activity rows beneath linked
@@ -25,7 +25,7 @@ Products.
 #### Scenario: Both reporting-unit types are present
 
 - **WHEN** Overview contains Products and Activities
-- **THEN** each type appears under one explicit labelled group with its real count
+- **THEN** the editable week shows one uninterrupted list, and other views show one labelled group per type with its real count
 - **AND** every reporting unit appears exactly once in canonical order
 
 ### Requirement: Lead report MUST expose an addressable compact Overview

@@ -131,3 +131,13 @@ describe("week-page records", () => {
     );
   });
 });
+
+it("keeps the card expanded when adding a risk", async () => {
+  const user = userEvent.setup();
+  render(overview([]));
+  await user.click(screen.getByRole("button", { name: "+ Risk" }));
+  expect(screen.getByRole("button", { name: "Collapse Billing" })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+});

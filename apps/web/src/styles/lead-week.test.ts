@@ -30,20 +30,6 @@ describe("lead-week.css", () => {
     expect(row?.toString()).toContain("order: 1");
   });
 
-  it("sizes the week list status column by its longest control group only on wide screens", () => {
-    const sizes = rules().filter((rule) =>
-      rule.selector.includes("ol:has(.overview-status-buttons"),
-    );
-    expect(sizes.map(atRuleParams)).toEqual([
-      "(width >= 48rem)",
-      "(width >= 48rem)",
-      "(width >= 48rem)",
-    ]);
-    for (const count of [2, 3, 4]) {
-      expect(sizes[count - 2]?.toString()).toContain(`--status-slots: ${count}`);
-    }
-  });
-
   it("is imported by app.css", () => {
     const app = readFileSync(resolve(process.cwd(), "src/styles/app.css"), "utf8");
 
@@ -133,7 +119,7 @@ it("aligns notes with the shared status column on wide screens", () => {
   const note = rules().find((rule) => rule.selector.endsWith("ol .overview-record > p"));
   if (!note) throw new Error("Missing note alignment");
   expect(atRuleParams(note)).toBe("(width >= 48rem)");
-  expect(note.toString()).toContain("var(--status-slots");
+  expect(note.toString()).toContain("2 * var(--touch-target-min");
   expect(note.toString()).toContain("+ 0.5rem");
 });
 

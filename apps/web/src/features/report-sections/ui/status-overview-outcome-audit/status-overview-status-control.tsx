@@ -21,7 +21,6 @@ import {
 } from "../status-overview-inline-item-editor/status-overview-item-actions";
 import { ProgressIcon } from "../status-overview-inline-item-editor/status-overview-item-icons";
 import { statusOverviewProgressLabel } from "../status-overview-item-metadata/status-overview-item-metadata";
-import { useOverviewLayout } from "../week-page/overview-layout-context";
 import {
   canMarkDoneQuickly,
   chooseStatus,
@@ -223,42 +222,12 @@ interface StatusTriggersProps {
   readonly onMenu: () => void;
 }
 
-function FrequentChoices({ actions }: { readonly actions: StatusChoiceActions }) {
-  const t = useTranslations("leadOverview");
-  const tc = useTranslations("common");
-  const quiet = useOverviewLayout() === "week-page";
-  if (!quiet || !actions.onSetStatus) return null;
-  const choices = ["in_progress", "paused"] as const;
-  return choices
-    .filter((status) => status !== actions.item.workflowStatus)
-    .map((status) => {
-      const action = status === "paused" ? t("sh.pe") : tc("progress.inProgress");
-      const label = t("ctl.quick", { action, text: actions.item.text });
-      return (
-        <Button
-          key={status}
-          type="button"
-          variant="bare"
-          className={ICON_BUTTON_CLASS}
-          aria-label={label}
-          title={label}
-          onClick={() => {
-            chooseStatus({ ...actions, status });
-          }}
-        >
-          <ProgressIcon status={status} />
-        </Button>
-      );
-    });
-}
-
 /** The icon and the quiet all-statuses menu beside it, as one row. */
 function StatusTriggers({ actions, quick, label, icon, onMenu }: StatusTriggersProps): JSX.Element {
   const t = useTranslations("leadOverview");
   return (
     <span className="overview-status-buttons inline-flex min-w-0 items-center">
       <StatusIconButton actions={actions} quick={quick} label={label} icon={icon} onMenu={onMenu} />
-      {quick ? <FrequentChoices actions={actions} /> : null}
       <StatusMenuTrigger label={t("ctl.am", { text: actions.item.text })} />
     </span>
   );
@@ -266,7 +235,7 @@ function StatusTriggers({ actions, quick, label, icon, onMenu }: StatusTriggersP
 
 /**
  * The live form of the control, where a status can be written: Done — the
- * lead's most frequent choice — lands in a single click on the icon, alongside common choices on the week page. Where Done cannot be written yet
+ * lead's most frequent choice — lands in a single click on the icon. Where Done cannot be written yet
  * (a risk, a lock, an unconfirmed carry, a terminal outcome) the icon opens
  * that same menu so the reason stays visible.
  */
