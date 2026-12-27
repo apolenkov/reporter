@@ -5,21 +5,15 @@ import test from "node:test";
 
 import { LOCALE_COOKIE } from "@weeklyreport/shared";
 
-import {
-  beginTestSessions,
-  closeOwnedSessions,
-  command,
-  disposeSessions,
-  initializeSessions,
-  openAsNewVisitor,
-} from "../../lead-form/browser.js";
+import { command, openAsNewVisitor } from "../../lead-form/browser.js";
+import { registerE2eHooks } from "../../lead-form/fixtures.js";
 import { RU } from "../../lead-form/tests/circle/ru-labels.js";
-import { verifyInstalledAgentBrowser } from "../../setup/environment/agent-browser-version.js";
 import { E2E_BASE_URL } from "../../setup/environment/base-url.js";
-import { prepareE2eData } from "../../setup/lane/reset.js";
 import { SHOTS_DIR_ENV, shotsDirectory } from "../screen-catalog.js";
 import { createDayRun, createTsv } from "./lead-day-support.js";
 import { measureAction } from "./role-action.js";
+
+registerE2eHooks();
 
 const TIMEOUT = 55 * 60_000;
 const WIDTHS = [1440, 360];
@@ -38,14 +32,12 @@ const journeys = {
     ["remind", "^Напомнить"],
     ["clear-pending", "Показать всех"],
     ["review", "Проверить раздел отчёта"],
-    ["dashboard-return", "Панель руководителя|^Панель$"],
-    ["details", "Подробнее|Подробности|Действия для"],
     ["return", "Вернуть на доработку"],
     ["reason", RU.reason, "Please clarify the schedule"],
     ["send-back", RU.sendBack],
     ["approve", "Согласовать раздел"],
     slides,
-    ["close-slides", "Escape"],
+    ["close-slides", "^Отчёт$"],
     ["publish", RU.publish],
     ["confirm-publication", RU.publishAnyway],
     reopen,
@@ -56,19 +48,22 @@ const journeys = {
   viewer: [
     ["latest", RU.roles.viewer],
     ["expand", "@button[data-product-accordion-toggle][aria-expanded=false]"],
-    ["filter", "^Риски|^Заблокировано|^Под риском"],
+    ["filter", "^Все разделы"],
+    ["submitted", "^Только отправленные разделы"],
     slides,
-    ["download", "Скачать PDF"],
-    ["close-slides", "Escape"],
+    ["close-slides", "^Отчёт$"],
     history,
-    ["previous", "@main a[href^='/reports/']", "", 1],
-    ["back", "Назад"],
+    ["previous", "@main a[href^='/reports/']"],
+    ["download", "Выгрузить PDF"],
+    ["back", "BrowserBack"],
     trends,
   ],
   admin: [
     ["sign-in", RU.roles.admin],
-    ["requests", "Запросы на возврат"],
+    ["requests", "^Возврат|Запросы на возврат"],
     ["periods", "^Периоды"],
+    ["publish-current", "Опубликовать сейчас"],
+    ["confirm-current", "^Опубликовать"],
     reopen,
     confirm,
     ["users", "^Пользователи"],
@@ -76,79 +71,82 @@ const journeys = {
     ["surname", "Фамилия", "Audit"],
     ["given-name", "^Имя", "Sample"],
     ["mail", "Почта", "sample@example.invalid"],
-    ["save-user", "^Добавить$|^Сохранить$"],
+    ["user-role", "@select[name=role]", "viewer"],
+    ["save-user", "^Добавить|^Сохранить$"],
     ["groups", "^Группы"],
     ["add-group", "Добавить группу"],
     ["group-name", "Название", "Audit group"],
-    ["save-group", "^Добавить$|^Сохранить$"],
+    ["save-group", "^Добавить|^Сохранить$"],
     ["products", "^Продукты"],
     ["add-product", "Добавить продукт"],
     ["product-name", "Название продукта", "Audit product"],
-    ["lead", "^Лид$"],
-    ["choose-lead", "@[role=option]"],
-    ["save-product", "^Добавить$|^Сохранить$"],
+    ["choose-lead", "@select[name=leadId]"],
+    ["save-product", "^Добавить|^Сохранить$"],
     ["edit", "Изменить: Audit product"],
     ["rename", "Название продукта", "Audit revised"],
     ["save-edit", "Сохранить изменения"],
-    ["archive", "Архивировать.*Audit revised"],
+    ["actions", "Дополнительные действия: Audit revised"],
+    ["archive", "^Архивировать"],
     ["confirm-archive", "^Архивировать$"],
     ["calendar", "^Периоды"],
     ["add-period", "Добавить период"],
-    ["start", "@input[type=date]", "2035-01-01"],
-    ["save-period", "^Создать|^Добавить$"],
+    ["start", "@[data-testid=periods-create-start]", "2035-01-01"],
+    ["save-period", "@[data-testid=periods-create-submit]"],
     ["reminders", "^Напоминания"],
-    ["remind", "Отправить|Запустить"],
-    ["journal", "Журнал действий"],
+    ["add-reminder", "Добавить напоминание"],
+    ["save-reminder", "@[data-testid=policy-save-button]"],
+    ["journal", "^Действия$|Журнал действий"],
     ["search", "Поиск действий", "Audit"],
   ],
 } as const;
 
-async function walk(
-  role: keyof typeof journeys,
-  width: number,
-  signal: AbortSignal,
-): Promise<string[]> {
+type JourneyAction = readonly [string, string, string?, number?];
+const adminTabs = new Set([
+  "requests",
+  "periods",
+  "users",
+  "groups",
+  "products",
+  "calendar",
+  "reminders",
+  "journal",
+]);
+
+function mobileSteps(item: JourneyAction): JourneyAction[] {
+  const [key] = item;
+  if (adminTabs.has(key))
+    return [[`tabs-${key}`, "@button[aria-labelledby~=admin-tab-picker-value]"], item];
+  if (key === "slides") return [["slides-menu", "Периоды и другие действия"], item];
+  if (["history", "trends"].includes(key)) return [[`menu-${key}`, "^Открыть меню$"], item];
+  return [item];
+}
+
+async function walk(role: keyof typeof journeys, width: number): Promise<string[]> {
   const directory = join(shotsDirectory(process.env[SHOTS_DIR_ENV]), role, String(width));
   await mkdir(directory, { recursive: true });
   const file = join(directory, "day.tsv");
   await createTsv(file);
   const run = createDayRun({ directory, file, width });
-  beginTestSessions(signal);
-  try {
-    await prepareE2eData("demo", signal);
-    await command(["set", "viewport", String(width), String(HEIGHT)]);
-    await command(["cookies", "set", LOCALE_COOKIE, "ru", "--url", E2E_BASE_URL]);
-    await openAsNewVisitor("/?stay=1");
-    const failures: string[] = [];
-    for (const [index, action] of journeys[role].entries()) {
-      const result = await measureAction(run, index + 1, action);
-      failures.push(...(result ? [] : [[role, width, action[0]].join("/")]));
-    }
-    assert(run.rows > 0);
-    return failures;
-  } finally {
-    await closeOwnedSessions();
+  await command(["set", "viewport", String(width), String(HEIGHT)]);
+  await command(["cookies", "set", LOCALE_COOKIE, "ru", "--url", E2E_BASE_URL]);
+  await openAsNewVisitor("/?stay=1");
+  const failures: string[] = [];
+  const steps = journeys[role].flatMap((item): JourneyAction[] =>
+    width === WIDTHS[1] ? mobileSteps(item) : [item],
+  );
+  for (const [index, action] of steps.entries()) {
+    const result = await measureAction(run, index + 1, action);
+    failures.push(...(result ? [] : [[role, width, action[0]].join("/")]));
   }
+  assert(run.rows > 0);
+  return failures;
 }
 
-void test(
-  "other roles day in Russian at desktop and phone widths",
-  { timeout: TIMEOUT },
-  async () => {
-    const signal = AbortSignal.timeout(TIMEOUT);
-    await verifyInstalledAgentBrowser(signal);
-    await initializeSessions(signal);
-    const failures: string[] = [];
-    try {
-      const cases = (["head", "viewer", "admin"] as const).flatMap((role) =>
-        WIDTHS.map((width) => ({ role, width })),
-      );
-      for (const { role, width } of cases) {
-        failures.push(...(await walk(role, width, signal)));
-      }
-    } finally {
-      await disposeSessions();
-    }
-    assert.deepEqual(failures, []);
-  },
-);
+for (const role of ["head", "viewer", "admin"] as const) {
+  for (const width of WIDTHS) {
+    void test(`Russian ${role} day at ${String(width)}`, { timeout: TIMEOUT }, async () => {
+      const failures = await walk(role, width);
+      assert.deepEqual(failures, []);
+    });
+  }
+}
