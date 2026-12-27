@@ -155,11 +155,7 @@ function DashboardReads(props: DashboardContentProps): JSX.Element {
   const isLoading = dashboardIsLoading(panelModel);
 
   return (
-    <div
-      className="space-y-3 md:space-y-4"
-      data-dashboard-loading={isLoading}
-      aria-busy={isLoading}
-    >
+    <div className="space-y-4" data-dashboard-loading={isLoading} aria-busy={isLoading}>
       <DashboardHeading content={props} panelModel={panelModel} now={now} />
       <DashboardPanels
         model={panelModel}

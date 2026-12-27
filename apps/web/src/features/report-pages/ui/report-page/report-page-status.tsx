@@ -100,7 +100,7 @@ export function ReportPageStatus(props: ReportPageStatusProps): JSX.Element {
   return (
     <div
       data-testid="report-page-status"
-      className="basis-full text-compact text-[var(--color-muted-foreground)]"
+      className="basis-full has-[a]:space-y-1.5 text-compact text-[var(--color-muted-foreground)]"
     >
       <p>
         {[t("shell.statusReport"), organization, lifecycle].filter(Boolean).join(" · ")}

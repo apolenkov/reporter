@@ -27,6 +27,8 @@ const TABLE_CLASS = [
   // interpolated into the string would never reach the CSS and the columns
   // would lose their width. Keep these in step with `MIN_STATUS_COL_REM`.
   "[--analytics-data-col:9rem] sm:[--analytics-data-col:9rem] lg:[--analytics-data-col:9.5rem]",
+  // History adds a change label beside the latest badge from sm onwards.
+  "sm:[--analytics-change-col:16rem]",
   "[--analytics-gap-col:1.25rem] sm:[--analytics-gap-col:4.5rem]",
   "[&_tr]:border-b [&_tr]:border-[var(--color-border)]",
   "[&_tbody_tr:last-child]:border-b-0",
@@ -38,23 +40,29 @@ const STICKY =
  * it (the change marker falls to a second line), never inside the label. */
 export const STATUS_CELL_CLASS = "max-sm:break-words sm:whitespace-nowrap";
 
-export type AnalyticsColumnKind = "data" | "gap";
+export type AnalyticsColumnKind = "data" | "gap" | "change";
 
 // The trends window spans a year, so the table can outgrow the card at any
 // width: hide the hint only where this many columns still fit.
 const MAX_COLUMNS_FITTING_AT_MD = 3;
 const MAX_COLUMNS_FITTING_AT_XL = 6;
 
-function scrollHintVisibility(columns: number): string {
-  if (columns <= MAX_COLUMNS_FITTING_AT_MD) return "md:hidden";
-  return columns <= MAX_COLUMNS_FITTING_AT_XL ? "xl:hidden" : "";
+function scrollHintVisibility(columns: readonly AnalyticsColumnKind[]): string {
+  // At md and xl the 16rem change column takes more than one data slot.
+  // With it, two weeks fit at md and five at xl.
+  const slots = columns.length + (columns.includes("change") ? 1 : 0);
+  if (slots <= MAX_COLUMNS_FITTING_AT_MD) return "md:hidden";
+  return slots <= MAX_COLUMNS_FITTING_AT_XL ? "xl:hidden" : "";
 }
 
 function columnMinWidth(columns: readonly AnalyticsColumnKind[]): string {
   const dataColumns = columns.filter((column) => column === "data").length;
-  const gapColumns = columns.length - dataColumns;
+  const gapColumns = columns.filter((column) => column === "gap").length;
+  const changePart = columns.includes("change")
+    ? " + var(--analytics-change-col, var(--analytics-data-col))"
+    : "";
   const gapPart = gapColumns > 0 ? ` + ${String(gapColumns)} * var(--analytics-gap-col)` : "";
-  return `calc(var(--analytics-first-col) + ${String(dataColumns)} * var(--analytics-data-col)${gapPart})`;
+  return `calc(var(--analytics-first-col) + ${String(dataColumns)} * var(--analytics-data-col)${changePart}${gapPart})`;
 }
 
 // Skeleton uses the same table grid and column variables as loaded tables so
@@ -161,15 +169,18 @@ export function AnalyticsTableSkeleton({
   );
 }
 
+const COLUMN_WIDTH: Record<AnalyticsColumnKind, string | undefined> = {
+  change: "sm:w-[var(--analytics-change-col)]",
+  data: undefined,
+  gap: "w-[var(--analytics-gap-col)]",
+};
+
 function TableColumns({ columns }: { readonly columns: readonly AnalyticsColumnKind[] }) {
   return (
     <colgroup>
       <col className="w-[var(--analytics-first-col)]" />
       {columns.map((column, index) => (
-        <col
-          key={`column-${String(index)}`}
-          className={column === "gap" ? "w-[var(--analytics-gap-col)]" : undefined}
-        />
+        <col key={`column-${String(index)}`} className={COLUMN_WIDTH[column]} />
       ))}
     </colgroup>
   );
@@ -177,16 +188,16 @@ function TableColumns({ columns }: { readonly columns: readonly AnalyticsColumnK
 
 function ScrollHint({
   headingId,
-  columnCount,
+  columns,
 }: {
   readonly headingId: string;
-  readonly columnCount: number;
+  readonly columns: readonly AnalyticsColumnKind[];
 }) {
   const t = useTranslations("headDashboard");
   return (
     <p
       id={`${headingId}-scroll-hint`}
-      className={`mt-2 flex items-center gap-1 text-xs text-muted-foreground ${scrollHintVisibility(columnCount)}`}
+      className={`mt-2 flex items-center gap-1 text-xs text-muted-foreground ${scrollHintVisibility(columns)}`}
     >
       <span aria-hidden="true">↔</span> {t("trends.scrollHint")}
     </p>
@@ -223,7 +234,7 @@ export function AnalyticsTable({
           {children}
         </table>
       </div>
-      {showScrollHint ? <ScrollHint headingId={headingId} columnCount={columns.length} /> : null}
+      {showScrollHint ? <ScrollHint headingId={headingId} columns={columns} /> : null}
     </>
   );
 }

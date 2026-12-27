@@ -200,7 +200,7 @@ function PriorPlanVerdict({
   onKeptNext,
 }: Pick<CandidateProps, "onVerdict" | "onKeptNext"> & { readonly item: StatusOverviewItem }) {
   return (
-    <div className="flex w-full min-w-0 sm:w-64 sm:shrink-0 sm:justify-end [&_[role=group]>div]:gap-2">
+    <div className="flex w-full min-w-0 sm:w-64 sm:shrink-0 sm:justify-end lg:w-max [&_[role=group]>div]:gap-2 lg:[&_[role=group]>div]:flex-nowrap">
       <VerdictRail
         compact
         item={overviewItem}

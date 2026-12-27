@@ -12,7 +12,7 @@ const TONE_CLASS: Readonly<Record<KpiTone, string>> = {
 };
 
 export const KPI_GRID_CLASS =
-  "grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-2 md:gap-3 lg:grid-cols-4";
+  "grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-4 lg:grid-cols-4";
 export const KPI_CARD_CLASS =
   "rounded-[var(--radius)] border border-[var(--color-border-subtle)] bg-[var(--color-card)]";
 

@@ -38,7 +38,7 @@ export function TabCountPill({
     <>
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute left-full ml-0.5 -top-2 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-xs font-bold leading-none tracking-normal shadow-[0_0.0625rem_0.125rem_var(--color-border-strong)] ring-1 ring-[var(--color-card)] ${TONE_CLASS[tone]}`}
+        className={`pointer-events-none absolute left-full ml-1 -top-2 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-xs font-bold leading-none tracking-normal shadow-[0_0.0625rem_0.125rem_var(--color-border-strong)] ring-1 ring-[var(--color-card)] ${TONE_CLASS[tone]}`}
         data-testid={testId}
       >
         {unavailable ? "!" : formatTabCount(safeCount)}
