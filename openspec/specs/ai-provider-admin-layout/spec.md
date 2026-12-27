@@ -143,8 +143,8 @@ inventing a new lifecycle state or changing server semantics.
 
 - **WHEN** the initial provider or feature read is pending
 - **THEN** the corresponding readiness value is withheld until known
-- **AND** the provider placeholder reserves the default form and action positions within one pixel at desktop and phone widths, including enlarged phone text
-- **AND** loading is announced once without exposing placeholder controls
+- **AND** the placeholder reserves the status heading and three step positions for unconfigured, draft and active providers, followed by one neutral block with no speculative form or buttons
+- **AND** the readiness status stays mounted and silent until both reads succeed, without exposing placeholder controls
 - **WHEN** the provider read fails without cached data
 - **THEN** a single alert offers retry in the same space, including a failed catalog read in the retry
 

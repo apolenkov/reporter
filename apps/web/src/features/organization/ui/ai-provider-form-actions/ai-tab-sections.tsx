@@ -100,20 +100,21 @@ export function ReadinessSummary({ readiness }: Readonly<{ readiness: Readiness 
   const ready = !readiness.failed && readiness.provider !== null && readiness.features !== null;
   return (
     <div
-      role={ready ? "status" : undefined}
-      aria-label={ready ? t("aiTab.readinessAria") : undefined}
-      className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm"
+      role="status"
+      aria-live={ready ? "polite" : "off"}
+      aria-label={t("aiTab.readinessAria")}
+      className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:flex sm:flex-wrap"
     >
       {(["provider", "features"] as const).map((part) => (
-        <div key={part}>
+        <div key={part} className="flex flex-wrap gap-x-1">
           <span className="text-[var(--color-muted-foreground)]">{t(`aiTab.${part}Label`)} </span>
           {readiness[part] === null ? (
             <Skeleton
               aria-hidden="true"
-              className={`inline-block h-[1em] align-middle ${part === "provider" ? "w-36" : "w-24"}`}
+              className="inline-block h-[1lh] w-36 max-w-full align-middle"
             />
           ) : (
-            <strong className="font-semibold text-[var(--color-foreground)]">
+            <strong className="font-semibold text-[var(--color-foreground)] max-sm:min-w-36 max-sm:max-w-full">
               {readiness[part]}
             </strong>
           )}
