@@ -74,6 +74,46 @@ function expectUnwrappedStatuses(table: HTMLElement): void {
 }
 
 describe("History latest period", () => {
+  it.each([
+    { count: 3, width: 768, hiddenClasses: ["xl:hidden"] },
+    { count: 5, width: 1440, hiddenClasses: ["xl:hidden"] },
+    { count: 6, width: 1440, hiddenClasses: [] },
+  ] as const)(
+    "sizes $count weeks and sets the scroll hint at $width px",
+    ({ count, hiddenClasses }) => {
+      const date = (day: number) => new Date(Date.UTC(2026, 7, day)).toISOString().slice(0, 10);
+      const weeks = Array.from({ length: count }, (_, index) => ({
+        ...periods[0],
+        periodStart: date(3 + index * 7),
+        periodEnd: date(9 + index * 7),
+        reportId: String(index),
+      }));
+      const zeros = weeks.map(() => 0);
+      const row = {
+        ...transitionRow("green", "red"),
+        statuses: weeks.map(() => "green" as const),
+        riskCounts: zeros,
+        newRiskCounts: zeros,
+      };
+      const { container } = render(
+        <TrafficLightHistoryTable
+          headingId="history"
+          periods={weeks}
+          rows={[row]}
+          openRisks={zeros}
+        />,
+      );
+      expect(screen.getByRole("table").style.minWidth).toBe(
+        `calc(var(--analytics-first-col) + ${String(count - 1)} * var(--analytics-data-col) + var(--analytics-change-col, var(--analytics-data-col)))`,
+      );
+      const hint = container.querySelector("#history-scroll-hint");
+      expect(hint).toHaveClass("flex");
+      expect(hint?.className.split(" ").filter((name) => name.endsWith("hidden"))).toEqual(
+        hiddenClasses,
+      );
+    },
+  );
+
   it("reserves room for the change marker only in the latest column", () => {
     render(
       <TrafficLightHistoryTable

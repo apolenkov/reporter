@@ -47,14 +47,17 @@ export type AnalyticsColumnKind = "data" | "gap" | "change";
 const MAX_COLUMNS_FITTING_AT_MD = 3;
 const MAX_COLUMNS_FITTING_AT_XL = 6;
 
-function scrollHintVisibility(columns: number): string {
-  if (columns <= MAX_COLUMNS_FITTING_AT_MD) return "md:hidden";
-  return columns <= MAX_COLUMNS_FITTING_AT_XL ? "xl:hidden" : "";
+function scrollHintVisibility(columns: readonly AnalyticsColumnKind[]): string {
+  // At md and xl the 16rem change column takes more than one data slot.
+  // With it, two weeks fit at md and five at xl.
+  const slots = columns.length + (columns.includes("change") ? 1 : 0);
+  if (slots <= MAX_COLUMNS_FITTING_AT_MD) return "md:hidden";
+  return slots <= MAX_COLUMNS_FITTING_AT_XL ? "xl:hidden" : "";
 }
 
 function columnMinWidth(columns: readonly AnalyticsColumnKind[]): string {
   const dataColumns = columns.filter((column) => column === "data").length;
-  const gapColumns = columns.length - dataColumns;
+  const gapColumns = columns.filter((column) => column === "gap").length;
   const changePart = columns.includes("change")
     ? " + var(--analytics-change-col, var(--analytics-data-col))"
     : "";
@@ -185,16 +188,16 @@ function TableColumns({ columns }: { readonly columns: readonly AnalyticsColumnK
 
 function ScrollHint({
   headingId,
-  columnCount,
+  columns,
 }: {
   readonly headingId: string;
-  readonly columnCount: number;
+  readonly columns: readonly AnalyticsColumnKind[];
 }) {
   const t = useTranslations("headDashboard");
   return (
     <p
       id={`${headingId}-scroll-hint`}
-      className={`mt-2 flex items-center gap-1 text-xs text-muted-foreground ${scrollHintVisibility(columnCount)}`}
+      className={`mt-2 flex items-center gap-1 text-xs text-muted-foreground ${scrollHintVisibility(columns)}`}
     >
       <span aria-hidden="true">↔</span> {t("trends.scrollHint")}
     </p>
@@ -231,7 +234,7 @@ export function AnalyticsTable({
           {children}
         </table>
       </div>
-      {showScrollHint ? <ScrollHint headingId={headingId} columnCount={columns.length} /> : null}
+      {showScrollHint ? <ScrollHint headingId={headingId} columns={columns} /> : null}
     </>
   );
 }
