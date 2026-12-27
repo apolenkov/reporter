@@ -16,7 +16,7 @@ import {
 } from "../../navigation/nav-links/nav-links";
 import { PageState } from "./page-state";
 
-const CURRENT_REPORT_ROUTE: Readonly<Record<Role, string>> = {
+export const CURRENT_REPORT_ROUTE: Readonly<Record<Role, string>> = {
   lead: LEAD_REPORT_ROUTE,
   head: HEAD_REPORT_ROUTE,
   admin: HEAD_REPORT_ROUTE,

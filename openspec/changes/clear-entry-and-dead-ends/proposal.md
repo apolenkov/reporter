@@ -20,3 +20,9 @@ do first.
 
 - Specs: `page-states` (new), `landing-page-hero`, `saml-provisioning`.
 - Code: `apps/web/src/shared/ui/feedback/page-state`, the sign-in page, the SAML callback, Admin.
+
+## Recovery and navigation
+
+Reuse the sign-in surface and known public reason codes. A missing page uses
+the session's own report and history links. Keep the same quiet header across
+roles, and put the Admin picker and alerts in one phone row above compact records.

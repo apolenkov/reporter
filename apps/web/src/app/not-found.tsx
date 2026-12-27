@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { getLocale } from "next-intl/server";
-import type { JSX } from "react";
+import { type JSX, Suspense } from "react";
 
 import { resolveLocale } from "../i18n/config";
 import { messagesForLocale } from "../i18n/messages";
+import { SessionProvider } from "../shared/lib/auth/session-provider";
 import { NotFoundContent } from "./not-found-content/not-found-content";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -13,12 +14,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function NotFound(): JSX.Element {
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="flex min-h-svh items-center justify-center bg-[var(--color-background)] p-6"
-    >
-      <NotFoundContent />
-    </main>
+    <Suspense>
+      <SessionProvider>
+        <NotFoundContent />
+      </SessionProvider>
+    </Suspense>
   );
 }

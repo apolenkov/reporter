@@ -19,3 +19,18 @@ scheduled week from a missing report on this path; the proposal records this non
 - **WHEN** a lead opens the address of a scheduled week that has no section yet
 - **THEN** the page shows the report-not-found state with the current report and history links
 - **AND** it shows no future-week opening date or state
+
+### Requirement: A missing page offers a way back
+
+The missing page MUST show the product name. It MUST use the existing
+session for navigation without additional permission checks.
+
+#### Scenario: A signed-in person follows a missing link
+
+- **WHEN** the session identifies the reader
+- **THEN** the application menu, latest report for that role and report history are available
+
+#### Scenario: An anonymous visitor follows a missing link
+
+- **WHEN** there is no signed-in reader
+- **THEN** the visitor sees the home link without role-specific destinations
