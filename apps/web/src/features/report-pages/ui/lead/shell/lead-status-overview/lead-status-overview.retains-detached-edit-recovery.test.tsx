@@ -59,7 +59,7 @@ describe("LeadForm Overview", () => {
     });
     expect(recovery).toHaveTextContent("Never saved text");
     expect(recovery).toHaveTextContent("restoration was not confirmed");
-    expect(screen.getByRole("button", { name: /^Submit\b/, hidden: true })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "What to fix", hidden: true })).toHaveAttribute(
       "aria-disabled",
       "true",
     );

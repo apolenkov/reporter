@@ -121,7 +121,7 @@ describe("LeadForm Overview", () => {
     expect(screen.queryByText("Verify production")).toBeNull();
     expect(screen.queryByText(/Cancel, then choose/)).toBeNull();
   });
-  it("keeps one Submit and one autosave indicator with the summary on Review", async () => {
+  it("keeps one completion action and one autosave indicator with the summary on Review", async () => {
     render(
       <Wrapper>
         <LeadForm reportId={REPORT_ID} mode="overview" />
@@ -130,7 +130,7 @@ describe("LeadForm Overview", () => {
     expect(screen.queryByTestId("lead-submit-readiness")).toBeNull();
     await userEvent.click(await screen.findByRole("button", { name: "Review" }));
     await screen.findByTestId("lead-submit-readiness");
-    expect(screen.getAllByRole("button", { name: /^Submit\b/u })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "What to fix" })).toHaveLength(1);
     expect(screen.queryByText("Autosaved")).toBeNull();
     expect(screen.queryByText("Draft is saved.")).toBeNull();
     expect(screen.getByTestId("overview-save-state")).toHaveTextContent("All changes saved");

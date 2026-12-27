@@ -101,7 +101,7 @@ The editable Lead Report submission explanation MUST stay at the end of content 
 #### Scenario: Continuations await review
 
 - **WHEN** two suggested continuations are unconfirmed
-- **THEN** the header completion actions show `2 to review` beside Submit
+- **THEN** the header completion actions show `2 to review` beside `What to fix` while blocked
 - **AND** the end-of-form explanation names the same items and stays in document flow
 - **AND** the indicator disappears at zero without adding another banner
 

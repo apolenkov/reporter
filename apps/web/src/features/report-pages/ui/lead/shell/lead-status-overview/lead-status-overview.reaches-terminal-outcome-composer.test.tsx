@@ -376,7 +376,7 @@ describe("LeadForm Overview", () => {
     expect(screen.queryByRole("link", { name: "Risks & decisions" })).toBeNull();
     expect(screen.queryByTestId("lead-report-form")).toBeNull();
     expect(documentActions).toBeVisible();
-    expect(screen.getByRole("button", { name: /^Submit\b/ })).toBeVisible();
+    expect(screen.getByRole("button", { name: "What to fix" })).toBeVisible();
     expect(screen.queryByTestId("report-toolbar")).toBeNull();
   });
 });

@@ -118,9 +118,9 @@ function OverviewPageHeader({ controller }: { readonly controller: OverviewContr
       pendingInput={controller.pendingInput}
       completionActions={{
         ...controller.completion.completionActions,
+        submitDisabled: !controller.readiness.canOpenConfirmation,
         submitDisabledReason: controller.pendingInput
-          ? controller.readiness.blockingIssues.find((issue) => issue.id.startsWith("unsaved:"))
-              ?.label
+          ? controller.pendingInputReason
           : controller.completion.completionActions.submitDisabledReason,
       }}
       saveStatus={controller.saveStatus}
@@ -153,7 +153,7 @@ function OverviewGuided(props: OverviewGuidedProps) {
       hasUnansweredPlans={hasUnansweredPlans}
       pendingInput={controller.pendingInput}
       canStartAction={controller.canStartAction}
-      submitDisabled={controller.completion.completionActions.submitDisabled}
+      submitDisabled={!controller.readiness.canOpenConfirmation}
       onVerdict={verdict.onVerdict}
       onOpenWork={plan.openWork}
       onClarifyRecord={controller.dialog.editRecord}

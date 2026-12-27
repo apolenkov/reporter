@@ -4,11 +4,13 @@ import "@testing-library/jest-dom/vitest";
 
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
 
 import { LeadForm } from "../shell/lead-form-unfinished-save/lead-form";
 import { REPORT_ID, Wrapper } from "../shell/tests/lead-status-overview.fixtures";
 
+vi.mock("sonner", () => ({ toast: { info: vi.fn(), error: vi.fn(), success: vi.fn() } }));
 vi.mock("next/navigation", () => ({
   usePathname: () => `/reporter/report/${REPORT_ID}`,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -25,7 +27,7 @@ async function renderPage(submitted = false): Promise<HTMLElement> {
 }
 
 describe("lead week page", () => {
-  it("names the week, keeps one Submit and one save status, and drops the toolbar", async () => {
+  it("names the week, keeps one completion action and one save status, and drops the toolbar", async () => {
     const actions = await renderPage();
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Aug 31–Sep 6");
@@ -84,15 +86,38 @@ describe("lead week page", () => {
   it("moves from the blocked Submit to the list of fixes on the Review tab", async () => {
     const user = userEvent.setup();
     const actions = await renderPage();
-    const submit = within(actions).getByRole("button", { name: "Submit" });
+    const submit = within(actions).getByRole("button", { name: "What to fix" });
+    expect(submit).toHaveClass("bg-secondary");
+    expect(submit.querySelector('[data-reserve-label="Submit"]')).toBeInTheDocument();
     await user.click(submit);
     expect(screen.getByRole("button", { current: "step" })).toHaveTextContent("Review");
 
-    await user.click(within(actions).getByRole("button", { name: "Submit" }));
+    const first = screen
+      .getByTestId("lead-submit-readiness")
+      .querySelector("[data-blocking-issues] > li");
+    expect(first).toHaveFocus();
+    await user.click(within(actions).getByRole("button", { name: "What to fix" }));
 
     const fixes = document.getElementById("overview-readiness");
-    expect(fixes).toHaveFocus();
+    expect(first).toHaveFocus();
     expect(fixes).toContainElement(screen.getByTestId("lead-submit-readiness"));
+    expect(toast.info).not.toHaveBeenCalled();
+  });
+
+  it("focuses the nearest fix on every press while already on Review", async () => {
+    const user = userEvent.setup();
+    const actions = await renderPage();
+    await user.click(screen.getByRole("button", { name: "Review" }));
+    const first = within(screen.getByTestId("lead-submit-readiness")).getAllByRole("listitem")[0];
+    if (!first) throw new Error("Expected a blocker");
+    const focus = vi.spyOn(first, "focus");
+    const scroll = vi.spyOn(first, "scrollIntoView");
+    for (const press of [1, 2]) {
+      await user.click(within(actions).getByRole("button", { name: "What to fix" }));
+      expect(first).toHaveFocus();
+      expect(focus).toHaveBeenNthCalledWith(press, { preventScroll: true });
+      expect(scroll).toHaveBeenNthCalledWith(press, { block: "nearest" });
+    }
   });
 
   it("replaces Submit with the way back once the report is submitted", async () => {

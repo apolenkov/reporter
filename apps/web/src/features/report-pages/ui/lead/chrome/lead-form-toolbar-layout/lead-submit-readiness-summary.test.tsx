@@ -64,6 +64,26 @@ describe("LeadSubmitReadinessSummary", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it("keeps one status line until a slow draft save finishes on Review", () => {
+    const summary = (readiness: LeadSubmitReadiness) => (
+      <LeadSubmitReadinessSummary
+        readiness={readiness}
+        onSubmit={vi.fn()}
+        showAutosaveStatus={false}
+      />
+    );
+    const { rerender } = render(summary(ready));
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("This report is ready to submit.");
+    for (const autosaveState of ["pending", "saving"] as const) {
+      rerender(summary({ ...ready, autosaveState, canOpenConfirmation: false }));
+      expect(status).toHaveTextContent(/^Saving changes…$/);
+      expect(screen.queryByRole("list")).toBeNull();
+    }
+    rerender(summary(ready));
+    expect(status).toHaveTextContent("This report is ready to submit.");
+  });
+
   it("explains the offline pause instead of claiming a save is in flight", () => {
     const saving: LeadSubmitReadiness = { ...ready, autosaveState: "saving" };
     onlineManager.setOnline(false);

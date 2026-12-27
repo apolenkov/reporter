@@ -51,6 +51,9 @@ export function UserEditDialog(props: UserEditDialogProps): JSX.Element {
       saveLabel={editingUser ? t("users.saveChanges") : t("users.addTitle")}
       form={form}
       {...dialog}
+      canSave={dialog.canSave && !duplicateEmail}
+      saveBlocked={duplicateEmail}
+      shortLabel={editingUser ? undefined : t("shell.addShort")}
     >
       {(showErrors) => (
         <UserEditDialogFields {...fields} roleLocked={roleLocked} showErrors={showErrors} />

@@ -443,8 +443,13 @@ it("shows an email match before saving", () => {
   const field = screen.getByLabelText(/^email$/i);
   fireEvent.change(field, { target: { value: USER.email.toUpperCase() } });
   expect(screen.getByText("This email is already in use.")).toBeVisible();
+  expect(field).toHaveAttribute("aria-invalid", "true");
+  const save = within(screen.getByRole("dialog")).getByRole("button", { name: "Add user" });
+  expect(save).toBeDisabled();
+  expect(within(save).getByText("Add")).toHaveClass("sm:hidden");
   fireEvent.change(field, { target: { value: "other@example.com" } });
   expect(screen.queryByText("This email is already in use.")).toBeNull();
+  expect(save).toBeEnabled();
 });
 
 it("allows unchanged email and compares against inactive users", () => {

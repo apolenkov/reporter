@@ -83,6 +83,7 @@ it("captions the outcome rows apart from the destination rows", async () => {
   expect(group.parentElement?.parentElement).toHaveClass(
     "sm:w-64",
     "lg:w-max",
+    "lg:[&_[role=alert]]:[contain:inline-size]",
     "lg:[&_[role=group]>div]:flex-nowrap",
   );
   expect(within(destinationList).getByText("Finish gateway migration")).toBeVisible();

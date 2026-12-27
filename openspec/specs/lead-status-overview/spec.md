@@ -263,7 +263,7 @@ The editable overview MUST present its workflow through the three tabs in `Repor
 #### Scenario: A Lead switches between guided steps without leaving the report
 
 - **WHEN** an editable Lead selects a tab in `Report steps`
-- **THEN** the page updates the active step inline while retaining save status, Undo, and Submit
+- **THEN** the page updates the active step inline while retaining save status, Undo, and the completion action
 
 ### Requirement: Overview MUST be compact and contained
 

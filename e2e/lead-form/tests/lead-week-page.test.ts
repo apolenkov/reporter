@@ -139,10 +139,28 @@ void test("the pinned phone bar leaves the bottom of a slide clear when scrolled
 void test("a notice stays clear of the pinned actions on a phone with larger text", async () => {
   await openDraft(360, 800);
   await evaluate("document.documentElement.style.fontSize = '160%'; true");
-  await openReviewStep();
-  await command(["click", '[data-testid="lead-completion-submit"]']);
+  await openEntry(LEAD_FORM_FIXTURE.activityName);
+  await findRole("textbox", entryLabel(LEAD_FORM_FIXTURE.activityName), {
+    action: "fill",
+    text: "Draft",
+  });
+  await command(["press", "Escape"]);
   await command(["wait", "--fn", "Boolean(document.querySelector('[data-sonner-toast]'))"]);
   assert.equal(await evaluate(NOTICE_CLEARS_BAR), true);
+});
+
+void test("the first fix stays visible above the phone bar without a notice", async () => {
+  await openDraft(360, 800);
+  await evaluate("document.documentElement.style.fontSize = '160%'; true");
+  await openReviewStep();
+  await command(["click", '[data-testid="lead-completion-submit"]']);
+  await command([
+    "wait",
+    "--fn",
+    "document.activeElement === document.querySelector('[data-blocking-issues] > li')",
+  ]);
+  assert.equal(await evaluate(FOCUS_CLEARS_BAR), true);
+  assert.equal(await evaluate("document.querySelectorAll('[data-sonner-toast]').length"), 0);
 });
 
 void test("rare actions of the week page live in the more menu", async () => {

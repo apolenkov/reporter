@@ -256,7 +256,7 @@ function FrequentChoices({ actions }: { readonly actions: StatusChoiceActions })
 function StatusTriggers({ actions, quick, label, icon, onMenu }: StatusTriggersProps): JSX.Element {
   const t = useTranslations("leadOverview");
   return (
-    <span className="inline-flex min-w-0 items-center">
+    <span className="overview-status-buttons inline-flex min-w-0 items-center">
       <StatusIconButton actions={actions} quick={quick} label={label} icon={icon} onMenu={onMenu} />
       {quick ? <FrequentChoices actions={actions} /> : null}
       <StatusMenuTrigger label={t("ctl.am", { text: actions.item.text })} />

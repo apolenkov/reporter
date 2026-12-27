@@ -2,6 +2,7 @@
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
+import { flushSync } from "react-dom";
 import { toast } from "sonner";
 
 import type { AppLocale } from "../../../../../../../i18n/config";
@@ -35,31 +36,24 @@ interface OverviewSubmitProps {
 const submitOpensPreview = ({ guidedStep }: OverviewSubmitProps) =>
   guidedStep !== undefined && guidedStep !== "preview";
 
-// With fixes pending Submit leads to the fix list on Review; with none it confirms.
-function pressSubmit(props: OverviewSubmitProps, locale: AppLocale) {
-  if (submitOpensPreview(props)) {
-    if (props.onOpenPreview) props.onOpenPreview();
-    else focusBlockers(props.blockers, locale);
-    return;
-  }
-  if (props.blockers > 0) {
-    focusBlockers(props.blockers, locale);
-    return;
-  }
-  props.completionActions.onSubmit();
+// Mount Review before looking up its first blocking item.
+function pressSubmit(props: OverviewSubmitProps) {
+  const open = submitOpensPreview(props);
+  if (open && props.onOpenPreview) flushSync(props.onOpenPreview);
+  if (props.blockers > 0) focusBlockers();
+  else if (!open) props.completionActions.onSubmit();
 }
 
-// One Submit on every tab, no blocker count on it (Review's badge carries the number):
-// with fixes pending it opens or focuses the Review list, with none it asks to confirm.
 function OverviewSubmit(props: OverviewSubmitProps) {
   const { pendingInput, blockers, completionActions } = props;
   const t = useTranslations("leadHeader");
-  const locale = useAppLocale();
   const opensPreview = submitOpensPreview(props);
   return (
     <Button
       type="button"
       className={PRIMARY_CLASS}
+      variant={blockers ? "secondary" : "default"}
+      reserveLabels={[t("header.whatToFix"), t("header.submit")]}
       data-testid="lead-completion-submit"
       aria-disabled={
         opensPreview
@@ -69,13 +63,13 @@ function OverviewSubmit(props: OverviewSubmitProps) {
       onUnavailable={() => {
         if (pendingInput)
           toast.info(completionActions.submitDisabledReason ?? t("header.pendingInputHint"));
-        else focusBlockers(blockers, locale);
+        else focusBlockers();
       }}
       onClick={() => {
-        pressSubmit(props, locale);
+        pressSubmit(props);
       }}
     >
-      {t("header.submit")}
+      {blockers ? t("header.whatToFix") : t("header.submit")}
     </Button>
   );
 }
@@ -243,13 +237,40 @@ function RetryOverviewSave({
   );
 }
 
-function focusBlockers(blockers: number, locale: AppLocale) {
+// Scroll padding can move a fully visible item. Compare against the actual
+// sticky header and phone bar before asking the browser to reveal anything.
+function visibleBlocker(item: HTMLElement): boolean {
+  const port = item.closest(".lead-completion-scrollport");
+  const bounds = port?.getBoundingClientRect();
+  const header = port?.querySelector(".lead-week-header");
+  const bar = document.querySelector(".lead-week-actions");
+  const top = header?.getBoundingClientRect().bottom ?? 0;
+  const bottom =
+    bar && getComputedStyle(bar).position === "fixed"
+      ? bar.getBoundingClientRect().top
+      : window.innerHeight;
+  const rect = item.getBoundingClientRect();
+  return (
+    rect.height > 0 &&
+    rect.top >= Math.max(0, top, bounds?.top ?? 0) &&
+    rect.bottom <= Math.min(bottom, bounds?.bottom ?? window.innerHeight)
+  );
+}
+
+function focusBlockers() {
   const panel = document.getElementById("overview-readiness");
-  if (panel instanceof HTMLDetailsElement) panel.open = true;
-  panel?.focus();
-  if (blockers) {
-    toast.info(
-      createTranslatorFor(locale, "leadHeader")("header.notSubmitted", { count: blockers }),
-    );
+  const first = panel?.querySelector<HTMLElement>("[data-blocking-issues] > li");
+  if (!first) {
+    panel?.focus();
+    return;
   }
+  first.focus({ preventScroll: true });
+  if (visibleBlocker(first)) return;
+  first.scrollIntoView({ block: "nearest" });
+  // A wrapped sticky header can be taller than the reserved scroll padding.
+  const port = first.closest(".lead-completion-scrollport");
+  const header = port?.querySelector(".lead-week-header");
+  if (!header || getComputedStyle(header).position !== "sticky") return;
+  const gap = first.getBoundingClientRect().top - header.getBoundingClientRect().bottom;
+  if (gap < 0) port?.scrollBy({ top: Math.floor(gap) });
 }

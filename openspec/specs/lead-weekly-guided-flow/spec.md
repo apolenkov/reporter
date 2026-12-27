@@ -8,15 +8,23 @@ Provide an editable three-step guided workflow on `LeadStatusOverview` for the w
 
 ### Requirement: Editable Lead Overview MUST present three interactive workflow steps
 
-On an editable `/reporter/report/:reportId` overview, `LeadStatusOverviewContent` MUST present an interactive three-step navigation list labelled `Report steps` as thin tabs: `Last week`, `This and next`, and `Review` (`Прошлая неделя`, `Эта и следующая`, `Проверка`). The active tab MUST expose `aria-current="step"`. A number MUST be shown on the first tab while positions are unresolved and on the third tab while blockers exist; step descriptions and the other counts MUST remain available as accessible descriptions. No separate step heading bar MUST be rendered for `This and next`. `Last week` MUST offer `Continue to this and next week`; the green `Submit` action MUST stay on every step, open `Review` from the first two steps and open the confirmation from `Review`; `Review` keeps `Confirm and submit`. Switching between steps MUST NOT discard unsaved draft changes, and a step chosen by its tab or by `Continue` MUST open at its top. When the immediate predecessor has items awaiting a decision or unanswered prior plans, the overview MUST open on `Last week`; otherwise it MUST open on `This and next` with landing focus on the first `This week` entry input when it is inside the first screen. Read-only and submitted reports MUST NOT render the editable step flow.
+On an editable `/reporter/report/:reportId` overview, `LeadStatusOverviewContent` MUST present an interactive three-step navigation list labelled `Report steps` as thin tabs: `Last week`, `This and next`, and `Review` (`Прошлая неделя`, `Эта и следующая`, `Проверка`). The active tab MUST expose `aria-current="step"`. A number MUST be shown on the first tab while positions are unresolved and on the third tab while blockers exist; step descriptions and the other counts MUST remain available as accessible descriptions. No separate step heading bar MUST be rendered for `This and next`. `Last week` MUST offer `Continue to this and next week`. The completion button MUST remain on every step without a number. While blockers exist it MUST show the secondary action `What to fix` (`Что исправить`) at the same width as `Submit`. Each press MUST open the fix list on `Review` and focus its first blocker without scrolling if already visible. The Review badge and summary MUST count the same blockers. With no blockers, green `Submit` MUST open `Review` from the first two steps. On `Review` it MUST open confirmation only when there are no blockers and all edits are saved. Ordinary typing and saving MUST preserve the label and counts. A failed save MUST add one blocker. `Review` keeps `Confirm and submit`. Switching between steps MUST NOT discard unsaved draft changes, and a step chosen by its tab or by `Continue` MUST open at its top. When the immediate predecessor has items awaiting a decision or unanswered prior plans, the overview MUST open on `Last week`; otherwise it MUST open on `This and next` with landing focus on the first `This week` entry input when it is inside the first screen. Read-only and submitted reports MUST NOT render the editable step flow.
 
 The address MUST retain the chosen step in the `step` parameter without dropping other parameters. A named step takes precedence over the default and the last visited step. Reload and Back MUST restore it.
 
 #### Scenario: Blocked Submit leads to the fix list, not to a count
 
 - **WHEN** the lead is on `This and next` and the report has two submission blockers
-- **THEN** the header button reads just `Submit` and only the `Review` tab badge shows `2 to fix`
-- **AND** the first click opens `Review` and the next click moves focus to the readiness list instead of opening the confirmation dialog
+- **THEN** the header or phone bar shows a secondary `What to fix` button without a number, as wide as `Submit`, and the Review tab shows two blockers
+- **AND** each press opens or stays on Review and focuses the first blocker without scrolling if it is visible
+
+#### Scenario: Ordinary edits and saves keep the completion label stable
+
+- **WHEN** a lead types in a ready report or a draft save is pending
+- **THEN** the green `Submit` label stays in place and neither the Review badge nor its summary counts input or saving as a fix
+- **AND** confirmation remains unavailable until the edit and save finish
+- **AND** during an online save with no blockers, the same status line shows `Saving changes…` and returns to the ready message after success without shifting the content below
+- **AND** a failed save adds one blocker and changes the action to `What to fix`
 
 #### Scenario: Readiness is shown on the Review step only
 
@@ -111,7 +119,7 @@ In `This and next`, `StatusOverview` MUST display the editable weeks stacked on 
 
 ### Requirement: Step 3 MUST show a read-only Head preview before submission
 
-In `Review`, `LeadStatusOverviewContent` MUST render a read-only preview of the lead's live draft grouped by reporting unit (`Last week`, `This week`, `Next week`, unit health, Risks, and Decisions) alongside `LeadSubmitReadinessSummary`, ordering each week section's items by ascending `priorityRank` then durable `stableId` identically to the Head view. The preview MUST use the unit cards of `This and next`: a quiet priority, one line of stages with a word only for a stage off its schedule, and no numbering. Returning to `This and next` via `Back to edit draft` MUST preserve all draft edits. Triggering submission from Step 3 MUST invoke the canonical `SubmitConfirmDialog` flow and MUST NOT simulate or bypass server submission.
+In `Review`, `LeadStatusOverviewContent` MUST render a read-only preview of the lead's live draft grouped by reporting unit (`Last week`, `This week`, `Next week`, unit health, Risks, and Decisions) alongside `LeadSubmitReadinessSummary`, ordering each week section's items by ascending `priorityRank` then durable `stableId` identically to the Head view. The preview MUST use the unit cards of `This and next`: a quiet priority, one line of stages with a word only for a stage off its schedule, and no numbering. Returning to `This and next` via `Back to edit draft` MUST preserve all draft edits. Once there are no blockers and all edits are saved, triggering submission from Step 3 MUST invoke the canonical `SubmitConfirmDialog` flow and MUST NOT simulate or bypass server submission.
 
 #### Scenario: Lead reviews the report preview and returns to edit
 

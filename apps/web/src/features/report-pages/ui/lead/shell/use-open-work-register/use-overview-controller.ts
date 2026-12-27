@@ -6,7 +6,6 @@ import { useAppLocale } from "../../../../../../i18n/provider";
 import {
   type ActiveRecordEditor,
   buildStatusOverviewLineage,
-  type LeadSubmitReadiness,
   ownedStagesForProject,
   projectReportHealthPulse,
   projectStatusOverview,
@@ -57,7 +56,6 @@ import {
 } from "./use-overview-plan-actions";
 import {
   type OverviewReadinessSlice,
-  type ReasonIssue,
   useOverviewCompletion,
   useOverviewReadiness,
 } from "./use-overview-readiness";
@@ -78,7 +76,8 @@ export interface OverviewEditingResult {
   readonly writeFormOpen: boolean;
 }
 
-export interface OverviewControllerResult extends OverviewEditingResult {
+export interface OverviewControllerResult
+  extends OverviewEditingResult, Readonly<OverviewReadinessSlice> {
   readonly readyEditor: ReadyEditor | null;
   readonly ownedStageStartsForProduct: ((productId: string) => string[]) | undefined;
   readonly canEdit: boolean;
@@ -96,9 +95,6 @@ export interface OverviewControllerResult extends OverviewEditingResult {
   readonly verdict: OverviewVerdictActions & {
     readonly onAddRecord: (target: StatusOverviewRecordTarget) => void;
   };
-  readonly saveStatus: string | undefined;
-  readonly readiness: LeadSubmitReadiness;
-  readonly onReasonDraft: (id: string, issue: ReasonIssue | null) => void;
   readonly openWork: OpenWorkRegisterQuery;
   readonly openWorkBlocker: string | null;
   readonly onActivityFieldsChange:
@@ -207,9 +203,7 @@ function controllerResult(parts: OverviewControllerParts): OverviewControllerRes
     latestUndo: undo.latestUndo,
     guided: flow.guided,
     verdict: { ...verdict, onAddRecord: editing.record.open },
-    saveStatus: readinessSlice.saveStatus,
-    readiness: readinessSlice.readiness,
-    onReasonDraft: readinessSlice.onReasonDraft,
+    ...readinessSlice,
     openWork: flow.openWork,
   };
 }

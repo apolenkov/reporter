@@ -254,7 +254,12 @@ describe("ProductRow — item status badge", () => {
     expect(screen.getByText("Blocked")).toBeInTheDocument();
     expect(screen.getByText("In progress")).toBeInTheDocument();
     expect(screen.getByText("Done")).toBeInTheDocument();
-    expect(screen.getByText("Planned")).toBeInTheDocument();
+    expect(screen.getByText("Planned")).toHaveClass(
+      "max-w-full",
+      "whitespace-normal",
+      "[overflow-wrap:anywhere]",
+      "md:px-1.5",
+    );
   });
 
   it("renders an at-risk item with the amber At risk badge and neutral rail", () => {

@@ -18,7 +18,7 @@ it("explains editing and sends blocked Submit to the readiness list", async () =
     </Wrapper>,
   );
   expect(await screen.findByRole("list", { name: "Report steps" })).toBeVisible();
-  const blocked = screen.getByRole("button", { name: "Submit" });
+  const blocked = screen.getByRole("button", { name: "What to fix" });
   await user.click(blocked);
   expect(await screen.findByTestId("guided-preview-step")).toBeVisible();
   expect(
@@ -127,8 +127,8 @@ it("counts a carried plan under submission blockers until the lead sets its stat
   );
   expect(await screen.findByText("0 of 1 answered")).toBeVisible();
   expect(screen.queryByRole("link", { name: /plans? to answer/ })).toBeNull();
-  expect(screen.getByRole("button", { name: "Submit" })).toBeVisible();
-  await user.click(screen.getByRole("button", { name: "Submit" }));
+  expect(screen.getByRole("button", { name: "What to fix" })).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "What to fix" }));
   const reviewLink = within(screen.getByTestId("lead-submit-readiness")).getByRole("link", {
     name: /Review "Current work"/,
   });

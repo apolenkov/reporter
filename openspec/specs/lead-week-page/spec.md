@@ -11,7 +11,7 @@ bar covering input or focus.
 
 ### Requirement: The lead week page MUST open with the week and one state line
 
-The page where a lead fills a week MUST show the heading `Week of {range}` with previous and next arrows whose targets are at least 44 px, one line with the report state and the deadline under it, and Slides, `More report actions` and Submit beside it. This requirement applies to the lead page instead of the header requirements of `lead-header-clarity` (`Lead report header states one lifecycle line`, `Lead report header shows the deadline and time left`, `Lead overview keeps the first record in the first viewport`, `Report and Slides stay reachable from the wide overview toolbar`, `Period controls stack consistently on narrow report toolbars`); the new rules are the ones in force for the lead page. No report function MUST disappear: rare controls move into `More report actions` or open in place.
+The page where a lead fills a week MUST show the heading `Week of {range}` with previous and next arrows whose targets are at least 44 px, one line with the report state and the deadline under it, and Slides, `More report actions` and the completion action beside it. This requirement applies to the lead page instead of the header requirements of `lead-header-clarity` (`Lead report header states one lifecycle line`, `Lead report header shows the deadline and time left`, `Lead overview keeps the first record in the first viewport`, `Report and Slides stay reachable from the wide overview toolbar`, `Period controls stack consistently on narrow report toolbars`); the new rules are the ones in force for the lead page. No report function MUST disappear: rare controls move into `More report actions` or open in place.
 
 #### Scenario: A draft week
 
@@ -86,7 +86,7 @@ The page MUST open at its top. The caret MUST be placed in the first entry input
 
 ### Requirement: The phone action bar MUST NOT cover input or focus
 
-Below 48rem the action group MUST be pinned to the bottom with a short save status and Submit, controls MUST be at least 44 px, and the bar MUST NOT cover an entry input or a focused control. Below a viewport height of 32rem it MUST stay in normal flow.
+Below 48rem the action group MUST be pinned to the bottom with a short save status and the same completion action, controls MUST be at least 44 px, and the bar MUST NOT cover an entry input or a focused control. Below a viewport height of 32rem it MUST stay in normal flow.
 
 #### Scenario: Keyboard focus reaches the end of the page
 

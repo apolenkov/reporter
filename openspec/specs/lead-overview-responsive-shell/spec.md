@@ -10,7 +10,7 @@ Explains submission at the point of action in the Lead Overview: visible blocker
 
 The overview MUST show its submission blockers as a visible Before you submit list. Each actionable entry MUST identify the problem and take the Lead to the corresponding field or action, opening its collapsed parent when necessary. Submit and the list MUST use the same readiness state.
 
-On the lead week page the list MUST sit below the unit cards, collapsed by default; `Submit` MUST reveal it and move focus to it.
+On the lead week page the list MUST appear on Review. `What to fix` MUST open Review and focus its first blocker.
 
 #### Scenario: A saved risk has missing impact
 
@@ -19,7 +19,7 @@ On the lead week page the list MUST sit below the unit cards, collapsed by defau
 
 ### Requirement: Explain submission at the point of action
 
-The blocked Submit action MUST reveal the linked issues below the unit cards. On a phone Submit MUST remain reachable in a bar pinned to the bottom of the screen. Confirmation MUST list each status that would be set On Track, including product and stage names, and allow the Lead to set statuses first or explicitly accept promotion.
+The secondary `What to fix` action MUST reveal the linked issues. On a phone the completion action MUST remain reachable in a bar pinned to the bottom of the screen. Confirmation MUST list each status that would be set On Track, including product and stage names, and allow the Lead to set statuses first or explicitly accept promotion.
 
 #### Scenario: A Lead has unset statuses
 

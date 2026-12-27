@@ -26,12 +26,19 @@ type Promotion = LeadSubmitReadiness["willAutoPromote"][number];
 
 const PROMOTION_GROUPS = [{ kind: "product" }, { kind: "activity" }, { kind: "stage" }] as const;
 
-function readinessStatusCopy(readiness: LeadSubmitReadiness, locale: AppLocale): string {
+function readinessStatusCopy(
+  readiness: LeadSubmitReadiness,
+  locale: AppLocale,
+  online: boolean,
+): string {
   const translate = createTranslatorFor(locale, "leadHeader");
   if (readiness.submitPending) return translate("readiness.submitting");
   if (readiness.blockingIssues.length > 0) {
     const guidance = translate("readiness.guidance");
     return `${pendingReviewLabel(readiness.blockingIssues.length, locale)}. ${guidance}`;
+  }
+  if (readiness.autosaveState === "pending" || readiness.autosaveState === "saving") {
+    return online ? translate("readiness.saving") : translate("autosave.offlineStatus");
   }
   return translate("readiness.ready");
 }
@@ -39,6 +46,20 @@ function readinessStatusCopy(readiness: LeadSubmitReadiness, locale: AppLocale):
 interface ReadinessTextProps {
   readonly readiness: LeadSubmitReadiness;
   readonly showAutosaveStatus: boolean;
+}
+
+function ReadinessStatus({ children }: { readonly children: string }) {
+  const t = useTranslations("leadHeader");
+  return (
+    <p className="mt-2 grid text-sm font-semibold" role="status">
+      <span className="col-start-1 row-start-1">{children}</span>
+      <span
+        aria-hidden="true"
+        data-reserve-label={t("readiness.ready")}
+        className="invisible col-start-1 row-start-1 before:content-[attr(data-reserve-label)]"
+      />
+    </p>
+  );
 }
 
 function ReadinessText({ readiness, showAutosaveStatus }: ReadinessTextProps) {
@@ -55,9 +76,7 @@ function ReadinessText({ readiness, showAutosaveStatus }: ReadinessTextProps) {
       >
         {t("readiness.title")}
       </h2>
-      <p className="mt-2 text-sm font-semibold" role="status">
-        {readinessStatusCopy(readiness, locale)}
-      </p>
+      <ReadinessStatus>{readinessStatusCopy(readiness, locale, online)}</ReadinessStatus>
       {showAutosaveStatus ? (
         <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">
           {autosaveReadinessCopy(readiness.autosaveState, online, locale)}
@@ -204,7 +223,7 @@ function BlockingIssue({
   const focus =
     pendingInput && item.id.startsWith("submit-validation:") ? undefined : item.overviewFocus;
   return (
-    <li>
+    <li tabIndex={-1}>
       {focus ? (
         <a
           href={`#${focus}`}
@@ -239,7 +258,10 @@ function BlockingIssues({
         {t("readiness.fixBefore")}
       </h3>
       {pendingInput && <p>{t("readiness.saveOrCancelOpen")}</p>}
-      <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-[var(--color-foreground)]">
+      <ul
+        data-blocking-issues=""
+        className="mt-4 list-disc space-y-2 pl-5 text-sm text-[var(--color-foreground)]"
+      >
         {items.map((item) => (
           <BlockingIssue key={item.id} item={item} pendingInput={pendingInput} />
         ))}

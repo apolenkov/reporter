@@ -57,7 +57,11 @@ export async function openWriteStep(session?: string): Promise<void> {
 export async function assertBlockedSubmit(submit: string): Promise<void> {
   assert.equal(await getAttr(submit, "aria-disabled"), "false");
   await command(["click", submit]);
-  await command(["wait", "--fn", "document.activeElement?.id === 'overview-readiness'"]);
+  await command([
+    "wait",
+    "--fn",
+    "document.activeElement === document.querySelector('[data-blocking-issues] > li')",
+  ]);
   const data = await snapshot();
   assert.equal(refsByRole(data, "dialog").length, 0);
   assert.equal(refsByRole(data, "alertdialog").length, 0);

@@ -59,13 +59,13 @@ function NameFields({ form, onFormChange, showErrors }: FormBinding & ErrorVisib
 type EmailProps = FormBinding & ErrorVisibility & { readonly duplicateEmail: boolean };
 function EmailField({ form, onFormChange, showErrors, duplicateEmail }: EmailProps) {
   const t = useTranslations("adminCore");
-  const serverError = useAdminFieldError("email");
+  const duplicate = duplicateEmail ? t("users.duplicateEmail") : undefined;
+  const serverError = useAdminFieldError("email") ?? duplicate;
   const [visited, setVisited] = useState(false);
   const problem = showErrors || visited ? emailProblem(form.email) : null;
   return (
     <Field
       id="user-email"
-      hint={duplicateEmail && !serverError ? t("users.duplicateEmail") : undefined}
       label={t("users.fieldEmail")}
       required
       error={problem ? t(`users.${problem}`) : serverError}

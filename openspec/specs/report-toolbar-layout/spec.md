@@ -110,7 +110,7 @@ Report document actions MUST occupy the header action group and context controls
 #### Scenario: the lead surface splits across the header and the toolbar
 
 - **WHEN** a lead opens an editable report with archived history
-- **THEN** the action group offers Slides, More report actions and Submit, rendered once
+- **THEN** the action group offers Slides, More report actions and a single completion button (`What to fix` while blocked, otherwise `Submit`)
 - **AND** fill from, the week picker, the archived filter, Report chat and Mine/Everyone scope are inside More report actions
 - **AND** Retry appears in the state line only during autosave recovery
 
@@ -118,7 +118,7 @@ Report document actions MUST occupy the header action group and context controls
 
 - **WHEN** a lead scrolls an editable report
 - **THEN** on wide screens the week header stays at the top and on phones the action bar stays at the bottom
-- **AND** no second Submit control appears
+- **AND** no second completion control appears
 
 #### Scenario: the lead slides surface shows density and fullscreen in the trailing slot
 
