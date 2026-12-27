@@ -1,204 +1,83 @@
+import type { TrafficLightHistoryOutput } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
-import { summarizeTrendsChanges } from "./trends-changes";
+import { groupHistoryRows } from "./trends-changes";
 
-const OMISSIONS = { risks: 0, decisions: 0, unknown: false };
-const REPORT_A = "10000000-0000-4000-8000-000000000001";
-const REPORT_B = "10000000-0000-4000-8000-000000000002";
+type Row = TrafficLightHistoryOutput["rows"][number];
+function row(projectName: string, statuses: Row["statuses"], newRisks = 0): Row {
+  return {
+    projectId: projectName,
+    projectName,
+    statuses,
+    riskCounts: statuses.map(() => 1),
+    newRiskCounts: statuses.map((_, index) => (index === statuses.length - 1 ? newRisks : 0)),
+  };
+}
 
-const periods = [
-  { periodStart: "2026-08-17", periodEnd: "2026-08-23", reportId: REPORT_A, omissions: OMISSIONS },
-  { periodStart: "2026-08-24", periodEnd: "2026-08-30", reportId: REPORT_B, omissions: OMISSIONS },
-] as const;
-
-const NO_CHANGES = {
-  improved: [],
-  worsened: [],
-  unknown: [],
-  newRisks: [],
-  otherNewRisks: 0,
-  hasChanges: false,
-};
-
-describe("summarizeTrendsChanges", () => {
-  it("splits improved and worsened statuses and lists products with new risks", () => {
-    const changes = summarizeTrendsChanges({
-      periods,
-      newRisksWithoutProduct: [null, 0],
-      rows: [
-        {
-          projectId: "alpha",
-          projectName: "Alpha",
-          statuses: ["red", "yellow"],
-          riskCounts: [1, 3],
-          newRiskCounts: [null, 2],
-        },
-        {
-          projectId: "beta",
-          projectName: "Beta",
-          statuses: ["green", "yellow"],
-          riskCounts: [0, 0],
-          newRiskCounts: [null, 0],
-        },
-        {
-          projectId: "gamma",
-          projectName: "Gamma",
-          statuses: ["yellow", "yellow"],
-          riskCounts: [2, 1],
-          newRiskCounts: [null, 0],
-        },
-      ],
-    });
-
-    expect(changes.improved).toEqual([
-      {
-        projectId: "alpha",
-        projectName: "Alpha",
-        previous: "blocked",
-        current: "at-risk",
-      },
-    ]);
-    expect(changes.worsened).toEqual([
-      {
-        projectId: "beta",
-        projectName: "Beta",
-        previous: "on-track",
-        current: "at-risk",
-      },
-    ]);
-    expect(changes.newRisks).toEqual([{ projectId: "alpha", projectName: "Alpha", newRisks: 2 }]);
-    expect(changes.hasChanges).toBe(true);
+describe("groupHistoryRows", () => {
+  it("puts deterioration before improvement and new risks, then folds equal known statuses", () => {
+    const improved = row("Alpha", ["red", "yellow"], 2);
+    const worsened = row("Beta", ["green", "yellow"]);
+    const risks = row("Delta", ["green", "green"], 2);
+    const unchanged = row("Gamma", ["yellow", "yellow"]);
+    const groups = groupHistoryRows([improved, unchanged, risks, worsened], 1);
+    expect(groups.attention).toEqual([worsened, improved, risks]);
+    expect(groups.unchanged).toEqual([unchanged]);
+    expect(groups.noStatus).toEqual([]);
   });
 
-  it("reports no changes when statuses match and no product gained risks", () => {
-    const changes = summarizeTrendsChanges({
-      periods,
-      newRisksWithoutProduct: [null, 0],
-      rows: [
-        {
-          projectId: "alpha",
-          projectName: "Alpha",
-          statuses: ["green", "green"],
-          riskCounts: [1, 1],
-          newRiskCounts: [null, 0],
-        },
-      ],
+  it("folds a known equal status with no actual new risk", () => {
+    const unchanged = row("Alpha", ["green", "green"]);
+    expect(groupHistoryRows([unchanged], 1)).toEqual({
+      attention: [],
+      unchanged: [unchanged],
+      noStatus: [],
     });
-
-    expect(changes).toEqual(NO_CHANGES);
   });
 
-  it("reports no changes below two periods", () => {
-    const single = summarizeTrendsChanges({
-      periods: [periods[0]],
-      newRisksWithoutProduct: [null],
-      rows: [
-        {
-          projectId: "alpha",
-          projectName: "Alpha",
-          statuses: ["green"],
-          riskCounts: [0],
-          newRiskCounts: [null],
-        },
-      ],
+  it("orders single-period rows by severity rather than claiming changes", () => {
+    const blocked = row("Zeta", ["red"]);
+    const risk = row("Beta", ["yellow"]);
+    const track = row("Alpha", ["green"]);
+    const noStatus = row("Never", [null]);
+    expect(groupHistoryRows([track, risk, noStatus, blocked], 0)).toEqual({
+      attention: [blocked, risk, track],
+      unchanged: [],
+      noStatus: [noStatus],
     });
-    expect(single.hasChanges).toBe(false);
   });
 
-  it("names a product whose status went missing or appeared", () => {
-    const changes = summarizeTrendsChanges({
-      periods,
-      newRisksWithoutProduct: [null, 0],
-      rows: [
-        {
-          projectId: "beta",
-          projectName: "Beta",
-          statuses: [null, "red"],
-          riskCounts: [0, 0],
-          newRiskCounts: [null, 0],
-        },
-        {
-          projectId: "alpha",
-          projectName: "Alpha",
-          statuses: ["red", null],
-          riskCounts: [3, 0],
-          newRiskCounts: [null, 0],
-        },
-      ],
+  it("does not confuse missing endpoints with deterioration or unchanged known status", () => {
+    const disappeared = row("Alpha", ["red", null]);
+    const appeared = row("Beta", [null, "red"]);
+    const never = row("Never", [null, null]);
+    expect(groupHistoryRows([never, appeared, disappeared], 1)).toEqual({
+      attention: [disappeared, appeared],
+      unchanged: [],
+      noStatus: [never],
     });
-
-    expect(changes.unknown).toEqual([
-      { projectId: "alpha", projectName: "Alpha", previous: "blocked", current: "empty" },
-      { projectId: "beta", projectName: "Beta", previous: "empty", current: "blocked" },
-    ]);
-    expect(changes.improved).toEqual([]);
-    expect(changes.worsened).toEqual([]);
-    expect(changes.hasChanges).toBe(true);
   });
 
-  it("lists the new risks that belong to no product", () => {
-    const changes = summarizeTrendsChanges({
-      periods,
-      newRisksWithoutProduct: [null, 3],
-      rows: [
-        {
-          projectId: "alpha",
-          projectName: "Alpha",
-          statuses: ["green", "green"],
-          riskCounts: [1, 2],
-          newRiskCounts: [null, 1],
-        },
-      ],
-    });
-
-    expect(changes.newRisks).toEqual([{ projectId: "alpha", projectName: "Alpha", newRisks: 1 }]);
-    expect(changes.otherNewRisks).toBe(3);
-    expect(changes.hasChanges).toBe(true);
+  it("keeps a new risk attached to its product ahead of an appeared status", () => {
+    const risk = row("Risk", ["green", "green"], 3);
+    const appeared = row("Appeared", [null, "red"]);
+    const groups = groupHistoryRows([appeared, risk], 1);
+    expect(groups.attention).toEqual([risk, appeared]);
+    expect(groups.attention[0]?.newRiskCounts).toEqual([0, 3]);
   });
 
-  it("takes the server's count even when the number of open risks did not grow", () => {
-    const changes = summarizeTrendsChanges({
-      periods,
-      newRisksWithoutProduct: [null, 1],
-      rows: [
-        {
-          projectId: "alpha",
-          projectName: "Alpha",
-          statuses: ["green", "green"],
-          riskCounts: [1, 1],
-          newRiskCounts: [null, 1],
-        },
-      ],
-    });
-
-    expect(changes.newRisks).toEqual([{ projectId: "alpha", projectName: "Alpha", newRisks: 1 }]);
-    expect(changes.otherNewRisks).toBe(1);
-    expect(changes.hasChanges).toBe(true);
+  it("takes the server's new count even if open risks did not increase", () => {
+    const risk = row("Alpha", ["green", "green"], 1);
+    expect(risk.riskCounts).toEqual([1, 1]);
+    expect(groupHistoryRows([risk], 1).attention).toEqual([risk]);
+    expect(groupHistoryRows([risk], 1).unchanged).toEqual([]);
   });
 
-  it("sorts each list by product name", () => {
-    const changes = summarizeTrendsChanges({
-      periods,
-      newRisksWithoutProduct: [null, 0],
-      rows: [
-        {
-          projectId: "z",
-          projectName: "Zeta",
-          statuses: ["green", "red"],
-          riskCounts: [0, 1],
-          newRiskCounts: [null, 1],
-        },
-        {
-          projectId: "a",
-          projectName: "Alpha",
-          statuses: ["green", "yellow"],
-          riskCounts: [0, 1],
-          newRiskCounts: [null, 1],
-        },
-      ],
-    });
-
-    expect(changes.worsened.map((change) => change.projectName)).toEqual(["Alpha", "Zeta"]);
-    expect(changes.newRisks.map((change) => change.projectName)).toEqual(["Alpha", "Zeta"]);
+  it("sorts equal priority rows by product name without mutating source", () => {
+    const zeta = row("Zeta", ["green", "red"], 1);
+    const alpha = row("Alpha", ["green", "yellow"], 1);
+    const source = [zeta, alpha];
+    expect(groupHistoryRows(source, 1).attention).toEqual([alpha, zeta]);
+    expect(source).toEqual([zeta, alpha]);
   });
 });

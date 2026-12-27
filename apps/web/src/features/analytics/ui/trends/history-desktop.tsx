@@ -21,7 +21,7 @@ import {
   StickyColumnHeader,
   StickyRowHeader,
 } from "../analytics-table";
-import { StatusChange, UnchangedRows } from "./trends-changes-block";
+import { StatusChange, UnchangedRows, useUnchangedLabel } from "./trends-changes-block";
 import { PeriodReportLink, StatusReportLink } from "./trends-links";
 type HistoryRow = TrafficLightHistoryOutput["rows"][number];
 
@@ -223,21 +223,32 @@ interface DesktopHistoryProps extends Pick<
   readonly columns: PeriodColumns;
 }
 
-function GroupedRows({
-  rows,
-  columns,
-  latestIndex,
-}: {
+interface GroupedRowsProps {
   readonly rows: readonly HistoryRow[];
   readonly columns: PeriodColumns;
   readonly latestIndex: number;
-}) {
+}
+
+function GroupedRows({ rows, columns, latestIndex }: GroupedRowsProps) {
+  const t = useTranslations("headDashboard");
   const grouped = groupHistoryRows(rows, latestIndex);
+  const unchangedLabel = useUnchangedLabel(grouped.unchanged, latestIndex);
   return (
     <tbody>
       <HistoryBodyRows rows={grouped.attention} columns={columns} latestIndex={latestIndex} />
-      <UnchangedRows count={grouped.unchanged.length} columnCount={columns.length + 1}>
+      <UnchangedRows
+        label={unchangedLabel}
+        count={grouped.unchanged.length}
+        columnCount={columns.length + 1}
+      >
         <HistoryBodyRows rows={grouped.unchanged} columns={columns} latestIndex={latestIndex} />
+      </UnchangedRows>
+      <UnchangedRows
+        label={t("trends.noStatusProducts", { count: grouped.noStatus.length })}
+        count={grouped.noStatus.length}
+        columnCount={columns.length + 1}
+      >
+        <HistoryBodyRows rows={grouped.noStatus} columns={columns} latestIndex={latestIndex} />
       </UnchangedRows>
     </tbody>
   );

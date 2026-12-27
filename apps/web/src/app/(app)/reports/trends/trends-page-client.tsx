@@ -16,7 +16,6 @@ import {
 import { LeadSubmissionsTable } from "../../../../features/analytics/ui/lead-submissions.table";
 import { PeriodComparisonTable } from "../../../../features/analytics/ui/period-comparison.table";
 import { TrafficLightHistoryTable } from "../../../../features/analytics/ui/traffic-light-history.table";
-import { TrendsChangesBlock } from "../../../../features/analytics/ui/trends/trends-changes-block";
 import { TrendsChangesSkeleton } from "../../../../features/analytics/ui/trends/trends-changes-skeleton";
 import { TrendsWindowToggle } from "../../../../features/analytics/ui/trends/trends-window-toggle";
 import { TrendsSection } from "../../../../features/analytics/ui/trends-section";
@@ -288,7 +287,6 @@ export function TrendsPageClient(): JSX.Element {
         onRangeChange={changeRange}
       />
       <TrendsStaleNotice {...queries} />
-      {queries.historyData !== undefined && <TrendsChangesBlock history={queries.historyData} />}
       {queries.historyData === undefined && queries.history.isLoading && <TrendsChangesSkeleton />}
       <TrafficLightTrendsSection {...queries} />
       <LeadSubmissionsTrendsSection {...queries} />

@@ -2,6 +2,7 @@ import type { FocusEvent, JSX, ReactNode } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
 import { WholeWords } from "../../../shared/ui/layout/whole-words";
+import { HistorySummaryFrame } from "./traffic-light-history-summary";
 
 // A status badge is an atomic pill: its word never wraps and never breaks, so
 // on a phone the data column grows to fit it instead. `9rem` holds the longest
@@ -122,10 +123,12 @@ function SkeletonRows() {
 
 function SummarySkeleton(): JSX.Element {
   return (
-    <div className="mb-3" aria-hidden="true">
-      <span className="block h-5 w-3/4 max-w-full rounded-md bg-muted/50" />
-      <span className="block h-5 w-1/2 max-w-full rounded-md bg-muted/50 sm:hidden" />
-    </div>
+    <HistorySummaryFrame>
+      <span aria-hidden="true" className="block h-5 w-3/4 max-w-full rounded-md bg-muted/50" />
+      <span aria-hidden="true" className="block h-5 w-1/2 max-w-full rounded-md bg-muted/50" />
+      <span aria-hidden="true" className="block h-5 w-2/3 max-w-full rounded-md bg-muted/50" />
+      <span aria-hidden="true" className="block h-5 w-full rounded-md bg-muted/50" />
+    </HistorySummaryFrame>
   );
 }
 

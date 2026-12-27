@@ -86,10 +86,11 @@ describe("TrafficLightHistoryTable", () => {
       }),
     ).toBeVisible();
     expect(
-      within(expectDefined(alpha)).getByRole("cell", {
+      within(expectDefined(alpha)).getByRole("link", {
         name: "No status: Alpha, Aug 24\u201330, 2026, Open",
       }),
     ).toBeVisible();
+    expect(alpha).toHaveTextContent("Status went missing");
     expect(within(table).getAllByRole("cell", { name: /No status/ })).toHaveLength(2);
     expect(
       within(table).getByRole("link", { name: "Blocked: Beta, Aug 24\u201330, 2026, Open" }),
@@ -173,7 +174,7 @@ describe("TrafficLightHistoryTable", () => {
         .getAllByRole("rowheader")
         .map((header) => header.textContent)
         .filter((name) => name !== "Open risks"),
-    ).toEqual(["Red A", "Yellow A", "Yellow B", "Empty", "Red B"]);
+    ).toEqual(["Red A", "Yellow A", "Yellow B", "Red B"]);
     const fold = screen.getByRole("button", { name: "Unchanged: 2 products" });
     expect(fold).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(fold);
@@ -183,7 +184,11 @@ describe("TrafficLightHistoryTable", () => {
         .getAllByRole("rowheader")
         .map((header) => header.textContent)
         .filter((name) => name !== "Open risks"),
-    ).toEqual(["Red A", "Yellow A", "Yellow B", "Empty", "Red B", "Green A", "Green B"]);
+    ).toEqual(["Red A", "Yellow A", "Yellow B", "Red B", "Green A", "Green B"]);
+    const noStatus = screen.getByRole("button", { name: "No status: 1" });
+    expect(noStatus).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(noStatus);
+    expect(screen.getByRole("rowheader", { name: "Empty" })).toBeVisible();
     expect(rows).toEqual(original);
   });
 

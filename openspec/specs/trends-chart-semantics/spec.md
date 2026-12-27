@@ -15,9 +15,11 @@ Captions SHALL remain available to assistive technology without repeating the
 visible section heading. Status cells SHALL reuse the product status badge
 (label plus tone). Their words SHALL stay on one line from the `sm` breakpoint up; on a narrower screen
 a word that does not fit SHALL wrap, never be cut. Status history SHALL list known deteriorations first, then known improvements,
-then products with new risks and non-comparable statuses. Only known equal
-statuses without new risks SHALL be folded under a keyboard-accessible count.
-A null or absent endpoint SHALL NOT be a change or an unchanged comparison.
+then products with new risks, then products whose status appeared or disappeared.
+Known equal statuses without new risks SHALL fold under a keyboard-accessible
+count including blocked and at-risk counts. Products with neither a preceding
+nor current status and no new risks SHALL fold separately last. A null or absent
+endpoint SHALL NOT be a ranked severity change or known unchanged status.
 The table wrapper SHALL scroll
 horizontally, be keyboard-focusable and be named by its section heading, with
 the same visible focus indicator across all three tables. The first name
@@ -36,16 +38,19 @@ document width SHALL NOT grow.
 
 - **WHEN** Trends renders at 375 CSS pixels
 - **THEN** the page has no horizontal overflow
-- **AND** Status history uses a product list with the latest three actual dated
-  statuses and an accessible disclosure to all older weeks
+- **AND** Status history uses a compact product list with name and change, the
+  current full status and week, and the two earlier actual statuses with short
+  dates; earlier links and the All weeks control retain accessible names and touch targets
+- **AND** collapsed products omit separate gap rows; All weeks reveals full
+  dated statuses and explicit report gaps
 - **AND** Lead submissions retains its existing scroll wrapper and sticky names
 
 #### Scenario: History prioritizes status changes
 
 - **GIVEN** a worsened product, an improved product, a product with new risks,
-  an unchanged product and a non-comparable product
-- **THEN** worse and improved appear first in that order, risks and
-  non-comparable data remain visible, and only the unchanged product is folded
+  an unchanged product, an appeared status and a product without either status
+- **THEN** worse and improved appear first in that order, then new risks and
+  appeared/disappeared statuses; unchanged and no-status products fold separately
 
 #### Scenario: A selected period range is loading
 
@@ -54,6 +59,12 @@ document width SHALL NOT grow.
 - **THEN** the selected control and section positions remain stable
 - **AND** the loading skeleton reserves the measured section height without presenting previous data as current
 - **AND** the section returns to its natural content height when the replacement settles or the viewport width changes
+
+#### Scenario: The history first loads
+
+- **WHEN** the first history response is still pending
+- **THEN** its skeleton and ordinary rendered summary share responsive line-space reservation
+- **AND** content exceeding the ordinary line budget may grow naturally without clipping
 
 ### Requirement: History highlights the latest reported period
 
@@ -64,13 +75,15 @@ period column header and cells SHALL use an existing subtle muted surface.
 Only that column SHALL show a muted Recovered or Slipped marker when a known
 status improves or worsens against the preceding displayed period. Severity
 SHALL use the shared canonical status order. Equal statuses, a single period,
-or an unknown endpoint SHALL NOT produce a change marker. Marker words SHALL
-be accessible text and their arrows SHALL be decorative.
+or an unknown endpoint SHALL NOT produce a severity change marker. An appeared
+or disappeared status SHALL be labeled in words. Marker words SHALL be
+accessible text and their arrows SHALL be decorative.
 
 #### Scenario: A reader checks the latest week
 
 - **WHEN** the latest period has projects with reported or missing statuses
 - **THEN** the summary uses only that period's status counts and includes every project
+- **AND** the first nonzero status count includes a localized, declined product noun
 - **AND** the latest column has a subtle surface highlight
 
 #### Scenario: A known status changes
@@ -82,7 +95,8 @@ be accessible text and their arrows SHALL be decorative.
 #### Scenario: A status cannot be compared
 
 - **WHEN** there is no preceding period or either status is missing
-- **THEN** the latest cell retains its badge without a change marker
+- **THEN** the latest cell retains its badge without a severity change marker
+- **AND** an appeared or disappeared status is labeled explicitly
 
 ### Requirement: Lead submissions present submission state honestly
 
@@ -185,7 +199,8 @@ Meaning SHALL NOT rely on colour alone.
 #### Scenario: Missing status endpoint
 
 - **WHEN** the latest or preceding product status is absent
-- **THEN** it remains visible as a non-comparable row and is not counted as unchanged
+- **THEN** one missing endpoint is labeled as appeared/disappeared; two missing
+  endpoints without new risks fold separately and are not counted as unchanged
 
 #### Scenario: One risk closed and another opened
 
@@ -201,11 +216,13 @@ Meaning SHALL NOT rely on colour alone.
 
 - **WHEN** the latest two known statuses match and no risk is new
 - **THEN** only the accurately counted unchanged disclosure is shown for those products
+- **AND** it names counts of blocked and at-risk products when nonzero
 
 #### Scenario: One reported period
 
 - **WHEN** fewer than two actual reports exist
 - **THEN** the user sees the existing no-comparison explanation and known statuses
+  ordered by current severity, blocked first
 
 ### Requirement: Trends links week dates and statuses to the report
 

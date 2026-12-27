@@ -3,7 +3,6 @@ import type { TrafficLightHistoryOutput } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import { TrafficLightHistoryTable } from "../traffic-light-history.table";
-import { TrendsChangesBlock } from "./trends-changes-block";
 
 const OMISSIONS = { risks: 0, decisions: 0, unknown: false };
 const REPORT_A = "10000000-0000-4000-8000-000000000001";
@@ -19,14 +18,11 @@ function UnifiedHistory({
   readonly history: Pick<TrafficLightHistoryOutput, "periods" | "rows" | "newRisksWithoutProduct">;
 }) {
   return (
-    <>
-      <TrendsChangesBlock history={history} />
-      <TrafficLightHistoryTable
-        {...history}
-        headingId="history"
-        openRisks={history.periods.map(() => 0)}
-      />
-    </>
+    <TrafficLightHistoryTable
+      {...history}
+      headingId="history"
+      openRisks={history.periods.map(() => 0)}
+    />
   );
 }
 
@@ -79,7 +75,9 @@ describe("Unified status history", () => {
     expect(screen.getByText("No product: 2 new risks")).toBeVisible();
     expect(screen.getByText("Previous report: Aug 17–23, 2026")).toBeVisible();
     expect(screen.queryByRole("rowheader", { name: "Gamma" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Unchanged: 1 product" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Unchanged: 1 product, including 1 at risk" }),
+    );
     expect(screen.getByRole("rowheader", { name: "Gamma" })).toBeVisible();
   });
 

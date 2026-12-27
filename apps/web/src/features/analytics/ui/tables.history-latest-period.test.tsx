@@ -37,14 +37,16 @@ function transitionRow(previous: Status | undefined, latest: Status | undefined)
 
 function expectMarker(cell: HTMLElement, word: string | null): void {
   if (word === null) {
-    expect(cell).not.toHaveTextContent(/Recovered|Slipped/);
+    expect(cell).not.toHaveTextContent(/Recovered|Slipped|Status appeared|Status went missing/);
     return;
   }
   const marker = within(cell).getByText(word);
   expect(marker).toHaveClass("text-muted-foreground");
-  expect(marker.querySelector('[aria-hidden="true"]')).toHaveTextContent(
-    word === "Recovered" ? "↑" : "↓",
-  );
+  if (word === "Recovered" || word === "Slipped") {
+    expect(marker.querySelector('[aria-hidden="true"]')).toHaveTextContent(
+      word === "Recovered" ? "↑" : "↓",
+    );
+  }
   expect(screen.getAllByText(word)).toHaveLength(1);
 }
 
@@ -237,11 +239,11 @@ describe("History latest period", () => {
     ["red", "red", null],
     ["yellow", "yellow", null],
     ["green", "green", null],
-    [null, "red", null],
-    ["green", null, null],
+    [null, "red", "Status appeared"],
+    ["green", null, "Status went missing"],
     [null, null, null],
-    [undefined, "red", null],
-    ["green", undefined, null],
+    [undefined, "red", "Status appeared"],
+    ["green", undefined, "Status went missing"],
     [undefined, undefined, null],
   ];
   it.each(transitions)("marks %s → %s as %s only in the latest cell", (previous, latest, word) => {
@@ -253,11 +255,11 @@ describe("History latest period", () => {
         openRisks={noRisks}
       />,
     );
-    const fold = screen.queryByRole("button", { name: "Unchanged: 1 product" });
+    const fold = screen.queryByRole("button", { name: /Unchanged: 1 product|No status: 1/ });
     if (fold) fireEvent.click(fold);
     const projectRow = expectDefined(screen.getByRole("rowheader", { name: "A" }).closest("tr"));
     const cells = within(projectRow).getAllByRole("cell");
-    expect(cells[1]).not.toHaveTextContent(/Recovered|Slipped/);
+    expect(cells[1]).not.toHaveTextContent(/Recovered|Slipped|Status appeared|Status went missing/);
     expectMarker(expectDefined(cells[0]), word);
   });
 
@@ -279,7 +281,9 @@ describe("History latest period", () => {
       />,
     );
     const projectRow = expectDefined(screen.getByRole("rowheader", { name: "A" }).closest("tr"));
-    expect(within(projectRow).getByRole("cell")).not.toHaveTextContent(/Recovered|Slipped/);
+    expect(within(projectRow).getByRole("cell")).not.toHaveTextContent(
+      /Recovered|Slipped|Status appeared|Status went missing/,
+    );
     expect(screen.getByRole("columnheader", { name: "Aug 17\u201323, 2026 Latest" })).toBeVisible();
     expect(screen.queryByText(/Scroll horizontally/)).toBeNull();
   });

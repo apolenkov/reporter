@@ -2,7 +2,7 @@
 
 import type { CanonicalStatus } from "@weeklyreport/shared";
 import Link from "next/link";
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { formatPeriodRangeWithYear } from "../../../../shared/lib/format/format-date";
@@ -66,6 +66,40 @@ export function StatusReportLink({
   return (
     <Link href={reportHref(reportId)} aria-label={label} className={LINK_CLASS}>
       {badge}
+    </Link>
+  );
+}
+
+interface CompactWeekLinkProps {
+  readonly projectName: string;
+  readonly periodStart: string;
+  readonly periodEnd: string;
+  readonly reportId?: string | undefined;
+  readonly status: CanonicalStatus;
+  readonly children: ReactNode;
+  readonly className: string;
+}
+
+export function CompactWeekLink(props: CompactWeekLinkProps): JSX.Element {
+  const { projectName, periodStart, periodEnd, reportId, status, children, className } = props;
+  const locale = useAppLocale();
+  const t = useTranslations("headDashboard");
+  const tc = useTranslations("common");
+  if (reportId === undefined || reportId.length === 0)
+    return <div className={className}>{children}</div>;
+  const label = t("trends.statusLinkLabel", {
+    project: projectName,
+    period: formatPeriodRangeWithYear(periodStart, periodEnd, locale),
+    status: statusLabel(status, "screen", locale),
+    action: tc("actions.open"),
+  });
+  return (
+    <Link
+      href={reportHref(reportId)}
+      className={`min-h-(--touch-target-min) min-w-(--touch-target-min) rounded-sm focus-visible:ring-2 focus-visible:ring-ring ${className}`}
+    >
+      {children}
+      <span className="sr-only">{label}</span>
     </Link>
   );
 }

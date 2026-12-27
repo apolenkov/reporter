@@ -5,7 +5,7 @@ import {
   type TrafficLightHistoryOutput,
   trafficLightToCanonical,
 } from "@weeklyreport/shared";
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
 import { formatPeriodRangeWithYear } from "../../../shared/lib/format/format-date";
@@ -22,6 +22,13 @@ const COUNT_KEYS = {
   empty: "trends.summaryNoStatus",
 } as const satisfies Record<CanonicalStatus, string>;
 
+const FIRST_COUNT_KEYS = {
+  blocked: "trends.summaryBlocked",
+  "at-risk": "trends.summaryFirstAtRisk",
+  "on-track": "trends.summaryFirstOnTrack",
+  empty: "trends.summaryFirstNoStatus",
+} as const satisfies Record<CanonicalStatus, string>;
+
 function statusCountsText(
   { rows, index }: StatusCountInput,
   t: AppTranslator<"headDashboard">,
@@ -32,7 +39,9 @@ function statusCountsText(
       count: rows.filter((row) => trafficLightToCanonical(row.statuses[index]) === status).length,
     }))
     .filter(({ count }) => count > 0)
-    .map(({ status, count }) => t(COUNT_KEYS[status], { count }))
+    .map(({ status, count }, position) =>
+      t((position === 0 ? FIRST_COUNT_KEYS : COUNT_KEYS)[status], { count }),
+    )
     .join(", ");
 }
 
@@ -83,6 +92,18 @@ function OtherRisks({ count }: { readonly count: number }) {
   );
 }
 
+// Four ordinary summary lines, five in a small column, up to ten when
+// larger text makes the available measure very narrow. Longer content can grow.
+export function HistorySummaryFrame({ children }: { readonly children: ReactNode }): JSX.Element {
+  return (
+    <div className="mb-3 @container">
+      <div className="min-h-[5.75rem] @max-[40rem]:min-h-[7rem] @max-[18rem]:min-h-[13.25rem] space-y-1 text-sm text-muted-foreground">
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export function LatestPeriodSummary({
   period,
   previous,
@@ -92,11 +113,11 @@ export function LatestPeriodSummary({
 }: SummaryProps): JSX.Element {
   const t = useTranslations("headDashboard");
   return (
-    <div className="mb-3 space-y-1 text-sm text-muted-foreground">
+    <HistorySummaryFrame>
       {previous && <h3 className="font-semibold text-foreground">{t("trends.changesTitle")}</h3>}
-      <SummaryCounts period={period} rows={rows} index={index} />
       <ComparisonDate previous={previous} />
       <OtherRisks count={otherNewRisks} />
-    </div>
+      <SummaryCounts period={period} rows={rows} index={index} />
+    </HistorySummaryFrame>
   );
 }
