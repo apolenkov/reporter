@@ -5,6 +5,7 @@ import { render, screen, within } from "@testing-library/react";
 import type { AdminSnapshot, PeriodListItem } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
+import { createTranslatorFor } from "../../../../i18n/translate";
 import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../../test-utils/mock-trpc";
 import { AdminPanel } from "../activities-table/admin-panel";
@@ -53,7 +54,7 @@ interface HomeFixture {
   readonly open?: boolean;
   readonly reopen?: number;
   readonly failed?: number;
-  readonly cached?: PeriodListItem;
+  readonly progress?: PeriodListItem;
 }
 
 function snapshotOf(open: boolean): AdminSnapshot {
@@ -68,24 +69,24 @@ function snapshotOf(open: boolean): AdminSnapshot {
   };
 }
 
-async function renderHome({ open = true, reopen, failed, cached }: HomeFixture) {
+async function renderHome({ open = true, reopen, failed, progress = PERIOD_ROW }: HomeFixture) {
   const countsRequested = vi.fn(() => ({ count: 99 }));
-  const periodsRequested = vi.fn(() => ({ periods: [PERIOD_ROW], nextCursor: null }));
+  const periodsRequested = vi.fn(() => ({
+    periods: open ? [progress] : [],
+    nextCursor: null,
+  }));
   const { proxy } = createMockTRPC([
     { path: ["admin", "snapshot"], query: snapshotOf(open) },
     { path: ["admin", "getSettings"], query: null },
     { path: ["admin", "pendingReopenCount"], query: countsRequested },
     { path: ["admin", "dlqCount"], query: countsRequested },
-    { path: ["admin", "listPeriodsByState"], query: periodsRequested },
+    { path: ["admin", "listPeriodsByState"], queryByInput: periodsRequested },
   ]);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const reopenKey = proxy.admin.pendingReopenCount.queryOptions().queryKey;
   const jobsKey = proxy.admin.dlqCount.queryOptions().queryKey;
-  const periodsKey = proxy.admin.listPeriodsByState.queryOptions({ bucket: "active" }).queryKey;
   if (reopen !== undefined) client.setQueryData(reopenKey, { count: reopen });
   if (failed !== undefined) client.setQueryData(jobsKey, { count: failed, byQueue: [] });
-  if (cached !== undefined)
-    client.setQueryData(periodsKey, { periods: [cached], nextCursor: null });
   render(
     <QueryClientProvider client={client}>
       <TRPCProxyContext.Provider value={proxy}>
@@ -98,8 +99,8 @@ async function renderHome({ open = true, reopen, failed, cached }: HomeFixture) 
 }
 
 describe("Admin home action summary", () => {
-  it("puts the cached reopen count and matching submission progress above people without fetching", async () => {
-    const fixture = await renderHome({ reopen: 2, failed: 1, cached: PERIOD_ROW });
+  it("reads open periods with the snapshot and reuses existing counts", async () => {
+    const fixture = await renderHome({ reopen: 2, failed: 1 });
     const summary = screen.getByRole("region", { name: "Needs attention" });
     expect(
       within(summary).getByRole("link", { name: "2 pending reopen requests" }),
@@ -108,14 +109,16 @@ describe("Admin home action summary", () => {
       "href",
       "/admin?tab=jobs",
     );
-    expect(
-      within(summary).getByRole("link", { name: /4 of 10 submitted \(last known\)/u }),
-    ).toHaveAttribute("href", "/admin?tab=periods");
+    expect(within(summary).getByRole("link", { name: /4 of 10 submitted/u })).toHaveAttribute(
+      "href",
+      "/admin?tab=periods",
+    );
     expect(
       summary.compareDocumentPosition(screen.getByRole("heading", { name: "People list" })),
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(fixture.countsRequested).not.toHaveBeenCalled();
-    expect(fixture.periodsRequested).not.toHaveBeenCalled();
+    expect(fixture.periodsRequested).toHaveBeenCalledTimes(1);
+    expect(fixture.periodsRequested).toHaveBeenCalledWith({ bucket: "open" });
   });
 
   it("uses a calm single line only for confirmed empty data", async () => {
@@ -124,27 +127,30 @@ describe("Admin home action summary", () => {
     expect(screen.queryByRole("region", { name: "Needs attention" })).not.toBeInTheDocument();
   });
 
-  it("does not invent submission counts for a first visit without period data", async () => {
-    const fixture = await renderHome({ reopen: 0, failed: 0 });
-    expect(screen.getByRole("link", { name: /Submission progress in Periods/u })).toHaveAttribute(
+  it("shows progress on the first visit without cached periods", async () => {
+    await renderHome({ reopen: 0, failed: 0 });
+    expect(await screen.findByRole("link", { name: "Week 52: 4 of 10 submitted" })).toHaveAttribute(
       "href",
       "/admin?tab=periods",
     );
-    expect(screen.queryByText(/4 of 10 submitted/u)).not.toBeInTheDocument();
-    expect(screen.queryByText("No pending requests or failed jobs.")).not.toBeInTheDocument();
-    expect(fixture.periodsRequested).not.toHaveBeenCalled();
+    expect(screen.queryByText(/last known/u)).toBeNull();
   });
 
-  it("does not use counts belonging to a mismatched period start", async () => {
-    await renderHome({
-      reopen: 0,
-      failed: 0,
-      cached: { ...PERIOD_ROW, periodStart: new Date("2026-12-14T00:00:00Z") },
-    });
-    expect(
-      screen.getByRole("link", { name: /Submission progress in Periods/u }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/4 of 10 submitted/u)).not.toBeInTheDocument();
+  it("omits complete weeks", async () => {
+    await renderHome({ reopen: 0, failed: 0, progress: { ...PERIOD_ROW, submittedCount: 10 } });
+    expect(await screen.findByText("No pending requests or failed jobs.")).toBeVisible();
+    expect(screen.queryByRole("link", { name: /submitted/u })).toBeNull();
+  });
+
+  it.each([
+    [1, "1 запрос на возврат", "1 сбойная задача"],
+    [2, "2 запроса на возврат", "2 сбойные задачи"],
+    [5, "5 запросов на возврат", "5 сбойных задач"],
+    [21, "21 запрос на возврат", "21 сбойная задача"],
+  ] as const)("uses Russian plural forms for %i", (count, requests, jobs) => {
+    const t = createTranslatorFor("ru", "adminCore");
+    expect(t("shell.reopenPendingCount", { count })).toBe(requests);
+    expect(t("home.failedJobs", { count })).toBe(jobs);
   });
 
   it("does not treat a failed refresh of the existing count as confirmed zero", async () => {
@@ -156,14 +162,15 @@ describe("Admin home action summary", () => {
         queryFn: () => Promise.reject(new Error("synthetic count refresh failed")),
       }),
     ).rejects.toThrow("synthetic count refresh failed");
-    expect(await screen.findByText("Action counts are not available yet.")).toBeInTheDocument();
+    expect(await screen.findByText("Some data could not be loaded.")).toBeInTheDocument();
     expect(screen.queryByText("No pending requests or failed jobs.")).not.toBeInTheDocument();
     expect(fixture.countsRequested).not.toHaveBeenCalled();
   });
 
   it("does not claim no pending work before counts arrive and updates from existing cache", async () => {
     const fixture = await renderHome({ open: false });
-    expect(screen.getByText("Action counts are not available yet.")).toBeInTheDocument();
+    expect(screen.getByTestId("admin-home-actions")).toBeEmptyDOMElement();
+    expect(screen.queryByText("Some data could not be loaded.")).toBeNull();
     expect(screen.queryByText("No pending requests or failed jobs.")).not.toBeInTheDocument();
     fixture.client.setQueryData(fixture.reopenKey, { count: 2 });
     fixture.client.setQueryData(fixture.jobsKey, { count: 0, byQueue: [] });

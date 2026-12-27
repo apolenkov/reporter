@@ -1,12 +1,12 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import type { AdminSnapshot, PeriodListItem } from "@weeklyreport/shared";
+import type { PeriodListItem } from "@weeklyreport/shared";
 import Link from "next/link";
-import { type JSX, useId } from "react";
+import { type JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { formatPeriodLabel } from "../../../../shared/lib/format/format-date";
+import { formatWeekLabel } from "../../../../shared/lib/format/format-date";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { ADMIN_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 
@@ -16,68 +16,39 @@ interface ActionItem {
   readonly label: string;
 }
 
-interface CountResult {
-  readonly data: { readonly count: number } | undefined;
-  readonly isError: boolean;
-}
-
-function confirmedCount(query: CountResult): number | undefined {
-  return query.isError ? undefined : query.data?.count;
-}
-
-// The header owns these count reads. Period progress is requested only by the
-// Periods tab. These disabled observers receive cache updates without fetching.
-function useCachedAdminActions() {
+// The tab strip fetches both counts. Only open periods need a new read.
+function useAdminActions() {
   const trpc = useTRPC();
   const reopen = useQuery({ ...trpc.admin.pendingReopenCount.queryOptions(), enabled: false });
   const jobs = useQuery({ ...trpc.admin.dlqCount.queryOptions(), enabled: false });
-  const periods = useQuery({
-    ...trpc.admin.listPeriodsByState.queryOptions({ bucket: "active" }),
-    enabled: false,
-  });
+  const periods = useQuery(trpc.admin.listPeriodsByState.queryOptions({ bucket: "open" }));
+  const queries = [reopen, jobs, periods];
+  const counts = useCountActions(
+    reopen.isError ? undefined : reopen.data?.count,
+    jobs.isError ? undefined : jobs.data?.count,
+  );
+  const weeks = usePeriodActions(periods.isError ? undefined : periods.data?.periods);
   return {
-    reopen: confirmedCount(reopen),
-    jobs: confirmedCount(jobs),
-    periods: periods.data?.periods,
+    failed: queries.some((query) => query.isError),
+    pending: queries.some((query) => query.isPending),
+    items: [...counts, ...weeks],
   };
 }
 
-type SnapshotPeriod = AdminSnapshot["periods"][number];
-
-function matchingProgress(period: SnapshotPeriod, rows: readonly PeriodListItem[] | undefined) {
-  return rows?.find(
-    (row) =>
-      row.id === period.id &&
-      row.periodState === "open" &&
-      row.periodStart.getTime() === period.periodStart.getTime() &&
-      row.periodEnd.getTime() === period.periodEnd.getTime(),
-  );
-}
-
-function usePeriodActions(snapshot: AdminSnapshot, rows: readonly PeriodListItem[] | undefined) {
+function usePeriodActions(rows: readonly PeriodListItem[] | undefined): ActionItem[] {
   const t = useTranslations("adminCore");
   const locale = useAppLocale();
-  return snapshot.periods
-    .filter((period) => period.periodState === "open")
-    .map((period): ActionItem => {
-      const customLabel = period.weekLabel?.trim();
-      const label =
-        customLabel === undefined || customLabel === ""
-          ? formatPeriodLabel(period.periodStart, period.periodEnd, locale)
-          : customLabel;
-      const progress = matchingProgress(period, rows);
-      return {
-        key: period.id,
-        href: `${ADMIN_ROUTE}?tab=periods`,
-        label: progress
-          ? t("home.lastKnownProgress", {
-              period: label,
-              submitted: progress.submittedCount,
-              total: progress.totalCount,
-            })
-          : t("home.progressUnavailable", { period: label }),
-      };
-    });
+  return (rows ?? [])
+    .filter((row) => row.submittedCount < row.totalCount)
+    .map((row) => ({
+      key: row.id,
+      href: `${ADMIN_ROUTE}?tab=periods`,
+      label: t("home.progress", {
+        period: formatWeekLabel(row.periodStart, locale),
+        submitted: row.submittedCount,
+        total: row.totalCount,
+      }),
+    }));
 }
 
 function useCountActions(reopen: number | undefined, jobs: number | undefined): ActionItem[] {
@@ -100,14 +71,20 @@ function useCountActions(reopen: number | undefined, jobs: number | undefined): 
   return items;
 }
 
+const LINE = "hidden min-h-6 flex-wrap items-center gap-x-5 text-sm sm:flex xl:mb-1";
+const SUMMARY = "admin-home-actions";
+
 function ActionLinks({ items }: { readonly items: readonly ActionItem[] }) {
   return (
-    <ul className="flex flex-wrap gap-x-6 gap-y-1">
+    <ul className="flex flex-wrap gap-x-5 gap-y-1">
       {items.map((item) => (
-        <li key={item.key} className="min-w-0">
+        <li
+          key={item.key}
+          className={item.key === "jobs" || item.key === "reopen" ? "hidden xl:block" : "min-w-0"}
+        >
           <Link
             href={item.href}
-            className="inline-flex min-h-11 items-center break-words rounded-sm text-sm font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-6 items-center break-words rounded-sm font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {item.label}
           </Link>
@@ -117,43 +94,25 @@ function ActionLinks({ items }: { readonly items: readonly ActionItem[] }) {
   );
 }
 
-interface AdminHomeActionsProps {
-  readonly snapshot: AdminSnapshot;
-  readonly snapshotIsCurrent: boolean;
-}
-
-function ActionStatus({ message }: { readonly message: string }) {
-  return (
-    <p className="text-sm text-muted-foreground" data-testid="admin-home-actions">
-      {message}
-    </p>
-  );
-}
-
-export function AdminHomeActions({
-  snapshot,
-  snapshotIsCurrent,
-}: AdminHomeActionsProps): JSX.Element {
+export function AdminHomeActions(): JSX.Element {
   const t = useTranslations("adminCore");
-  const titleId = useId();
-  const { reopen, jobs, periods } = useCachedAdminActions();
-  const items = [...useCountActions(reopen, jobs), ...usePeriodActions(snapshot, periods)];
-  const unavailable = reopen === undefined || jobs === undefined || !snapshotIsCurrent;
-  const unavailableText = t("home.countsUnavailable");
-  if (items.length === 0) {
-    return <ActionStatus message={unavailable ? unavailableText : t("home.noActions")} />;
+  const { items, failed, pending } = useAdminActions();
+  if (pending && !failed) return <div className={LINE} data-testid={SUMMARY} aria-busy="true" />;
+  if (items.length === 0 && !failed) {
+    return (
+      <p className={`${LINE} text-muted-foreground`} data-testid={SUMMARY}>
+        {t("home.noActions")}
+      </p>
+    );
   }
   return (
-    <section
-      aria-labelledby={titleId}
-      data-testid="admin-home-actions"
-      className="space-y-1 rounded-lg border border-border bg-surface-empty p-3"
-    >
-      <h2 id={titleId} className="text-base font-semibold text-foreground">
-        {t("home.title")}
-      </h2>
-      <ActionLinks items={items} />
-      {unavailable && <p className="text-sm text-muted-foreground">{unavailableText}</p>}
+    <section aria-label={t("home.title")} data-testid={SUMMARY} className={LINE}>
+      {items.length > 0 && <ActionLinks items={items} />}
+      {failed && (
+        <p className="text-muted-foreground" role="status">
+          {t("home.countsUnavailable")}
+        </p>
+      )}
     </section>
   );
 }

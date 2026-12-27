@@ -30,7 +30,8 @@ interface UsersTabContentProps {
 
 function UsersTabContent({ users, state, groupFilterOptions }: UsersTabContentProps) {
   return (
-    <div className="space-y-4">
+    // The mobile picker already names the selected section.
+    <div className="space-y-2 sm:space-y-4 max-sm:[&>header>div_h2]:sr-only max-sm:[&>header]:gap-2">
       <UsersTabHeader
         userCount={state.filters.filteredUsers.length}
         filters={state.filters}

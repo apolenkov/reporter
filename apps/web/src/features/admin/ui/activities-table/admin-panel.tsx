@@ -145,7 +145,6 @@ function useAdminPanelModel(activeTab: AdminTab) {
     data,
     settings: settingsQuery.data,
     snapshot: snapshotQuery.data,
-    snapshotIsCurrent: !snapshotQuery.isError,
     openStep,
     queries: staleQueries(dependencies, snapshotQuery, settingsQuery),
     snapshotError: dependencies.snapshot && snapshotQuery.isError && !snapshotQuery.data,
@@ -163,7 +162,6 @@ interface AdminPanelBodyProps {
   readonly activeTab: AdminTab;
   readonly productFilter: string | null | undefined;
   readonly snapshot: AdminSnapshot | undefined;
-  readonly snapshotIsCurrent: boolean;
   readonly settings: AppSettings | undefined;
   readonly data: MappedAdminSnapshot | undefined;
   readonly openStep: SetupStep | null | undefined;
@@ -180,9 +178,7 @@ function AdminPanelBody(props: AdminPanelBodyProps) {
     <div data-testid="admin-panel" className="space-y-4">
       <AdminStaleNotice queries={props.queries} reported={props.reported} />
       {props.snapshot ? <SetupSteps snapshot={props.snapshot} activeTab={props.activeTab} /> : null}
-      {props.activeTab === "users" && props.snapshot && (
-        <AdminHomeActions snapshot={props.snapshot} snapshotIsCurrent={props.snapshotIsCurrent} />
-      )}
+      {props.activeTab === "users" && <AdminHomeActions />}
       <OpenSetupStepContext value={props.openStep}>
         <AdminPanelContent
           activeTab={props.activeTab}
@@ -220,7 +216,6 @@ function AdminPanelReads({ activeTab, productFilter }: AdminPanelReadsProps): JS
       activeTab={activeTab}
       productFilter={productFilter}
       snapshot={model.snapshot}
-      snapshotIsCurrent={model.snapshotIsCurrent}
       settings={model.settings}
       data={model.data}
       openStep={model.openStep}

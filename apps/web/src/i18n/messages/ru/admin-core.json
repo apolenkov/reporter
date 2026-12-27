@@ -5,10 +5,10 @@
     "tabsAria": "Вкладки администрирования",
     "mobileTabLabel": "Раздел администрирования",
     "alertsAria": "Уведомления администратора",
-    "reopenPendingCount": "Запросов на возврат: {count}",
-    "reopenUnavailable": "Не удалось получить число запросов на возврат",
-    "dlqFailedCount": "{count, plural, one {# сбойная задача в очереди} few {# сбойные задачи в очереди} many {# сбойных задач в очереди} other {# сбойных задач в очереди}}",
-    "dlqUnavailable": "Не удалось получить число сбойных задач",
+    "reopenPendingCount": "{count, plural, one {# запрос на возврат} few {# запроса на возврат} many {# запросов на возврат} other {# запроса на возврат}}",
+    "reopenUnavailable": "Нет данных о возвратах",
+    "dlqFailedCount": "{count, plural, one {# сбойная задача} few {# сбойные задачи} many {# сбойных задач} other {# сбойных задач}}",
+    "dlqUnavailable": "Нет данных о сбоях",
     "jobsTabBadge": "задачи",
     "queryIssueTitle": "Не удалось загрузить вкладку",
     "loadAdminError": "Не удалось загрузить данные администрирования.",
@@ -28,10 +28,9 @@
   "home": {
     "title": "Требуют внимания",
     "noActions": "Нет ожидающих запросов на возврат и сбойных задач.",
-    "countsUnavailable": "Данные о задачах пока недоступны.",
+    "countsUnavailable": "Не все данные загрузились.",
     "failedJobs": "{count, plural, one {# сбойная задача} few {# сбойные задачи} many {# сбойных задач} other {# сбойных задач}}",
-    "lastKnownProgress": "{period}: отправили {submitted}\u00a0из\u00a0{total} (последние данные)",
-    "progressUnavailable": "{period}: ход сдачи в разделе «Периоды»"
+    "progress": "{period}: сдано {submitted} из {total}"
   },
   "tabGroups": {
     "catalog": "Люди и каталог",

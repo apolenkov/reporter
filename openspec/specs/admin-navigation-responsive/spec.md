@@ -9,23 +9,24 @@ Defines Admin tab and primary navigation, Settings secondary navigation and the 
 ### Requirement: Admin Home Shows Existing Operational Actions
 
 On the Users landing section, the admin MUST see a compact action summary above
-the existing people list, using only already requested admin data. It MUST link
-pending reopen requests and failed jobs to their existing sections. It MUST NOT
-issue additional requests or calculate unprovided submission counts.
+the existing people list. It MUST reuse the tab counts and request the open
+period bucket alongside the initial snapshot. Only incomplete weeks with known
+submission counts need attention. Below the desktop strip, existing navigation
+links replace duplicate counts. On phones the week is omitted to keep the
+first person in view.
 
-#### Scenario: A current open period lacks submission counts on arrival
+#### Scenario: First visit to the people list
 
-- **WHEN** the admin snapshot contains an open period but the active-period
-  list has not yet been loaded
-- **THEN** the summary links to Periods without inventing counts
-- **AND** matching cached counts, if present, are explicitly last-known
+- **WHEN** counts are pending
+- **THEN** space is reserved without announcing an error
+- **AND** failed reads alone cause a partial data notice
+- **AND** an incomplete open week links to Periods with its submitted and total counts
 
 #### Scenario: Confirmed empty actions
 
-- **WHEN** the already requested counts confirm zero pending reopen requests and
-  zero failed jobs, and the current snapshot has no open period
-- **THEN** the summary is a single calm line, not an empty card
-- **AND** absent or failed counts do not become confirmed zeroes
+- **WHEN** both counts are zero and no open week needs submissions
+- **THEN** the desktop summary is a single calm line
+- **AND** missing counts do not become confirmed zeroes
 
 ### Requirement: Admin Tab Strip Navigates Client-Side
 
