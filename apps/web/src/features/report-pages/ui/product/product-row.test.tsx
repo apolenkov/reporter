@@ -257,7 +257,7 @@ describe("ProductRow — item status badge", () => {
     expect(screen.getByText("Planned")).toHaveClass(
       "max-w-full",
       "whitespace-normal",
-      "[overflow-wrap:anywhere]",
+      "[overflow-wrap:normal]",
       "md:px-1.5",
     );
   });

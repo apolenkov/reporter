@@ -162,3 +162,23 @@ describe("Gutter stage list", () => {
     expect(screen.getByText("AL")).toBeInTheDocument();
   });
 });
+
+it("gives status words their own line on phones and enough space in wide rows", () => {
+  render(
+    <ItemRow
+      item={{
+        id: "item-blocked",
+        stageLead: "Lead One",
+        stage: "Development",
+        owner: "Lead One",
+        text: "Waiting for access",
+        status: "blocked",
+      }}
+    />,
+  );
+  const badge = screen.getByText("Blocked");
+  expect(badge).toHaveClass("[overflow-wrap:normal]", "whitespace-normal");
+  const row = badge.closest("[data-accordion-row]");
+  expect(row?.className).toContain("minmax(6.5rem,max-content)");
+  expect(row).toHaveClass("max-sm:[&>:nth-child(5)]:col-span-full");
+});

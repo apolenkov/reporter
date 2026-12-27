@@ -44,7 +44,7 @@ function ServerReviewFeedback({ section }: { readonly section: ReportSectionRead
   // SERVER section (not the editable draft, whose in-place edits could drop
   // the joined comments).
   const reviewFeedback = mapLeadReviewFeedback(section, locale);
-  return <LeadReviewFeedback records={reviewFeedback} reviews={section.reviews} />;
+  return <LeadReviewFeedback records={reviewFeedback} section={section} />;
 }
 
 export function LeadFormEditSections({

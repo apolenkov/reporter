@@ -477,8 +477,14 @@ describe("NavBar — returned section mark", () => {
     const section = makeReportSectionFixture({
       reviews: [returnedReview(true), returnedReview(true), returnedReview(false)],
     });
-    const resubmitted = { ...section, version: 2, reviews: [returnedReview(false)] };
-
+    const edited = { ...section, version: 2, reviews: [returnedReview(false)] };
+    const resubmitted = makeReportSectionFixture({
+      ...edited,
+      status: "submitted",
+      submittedAt: new Date(),
+      version: 3,
+    });
+    expect(leadReportNoticeFromSection(edited)).toEqual({ returnedCount: 1 });
     expect(leadReportNoticeFromSection(section)).toEqual({ returnedCount: 1 });
     expect(leadReportNoticeFromSection(resubmitted)).toBeNull();
   });
@@ -534,6 +540,8 @@ describe("NavBar — returned section mark", () => {
 
     expect(await screen.findByTestId("nav-returned-mark")).toHaveTextContent("1");
     const resubmitted = makeReportSectionFixture({
+      status: "submitted",
+      submittedAt: new Date(),
       version: 2,
       reviews: [returnedReview(false)],
     });

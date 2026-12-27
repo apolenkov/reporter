@@ -12,21 +12,32 @@ the connection.
 
 ### Requirement: Lead navigation marks a returned report section
 
-The navigation of a signed-in lead MUST mark the Report item when the lead's section in the open period has a current `changes_requested` verdict. The mark MUST combine a decorative icon, the returned count derived from the existing active-section query and a word available to a screen reader; it MUST NOT rely on color alone. The mark MUST disappear when no current `changes_requested` verdict remains, including after the section is submitted again. The navigation MUST read the mark from a typed prop and MUST NOT add a server procedure or change access rules.
+The navigation of a signed-in lead MUST mark the Report item when the lead's section in the open period is a draft with a `changes_requested` verdict on the latest reviewed version. The mark MUST combine a decorative icon, the returned count derived from the existing active-section query and a word available to a screen reader; it MUST NOT rely on color alone. The mark MUST disappear when the section is submitted again, the verdict is removed or a later verdict replaces it. The navigation MUST read the mark from a typed prop and MUST NOT add a server procedure or change access rules.
 
 #### Scenario: The section is returned for changes
 
 - **WHEN** the lead opens any page while their active section has a current `changes_requested` verdict with a reason
 - **THEN** the Report item in the desktop and mobile navigation shows the mark with its icon, count and accessible word
 
+#### Scenario: A first correction keeps the return in view
+
+- **WHEN** the lead saves one or more corrections and the draft version advances beyond the reviewed version
+- **THEN** the return reason stays above the editor and the Report mark remains visible
+- **AND** the first input keeps its position when the save finishes
+
+#### Scenario: A verdict is removed or replaced
+
+- **WHEN** the return verdict disappears or a newer review approves the section
+- **THEN** neither the old reason nor its navigation mark is shown
+
 #### Scenario: The section is submitted again
 
 - **WHEN** the lead submits the returned section again and the verdict is no longer current
-- **THEN** the mark is absent from the Report item
+- **THEN** the mark is absent from the Report item and the reason is no longer shown
 
 ### Requirement: The lead sees the return reason without expanding
 
-On the lead's report page, the current return reason MUST be visible without opening any disclosure or dialog. When the returned section carries reviewer notes on records, a link beside the reason MUST lead to the first note: it MUST move focus to that record and open its existing discussion. A section without record notes MUST show the reason without a broken link.
+On the lead's report page, the return reason for the latest reviewed version of the draft MUST be visible without opening any disclosure or dialog. When the returned section carries reviewer notes on records, a link beside the reason MUST lead to the first note: it MUST move focus to that record and open its existing discussion. A section without record notes MUST show the reason without a broken link.
 
 #### Scenario: A returned section has a record note
 

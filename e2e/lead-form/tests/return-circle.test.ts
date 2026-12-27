@@ -118,3 +118,35 @@ void test("a returned record is corrected, published and read by a viewer", asyn
   await publish();
   await assertViewerReads();
 });
+
+async function returnedFieldTop(): Promise<number> {
+  const { result } = await command([
+    "eval",
+    `(() => {
+      const field = document.querySelector('textarea[data-overview-focus^="add:"]');
+      const port = field.closest('.lead-completion-scrollport');
+      return field.getBoundingClientRect().top + port.scrollTop;
+    })()`,
+  ]);
+  assert.ok(typeof result === "number" && result > 0);
+  return result;
+}
+
+void test("the first saved record keeps the return reason, mark and field position", async () => {
+  await command(["set", "viewport", "1440", "900"]);
+  await writeAndSubmit();
+  await returnSection();
+  await reload();
+  await continueToWriteStep();
+  await waitText(REASON);
+  const mark = "Boolean(document.querySelector('[data-testid=nav-returned-mark]'))";
+  await command(["wait", "--fn", mark]);
+  const before = await returnedFieldTop();
+  await createItem(PRODUCT, "Current", { text: "E2E additional delivery detail" });
+  assert.ok(Math.abs((await returnedFieldTop()) - before) <= 1);
+  assert.ok((await roleText("region", "Reviewer feedback")).includes(REASON));
+  assert.equal((await command(["eval", mark])).result, true);
+  await submitReport(CURRENT_ITEMS + 1);
+  await command(["wait", "--fn", `!${mark}`]);
+  assert.ok(!(await snapshot()).snapshot.includes(REASON));
+});

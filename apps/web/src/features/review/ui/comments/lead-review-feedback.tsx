@@ -1,10 +1,11 @@
 "use client";
 
-import type { SectionReviewView } from "@weeklyreport/shared";
+import type { ReportSectionReadModel, SectionReviewView } from "@weeklyreport/shared";
 import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { leadReturnReviews } from "../../../../shared/lib/status/lead-return-reviews";
 import { isModifiedNavigation } from "../../../../shared/ui/feedback/modified-navigation";
 import { ReviewCommentList } from "../../../../shared/ui/feedback/review-comment-list";
 import {
@@ -114,27 +115,20 @@ function ReviewReason({
   );
 }
 
-// Reasons recorded with a current changes request; legacy verdicts have none.
-function currentReasons(reviews: readonly SectionReviewView[]) {
-  return reviews.filter(
-    (review) => review.isCurrent && review.verdict === "changes_requested" && review.comment,
-  );
-}
-
 interface LeadReviewFeedbackProps {
   readonly records: readonly LeadReviewFeedbackRecord[];
-  readonly reviews: readonly SectionReviewView[];
+  readonly section?: Pick<ReportSectionReadModel, "status" | "reviews">;
 }
 
 // Lead-owned feedback is read-only: reviewers cannot compose/delete here, and
 // an empty record list self-suppresses so no blank panel appears.
 export function LeadReviewFeedback({
   records,
-  reviews,
+  section,
 }: LeadReviewFeedbackProps): JSX.Element | null {
   const t = useTranslations("leadRecords");
   const firstRecord = records[0];
-  const reasons = currentReasons(reviews);
+  const reasons = leadReturnReviews(section).filter((review) => review.comment);
   if (records.length === 0 && reasons.length === 0) return null;
   const total = records.reduce((sum, record) => sum + record.comments.length, 0);
 

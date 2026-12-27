@@ -240,3 +240,33 @@ void test("the head at the lead address gets the quiet head report header", asyn
     identityShown: true,
   });
 });
+
+const FIRST_FIX = "[data-blocking-issues] > li";
+const FIX_TOP = `document.querySelector('${FIRST_FIX}').getBoundingClientRect().top`;
+
+void test("a visible first fix keeps its position on every desktop press", async () => {
+  await openDraft(1440, 900);
+  await openReviewStep();
+  await command(["wait", "--fn", `Boolean(document.querySelector('${FIRST_FIX}'))`]);
+  await evaluate(`(() => {
+    const item = document.querySelector('${FIRST_FIX}');
+    const port = item.closest('.lead-completion-scrollport');
+    port.scrollTop += item.getBoundingClientRect().top - 600;
+    return true;
+  })()`);
+  const before = await evaluate(FIX_TOP);
+  assert.ok(typeof before === "number" && before > 200 && before < 800);
+  for (const press of [1, 2]) {
+    await command(["click", '[data-testid="lead-completion-submit"]']);
+    await command([
+      "wait",
+      "--fn",
+      `document.activeElement === document.querySelector('${FIRST_FIX}')`,
+    ]);
+    const after = await evaluate(FIX_TOP);
+    assert.ok(
+      typeof after === "number" && Math.abs(after - before) <= 1,
+      `Fix moved on press ${press}`,
+    );
+  }
+});
