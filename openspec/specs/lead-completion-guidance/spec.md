@@ -92,6 +92,12 @@ change the existing submit payload or automatic-promotion rules.
 
 The editable Lead Report submission explanation MUST stay at the end of content in normal flow. Completion actions MUST share canonical Submit state and handlers in the header, show pending review count, and use Retry only for autosave recovery, not a permanent Save action. No completion rail or bottom Submit card MUST be rendered. The only fixed surface is the phone action bar below 48rem, which MUST NOT cover a focused control or the end of the content. In the guided week flow the fix list appears only on the `Review` step.
 
+#### Scenario: Saving a draft in a long form
+
+- **WHEN** a draft save is pending or in progress without submission blockers
+- **THEN** the header shows the current save phase and the end-of-form summary MUST announce it only once
+- **AND** the summary MUST wait for the save to finish before announcing readiness
+
 #### Scenario: The lead scrolls through a long report
 
 - **WHEN** the header actions leave the viewport

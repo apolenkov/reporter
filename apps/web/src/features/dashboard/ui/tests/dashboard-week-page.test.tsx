@@ -246,7 +246,7 @@ it("reserves a phone touch target below the figures on the heading side", () => 
   const link = screen.getByRole("link", { name: "Changes this week" });
   expect(link).not.toHaveClass("md:-my-4");
   expect(link.parentElement).toHaveClass("md:gap-2");
-  expect(link.parentElement?.parentElement).toHaveClass("md:gap-4");
+  expect(link.parentElement?.parentElement).toHaveClass("gap-4");
   expect(link).not.toHaveClass("-mt-3");
   expect(link).not.toHaveClass("-mb-[var(--touch-target-min)]");
   expect(link).toHaveClass(

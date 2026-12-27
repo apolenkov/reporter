@@ -84,6 +84,18 @@ describe("LeadSubmitReadinessSummary", () => {
     expect(status).toHaveTextContent("This report is ready to submit.");
   });
 
+  it("announces each save phase only once inside the form summary", () => {
+    const summary = (autosaveState: "pending" | "saving") => (
+      <LeadSubmitReadinessSummary readiness={{ ...ready, autosaveState }} onSubmit={vi.fn()} />
+    );
+    const { rerender } = render(summary("pending"));
+    expect(screen.getByRole("status")).toHaveTextContent("Draft changes are waiting to save.");
+    expect(screen.queryByText("Saving changes…")).toBeNull();
+    rerender(summary("saving"));
+    expect(screen.getByRole("status")).toHaveTextContent("Draft changes are saving.");
+    expect(screen.queryByText("Saving changes…")).toBeNull();
+  });
+
   it("explains the offline pause instead of claiming a save is in flight", () => {
     const saving: LeadSubmitReadiness = { ...ready, autosaveState: "saving" };
     onlineManager.setOnline(false);

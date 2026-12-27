@@ -26,21 +26,31 @@ type Promotion = LeadSubmitReadiness["willAutoPromote"][number];
 
 const PROMOTION_GROUPS = [{ kind: "product" }, { kind: "activity" }, { kind: "stage" }] as const;
 
-function readinessStatusCopy(
-  readiness: LeadSubmitReadiness,
+function saveProgress(locale: AppLocale, online: boolean): string {
+  const translate = createTranslatorFor(locale, "leadHeader");
+  return online ? translate("readiness.saving") : translate("autosave.offlineStatus");
+}
+
+function readinessMessages(
+  { readiness, showAutosaveStatus }: ReadinessTextProps,
   locale: AppLocale,
   online: boolean,
-): string {
+) {
   const translate = createTranslatorFor(locale, "leadHeader");
-  if (readiness.submitPending) return translate("readiness.submitting");
+  const detail = showAutosaveStatus
+    ? autosaveReadinessCopy(readiness.autosaveState, online, locale)
+    : undefined;
+  if (readiness.submitPending) return { status: translate("readiness.submitting"), detail };
   if (readiness.blockingIssues.length > 0) {
     const guidance = translate("readiness.guidance");
-    return `${pendingReviewLabel(readiness.blockingIssues.length, locale)}. ${guidance}`;
+    const status = `${pendingReviewLabel(readiness.blockingIssues.length, locale)}. ${guidance}`;
+    return { status, detail };
   }
-  if (readiness.autosaveState === "pending" || readiness.autosaveState === "saving") {
-    return online ? translate("readiness.saving") : translate("autosave.offlineStatus");
+  if (["pending", "saving"].includes(readiness.autosaveState)) {
+    const status = detail ?? saveProgress(locale, online);
+    return { status, detail: undefined };
   }
-  return translate("readiness.ready");
+  return { status: translate("readiness.ready"), detail };
 }
 
 interface ReadinessTextProps {
@@ -62,12 +72,13 @@ function ReadinessStatus({ children }: { readonly children: string }) {
   );
 }
 
-function ReadinessText({ readiness, showAutosaveStatus }: ReadinessTextProps) {
+function ReadinessText(props: ReadinessTextProps) {
   const t = useTranslations("leadHeader");
   const locale = useAppLocale();
   // The same onlineManager signal useSaveStatus uses, so the paragraph cannot
   // claim a save is in flight while the status line reports it paused.
   const online = useIsOnline();
+  const { status, detail } = readinessMessages(props, locale, online);
   return (
     <div>
       <h2
@@ -76,11 +87,9 @@ function ReadinessText({ readiness, showAutosaveStatus }: ReadinessTextProps) {
       >
         {t("readiness.title")}
       </h2>
-      <ReadinessStatus>{readinessStatusCopy(readiness, locale, online)}</ReadinessStatus>
-      {showAutosaveStatus ? (
-        <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">
-          {autosaveReadinessCopy(readiness.autosaveState, online, locale)}
-        </p>
+      <ReadinessStatus>{status}</ReadinessStatus>
+      {detail ? (
+        <p className="mt-2 text-sm text-[var(--color-muted-foreground)]">{detail}</p>
       ) : null}
     </div>
   );

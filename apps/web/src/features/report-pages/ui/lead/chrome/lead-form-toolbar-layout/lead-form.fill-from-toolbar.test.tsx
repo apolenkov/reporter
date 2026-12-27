@@ -185,7 +185,9 @@ describe("LeadForm mutation wiring — fill-from, toolbar & reopen", () => {
     act(() => {
       expectDefined(editableChip).click();
     });
-    expect(screen.getByText(/Pending|Saving/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/^(Pending|Saving)…$/, { selector: '[role="status"]' }),
+    ).toBeInTheDocument();
     await act(() => vi.advanceTimersByTimeAsync(5000));
     await act(() => vi.advanceTimersByTimeAsync(0));
     expect(saveDraftEntry.mutationFn).toHaveBeenCalledTimes(1);
