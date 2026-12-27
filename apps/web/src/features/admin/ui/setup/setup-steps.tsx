@@ -34,8 +34,11 @@ function StaticStepTitle({
 }): JSX.Element {
   const t = useTranslations("adminCore");
   return (
-    <span data-setup-title className={`${ROW} flex-wrap`}>
-      <span>{label}</span>
+    <span
+      data-setup-title
+      className="flex flex-col items-start text-sm text-foreground sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2"
+    >
+      <span className={ROW}>{label}</span>
       {done ? <span className="sr-only">{`, ${t("setup.done")}`}</span> : null}
       {here ? <span className="text-muted-foreground">{t("setup.here")}</span> : null}
     </span>

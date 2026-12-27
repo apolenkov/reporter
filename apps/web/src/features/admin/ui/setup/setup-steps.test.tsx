@@ -62,6 +62,11 @@ describe("SetupSteps", () => {
     expect(step?.querySelector("a")).toBeNull();
     expect(step?.querySelector("svg")).toBeInTheDocument();
     expect(step?.querySelector("[data-setup-title]")?.parentElement).toHaveClass("gap-2");
+    expect(step?.querySelector("[data-setup-title]")).toHaveClass("flex-col", "items-start");
+    expect(screen.getByText("Add people and assign Reporters")).toHaveClass(
+      "min-h-(--touch-target-min)",
+      "items-center",
+    );
     expect(screen.getByRole("list")).toHaveClass("space-y-4");
     expect(screen.getByRole("link", { name: "Add a period" })).toHaveAttribute(
       "href",

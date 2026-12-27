@@ -85,7 +85,7 @@
   "reportSummary": {
     "missingReason": "Причина не указана",
     "noOutcome": "Итога за неделю нет",
-    "submittedRatio": "отправили {submitted} из {total, plural, one {# лида} few {# лидов} many {# лидов} other {# лида}}",
+    "submittedRatio": "отправили {submitted}\u00a0из\u00a0{total, plural, one {# лида} few {# лидов} many {# лидов} other {# лида}}",
     "otherGroupProduct": "продукт другой группы"
   },
   "page": {
@@ -115,7 +115,7 @@
     "byLead": "По лидам",
     "stateLive": "в работе, данные ещё изменятся",
     "stateReopened": "открыт заново, данные ещё изменятся",
-    "sentStart": "Отправили {submitted} из {total}",
+    "sentStart": "Отправили {submitted}\u00a0из\u00a0{total}",
     "sentEnd": "{total, plural, one {лида} other {лидов}}",
     "approvedStart": "Проверено {count}",
     "approvedEnd": "{count, plural, one {раздел} few {раздела} other {разделов}}",

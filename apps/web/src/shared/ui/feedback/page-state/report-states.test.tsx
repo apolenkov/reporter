@@ -98,11 +98,12 @@ describe("first launch without an open week", () => {
 });
 
 describe("NoPeriodState", () => {
-  it.each(["periods", undefined] as const)("lets an Admin open the period (%s)", (step) => {
+  it.each(["periods", undefined] as const)("lets an Admin add a period (%s)", (step) => {
     vi.mocked(useOpenSetupStep).mockReturnValue({ isUnknown: false, step });
     renderFor("admin", <NoPeriodState />);
 
-    expect(linkTargets()[0]).toEqual(["Open a week", "/admin?tab=periods"]);
+    expect(screen.getByText("Add a period to start collecting reports.")).toBeVisible();
+    expect(linkTargets()[0]).toEqual(["Add period", "/admin?tab=periods"]);
   });
 
   it("sends an Admin to the first open step before the period", () => {
@@ -110,7 +111,7 @@ describe("NoPeriodState", () => {
     renderFor("admin", <NoPeriodState />);
 
     expect(linkTargets()[0]).toEqual(["Create a group", "/admin?tab=groups"]);
-    expect(screen.queryByRole("link", { name: "Open a week" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add period" })).toBeNull();
   });
 
   it("offers no step and no advice while the Admin data is unknown", () => {
@@ -118,7 +119,7 @@ describe("NoPeriodState", () => {
     renderFor("admin", <NoPeriodState />);
 
     expect(screen.getByRole("heading", { level: 1, name: "No open week" })).toBeInTheDocument();
-    expect(screen.queryByText("Open a week to start collecting reports.")).toBeNull();
+    expect(screen.queryByText("Add a period to start collecting reports.")).toBeNull();
     expect(screen.queryByText("Finish the first launch first.")).toBeNull();
     expect(linkTargets()).toEqual([["Report history", "/reports"]]);
   });
@@ -169,21 +170,21 @@ describe("Head history without an open week", () => {
 });
 
 describe("Admin history without an open week", () => {
-  it.each(PRESENT_HISTORY)("keeps History and open-week action with %s", (_case, history) => {
+  it.each(PRESENT_HISTORY)("keeps History and Add period with %s", (_case, history) => {
     vi.mocked(useOpenSetupStep).mockReturnValue({ isUnknown: false, step: "periods" });
     renderFor("admin", <NoPeriodState />, history);
     expect(screen.getByRole("link", { name: "Report history" })).toHaveAttribute(
       "href",
       "/reports",
     );
-    expect(screen.getByRole("link", { name: "Open a week" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Add period" })).toBeVisible();
   });
 
-  it("hides confirmed empty History but keeps its open-week action", () => {
+  it("hides confirmed empty History but keeps Add period", () => {
     vi.mocked(useOpenSetupStep).mockReturnValue({ isUnknown: false, step: "periods" });
     renderFor("admin", <NoPeriodState />, EMPTY);
     expect(screen.queryByRole("link", { name: "Report history" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Open a week" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Add period" })).toBeVisible();
   });
 
   it("keeps History while the first lookup is pending", () => {

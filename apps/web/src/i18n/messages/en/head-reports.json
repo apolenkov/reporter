@@ -85,7 +85,7 @@
   "reportSummary": {
     "missingReason": "Reason not stated",
     "noOutcome": "No outcome this week",
-    "submittedRatio": "{submitted} of {total, plural, one {# reporter} other {# reporters}} submitted",
+    "submittedRatio": "{submitted}\u00a0of\u00a0{total, plural, one {# reporter} other {# reporters}} submitted",
     "otherGroupProduct": "another group's product"
   },
   "page": {
@@ -115,7 +115,7 @@
     "byLead": "By reporter",
     "stateLive": "in progress, data will still change",
     "stateReopened": "reopened, data will still change",
-    "sentStart": "Submitted {submitted} of {total}",
+    "sentStart": "Submitted {submitted}\u00a0of\u00a0{total}",
     "sentEnd": "{total, plural, one {reporter} other {reporters}}",
     "approvedStart": "Reviewed {count}",
     "approvedEnd": "{count, plural, one {section} other {sections}}",
