@@ -17,7 +17,7 @@ import {
 import type { HistoryEntry } from "../../../report-sections";
 import type { HistoryView } from "../../model/use-lead-form-fill-from/use-report-history-data";
 import { LeadHistoryList } from "../fill-from-button/lead-history-list";
-import { LeadHistorySidebar } from "../fill-from-button/lead-history-sidebar";
+import { LeadHistoryRegularity } from "../fill-from-button/lead-history-sidebar";
 import { LeadHistorySkeleton } from "../lead-history-skeleton/lead-history-skeleton";
 
 const HISTORY_INITIAL_VISIBLE = 10;
@@ -136,34 +136,13 @@ function HistoryListColumn(props: HistoryListColumnProps) {
   return (
     <div data-testid="history-panel-list" className="flex min-h-0 flex-col gap-6">
       {props.entries.length > 0 ? (
-        <LeadHistoryList entries={props.visibleEntries} />
+        <LeadHistoryList entries={props.visibleEntries} allEntries={props.entries} />
       ) : (
         <HistoryEmptyState includeArchive={props.includeArchive} />
       )}
       {props.hasMore ? (
         <ShowAllButton total={props.entries.length} onClick={props.onShowAll} />
       ) : null}
-    </div>
-  );
-}
-
-interface HistoryAsideColumnProps {
-  readonly entries: readonly HistoryEntry[];
-  readonly streak: number;
-  readonly summaryTitle: string;
-  readonly isLead: boolean;
-}
-
-function HistoryAsideColumn(props: HistoryAsideColumnProps) {
-  return (
-    <div className="space-y-4">
-      <LeadHistorySidebar
-        entries={props.entries}
-        streak={props.streak}
-        summaryTitle={props.summaryTitle}
-        showStatus
-        viewerMode={!props.isLead}
-      />
     </div>
   );
 }
@@ -190,10 +169,14 @@ function HistoryPanelGrid(props: HistoryPanelGridProps) {
           {props.truncatedLabel}
         </p>
       )}
-      <div
+      <section
+        aria-label={props.summaryTitle}
         data-testid="history-panel-grid"
-        className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_17.5rem]"
+        className="flex min-w-0 flex-col gap-2"
       >
+        {props.isLead ? (
+          <LeadHistoryRegularity entries={props.entries} streak={props.streak} />
+        ) : null}
         <HistoryListColumn
           entries={props.entries}
           visibleEntries={props.visibleEntries}
@@ -201,13 +184,7 @@ function HistoryPanelGrid(props: HistoryPanelGridProps) {
           hasMore={props.hasMore}
           onShowAll={props.onShowAll}
         />
-        <HistoryAsideColumn
-          entries={props.entries}
-          streak={props.streak}
-          summaryTitle={props.summaryTitle}
-          isLead={props.isLead}
-        />
-      </div>
+      </section>
     </div>
   );
 }
@@ -233,7 +210,7 @@ export function HistoryPanel(props: HistoryPanelProps): JSX.Element | null {
   const showAll = showAllScope === props.includeArchive;
   const visibleEntries = showAll ? props.entries : collapsedHistoryEntries(props.entries);
   const hasMore = hasMoreHistory(props.entries, showAll);
-  if (props.isLoading) return <LeadHistorySkeleton />;
+  if (props.isLoading) return <LeadHistorySkeleton isLead={props.isLead} />;
   const errorNotice = props.failure ? (
     <HistoryFailureNotice failure={props.failure} hasEntries={props.entries.length > 0} />
   ) : null;

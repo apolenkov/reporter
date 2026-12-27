@@ -1,7 +1,5 @@
 "use client";
 
-// Mirrors the history panel, cards and the summary beside them, to avoid layout shift on data arrival.
-
 import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import type { JSX } from "react";
 
@@ -9,32 +7,25 @@ import { useTranslations } from "../../../../i18n/provider";
 
 interface LeadHistorySkeletonProps {
   readonly count?: number;
+  readonly isLead?: boolean;
 }
 
-const DEFAULT_SKELETON_CARD_COUNT = 6;
+const DEFAULT_SKELETON_CARD_COUNT = 10;
 
 function SkeletonCard() {
   return (
-    <div className="card-surface p-5">
-      <div className="mb-3 flex items-center justify-between">
-        <Skeleton className="h-5 w-20" />
-        <Skeleton className="h-6 w-24 rounded-[var(--radius-pill)]" />
-      </div>
-
-      <Skeleton className="h-4 w-32" />
-
-      <div className="mt-3 flex items-center gap-2">
-        <Skeleton className="h-3.5 w-3.5 rounded-full" />
-        <Skeleton className="h-3.5 w-3.5 rounded-full" />
-        <Skeleton className="h-3.5 w-3.5 rounded-full" />
-      </div>
-
-      <Skeleton className="mt-3 h-5 w-full rounded-full" />
-
-      <div className="mt-4 space-y-2 border-t border-[var(--color-border-subtle)] pt-3">
-        <Skeleton className="h-3 w-32" />
-        <Skeleton className="h-3 w-36" />
-        <Skeleton className="h-3 w-28" />
+    <div className="card-surface min-w-0 px-3 py-2">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 md:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+        <div className="col-span-2 flex min-h-11 min-w-0 items-center md:col-span-1">
+          <Skeleton className="h-5 w-3/4" />
+        </div>
+        <div className="col-span-2 md:col-span-1">
+          <Skeleton className="h-5 w-2/3" />
+        </div>
+        <Skeleton className="h-5 w-2/3" />
+        <div className="col-start-2 flex min-h-11 items-center md:col-start-auto">
+          <Skeleton className="h-4 w-11" />
+        </div>
       </div>
     </div>
   );
@@ -42,21 +33,20 @@ function SkeletonCard() {
 
 export function LeadHistorySkeleton({
   count = DEFAULT_SKELETON_CARD_COUNT,
+  isLead = false,
 }: LeadHistorySkeletonProps): JSX.Element {
   const t = useTranslations("leadPeriod");
   return (
     <div
-      className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_17.5rem]"
+      className="grid grid-cols-1 gap-2"
       role="status"
       aria-busy="true"
       aria-label={t("nav.loadingHistory")}
     >
-      <div className="grid grid-cols-1 content-start gap-4 sm:grid-cols-2">
-        {Array.from({ length: count }, (_, i) => (
-          <SkeletonCard key={i} />
-        ))}
-      </div>
-      <Skeleton data-testid="history-skeleton-summary" className="h-80 w-full rounded-lg" />
+      {isLead ? <Skeleton className="h-5 w-3/4" /> : null}
+      {Array.from({ length: count }, (_, i) => (
+        <SkeletonCard key={i} />
+      ))}
     </div>
   );
 }

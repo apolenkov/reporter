@@ -203,7 +203,7 @@ describe("history: kept unfinished drafts", () => {
         "Published without 2 unfinished records; the drafts are no longer available.",
       ),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("open-retained-drafts")).not.toBeInTheDocument();
   });
 
   it("adds nothing to a card with no unfinished records", () => {

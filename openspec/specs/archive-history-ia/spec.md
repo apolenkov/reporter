@@ -59,3 +59,24 @@ when focused via keyboard.
 
 - **WHEN** keyboard focus moves to the checkbox inside the Archive toggle
 - **THEN** the enclosing Archive pill container indicates focus using the shared design system ring token (`focus-within:ring-2 focus-within:ring-[var(--color-ring)]`)
+
+### Requirement: Past-week list remains compact and navigable
+
+The top-level past-week list MUST present one row per week without a repeat
+summary. The existing links, archive scope, unfinished drafts and return
+request entry points MUST remain accessible. On narrow screens at ordinary
+text size the collapsed row SHOULD occupy no more than three text lines, with
+8 px separating weeks; increased text size MUST allow wrapping without
+clipping or sideways scrolling. The loading layout MUST match the row layout
+and the visual acceptance check MUST measure its shift.
+
+#### Scenario: A lead opens a long history on a phone
+
+- **WHEN** the authorized history has 52 weeks and the reader expands the list
+- **THEN** every week is reachable with its single outcome
+- **AND** the list does not require horizontal scrolling
+
+#### Scenario: Extra dates are requested
+
+- **WHEN** a reader opens one week's details with the keyboard
+- **THEN** the source-known dates are readable and the week link remains available

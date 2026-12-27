@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import type { HistoryEntry } from "../../../report-sections";
-import { deriveHistoryStats, worstWeekTone } from "./lead-history-stats";
+import {
+  compareHistoryWeeks,
+  deriveHistoryStats,
+  isComparableWeek,
+  previousCompletedWeeks,
+} from "./lead-history-stats";
 
 const entry = (status: HistoryEntry["status"], id: string = status): HistoryEntry => ({
   id,
@@ -56,20 +61,75 @@ describe("deriveHistoryStats", () => {
   });
 });
 
-describe("worstWeekTone", () => {
-  it.each([
-    [{ green: 8, yellow: 2, red: 1, empty: 0 }, "blocked"],
-    [{ green: 8, yellow: 2, red: 0, empty: 3 }, "at-risk"],
-    [{ green: 8, yellow: 0, red: 0, empty: 0 }, "on-track"],
-    [{ green: 8, yellow: 0, red: 0, empty: 4 }, "none"],
-    [{ green: 0, yellow: 0, red: 0, empty: 0 }, "none"],
-  ] as const)("reads %o as %s", (trafficLights, tone) => {
-    expect(worstWeekTone({ status: "submitted", trafficLights })).toBe(tone);
+describe("previousCompletedWeeks", () => {
+  it("maps each completed week to its earlier completed neighbor in the supplied order", () => {
+    const entries = [
+      entry("published", "new"),
+      entry("draft", "draft"),
+      entry("reopened", "reopened"),
+      { ...entry("submitted", "resubmitted"), reopened: true },
+      entry("submitted", "old"),
+      entry("archived", "archive"),
+    ];
+    const previous = previousCompletedWeeks(entries);
+    expect([...previous.keys()]).toEqual(["new", "old"]);
+    expect(previous.get("new")?.id).toBe("old");
+    expect(previous.get("old")?.id).toBe("archive");
   });
 
-  it("gives a draft no status color", () => {
-    const trafficLights = { green: 0, yellow: 0, red: 3, empty: 0 };
-    expect(worstWeekTone({ status: "draft", trafficLights })).toBe("none");
-    expect(worstWeekTone({ status: "reopened", trafficLights })).toBe("blocked");
+  it("does not invent an earlier week in a filtered list", () => {
+    expect(previousCompletedWeeks([entry("published")]).size).toBe(0);
+  });
+
+  it("uses the full loaded history beyond the ten displayed rows", () => {
+    const entries = Array.from({ length: 52 }, (_, index) => entry("published", String(index)));
+    expect(previousCompletedWeeks(entries).get("9")?.id).toBe("10");
+    expect(previousCompletedWeeks(entries).get("51")).toBeUndefined();
+  });
+
+  it.each(["draft", "reopened"] as const)("does not compare %s weeks", (status) => {
+    expect(isComparableWeek(entry(status))).toBe(false);
+  });
+
+  it("does not confuse unavailable personal submission data with a compiled publication", () => {
+    expect(isComparableWeek(entry("published"))).toBe(true);
+    expect(isComparableWeek({ ...entry("submitted"), reopened: true })).toBe(false);
+  });
+});
+
+describe("compareHistoryWeeks", () => {
+  it("compares all six real measures with blocked and at-risk first", () => {
+    const before = {
+      ...entry("published"),
+      trafficLights: { green: 8, yellow: 0, red: 1, empty: 2 },
+      riskCount: 2,
+      itemCount: 11,
+    };
+    const now = {
+      ...entry("published"),
+      trafficLights: { green: 6, yellow: 1, red: 3, empty: 0 },
+      riskCount: 4,
+      itemCount: 13,
+    };
+    expect(compareHistoryWeeks(now, before)).toEqual([
+      "historyList.moreBlocked",
+      "historyList.moreAtRisk",
+      "historyList.fewerWithoutStatus",
+      "historyList.fewerOnTrack",
+      "historyList.moreRisks",
+      "historyList.moreItems",
+    ]);
+    expect(compareHistoryWeeks(before, now)).toEqual([
+      "historyList.fewerBlocked",
+      "historyList.fewerAtRisk",
+      "historyList.moreWithoutStatus",
+      "historyList.moreOnTrack",
+      "historyList.fewerRisks",
+      "historyList.fewerItems",
+    ]);
+  });
+
+  it("reports no changes when counts are identical", () => {
+    expect(compareHistoryWeeks(entry("published"), entry("archived"))).toEqual([]);
   });
 });

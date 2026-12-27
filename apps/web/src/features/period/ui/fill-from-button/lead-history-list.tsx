@@ -1,80 +1,24 @@
 "use client";
 
-import type { CanonicalStatus } from "@weeklyreport/shared";
 import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import Link from "next/link";
-import type { JSX } from "react";
+import { type JSX, useId, useState } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { joinPeriodLabel } from "../../../../shared/lib/format/format-date";
-import { StatusGlyph } from "../../../../shared/ui/feedback/slide-status-badge";
 import { LEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import type { HistoryEntry } from "../../../report-sections";
-import { type WeekTone, worstWeekTone } from "../history/lead-history-stats";
+import {
+  compareHistoryWeeks,
+  isComparableWeek,
+  previousCompletedWeeks,
+} from "../history/lead-history-stats";
 import { RetainedDraftsHost, UnfinishedDraftsRow } from "../history/unfinished-drafts-row";
-
-const EDGE_COLOR: Readonly<Record<WeekTone, string>> = {
-  blocked: "var(--color-destructive)",
-  "at-risk": "var(--color-status-dot-at-risk)",
-  "on-track": "var(--color-brand-accent)",
-  none: "var(--color-border)",
-};
 
 interface LeadHistoryListProps {
   readonly entries: readonly HistoryEntry[];
-}
-
-function TrafficDot({
-  status,
-  short,
-  count,
-}: {
-  readonly status: CanonicalStatus;
-  readonly short: string;
-  readonly count: number;
-}) {
-  const t = useTranslations("leadPeriod");
-  return (
-    <span className="inline-flex h-7 min-w-12 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-border-subtle)] bg-[color-mix(in_srgb,var(--color-card)_70%,transparent)] px-2 text-xs font-semibold text-[var(--color-foreground)]">
-      <StatusGlyph status={status} className="size-3" />
-      {t("fillFrom.productCount", { count })} {short}
-    </span>
-  );
-}
-
-interface TrafficChip {
-  readonly status: CanonicalStatus;
-  readonly short: string;
-  readonly count: number;
-}
-
-function trafficChips(
-  lights: HistoryEntry["trafficLights"],
-  t: AppTranslator<"leadPeriod">,
-): TrafficChip[] {
-  const chips: TrafficChip[] = [
-    { status: "on-track", short: t("historyList.onTrackShort"), count: lights.green },
-    { status: "at-risk", short: t("historyList.atRiskShort"), count: lights.yellow },
-    {
-      status: "blocked",
-      short: t("historyList.blockedShort", { count: lights.red }),
-      count: lights.red,
-    },
-    { status: "empty", short: t("historyList.emptyShort"), count: lights.empty },
-  ];
-  return chips.filter(({ count }) => count > 0);
-}
-
-function TrafficChips({ lights }: { readonly lights: HistoryEntry["trafficLights"] }) {
-  const t = useTranslations("leadPeriod");
-  return (
-    <div className="mt-3 flex flex-wrap items-center gap-2">
-      {trafficChips(lights, t).map((chip) => (
-        <TrafficDot key={chip.status} status={chip.status} short={chip.short} count={chip.count} />
-      ))}
-    </div>
-  );
+  readonly allEntries?: readonly HistoryEntry[];
 }
 
 const STATUS_BADGES = {
@@ -85,51 +29,78 @@ const STATUS_BADGES = {
   draft: { tone: "atRisk", labelKey: "historyList.statusDraft" },
 } as const;
 
-function StatusBadge({ status }: { readonly status: HistoryEntry["status"] }) {
+function isReopenedDraft(entry: HistoryEntry): boolean {
+  return entry.status !== "submitted" && (entry.reopened === true || entry.status === "reopened");
+}
+
+function defaultOutcome(entry: HistoryEntry, t: AppTranslator<"leadPeriod">) {
+  const { tone, labelKey } = STATUS_BADGES[entry.archived ? "archived" : entry.status];
+  return { tone, label: t(labelKey) };
+}
+
+function historyOutcome(entry: HistoryEntry, t: AppTranslator<"leadPeriod">) {
+  if (entry.submissionState === "submitted" && entry.submittedAt) {
+    return {
+      tone: STATUS_BADGES.submitted.tone,
+      label: t("historyList.submittedOn", { date: entry.submittedAt }),
+    };
+  }
+  if (isReopenedDraft(entry)) {
+    return { tone: STATUS_BADGES.reopened.tone, label: t("historyList.statusReopened") };
+  }
+  if (entry.submissionState === "not-submitted" && entry.publishedAt) {
+    return {
+      tone: STATUS_BADGES.published.tone,
+      label: t("historyList.publishedWithoutSubmission"),
+    };
+  }
+  return defaultOutcome(entry, t);
+}
+
+function StatusBadge({ entry }: { readonly entry: HistoryEntry }) {
   const t = useTranslations("leadPeriod");
-  const { tone, labelKey } = STATUS_BADGES[status];
+  const { tone, label } = historyOutcome(entry, t);
   return (
-    <Badge tone={tone} className="gap-1 px-3 py-1">
-      {t(labelKey)}
+    <Badge tone={tone} className="min-w-0 whitespace-normal text-sm">
+      {label}
     </Badge>
   );
 }
 
-const HEALTH_PARTS = [
-  { light: "green", labelKey: "historyList.onTrackCount" },
-  { light: "yellow", labelKey: "historyList.atRiskCount" },
-  { light: "red", labelKey: "historyList.blockedCount" },
-  { light: "empty", labelKey: "historyList.emptyCount" },
-] as const;
-
 function describeHealth(lights: HistoryEntry["trafficLights"], t: AppTranslator<"leadPeriod">) {
-  const productCount = lights.green + lights.yellow + lights.red + lights.empty;
-  if (productCount === 0) return t("historyList.noStatuses");
-  if (lights.green === productCount) return t("historyList.allOnTrack");
-  const statusParts = HEALTH_PARTS.filter(({ light }) => lights[light] > 0).map(
-    ({ light, labelKey }) => t(labelKey, { count: lights[light] }),
-  );
-
-  return t("historyList.productStatuses", {
-    count: productCount,
-    statuses: statusParts.join(", "),
-  });
+  const { green, yellow, red, empty } = lights;
+  if (green + yellow + red + empty === 0) return t("historyList.noStatuses");
+  const deviations = [
+    red > 0 ? t("historyList.blockedCount", { count: red }) : null,
+    yellow > 0 ? t("historyList.atRiskCount", { count: yellow }) : null,
+    empty > 0 ? t("historyList.emptyCount", { count: empty }) : null,
+  ].filter((part): part is string => part !== null);
+  return deviations.length === 0 ? t("historyList.allOnTrack") : deviations.join(", ");
 }
 
-function buildHistorySummary(
-  entry: HistoryEntry,
-  t: AppTranslator<"leadPeriod">,
-  tc: AppTranslator<"common">,
-) {
+function HistoryHealth({ entry }: { readonly entry: HistoryEntry }) {
+  const t = useTranslations("leadPeriod");
+  const tc = useTranslations("common");
   const marked = entry.markedWithoutRiskCount ?? 0;
-  const scopeParts = [
-    marked > 0 ? tc("statuses.markedCount", { count: marked }) : null,
+  return (
+    <p className="col-span-2 min-w-0 break-words text-sm text-[var(--color-muted-foreground)] md:col-span-1">
+      {describeHealth(entry.trafficLights, t)}
+      {marked > 0 ? ` · ${tc("statuses.markedCount", { count: marked })}` : null}
+    </p>
+  );
+}
+
+function HistoryAmounts({ entry }: { readonly entry: HistoryEntry }) {
+  const t = useTranslations("leadPeriod");
+  const parts = [
+    entry.trafficLights.green > 0
+      ? t("historyList.onTrackProducts", { count: entry.trafficLights.green })
+      : null,
     entry.itemCount > 0 ? t("historyList.countItem", { count: entry.itemCount }) : null,
     entry.riskCount > 0 ? t("historyList.countRisk", { count: entry.riskCount }) : null,
     entry.decisionCount > 0 ? t("historyList.countDecision", { count: entry.decisionCount }) : null,
   ].filter((part): part is string => part !== null);
-
-  return [describeHealth(entry.trafficLights, t), ...scopeParts].join(" · ");
+  return parts.length > 0 ? <p className="text-sm">{parts.join(" · ")}</p> : null;
 }
 
 function TimelineRow({
@@ -166,13 +137,11 @@ function SubmissionRow({ entry }: { readonly entry: HistoryEntry }) {
   const t = useTranslations("leadPeriod");
   return (
     <>
-      {entry.submissionState === "submitted" && entry.submittedAt && (
-        <TimelineRow
-          label={t("historyList.submitted")}
-          value={entry.submittedAt}
-          title={entry.submittedAtTitle}
-        />
-      )}
+      {entry.submissionState === "submitted" &&
+        entry.submittedAtTitle &&
+        entry.submittedAtTitle !== entry.submittedAt && (
+          <TimelineRow label={t("historyList.submitted")} value={entry.submittedAtTitle} />
+        )}
       {entry.submissionState === "not-submitted" && (
         <TimelineRow
           label={t("historyList.submitted")}
@@ -214,61 +183,128 @@ function HistoryTimeline({ entry }: { readonly entry: HistoryEntry }) {
   );
 }
 
-function HistoryCardHeader({ entry }: { readonly entry: HistoryEntry }) {
+function HistoryWeekLink({ entry }: { readonly entry: HistoryEntry }) {
   const locale = useAppLocale();
   return (
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <span className="text-base font-semibold tracking-[-0.01em] text-[var(--color-foreground)]">
+    <Link
+      href={entry.href ?? `${LEAD_REPORT_ROUTE}/${entry.periodId}`}
+      className="col-span-2 flex min-h-11 min-w-0 flex-wrap items-center md:col-span-1 gap-x-2 gap-y-1 font-semibold text-[var(--color-foreground)]"
+    >
+      <span className="min-w-0 break-words">
         {joinPeriodLabel(entry.weekLabel, entry.dateRange, locale)}
       </span>
-      <StatusBadge status={entry.archived ? "archived" : entry.status} />
-    </div>
-  );
-}
-
-function HistoryCard({ entry }: { readonly entry: HistoryEntry }) {
-  const t = useTranslations("leadPeriod");
-  const tc = useTranslations("common");
-  return (
-    <Link
-      // card clicks land on the addressed URL so the browser tab can be
-      // bookmarked and shared. `entry.periodId` already maps to the
-      // report id via mapHistoryEntries.
-      href={entry.href ?? `${LEAD_REPORT_ROUTE}/${entry.periodId}`}
-      className="card-surface card-surface-hover group block p-5 transition-[box-shadow,border-color,background-color]"
-      // The edge repeats the worst status the chips below name in words.
-      style={{
-        textDecoration: "none",
-        color: "inherit",
-        borderLeft: `3px solid ${EDGE_COLOR[worstWeekTone(entry)]}`,
-      }}
-    >
-      <HistoryCardHeader entry={entry} />
-
-      <TrafficChips lights={entry.trafficLights} />
-
-      <p className="mt-3 line-clamp-4 text-compact leading-5 text-[var(--color-muted-foreground)]">
-        {buildHistorySummary(entry, t, tc)}
-      </p>
-
-      <HistoryTimeline entry={entry} />
+      <StatusBadge entry={entry} />
     </Link>
   );
 }
 
-export function LeadHistoryList({ entries }: LeadHistoryListProps): JSX.Element {
+function HistoryChange({
+  entry,
+  previous,
+}: {
+  readonly entry: HistoryEntry;
+  readonly previous: HistoryEntry | undefined;
+}) {
+  const t = useTranslations("leadPeriod");
+  if (!isComparableWeek(entry)) return <span aria-hidden="true" />;
+  const changes = previous ? compareHistoryWeeks(entry, previous) : [];
+  const first = changes[0];
+  const text = previous ? t(first ?? "historyList.unchanged") : t("historyList.noPrevious");
+  return <p className="min-w-0 break-words text-sm text-[var(--color-muted-foreground)]">{text}</p>;
+}
+
+function HistoryDetails({
+  entry,
+  previous,
+}: {
+  readonly entry: HistoryEntry;
+  readonly previous: HistoryEntry | undefined;
+}) {
+  const t = useTranslations("leadPeriod");
+  const changes =
+    previous && isComparableWeek(entry) ? compareHistoryWeeks(entry, previous).slice(1) : [];
+  return (
+    <>
+      <HistoryAmounts entry={entry} />
+      {changes.length > 0 ? (
+        <p className="text-sm">{changes.map((key) => t(key)).join(" · ")}</p>
+      ) : null}
+      <HistoryTimeline entry={entry} />
+    </>
+  );
+}
+
+interface HistoryDetailsButtonProps {
+  readonly entry: HistoryEntry;
+  readonly expanded: boolean;
+  readonly id: string;
+  readonly onToggle: () => void;
+}
+
+function HistoryDetailsButton({ entry, expanded, id, onToggle }: HistoryDetailsButtonProps) {
+  const t = useTranslations("leadPeriod");
+  return (
+    <button
+      type="button"
+      aria-label={t("historyList.detailsFor", { week: entry.weekLabel })}
+      aria-expanded={expanded}
+      aria-controls={id}
+      className="col-start-2 min-h-11 min-w-11 justify-self-end text-sm text-[var(--color-muted-foreground)] underline md:col-start-auto"
+      onClick={onToggle}
+    >
+      {t("historyList.details")}
+    </button>
+  );
+}
+
+function HistoryCard({
+  entry,
+  previous,
+}: {
+  readonly entry: HistoryEntry;
+  readonly previous: HistoryEntry | undefined;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const id = useId();
+  return (
+    <article aria-label={entry.weekLabel} className="card-surface min-w-0 px-3 py-2">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 md:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+        <HistoryWeekLink entry={entry} />
+        <HistoryHealth entry={entry} />
+        <HistoryChange entry={entry} previous={previous} />
+        <HistoryDetailsButton
+          entry={entry}
+          expanded={expanded}
+          id={id}
+          onToggle={() => {
+            setExpanded(!expanded);
+          }}
+        />
+      </div>
+      <div id={id} hidden={!expanded} className="space-y-2 pt-2">
+        <HistoryDetails entry={entry} previous={previous} />
+      </div>
+    </article>
+  );
+}
+
+export function LeadHistoryList({
+  entries,
+  allEntries = entries,
+}: LeadHistoryListProps): JSX.Element {
   const t = useTranslations("leadPeriod");
   if (entries.length === 0) {
     return <EmptyState size="compact" title={t("historyList.empty")} />;
   }
 
+  const previousWeeks = previousCompletedWeeks(allEntries);
   return (
     <RetainedDraftsHost>
       {(onView) => (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2">
           {entries.map((entry) => (
             <div key={entry.id} className="flex min-w-0 flex-col">
-              <HistoryCard entry={entry} />
+              <HistoryCard entry={entry} previous={previousWeeks.get(entry.id)} />
               <UnfinishedDraftsRow entry={entry} onView={onView} />
             </div>
           ))}

@@ -62,12 +62,12 @@ when the lead has already resubmitted the section.
 #### Scenario: A reopened week is not shown as a draft published moments ago
 
 - **WHEN** a lead opens `/reports` and a period was published and then reopened
-- **THEN** its draft section shows the "Reopened" badge
-- **AND** its publication time is labelled "Last published"
+- **THEN** its draft section shows the "Reopened" outcome
+- **AND** its publication time in details is labelled "Last published"
 
 ### Requirement: Compiled history does not invent lead submission state
 
-The reports-history React route MUST NOT render `Submitted: Not submitted` for a compiled published or archived entry when the compiled history contract has no lead-specific submission timestamp. Lead-specific draft history MAY retain the explicit not-submitted state.
+The reports-history React route MUST NOT render `Submitted: Not submitted` for a compiled published or archived entry when the compiled history contract has no lead-specific submission timestamp. Lead-specific draft history MUST show a single draft outcome and MAY show the explicit not-submitted state in details. A published week known to have no personal submission MUST say that it was published without the lead's report. Unknown personal submission state MUST NOT imply omission. Actual submission dates MAY be included in the outcome; other known times belong in details. No deadline or return reason may be invented from a week date.
 
 #### Scenario: Published compiled card is rendered
 
@@ -77,7 +77,7 @@ The reports-history React route MUST NOT render `Submitted: Not submitted` for a
 #### Scenario: Draft lead card lacks a timestamp
 
 - **WHEN** a lead-specific draft entry has no submission timestamp
-- **THEN** the card continues to show `Not submitted`
+- **THEN** the row shows Draft and preserves the not-submitted state in details
 
 ### Requirement: Compiled history uses the immutable publication snapshot
 
@@ -244,23 +244,24 @@ remain responsible for a failed session read.
 - **THEN** the existing session error and retry replace the History page
 - **AND** the failure is not shown as an empty history
 
-### Requirement: Non-lead summaries describe periods, not personal submissions
+### Requirement: History has no separate summary rail
 
-For roles other than lead, the history summary rail MUST be titled as a
-portfolio summary, MUST NOT show a completed-over-total ratio, and MUST phrase its
-streak as "Completed N weeks in a row". Lead copy MUST keep "My History Summary"
-and "Submitted N weeks in a row" and state how many of the listed weeks were submitted.
+Each week MUST show its date range, one outcome, nonzero deviations and its
+comparison without a separate summary rail. A lead MUST see reporting regularity
+in one compact line that states the number of listed weeks submitted and the
+existing calendar streak. Non-lead roles MUST NOT see a personal submission ratio.
+The regularity line MUST use the existing calculation rather than inferring
+completion from visible rows.
 
 #### Scenario: Viewer opens History
 
 - **WHEN** a viewer opens `/reports`
-- **THEN** the rail is titled "Portfolio History Summary"
-- **AND** it shows no submission count and no completion ratio
+- **THEN** there is no summary rail or personal submission ratio
 
-#### Scenario: A single completed or incomplete recent entry is described
+#### Scenario: A lead has a single completed or incomplete recent entry
 
 - **WHEN** the streak is one or the most recent reporting period is incomplete, including reopened
-- **THEN** copy names the most recent period without inventing last-week recency or draft status, and uses completed for viewer mode and submitted for Lead completion
+- **THEN** the regularity line names the most recent period without inventing last-week recency or draft status
 
 ### Requirement: Compiled history exposes a bounded latest-period window
 

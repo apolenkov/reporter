@@ -30,6 +30,28 @@ const entry: HistoryEntry = {
 };
 
 describe("LeadHistoryList", () => {
+  it("shows a single compact outcome and deviation summary without a colored edge", () => {
+    render(
+      <LeadHistoryList
+        entries={[{ ...entry, trafficLights: { green: 2, yellow: 2, red: 1, empty: 0 } }]}
+      />,
+    );
+
+    expect(screen.getByText("1 blocked, 2 at risk")).toBeVisible();
+    expect(screen.getByText(/^2 products on track/)).not.toBeVisible();
+    expect(screen.getByRole("link").style.borderLeft).toBe("");
+    expect(screen.getByText("Draft")).toBeVisible();
+    expect(screen.getByText("Last edit")).not.toBeVisible();
+  });
+
+  it("describes a published week without a personal submission as one outcome", () => {
+    render(<LeadHistoryList entries={[{ ...entry, publishedAt: "Nov 17" }]} />);
+
+    expect(screen.getByText("Published without your report")).toBeVisible();
+    expect(screen.queryByText("Draft")).not.toBeInTheDocument();
+    expect(screen.getByText("Not submitted")).not.toBeVisible();
+  });
+
   it("renders a compact history card with dates and traffic-light counts", () => {
     render(<LeadHistoryList entries={[entry]} />);
 
@@ -39,12 +61,11 @@ describe("LeadHistoryList", () => {
     );
     expect(screen.getByText("Week 20, May 11-17, 2026")).toBeInTheDocument();
     // Status counts name their unit and stay readable without color vision.
-    expect(screen.getByText("2 products on track")).toBeVisible();
-    expect(screen.getByText("1 product blocked")).toBeVisible();
+    expect(screen.getByText("1 blocked")).toBeVisible();
+    expect(screen.getByText(/2 products on track/)).not.toBeVisible();
     expect(screen.queryByText(/0 products/)).not.toBeInTheDocument();
-    expect(
-      screen.getByText("3 products: 2 on track, 1 blocked · 5 items · 1 risk · 2 decisions"),
-    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Details for Week 20" }));
+    expect(screen.getByText("2 products on track · 5 items · 1 risk · 2 decisions")).toBeVisible();
     expect(screen.getByText("Last edit")).toBeInTheDocument();
     const lastEdit = screen.getByText("2 hours ago");
     expect(lastEdit).toBeVisible();
@@ -52,39 +73,33 @@ describe("LeadHistoryList", () => {
     expect(lastEdit).toHaveClass("ml-auto", "text-right");
     expect(screen.getByText("Last edit")).toHaveClass("flex-1", "basis-20");
     expect(screen.getByText("May 17, 2026, 3:00 PM")).toBeVisible();
-    expect(fireEvent.click(lastEdit)).toBe(true);
+    expect(lastEdit.closest("a")).toBeNull();
     expect(screen.queryByText("Products")).not.toBeInTheDocument();
     expect(screen.queryByText("Versions")).not.toBeInTheDocument();
   });
 
   it.each([
-    [{ green: 2, yellow: 1, red: 1, empty: 0 }, "var(--color-destructive)"],
-    [{ green: 2, yellow: 1, red: 0, empty: 0 }, "var(--color-status-dot-at-risk)"],
-    [{ green: 2, yellow: 0, red: 0, empty: 0 }, "var(--color-brand-accent)"],
-    [{ green: 2, yellow: 0, red: 0, empty: 1 }, "var(--color-border)"],
-  ])("colors the card edge by the worst status of %o", (trafficLights, color) => {
+    { green: 2, yellow: 1, red: 1, empty: 0 },
+    { green: 2, yellow: 1, red: 0, empty: 0 },
+    { green: 2, yellow: 0, red: 0, empty: 0 },
+    { green: 2, yellow: 0, red: 0, empty: 1 },
+  ])("keeps status colors off the edge for %o", (trafficLights) => {
     render(<LeadHistoryList entries={[{ ...entry, status: "submitted", trafficLights }]} />);
 
-    expect(screen.getByRole("link").style.borderLeft).toBe(`3px solid ${color}`);
+    expect(screen.getByRole("link").style.borderLeft).toBe("");
   });
 
   it("keeps the edge of a draft neutral", () => {
     render(<LeadHistoryList entries={[entry]} />);
 
-    expect(screen.getByRole("link").style.borderLeft).toBe("3px solid var(--color-border)");
+    expect(screen.getByRole("link").style.borderLeft).toBe("");
   });
 
   it.each([
-    [
-      { green: 8, yellow: 0, red: 0, empty: 4 },
-      "12 продуктов: 8 в графике, 4 без статуса · 5 позиций · 1 риск · 2 решения",
-    ],
-    [
-      { green: 0, yellow: 1, red: 1, empty: 0 },
-      "2 продукта: 1 под риском, 1 заблокирован · 5 позиций · 1 риск · 2 решения",
-    ],
-    [{ green: 3, yellow: 0, red: 0, empty: 0 }, "Всё в графике · 5 позиций · 1 риск · 2 решения"],
-    [{ green: 0, yellow: 0, red: 0, empty: 0 }, "Нет статусов · 5 позиций · 1 риск · 2 решения"],
+    [{ green: 8, yellow: 0, red: 0, empty: 4 }, "4 без статуса"],
+    [{ green: 0, yellow: 1, red: 1, empty: 0 }, "1 заблокирован, 1 под риском"],
+    [{ green: 3, yellow: 0, red: 0, empty: 0 }, "Всё в графике"],
+    [{ green: 0, yellow: 0, red: 0, empty: 0 }, "Нет статусов"],
   ])("summarizes the product statuses %o in Russian", (trafficLights, summary) => {
     render(
       <I18nProvider initialLocale="ru">
@@ -102,9 +117,7 @@ describe("LeadHistoryList", () => {
       </I18nProvider>,
     );
 
-    expect(
-      screen.getByText(/ · Продуктов со статусом, но без риска или блокера: 2 · /),
-    ).toBeVisible();
+    expect(screen.getByText(/ · Продуктов со статусом, но без риска или блокера: 2/)).toBeVisible();
   });
 
   it("adds a chip for products without a status only when there are any", () => {
@@ -116,7 +129,7 @@ describe("LeadHistoryList", () => {
         entries={[{ ...entry, trafficLights: { green: 8, yellow: 0, red: 0, empty: 4 } }]}
       />,
     );
-    expect(screen.getByText("4 products without a status")).toBeVisible();
+    expect(screen.getByText("4 without a status")).toBeVisible();
     expect(screen.queryByText(/All on track/)).not.toBeInTheDocument();
   });
 
@@ -135,9 +148,11 @@ describe("LeadHistoryList", () => {
       />,
     );
 
-    expect(screen.getByText("3 hours ago")).toBeInTheDocument();
-    expect(screen.getAllByText("Published")).not.toHaveLength(0);
-    expect(screen.getByText("1 hour ago")).toBeInTheDocument();
+    expect(screen.getByText("Submitted 3 hours ago")).toBeVisible();
+    expect(screen.getByText("1 hour ago")).not.toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Details for Week 20" }));
+    expect(screen.getByText("Published")).toBeVisible();
+    expect(screen.getByText("1 hour ago")).toBeVisible();
   });
 
   it("does not claim a compiled published period was not submitted", () => {
@@ -154,18 +169,18 @@ describe("LeadHistoryList", () => {
       />,
     );
 
-    expect(screen.getAllByText("Published")).not.toHaveLength(0);
+    expect(screen.getByRole("link")).toHaveTextContent("Published");
     expect(screen.queryByText("Not submitted")).not.toBeInTheDocument();
   });
 
   it.each([
-    [{ green: 1, yellow: 0, red: 0, empty: 0 }, "1 продукт в графике"],
-    [{ green: 3, yellow: 0, red: 0, empty: 0 }, "3 продукта в графике"],
-    [{ green: 0, yellow: 5, red: 0, empty: 0 }, "5 продуктов под риском"],
-    [{ green: 0, yellow: 0, red: 1, empty: 0 }, "1 продукт заблокирован"],
-    [{ green: 0, yellow: 0, red: 2, empty: 0 }, "2 продукта заблокировано"],
-    [{ green: 0, yellow: 0, red: 0, empty: 21 }, "21 продукт без статуса"],
-  ])("names the unit of the chip %o in Russian", (trafficLights, chip) => {
+    [{ green: 1, yellow: 0, red: 0, empty: 0 }, "Всё в графике"],
+    [{ green: 3, yellow: 0, red: 0, empty: 0 }, "Всё в графике"],
+    [{ green: 0, yellow: 5, red: 0, empty: 0 }, "5 под риском"],
+    [{ green: 0, yellow: 0, red: 1, empty: 0 }, "1 заблокирован"],
+    [{ green: 0, yellow: 0, red: 2, empty: 0 }, "2 заблокировано"],
+    [{ green: 0, yellow: 0, red: 0, empty: 21 }, "21 без статуса"],
+  ])("shows only the meaningful count %o in Russian", (trafficLights, chip) => {
     render(
       <I18nProvider initialLocale="ru">
         <LeadHistoryList entries={[{ ...entry, trafficLights }]} />
@@ -191,8 +206,10 @@ describe("LeadHistoryList", () => {
 
     expect(screen.getByText("Reopened")).toBeInTheDocument();
     expect(screen.queryByText("Published")).not.toBeInTheDocument();
-    expect(screen.getByText("Last published")).toBeInTheDocument();
-    expect(screen.getByText("8 min ago")).toBeInTheDocument();
+    expect(screen.getByText("Last published")).not.toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Details for Week 20" }));
+    expect(screen.getByText("Last published")).toBeVisible();
+    expect(screen.getByText("8 min ago")).toBeVisible();
   });
 
   it("keeps Last published for a resubmitted section of a reopened period", () => {
@@ -210,6 +227,7 @@ describe("LeadHistoryList", () => {
     );
 
     expect(screen.queryByText("Reopened")).not.toBeInTheDocument();
-    expect(screen.getByText("Last published")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Details for Week 20" }));
+    expect(screen.getByText("Last published")).toBeVisible();
   });
 });

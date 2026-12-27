@@ -348,14 +348,15 @@ describe("ReportsPage history archive toggle", () => {
     expect(screen.getByText("Week 15, Apr 6–12, 2026")).toBeInTheDocument();
   });
 
-  it("titles the viewer summary as portfolio-wide, not as personal stats (R34)", () => {
+  it("keeps portfolio history without a summary rail or personal stats (R34)", () => {
     setRole("viewer");
     render(<ReportsPage />);
 
-    expect(
-      screen.getByRole("complementary", { name: "Portfolio History Summary" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Portfolio History Summary" })).toBeInTheDocument();
     expect(screen.queryByText(/Weeks submitted/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("complementary", { name: "Portfolio History Summary" }),
+    ).not.toBeInTheDocument();
   });
 
   it("renders the published-scoped search for a viewer", () => {
@@ -364,7 +365,7 @@ describe("ReportsPage history archive toggle", () => {
 
     const search = screen.getByLabelText("Search reports");
     expect(search).toHaveAttribute("data-scope", "published");
-    expect(search).toHaveAttribute("placeholder", "Search published reports…");
+    expect(search).toHaveAttribute("placeholder", "Search");
   });
 
   it("defaults head History to NO archive even when the URL is ?tab=published", () => {

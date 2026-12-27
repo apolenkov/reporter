@@ -161,11 +161,11 @@ describe("ReportsPage history streak", () => {
     renderHistory("lead", () => Promise.resolve(response({ items, nextCursor: null })));
 
     expect(
-      await screen.findByText("Submitted 3 weeks in a row. Archived weeks count too."),
+      await screen.findByText(/Submitted 3 weeks in a row. Archived weeks count too./),
     ).toBeVisible();
     fireEvent.click(screen.getByLabelText("Show archived reports (2)"));
     expect(within(screen.getByTestId("history-panel-list")).getAllByRole("link")).toHaveLength(4);
-    expect(screen.getByText("Submitted 3 weeks in a row.")).toBeVisible();
+    expect(screen.getByText(/Submitted 3 weeks in a row./)).toBeVisible();
   });
 
   it("ends a lead's streak at a reopened week, even when it is submitted again", async () => {
@@ -177,17 +177,17 @@ describe("ReportsPage history streak", () => {
     ];
     renderHistory("lead", () => Promise.resolve(response({ items, nextCursor: null })));
 
-    expect(await screen.findByText("Submitted 2 weeks in a row.")).toBeVisible();
+    expect(await screen.findByText(/Submitted 2 weeks in a row./)).toBeVisible();
   });
 
-  it("shows the streak the server counted for compiled history", async () => {
+  it("keeps compiled history without a personal regularity line", async () => {
     renderHistory("head", () =>
       Promise.resolve(response({ ...compiledResult(), completedStreak: 6 })),
     );
 
-    expect(
-      await screen.findByText("Completed 6 weeks in a row. Archived weeks count too."),
-    ).toBeVisible();
+    expect(await screen.findByTestId("history-panel-list")).toBeVisible();
+    expect(screen.queryByText(/Completed 6 weeks in a row/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Weeks submitted/)).not.toBeInTheDocument();
   });
 });
 
@@ -304,6 +304,8 @@ describe("ReportsPage history recovery", () => {
           }),
         ),
       );
+      const details = await screen.findByRole("button", { name: /Details for Week/ });
+      fireEvent.click(details);
       expect(await screen.findByText(/Fri, May 15, (2026, )?12:00\sPM MSK/u)).toBeVisible();
     } finally {
       if (previousTimeZone === undefined) delete process.env.TZ;

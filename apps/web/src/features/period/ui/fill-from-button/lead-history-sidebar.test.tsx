@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { I18nProvider } from "../../../../i18n/provider";
 import type { HistoryEntry } from "../../../report-sections";
-import { LeadHistorySidebar } from "./lead-history-sidebar";
+import { LeadHistoryList } from "./lead-history-list";
+import { LeadHistoryRegularity } from "./lead-history-sidebar";
 
 function makeEntry(status: HistoryEntry["status"], index: number): HistoryEntry {
   return {
@@ -42,75 +43,70 @@ const previous: HistoryEntry = {
   itemCount: 11,
 };
 
-const valueOf = (label: string) => screen.getByText(label).nextElementSibling;
-
-describe("LeadHistorySidebar week comparison", () => {
-  it("sets the latest completed week against the one before it", () => {
-    const older = { ...makeEntry("submitted", 0), riskCount: 90 };
-    render(<LeadHistorySidebar entries={[latest, previous, older]} streak={3} />);
-
-    expect(screen.getByText("Week 22 compared with Week 21")).toBeVisible();
-    expect(valueOf("Products blocked")).toHaveTextContent("3was 1");
-    expect(valueOf("Products at risk")).toHaveTextContent("1was 0");
-    expect(valueOf("Products on track")).toHaveTextContent("6was 8");
-    expect(valueOf("Risks")).toHaveTextContent("4was 2");
-    expect(valueOf("Items")).toHaveTextContent("13was 11");
-    expect(screen.getByText("Weeks submitted: 3 of 3")).toBeVisible();
+describe("History week comparison", () => {
+  it("puts the actual changes on the row and discloses the remaining changes without a sidebar", () => {
+    render(<LeadHistoryList entries={[latest, previous]} />);
+    const week = screen.getByRole("article", { name: "Week 22" });
+    expect(within(week).getByText("More blocked products")).toBeVisible();
+    expect(within(week).getByText("3 blocked, 1 at risk")).toBeVisible();
+    expect(within(week).getByText(/More products at risk/)).not.toBeVisible();
+    fireEvent.click(within(week).getByRole("button", { name: /Details/ }));
+    expect(
+      within(week).getByText(
+        /More products at risk.*Fewer products on track.*More risks.*More items/,
+      ),
+    ).toBeVisible();
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
   });
-
-  it("leaves a draft and a reopened week out of the comparison", () => {
-    const entries = [makeEntry("draft", 4), makeEntry("reopened", 3), latest, previous];
-    render(<LeadHistorySidebar entries={entries} streak={0} />);
-
-    expect(screen.getByText("Week 22 compared with Week 21")).toBeVisible();
-    expect(screen.getByText("Weeks submitted: 2 of 4")).toBeVisible();
+  it("keeps drafts and reopened weeks out of the comparison", () => {
+    render(
+      <LeadHistoryList
+        entries={[makeEntry("draft", 4), makeEntry("reopened", 3), latest, previous]}
+      />,
+    );
+    expect(
+      within(screen.getByRole("article", { name: "Week 22" })).getByText("More blocked products"),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole("article", { name: "Week 24" })).queryByText(
+        /previous report|completed week/,
+      ),
+    ).not.toBeInTheDocument();
   });
-
-  it("shows one completed week without a comparison", () => {
-    render(<LeadHistorySidebar entries={[latest]} streak={1} />);
-
-    expect(screen.getByText("Week 22: no earlier completed week in the list")).toBeVisible();
-    expect(valueOf("Products blocked")).toHaveTextContent(/^3$/);
+  it("says when one completed week has no predecessor", () => {
+    render(<LeadHistoryList entries={[latest]} />);
+    expect(screen.getByText("No earlier completed week in the list")).toBeVisible();
+    expect(screen.getByText("3 blocked, 1 at risk")).toBeVisible();
   });
-
-  it("names products without a status when either week has any", () => {
-    const { rerender } = render(<LeadHistorySidebar entries={[latest, previous]} streak={2} />);
-    expect(screen.queryByText("Products without a status")).not.toBeInTheDocument();
-
-    const unmarked = { ...previous, trafficLights: { ...previous.trafficLights, empty: 2 } };
-    rerender(<LeadHistorySidebar entries={[latest, unmarked]} streak={2} />);
-    expect(valueOf("Products without a status")).toHaveTextContent("0was 2");
+  it("names the change when products gain a status", () => {
+    const unmarked = { ...previous, trafficLights: { ...latest.trafficLights, empty: 2 } };
+    render(<LeadHistoryList entries={[latest, unmarked]} />);
+    expect(screen.getByText("Fewer products without a status")).toBeVisible();
   });
-
-  it("gives a reader of published weeks no submission ratio", () => {
-    const entries = [makeEntry("published", 1), makeEntry("archived", 0)];
-    render(<LeadHistorySidebar entries={entries} streak={2} viewerMode />);
-
-    expect(screen.getByText("Week 21 compared with Week 20")).toBeVisible();
-    expect(screen.queryByText(/submitted/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/%|\d\/\d/)).not.toBeInTheDocument();
+  it("can compare compiled published and archived weeks without inventing a personal submission", () => {
+    render(<LeadHistoryList entries={[makeEntry("published", 1), makeEntry("archived", 0)]} />);
+    expect(screen.getByText("Unchanged from previous report")).toBeVisible();
+    expect(screen.queryByText("Not submitted")).not.toBeInTheDocument();
   });
-
-  it("shows the empty state when there is no history", () => {
-    render(<LeadHistorySidebar entries={[]} streak={0} viewerMode />);
-
-    expect(screen.getByText("No completed weeks yet.")).toBeVisible();
-    expect(screen.getByText("No history yet.")).toBeVisible();
+  it("leaves an empty list empty", () => {
+    render(<LeadHistoryList entries={[]} />);
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
   });
 });
 
-describe("LeadHistorySidebar streak", () => {
-  it("shows the calendar streak it is given, not the number of listed weeks", () => {
-    const { rerender } = render(<LeadHistorySidebar entries={[latest, previous]} streak={5} />);
-    expect(screen.getByText("Submitted 5 weeks in a row. Archived weeks count too.")).toBeVisible();
-
-    rerender(<LeadHistorySidebar entries={[latest, previous]} streak={5} viewerMode />);
-    expect(screen.getByText("Completed 5 weeks in a row. Archived weeks count too.")).toBeVisible();
-
-    rerender(<LeadHistorySidebar entries={[latest, previous]} streak={2} />);
-    expect(screen.getByText("Submitted 2 weeks in a row.")).toBeVisible();
+describe("Lead reporting regularity", () => {
+  it("shows the supplied calendar streak and the submitted ratio in one line", () => {
+    const { rerender } = render(<LeadHistoryRegularity entries={[latest, previous]} streak={5} />);
+    expect(
+      screen.getByText(
+        /Weeks submitted: 2 of 2.*Submitted 5 weeks in a row. Archived weeks count too./,
+      ),
+    ).toBeVisible();
+    rerender(<LeadHistoryRegularity entries={[latest, previous]} streak={2} />);
+    expect(screen.getByText(/Submitted 2 weeks in a row./)).toBeVisible();
+    expect(screen.queryByText(/Archived weeks count too/)).not.toBeInTheDocument();
   });
-
   it.each([
     [2, "Отправлено подряд: 2 недели."],
     [5, "Отправлено подряд: 5 недель."],
@@ -118,36 +114,33 @@ describe("LeadHistorySidebar streak", () => {
   ])("declines the Russian week for %i", (streak, copy) => {
     render(
       <I18nProvider initialLocale="ru">
-        <LeadHistorySidebar entries={[latest]} streak={streak} />
+        <LeadHistoryRegularity entries={[latest]} streak={streak} />
       </I18nProvider>,
     );
     expect(screen.getByText(copy, { exact: false })).toBeVisible();
   });
-});
-
-describe.each([false, true])("History neutral streak copy viewerMode=%s", (viewerMode) => {
   it("does not call a reopened latest period a draft", () => {
     render(
-      <LeadHistorySidebar
+      <LeadHistoryRegularity
         entries={[makeEntry("reopened", 0), makeEntry("published", 1)]}
         streak={0}
-        viewerMode={viewerMode}
       />,
     );
     expect(screen.getByText(/Most recent period is not completed/)).toBeVisible();
     expect(screen.queryByText(/still a draft/)).toBeNull();
   });
   it("does not invent last-week recency for one old completed entry", () => {
-    render(
-      <LeadHistorySidebar
-        entries={[makeEntry(viewerMode ? "published" : "submitted", 0)]}
-        streak={1}
-        viewerMode={viewerMode}
-      />,
-    );
-    expect(
-      screen.getByText(new RegExp(`Most recent period ${viewerMode ? "completed" : "submitted"}`)),
-    ).toBeVisible();
+    render(<LeadHistoryRegularity entries={[makeEntry("submitted", 0)]} streak={1} />);
+    expect(screen.getByText(/Most recent period submitted/)).toBeVisible();
     expect(screen.queryByText(/Last week/)).toBeNull();
+  });
+  it("keeps the archived streak even when no weeks are listed", () => {
+    render(<LeadHistoryRegularity entries={[]} streak={3} />);
+    expect(screen.getByText(/Submitted 3 weeks in a row. Archived weeks count too/)).toBeVisible();
+    expect(screen.queryByText(/Weeks submitted/)).not.toBeInTheDocument();
+  });
+  it("does not render a misleading regularity line without data", () => {
+    render(<LeadHistoryRegularity entries={[]} streak={0} />);
+    expect(screen.queryByText(/Reporting Streak/)).not.toBeInTheDocument();
   });
 });

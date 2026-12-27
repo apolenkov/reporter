@@ -21,18 +21,63 @@ export function deriveHistoryStats(entries: readonly HistoryEntry[]): HistorySta
   return { total: entries.length, submitted: submitted.length, latest, previous };
 }
 
-export type WeekTone = "blocked" | "at-risk" | "on-track" | "none";
+export function isComparableWeek(entry: HistoryEntry): boolean {
+  return COMPLETED_WEEK_STATUSES.has(entry.status) && entry.reopened !== true;
+}
 
-/**
- * The worst product status of a week. A week with a product that has no status
- * is not on track, and a draft has no result to show yet.
- */
-export function worstWeekTone({
-  status,
-  trafficLights,
-}: Pick<HistoryEntry, "status" | "trafficLights">): WeekTone {
-  if (status === "draft") return "none";
-  if (trafficLights.red > 0) return "blocked";
-  if (trafficLights.yellow > 0) return "at-risk";
-  return trafficLights.green > 0 && trafficLights.empty === 0 ? "on-track" : "none";
+export function previousCompletedWeeks(
+  entries: readonly HistoryEntry[],
+): ReadonlyMap<string, HistoryEntry> {
+  const completed = entries.filter(isComparableWeek);
+  return new Map(
+    completed.flatMap((entry, index) => {
+      const previous = completed[index + 1];
+      return previous ? [[entry.id, previous] as const] : [];
+    }),
+  );
+}
+
+const CHANGES = [
+  {
+    pick: (entry: HistoryEntry) => entry.trafficLights.red,
+    more: "historyList.moreBlocked",
+    fewer: "historyList.fewerBlocked",
+  },
+  {
+    pick: (entry: HistoryEntry) => entry.trafficLights.yellow,
+    more: "historyList.moreAtRisk",
+    fewer: "historyList.fewerAtRisk",
+  },
+  {
+    pick: (entry: HistoryEntry) => entry.trafficLights.empty,
+    more: "historyList.moreWithoutStatus",
+    fewer: "historyList.fewerWithoutStatus",
+  },
+  {
+    pick: (entry: HistoryEntry) => entry.trafficLights.green,
+    more: "historyList.moreOnTrack",
+    fewer: "historyList.fewerOnTrack",
+  },
+  {
+    pick: (entry: HistoryEntry) => entry.riskCount,
+    more: "historyList.moreRisks",
+    fewer: "historyList.fewerRisks",
+  },
+  {
+    pick: (entry: HistoryEntry) => entry.itemCount,
+    more: "historyList.moreItems",
+    fewer: "historyList.fewerItems",
+  },
+] as const;
+
+type HistoryChangeKey = (typeof CHANGES)[number]["more" | "fewer"];
+
+export function compareHistoryWeeks(
+  entry: HistoryEntry,
+  previous: HistoryEntry,
+): HistoryChangeKey[] {
+  return CHANGES.flatMap(({ pick, more, fewer }) => {
+    const delta = pick(entry) - pick(previous);
+    return delta === 0 ? [] : [delta > 0 ? more : fewer];
+  });
 }

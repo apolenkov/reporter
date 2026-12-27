@@ -12,7 +12,7 @@ vi.mock("../fill-from-button/lead-history-list", () => ({
   LeadHistoryList: () => <div data-testid="history-list" />,
 }));
 vi.mock("../fill-from-button/lead-history-sidebar", () => ({
-  LeadHistorySidebar: () => <aside data-testid="history-summary" />,
+  LeadHistoryRegularity: () => <p data-testid="history-regularity" />,
 }));
 vi.mock("../lead-history-skeleton/lead-history-skeleton", () => ({
   LeadHistorySkeleton: () => <div data-testid="history-skeleton" />,
@@ -27,7 +27,7 @@ vi.mock("../../../../shared/hooks/query/use-open-setup-step", () => ({
 import { HistoryPanel } from "../periods-tab/report-history-panel";
 
 describe("HistoryPanel desktop empty composition", () => {
-  it("stretches the empty state through the summary rail row", () => {
+  it("keeps the empty state without a summary rail", () => {
     render(
       <HistoryPanel
         entries={[] satisfies readonly HistoryEntry[]}
@@ -41,14 +41,14 @@ describe("HistoryPanel desktop empty composition", () => {
       />,
     );
 
-    expect(screen.getByTestId("history-panel-grid")).toHaveClass("items-stretch");
+    expect(screen.getByTestId("history-panel-grid")).toHaveClass("flex", "flex-col");
     expect(screen.getByTestId("history-panel-list")).toHaveClass("flex", "flex-col");
     const emptyState = screen.getByTestId("history-empty-state");
 
     expect(emptyState).toHaveAttribute("data-slot", "empty-state");
     expect(emptyState).toHaveClass("flex-1", "items-center", "justify-center", "bg-surface-empty");
     expect(emptyState).not.toHaveClass("bg-card");
-    expect(screen.getByTestId("history-summary")).toBeInTheDocument();
+    expect(screen.queryByTestId("history-regularity")).not.toBeInTheDocument();
     expect(screen.getByText("They appear once the Head publishes a week.")).toBeInTheDocument();
   });
 });
