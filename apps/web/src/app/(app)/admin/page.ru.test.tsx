@@ -33,6 +33,7 @@ describe("AdminPage — Russian and English chrome", () => {
     render(<I18nProvider initialLocale="ru">{page}</I18nProvider>);
 
     const title = screen.getByRole("heading", { name: "Администрирование" });
+    expect(title).toHaveClass("max-sm:sr-only");
     expect(title.querySelector(".whole-word")).toHaveTextContent("Администрирование");
     expect(
       screen.getByRole("navigation", { name: "Вкладки администрирования" }),

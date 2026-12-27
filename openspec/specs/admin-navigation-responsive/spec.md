@@ -172,10 +172,11 @@ MUST NOT require or emit a `settingsTab` query parameter.
 
 ### Requirement: Mobile Admin operational alerts explain their counts
 
-The compact navigation in `AdminTabsMobileSelect` MUST visibly describe a
-nonzero pending Reopen count as "1 pending reopen request" or "N pending
-reopen requests". Failed-job alerts MUST likewise state what their number
-counts. Each alert MUST retain its existing destination and accessible name
+On phones the picker and alert links MUST share a row. The page heading and
+picker label MUST remain available to assistive technology. Each phone alert
+MUST show a distinct icon and count, with a localized accessible name that
+describes the count. Wider compact layouts MUST show the full description.
+Each alert MUST retain its existing destination and accessible name
 without a detached duplicate count badge. An alert MUST NOT be shown on the
 destination it leads to. Zero MUST NOT be presented as a
 pending alert, and a failed count query MUST remain distinguishable from zero.
@@ -183,7 +184,7 @@ pending alert, and a failed count query MUST remain distinguishable from zero.
 #### Scenario: A Reopen request is pending
 
 - **WHEN** the compact Admin navigation has one or more pending Reopen requests
-- **THEN** its visible alert states the count and what is pending with correct singular or plural wording
+- **THEN** the alert shows the count and its accessible name describes pending requests with correct singular or plural wording
 - **AND** activating it uses the existing Reopen destination
 
 #### Scenario: A count is unavailable
@@ -201,6 +202,13 @@ surface MUST expose the week/date range and existing submission progress.
 Any remaining internal horizontal overflow MUST have a visible scroll cue.
 Desktop tables MAY retain their existing columns. Responsive presentations
 MUST reuse existing action behavior and MUST NOT duplicate accessible DOM IDs.
+
+#### Scenario: A phone reader opens Users
+
+- **WHEN** an administrator opens Users at 360 CSS pixels with 100% or 160% text
+- **THEN** the first record starts on the first screen, with name and role above the group
+- **AND** long values may wrap and activating the disclosure reveals email, position and actions
+- **AND** the desktop table keeps its original columns at 1440 CSS pixels
 
 #### Scenario: An Admin reads mobile Users and Periods
 

@@ -8,9 +8,8 @@
 // heading and the first block under the heading or the tabs, plus the header
 // height, the menu position and the left edge of the heading, where a
 // scrollbar can shift it. Rows never fail the run; only a transition that did
-// not happen does. The first transitions of every journey change the header
-// variant: the quiet header of a report or a dashboard and the full header of
-// History, Trends and Admin.
+// not happen does. The first transitions compare the same header across the
+// weekly page, dashboard, History, Trends and Admin.
 import assert from "node:assert/strict";
 import { appendFile, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -191,7 +190,7 @@ const VIEWER_JOURNEY: Journey = {
   ],
 };
 
-/** The Admin walks Trends and then every section; Admin pages carry the full header. */
+/** The Admin walks Trends and then every section; Admin pages carry the shared header. */
 const ADMIN_JOURNEY: Journey = {
   role: "admin",
   start: nav.adminTabs.users,
@@ -231,7 +230,8 @@ const MEASURE_SCRIPT = `(() => {
   const desktopNav = box(document.querySelector('header nav[aria-label=${JSON.stringify(nav.menu.mainNavigation)}]'));
   const menuButton = box(document.querySelector('header button[aria-label=${JSON.stringify(nav.menu.open)}]'));
   const menu = shown(desktopNav) ?? shown(menuButton);
-  const h1 = document.querySelector('h1');
+  const picker = document.querySelector('${ADMIN_TAB_PICKER}');
+  const h1 = shown(box(picker)) && box(document.querySelector('h1'))?.height === 1 ? picker : document.querySelector('h1');
   const heading = box(h1);
   const main = document.querySelector('main') ?? document.body;
   let block = null;

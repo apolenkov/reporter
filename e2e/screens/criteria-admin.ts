@@ -50,7 +50,9 @@ interface SameRow {
 }
 
 const SAME_ROW_SCRIPT = String.raw`((wanted) => {
-  const title = document.querySelector('main h1') ?? document.querySelector('h1');
+  const heading = document.querySelector('main header h2');
+  const title = heading && heading.getBoundingClientRect().height > 1
+    ? heading : document.querySelector('main header [data-tab-count]');
   const button = Array.from(document.querySelectorAll('button')).find((element) =>
     ((element.getAttribute('aria-label') ?? '') + ' ' + (element.textContent ?? ''))
       .replace(/\s+/g, ' ').includes(wanted));
@@ -64,12 +66,12 @@ const SAME_ROW_SCRIPT = String.raw`((wanted) => {
   };
 })`;
 
-/** True when the page title and the primary add button share one visual row. */
+/** The section heading (the user count on phones) and Add share a visual row. */
 function sameRow(browser: ShotBrowser, buttonText: string): Promise<SameRow> {
   return evalIn<SameRow>(browser, `${SAME_ROW_SCRIPT}(${JSON.stringify(buttonText)})`);
 }
 
-/** the users-tab header holds title and button on one row without sideways scroll. */
+/** The users header keeps its identity and action together without sideways scroll. */
 export async function checkHeaderRow(
   browser: ShotBrowser,
   results: Results,

@@ -62,6 +62,8 @@
     "colEmail": "Почта",
     "colRole": "Роль",
     "colGroup": "Группа",
+    "detailsAria": "Сведения и действия для {name}",
+    "adminShort": "Админ",
     "colPosition": "Должность",
     "colActions": "Действия",
     "sortAria": "Сортировка пользователей",

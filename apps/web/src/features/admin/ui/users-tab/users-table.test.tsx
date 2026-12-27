@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { I18nProvider } from "../../../../i18n/provider";
 import { readPackageStyleSource } from "../../../../test-utils/package-style-source";
 import type { AdminUserView } from "../../model/admin-types/admin-types";
 import { UsersTable } from "./users-table";
@@ -57,6 +58,25 @@ describe("UsersTable desktop row density", () => {
 });
 
 describe("UsersTable responsive rows", () => {
+  it("fits the short phone role beside the name and retains its full accessible label", () => {
+    render(
+      <I18nProvider initialLocale="ru">
+        <UsersTable
+          users={[{ ...USER, role: "admin", isActive: true }]}
+          activatePending={false}
+          deactivatePending={false}
+          onEdit={vi.fn()}
+          onActivate={vi.fn()}
+          onDeactivate={vi.fn()}
+          onDelete={vi.fn()}
+        />
+      </I18nProvider>,
+    );
+    expect(screen.getByText("Админ")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByText("Админ")).toHaveClass("sm:hidden");
+    expect(screen.getByText("Администратор")).toHaveClass("max-sm:sr-only");
+  });
+
   it("stacks each record with labelled metadata and the same reachable actions", async () => {
     const onEdit = vi.fn();
     const onActivate = vi.fn();
@@ -76,16 +96,24 @@ describe("UsersTable responsive rows", () => {
     const row = screen.getByText("Ivanova A.").closest("tr");
     if (!(row instanceof HTMLElement)) throw new TypeError("User row missing");
 
-    expect(row).toHaveClass("grid", "sm:table-row");
+    expect(row).toHaveClass("grid", "grid-rows-[auto_auto]", "sm:table-row");
+    expect(within(row).getByText(USER.email).closest("td")).toHaveClass("hidden", "sm:table-cell");
+    expect(within(row).getByText(USER.department).closest("td")).toHaveClass("row-start-2");
     expect(row).not.toHaveClass("opacity-60");
     const record = within(row);
     expect(record.getByText("inactive")).toBeInTheDocument();
     for (const label of ["Email", "Role", "Group", "Position"]) {
-      expect(record.getByText(label)).toHaveClass("sm:hidden");
+      expect(record.getByText(label)).toHaveClass("sr-only", "sm:hidden");
     }
     expect(record.getByText(USER.email)).toHaveTextContent(USER.email);
     expect(record.getByText(USER.department)).toBeInTheDocument();
     expect(record.getByText("Engineering Team Lead")).toBeInTheDocument();
+    const details = record.getByRole("button", { name: "Details and actions for Ivanova Alice" });
+    expect(details).toHaveAttribute("aria-expanded", "false");
+    details.focus();
+    await user.keyboard("{Enter}");
+    expect(details).toHaveAttribute("aria-expanded", "true");
+    expect(record.getByText(USER.email).closest("td")).toHaveClass("block", "sm:table-cell");
     await user.click(record.getByRole("button", { name: "Edit Ivanova Alice" }));
     expect(onEdit).toHaveBeenCalledWith(USER);
     await user.click(record.getByRole("button", { name: "More actions for Ivanova Alice" }));

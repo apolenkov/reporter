@@ -62,6 +62,8 @@
     "colEmail": "Email",
     "colRole": "Role",
     "colGroup": "Group",
+    "detailsAria": "Details and actions for {name}",
+    "adminShort": "Admin",
     "colPosition": "Position",
     "colActions": "Actions",
     "sortAria": "Sort users",

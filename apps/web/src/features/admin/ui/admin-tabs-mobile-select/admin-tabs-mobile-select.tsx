@@ -7,7 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@weeklyreport/ui/components/ui/dropdown-menu";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, CornerUpLeft, type LucideIcon, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import type { JSX } from "react";
 
@@ -25,18 +25,36 @@ interface Props {
 }
 
 interface MobileAlertLinkProps {
+  readonly icon: LucideIcon;
+  readonly value: number | null;
   readonly accessibleCount: string;
   readonly href: string;
   readonly testId: string;
 }
 
-function MobileAlertLink({ accessibleCount, href, testId }: MobileAlertLinkProps) {
+function MobileAlertLink({
+  accessibleCount,
+  href,
+  testId,
+  icon: Icon,
+  value,
+}: MobileAlertLinkProps) {
   return (
     <Link
       href={href}
-      className="relative inline-flex min-h-[var(--touch-target-min)] items-center rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-1.5 text-sm font-semibold text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2"
+      aria-label={accessibleCount}
+      className="inline-flex min-h-11 min-w-[var(--touch-target-min)] items-center justify-center rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-1 text-sm font-semibold sm:px-2 sm:py-1 text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2"
     >
-      <span data-testid={testId}>{accessibleCount}</span>
+      <span data-testid={testId} className="max-sm:sr-only">
+        {accessibleCount}
+      </span>
+      <span
+        className="hidden flex-col items-center gap-2 text-xs leading-none tabular-nums max-sm:flex"
+        aria-hidden="true"
+      >
+        <Icon size={16} />
+        {value ?? "?"}
+      </span>
     </Link>
   );
 }
@@ -89,6 +107,8 @@ function ReopenAlertLink({ count, unavailable }: SectionAlert) {
         unavailable ? t("shell.reopenUnavailable") : t("shell.reopenPendingCount", { count })
       }
       href={`${ADMIN_ROUTE}?tab=reopen`}
+      icon={CornerUpLeft}
+      value={unavailable ? null : count}
       testId="mobile-reopen-tab-count"
     />
   );
@@ -102,6 +122,8 @@ function DlqAlertLink({ count, unavailable }: SectionAlert) {
         unavailable ? t("shell.dlqUnavailable") : t("shell.dlqFailedCount", { count })
       }
       href={`${ADMIN_ROUTE}?tab=jobs`}
+      icon={TriangleAlert}
+      value={unavailable ? null : count}
       testId="mobile-jobs-tab-count"
     />
   );
@@ -117,7 +139,10 @@ function AdminTabsMobileAlerts({ activeTab }: Props) {
   if (!showReopen && !showDlq) return null;
 
   return (
-    <nav aria-label={t("shell.alertsAria")} className="flex flex-wrap gap-3">
+    <nav
+      aria-label={t("shell.alertsAria")}
+      className="flex shrink-0 items-center gap-2 sm:shrink sm:flex-wrap"
+    >
       {showReopen && <ReopenAlertLink {...reopen} />}
       {showDlq && <DlqAlertLink {...dlq} />}
     </nav>
@@ -129,10 +154,10 @@ function AdminTabPickerTrigger({ activeTab }: Props) {
   return (
     <DropdownMenuTrigger
       aria-labelledby="admin-tab-picker-label admin-tab-picker-value"
-      className="mt-2 flex min-h-11 w-full items-center justify-between gap-2 rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-3 text-sm font-medium text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2"
+      className="flex min-h-11 w-full items-center gap-2 rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-2 text-xs sm:text-compact font-medium text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2"
     >
       <span id="admin-tab-picker-value">{t(`adminTabs.${activeTab}`)}</span>
-      <ChevronDown size={16} aria-hidden="true" />
+      <ChevronDown className="shrink-0" size={16} aria-hidden="true" />
     </DropdownMenuTrigger>
   );
 }
@@ -172,19 +197,16 @@ export function AdminTabsMobileSelect({ activeTab }: Props): JSX.Element {
   const t = useTranslations("adminCore");
 
   return (
-    <div className="space-y-3 xl:hidden">
-      <div>
-        <span
-          id="admin-tab-picker-label"
-          className="block text-compact font-medium text-[var(--color-muted-foreground)]"
-        >
+    <div className="flex items-center gap-2 xl:hidden">
+      <div className="min-w-0 flex-1">
+        <span id="admin-tab-picker-label" className="sr-only">
           {t("shell.mobileTabLabel")}
         </span>
         <DropdownMenu>
           <AdminTabPickerTrigger activeTab={activeTab} />
           <DropdownMenuContent
             align="start"
-            className="w-(--radix-dropdown-menu-trigger-width) max-w-md"
+            className="w-[min(22rem,calc(100vw-1rem))] max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto"
           >
             {ADMIN_TAB_GROUPS.map(({ id, tabs }) => (
               <AdminTabMenuGroup key={id} id={id} tabs={tabs} activeTab={activeTab} />

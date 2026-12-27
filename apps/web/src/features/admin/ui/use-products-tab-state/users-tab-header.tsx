@@ -104,6 +104,18 @@ interface UsersTabHeaderProps extends UsersFiltersProps {
   readonly onAdd: () => void;
 }
 
+function UserCount({ count }: { readonly count: number }) {
+  const t = useTranslations("adminCore");
+  return (
+    <>
+      <span className="max-sm:sr-only">{t("users.count", { count })}</span>
+      <span aria-hidden="true" className="sm:hidden">
+        {count}
+      </span>
+    </>
+  );
+}
+
 export function UsersTabHeader({
   userCount,
   filters,
@@ -115,7 +127,7 @@ export function UsersTabHeader({
     <TabHeader
       title={t("users.title")}
       description={t("users.description")}
-      count={t("users.count", { count: userCount })}
+      count={<UserCount count={userCount} />}
       filters={<UsersFilters filters={filters} groupFilterOptions={groupFilterOptions} />}
       filtersActiveCount={activeUserFilterCount(filters)}
       search={<UsersSearch filters={filters} />}
