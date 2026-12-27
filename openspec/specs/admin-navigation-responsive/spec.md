@@ -6,6 +6,27 @@ Defines Admin tab and primary navigation, Settings secondary navigation and the 
 
 ## Requirements
 
+### Requirement: Admin Home Shows Existing Operational Actions
+
+On the Users landing section, the admin MUST see a compact action summary above
+the existing people list, using only already requested admin data. It MUST link
+pending reopen requests and failed jobs to their existing sections. It MUST NOT
+issue additional requests or calculate unprovided submission counts.
+
+#### Scenario: A current open period lacks submission counts on arrival
+
+- **WHEN** the admin snapshot contains an open period but the active-period
+  list has not yet been loaded
+- **THEN** the summary links to Periods without inventing counts
+- **AND** matching cached counts, if present, are explicitly last-known
+
+#### Scenario: Confirmed empty actions
+
+- **WHEN** the already requested counts confirm zero pending reopen requests and
+  zero failed jobs, and the current snapshot has no open period
+- **THEN** the summary is a single calm line, not an empty card
+- **AND** absent or failed counts do not become confirmed zeroes
+
 ### Requirement: Admin Tab Strip Navigates Client-Side
 
 The desktop admin tab strip MUST navigate between tabs client-side (via

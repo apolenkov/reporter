@@ -25,6 +25,14 @@
     "showLatestFailed": "Не удалось загрузить свежие данные. Попробуйте ещё раз.",
     "keepEditing": "Продолжить редактирование"
   },
+  "home": {
+    "title": "Требуют внимания",
+    "noActions": "Нет ожидающих запросов на возврат и сбойных задач.",
+    "countsUnavailable": "Данные о задачах пока недоступны.",
+    "failedJobs": "{count, plural, one {# сбойная задача} few {# сбойные задачи} many {# сбойных задач} other {# сбойных задач}}",
+    "lastKnownProgress": "{period}: отправили {submitted}\u00a0из\u00a0{total} (последние данные)",
+    "progressUnavailable": "{period}: ход сдачи в разделе «Периоды»"
+  },
   "tabGroups": {
     "catalog": "Люди и каталог",
     "reporting": "Отчётность",

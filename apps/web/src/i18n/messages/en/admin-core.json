@@ -25,6 +25,14 @@
     "showLatestFailed": "Could not load the latest data. Try again.",
     "keepEditing": "Keep editing"
   },
+  "home": {
+    "title": "Needs attention",
+    "noActions": "No pending requests or failed jobs.",
+    "countsUnavailable": "Action counts are not available yet.",
+    "failedJobs": "{count, plural, one {# failed job} other {# failed jobs}}",
+    "lastKnownProgress": "{period}: {submitted} of {total} submitted (last known)",
+    "progressUnavailable": "{period}: Submission progress in Periods"
+  },
   "tabGroups": {
     "catalog": "People and catalog",
     "reporting": "Reporting",
