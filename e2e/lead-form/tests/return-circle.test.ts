@@ -8,16 +8,7 @@ import { setTimeout } from "node:timers/promises";
 import { DEV_LOGIN_EMAIL_BY_ROLE } from "@weeklyreport/shared";
 
 import { loginAsHead, openLeadReport } from "../access.js";
-import {
-  close,
-  command,
-  findRole,
-  headSession,
-  open,
-  reload,
-  snapshot,
-  waitText,
-} from "../browser.js";
+import { close, command, findRole, headSession, open, snapshot, waitText } from "../browser.js";
 import { registerE2eHooks } from "../fixtures.js";
 import {
   continueToWriteStep,
@@ -67,10 +58,15 @@ async function returnSection(): Promise<void> {
   await close(session);
 }
 
-async function correctAndResubmit(): Promise<void> {
-  await reload();
+async function resumeReturnedDraft(): Promise<void> {
+  // Start at the draft entry point without the review step left by submission.
+  await openLeadReport("overview");
   await continueToWriteStep();
   await waitText(REASON);
+}
+
+async function correctAndResubmit(): Promise<void> {
+  await resumeReturnedDraft();
   assert.ok((await roleText("region", "Reviewer feedback")).includes(REASON));
   await openSlides();
   await openSlideRecord({ kind: "Item", parent: PRODUCT, text: FIRST_WORDING });
@@ -150,9 +146,7 @@ void test("the first saved record keeps the return reason, mark and field positi
   await writeAndSubmit();
   await returnSection();
   const returnedAt = Date.now();
-  await reload();
-  await continueToWriteStep();
-  await waitText(REASON);
+  await resumeReturnedDraft();
   const mark = "Boolean(document.querySelector('[data-testid=nav-returned-mark]'))";
   await command(["wait", "--fn", mark]);
   const before = await returnedFieldTop();
