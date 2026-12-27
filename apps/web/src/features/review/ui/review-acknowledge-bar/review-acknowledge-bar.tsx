@@ -13,6 +13,7 @@ import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { PageStaleContext } from "../../../../shared/ui/feedback/stale-data/page-stale";
 import { StaleDataNotice } from "../../../../shared/ui/feedback/stale-data/stale-data-notice";
 import {
+  isMissingRead,
   StaleReadsProvider,
   useCombinedStaleRead,
   useStaleReadRegistration,
@@ -103,7 +104,7 @@ function useAcknowledgeGroup(reportId: string, groupId: string, currentUserId: s
   const errors = useTranslations("leadErrors");
   const { trpc, qc, acksQ, pageStale } = useAcknowledgementsQuery(reportId, groupId);
   const combined = useCombinedStaleRead();
-  const rosterUnavailable = acksQ.isError && acksQ.data === undefined;
+  const rosterUnavailable = isMissingRead(acksQ);
   const acks: ReviewAcknowledgementView[] = acksQ.data ?? [];
   const ackMut = useMutation(
     trpc.review.acknowledge.mutationOptions({

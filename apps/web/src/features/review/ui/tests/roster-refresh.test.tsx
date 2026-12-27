@@ -50,6 +50,25 @@ it("keeps Retry after a second failure when no roster has loaded", async () => {
   expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
 });
 
+it("keeps the missing roster caption during an outstanding retry", async () => {
+  const held = Promise.withResolvers<unknown>();
+  const read = vi
+    .fn<() => Promise<unknown>>()
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockReturnValueOnce(held.promise);
+  renderRosters(read, [{ groupId: "one", label: "First" }]);
+  const retry = await screen.findByRole("button", { name: "Retry" });
+  await userEvent.click(retry);
+  await waitFor(() => {
+    expect(retry).toHaveAttribute("aria-busy", "true");
+  });
+  expect(screen.getByRole("alert")).toHaveTextContent("Could not load acknowledgements");
+  expect(retry).toHaveFocus();
+  held.resolve([{ userId: "other", userName: "Reader" }]);
+  expect(await screen.findByText("Seen by Reader")).toBeVisible();
+  expect(retry).not.toBeInTheDocument();
+});
+
 it("keeps both rosters usable and retries both groups from one line", async () => {
   const roster = [{ userId: "other", userName: "Reader" }];
   const read = vi.fn<() => Promise<unknown>>().mockResolvedValue(roster);

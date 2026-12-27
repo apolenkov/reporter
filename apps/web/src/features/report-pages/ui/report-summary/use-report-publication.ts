@@ -13,6 +13,18 @@ import {
   type ReportPublication,
 } from "./report-publication";
 
+function publicationLookup(
+  history: PublicationHistory | undefined,
+  report: WeeklyReportGetResponse | undefined,
+) {
+  const shown = report?.status === "active" ? report : undefined;
+  const reportId = shown?.reportId;
+  const closed = shown?.archived === true || shown?.periodStatus === "published";
+  const unlisted = history?.entries.every((row) => row.reportId !== reportId) === true;
+  const needed = closed && unlisted;
+  return { reportId, unlisted, needed };
+}
+
 // The list holds the newest periods of the chosen filter only, so a closed report
 // it leaves out, archived or old, is asked for by its id.
 export function useReportPublication(
@@ -21,17 +33,14 @@ export function useReportPublication(
 ): ReportPublication | undefined {
   const t = useTranslations("headReports");
   const trpc = useTRPC();
-  const shown = report?.status === "active" ? report : undefined;
-  const reportId = shown?.reportId;
-  const closed = shown?.archived === true || shown?.periodStatus === "published";
-  const unlisted = history?.entries.every((row) => row.reportId !== reportId) === true;
-  const needed = closed && unlisted;
+  const { reportId, unlisted, needed } = publicationLookup(history, report);
   const query = useQuery({
     ...trpc.reports.compiledHistory.queryOptions({ includeArchive: true, reportId }),
     enabled: needed,
   });
   useStaleReadRegistration("publication", {
     ...query,
+    errorUpdateCount: needed ? query.errorUpdateCount : 0,
     isError: needed && query.isError,
     isFetching: needed && query.isFetching,
     retryMissing: true,

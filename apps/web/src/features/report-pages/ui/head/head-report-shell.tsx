@@ -10,6 +10,7 @@ import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-e
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { useMissingSlidesReport } from "../../../../shared/ui/feedback/page-state/use-missing-slides-report";
 import {
+  isMissingRead,
   StaleReadsProvider,
   useCombinedStaleRead,
   useStaleReadRegistration,
@@ -103,7 +104,7 @@ function useHeadPeriodData(reportId: string, includeArchive: boolean) {
     displayed: displayedQ.data,
     displayedQ,
     history: historyQ.data,
-    historyError: historyQ.isError && historyQ.data === undefined,
+    historyError: isMissingRead(historyQ),
     historyTruncated: historyQ.data?.truncated === true,
     isLoading: historyQ.isLoading || displayedQ.isLoading || activeQ.isLoading,
   };

@@ -13,6 +13,7 @@ import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { useMissingSlidesReport } from "../../../shared/ui/feedback/page-state/use-missing-slides-report";
 import type { staleReads } from "../../../shared/ui/feedback/stale-data/stale-reads";
 import {
+  isMissingRead,
   StaleReadsProvider,
   useCombinedStaleRead,
   useStaleReadRegistration,
@@ -198,7 +199,7 @@ function useViewerControls(props: ViewerControlsInput): ReportPageControls {
     urlState: props.urlState,
     periods: props.periods,
     currentPeriodId: props.reportId,
-    historyError: props.historyQ.isError && props.historyQ.data === undefined,
+    historyError: isMissingRead(props.historyQ),
     historyLoading: props.historyQ.isLoading,
     historyTruncated: props.historyQ.data?.truncated === true,
     historyStale: useCombinedStaleRead(),

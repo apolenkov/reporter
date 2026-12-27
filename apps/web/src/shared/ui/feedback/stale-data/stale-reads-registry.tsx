@@ -48,9 +48,10 @@ const StaleReadEntriesContext = createContext<ReadonlyMap<string, StaleReadEntry
 
 // A repeated fetch without data, running or paused offline, is no longer an error
 // for the query, so the earlier failure keeps its retry button until the answer.
-function isMissingRead(read: StaleReadSource): boolean {
-  if (read.retryMissing !== true || read.data !== undefined) return false;
-  return read.isError || (read.errorUpdateCount ?? 0) > 0;
+export function isMissingRead(
+  read: Pick<StaleReadSource, "data" | "isError" | "errorUpdateCount">,
+): boolean {
+  return read.data === undefined && (read.isError || (read.errorUpdateCount ?? 0) > 0);
 }
 
 function isStaleRead(read: StaleReadSource): boolean {
@@ -70,7 +71,7 @@ export function useStaleReadRegistration(id: string, read: StaleReadSource): voi
   const retry = useCallback(() => {
     void refetchRef.current();
   }, []);
-  const stale = isStaleRead(read) || isMissingRead(read);
+  const stale = isStaleRead(read) || (read.retryMissing === true && isMissingRead(read));
   const dataUpdatedAt = read.data === undefined ? 0 : read.dataUpdatedAt;
   const missing = read.data === undefined ? read.missingLabel : undefined;
   const { isFetching } = read;

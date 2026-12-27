@@ -2,7 +2,7 @@
 
 import "@testing-library/jest-dom/vitest";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
@@ -362,6 +362,7 @@ it.each([
     });
     expect(button).toBeInTheDocument();
     expect(button).toHaveFocus();
+    expect(within(header).getByText(words)).toBeVisible();
 
     await release();
     await waitFor(() => {
@@ -378,3 +379,26 @@ it.each([
     });
   },
 );
+
+it.each([
+  { role: "head", Shell: HeadReportShell },
+  { role: "viewer", Shell: ViewerReportShell },
+])("keeps the $role history caption while Retry waits offline", async ({ Shell }) => {
+  const page = renderReport(Shell, ["history"]);
+  const button = await screen.findByRole("button", { name: "Retry" });
+  const wasOnline = onlineManager.isOnline();
+  try {
+    onlineManager.setOnline(false);
+    await userEvent.click(button);
+    expect(page.calls.history).toBe(1);
+    expect(screen.getByText(HISTORY_FAILED)).toBeVisible();
+    expect(button).toHaveFocus();
+    page.broken.clear();
+    onlineManager.setOnline(true);
+    await waitFor(() => {
+      expect(button).not.toBeInTheDocument();
+    });
+  } finally {
+    onlineManager.setOnline(wasOnline);
+  }
+});
