@@ -85,7 +85,7 @@ function AdminNoPeriodState({ hideHistory }: NoPeriodProps): JSX.Element {
 const NO_PERIOD_BODY = {
   lead: "states.noPeriodBody",
   head: "states.noPeriodHeadBody",
-  viewer: "states.noPeriodViewerBody",
+  viewer: "states.noPeriodBody",
 } as const;
 
 function NoPeriodMessage({
@@ -111,7 +111,7 @@ function ManagedNoPeriodState({ admin }: { readonly admin: boolean }) {
   const empty = history.data?.entries.length === 0 && history.data.archiveCount === 0;
   const hideHistory = admin
     ? history.isSuccess && !history.isFetching && empty
-    : history.data === undefined || empty;
+    : (history.data === undefined && !history.isError) || empty;
   return admin ? (
     <AdminNoPeriodState hideHistory={hideHistory} />
   ) : (
@@ -123,5 +123,5 @@ function ManagedNoPeriodState({ admin }: { readonly admin: boolean }) {
 export function NoPeriodState(): JSX.Element {
   const role = useViewerRole();
   if (role === "head" || role === "admin") return <ManagedNoPeriodState admin={role === "admin"} />;
-  return <NoPeriodMessage hideHistory={role === "viewer"} audience={role} />;
+  return <NoPeriodMessage hideHistory={false} audience={role} />;
 }

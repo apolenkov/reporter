@@ -25,6 +25,7 @@ describe("LeadForm Overview without assignments", () => {
         hint: "Copy the request and send it to your administrator. Once a product or activity is assigned, you can fill in the report.",
         history: "Report history",
         copy: "Copy request to administrator",
+        copied: "Request copied",
         request: "Hello! Please assign me a product or activity for my weekly report. Thank you.",
       },
     ],
@@ -35,6 +36,7 @@ describe("LeadForm Overview without assignments", () => {
         hint: "Скопируйте просьбу и отправьте её администратору. Когда вам назначат продукт или направление, можно будет заполнить отчёт.",
         history: "История отчётов",
         copy: "Скопировать просьбу администратору",
+        copied: "Просьба скопирована",
         request:
           "Здравствуйте! Назначьте мне, пожалуйста, продукт или направление для еженедельного отчёта. Спасибо.",
       },
@@ -67,6 +69,8 @@ describe("LeadForm Overview without assignments", () => {
       copy.focus();
       await user.keyboard("{Enter}");
       expect(await navigator.clipboard.readText()).toBe(texts.request);
+      expect(await screen.findByText(texts.copied)).toBeVisible();
+      expect(screen.queryByRole("alert")).toBeNull();
       await user.tab();
       expect(history).toHaveFocus();
       // No editor sections, no draft status, no Submit: the week holds nothing.

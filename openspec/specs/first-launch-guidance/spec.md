@@ -26,7 +26,9 @@ A finished step of the first launch MUST NOT be offered again.
 - **WHEN** a group and an active Reporter exist and no product does
 - **THEN** the empty product list offers to add a product
 - **AND** the finished steps in the first-launch list are not links
-- **AND** the list states how many of the four steps are done, the first unfinished step is the primary action, and each step explains why it is needed
+- **AND** the list states how many of the four steps are done, the first unfinished step is the primary action when its tab is not already open, and each step explains why it is needed
+- **AND** the step for the current tab says You are here rather than linking to itself; the tab’s own add action stays primary
+- **AND** explanations align with the step titles; on a phone only the first unfinished step explains why
 
 #### Scenario: The periods section does not have the first-launch data
 
@@ -101,4 +103,5 @@ to it instead.
 
 - **WHEN** a Head or viewer opens a report page with no open week
 - **THEN** the page uses week terminology and explains what report will appear and whom to contact
-- **AND** an empty or unknown history is not offered as the next action
+- **AND** a Head does not see a confirmed empty History action, but can open History if the initial lookup fails
+- **AND** a viewer can open History without a new lookup

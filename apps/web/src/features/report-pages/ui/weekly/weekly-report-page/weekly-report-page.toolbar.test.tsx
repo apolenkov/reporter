@@ -320,7 +320,7 @@ describe("WeeklyReportPage — load-failure state", () => {
     expect(await screen.findByText(/report not found/i)).toBeInTheDocument();
     expect(screen.getByText(/has not opened yet, or the link is out of date/)).toBeInTheDocument();
     // The misleading no-period copy MUST NOT appear on a load failure.
-    expect(screen.queryByText(/no open period/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/no open week/i)).not.toBeInTheDocument();
     expect(logClientError).toHaveBeenCalledWith(
       "weeklyReport.get.load_failed",
       expect.objectContaining({ message: "Invalid UUID" }),

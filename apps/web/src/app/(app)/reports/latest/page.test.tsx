@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { I18nProvider } from "../../../../i18n/provider";
 import { makeQueryState } from "../../../../test-utils/query-state";
 
 const logClientError = vi.hoisted(() => vi.fn());
@@ -86,12 +87,31 @@ describe("ReportsLatestPage — redirect / empty / error wiring", () => {
     render(<ReportsLatestPage />);
 
     expect(mockReplace).not.toHaveBeenCalled();
-    expect(screen.getByText(/once the Head publishes the first week/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/once an administrator opens the week and a Reporter submits a report/),
+    ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "No summary report yet" })).toBeInTheDocument();
-    // The body names who can publish; the link is gone because the history
-    // behind it is just as empty as this page — a dead end, not a next step.
     expect(screen.getByText(/ask your Head or an administrator/i)).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Report history" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Report history" })).toHaveAttribute(
+      "href",
+      "/reports",
+    );
+  });
+
+  it("shows the actual reader landing copy and history in Russian", () => {
+    vi.mocked(useQuery).mockReturnValue(makeQueryState({ data: { reportId: null } }));
+    render(
+      <I18nProvider initialLocale="ru">
+        <ReportsLatestPage />
+      </I18nProvider>,
+    );
+    expect(
+      screen.getByText(/когда администратор откроет неделю и лид отправит отчёт/u),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "История отчётов" })).toHaveAttribute(
+      "href",
+      "/reports",
+    );
   });
 
   it("shows the error copy when the query errors", () => {

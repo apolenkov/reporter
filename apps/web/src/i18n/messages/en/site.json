@@ -181,7 +181,6 @@
     "noPeriodAdminBody": "Open a week to start collecting reports.",
     "openPeriod": "Open a week",
     "noPeriodSetupBody": "Finish the first launch first.",
-    "noPeriodHeadBody": "The report appears once an administrator opens the week and Reporters start filling it in. Contact your administrator if you are waiting for the week to open.",
-    "noPeriodViewerBody": "A published report appears here once an administrator opens the week and the Head publishes it. Contact the Head if you are waiting for the report."
+    "noPeriodHeadBody": "The report appears once an administrator opens the week. Contact your administrator if you are waiting for the week to open."
   }
 }

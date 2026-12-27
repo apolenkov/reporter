@@ -176,7 +176,7 @@ function AdminPanelBody(props: AdminPanelBodyProps) {
   return (
     <div data-testid="admin-panel" className="space-y-4">
       <AdminStaleNotice queries={props.queries} reported={props.reported} />
-      {props.snapshot ? <SetupSteps snapshot={props.snapshot} /> : null}
+      {props.snapshot ? <SetupSteps snapshot={props.snapshot} activeTab={props.activeTab} /> : null}
       <OpenSetupStepContext value={props.openStep}>
         <AdminPanelContent
           activeTab={props.activeTab}

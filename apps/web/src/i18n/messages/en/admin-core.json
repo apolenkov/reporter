@@ -174,8 +174,9 @@
     "why": {
       "groups": "A group brings report participants together.",
       "users": "Reporters fill in weekly reports.",
-      "products": "Products give the report its status subjects.",
-      "periods": "An open week lets Reporters fill in their reports."
-    }
+      "products": "The report shows a status for each product.",
+      "periods": "A period is the reporting week; Reporters can fill in their reports."
+    },
+    "here": "You are here"
   }
 }
