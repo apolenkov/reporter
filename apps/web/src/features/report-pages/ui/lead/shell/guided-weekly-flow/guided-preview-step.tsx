@@ -10,10 +10,13 @@ import {
   buildStatusOverviewLineage,
   duplicateLineIndexes,
   type LeadSubmitReadiness,
+  previewHealth,
+  type ReportHealthPulse,
   StatusOverviewColumnHeadings,
   type StatusOverviewItem,
   type StatusOverviewModel,
   StatusOverviewUnitRow,
+  useHealthInspection,
   WeekPageCards,
 } from "../../../../../report-sections";
 import { LeadSubmitReadinessSummary } from "../../chrome/lead-form-toolbar-layout/lead-submit-readiness-summary";
@@ -21,6 +24,7 @@ import { focusCompletionIssue } from "../../chrome/overview-completion-focus/ove
 
 interface GuidedPreviewStepProps {
   readonly model: StatusOverviewModel;
+  readonly health: ReportHealthPulse;
   readonly readiness: LeadSubmitReadiness;
   readonly hasUnansweredPlans: boolean;
   readonly pendingInput: boolean;
@@ -30,8 +34,6 @@ interface GuidedPreviewStepProps {
   readonly onClarifyRecord: (target: NonNullable<StatusOverviewItem["editTarget"]>) => void;
   readonly onRequestSubmit: () => void;
 }
-
-const noop = () => undefined;
 
 function clarifyRecord(
   unitKey: string,
@@ -125,7 +127,10 @@ function PreviewHeading(): JSX.Element {
   );
 }
 
-type PreviewUnitsProps = Pick<GuidedPreviewStepProps, "model" | "onBackToEdit" | "onClarifyRecord">;
+type PreviewUnitsProps = Pick<
+  GuidedPreviewStepProps,
+  "model" | "health" | "onBackToEdit" | "onClarifyRecord"
+>;
 
 function NoPreviewUnits({ unassigned }: { readonly unassigned: boolean }): JSX.Element {
   const t = useTranslations("guided");
@@ -138,10 +143,12 @@ function NoPreviewUnits({ unassigned }: { readonly unassigned: boolean }): JSX.E
   return <p className="text-sm text-[var(--color-muted-foreground)]">{t("preview.empty")}</p>;
 }
 
-function PreviewUnits({ model, onBackToEdit, onClarifyRecord }: PreviewUnitsProps) {
+function PreviewUnits({ model, health, onBackToEdit, onClarifyRecord }: PreviewUnitsProps) {
   const idPrefix = useId();
+  const details = useHealthInspection(idPrefix);
   const activeUnits = model.units.filter((unit) => !unit.historical);
   const lineage = buildStatusOverviewLineage(activeUnits);
+  const byKey = new Map(health.units.map((unit) => [unit.key, previewHealth(unit)]));
   if (activeUnits.length === 0) return <NoPreviewUnits unassigned={model.units.length === 0} />;
   return (
     <WeekPageCards>
@@ -149,14 +156,15 @@ function PreviewUnits({ model, onBackToEdit, onClarifyRecord }: PreviewUnitsProp
         <StatusOverviewUnitRow
           key={unit.key}
           unit={unit}
+          health={byKey.get(unit.key)}
           editable={false}
           periods={model.periods}
           rows={lineage.get(unit.key) ?? []}
           panelId={`${idPrefix}-preview-${String(index)}`}
-          healthPanelId={`${idPrefix}-preview-health-${String(index)}`}
-          healthExpanded={false}
-          onInspect={noop}
-          onCloseHealth={noop}
+          healthPanelId={details.healthPanelId}
+          healthExpanded={details.inspection?.key === unit.key}
+          onInspect={details.openInspection}
+          onCloseHealth={details.closeInspection}
           onClarify={(item) => {
             clarifyRecord(unit.key, item, { onBackToEdit, onClarifyRecord });
           }}

@@ -4,6 +4,7 @@ import type { JSX } from "react";
 
 import {
   type LeadSubmitReadiness,
+  type ReportHealthPulse,
   type StatusOverviewItem,
   type StatusOverviewModel,
   UnitCollapseAll,
@@ -23,6 +24,7 @@ interface GuidedWeeklyShellProps {
   readonly active: boolean;
   readonly guided: GuidedWeeklyFlowHandle;
   readonly model: StatusOverviewModel;
+  readonly health: ReportHealthPulse;
   readonly readiness: LeadSubmitReadiness;
   readonly hasUnansweredPlans: boolean;
   readonly pendingInput: boolean;
@@ -142,6 +144,7 @@ function GuidedPreview(
   return (
     <GuidedPreviewStep
       model={props.model}
+      health={props.health}
       readiness={props.readiness}
       hasUnansweredPlans={props.hasUnansweredPlans}
       pendingInput={props.pendingInput}

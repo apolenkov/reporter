@@ -5,6 +5,7 @@ import {
   worstCanonicalStatus,
 } from "@weeklyreport/shared";
 
+import { DEFAULT_SUBMIT_STATUS } from "../lead-form-2/lead-submit-payload";
 import type {
   StatusOverviewSection,
   StatusOverviewUnit,
@@ -150,5 +151,18 @@ export function projectReportHealthPulse(
     missing: current.filter(isMissing).length,
     marked: current.filter((unit) => unit.unbackedMark !== null).length,
     total: current.length,
+  };
+}
+
+// Submission fills missing marks. Keep the existing risk floors and leave the
+// editable draft, including its missing-status reminders, untouched.
+export function previewHealth(unit: ReportHealthUnit): ReportHealthUnit {
+  const onSubmit = (value: CanonicalStatus) =>
+    value === "empty" ? trafficLightToCanonical(DEFAULT_SUBMIT_STATUS) : value;
+  return {
+    ...unit,
+    status: onSubmit(unit.status),
+    stages: unit.stages.map((stage) => ({ ...stage, status: onSubmit(stage.status) })),
+    missingStages: [],
   };
 }

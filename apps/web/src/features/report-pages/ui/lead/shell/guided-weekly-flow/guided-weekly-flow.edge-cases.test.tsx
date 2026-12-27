@@ -401,3 +401,43 @@ it("keeps carried older open-work items visible in Step 1 carried summary after 
   expect(within(summary).getByText("Current work")).toBeVisible();
   expect(within(summary).getByText("In This week")).toBeVisible();
 });
+
+it("shows the same statuses and stage details in Review and after submission", async () => {
+  const user = userEvent.setup();
+  const draft = render(
+    <Wrapper unsetAnalyticsStatus coveringRisk>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  await screen.findByRole("navigation", { name: "Weekly report steps" });
+  await user.click(screen.getByRole("button", { name: "Review" }));
+  const preview = await screen.findByTestId("guided-preview-step");
+  const card = (root: HTMLElement, name: string) =>
+    within(root).getByRole("article", { name: `Product ${name}` });
+  const snapshot = (root: HTMLElement) => {
+    const analytics = card(root, "Analytics");
+    const payments = card(root, "Payments");
+    return {
+      product: within(analytics).queryByText("On track")?.textContent,
+      risk: within(payments).queryByText("Blocked")?.textContent,
+      showsStages: analytics.textContent.includes("Analysis"),
+      missing: analytics.textContent.includes("No status"),
+    };
+  };
+  const before = snapshot(preview);
+  draft.unmount();
+  render(
+    <Wrapper submitted coveringRisk>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  await screen.findByRole("article", { name: "Product Analytics" });
+  const sent = snapshot(document.body);
+  expect(sent).toEqual({
+    product: "On track",
+    risk: "Blocked",
+    showsStages: false,
+    missing: false,
+  });
+  expect(before).toEqual(sent);
+});

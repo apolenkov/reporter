@@ -148,6 +148,7 @@ function OverviewGuided(props: OverviewGuidedProps) {
     <GuidedWeeklyShell
       active={guidedActive}
       guided={guided}
+      health={controller.health}
       model={model}
       readiness={controller.readiness}
       hasUnansweredPlans={hasUnansweredPlans}

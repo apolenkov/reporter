@@ -86,7 +86,11 @@ export type {
 } from "./model/lead-submit-readiness/record-parent";
 export { resolveRecordParent } from "./model/lead-submit-readiness/record-parent";
 export { reportHasContent } from "./model/lead-submit-readiness/report-content";
-export { projectReportHealthPulse } from "./model/lead-submit-readiness/report-health-pulse";
+export {
+  previewHealth,
+  projectReportHealthPulse,
+  type ReportHealthPulse,
+} from "./model/lead-submit-readiness/report-health-pulse";
 export { toNavigationPeriod } from "./model/lead-submit-readiness/report-period";
 export {
   STAGE_CHIP_BOX_HEIGHT,
@@ -192,7 +196,11 @@ export {
   ItemRecordContent,
   RiskRecordContent,
 } from "./ui/records/report-record-rows";
-export { StatusOverview, StatusOverviewColumnHeadings } from "./ui/status-overview/status-overview";
+export {
+  StatusOverview,
+  StatusOverviewColumnHeadings,
+  useHealthInspection,
+} from "./ui/status-overview/status-overview";
 export { unfinishedRecordLabel } from "./ui/status-overview/unfinished-record-label";
 export type {
   StatusOverviewEditorSlot,

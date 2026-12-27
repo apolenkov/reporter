@@ -25,11 +25,18 @@ export type StatusOverviewProps = OverviewContentProps & {
   readonly variant?: OverviewLayout | undefined;
 };
 
-function useHealthInspection(idPrefix: string) {
-  const [inspection, setInspection] = useState<{
-    key: string;
-    opener: HTMLButtonElement;
-  } | null>(null);
+interface HealthInspection {
+  readonly healthPanelId: string;
+  readonly inspection: { readonly key: string; readonly opener: HTMLButtonElement } | null;
+  readonly closeInspection: () => void;
+  readonly openInspection: (key: string, opener: HTMLButtonElement) => void;
+}
+
+export function useHealthInspection(idPrefix: string): HealthInspection {
+  const [inspection, setInspection] = useState<HealthInspection["inspection"]>(null);
+  const openInspection = (key: string, opener: HTMLButtonElement): void => {
+    setInspection({ key, opener });
+  };
   const healthPanelId = `${idPrefix}-health-detail`;
   useEffect(() => {
     if (inspection) document.getElementById(healthPanelId)?.focus();
@@ -40,7 +47,7 @@ function useHealthInspection(idPrefix: string) {
     if (opener?.isConnected) opener.focus();
     else document.getElementById(`${idPrefix}-heading`)?.focus();
   };
-  return { closeInspection, healthPanelId, inspection, setInspection };
+  return { closeInspection, healthPanelId, inspection, openInspection };
 }
 
 function DetailsLink({ href }: { readonly href: string }) {
@@ -162,9 +169,7 @@ function UnitGroupCards({ quiet, idPrefix, overview, lineage, health }: UnitGrou
           lineage={lineage}
           inspectionKey={health.inspection?.key}
           healthPanelId={health.healthPanelId}
-          onInspect={(key, opener) => {
-            health.setInspection({ key, opener });
-          }}
+          onInspect={health.openInspection}
           onCloseHealth={health.closeInspection}
         />
       ))}
@@ -198,14 +203,7 @@ interface HealthPulseProps {
 
 function HealthPulse({ health, inspecting }: HealthPulseProps) {
   if (!health) return null;
-  return (
-    <ReportHealthPulseView
-      health={health}
-      onInspect={(key, opener) => {
-        inspecting.setInspection({ key, opener });
-      }}
-    />
-  );
+  return <ReportHealthPulseView health={health} onInspect={inspecting.openInspection} />;
 }
 
 interface ReportNotesProps extends HealthPulseProps {
