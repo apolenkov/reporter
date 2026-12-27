@@ -251,7 +251,7 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
             [field(DAY.impactField), `${RISK_TEXT} — impact`],
             [field(DAY.mitigationField), "Move the deadline to Thursday"],
           ],
-          saveLabel: DAY.saveRisk,
+          kind: "risk",
         });
         await waitVisibleRecord(activityName, "risk", RISK_TEXT);
         return [];
@@ -267,7 +267,7 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
           mainField: field(DAY.decisionField),
           mainText: DECISION_TEXT,
           details: [[field(DAY.impactField), `${DECISION_TEXT} — impact`]],
-          saveLabel: DAY.saveDecision,
+          kind: "decision",
         });
         await waitVisibleRecord(activityName, "decision", DECISION_TEXT);
         return [];

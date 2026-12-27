@@ -37,6 +37,8 @@ export interface OverviewRecordSubmission {
 }
 
 interface RecordStateContext {
+  readonly riskFields?: Pick<RiskInput, "severity" | "mitigation">;
+  readonly decisionDeadline?: string;
   readonly parent: Parent;
   readonly identity: { readonly id: string; readonly stableId: string };
   readonly generation: LeadFormGeneration;
@@ -71,7 +73,15 @@ export function updateRecordAttempt(
 }
 
 export function isRecordInputEdited(state: OverviewRecordState): boolean {
-  return state.submission !== null || JSON.stringify(state.value) !== JSON.stringify(state.initial);
+  const hidden =
+    state.kind === "risk"
+      ? Boolean(state.decisionDeadline)
+      : Boolean(state.riskFields?.mitigation) || state.riskFields?.severity === "blocked";
+  return (
+    hidden ||
+    state.submission !== null ||
+    JSON.stringify(state.value) !== JSON.stringify(state.initial)
+  );
 }
 
 type ParentUnit = StatusOverviewModel["units"][number];

@@ -65,3 +65,12 @@ The lead item, risk and decision editors MUST use the same wrapping stage grid w
 
 - **WHEN** a lead selects a stage at 360 px
 - **THEN** the icon and name stay together and the button exposes its selection through its border, background and accessible pressed state
+
+### Requirement: Modal risk and decision editing
+
+Adding or editing a risk or decision MUST keep card heights unchanged and open a shared modal with initial text focus, wrapped stages and trailing Cancel and Save actions.
+
+#### Scenario: Switch record kind and dismiss
+
+- **WHEN** the lead switches between risk and decision and returns
+- **THEN** common and kind-specific inputs survive, and dismissal asks once before discarding unsaved input

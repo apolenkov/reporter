@@ -154,13 +154,21 @@ function EmptyTimeline({
 
 // Nothing can be added or is being edited here: the lanes only say what is empty.
 function isReadingOnly(props: TimelineFooterProps, ineligible: boolean): boolean {
-  return (!props.onAddItem || ineligible) && !props.editorSlot && !props.recordSlot;
+  return (!props.onAddItem || ineligible) && !props.editorSlot;
 }
 
 export function StatusOverviewTimelineFooter(props: TimelineFooterProps): JSX.Element | null {
-  const { unit, hidePreviousColumn, onAddItem, editorSlot, recordSlot } = props;
-  if (recordSlot?.unitKey === unit.key)
-    return <div className="min-w-0 px-3 py-2">{recordSlot.content}</div>;
+  const { unit, recordSlot } = props;
+  return (
+    <>
+      <TimelineLanes {...props} />
+      {recordSlot?.unitKey === unit.key && recordSlot.content}
+    </>
+  );
+}
+
+function TimelineLanes(props: TimelineFooterProps) {
+  const { unit, hidePreviousColumn, onAddItem, editorSlot } = props;
   const gridClass = hidePreviousColumn ? "overview-week-grid-two-col" : TIMELINE_GRID;
   const ineligible = unit.kind === "product" && props.ownedStageStarts?.length === 0;
   if (isReadingOnly(props, ineligible))

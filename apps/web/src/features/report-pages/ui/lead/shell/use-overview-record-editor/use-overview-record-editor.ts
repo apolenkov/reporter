@@ -163,16 +163,30 @@ function switchRecordKind({
     unitId: state.parent.id,
     unitKind: state.parent.kind,
   });
-  if (next)
+  if (next) transferFields(state, next, setState);
+}
+
+function transferFields(
+  state: OverviewRecordState,
+  next: OverviewRecordState,
+  setState: SetOverviewRecord,
+) {
+  const { text, impact, stageNames } = state.value;
+  const common = { text, impact, stageNames };
+  if (state.kind === "risk" && next.kind === "decision") {
+    const { severity, mitigation } = state.value;
     setState({
       ...next,
-      value: {
-        ...next.value,
-        text: state.value.text,
-        impact: state.value.impact,
-        stageNames: state.value.stageNames,
-      },
-    } as OverviewRecordState);
+      riskFields: { severity, mitigation },
+      value: { ...next.value, ...common, deadline: state.decisionDeadline ?? "" },
+    });
+  } else if (state.kind === "decision" && next.kind === "risk") {
+    setState({
+      ...next,
+      decisionDeadline: state.value.deadline,
+      value: { ...next.value, ...common, ...state.riskFields },
+    });
+  }
 }
 
 export type Reverse = (editor: ReadyEditor) =>

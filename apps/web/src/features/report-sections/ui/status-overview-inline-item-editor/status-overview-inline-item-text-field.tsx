@@ -90,11 +90,9 @@ interface InlineRecordTextFieldProps {
   readonly onTextChange: (next: string) => void;
 }
 
-export function InlineRecordTextField({
-  inputRef,
-  ...props
-}: InlineRecordTextFieldProps): JSX.Element {
-  const { id, name, label, required, compact, value, error } = props;
+export function InlineRecordTextField(props: InlineRecordTextFieldProps): JSX.Element {
+  const { id, name, label, required, compact, value, error, inputRef, pending, onTextChange } =
+    props;
   return (
     <label className="grid min-w-0 gap-2 text-sm">
       <RecordFieldCaption label={label} required={required} compact={compact} />
@@ -103,13 +101,14 @@ export function InlineRecordTextField({
         name={name}
         aria-label={label}
         required={required}
+        className={compact ? "h-11 min-h-11" : undefined}
         rows={compact ? 1 : 2}
         value={value}
-        disabled={props.pending}
+        disabled={pending}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-${name}` : undefined}
         onChange={(event) => {
-          props.onTextChange(event.target.value);
+          onTextChange(event.target.value);
         }}
       />
       {error && (
@@ -217,12 +216,12 @@ export function InlineRecordActions({
 }): JSX.Element {
   const tc = useTranslations("common");
   return (
-    <div className="flex flex-wrap gap-2">
-      <Button type="submit" size="touch" disabled={!view.canSubmit || view.pending}>
-        {saveLabel}
-      </Button>
-      <Button type="button" variant="outline" size="touch" onClick={onCancel}>
+    <div className="flex shrink-0 flex-wrap justify-end gap-2">
+      <Button type="button" variant="ghost" size="touch" onClick={onCancel}>
         {view.cancelLabel ?? tc("actions.cancel")}
+      </Button>
+      <Button type="submit" size="touch" disabled={!view.canSubmit || view.pending}>
+        {view.compactContext ? tc("actions.save") : saveLabel}
       </Button>
     </div>
   );
