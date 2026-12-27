@@ -27,6 +27,7 @@ const weekLabel: Readonly<Record<EntryWeek, string>> = {
 };
 
 export const DAY = {
+  submitted: header.status.submitted,
   tabsLabel: guided.stepper.navLabel,
   stepCarry: guided.stepper.step1.title,
   stepWrite: guided.stepper.step2.title,
@@ -46,7 +47,7 @@ export const DAY = {
   impactField: overview.sh.i,
   mitigationField: overview.sh.m,
   decisionField: overview.sh.dc,
-  addDetails: /^\+ Добавить влияние/u, // allow-cyrillic: opens the optional fields of a risk or decision form
+  addDetails: /^\+ Добавить влияние/u,
   saveRisk: overview.rf.sv,
   saveDecision: overview.rf.sc,
   collapseAll: header.toolbar.collapseAll,

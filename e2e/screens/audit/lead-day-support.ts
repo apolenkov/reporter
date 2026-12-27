@@ -24,15 +24,9 @@ import {
   roundPercent,
 } from "./lead-day-probe.js";
 
-const TSV_HEADER = [
-  "ширина", // allow-cyrillic: TSV column names are the file format
-  "шаг", // allow-cyrillic: TSV column names are the file format
-  "действие", // allow-cyrillic: TSV column names are the file format
-  "мера", // allow-cyrillic: TSV column names are the file format
-  "до", // allow-cyrillic: TSV column names are the file format
-  "после", // allow-cyrillic: TSV column names are the file format
-  "разница", // allow-cyrillic: TSV column names are the file format
-].join("\t");
+const TSV_HEADER = ["width", "step", "action", "measure", "before", "after", "difference"].join(
+  "\t",
+);
 
 export async function createTsv(file: string): Promise<void> {
   await writeFile(file, `${TSV_HEADER}\n`, "utf8");
@@ -89,14 +83,14 @@ interface Row {
 
 /** The measure names of the four anchors, each read at its top and left edge. */
 const RECT_ITEMS = [
-  { name: "поле-верх", pick: (a: Anchors) => a.field, side: "top" }, // allow-cyrillic: TSV item names are the file format
-  { name: "поле-лево", pick: (a: Anchors) => a.field, side: "left" }, // allow-cyrillic: TSV item names are the file format
-  { name: "кнопка-верх", pick: (a: Anchors) => a.button, side: "top" }, // allow-cyrillic: TSV item names are the file format
-  { name: "кнопка-лево", pick: (a: Anchors) => a.button, side: "left" }, // allow-cyrillic: TSV item names are the file format
-  { name: "шапка-карточки-верх", pick: (a: Anchors) => a.header, side: "top" }, // allow-cyrillic: TSV item names are the file format
-  { name: "шапка-карточки-лево", pick: (a: Anchors) => a.header, side: "left" }, // allow-cyrillic: TSV item names are the file format
-  { name: "вкладки-верх", pick: (a: Anchors) => a.tabs, side: "top" }, // allow-cyrillic: TSV item names are the file format
-  { name: "вкладки-лево", pick: (a: Anchors) => a.tabs, side: "left" }, // allow-cyrillic: TSV item names are the file format
+  { name: "field-top", pick: (a: Anchors) => a.field, side: "top" },
+  { name: "field-left", pick: (a: Anchors) => a.field, side: "left" },
+  { name: "button-top", pick: (a: Anchors) => a.button, side: "top" },
+  { name: "button-left", pick: (a: Anchors) => a.button, side: "left" },
+  { name: "card-header-top", pick: (a: Anchors) => a.header, side: "top" },
+  { name: "card-header-left", pick: (a: Anchors) => a.header, side: "left" },
+  { name: "tabs-top", pick: (a: Anchors) => a.tabs, side: "top" },
+  { name: "tabs-left", pick: (a: Anchors) => a.tabs, side: "left" },
 ] as const;
 
 interface RectItem {
@@ -122,10 +116,10 @@ const rectRows = (before: Anchors, after: Anchors): Row[] =>
 
 function baseRows(before: Anchors, after: Anchors, presses: number): Row[] {
   return [
-    { measure: "фокус", was: before.focus, became: after.focus, diff: "—" }, // allow-cyrillic: TSV item names and values are report text
-    { measure: "нажатия", was: "0", became: String(presses), diff: String(presses) }, // allow-cyrillic: TSV item names are the file format
+    { measure: "focus", was: before.focus, became: after.focus, diff: "—" },
+    { measure: "presses", was: "0", became: String(presses), diff: String(presses) },
     {
-      measure: "скролл", // allow-cyrillic: TSV item names are the file format
+      measure: "scroll",
       was: String(before.scrollY),
       became: String(after.scrollY),
       diff: String(after.scrollY - before.scrollY),
@@ -139,7 +133,7 @@ function hoverRows(before: Anchors, hovered: Anchors): Row[] {
       ? []
       : [
           {
-            measure: "ховер-прозрачность-шапки", // allow-cyrillic: TSV item names are the file format
+            measure: "hover-header-opacity",
             was: String(before.headerOpacity),
             became: String(hovered.headerOpacity),
             diff: String(roundPercent(hovered.headerOpacity - before.headerOpacity)),
@@ -147,26 +141,26 @@ function hoverRows(before: Anchors, hovered: Anchors): Row[] {
         ];
   return [
     {
-      measure: "ховер-скрытых-кнопок", // allow-cyrillic: TSV item names are the file format
+      measure: "hover-hidden-buttons",
       was: String(before.hiddenButtons),
       became: String(hovered.hiddenButtons),
       diff: String(hovered.hiddenButtons - before.hiddenButtons),
     },
     {
-      measure: "ховер-скрытые-имена", // allow-cyrillic: TSV item names are the file format
+      measure: "hover-hidden-names",
       was: before.hiddenNames,
       became: hovered.hiddenNames,
-      diff: "—", // allow-cyrillic: report separator
+      diff: "—",
     },
     ...opacity,
   ];
 }
 
 const noteRow = (note: readonly string[]): Row => ({
-  measure: note[0] ?? "заметка", // allow-cyrillic: TSV item names are report text
+  measure: note[0] ?? "note",
   was: note[1] ?? "—",
   became: note[2] ?? "—",
-  diff: note[3] ?? "—", // allow-cyrillic: report separator
+  diff: note[3] ?? "—",
 });
 
 const inScope = (data: BrowserSnapshot, inside?: Scope): BrowserSnapshot =>
@@ -231,7 +225,7 @@ function createClicks(
     clickWhenShown: async (name, inside) => {
       const found = refsByRole(inScope(await snapshot(), inside), "button", name).at(0);
       if (found === undefined) {
-        return [["кнопка", "нет", "нет", "0"]]; // allow-cyrillic: report value
+        return [["button", "none", "none", "0"]];
       }
       await markProbe(`button[aria-label=${JSON.stringify(name)}]`);
       await tap(found);

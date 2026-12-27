@@ -58,10 +58,10 @@ const TALL_SUBMIT_HEIGHT = 1400;
 const TEST_TIMEOUT_MS = 60 * 60_000;
 const EXPECTED_STEPS = 30;
 
-const doneText = (index: number): string => `E2E день лида: сделано ${String(index)}`; // allow-cyrillic: typed into the Russian UI
-const planText = (index: number): string => `E2E день лида: план ${String(index)}`; // allow-cyrillic: typed into the Russian UI
-const RISK_TEXT = "E2E день лида: риск задержки подрядчика"; // allow-cyrillic: typed into the Russian UI
-const DECISION_TEXT = "E2E день лида: релиз перенесён на четверг"; // allow-cyrillic: typed into the Russian UI
+const doneText = (index: number): string => `E2E lead day: completed task ${String(index)}`;
+const planText = (index: number): string => `E2E lead day: plan ${String(index)}`;
+const RISK_TEXT = "E2E lead day: contractor delay risk";
+const DECISION_TEXT = "E2E lead day: release moved to Thursday";
 
 const weekPath = (reportId: string): string => `/reporter/report/${reportId}`;
 const field = (label: string): RegExp => new RegExp(`^${label}$`, "u");
@@ -75,10 +75,10 @@ async function entryQuestion(): Promise<readonly (readonly string[])[]> {
   const data = await command([
     "eval",
     `(() => { const field = document.querySelector('main textarea');
-      const asked = field?.placeholder ?? "нет"; // allow-cyrillic: report value
+      const asked = field?.placeholder ?? "none";
       const expected = ${JSON.stringify([DAY.doneQuestion, DAY.planQuestion])};
-      return ["поле-вопрос", asked, expected.join(" / "), // allow-cyrillic: report values
-        expected.includes(asked) ? "совпало" : "разные"]; })()`,
+      return ["field-question", asked, expected.join(" / "),
+        expected.includes(asked) ? "match" : "mismatch"]; })()`,
   ]);
   return [data.result as readonly string[]];
 }
@@ -105,7 +105,7 @@ function journey(run: DayRun): readonly StepPlan[] {
 
   return [
     {
-      action: "открыть пустую неделю", // allow-cyrillic: report text
+      action: "open empty week",
       work: async () => {
         await open(weekPath(F.futureReportId));
         await waitScope(WEEK_HEADING);
@@ -113,7 +113,7 @@ function journey(run: DayRun): readonly StepPlan[] {
       },
     },
     {
-      action: "открыть заполненную неделю", // allow-cyrillic: report text
+      action: "open populated week",
       work: async () => {
         await open(weekPath(F.reportId));
         await waitScope(WEEK_HEADING);
@@ -121,7 +121,7 @@ function journey(run: DayRun): readonly StepPlan[] {
       },
     },
     {
-      action: "вкладка «Эта и следующая»", // allow-cyrillic: report text
+      action: "select This and next",
       work: async () => {
         await run.clickRole("button", DAY.stepWrite, { probe: '[data-guided-step="write"]' });
         await waitScope(overviewRegion);
@@ -131,16 +131,16 @@ function journey(run: DayRun): readonly StepPlan[] {
     // Five done records and three plans, spread over the units the demo
     // week has: only the activity needs no stage choice, and the products
     // get the current items the submit check later demands.
-    { action: "запись 1 из 5", work: addRecord(RECORD_PRODUCT, "current", doneText(1)) }, // allow-cyrillic: report text
-    { action: "запись 2 из 5", work: addRecord(F.singleStageProductName, "current", doneText(2)) }, // allow-cyrillic: report text
-    { action: "запись 3 из 5", work: addRecord(F.activityName, "current", doneText(3)) }, // allow-cyrillic: report text
-    { action: "запись 4 из 5", work: addRecord(F.activityName, "current", doneText(4)) }, // allow-cyrillic: report text
-    { action: "запись 5 из 5", work: addRecord(F.activityName, "current", doneText(5)) }, // allow-cyrillic: report text
-    { action: "план 1 из 3", work: addRecord(F.activityName, "next", planText(1)) }, // allow-cyrillic: report text
-    { action: "план 2 из 3", work: addRecord(F.activityName, "next", planText(2)) }, // allow-cyrillic: report text
-    { action: "план 3 из 3", work: addRecord(F.activityName, "next", planText(3)) }, // allow-cyrillic: report text
+    { action: "record 1 of 5", work: addRecord(RECORD_PRODUCT, "current", doneText(1)) },
+    { action: "record 2 of 5", work: addRecord(F.singleStageProductName, "current", doneText(2)) },
+    { action: "record 3 of 5", work: addRecord(F.activityName, "current", doneText(3)) },
+    { action: "record 4 of 5", work: addRecord(F.activityName, "current", doneText(4)) },
+    { action: "record 5 of 5", work: addRecord(F.activityName, "current", doneText(5)) },
+    { action: "plan 1 of 3", work: addRecord(F.activityName, "next", planText(1)) },
+    { action: "plan 2 of 3", work: addRecord(F.activityName, "next", planText(2)) },
+    { action: "plan 3 of 3", work: addRecord(F.activityName, "next", planText(3)) },
     {
-      action: "закрыть поле ввода", // allow-cyrillic: report text
+      action: "close entry field",
       work: async () => {
         await run.pressKey("Escape");
         await waitSaved();
@@ -148,10 +148,10 @@ function journey(run: DayRun): readonly StepPlan[] {
       },
     },
     {
-      action: "поправить запись", // allow-cyrillic: report text
+      action: "edit record",
       work: async () => {
         const original = doneText(5);
-        const edited = `${original}, проверили регрессию`; // allow-cyrillic: typed into the Russian UI
+        const edited = `${original}, regression checked`;
         await run.clickRole("button", editTrigger(original), {
           probe: `[aria-label="${editTrigger(original)}"]`,
         });
@@ -165,7 +165,7 @@ function journey(run: DayRun): readonly StepPlan[] {
       },
     },
     {
-      action: "сменить статус", // allow-cyrillic: report text
+      action: "change status",
       work: async () => {
         await run.clickRole("button", RU.unsetStatus, {
           inside: carried,
@@ -183,7 +183,7 @@ function journey(run: DayRun): readonly StepPlan[] {
       },
     },
     {
-      action: "добавить риск", // allow-cyrillic: report text
+      action: "add risk",
       work: async () => {
         await fillRecordForm(run, {
           addLabel: DAY.addRisk,
@@ -192,8 +192,8 @@ function journey(run: DayRun): readonly StepPlan[] {
           mainField: field(DAY.riskField),
           mainText: RISK_TEXT,
           details: [
-            [field(DAY.impactField), `${RISK_TEXT} — влияние`], // allow-cyrillic: typed into the Russian UI
-            [field(DAY.mitigationField), "Переносим срок на четверг"], // allow-cyrillic: typed into the Russian UI
+            [field(DAY.impactField), `${RISK_TEXT} — impact`],
+            [field(DAY.mitigationField), "Move the deadline to Thursday"],
           ],
           saveLabel: DAY.saveRisk,
         });
@@ -201,7 +201,7 @@ function journey(run: DayRun): readonly StepPlan[] {
       },
     },
     {
-      action: "добавить решение", // allow-cyrillic: report text
+      action: "add decision",
       work: async () => {
         await fillRecordForm(run, {
           addLabel: DAY.addDecision,
@@ -209,17 +209,17 @@ function journey(run: DayRun): readonly StepPlan[] {
           inside: activity,
           mainField: field(DAY.decisionField),
           mainText: DECISION_TEXT,
-          details: [[field(DAY.impactField), `${DECISION_TEXT} — влияние`]], // allow-cyrillic: typed into the Russian UI
+          details: [[field(DAY.impactField), `${DECISION_TEXT} — impact`]],
           saveLabel: DAY.saveDecision,
         });
         return [];
       },
     },
     {
-      action: "свернуть карточку", // allow-cyrillic: report text
+      action: "collapse card",
       work: async () => {
         await markProbe("main article [data-unit-collapse]");
-        await run.tap(await run.findRef("button", /^Свернуть /u)); // allow-cyrillic: the label prefix names the collapse control
+        await run.tap(await run.findRef("button", /^Свернуть /u));
         await waitFn(
           `document.querySelector('main article [data-unit-collapse]')?.getAttribute('aria-expanded') === 'false'`,
         );
@@ -227,10 +227,10 @@ function journey(run: DayRun): readonly StepPlan[] {
       },
     },
     {
-      action: "развернуть карточку", // allow-cyrillic: report text
+      action: "expand card",
       work: async () => {
         await markProbe("main article [data-unit-collapse]");
-        await run.tap(await run.findRef("button", /^Развернуть /u)); // allow-cyrillic: the label prefix names the expand control
+        await run.tap(await run.findRef("button", /^Развернуть /u));
         await waitFn(
           `document.querySelector('main article [data-unit-collapse]')?.getAttribute('aria-expanded') === 'true'`,
         );
@@ -238,7 +238,7 @@ function journey(run: DayRun): readonly StepPlan[] {
       },
     },
     {
-      action: "свернуть все", // allow-cyrillic: report text
+      action: "collapse all",
       work: async () => {
         const notes = await run.clickWhenShown(DAY.collapseAll);
         if (notes.length === 0) {
@@ -250,7 +250,7 @@ function journey(run: DayRun): readonly StepPlan[] {
       },
     },
     {
-      action: "развернуть все", // allow-cyrillic: report text
+      action: "expand all",
       work: async () => {
         const notes = await run.clickWhenShown(DAY.expandAll);
         if (notes.length === 0) {
@@ -262,7 +262,7 @@ function journey(run: DayRun): readonly StepPlan[] {
       },
     },
     {
-      action: "обновить страницу", // allow-cyrillic: report text
+      action: "reload page",
       hover: false,
       work: async () => {
         await command(["reload"]);
@@ -271,7 +271,7 @@ function journey(run: DayRun): readonly StepPlan[] {
       },
     },
     {
-      action: "разобрать прошлую неделю", // allow-cyrillic: report text
+      action: "review last week",
       work: async () => {
         await run.clickRole("button", DAY.stepCarry, { probe: '[data-guided-step="carry"]' });
         await waitScope(carryRegion);
@@ -293,7 +293,7 @@ function journey(run: DayRun): readonly StepPlan[] {
       },
     },
     {
-      action: "вернуться в «Эта и следующая»", // allow-cyrillic: report text
+      action: "return to This and next",
       work: async () => {
         await run.clickRole("button", RU.toWrite);
         await waitScope(overviewRegion);
@@ -301,7 +301,7 @@ function journey(run: DayRun): readonly StepPlan[] {
       },
     },
     {
-      action: "открыть «Проверку»", // allow-cyrillic: report text
+      action: "open Review",
       work: async () => {
         await run.clickRole("button", DAY.stepCheck, { probe: '[data-guided-step="preview"]' });
         await waitScope(previewRegion);
@@ -309,7 +309,7 @@ function journey(run: DayRun): readonly StepPlan[] {
       },
     },
     {
-      action: "перейти к ошибке", // allow-cyrillic: report text
+      action: "go to error",
       hover: false,
       work: async () => {
         const links = await command([
@@ -318,16 +318,16 @@ function journey(run: DayRun): readonly StepPlan[] {
         ]);
         const count = links.result;
         if (typeof count !== "number" || count === 0) {
-          return [["ошибки", "нет", "нет", "0"]]; // allow-cyrillic: report value
+          return [["errors", "none", "none", "0"]];
         }
         await markProbe('#overview-readiness a[href^="#"]');
         await run.tap('#overview-readiness a[href^="#"]');
         await waitScope(overviewRegion);
-        return [["ошибки", String(count), "перешли", "—"]]; // allow-cyrillic: report value
+        return [["errors", String(count), "navigated", "—"]];
       },
     },
     {
-      action: "вернуться в «Проверку»", // allow-cyrillic: report text
+      action: "return to Review",
       work: async () => {
         await run.clickRole("button", DAY.stepCheck, { probe: '[data-guided-step="preview"]' });
         await waitScope(previewRegion);
@@ -335,7 +335,7 @@ function journey(run: DayRun): readonly StepPlan[] {
       },
     },
     {
-      action: "отправить", // allow-cyrillic: report text
+      action: "submit",
       hover: false,
       work: async () => {
         // The confirmation lists every unset status and needs a tall window.
@@ -358,20 +358,20 @@ function journey(run: DayRun): readonly StepPlan[] {
       },
     },
     {
-      action: "посмотреть отправленное", // allow-cyrillic: report text
+      action: "view submitted report",
       hover: false,
       work: async () => {
         await waitScope({ role: "button", name: RU.requestReopen });
         const state = await command([
           "eval",
           `(() => { const el = document.querySelector('main');
-            return ["отправлено", /Отправлен/u.test(el?.textContent ?? "") ? "да" : "нет", "да", "—"]; })()`, // allow-cyrillic: report value
+            return ["submitted", (el?.textContent ?? "").includes(${JSON.stringify(DAY.submitted)}) ? "yes" : "no", "yes", "—"]; })()`,
         ]);
         return [state.result as readonly string[]];
       },
     },
     {
-      action: "открыть слайды", // allow-cyrillic: report text
+      action: "open slides",
       hover: false,
       work: async () => {
         await open(`${weekPath(F.reportId)}?mode=slides`);
@@ -383,7 +383,7 @@ function journey(run: DayRun): readonly StepPlan[] {
       },
     },
     {
-      action: "следующий слайд", // allow-cyrillic: report text
+      action: "next slide",
       hover: false,
       work: async () => {
         await run.clickRole("button", DAY.nextSlide, {
@@ -441,9 +441,8 @@ void test(
       `The lead-day walk stopped at ${String(rows.walked)}`,
     );
     assert(rows.measured > 0, "the lead-day run wrote no measure rows");
-    // allow-cyrillic: the closing summary line is written for the owner
     console.log(
-      `Итог: шагов ${String(rows.walked)}, строк замеров ${String(rows.measured)} в lead-day.tsv`,
+      `Total steps: ${String(rows.walked)}, measurements: ${String(rows.measured)} in lead-day.tsv`,
     );
   },
 );

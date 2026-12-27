@@ -48,7 +48,7 @@ const ANCHORS_SCRIPT = String.raw`(() => {
   const tabs = document.querySelector('nav[aria-label=${JSON.stringify(DAY.tabsLabel)}]');
   const probe = document.querySelector('[data-lead-day-probe]');
   const focus = active === null || active === document.body || active === document.documentElement
-    ? "страница" // allow-cyrillic: the focus name is report text
+    ? "page"
     : ((active.getAttribute('aria-label') ?? active.textContent ?? '')
         .replace(/\s+/g, ' ').trim().slice(0, 60) || active.tagName.toLowerCase());
   const hidden = (el) => {
