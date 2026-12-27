@@ -2,7 +2,7 @@
 
 import "@testing-library/jest-dom/vitest";
 
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { I18nProvider } from "../../../../../../i18n/provider";
@@ -225,6 +225,30 @@ describe("lead report title block deadline", () => {
 describe("lead report deadline line", () => {
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("updates the copy after one minute and clears the clock on unmount", () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    vi.setSystemTime(new Date("2026-12-25T14:59:30.000Z"));
+    const before = vi.getTimerCount();
+    const { unmount } = render(
+      <I18nProvider initialLocale="ru">
+        <LeadReportDeadlineLine deadline={new Date("2026-12-25T15:00:00.000Z")} timeZone={MOSCOW} />
+      </I18nProvider>,
+    );
+    expect(vi.getTimerCount()).toBe(before + 1);
+    const line = screen.getByTestId("lead-report-deadline");
+    expect(line).toHaveTextContent("осталось меньше дня");
+    act(() => {
+      vi.advanceTimersByTime(59_000);
+    });
+    expect(line).toHaveTextContent("осталось меньше дня");
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(line).toHaveTextContent("Срок прошёл 25 дек.");
+    unmount();
+    expect(vi.getTimerCount()).toBe(before);
   });
 
   it("renders the organization-clock deadline", () => {

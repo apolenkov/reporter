@@ -2,7 +2,7 @@
 
 import "@testing-library/jest-dom/vitest";
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PeriodNavigator } from "../../../../../period";
@@ -88,6 +88,27 @@ describe("lead week state line", () => {
     expect(screen.getByText("Due Friday, 6:00 PM UTC")).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByTestId("lead-report-deadline")).toHaveTextContent("3 days left");
     expect(screen.getByTestId("lead-report-status-line").parentElement).toHaveClass("sr-only");
+  });
+
+  it("updates the due text after one minute and clears the clock on unmount", () => {
+    vi.useRealTimers();
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    vi.setSystemTime(new Date("2026-12-25T17:59:30.000Z"));
+    const before = vi.getTimerCount();
+    const { unmount } = renderLine();
+    expect(vi.getTimerCount()).toBe(before + 1);
+    const line = screen.getByTestId("lead-report-deadline");
+    expect(line).toHaveTextContent("less than a day left");
+    act(() => {
+      vi.advanceTimersByTime(59_000);
+    });
+    expect(line).toHaveTextContent("less than a day left");
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(line).toHaveTextContent("Deadline passed");
+    unmount();
+    expect(vi.getTimerCount()).toBe(before);
   });
 
   it("names the organization zone next to the short due time", () => {

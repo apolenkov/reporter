@@ -1,11 +1,14 @@
 "use client";
 
-import { formatOrganizationClock, MS_PER_DAY, MS_PER_MINUTE } from "@weeklyreport/shared";
-import { type JSX, type ReactNode, useEffect, useState } from "react";
+import { formatOrganizationClock, MS_PER_DAY } from "@weeklyreport/shared";
+import { type JSX, type ReactNode } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../../i18n/provider";
 import type { LeadFormLoadedViewModel } from "../../../../report-sections";
-import { formatLeadDeadlineCopy } from "../chrome/lead-report-header/lead-report-deadline";
+import {
+  formatLeadDeadlineCopy,
+  useMinuteClock,
+} from "../chrome/lead-report-header/lead-report-deadline";
 import {
   deriveLeadReportLifecycle,
   LeadReportStatusLine,
@@ -23,19 +26,6 @@ export interface LeadWeekStateLineProps {
 }
 
 const CLOSING_PUNCTUATION = /[.…!?]$/u;
-
-export function useMinuteClock(): Date {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setNow(new Date());
-    }, MS_PER_MINUTE);
-    return () => {
-      clearInterval(timer);
-    };
-  }, []);
-  return now;
-}
 
 // Weekday and time are read on the organization's clock, like the full copy.
 function DueText({

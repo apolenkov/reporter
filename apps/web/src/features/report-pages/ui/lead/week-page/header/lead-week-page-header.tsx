@@ -11,12 +11,15 @@ import { MENU_LINE_CLASS } from "../../../../../../shared/ui/report-shell/menu-l
 import { FillFromButton, PeriodNavigator } from "../../../../../period";
 import { LeadReportAssistantLazy } from "../../chrome/lazy/lead-report-assistant-lazy";
 import { canShowLeadReportAssistant } from "../../chrome/lead-form-dialogs/lead-form-toolbar-controls";
-import { formatLeadDeadlineCopy } from "../../chrome/lead-report-header/lead-report-deadline";
+import {
+  formatLeadDeadlineCopy,
+  useMinuteClock,
+} from "../../chrome/lead-report-header/lead-report-deadline";
 import { deriveLeadReportLifecycle } from "../../chrome/lead-report-header/lead-report-status-line";
 import { RecordVisibilityToggle } from "../../chrome/visibility/record-visibility-toggle";
 import type { LeadFormEditorHandle } from "../../shell/use-lead-form-data/use-lead-form-editor";
 import { formatLeadWeekRange } from "../lead-week-dates";
-import { LeadWeekStateLine, useMinuteClock } from "../lead-week-state-line";
+import { LeadWeekStateLine } from "../lead-week-state-line";
 import { LeadWeekActions } from "./lead-week-actions";
 import { LeadWeekHeader } from "./lead-week-header";
 import { LeadWeekMoreMenu } from "./lead-week-more-menu";

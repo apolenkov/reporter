@@ -36,14 +36,7 @@ export function formatLeadDeadlineCopy({
   });
 }
 
-export function LeadReportDeadlineLine({
-  deadline,
-  timeZone,
-}: {
-  readonly deadline: Date;
-  readonly timeZone: string;
-}): JSX.Element {
-  const locale = useAppLocale();
+export function useMinuteClock(): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = setInterval(() => {
@@ -53,6 +46,18 @@ export function LeadReportDeadlineLine({
       clearInterval(timer);
     };
   }, []);
+  return now;
+}
+
+export function LeadReportDeadlineLine({
+  deadline,
+  timeZone,
+}: {
+  readonly deadline: Date;
+  readonly timeZone: string;
+}): JSX.Element {
+  const locale = useAppLocale();
+  const now = useMinuteClock();
   return (
     <p className="text-sm text-[var(--color-muted-foreground)]" data-testid="lead-report-deadline">
       {formatLeadDeadlineCopy({ deadline, timeZone, locale, now })}

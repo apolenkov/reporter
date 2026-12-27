@@ -4,14 +4,15 @@ import { Skeleton } from "@weeklyreport/ui/components/ui/sheet/skeleton";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../../i18n/provider";
+import { SlideSkeleton } from "../../../../slides";
 import { REPORT_ROW_GRID } from "../../product/accordion-header";
 import { REPORT_CARD_CLASS } from "../../report-page/product-list-card";
 import {
   ReportPageHeaderSkeleton,
   type ReportSkeletonAudience,
   ReportTabsSkeleton,
+  SlidesTabsSkeleton,
 } from "./report-page-shell-skeleton";
-import { SlidesReportSkeleton } from "./slides-report-skeleton";
 
 // The loaded product list shows every product of the report; fifteen rows are
 // the bounded overview and no data-dependent directions or sections are drawn.
@@ -82,6 +83,7 @@ function FormBodySkeleton({
 }): JSX.Element {
   return (
     <>
+      <ReportTabsSkeleton audience={audience} />
       <ProductListSkeleton audience={audience} />
       <div
         data-testid="weekly-skeleton-body-continuation"
@@ -89,6 +91,7 @@ function FormBodySkeleton({
         data-layout-stability="position-width"
         className="min-h-px space-y-4"
       />
+      {audience === "viewer" ? <ViewerAcknowledgeSkeleton /> : null}
     </>
   );
 }
@@ -114,7 +117,6 @@ export function WeeklyReportSkeleton({
   readonly audience?: ReportSkeletonAudience;
 }): JSX.Element {
   const t = useTranslations("headReports");
-  if (mode === "slides") return <SlidesReportSkeleton audience={audience} />;
   return (
     <div
       role="status"
@@ -125,10 +127,15 @@ export function WeeklyReportSkeleton({
       data-layout-key="report-page"
       data-layout-stability="position-width"
     >
-      <ReportPageHeaderSkeleton audience={audience} view="form" />
-      <ReportTabsSkeleton audience={audience} />
-      <FormBodySkeleton audience={audience} />
-      {audience === "viewer" ? <ViewerAcknowledgeSkeleton /> : null}
+      <ReportPageHeaderSkeleton audience={audience} view={mode} />
+      {mode === "slides" ? (
+        <>
+          <SlidesTabsSkeleton />
+          <SlideSkeleton announce={false} toolbar="none" />
+        </>
+      ) : (
+        <FormBodySkeleton audience={audience} />
+      )}
     </div>
   );
 }

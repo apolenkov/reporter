@@ -12,6 +12,46 @@ function skeletonCount(element: HTMLElement): number {
 }
 
 describe("WeeklyReportSkeleton", () => {
+  it.each([
+    [
+      "head",
+      "form",
+      [
+        "weekly-report-header",
+        "report-context-toolbar",
+        "report-overview-band",
+        "report-body-continuation",
+      ],
+    ],
+    [
+      "viewer",
+      "form",
+      [
+        "weekly-report-header",
+        "report-context-toolbar",
+        "report-overview-band",
+        "report-body-continuation",
+        undefined,
+      ],
+    ],
+    ["head", "slides", ["weekly-report-header", "report-context-toolbar", "status-slide-deck"]],
+    ["viewer", "slides", ["weekly-report-header", "report-context-toolbar", "status-slide-deck"]],
+  ] as const)("keeps one loading shell for %s in %s mode", (audience, mode, keys) => {
+    render(<WeeklyReportSkeleton audience={audience} mode={mode} />);
+
+    const root = screen.getByRole("status", { name: "Loading summary report" });
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(root).toHaveAttribute("aria-busy", "true");
+    expect(root).toHaveAttribute("data-layout-key", "report-page");
+    expect(root).toHaveAttribute("data-layout-stability", "position-width");
+    expect(root).toHaveClass("app-page-stack");
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1, name: "Summary report" })).toBeInTheDocument();
+    expect(Array.from(root.children, (child) => (child as HTMLElement).dataset.layoutKey)).toEqual(
+      keys,
+    );
+  });
+
   it("follows the loaded form surface order", () => {
     render(<WeeklyReportSkeleton mode="form" />);
 
