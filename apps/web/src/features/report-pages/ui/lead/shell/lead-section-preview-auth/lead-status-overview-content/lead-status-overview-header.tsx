@@ -36,6 +36,11 @@ interface OverviewSubmitProps {
 const submitOpensPreview = ({ guidedStep }: OverviewSubmitProps) =>
   guidedStep !== undefined && guidedStep !== "preview";
 
+function submitClass({ blockers, pendingInput }: OverviewSubmitProps) {
+  if (blockers === 0 || pendingInput) return PRIMARY_CLASS;
+  return `${PRIMARY_CLASS} border-primary bg-card text-primary hover:bg-success`;
+}
+
 // Mount Review before looking up its first blocking item.
 function pressSubmit(props: OverviewSubmitProps) {
   const open = submitOpensPreview(props);
@@ -51,7 +56,7 @@ function OverviewSubmit(props: OverviewSubmitProps) {
   return (
     <Button
       type="button"
-      className={PRIMARY_CLASS}
+      className={submitClass(props)}
       variant={blockers ? "secondary" : "default"}
       reserveLabels={[t("header.whatToFix"), t("header.submit")]}
       data-testid="lead-completion-submit"

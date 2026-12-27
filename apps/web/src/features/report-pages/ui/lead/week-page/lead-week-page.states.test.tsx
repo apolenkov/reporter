@@ -26,6 +26,15 @@ async function renderPage(submitted = false): Promise<HTMLElement> {
   return screen.findByTestId("lead-week-actions");
 }
 
+function expectFixAction(actions: HTMLElement) {
+  const button = within(actions).getByRole("button", { name: "What to fix" });
+  expect(button).toHaveAttribute("aria-disabled", "false");
+  expect(button).toHaveClass("border-primary", "text-primary", "bg-card", "hover:bg-success");
+  expect(button).not.toHaveClass("bg-secondary");
+  expect(button.querySelector('[data-reserve-label="Submit"]')).toBeInTheDocument();
+  return button;
+}
+
 describe("lead week page", () => {
   it("names the week, keeps one completion action and one save status, and drops the toolbar", async () => {
     const actions = await renderPage();
@@ -54,10 +63,32 @@ describe("lead week page", () => {
       const actions = await renderPage();
       const step = await screen.findByTestId("status-overview");
       expect(screen.getAllByTestId("lead-week-actions")).toHaveLength(1);
+      expectFixAction(actions);
       expect(step.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("keeps the fix action neutral while an entry is pending", async () => {
+    const user = userEvent.setup();
+    render(
+      <Wrapper inputProvider>
+        <LeadForm reportId={REPORT_ID} mode="overview" />
+      </Wrapper>,
+    );
+    const entry = await screen.findByRole("textbox", {
+      name: "Add what happened — Payments, This week",
+    });
+    await user.type(entry, "A");
+    const button = screen.getByRole("button", { name: "What to fix" });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveClass(
+      "bg-secondary",
+      "aria-disabled:bg-disabled",
+      "aria-disabled:border-transparent",
+    );
+    expect(button).not.toHaveClass("border-primary");
   });
 
   it("keeps the rare actions inside the more menu", async () => {
@@ -86,9 +117,7 @@ describe("lead week page", () => {
   it("moves from the blocked Submit to the list of fixes on the Review tab", async () => {
     const user = userEvent.setup();
     const actions = await renderPage();
-    const submit = within(actions).getByRole("button", { name: "What to fix" });
-    expect(submit).toHaveClass("bg-secondary");
-    expect(submit.querySelector('[data-reserve-label="Submit"]')).toBeInTheDocument();
+    const submit = expectFixAction(actions);
     await user.click(submit);
     expect(screen.getByRole("button", { current: "step" })).toHaveTextContent("Review");
 
