@@ -43,19 +43,20 @@ export interface DashboardPanelsProps {
   readonly now?: Date | undefined;
 }
 
-function queueFocusReport(props: DashboardPanelsProps): string | undefined {
+function useQueueFocus(props: DashboardPanelsProps) {
+  const ready = props.queue !== undefined && props.queueLoaded !== false;
   const sources = [props.queueSource, props.reviewSource, props.activitySource];
-  if (sources.some((source) => source.isError || source.stalled)) return undefined;
-  return props.weeklyReport?.reportId;
+  const failed = !ready && sources.some((source) => source.isError || source.stalled);
+  return usePendingQueueFocus(
+    props.queueFilter === "pending",
+    failed ? undefined : props.weeklyReport?.reportId,
+    ready,
+  );
 }
 
 function DashboardKpiPanel(props: DashboardPanelsProps) {
   const t = useTranslations("headDashboard");
-  const requestQueueFocus = usePendingQueueFocus(
-    props.queueFilter === "pending",
-    queueFocusReport(props),
-    props.queue !== undefined && props.queueLoaded !== false,
-  );
+  const requestQueueFocus = useQueueFocus(props);
   return (
     <DashboardSourceSlot
       kind="kpi"

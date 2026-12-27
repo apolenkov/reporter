@@ -95,26 +95,19 @@ function draftLineState(
   return { plainDraft, deadline: isDraft && !pendingInput ? reportDeadline : null };
 }
 
-function lineSize(isSubmitted: boolean, undo: ReactNode) {
-  if (isSubmitted) return "";
-  return undo
-    ? "min-h-12 md:h-12 md:overflow-y-auto wrap-anywhere"
-    : "h-12 overflow-y-auto wrap-anywhere";
-}
-
 export function LeadWeekStateLine(props: LeadWeekStateLineProps): JSX.Element {
   const { viewModel, isSubmitted, saveStatus, pendingInput, undo, retry } = props;
   const t = useTranslations("leadHeader");
   const { plainDraft, deadline } = draftLineState(viewModel, isSubmitted, pendingInput);
   return (
     <div
-      className={`flex min-w-0 flex-wrap items-center gap-2 text-sm text-[var(--color-muted-foreground)] ${lineSize(isSubmitted, undo)}`}
+      className={`flex min-w-0 flex-wrap items-center gap-2 text-sm text-[var(--color-muted-foreground)] ${isSubmitted ? "" : "min-h-12 wrap-anywhere"}`}
     >
       <div className={plainDraft && saveStatus ? "sr-only" : "min-w-0"}>
         <LeadReportStatusLine viewModel={viewModel} isSubmitted={isSubmitted} />
       </div>
       {!isSubmitted && (
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 max-md:max-h-12 max-md:overflow-y-auto md:contents">
+        <div className="flex min-w-0 flex-1 basis-40 flex-wrap items-center gap-x-2 md:contents">
           <SaveState status={saveStatus} followed={pendingInput || deadline !== null} />
           {pendingInput ? <span className="min-w-0">{t("header.pendingInputHint")}</span> : null}
           {deadline ? (

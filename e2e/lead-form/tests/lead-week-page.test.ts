@@ -18,9 +18,11 @@ import {
   LEAD_FORM_FIXTURE,
   openEntry,
   setOffline,
+  waitAutosaveStatus,
   waitScope,
 } from "../helpers.js";
 import { closeWeekMore, openReviewStep, openWeekMore, WEEK_HEADING } from "../week-page.js";
+import { ADD_FORM, clickIn, SAVE_ROUTE, startActivityUpdate } from "./lifecycle/entry-controls.js";
 import { prepareSubmission, submitReport } from "./lifecycle/submission.js";
 
 registerE2eHooks();
@@ -206,6 +208,45 @@ void test("a published week is read-only on the same page", async () => {
   await waitText("Published");
   assert.equal(refsByRole(await snapshot(), "button", /^Submit/u).length, 0);
 });
+
+const SAVE_NOTICE_VISIBLE = `(() => {
+  const message = document.querySelector('[data-testid="overview-save-state"]');
+  const text = message.parentElement.parentElement;
+  const line = text.parentElement;
+  const range = document.createRange();
+  range.selectNodeContents(text);
+  const box = range.getBoundingClientRect();
+  const bar = document.querySelector('.lead-week-actions').getBoundingClientRect();
+  return message.checkVisibility() && text.clientWidth >= 155 &&
+    [text, line].every(el => el.scrollHeight <= el.clientHeight + 1 &&
+      el.scrollWidth <= el.clientWidth + 1) &&
+    box.top >= 0 && box.bottom <= bar.top && box.left >= 0 && box.right <= innerWidth;
+})()`;
+
+for (const offline of [false, true]) {
+  const status = offline
+    ? "You’re offline — changes will save when the connection returns"
+    : "Some changes are not saved";
+  void test(`the phone shows the whole save notice and edit hint: ${status}`, async () => {
+    await openDraft(360, 800);
+    await startActivityUpdate("E2E save notice");
+    try {
+      if (offline) await setOffline(true);
+      else await command(["network", "route", SAVE_ROUTE, "--abort"]);
+      await clickIn(ADD_FORM, "Save");
+      await waitAutosaveStatus(status);
+      for (const percent of [100, 160]) {
+        await evaluate(`document.documentElement.style.fontSize = '${percent}%';
+          document.querySelector('.lead-week-header').scrollIntoView({behavior:'instant'}); true`);
+        await waitText("Save or discard the open change before using report actions.");
+        assert.equal(await evaluate(SAVE_NOTICE_VISIBLE), true, `${status} at ${percent}%`);
+      }
+    } finally {
+      if (offline) await setOffline(false);
+      else await command(["network", "unroute", SAVE_ROUTE]);
+    }
+  });
+}
 
 void test("typed text stays on the page while offline", async () => {
   await openDraft(1440, 900);

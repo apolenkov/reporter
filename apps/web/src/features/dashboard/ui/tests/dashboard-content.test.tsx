@@ -184,6 +184,17 @@ describe("DashboardContent URL-driven views", () => {
     expect(urgent.compareDocumentPosition(queue)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
+  it("focuses an available queue even after a background error", () => {
+    const { rerender } = renderContent({ reviewError: true });
+    const heading = screen.getByRole("heading", { name: "Review queue" });
+    const scroll = vi.fn();
+    heading.scrollIntoView = scroll;
+    fireEvent.click(submissionsLink());
+    rerender(contentFor({ queueFilter: "pending", reviewError: true }));
+    expect(heading).toHaveFocus();
+    expect(scroll).toHaveBeenCalledOnce();
+  });
+
   it("waits for the tile's queue and leaves later focus alone on refresh", () => {
     const { rerender } = renderContent({ reviewPending: true });
     const heading = screen.getByRole("heading", { name: "Review queue" });
