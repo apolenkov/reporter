@@ -181,6 +181,7 @@ function shell(setStep: GuidedWeeklyFlowHandle["setStep"], pendingInput: boolean
       active
       guided={guided as GuidedWeeklyFlowHandle}
       model={{ units: [] } as never}
+      health={{ units: [], blocked: 0, atRisk: 0, missing: 0, marked: 0, total: 0 }}
       readiness={{ blockingIssues: [] } as never}
       hasUnansweredPlans={false}
       pendingInput={pendingInput}

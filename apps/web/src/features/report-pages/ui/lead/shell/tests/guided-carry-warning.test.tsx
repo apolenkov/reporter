@@ -104,6 +104,7 @@ it("shows the failed history read with a retry instead of asking to come back", 
       active
       guided={CARRY_STEP}
       model={{ units: [] } as never}
+      health={{ units: [], blocked: 0, atRisk: 0, missing: 0, marked: 0, total: 0 }}
       readiness={{ blockingIssues: [] } as never}
       hasUnansweredPlans={false}
       pendingInput={false}
