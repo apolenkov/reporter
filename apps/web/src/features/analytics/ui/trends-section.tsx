@@ -3,6 +3,7 @@
 import { ErrorState } from "@weeklyreport/ui/components/ui/data/states";
 import type { ReactNode } from "react";
 import type { JSX } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
 import { AnalyticsTableSkeleton } from "./analytics-table";
@@ -74,11 +75,47 @@ function TrendsSectionContent({
   return <div className="contents">{children}</div>;
 }
 
-export function TrendsSection(props: TrendsSectionProps): JSX.Element {
-  const { headingId, title } = props;
+function pendingHeight(settled: DOMRect | null, bounds: DOMRect): string {
+  // A new width may wrap the content differently; do not reserve its old height.
+  return settled?.width === bounds.width && settled.height > 0 ? `${settled.height}px` : "";
+}
 
+function useSettledSectionHeight(isLoading: boolean) {
+  const sectionRef = useRef<HTMLElement>(null);
+  const settledBounds = useRef<DOMRect | null>(null);
+
+  useLayoutEffect(() => {
+    const section = sectionRef.current;
+    if (section === null) return;
+    const update = (): void => {
+      const bounds = section.getBoundingClientRect();
+      if (!isLoading) {
+        settledBounds.current = bounds;
+        return;
+      }
+      const height = pendingHeight(settledBounds.current, bounds);
+      section.style.height = height;
+      // Only the pending skeleton may be clipped; actual data is unconstrained.
+      section.style.overflow = height === "" ? "" : "clip";
+    };
+    update();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    observer?.observe(section);
+    return () => {
+      observer?.disconnect();
+      section.style.height = "";
+      section.style.overflow = "";
+    };
+  });
+
+  return sectionRef;
+}
+
+export function TrendsSection(props: TrendsSectionProps): JSX.Element {
+  const { headingId, title, isLoading } = props;
+  const sectionRef = useSettledSectionHeight(isLoading);
   return (
-    <section className="card-surface min-w-0 p-4 sm:p-6">
+    <section ref={sectionRef} className="card-surface min-w-0 p-4 sm:p-6">
       <h2 id={headingId} className="section-title mb-3">
         {title}
       </h2>

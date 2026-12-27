@@ -242,6 +242,7 @@
     "colPreviousRisks": "Рисков ранее",
     "colRiskChange": "Изменение рисков",
     "noPublishedPeriods": "За выбранный период нет опубликованных периодов.",
+    "noProductStatuses": "За выбранный период нет статусов продуктов.",
     "historyCaption": "Данные истории статусов",
     "recovered": "Улучшился",
     "slipped": "Ухудшился",
@@ -249,7 +250,14 @@
     "summaryFirstItem": "{count, plural, one {# продукт} few {# продукта} many {# продуктов} other {# продуктов}}: {status}",
     "summaryOtherItem": "{count}: {status}",
     "summaryFirstNoStatus": "у {count, plural, one {# продукта} few {# продуктов} many {# продуктов} other {# продуктов}} нет статуса",
-    "summaryOtherNoStatus": "у {count} нет статуса"
+    "summaryOtherNoStatus": "у {count} нет статуса",
+    "summaryBlocked": "{count, plural, one {Заблокирован # продукт} few {Заблокировано # продукта} many {Заблокировано # продуктов} other {Заблокировано # продуктов}}",
+    "summaryAtRisk": "под риском {count}",
+    "summaryOnTrack": "в графике {count}",
+    "summaryNoStatus": "без статуса {count}",
+    "unchangedProducts": "Без изменений: {count, plural, one {# продукт} few {# продукта} many {# продуктов} other {# продуктов}}",
+    "allWeeks": "Все недели",
+    "comparedWith": "Предыдущий отчёт: {previous}"
   },
   "hot": {
     "missingReason": "Лид не указал причину статуса",

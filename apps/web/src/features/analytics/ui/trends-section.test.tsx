@@ -49,6 +49,7 @@ describe("TrendsSection", () => {
     );
     const status = screen.getByRole("status", { name: "Loading data" });
     expect(status).toBeVisible();
+    expect(screen.getByRole("heading").closest("section")).not.toHaveStyle({ overflow: "clip" });
     expect(status).toHaveClass("@container", "animate-pulse", "motion-reduce:animate-none");
     const skeletonTable = status.querySelector("table");
     expect(skeletonTable).not.toBeNull();
@@ -65,6 +66,49 @@ describe("TrendsSection", () => {
     );
     expect(screen.getByText("Two periods are required.")).toBeVisible();
     expect(screen.queryByText("Table data")).not.toBeInTheDocument();
+  });
+
+  it("reserves the last measured section height only while new data loads", () => {
+    const { rerender } = render(
+      <TrendsSection {...baseProps}>
+        <p>First range</p>
+      </TrendsSection>,
+    );
+    const section = screen.getByRole("heading").closest("section");
+    expect(section).not.toBeNull();
+    const bounds = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect");
+    bounds.mockReturnValue(new DOMRect(0, 0, 320, 812));
+
+    // Observe a completed range before replacing its data with the skeleton.
+    rerender(
+      <TrendsSection {...baseProps}>
+        <p>First range updated</p>
+      </TrendsSection>,
+    );
+    rerender(
+      <TrendsSection {...baseProps} isLoading>
+        <p>First range updated</p>
+      </TrendsSection>,
+    );
+    expect(section).toHaveStyle({ height: "812px", overflow: "clip" });
+    expect(screen.queryByText("First range updated")).not.toBeInTheDocument();
+
+    bounds.mockReturnValue(new DOMRect(0, 0, 640, 812));
+    rerender(
+      <TrendsSection {...baseProps} isLoading>
+        <p>First range updated</p>
+      </TrendsSection>,
+    );
+    expect(section).not.toHaveStyle({ height: "812px", overflow: "clip" });
+
+    rerender(
+      <TrendsSection {...baseProps}>
+        <p>Second range</p>
+      </TrendsSection>,
+    );
+    expect(section).not.toHaveStyle({ height: "812px", overflow: "clip" });
+    expect(screen.getByText("Second range")).toBeVisible();
+    bounds.mockRestore();
   });
 
   it("reserves the summary line and scroll hint around the loading table", () => {

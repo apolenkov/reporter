@@ -8,17 +8,17 @@ Trends presents status history, lead submissions and period comparison as access
 
 ### Requirement: Trends history and lead submissions are readable tables
 
-Status history and Lead submissions SHALL render as visible HTML tables
+At widths above 768px, Status history SHALL render as a visible HTML table. Lead submissions SHALL render as a visible HTML table
 (rows: projects or leads; columns: period end dates) with a `<caption>`,
 `scope="col"`/`scope="row"` headers, no legend and no per-series colours.
 Captions SHALL remain available to assistive technology without repeating the
 visible section heading. Status cells SHALL reuse the product status badge
 (label plus tone). Their words SHALL stay on one line from the `sm` breakpoint up; on a narrower screen
-a word that does not fit SHALL wrap, never be cut. Status history rows
-SHALL be ordered by the latest displayed period's status using shared canonical
-severity (Red, Yellow, Green, then No status), then by project name. A null or
-absent latest-period status SHALL remain No status for ordering; earlier
-statuses SHALL NOT override it. The table wrapper SHALL scroll
+a word that does not fit SHALL wrap, never be cut. Status history SHALL list known deteriorations first, then known improvements,
+then products with new risks and non-comparable statuses. Only known equal
+statuses without new risks SHALL be folded under a keyboard-accessible count.
+A null or absent endpoint SHALL NOT be a change or an unchanged comparison.
+The table wrapper SHALL scroll
 horizontally, be keyboard-focusable and be named by its section heading, with
 the same visible focus indicator across all three tables. The first name
 column SHALL remain visible while scrolling, with an opaque background. The
@@ -35,16 +35,25 @@ document width SHALL NOT grow.
 #### Scenario: Narrow viewport
 
 - **WHEN** Trends renders at 375 CSS pixels
-- **THEN** the page has no horizontal overflow and the table scrolls inside its wrapper
-- **AND** project or lead names remain visible while the periods scroll
+- **THEN** the page has no horizontal overflow
+- **AND** Status history uses a product list with the latest three actual dated
+  statuses and an accessible disclosure to all older weeks
+- **AND** Lead submissions retains its existing scroll wrapper and sticky names
 
-#### Scenario: History rows use latest status severity and name
+#### Scenario: History prioritizes status changes
 
-- **GIVEN** projects have Red, Yellow, Green, or missing statuses in the latest displayed period
-- **WHEN** Status history renders
-- **THEN** rows follow Red, Yellow, Green, then No status order, with project names breaking equal-status ties
-- **AND** an earlier Red or Yellow does not promote a row whose latest status is Green or No status
-- **AND** a null or absent latest status stays in the No status group even when an earlier status was reported
+- **GIVEN** a worsened product, an improved product, a product with new risks,
+  an unchanged product and a non-comparable product
+- **THEN** worse and improved appear first in that order, risks and
+  non-comparable data remain visible, and only the unchanged product is folded
+
+#### Scenario: A selected period range is loading
+
+- **GIVEN** an already displayed range at the current viewport width
+- **WHEN** the user selects a different range and its data is still loading
+- **THEN** the selected control and section positions remain stable
+- **AND** the loading skeleton reserves the measured section height without presenting previous data as current
+- **AND** the section returns to its natural content height when the replacement settles or the viewport width changes
 
 ### Requirement: History highlights the latest reported period
 
@@ -159,46 +168,44 @@ The header of the latest displayed period column in Status history SHALL include
 
 ### Requirement: Trends shows what changed since the previous report
 
-Above the Trends tables, a block titled "What changed since the previous report"
-SHALL compare the latest published period with the preceding published period
-and SHALL name the dates of both, because weeks can lie between them. It SHALL
-list products whose known status improved, products whose known status worsened
-and products whose status appeared or went missing, each with the product name
-and both status words. It SHALL list products with new risks, with the product
-name and the number of new risks, and the new risks that belong to no product
-as their own line. Both numbers SHALL be taken from the analytics response as
-they are; the web SHALL NOT derive them from open risk counts. When nothing of
-this happened, or when fewer than two periods exist, it SHALL show one calm
-sentence instead of empty lists. Meaning SHALL NOT rely on colour alone.
+Within Status history, one summary SHALL compare the latest actual published
+period with the preceding published period and name both dates. The duplicate
+improved/worsened list SHALL NOT render. Each product with new risks SHALL show
+its actual server-supplied count (never computed from the open risk delta); risks without a product SHALL stay visible in
+the same summary. Weeks without a report SHALL retain their gap indication and
+never create a change. Missing product status SHALL not be comparable.
+Meaning SHALL NOT rely on colour alone.
 
 #### Scenario: Statuses and risks changed
 
 - **WHEN** a product went from On track to At risk and another gained two risks
-- **THEN** the block names both products
-- **AND** the worsened product shows its previous and new status words
-- **AND** the two risks are listed as new risks
+- **THEN** the worsened product renders first and the other product shows its
+  two new risks directly on its row or mobile item
 
-#### Scenario: A status went missing
+#### Scenario: Missing status endpoint
 
-- **WHEN** a Blocked product has no status in the latest period
-- **THEN** the block names the product with Blocked and No status
-- **AND** the calm sentence is absent
+- **WHEN** the latest or preceding product status is absent
+- **THEN** it remains visible as a non-comparable row and is not counted as unchanged
 
 #### Scenario: One risk closed and another opened
 
-- **WHEN** a product has as many open risks as before and one of them is new
-- **THEN** the block lists one new risk for the product
+- **WHEN** the open risk total remains unchanged but the response gives a new risk
+- **THEN** the product shows one new risk
 
-#### Scenario: An activity gained risks
+#### Scenario: Risks without a product
 
-- **WHEN** the only new risks are on an activity without a product
-- **THEN** the new risks are listed as belonging to no product
+- **WHEN** only risks without a product are new
+- **THEN** that actual server-provided count remains visible in the history summary
 
 #### Scenario: Nothing changed
 
-- **WHEN** the latest two periods have the same known statuses and no risk is
-  new
-- **THEN** the block shows one calm sentence and no empty lists
+- **WHEN** the latest two known statuses match and no risk is new
+- **THEN** only the accurately counted unchanged disclosure is shown for those products
+
+#### Scenario: One reported period
+
+- **WHEN** fewer than two actual reports exist
+- **THEN** the user sees the existing no-comparison explanation and known statuses
 
 ### Requirement: Trends links week dates and statuses to the report
 

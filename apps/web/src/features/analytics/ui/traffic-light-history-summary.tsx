@@ -1,5 +1,6 @@
 import {
   type AnalyticsPeriod,
+  type CanonicalStatus,
   canonicalStatusSchema,
   type TrafficLightHistoryOutput,
   trafficLightToCanonical,
@@ -8,16 +9,21 @@ import type { JSX } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
 import { formatPeriodRangeWithYear } from "../../../shared/lib/format/format-date";
-import { statusLabel } from "../../../shared/lib/status/status-presentation";
 
 interface StatusCountInput {
   readonly rows: TrafficLightHistoryOutput["rows"];
   readonly index: number;
 }
 
+const COUNT_KEYS = {
+  blocked: "trends.summaryBlocked",
+  "at-risk": "trends.summaryAtRisk",
+  "on-track": "trends.summaryOnTrack",
+  empty: "trends.summaryNoStatus",
+} as const satisfies Record<CanonicalStatus, string>;
+
 function statusCountsText(
   { rows, index }: StatusCountInput,
-  locale: ReturnType<typeof useAppLocale>,
   t: AppTranslator<"headDashboard">,
 ): string {
   return canonicalStatusSchema.options
@@ -26,33 +32,71 @@ function statusCountsText(
       count: rows.filter((row) => trafficLightToCanonical(row.statuses[index]) === status).length,
     }))
     .filter(({ count }) => count > 0)
-    .map(({ status, count }, i) => {
-      if (status === "empty") {
-        return i === 0
-          ? t("trends.summaryFirstNoStatus", { count })
-          : t("trends.summaryOtherNoStatus", { count });
-      }
-      const label = statusLabel(status, "screen", locale).toLowerCase();
-      return i === 0
-        ? t("trends.summaryFirstItem", { count, status: label })
-        : t("trends.summaryOtherItem", { count, status: label });
-    })
+    .map(({ status, count }) => t(COUNT_KEYS[status], { count }))
     .join(", ");
+}
+
+interface SummaryProps extends StatusCountInput {
+  readonly period: AnalyticsPeriod;
+  readonly previous?: AnalyticsPeriod | undefined;
+  readonly otherNewRisks: number;
+}
+
+function SummaryCounts({ period, rows, index }: Pick<SummaryProps, "period" | "rows" | "index">) {
+  const locale = useAppLocale();
+  const t = useTranslations("headDashboard");
+  if (rows.length === 0) return <p>{t("trends.noProductStatuses")}</p>;
+  return (
+    <p>
+      {t("trends.periodSummary", {
+        range: formatPeriodRangeWithYear(period.periodStart, period.periodEnd, locale),
+        counts: statusCountsText({ rows, index }, t),
+      })}
+    </p>
+  );
+}
+
+function ComparisonDate({ previous }: Pick<SummaryProps, "previous">) {
+  const locale = useAppLocale();
+  const t = useTranslations("headDashboard");
+  return previous ? (
+    <p>
+      {t("trends.comparedWith", {
+        previous: formatPeriodRangeWithYear(previous.periodStart, previous.periodEnd, locale),
+      })}
+    </p>
+  ) : (
+    <p>{t("trends.changesNoComparison")}</p>
+  );
+}
+
+function OtherRisks({ count }: { readonly count: number }) {
+  const t = useTranslations("headDashboard");
+  if (count === 0) return null;
+  return (
+    <p>
+      {t("trends.newRisksLine", {
+        project: t("trends.risksWithoutProduct"),
+        risks: t("trends.newRisksCount", { count }),
+      })}
+    </p>
+  );
 }
 
 export function LatestPeriodSummary({
   period,
+  previous,
   rows,
   index,
-}: StatusCountInput & { readonly period: AnalyticsPeriod }): JSX.Element {
-  const locale = useAppLocale();
+  otherNewRisks,
+}: SummaryProps): JSX.Element {
   const t = useTranslations("headDashboard");
   return (
-    <p className="mb-3 text-sm text-muted-foreground">
-      {t("trends.periodSummary", {
-        range: formatPeriodRangeWithYear(period.periodStart, period.periodEnd, locale),
-        counts: statusCountsText({ rows, index }, locale, t),
-      })}
-    </p>
+    <div className="mb-3 space-y-1 text-sm text-muted-foreground">
+      {previous && <h3 className="font-semibold text-foreground">{t("trends.changesTitle")}</h3>}
+      <SummaryCounts period={period} rows={rows} index={index} />
+      <ComparisonDate previous={previous} />
+      <OtherRisks count={otherNewRisks} />
+    </div>
   );
 }

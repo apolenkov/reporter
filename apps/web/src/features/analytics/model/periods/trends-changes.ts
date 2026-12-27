@@ -121,3 +121,41 @@ export function summarizeTrendsChanges(history: HistoryForChanges): TrendsChange
     hasChanges: statusChanges.length > 0 || newRisks.length > 0 || otherNewRisks > 0,
   };
 }
+
+type HistoryRow = TrafficLightHistoryOutput["rows"][number];
+
+const PRIORITY = { worsened: 0, improved: 1, risks: 2, incomparable: 3, unchanged: 4 } as const;
+
+function knownChangePriority(previous: CanonicalStatus, current: CanonicalStatus): number | null {
+  if (previous === "empty" || current === "empty" || previous === current) return null;
+  return CANONICAL_STATUS_PRECEDENCE[current] > CANONICAL_STATUS_PRECEDENCE[previous]
+    ? PRIORITY.worsened
+    : PRIORITY.improved;
+}
+
+function rowPriority(row: HistoryRow, latest: number): number {
+  const previous = trafficLightToCanonical(row.statuses[latest - 1]);
+  const current = trafficLightToCanonical(row.statuses[latest]);
+  const changed = knownChangePriority(previous, current);
+  if (changed !== null) return changed;
+  if ((row.newRiskCounts[latest] ?? 0) > 0) return PRIORITY.risks;
+  return previous === "empty" || current === "empty" ? PRIORITY.incomparable : PRIORITY.unchanged;
+}
+
+interface HistoryGroups {
+  readonly attention: readonly HistoryRow[];
+  readonly unchanged: readonly HistoryRow[];
+}
+
+/** Known changes first; a missing endpoint is never an unchanged comparison. */
+export function groupHistoryRows(rows: readonly HistoryRow[], latest: number): HistoryGroups {
+  const ranked = rows
+    .map((row) => ({ row, priority: rowPriority(row, latest) }))
+    .toSorted((a, b) => a.priority - b.priority || byProjectName(a.row, b.row));
+  return {
+    attention: ranked.filter(({ priority }) => priority < PRIORITY.unchanged).map(({ row }) => row),
+    unchanged: ranked
+      .filter(({ priority }) => priority === PRIORITY.unchanged)
+      .map(({ row }) => row),
+  };
+}

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { TrafficLightHistoryOutput, TrafficLightStatus } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
@@ -178,7 +178,7 @@ describe("History latest period", () => {
     const summary = screen.getByText(/Period/);
     expect(summary.closest('[role="region"]')).toBeNull();
     expect(summary.textContent).toBe(
-      "Period Aug 24\u201330, 2026: 1 product blocked, 1 at risk, 1 on track, 2 no status",
+      "Period Aug 24\u201330, 2026: 1 product blocked, 1 product at risk, 1 product on track, 2 products without status",
     );
     const latest = screen.getByRole("columnheader", {
       name: "Aug 24\u201330, 2026 Latest",
@@ -253,6 +253,8 @@ describe("History latest period", () => {
         openRisks={noRisks}
       />,
     );
+    const fold = screen.queryByRole("button", { name: "Unchanged: 1 product" });
+    if (fold) fireEvent.click(fold);
     const projectRow = expectDefined(screen.getByRole("rowheader", { name: "A" }).closest("tr"));
     const cells = within(projectRow).getAllByRole("cell");
     expect(cells[1]).not.toHaveTextContent(/Recovered|Slipped/);

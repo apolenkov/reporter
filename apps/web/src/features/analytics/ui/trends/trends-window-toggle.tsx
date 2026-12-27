@@ -23,7 +23,7 @@ function RangeButton({
     <Button
       type="button"
       size="sm"
-      variant={value === range ? "secondary" : "outline"}
+      variant={value === range ? "default" : "outline"}
       aria-pressed={value === range}
       onClick={() => {
         onChange(range);

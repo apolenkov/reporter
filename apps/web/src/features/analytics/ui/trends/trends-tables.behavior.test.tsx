@@ -60,7 +60,7 @@ describe("Trends gap columns and weekly risks", () => {
     );
     const projectCells = within(projectRow).getAllByRole("cell");
     expect(projectCells.map((cell) => cell.textContent.trim())).toEqual([
-      "Blocked ↓ Slipped",
+      "Blocked ↓ Slipped 3 new risks",
       "No reports",
       "At risk",
       "On track",

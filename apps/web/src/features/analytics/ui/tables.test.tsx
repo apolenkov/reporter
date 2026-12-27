@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { TrafficLightHistoryOutput } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
@@ -104,7 +104,7 @@ describe("TrafficLightHistoryTable", () => {
     expect(region).toHaveFocus();
   });
 
-  it("orders projects by latest status severity, then name, without changing input rows", () => {
+  it("orders changes first, preserves incomparable rows and discloses unchanged without changing input rows", () => {
     const rows: TrafficLightHistoryOutput["rows"] = [
       {
         projectId: "green-a",
@@ -173,7 +173,17 @@ describe("TrafficLightHistoryTable", () => {
         .getAllByRole("rowheader")
         .map((header) => header.textContent)
         .filter((name) => name !== "Open risks"),
-    ).toEqual(["Red A", "Yellow A", "Green A", "Green B", "Yellow B", "Empty", "Red B"]);
+    ).toEqual(["Red A", "Yellow A", "Yellow B", "Empty", "Red B"]);
+    const fold = screen.getByRole("button", { name: "Unchanged: 2 products" });
+    expect(fold).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(fold);
+    expect(fold).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen
+        .getAllByRole("rowheader")
+        .map((header) => header.textContent)
+        .filter((name) => name !== "Open risks"),
+    ).toEqual(["Red A", "Yellow A", "Yellow B", "Empty", "Red B", "Green A", "Green B"]);
     expect(rows).toEqual(original);
   });
 

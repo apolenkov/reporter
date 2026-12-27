@@ -242,6 +242,7 @@
     "colPreviousRisks": "Previous risks",
     "colRiskChange": "Risk change",
     "noPublishedPeriods": "No published periods in range.",
+    "noProductStatuses": "No product statuses in range.",
     "historyCaption": "Status history data",
     "recovered": "Recovered",
     "slipped": "Slipped",
@@ -249,7 +250,14 @@
     "summaryFirstItem": "{count, plural, one {# product} other {# products}} {status}",
     "summaryOtherItem": "{count} {status}",
     "summaryFirstNoStatus": "{count, plural, one {# product} other {# products}} no status",
-    "summaryOtherNoStatus": "{count} no status"
+    "summaryOtherNoStatus": "{count} no status",
+    "summaryBlocked": "{count, plural, one {# product blocked} other {# products blocked}}",
+    "summaryAtRisk": "{count, plural, one {# product at risk} other {# products at risk}}",
+    "summaryOnTrack": "{count, plural, one {# product on track} other {# products on track}}",
+    "summaryNoStatus": "{count, plural, one {# product without status} other {# products without status}}",
+    "unchangedProducts": "Unchanged: {count, plural, one {# product} other {# products}}",
+    "allWeeks": "All weeks",
+    "comparedWith": "Previous report: {previous}"
   },
   "hot": {
     "missingReason": "The reporter did not specify the reason for the status",
