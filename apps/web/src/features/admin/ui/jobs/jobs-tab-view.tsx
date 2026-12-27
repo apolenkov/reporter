@@ -1,6 +1,6 @@
 "use client";
 
-import type { FailedJob, QueueName } from "@weeklyreport/shared";
+import { type FailedJob, PDF_EXPORT_QUEUE_NAME, type QueueName } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import { Table, TableHead, TableHeader, TableRow } from "@weeklyreport/ui/components/ui/data/table";
@@ -9,6 +9,7 @@ import type { ComponentProps, JSX } from "react";
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { LoadProblem } from "../../../../shared/ui/feedback/stale-data/load-problem";
 import { TabFilter, TabHeader, TabSearch } from "../../../../shared/ui/tabs/tab-header";
+import { PdfRecoverySection } from "../../../pdf-export";
 import { JobsSkeleton } from "../admin-tabs-mobile-select/jobs-skeleton";
 import { JobsTableRow } from "../jobs-table-row/jobs-table-row";
 
@@ -232,6 +233,7 @@ export function JobsTabView(props: JobsTabViewProps): JSX.Element {
       <JobsListState {...props} />
       {props.filteredJobs.length > 0 && <JobsTable {...props} jobs={props.filteredJobs} />}
       <JobsLoadMore {...props} />
+      {props.queue === PDF_EXPORT_QUEUE_NAME ? <PdfRecoverySection embedded /> : null}
     </div>
   );
 }

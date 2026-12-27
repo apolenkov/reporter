@@ -120,3 +120,29 @@ After a successful enqueue, the web PDF export action MUST preserve the opaque a
 - **WHEN** the status query fails because the API is temporarily unavailable
 - **THEN** the stored active job ID remains and polling continues
 - **AND** a later `completed` status delivers the same job's artifact once without another enqueue
+
+### Requirement: Export failures stay in the current report
+
+A terminal error during export creation or status polling MUST leave a visible
+message in the current report and a retryable control, under the existing
+published and busy gates. The message and any retry identity MUST stay scoped
+to the current report and locale; the client MUST NOT list other reports'
+failed exports to recover this one.
+
+A Head who observed a terminal durable row MAY explicitly retry that exact
+job and generation through the existing head-authorized recovery mutation.
+The action MUST NOT start a parallel export or submit twice while pending.
+Other report-viewing roles retain their ordinary replacement export action
+without a privileged recovery link. An acknowledged retry does not prove PDF
+completion.
+
+#### Scenario: A Head sees an observed failed export
+
+- **WHEN** a published report's observed PDF status is failed or recovery required
+- **THEN** the report displays the failure and an explicit retry control
+- **AND** the retry sends the observed job ID and expected generation once
+
+#### Scenario: Report or language changes
+
+- **WHEN** the report identity or UI locale changes after a terminal failure
+- **THEN** the previous report's or locale's retry action is no longer available

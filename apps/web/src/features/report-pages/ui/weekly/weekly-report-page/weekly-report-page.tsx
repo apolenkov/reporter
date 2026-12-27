@@ -41,6 +41,7 @@ function ownExportControl(props: WeeklyReportHeaderProps) {
   return (
     <ToolbarExportControl
       canExportPdf={page.canExportPdf}
+      canRecover={page.currentRole === "head"}
       reportId={page.reportId}
       periodStatus={page.periodStatus}
     />

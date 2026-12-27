@@ -40,8 +40,8 @@
         "label": "Email reminders"
       },
       "pdf-export": {
-        "description": "Failed PDF export jobs after all retries.",
-        "empty": "No failed PDF export jobs. Queue is clean.",
+        "description": "Retained PDF queue jobs after all retries.",
+        "empty": "No retained failed PDF jobs in the queue.",
         "label": "PDF export"
       },
       "ai-provider-test": {

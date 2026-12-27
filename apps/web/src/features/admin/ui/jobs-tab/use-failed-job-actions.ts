@@ -1,7 +1,7 @@
 "use client";
 
 import { type QueryClient, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { FailedJob, QueueName } from "@weeklyreport/shared";
+import { type FailedJob, PDF_EXPORT_QUEUE_NAME, type QueueName } from "@weeklyreport/shared";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -66,6 +66,9 @@ function refreshFailedJobs(qc: QueryClient, trpc: TRPCProxy, queue: QueueName): 
   void Promise.all([
     qc.invalidateQueries(trpc.admin.jobs.listFailed.infiniteQueryFilter({ queue })),
     qc.invalidateQueries(trpc.admin.dlqCount.pathFilter()),
+    ...(queue === PDF_EXPORT_QUEUE_NAME
+      ? [qc.invalidateQueries(trpc.admin.jobs.listPdfRecovery.pathFilter())]
+      : []),
   ]).catch(() => undefined);
 }
 

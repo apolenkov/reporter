@@ -13,6 +13,11 @@ export const BASE_DESCRIPTORS = [
   { path: ["admin", "jobs", "retryFailed"], mutation: true as const },
   { path: ["admin", "jobs", "removeFailed"], mutation: true as const },
   { path: ["admin", "dlqCount"], query: { count: 0, byQueue: [] } },
+  {
+    path: ["admin", "jobs", "listPdfRecovery"],
+    query: { jobs: [], nextCursor: null, organizationTimeZone: "UTC" },
+  },
+  { path: ["admin", "jobs", "retryPdfRecovery"], mutation: true as const },
 ];
 
 export function withInfiniteListFilter(mock: ReturnType<typeof createMockTRPC>): {

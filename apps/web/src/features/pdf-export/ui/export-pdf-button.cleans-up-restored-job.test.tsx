@@ -190,6 +190,7 @@ describe("ExportPdfButton", () => {
 
       await waitFor(() => {
         expect(toastError).toHaveBeenCalledWith(expectedMessage);
+        expect(screen.getByRole("alert")).toHaveTextContent(expectedMessage);
         expect(button).not.toHaveAttribute("aria-busy");
         expect(button).toBeEnabled();
       });

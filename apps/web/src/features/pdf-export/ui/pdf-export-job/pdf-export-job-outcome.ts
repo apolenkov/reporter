@@ -5,15 +5,23 @@ import {
   getClientErrorDetails,
 } from "../../../../shared/lib/errors/client-error-reporting";
 
+export interface RecoveryTarget {
+  readonly reportId: string;
+  readonly jobId: string;
+  readonly expectedGeneration: number;
+}
+
 interface JobStatusData {
   readonly status: string;
   readonly jobId: string;
+  readonly reportId: string;
+  readonly generation: number;
   readonly artifactUrl?: string | null;
 }
 
 export type JobOutcome =
-  | { readonly kind: "failed"; readonly message: string }
-  | { readonly kind: "recovery_required" }
+  | { readonly kind: "failed"; readonly message: string; readonly target?: RecoveryTarget }
+  | { readonly kind: "recovery_required"; readonly target: RecoveryTarget }
   | {
       readonly kind: "completed";
       readonly jobId: string;
@@ -46,11 +54,16 @@ function readObservedStatus(data: JobStatusData, t: AppTranslator<"site">): JobO
       artifactUrl: data.artifactUrl,
     };
   }
+  const target = {
+    reportId: data.reportId,
+    jobId: data.jobId,
+    expectedGeneration: data.generation,
+  };
   if (data.status === "failed") {
-    return { kind: "failed", message: t("pdf.exportFailed") };
+    return { kind: "failed", message: t("pdf.exportFailed"), target };
   }
   if (data.status === "recovery_required") {
-    return { kind: "recovery_required" };
+    return { kind: "recovery_required", target };
   }
   return null;
 }

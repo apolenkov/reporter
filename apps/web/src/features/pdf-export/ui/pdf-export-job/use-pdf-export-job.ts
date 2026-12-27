@@ -8,13 +8,19 @@ import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { mutationErrorMessage } from "../../../../shared/lib/errors/mutation-error-message";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
-import { type JobOutcome, readJobOutcome } from "./pdf-export-job-outcome";
+import { type JobOutcome, readJobOutcome, type RecoveryTarget } from "./pdf-export-job-outcome";
 import {
   type ActivePdfExportJob,
   readStoredActiveJob,
   removeStoredActiveJob,
   storeActiveJob,
 } from "./pdf-export-job-storage";
+import {
+  clearObservedRecovery,
+  type ScopedNotices,
+  showFailedOutcome,
+  useScopedNotices,
+} from "./use-pdf-export-notices";
 
 const STATUS_POLL_INTERVAL_MS = 2 * MS_PER_SECOND;
 export function pdfExportRefetchInterval(status: string | undefined): number | false {
@@ -25,10 +31,6 @@ export function pdfExportRefetchInterval(status: string | undefined): number | f
 
 // Used as a useReducer reducer: React always passes the current state first.
 const replaceState = <T>(_current: T | null, next: T | null): T | null => next;
-
-interface RecoveryNotice {
-  readonly reportId: string;
-}
 
 interface FallbackLink {
   readonly reportId: string;
@@ -60,17 +62,18 @@ interface UsePdfExportJobResult {
   readonly disabled: boolean;
   readonly fallbackUrl: string | null;
   readonly recoveryRequired: boolean;
+  readonly failureMessage: string | null;
+  readonly recoveryRetry: RecoveryTarget | null;
+  readonly clearRecovery: () => void;
   readonly handleExport: () => void;
 }
 
-interface ExportJobState {
+interface ExportJobState extends ScopedNotices {
   readonly jobId: string | null;
   readonly activeJobLocale: AppLocale | null;
   readonly setActiveJob: (next: ActivePdfExportJob | null) => void;
   readonly fallbackUrl: string | null;
   readonly setFallback: (next: FallbackLink | null) => void;
-  readonly recoveryRequired: boolean;
-  readonly setRecoveryNotice: (next: RecoveryNotice | null) => void;
 }
 
 function useExportJobState(reportId: string, locale: AppLocale): ExportJobState {
@@ -78,18 +81,14 @@ function useExportJobState(reportId: string, locale: AppLocale): ExportJobState 
   const jobId = activeJob?.reportId === reportId ? activeJob.jobId : null;
   const activeJobLocale = activeJob?.reportId === reportId ? activeJob.locale : null;
   const { fallbackUrl, setFallback } = useLocaleScopedFallback(reportId, locale);
-  // Same reportId keying as the fallback link: a report switch hides the
-  // quarantine notice instead of leaking it onto another report.
-  const [recoveryNotice, setRecoveryNotice] = useReducer(replaceState<RecoveryNotice>, null);
-  const recoveryRequired = recoveryNotice?.reportId === reportId;
+  const notices = useScopedNotices(reportId, locale);
   return {
     jobId,
     activeJobLocale,
     setActiveJob,
     fallbackUrl,
     setFallback,
-    recoveryRequired,
-    setRecoveryNotice,
+    ...notices,
   };
 }
 
@@ -108,18 +107,17 @@ function useObservedJobStatus(jobId: string | null) {
 
 type SettlementTarget = Pick<
   ExportJobState,
-  "activeJobLocale" | "setActiveJob" | "setFallback" | "setRecoveryNotice"
+  "activeJobLocale" | "setActiveJob" | "setFallback" | "setRecoveryNotice" | "setFailureNotice"
 > & {
   readonly reportId: string;
+  readonly locale: AppLocale;
   readonly readyMessage: string;
 };
 
 function settleJobOutcome(outcome: JobOutcome, target: SettlementTarget): void {
   const { reportId, activeJobLocale, setFallback } = target;
-  if (outcome.kind === "failed") {
-    toast.error(outcome.message);
-  } else if (outcome.kind === "recovery_required") {
-    target.setRecoveryNotice({ reportId });
+  if (outcome.kind === "failed" || outcome.kind === "recovery_required") {
+    showFailedOutcome(outcome, target);
   } else {
     deliverArtifact(
       outcome.artifactUrl,
@@ -155,8 +153,8 @@ function useRestoredJobGuard(reportId: string, setActiveJob: ExportJobState["set
   return lastDownloadedJobIdRef;
 }
 
-function useOutcomeSettler(reportId: string, state: ExportJobState, t: AppTranslator<"site">) {
-  const { activeJobLocale, setActiveJob, setFallback, setRecoveryNotice } = state;
+function useOutcomeSettler({ reportId, state, t, locale }: SettlementContext) {
+  const { activeJobLocale, setActiveJob, setFallback, setRecoveryNotice, setFailureNotice } = state;
   return useCallback(
     (outcome: JobOutcome) => {
       settleJobOutcome(outcome, {
@@ -165,11 +163,28 @@ function useOutcomeSettler(reportId: string, state: ExportJobState, t: AppTransl
         setActiveJob,
         setFallback,
         setRecoveryNotice,
+        setFailureNotice,
+        locale,
         readyMessage: t("pdf.ready"),
       });
     },
-    [reportId, activeJobLocale, setActiveJob, setFallback, setRecoveryNotice, t],
+    [
+      reportId,
+      activeJobLocale,
+      setActiveJob,
+      setFallback,
+      setRecoveryNotice,
+      setFailureNotice,
+      t,
+      locale,
+    ],
   );
+}
+
+function matchesObservedJob(outcome: JobOutcome, jobId: string, reportId: string): boolean {
+  if (outcome.kind === "completed") return outcome.jobId === jobId;
+  if (!outcome.target) return true;
+  return outcome.target.jobId === jobId && outcome.target.reportId === reportId;
 }
 
 function useJobSettlement(
@@ -178,18 +193,18 @@ function useJobSettlement(
 ): void {
   const { jobId, setActiveJob } = state;
   const lastDownloadedJobIdRef = useRestoredJobGuard(reportId, setActiveJob);
-  const settle = useOutcomeSettler(reportId, state, t);
+  const settle = useOutcomeSettler({ reportId, state, t, locale });
 
   useEffect(() => {
     if (jobId === null) return;
     const outcome = readJobOutcome(statusQ.error, statusQ.data, { t, locale });
-    if (outcome === null) return;
+    if (outcome === null || !matchesObservedJob(outcome, jobId, reportId)) return;
     if (outcome.kind === "completed") {
       if (lastDownloadedJobIdRef.current === outcome.jobId) return;
       lastDownloadedJobIdRef.current = outcome.jobId;
     }
     settle(outcome);
-  }, [statusQ.data, statusQ.error, jobId, settle, t, locale, lastDownloadedJobIdRef]);
+  }, [statusQ.data, statusQ.error, jobId, reportId, settle, t, locale, lastDownloadedJobIdRef]);
 }
 
 interface ExportRequest {
@@ -200,12 +215,20 @@ interface ExportRequest {
 }
 
 function exportStartHandlers({ reportId, locale, state, startFailedMessage }: ExportRequest) {
-  return exportRequestHandlers((nextJobId) => {
-    state.setRecoveryNotice(null);
-    state.setFallback(null);
-    storeActiveJob(reportId, nextJobId, locale);
-    state.setActiveJob({ reportId, jobId: nextJobId, locale });
-  }, startFailedMessage);
+  return {
+    onSuccess: (job: { jobId: string }) => {
+      state.setRecoveryNotice(null);
+      state.setFailureNotice(null);
+      state.setFallback(null);
+      storeActiveJob(reportId, job.jobId, locale);
+      state.setActiveJob({ reportId, jobId: job.jobId, locale });
+    },
+    onError: (err: unknown) => {
+      const message = mutationErrorMessage(err, startFailedMessage);
+      state.setFailureNotice({ reportId, locale, message, target: null });
+      toast.error(message);
+    },
+  };
 }
 
 export function usePdfExportJob({
@@ -233,17 +256,25 @@ export function usePdfExportJob({
     );
   }
 
-  const { fallbackUrl, recoveryRequired } = state;
-  return { isExportable, isGenerating, disabled, fallbackUrl, recoveryRequired, handleExport };
+  return exportJobResult(state, { isExportable, isGenerating, disabled, handleExport });
 }
 
-function exportRequestHandlers(onStarted: (jobId: string) => void, startFailedMessage: string) {
+function exportJobResult(
+  state: ExportJobState,
+  action: Pick<
+    UsePdfExportJobResult,
+    "isExportable" | "isGenerating" | "disabled" | "handleExport"
+  >,
+): UsePdfExportJobResult {
+  const { fallbackUrl, recoveryRequired, recoveryRetry, failureMessage } = state;
   return {
-    onSuccess: (job: { jobId: string }) => {
-      onStarted(job.jobId);
-    },
-    onError: (err: unknown) => {
-      toast.error(mutationErrorMessage(err, startFailedMessage));
+    ...action,
+    fallbackUrl,
+    recoveryRequired,
+    recoveryRetry,
+    failureMessage,
+    clearRecovery: () => {
+      clearObservedRecovery(state);
     },
   };
 }

@@ -215,11 +215,15 @@ its first entity header.
 When the status query returns `recovery_required`, the export control MUST
 exit its generating state, surface the exact message `Recovery required —
 export outcome unknown`, and remain retryable for a new export request. The
-client MUST NOT retry, re-render, or resurrect the quarantined job itself. The
-admin recovery surface MUST present the same quarantined state with the
-generation to retry.
+client MUST NOT automatically retry, re-render, or resurrect the quarantined
+job. A Head may explicitly use the existing generation-fenced recovery
+mutation from the current report; other requesters retain the replacement
+export action. The admin recovery surface MUST present the same quarantined
+state with the generation to retry.
 
-A replacement request from ExportPdfButton MUST retain the recovery-required notice while pending or if it fails before a new job ID is acknowledged; the notice MUST clear only when a replacement job is acknowledged.
+A replacement request from ExportPdfButton MUST retain the recovery-required notice while pending or if it fails before a new job ID is acknowledged; the notice clears only when a replacement job is acknowledged or the authorized
+generation retry acknowledges that it advanced. Changing report or locale
+does not expose the prior recovery action.
 
 #### Scenario: The requester sees the quarantine state
 

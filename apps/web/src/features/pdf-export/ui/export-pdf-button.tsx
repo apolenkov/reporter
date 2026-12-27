@@ -1,5 +1,6 @@
 "use client";
 
+import { useMutation } from "@tanstack/react-query";
 import type { PeriodStatus } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import {
@@ -8,9 +9,12 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@weeklyreport/ui/components/ui/sheet/tooltip";
-import { type JSX, useState } from "react";
+import { type JSX, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { useTranslations } from "../../../i18n/provider";
+import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
+import type { RecoveryTarget } from "./pdf-export-job/pdf-export-job-outcome";
 import { usePdfExportJob } from "./pdf-export-job/use-pdf-export-job";
 
 const DISABLED_TRIGGER_CLASS =
@@ -21,20 +25,7 @@ const FALLBACK_LINK_CLASS =
 interface ExportPdfButtonProps {
   readonly reportId: string;
   readonly periodStatus: PeriodStatus;
-}
-
-function RecoveryNotice() {
-  const t = useTranslations("site");
-  return (
-    <>
-      <p role="alert" className="text-sm text-[var(--color-destructive)]">
-        {t("pdf.recoveryMessage")}
-      </p>
-      <a href="/pdf-exports" className={FALLBACK_LINK_CLASS}>
-        {t("pdf.openPdfExports")}
-      </a>
-    </>
-  );
+  readonly canRecover?: boolean;
 }
 
 interface ExportActionButtonProps {
@@ -42,12 +33,13 @@ interface ExportActionButtonProps {
   readonly isGenerating: boolean;
   readonly onExport: () => void;
   readonly describedBy?: string | undefined;
+  readonly label?: string;
 }
 
 function ExportActionButton(props: ExportActionButtonProps) {
   const { disabled, isGenerating, onExport, describedBy } = props;
   const t = useTranslations("site");
-  const exportLabel = t("pdf.exportPdf");
+  const exportLabel = props.label ?? t("pdf.exportPdf");
   return (
     <Button
       type="button"
@@ -64,6 +56,66 @@ function ExportActionButton(props: ExportActionButtonProps) {
       {isGenerating ? null : <ExportPdfIcon />}
       <span className="lg:sr-only">{exportLabel}</span>
     </Button>
+  );
+}
+
+interface RecoveryActionProps {
+  readonly target: RecoveryTarget;
+  readonly disabled: boolean;
+  readonly onRecovered: () => void;
+}
+
+// The same durable generation transition as the existing recovery list.
+// A current report never lists failures from another report.
+function useRecoveryAction({ target, disabled, onRecovered }: RecoveryActionProps) {
+  const t = useTranslations("site");
+  const trpc = useTRPC();
+  const retry = useMutation(trpc.admin.jobs.retryPdfRecovery.mutationOptions());
+  const inFlight = useRef(false);
+  const handleRetry = () => {
+    if (disabled || inFlight.current || retry.isPending) return;
+    inFlight.current = true;
+    retry.mutate(
+      { jobId: target.jobId, expectedGeneration: target.expectedGeneration },
+      {
+        onSuccess: ({ outcome }) => {
+          if (outcome === "ineligible") return;
+          toast.success(t(outcome === "retried" ? "pdf.retryStarted" : "pdf.retryAlreadyStarted"));
+          onRecovered();
+        },
+        onSettled: () => {
+          inFlight.current = false;
+        },
+      },
+    );
+  };
+  return { retry, handleRetry };
+}
+
+function RecoveryExportAction(props: RecoveryActionProps) {
+  const t = useTranslations("site");
+  const { retry, handleRetry } = useRecoveryAction(props);
+  const ineligible = retry.data?.outcome === "ineligible";
+  const error = retry.isError ? t("pdf.toastRetryFailed") : null;
+  const message = ineligible ? t("pdf.retryNotEligible") : error;
+  return (
+    <>
+      <ExportActionButton
+        disabled={props.disabled || retry.isPending}
+        isGenerating={retry.isPending}
+        onExport={handleRetry}
+        label={t("pdf.retryExport")}
+      />
+      {message ? <FailureMessage message={message} /> : null}
+    </>
+  );
+}
+
+function FailureMessage({ message }: { readonly message: string }) {
+  return (
+    <p role="alert" className="text-sm text-[var(--color-destructive)]">
+      {message}
+    </p>
   );
 }
 
@@ -129,11 +181,11 @@ function UnavailableReason({ id, reason }: { readonly id: string; readonly reaso
 }
 
 function ExportOutcome({
-  job: { fallbackUrl, recoveryRequired, isGenerating },
+  job: { fallbackUrl, recoveryRequired, failureMessage, isGenerating },
 }: {
   readonly job: Pick<
     ReturnType<typeof usePdfExportJob>,
-    "fallbackUrl" | "recoveryRequired" | "isGenerating"
+    "fallbackUrl" | "recoveryRequired" | "failureMessage" | "isGenerating"
   >;
 }) {
   const t = useTranslations("site");
@@ -149,14 +201,16 @@ function ExportOutcome({
           {t("pdf.downloadPdf")}
         </a>
       ) : null}
-      {recoveryRequired ? <RecoveryNotice /> : null}
+      {recoveryRequired ? <FailureMessage message={t("pdf.recoveryMessage")} /> : null}
+      {failureMessage ? <FailureMessage message={failureMessage} /> : null}
     </>
   );
 }
 
 // Disabled while editable (incl. reopen): backend exports only the
 // published read model.
-export function ExportPdfButton({ reportId, periodStatus }: ExportPdfButtonProps): JSX.Element {
+export function ExportPdfButton(props: ExportPdfButtonProps): JSX.Element {
+  const { reportId, periodStatus, canRecover = false } = props;
   const t = useTranslations("site");
   // The open tooltip supplies its description; the closed trigger uses the
   // permanent reason so assistive tech receives the prerequisite once.
@@ -178,10 +232,31 @@ export function ExportPdfButton({ reportId, periodStatus }: ExportPdfButtonProps
           <UnavailableReason id={disabledReasonId} reason={disabledReason} />
         </div>
       ) : (
-        <ExportActionButton {...action} />
+        <ReadyExport job={job} canRecover={canRecover} action={action} />
       )}
       <ExportOutcome job={job} />
     </>
+  );
+}
+
+function ReadyExport({
+  job,
+  canRecover,
+  action,
+}: {
+  readonly job: ReturnType<typeof usePdfExportJob>;
+  readonly canRecover: boolean;
+  readonly action: ExportActionButtonProps;
+}) {
+  const target = job.recoveryRetry;
+  if (!canRecover || !target) return <ExportActionButton {...action} />;
+  return (
+    <RecoveryExportAction
+      key={`${target.jobId}:${target.expectedGeneration}`}
+      target={target}
+      disabled={job.disabled}
+      onRecovered={job.clearRecovery}
+    />
   );
 }
 

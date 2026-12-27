@@ -208,15 +208,19 @@ function LeadSection(props: LeadSectionProps) {
 }
 export function ToolbarExportControl({
   canExportPdf,
+  canRecover = false,
   reportId,
   periodStatus,
 }: {
   readonly canExportPdf: boolean;
+  readonly canRecover?: boolean;
   readonly reportId: string;
   readonly periodStatus: PeriodStatus;
 }): JSX.Element | null {
   if (canExportPdf && periodStatus === "published") {
-    return <ExportPdfButton reportId={reportId} periodStatus={periodStatus} />;
+    return (
+      <ExportPdfButton reportId={reportId} periodStatus={periodStatus} canRecover={canRecover} />
+    );
   }
   return null;
 }

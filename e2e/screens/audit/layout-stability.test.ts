@@ -84,7 +84,7 @@ const adminTabIs = (tab: string): string =>
 
 /** One measured transition: what was clicked and how the page proves it moved. */
 interface Step {
-  readonly kind: "menu" | "button" | "week" | "admin-tab";
+  readonly kind: "menu" | "button" | "week" | "admin-tab" | "direct";
   readonly to: string;
   readonly target: string;
   readonly verify: string;
@@ -104,6 +104,14 @@ const menuStep = (to: string, href: string, verify: string): Step => ({
   target: href,
   verify,
 });
+
+// The recovery route still works by address, but no role sees a menu item.
+const PDF_DIRECT_STEP: Step = {
+  kind: "direct",
+  to: nav.pages.pdfExports,
+  target: "/pdf-exports",
+  verify: pathIs("/pdf-exports"),
+};
 
 const buttonStep = (label: string): Step => ({
   kind: "button",
@@ -172,7 +180,7 @@ const HEAD_JOURNEY: Journey = {
     menuStep(nav.links.trends, "/reports/trends", pathIs("/reports/trends")),
     ...TRENDS_STEPS,
     menuStep(nav.links.dashboard, "/head/dashboard", pathIs("/head/dashboard")),
-    menuStep(nav.links.pdfExports, "/pdf-exports", pathIs("/pdf-exports")),
+    PDF_DIRECT_STEP,
   ],
 };
 
@@ -205,6 +213,7 @@ const ADMIN_JOURNEY: Journey = {
       target: tab,
       verify: adminTabIs(tab),
     })),
+    PDF_DIRECT_STEP,
   ],
 };
 
@@ -349,8 +358,30 @@ async function clickAdminTab(run: Run, tab: string): Promise<void> {
   await run.browser.run(["click", `[role="menu"] ${link}`]);
 }
 
+async function openRecoveryAddress(run: Run, href: string): Promise<void> {
+  const menuLabel = run.mobile ? nav.menu.mobileNavigation : nav.menu.mainNavigation;
+  if (run.mobile) {
+    await run.browser.run(["click", `header button[aria-label=${JSON.stringify(nav.menu.open)}]`]);
+    await waitFn(run.browser, MENU_OPEN_SCRIPT, "mobile menu");
+  }
+  const selector = `nav[aria-label=${JSON.stringify(menuLabel)}] a[href="${href}"]`;
+  assert.equal(
+    await evalIn<boolean>(
+      run.browser,
+      `Boolean(document.querySelector(${JSON.stringify(selector)}))`,
+    ),
+    false,
+    "obsolete PDF menu item",
+  );
+  await run.browser.run(["open", shotUrl(E2E_BASE_URL, href)]);
+}
+
 /** The clicks that always have their control on the page. */
 async function clickControl(run: Run, step: Step): Promise<void> {
+  if (step.kind === "direct") {
+    await openRecoveryAddress(run, step.target);
+    return;
+  }
   if (step.kind === "menu") {
     await clickMenuLink(run, step.target);
     return;

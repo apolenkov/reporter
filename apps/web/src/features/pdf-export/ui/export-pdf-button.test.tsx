@@ -299,6 +299,7 @@ describe("ExportPdfButton", () => {
       expect(toastError).toHaveBeenCalledWith("Failed to start PDF export");
       expect(button).not.toBeDisabled();
     });
+    expect(screen.getByRole("alert")).toHaveTextContent("Failed to start PDF export");
     expect(openMock).not.toHaveBeenCalled();
   });
 

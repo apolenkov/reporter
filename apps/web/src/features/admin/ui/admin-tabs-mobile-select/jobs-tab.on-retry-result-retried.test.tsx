@@ -163,7 +163,7 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
       expect(listQuery).toHaveBeenCalledTimes(callsBeforeRemove + 1);
     });
     expect(screen.queryByTestId("jobs-row-job-remove")).not.toBeInTheDocument();
-    expect(screen.getByText("No failed PDF export jobs. Queue is clean.")).toBeInTheDocument();
+    expect(screen.getByText("No retained failed PDF jobs in the queue.")).toBeInTheDocument();
   });
 
   it("cancels removal without invoking the mutation", async () => {

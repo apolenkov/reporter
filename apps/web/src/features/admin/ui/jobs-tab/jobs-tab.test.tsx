@@ -158,8 +158,7 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
     const { proxy } = withInfiniteListFilter(
       createMockTRPC([
         { path: ["admin", "jobs", "listFailed"], query: listQuery },
-        { path: ["admin", "jobs", "retryFailed"], mutation: true as const },
-        { path: ["admin", "jobs", "removeFailed"], mutation: true as const },
+        ...BASE_DESCRIPTORS.filter((item) => !item.path.includes("dlqCount")),
         { path: ["admin", "dlqCount"], query: () => ({ count: 2, byQueue }) },
       ]),
     );
@@ -206,8 +205,7 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
     const { proxy } = withInfiniteListFilter(
       createMockTRPC([
         { path: ["admin", "jobs", "listFailed"], query: listQuery },
-        { path: ["admin", "jobs", "retryFailed"], mutation: true as const },
-        { path: ["admin", "jobs", "removeFailed"], mutation: true as const },
+        ...BASE_DESCRIPTORS.filter((item) => !item.path.includes("dlqCount")),
         { path: ["admin", "dlqCount"], query: () => count.promise },
       ]),
     );
@@ -292,8 +290,7 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
           path: ["admin", "jobs", "listFailed"],
           query: () => ({ jobs: [], nextCursor: null }),
         },
-        { path: ["admin", "jobs", "retryFailed"], mutation: true as const },
-        { path: ["admin", "jobs", "removeFailed"], mutation: true as const },
+        ...BASE_DESCRIPTORS.filter((item) => !item.path.includes("dlqCount")),
         { path: ["admin", "dlqCount"], query: () => count.promise },
       ]),
     );
@@ -378,8 +375,8 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
     ],
     [
       "pdf-export",
-      "Failed PDF export jobs after all retries.",
-      "No failed PDF export jobs. Queue is clean.",
+      "Retained PDF queue jobs after all retries.",
+      "No retained failed PDF jobs in the queue.",
     ],
     [
       "ai-provider-test",

@@ -65,6 +65,14 @@ in a per-row details disclosure with a copy action. An empty requester name
 MUST NOT fail the response or the list and MUST render a localized placeholder
 instead.
 
+The Admin Jobs tab MUST show the durable failure list when its PDF queue is
+selected, separately labeled alongside the existing queue operations. A
+retained queue ID alone MUST NOT hide the canonical durable action because
+the queue payload is not visible to the client. Other queues MUST NOT request
+the durable list. An empty embedded list adds no card.
+The separate PDF exports route and its existing access policy remain; the
+navigation menu MUST omit its separate link.
+
 #### Scenario: A failed export is listed
 
 - **WHEN** a head or admin opens the failed-export list with one row

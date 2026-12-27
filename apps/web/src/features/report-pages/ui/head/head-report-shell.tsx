@@ -115,7 +115,13 @@ function useHeadPeriodData(reportId: string, includeArchive: boolean) {
 function renderExportPdf(displayed: WeeklyReportGetResponse | undefined): React.ReactNode {
   if (!displayed || displayed.status === "no-period" || displayed.periodStatus !== "published")
     return undefined;
-  return <ExportPdfButton reportId={displayed.reportId} periodStatus={displayed.periodStatus} />;
+  return (
+    <ExportPdfButton
+      reportId={displayed.reportId}
+      periodStatus={displayed.periodStatus}
+      canRecover
+    />
+  );
 }
 
 interface HeadReportBodyProps extends HeadReportShellProps {

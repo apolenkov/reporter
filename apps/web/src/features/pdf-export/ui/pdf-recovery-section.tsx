@@ -1,21 +1,23 @@
 "use client";
 
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { PdfRecoveryJob, PdfRecoveryRetryResult } from "@weeklyreport/shared";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import type { PdfRecoveryJob } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import { Table, TableHead, TableHeader, TableRow } from "@weeklyreport/ui/components/ui/data/table";
 import Link from "next/link";
-import { type JSX, useMemo, useState } from "react";
-import { toast } from "sonner";
+import { type JSX, useMemo } from "react";
 
-import { type AppTranslator, useAppLocale, useTranslations } from "../../../i18n/provider";
+import { useTranslations } from "../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../shared/hooks/query/use-query-error-handler";
-import { formatClientErrorMessage } from "../../../shared/lib/errors/client-error-reporting";
 import { useTRPC } from "../../../shared/lib/trpc/trpc-context";
 import { LoadProblem } from "../../../shared/ui/feedback/stale-data/load-problem";
 import { TabHeader } from "../../../shared/ui/tabs/tab-header";
-import { PdfRecoveryRow, periodLabel } from "./pdf-recovery-row";
+import {
+  type PdfRecoveryRetry,
+  useRetryPdfRecovery,
+} from "./pdf-export-job/use-pdf-recovery-retry";
+import { PdfRecoveryRow } from "./pdf-recovery-row";
 
 // DB-backed, not Redis-backed: a quarantined row's queue job may be gone.
 // Cursor-paginated so every row stays reachable without loading the whole set.
@@ -37,78 +39,6 @@ function usePdfRecoveryList() {
     [query.data?.pages],
   );
   return { query, jobs };
-}
-
-interface RetryReport {
-  readonly period: string;
-  readonly t: AppTranslator<"site">;
-}
-
-function reportRetryOutcome(
-  outcome: PdfRecoveryRetryResult["outcome"],
-  { period, t }: RetryReport,
-): void {
-  if (outcome === "retried") {
-    toast.success(t("pdf.toastRetried", { period }));
-  } else if (outcome === "already-advanced") {
-    toast.info(t("pdf.toastAlreadyAdvanced", { period }));
-  } else {
-    toast.info(t("pdf.toastNotEligible", { period }));
-  }
-}
-
-function useRetryMutation(jobs: readonly PdfRecoveryJob[], onSettled: () => void) {
-  const t = useTranslations("site");
-  const locale = useAppLocale();
-  const trpc = useTRPC();
-  const qc = useQueryClient();
-  return useMutation(
-    trpc.admin.jobs.retryPdfRecovery.mutationOptions({
-      // Named before the request: the row may have left the list by the answer.
-      onMutate: ({ jobId }) => ({
-        period: jobs.flatMap((job) => (job.jobId === jobId ? periodLabel(job, locale) : [])).join(),
-      }),
-      // TanStack onSuccess receives the variables before the context; the variables are unused here.
-      onSuccess: (result, _input, { period }) => {
-        reportRetryOutcome(result.outcome, { period, t });
-      },
-      onError: (err) => {
-        toast.error(formatClientErrorMessage(t("pdf.toastRetryFailed"), err, locale));
-      },
-      onSettled: () => {
-        onSettled();
-        void qc
-          .invalidateQueries(trpc.admin.jobs.listPdfRecovery.pathFilter())
-          .catch(() => undefined);
-      },
-    }),
-  );
-}
-
-interface PdfRecoveryRetry {
-  readonly retryingId: string | null;
-  readonly isPending: boolean;
-  readonly retry: (job: PdfRecoveryJob) => void;
-}
-
-// The id in flight marks which row shows the spinner; the settle path always
-// re-lists so idempotent retries cannot leave a stale row on screen.
-function useRetryPdfRecovery(jobs: readonly PdfRecoveryJob[]): PdfRecoveryRetry {
-  const [retryingId, setRetryingId] = useState<string | null>(null);
-  const retryMut = useRetryMutation(jobs, () => {
-    setRetryingId(null);
-  });
-  return {
-    retryingId,
-    isPending: retryMut.isPending,
-    retry: (job: PdfRecoveryJob) => {
-      setRetryingId(job.jobId);
-      retryMut.mutate({
-        jobId: job.jobId,
-        expectedGeneration: job.generation,
-      });
-    },
-  };
 }
 
 function PdfRecoveryLoadingState() {
@@ -244,16 +174,18 @@ function RecoveryFooter() {
 function RecoveryHeading({
   loaded,
   partial,
+  embedded,
 }: {
   readonly loaded: number | undefined;
   readonly partial: boolean;
+  readonly embedded: boolean;
 }) {
   const t = useTranslations("site");
   // No total until the last page: a partial count would understate the set.
   const count = partial && loaded !== undefined ? t("pdf.loadedMore", { count: loaded }) : loaded;
   return (
     <TabHeader
-      title={t("pdf.failedTitle")}
+      title={t(embedded ? "pdf.durableFailedTitle" : "pdf.failedTitle")}
       description={t("pdf.failedDescription")}
       count={count}
       testId="failed-exports-tab-header"
@@ -261,10 +193,37 @@ function RecoveryHeading({
   );
 }
 
-export function PdfRecoverySection(): JSX.Element {
-  const t = useTranslations("site");
+interface PdfRecoverySectionProps {
+  readonly embedded?: boolean;
+}
+
+// Redis payload validity is not visible to the client. Keep the canonical
+// durable recovery action available even when a queue job has the same ID.
+export function PdfRecoverySection({
+  embedded = false,
+}: PdfRecoverySectionProps = {}): JSX.Element | null {
   const { query: list, jobs } = usePdfRecoveryList();
-  const retry = useRetryPdfRecovery(jobs);
+  const retry = useRetryPdfRecovery(jobs, embedded);
+  if (
+    embedded &&
+    list.data !== undefined &&
+    !list.isError &&
+    jobs.length === 0 &&
+    !list.hasNextPage
+  )
+    return null;
+  return <RecoverySectionContent list={list} jobs={jobs} retry={retry} embedded={embedded} />;
+}
+
+interface RecoverySectionContentProps {
+  readonly list: ReturnType<typeof usePdfRecoveryList>["query"];
+  readonly jobs: readonly PdfRecoveryJob[];
+  readonly retry: PdfRecoveryRetry;
+  readonly embedded: boolean;
+}
+
+function RecoverySectionContent({ list, jobs, retry, embedded }: RecoverySectionContentProps) {
+  const t = useTranslations("site");
   const loadMore = () => {
     // Keeps a post-retry refetch alive so stale first pages are not kept.
     void list.fetchNextPage({ cancelRefetch: false });
@@ -276,13 +235,19 @@ export function PdfRecoverySection(): JSX.Element {
       className="space-y-4"
       data-testid="pdf-recovery-section"
     >
-      <RecoveryHeading loaded={list.data ? jobs.length : undefined} partial={list.hasNextPage} />
+      <RecoveryHeading
+        loaded={list.data ? jobs.length : undefined}
+        partial={list.hasNextPage}
+        embedded={embedded}
+      />
       <LoadProblem query={list} title={t("pdf.loadFailed")} />
-      <PdfRecoveryBody list={list} jobs={jobs} retry={retry} />
+      {!embedded || jobs.length > 0 || list.isLoading ? (
+        <PdfRecoveryBody list={list} jobs={jobs} retry={retry} />
+      ) : null}
       {list.hasNextPage && (
         <LoadMoreButton onClick={loadMore} isFetching={list.isFetchingNextPage} />
       )}
-      <RecoveryFooter />
+      {embedded ? null : <RecoveryFooter />}
     </section>
   );
 }
