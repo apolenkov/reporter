@@ -5,7 +5,7 @@ import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
 import { NavLinkMarkBadge } from "./nav-links/nav-link-mark";
-import type { ActiveNavLink } from "./nav-links/nav-links";
+import { type ActiveNavLink, LEAD_REPORT_ROUTE } from "./nav-links/nav-links";
 
 function DesktopNavLink({ link }: { readonly link: ActiveNavLink }) {
   const t = useTranslations("nav");
@@ -21,7 +21,11 @@ function DesktopNavLink({ link }: { readonly link: ActiveNavLink }) {
       aria-current={link.active ? "page" : undefined}
     >
       {t(link.labelKey)}
-      {link.mark ? <NavLinkMarkBadge mark={link.mark} /> : null}
+      {link.href === LEAD_REPORT_ROUTE && (
+        <span data-return-slot className="inline-flex w-12 shrink-0 items-center">
+          {link.mark ? <NavLinkMarkBadge mark={link.mark} /> : null}
+        </span>
+      )}
     </Link>
   );
 }

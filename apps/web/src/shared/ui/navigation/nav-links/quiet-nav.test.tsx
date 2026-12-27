@@ -123,6 +123,19 @@ describe("quiet header", () => {
     });
   });
 
+  it("keeps the same desktop space for a late return without announcing an empty mark", () => {
+    const { rerender } = render(<NavBar />);
+    const report = screen.getByRole("link", { name: "Report" });
+    const slot = report.querySelector<HTMLSpanElement>("[data-return-slot]");
+    expect(slot).toHaveClass("w-12", "shrink-0");
+    expect(slot).toBeEmptyDOMElement();
+    expect(screen.queryByTestId("nav-returned-mark")).toBeNull();
+
+    rerender(<NavBar leadReportNotice={{ returnedCount: 1 }} />);
+    expect(screen.getByTestId("nav-returned-mark").parentElement).toBe(slot);
+    expect(screen.getByRole("link", { name: "History" })).not.toContainElement(slot);
+  });
+
   it("keeps the returned mark readable", () => {
     render(<NavBar leadReportNotice={{ returnedCount: 2 }} />);
 
