@@ -72,7 +72,7 @@ function JobsListState({
   "isLoading" | "query" | "jobs" | "filteredJobs" | "queue" | "hasNextPage"
 >) {
   if (isLoading) return <JobsSkeleton />;
-  if (query.data === undefined || filteredJobs.length > 0) return null;
+  if (query.data === undefined || query.isError || filteredJobs.length > 0) return null;
   return (
     <JobsEmptyState queue={queue} queueIsClean={jobs.length === 0} hasNextPage={hasNextPage} />
   );
@@ -161,11 +161,9 @@ function JobsLoadMore({
   );
 }
 
-function jobsCount(
-  props: Pick<JobsTabViewProps, "isLoading" | "search" | "filteredJobs" | "jobs" | "hasNextPage">,
-  t: AppTranslator<"adminOps">,
-): string {
+function jobsCount(props: JobsTabViewProps, t: AppTranslator<"adminOps">): string {
   if (props.isLoading) return t("jobs.loading");
+  if (isEmptyQueue(props)) return t("jobs.noFailedJobs");
   const loaded = props.hasNextPage
     ? t("jobs.loadedCountMore", { count: props.jobs.length })
     : t("jobs.loadedCount", { count: props.jobs.length });
@@ -177,10 +175,12 @@ function jobsCount(
 
 function isEmptyQueue(props: JobsTabViewProps) {
   return (
+    !props.isLoading &&
+    !props.query.isError &&
     props.query.data !== undefined &&
     props.jobs.length === 0 &&
     !props.hasNextPage &&
-    props.search === ""
+    props.search.trim() === ""
   );
 }
 

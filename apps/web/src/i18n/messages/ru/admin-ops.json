@@ -5,6 +5,7 @@
     "queueLabel": "Очередь",
     "loadingAria": "Загрузка сбойных задач",
     "loading": "Загрузка…",
+    "noFailedJobs": "Нет сбойных задач",
     "loadedCount": "Загружено: {count}",
     "loadedCountMore": "Загружено: {count}, есть ещё",
     "matchesCount": "Найдено: {matches} · {loaded}",
@@ -105,6 +106,7 @@
     "row": {
       "toggleAria": "Напоминание: {timing}",
       "nextSend": "Следующая отправка: {date}, затем каждый период",
+      "noScheduledSend": "Дата ближайшей отправки пока неизвестна",
       "noUpcoming": "Ближайших отправок нет",
       "editAria": "Изменить напоминание: {timing}"
     },

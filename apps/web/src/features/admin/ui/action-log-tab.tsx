@@ -39,6 +39,20 @@ function ActionLogTableHead() {
   );
 }
 
+function affectedUserName(
+  row: AdminActionLogEvent,
+  userNames: ReadonlyMap<string, string> | undefined,
+): string | null | undefined {
+  const userActions = [
+    "admin.saveUser",
+    "admin.deleteUser",
+    "admin.deactivateUser",
+    "admin.activateUser",
+  ];
+  if (row.targetId === null || !userActions.includes(row.procedure)) return undefined;
+  return userNames?.get(row.targetId) ?? null;
+}
+
 function ActionLogTable({ rows, userNames, timeZone }: ActionLogRowsProps) {
   const t = useTranslations("adminOps");
   return (
@@ -51,6 +65,7 @@ function ActionLogTable({ rows, userNames, timeZone }: ActionLogRowsProps) {
             key={row.id}
             row={row}
             userName={userNames && (userNames.get(row.userId) ?? null)}
+            targetName={affectedUserName(row, userNames)}
             timeZone={timeZone}
           />
         ))}
@@ -161,6 +176,7 @@ function ActionLogCards({ rows, userNames, timeZone }: ActionLogRowsProps) {
           key={row.id}
           row={row}
           userName={userNames && (userNames.get(row.userId) ?? null)}
+          targetName={affectedUserName(row, userNames)}
           timeZone={timeZone}
         />
       ))}

@@ -32,7 +32,7 @@
   },
   "settings": {
     "title": "Settings",
-    "description": "Organization identity, reporting defaults, reminders, and notifications.",
+    "description": "Organization identity, reporting defaults, timezone, and notifications.",
     "sectionAria": "Settings section",
     "sections": {
       "identity": "Identity",

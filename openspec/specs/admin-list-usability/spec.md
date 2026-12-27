@@ -191,7 +191,7 @@ The Groups list MUST present each group as a card on a phone, like users and per
 
 ### Requirement: Period progress reflects the deadline
 
-A scheduled period's progress MUST use a neutral tone and read "Not started". Progress MUST stay neutral before the last day of the deadline, use an amber warning tone during the final 24 hours before the deadline, use a red tone only after the deadline, and use a success tone once everyone has submitted. An open period MUST be listed before other active periods. The archive header MUST show the loaded archived period count and MUST NOT repeat a state legend.
+A scheduled period's progress MUST use a neutral tone and read "Not started". Progress MUST stay neutral before the last day of the deadline, use an amber warning tone during the final 24 hours before the deadline, use a red tone only after the deadline, and use a success tone once everyone has submitted. An open period MUST be listed before other active periods. Within each group, and among loaded archive rows, periods MUST be ordered by descending start date, including across year boundaries. The archive header MUST show the loaded archived period count and MUST NOT repeat a state legend.
 
 #### Scenario: A scheduled period is not started
 

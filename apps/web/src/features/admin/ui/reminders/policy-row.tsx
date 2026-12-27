@@ -127,9 +127,11 @@ function usePolicyTexts({ policy, derivedRules, now, timeZone }: PolicyRowProps)
   const locale = useAppLocale();
   const timing = formatPolicyTiming(policy, locale);
   const next = policy.active ? nextSendDate(derivedRules, now, { timeZone, locale }) : null;
-  const nextSendLine = next
-    ? t("reminders.row.nextSend", { date: next })
-    : t("reminders.row.noUpcoming");
+  const noDateKey =
+    policy.active && derivedRules.length === 0
+      ? "reminders.row.noScheduledSend"
+      : "reminders.row.noUpcoming";
+  const nextSendLine = next ? t("reminders.row.nextSend", { date: next }) : t(noDateKey);
   return { timing, nextSendLine };
 }
 

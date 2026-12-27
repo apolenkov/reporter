@@ -257,6 +257,13 @@ describe("RemindersTab — plain-language cards", () => {
     expect(row2).not.toHaveTextContent("head-of-late");
   });
 
+  it("does not invent a send date for an enabled reminder without generated rules", () => {
+    renderTab({ policies: [policyDeadline], derivedRulesByPolicyId: {} });
+    const row = screen.getByTestId(`policy-row-${policyDeadline.id}`);
+    expect(row).toHaveTextContent("Next send date not available yet");
+    expect(row).not.toHaveTextContent("Next send:");
+  });
+
   it("shows 'No upcoming sends' for an active policy whose rules already fired", () => {
     renderTab({
       policies: [policyDeadline],

@@ -49,9 +49,46 @@ describe("PeriodsTab — list state", () => {
     await waitFor(() => {
       expect(screen.getByTestId(`periods-active-row-${openRow.id}`)).toBeInTheDocument();
     });
-    const rows = screen.getByTestId("periods-active-table").querySelectorAll("tbody tr");
+    const rows = screen
+      .getByTestId("periods-active-table")
+      .querySelectorAll<HTMLTableRowElement>("tbody tr");
     expect(rows).toHaveLength(3);
     expect(rows[0]).toHaveAttribute("data-testid", `periods-active-row-${openRow.id}`);
+  });
+
+  it("orders non-open weeks by actual start across year boundaries", async () => {
+    const dates = ["2026-12-21", "2027-01-04", "2026-12-28", "2026-12-14"];
+    const periods = dates.map((date, index) =>
+      makeRow({
+        ...publishedFresh,
+        id: `11111111-1111-4111-8111-11111111115${index}`,
+        periodStart: new Date(date),
+        periodEnd: new Date(new Date(date).getTime() + 6 * 86_400_000),
+      }),
+    );
+    renderTab({ active: periods });
+    await screen.findByTestId("periods-active-row-11111111-1111-4111-8111-111111111150");
+    const rows = screen
+      .getByTestId("periods-active-table")
+      .querySelectorAll<HTMLTableRowElement>("tbody tr");
+    expect(Array.from(rows, (row) => row.dataset.testid)).toEqual(
+      [1, 2, 0, 3].map((index) => `periods-active-row-11111111-1111-4111-8111-11111111115${index}`),
+    );
+  });
+
+  it("orders loaded archive weeks newest first across years", async () => {
+    const older = makeRow({ ...archivedRow, id: "older", periodStart: new Date("2026-12-28") });
+    const newer = makeRow({ ...archivedRow, id: "newer", periodStart: new Date("2027-01-04") });
+    navigation.search = "tab=periods&periodsArchive=archived";
+    renderTab({ archive: [older, newer] });
+    await screen.findByTestId("periods-archive-row-newer");
+    const rows = screen
+      .getByTestId("periods-archive-table")
+      .querySelectorAll<HTMLTableRowElement>("tbody tr");
+    expect(Array.from(rows, (row) => row.dataset.testid)).toEqual([
+      "periods-archive-row-newer",
+      "periods-archive-row-older",
+    ]);
   });
 
   it("shows the loaded archive count and drops the repeated legends", async () => {

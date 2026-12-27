@@ -34,6 +34,8 @@
     "detailUserId": "User ID",
     "detailRole": "Role",
     "detailProcedure": "Procedure",
+    "affectedUser": "Affected user: {name}",
+    "affectedUserUnknown": "Affected user: name unavailable",
     "detailTargetId": "Target ID",
     "detailStatus": "Status",
     "detailReason": "Reason",

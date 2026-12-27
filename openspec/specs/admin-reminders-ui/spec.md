@@ -56,7 +56,7 @@ The reminder card MUST NOT render the read-only generated-rules table or a
 the rules already provided to the card. When at least one upcoming send exists,
 the line MUST state the earliest upcoming send date and that it recurs each
 period. When the reminder is disabled or has no upcoming send, the line MUST read
-that there are no upcoming sends. The UI projection of each generated rule MUST
+that there are no upcoming sends. An enabled reminder without generated rules MUST instead state that the next send date is not available yet; no date may be inferred. The UI projection of each generated rule MUST
 contain only `policyId`, `active`, and `fireAt`; policy editing continues to use
 the separate complete policy view. No backend query is added.
 

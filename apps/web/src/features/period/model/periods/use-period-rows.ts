@@ -28,9 +28,15 @@ function filterPeriodRows(
   );
 }
 
+function newestFirst(left: PeriodListItem, right: PeriodListItem): number {
+  return right.periodStart.getTime() - left.periodStart.getTime();
+}
+
 function sortActiveRows(rows: readonly PeriodListItem[]) {
-  return [...rows].sort(
-    (left, right) => Number(right.periodState === "open") - Number(left.periodState === "open"),
+  return rows.toSorted(
+    (left, right) =>
+      Number(right.periodState === "open") - Number(left.periodState === "open") ||
+      newestFirst(left, right),
   );
 }
 
@@ -90,7 +96,7 @@ export function usePeriodRows(search: string): PeriodRowQueries {
     [allActiveRows, search, locale],
   );
   const filteredArchiveRows = useMemo(
-    () => filterPeriodRows(archiveRows, search, locale),
+    () => filterPeriodRows(archiveRows, search, locale).toSorted(newestFirst),
     [archiveRows, search, locale],
   );
 

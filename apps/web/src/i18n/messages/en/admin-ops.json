@@ -5,6 +5,7 @@
     "queueLabel": "Queue",
     "loadingAria": "Loading failed jobs",
     "loading": "Loading…",
+    "noFailedJobs": "No failed jobs",
     "loadedCount": "{count} loaded",
     "loadedCountMore": "{count} loaded, more available",
     "matchesCount": "{matches, plural, one {# match} other {# matches}} · {loaded}",
@@ -105,6 +106,7 @@
     "row": {
       "toggleAria": "Reminder active: {timing}",
       "nextSend": "Next send: {date}, then every period",
+      "noScheduledSend": "Next send date not available yet",
       "noUpcoming": "No upcoming sends",
       "editAria": "Edit reminder: {timing}"
     },

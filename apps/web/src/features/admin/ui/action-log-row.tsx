@@ -42,13 +42,26 @@ function UserCell({
   );
 }
 
-function ProcedureCell({ row }: { readonly row: AdminActionLogEvent }) {
+function AffectedUser({ targetName }: { readonly targetName?: string | null | undefined }) {
+  const t = useTranslations("adminOps");
+  if (targetName === undefined) return null;
+  return (
+    <span className="block break-words text-compact text-[var(--color-muted-foreground)]">
+      {targetName
+        ? t("actionLog.affectedUser", { name: targetName })
+        : t("actionLog.affectedUserUnknown")}
+    </span>
+  );
+}
+
+function ProcedureCell({ row, targetName }: Pick<ActionLogEntryProps, "row" | "targetName">) {
   const locale = useAppLocale();
   return (
     <TableCell>
       <div className="text-compact font-semibold text-[var(--color-foreground)]">
         {procedureLabel(row.procedure, locale)}
       </div>
+      <AffectedUser targetName={targetName} />
     </TableCell>
   );
 }
@@ -80,6 +93,7 @@ function StatusCell({ row }: { readonly row: AdminActionLogEvent }) {
 interface ActionLogEntryProps {
   readonly row: AdminActionLogEvent;
   readonly userName?: string | null | undefined;
+  readonly targetName?: string | null | undefined;
   readonly timeZone: string;
 }
 
@@ -129,7 +143,12 @@ function RowDetailsRow({
   );
 }
 
-export function ActionLogRow({ row, userName, timeZone }: ActionLogEntryProps): JSX.Element {
+export function ActionLogRow({
+  row,
+  userName,
+  targetName,
+  timeZone,
+}: ActionLogEntryProps): JSX.Element {
   const locale = useAppLocale();
   const [expanded, setExpanded] = useState(false);
   const detailId = useId();
@@ -144,7 +163,7 @@ export function ActionLogRow({ row, userName, timeZone }: ActionLogEntryProps): 
           {formatTimestamp(row.createdAt, locale, timeZone)}
         </TableCell>
         <UserCell row={row} userName={userName} />
-        <ProcedureCell row={row} />
+        <ProcedureCell row={row} targetName={targetName} />
         <StatusCell row={row} />
         <TableCell className="text-right" stickyEnd>
           <RowToggleButton expanded={expanded} detailId={detailId} onToggle={toggle} />
@@ -175,6 +194,7 @@ function CardActor({ row, userName }: Pick<ActionLogEntryProps, "row" | "userNam
 function CardSummary({
   row,
   userName,
+  targetName,
   timeZone,
   expanded,
 }: ActionLogEntryProps & { readonly expanded: boolean }) {
@@ -191,6 +211,7 @@ function CardSummary({
       <span className="text-sm font-semibold text-[var(--color-foreground)]">
         {procedureLabel(row.procedure, locale)}
       </span>
+      <AffectedUser targetName={targetName} />
       <CardActor row={row} userName={userName} />
       <span className="inline-flex items-center gap-1 text-compact font-semibold text-[var(--color-foreground)]">
         {t("actionLog.detailsButton")}
@@ -218,7 +239,8 @@ function CardDetails({
   );
 }
 
-export function ActionLogCard({ row, userName, timeZone }: ActionLogEntryProps): JSX.Element {
+export function ActionLogCard(props: ActionLogEntryProps): JSX.Element {
+  const { row, timeZone } = props;
   const [expanded, setExpanded] = useState(false);
   const detailId = useId();
 
@@ -235,7 +257,7 @@ export function ActionLogCard({ row, userName, timeZone }: ActionLogEntryProps):
           setExpanded((current) => !current);
         }}
       >
-        <CardSummary row={row} userName={userName} timeZone={timeZone} expanded={expanded} />
+        <CardSummary {...props} expanded={expanded} />
       </Button>
       {expanded ? <CardDetails row={row} timeZone={timeZone} detailId={detailId} /> : null}
     </li>

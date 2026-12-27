@@ -72,6 +72,23 @@ afterEach(() => {
 });
 
 describe("ActionLogTab pagination", () => {
+  it("names an affected user only from the already loaded directory", async () => {
+    const users = [
+      { id: "actor-id", name: "Example actor" },
+      { id: "target-id", name: "Example target" },
+    ];
+    const rows = [
+      { ...event("known", "actor-id"), targetId: "target-id" },
+      { ...event("unknown", "actor-id"), targetId: "missing-id" },
+      { ...event("other", "actor-id", { procedure: "period.publish" }), targetId: "target-id" },
+    ];
+    renderTab(() => Promise.resolve({ items: rows, nextCursor: null }), users);
+    expect(await screen.findByText("Affected user: Example target")).toBeInTheDocument();
+    expect(screen.getByText("Affected user: name unavailable")).toBeInTheDocument();
+    expect(screen.queryByText("target-id")).not.toBeInTheDocument();
+    expect(screen.queryByText("missing-id")).not.toBeInTheDocument();
+  });
+
   it("uses already-loaded actor names and finds a record by the person's name", async () => {
     const users = [{ id: "known-id", name: "Alice Ivanova" }] as const;
     const rows = [event("first", "known-id"), event("second", "unknown-id")];

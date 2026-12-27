@@ -34,6 +34,8 @@
     "detailUserId": "ID пользователя",
     "detailRole": "Роль",
     "detailProcedure": "Операция",
+    "affectedUser": "Пользователь: {name}",
+    "affectedUserUnknown": "Пользователь: имя недоступно",
     "detailTargetId": "ID объекта",
     "detailStatus": "Статус",
     "detailReason": "Причина",
