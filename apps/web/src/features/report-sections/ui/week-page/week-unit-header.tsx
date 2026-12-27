@@ -5,12 +5,7 @@ import type { ReportHealthUnit } from "../../model/lead-submit-readiness/report-
 import type { StatusOverviewUnit } from "../../model/status-overview-next-step/status-overview";
 import type { OpenHealthDetail } from "../overview-week-grid/report-health-pulse";
 import { UnitFacts, UnitName } from "../status-overview-status-input/status-overview-summary";
-import { useOverviewLayout } from "./overview-layout-context";
 import { WeekStatusMark } from "./week-status-mark";
-
-/** Shown on hover, focus and touch; the control stays in the tab order either way. */
-const REVEAL_ON_DEMAND =
-  "opacity-0 group-hover/unit:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 [@media(hover:none)]:opacity-100";
 
 interface WeekUnitHeaderProps {
   readonly unit: StatusOverviewUnit;
@@ -19,57 +14,44 @@ interface WeekUnitHeaderProps {
   readonly healthPanelId: string;
   readonly onInspect: OpenHealthDetail;
   readonly headerAction?: ReactNode;
-  /** Without the record starts the controls fit beside the name on a phone. */
+  /** A reader opens the health of the unit from its name. */
   readonly readOnly?: boolean | undefined;
   /** The records count, the record starts and the collapse control. */
   readonly information?: ReactNode;
   readonly controls: ReactNode;
 }
 
-function UnitTitle(props: WeekUnitHeaderProps) {
-  const { unit, health, healthExpanded, healthPanelId, onInspect, headerAction, readOnly } = props;
-  const quiet = useOverviewLayout() === "week-page";
+function UnitTitle(props: WeekUnitHeaderProps): JSX.Element {
+  const { unit, readOnly = false } = props;
+  if (!readOnly) return <h4 className="min-w-0 py-1 font-semibold leading-5">{unit.name}</h4>;
   return (
-    <div
-      className={`flex min-h-[var(--touch-target-min)] min-w-0 items-center gap-2 ${
-        readOnly ? "max-md:flex-1 max-md:basis-2/3" : ""
-      }`}
-    >
-      <UnitName
-        quiet
-        unit={unit}
-        health={health}
-        healthExpanded={healthExpanded}
-        healthPanelId={healthPanelId}
-        onInspect={onInspect}
-      />
-      {/* On the week page the edit rests visible and quiet: a control found
-          only by hovering is not found. Elsewhere it waits for hover as before. */}
-      {headerAction ? (
-        <span className={quiet ? "shrink-0 text-muted-foreground" : REVEAL_ON_DEMAND}>
-          {headerAction}
-        </span>
-      ) : null}
-    </div>
+    <UnitName
+      quiet
+      unit={unit}
+      health={props.health}
+      healthExpanded={props.healthExpanded}
+      healthPanelId={props.healthPanelId}
+      onInspect={props.onInspect}
+    />
   );
 }
 
-function UnitDetails({ unit, health, healthExpanded }: WeekUnitHeaderProps) {
+// Below both columns of the header: what the lead wrote stays in sight for a
+// reader; the other facts open behind the name.
+function UnitDetails(props: WeekUnitHeaderProps): JSX.Element | null {
+  const { unit, health, healthExpanded, readOnly = false } = props;
   const description = unit.activityFields?.description;
+  if (!health || (readOnly && healthExpanded))
+    return (
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 pb-1 md:col-span-2">
+        <UnitFacts unit={unit} health={health} />
+      </div>
+    );
+  if (!readOnly || !description) return null;
   return (
-    <>
-      {/* What the lead wrote stays in sight; the other facts open behind the name. */}
-      {description && health && !healthExpanded ? (
-        <p className="order-1 basis-full pb-1 text-sm break-words whitespace-pre-wrap text-foreground">
-          {description}
-        </p>
-      ) : null}
-      {!health || healthExpanded ? (
-        <div className="order-1 flex min-w-0 basis-full flex-wrap items-center gap-x-3 gap-y-2 pb-1">
-          <UnitFacts unit={unit} health={health} />
-        </div>
-      ) : null}
-    </>
+    <p className="pb-1 text-sm break-words whitespace-pre-wrap text-foreground md:col-span-2">
+      {description}
+    </p>
   );
 }
 
@@ -77,28 +59,6 @@ function HistoricalMark({ unit }: { readonly unit: StatusOverviewUnit }): JSX.El
   const t = useTranslations("leadOverview");
   if (!unit.historical) return null;
   return <span className="text-xs font-semibold text-muted-foreground">{t("sh.hi")}</span>;
-}
-
-function ReaderHeader(props: WeekUnitHeaderProps): JSX.Element {
-  const { unit, health, readOnly = false, controls } = props;
-  return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-3 px-4 md:pt-2">
-      <UnitTitle {...props} />
-      <div className={readOnly ? "max-md:order-1" : "contents"}>
-        <WeekStatusMark status={health?.status ?? unit.status} />
-      </div>
-      <HistoricalMark unit={unit} />
-      <div
-        className={`ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 ${
-          readOnly ? "max-md:contents" : ""
-        }`}
-      >
-        {props.information}
-        {controls}
-      </div>
-      <UnitDetails {...props} />
-    </div>
-  );
 }
 
 function foldHeader(event: MouseEvent<HTMLDivElement>): void {
@@ -119,9 +79,9 @@ function foldHeader(event: MouseEvent<HTMLDivElement>): void {
   header.querySelector<HTMLButtonElement>("[data-unit-collapse]")?.click();
 }
 
+/** The one header of a unit card, for the lead who fills it in and for a reader. */
 export function WeekUnitHeader(props: WeekUnitHeaderProps): JSX.Element {
   const { unit, health } = props;
-  if (props.readOnly) return <ReaderHeader {...props} />;
   return (
     <div
       data-testid="week-header"
@@ -131,7 +91,7 @@ export function WeekUnitHeader(props: WeekUnitHeaderProps): JSX.Element {
       {/* The name keeps its own line, so every status starts at the same place. */}
       <div className="min-w-0">
         <div className="flex min-w-0 items-center gap-1 max-md:min-h-11 max-md:pr-12 md:min-h-8">
-          <h4 className="min-w-0 py-1 font-semibold leading-5">{unit.name}</h4>
+          <UnitTitle {...props} />
           {props.headerAction}
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-x-3">
@@ -143,7 +103,7 @@ export function WeekUnitHeader(props: WeekUnitHeaderProps): JSX.Element {
       <div className="week-actions flex min-w-0 items-start gap-2 max-md:-ml-1 md:justify-end">
         {props.controls}
       </div>
-      {!health ? <UnitDetails {...props} /> : null}
+      <UnitDetails {...props} />
     </div>
   );
 }

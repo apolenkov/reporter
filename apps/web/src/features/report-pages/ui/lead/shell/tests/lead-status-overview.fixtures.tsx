@@ -72,7 +72,7 @@ export function Wrapper({
   const section = buildOverviewSection(options);
   const sectionStore = createSectionStore(section);
   const { proxy, captured } = createMockTRPC(overviewRoutes(options, section, sectionStore));
-  installMutations(captured, sectionStore, { options, section });
+  installMutations(captured, sectionStore, options);
   const queryClient =
     client ??
     new QueryClient({

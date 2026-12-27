@@ -14,7 +14,11 @@ import { useAppLocale } from "../../../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../../../i18n/translate";
 import { mutationErrorMessage } from "../../../../../../shared/lib/errors/mutation-error-message";
 import { useTRPC } from "../../../../../../shared/lib/trpc/trpc-context";
-import type { ActiveRecordEditor, StatusOverviewModel } from "../../../../../report-sections";
+import type {
+  ActiveRecordEditor,
+  StatusOverviewModel,
+  VerdictHandler,
+} from "../../../../../report-sections";
 import type { GuidedWeeklyStep } from "../guided-weekly-flow/guided-weekly-model";
 import type { GuidedWeeklyFlowHandle } from "../guided-weekly-flow/use-guided-weekly-flow";
 import { useGuidedWeeklyFlow } from "../guided-weekly-flow/use-guided-weekly-flow";
@@ -24,11 +28,7 @@ import {
 } from "../lead-status-overview-2/open-work-register/open-work-register-model";
 import { recordPanel } from "../overview-active-record/overview-active-record";
 import { buildReversibleOverviewActions } from "../overview-record-state/overview-reversible-changes";
-import type {
-  OverviewCommitChange,
-  OverviewUndoWrite,
-  UndoOffer,
-} from "../use-overview-record-editor/use-overview-undo";
+import type { OverviewUndoWrite, UndoOffer } from "../use-overview-record-editor/use-overview-undo";
 import type { OverviewEditingResult, ReadyEditor } from "./use-overview-controller";
 
 const OPEN_WORK_PAGE_SIZE = 25;
@@ -207,16 +207,18 @@ interface OverviewFlowInput {
   readonly model: StatusOverviewModel;
   readonly output: LeadStatusOverviewOutput;
   readonly editing: { readonly pendingInput: boolean; readonly writeFormOpen: boolean };
-  readonly undo: {
-    readonly write: (change: OverviewUndoWrite) => Promise<boolean>;
-    readonly commit: (change: OverviewCommitChange) => Promise<boolean>;
-  };
+  readonly undo: Pick<OverviewUndoHandle, "write">;
+  readonly onVerdict: VerdictHandler;
   readonly initialStep?: GuidedWeeklyStep | undefined;
 }
 
 export interface OverviewFlowResult {
   readonly openWork: OpenWorkRegisterQuery;
   readonly guided: GuidedWeeklyFlowHandle;
+}
+
+function lastWeekStart({ predecessor }: LeadStatusOverviewOutput): number | undefined {
+  return predecessor.availability === "available" ? predecessor.periodStart.getTime() : undefined;
 }
 
 export function useOverviewFlow(input: OverviewFlowInput): OverviewFlowResult {
@@ -234,7 +236,8 @@ export function useOverviewFlow(input: OverviewFlowInput): OverviewFlowResult {
     pendingInput: editing.pendingInput,
     writeFormOpen: editing.writeFormOpen,
     writeWithUndo: undo.write,
-    commitBatch: undo.commit,
+    onVerdict: input.onVerdict,
+    lastWeekStart: lastWeekStart(output),
     initialStep: input.initialStep,
   });
   return { openWork, guided };

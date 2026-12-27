@@ -5,7 +5,6 @@ import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
-import { choose, destinationField, markedField } from "../tests/guided-carry.fixtures";
 import {
   expectReadOnlyReasonWithoutVisibleDuplicate,
   PROJECT_ID,
@@ -37,13 +36,6 @@ const PRIOR_ITEM: ReportSectionReadModel["items"][number] = {
   workflowStatus: "in_progress",
   carriedOver: false,
   stageNames: ["Development"],
-};
-
-const SECOND_PRIOR_ITEM: ReportSectionReadModel["items"][number] = {
-  ...PRIOR_ITEM,
-  id: "a0000000-0000-4000-8000-000000000073",
-  stableId: "a0000000-0000-4000-8000-000000000074",
-  text: "Review gateway telemetry",
 };
 
 function realisticSaveDraft(
@@ -80,12 +72,6 @@ function realisticSaveDraft(
   };
 }
 
-function carryRow(carryStep: HTMLElement, text: string): HTMLElement {
-  const row = within(carryStep).getByText(text).closest<HTMLElement>("li");
-  if (!row) throw new Error(`Expected carry row for ${text}`);
-  return row;
-}
-
 it("defaults to Step 2 without carry items, hides the stepper on submitted reports, and keeps the read-only reason for assistive technology", async () => {
   const { unmount } = render(
     <Wrapper>
@@ -116,156 +102,6 @@ it("defaults to Step 2 without carry items, hides the stepper on submitted repor
   expect(await screen.findByTestId("lead-report-status-line")).toHaveTextContent("Submitted");
   expectReadOnlyReasonWithoutVisibleDuplicate();
   expect(screen.queryByRole("navigation", { name: "Weekly report steps" })).toBeNull();
-});
-
-it("applies per-record destinations in one save with a visible warning and no second confirmation", async () => {
-  const user = userEvent.setup();
-  const savedPayloads: unknown[] = [];
-  render(
-    <Wrapper predecessorItem={PRIOR_ITEM} saveDraft={realisticSaveDraft(savedPayloads)}>
-      <LeadForm reportId={REPORT_ID} mode="overview" />
-    </Wrapper>,
-  );
-
-  const carryStep = await screen.findByTestId("guided-carry-step");
-  expect(screen.getByText("Finish gateway migration")).toBeVisible();
-  expect(within(carryStep).getByText(/Last week's report stays unchanged/i)).toBeVisible();
-  expect(screen.getByText(/cannot delete|not deleted/i)).toBeVisible();
-  expect(within(carryStep).queryByRole("alert")).toBeNull();
-  const row = carryRow(carryStep, "Finish gateway migration");
-  const destinationGroup = destinationField(row);
-  expect(destinationGroup).not.toHaveTextContent("To this week");
-  expect(within(carryStep).getByTestId("guided-carry-tally")).toHaveTextContent(
-    "This week 0 · Next 0 · Pause 0",
-  );
-
-  await choose(user, destinationGroup, "To this week");
-  expect(destinationGroup).toHaveTextContent("To this week");
-  expect(within(carryStep).getByTestId("guided-carry-tally")).toHaveTextContent(
-    "This week 1 · Next 0 · Pause 0",
-  );
-  await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
-
-  await waitFor(() => {
-    expect(within(carryStep).getByTestId("guided-carried-summary")).toBeVisible();
-  });
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(screen.queryByTestId("overview-undo-btn")).toBeNull();
-  expect(savedPayloads).toHaveLength(1);
-  const saved = savedPayloads[0] as {
-    items: { id?: string; stableId?: string; text: string; carriedOver?: boolean }[];
-  };
-  const carried = saved.items.find((entry) => entry.text === "Finish gateway migration");
-  expect(carried?.stableId).toBe(PRIOR_ITEM.stableId);
-  expect(carried?.carriedOver).toBe(true);
-  expect(carried?.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
-  expect(within(carryStep).getByTestId("guided-carried-summary")).toHaveTextContent("In This week");
-  expect(within(carryStep).getAllByText("Finish gateway migration")).toHaveLength(1);
-  expect(within(carryStep).queryByRole("button", { name: "Apply" })).toBeNull();
-  expect(savedPayloads).toHaveLength(1);
-
-  await user.click(screen.getByRole("button", { name: "This and next" }));
-  expect(await screen.findByText("Finish gateway migration")).toBeVisible();
-});
-
-it("requires a reason for Pause and writes the canonical paused tuple", async () => {
-  const user = userEvent.setup();
-  const savedPayloads: unknown[] = [];
-  render(
-    <Wrapper
-      predecessorItems={[PRIOR_ITEM, SECOND_PRIOR_ITEM]}
-      saveDraft={realisticSaveDraft(savedPayloads)}
-    >
-      <LeadForm reportId={REPORT_ID} mode="overview" />
-    </Wrapper>,
-  );
-
-  const carryStep = await screen.findByTestId("guided-carry-step");
-  const pausedRow = carryRow(carryStep, "Finish gateway migration");
-  const rowGroup = destinationField(pausedRow);
-  await choose(user, rowGroup, "Pause it");
-  await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
-  expect(savedPayloads).toHaveLength(0);
-
-  await user.type(
-    within(carryStep).getByRole("textbox", {
-      name: "Pause reason: Finish gateway migration",
-    }),
-    "Waiting on the vendor",
-  );
-  const secondRow = carryRow(carryStep, "Review gateway telemetry");
-  const secondGroup = destinationField(secondRow);
-  await choose(user, secondGroup, "To next week");
-  await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
-
-  await waitFor(() => {
-    expect(savedPayloads).toHaveLength(1);
-  });
-  const saved = savedPayloads[0] as {
-    items: {
-      stableId?: string;
-      type: string;
-      workflowStatus: string;
-      pausedReason?: string | null;
-      carriedOver?: boolean;
-    }[];
-  };
-  expect(saved.items.find((entry) => entry.stableId === PRIOR_ITEM.stableId)).toMatchObject({
-    type: "current",
-    workflowStatus: "paused",
-    pausedReason: "Waiting on the vendor",
-  });
-  expect(saved.items.find((entry) => entry.stableId === SECOND_PRIOR_ITEM.stableId)).toMatchObject({
-    type: "next",
-    workflowStatus: "planned",
-    carriedOver: false,
-  });
-});
-
-it("keeps pending choices and does not write when switching steps", async () => {
-  const user = userEvent.setup();
-  const savedPayloads: unknown[] = [];
-  render(
-    <Wrapper predecessorItem={PRIOR_ITEM} saveDraft={realisticSaveDraft(savedPayloads)}>
-      <LeadForm reportId={REPORT_ID} mode="overview" />
-    </Wrapper>,
-  );
-
-  const carryStep = await screen.findByTestId("guided-carry-step");
-  const row = carryRow(carryStep, "Finish gateway migration");
-  const group = destinationField(row);
-  await choose(user, group, "To next week");
-  await user.click(screen.getByRole("button", { name: "This and next" }));
-  expect(savedPayloads).toHaveLength(0);
-  await user.click(screen.getByRole("button", { name: /^Last week/ }));
-
-  const backStep = await screen.findByTestId("guided-carry-step");
-  const backRow = carryRow(backStep, "Finish gateway migration");
-  expect(destinationField(backRow)).toHaveTextContent("To next week");
-  expect(within(backStep).getByRole("button", { name: "Apply" })).toHaveFocus();
-  expect(savedPayloads).toHaveLength(0);
-});
-
-it("gives all marked rows one shared decision", async () => {
-  const user = userEvent.setup();
-  render(
-    <Wrapper predecessorItems={[PRIOR_ITEM, SECOND_PRIOR_ITEM]}>
-      <LeadForm reportId={REPORT_ID} mode="overview" />
-    </Wrapper>,
-  );
-  const carryStep = await screen.findByTestId("guided-carry-step");
-  const decision = markedField();
-  expect(decision).toBeDisabled();
-  await user.click(screen.getByRole("checkbox", { name: "Select all" }));
-  expect(screen.getByTestId("guided-marked-count")).toHaveTextContent("2 marked");
-  await choose(user, decision, "To this week");
-  for (const text of ["Finish gateway migration", "Review gateway telemetry"]) {
-    const row = carryRow(carryStep, text);
-    expect(destinationField(row)).toHaveTextContent("To this week");
-  }
-  expect(within(carryStep).getByTestId("guided-carry-tally")).toHaveTextContent(
-    "This week 2 · Next 0 · Pause 0",
-  );
 });
 
 it("splits multi-line clipboard paste into separate items and reverts cleanly under server sorting", async () => {

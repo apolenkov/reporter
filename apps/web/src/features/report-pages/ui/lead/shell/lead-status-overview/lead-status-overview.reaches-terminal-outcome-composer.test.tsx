@@ -6,7 +6,6 @@ import type { LeadOpenWorkHistoryOccurrence, ReportSectionReadModel } from "@wee
 import { describe, expect, it, vi } from "vitest";
 
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
-import { choose } from "../tests/guided-carry.fixtures";
 import {
   itemPreview,
   openItemEditor,
@@ -101,7 +100,7 @@ describe("LeadForm Overview", () => {
         workflowStatus: "postponed",
         carriedOver: false,
         pausedReason: null,
-        stageNames: ["Development"],
+        stageNames: ["Testing"],
       },
     };
     const resolvePlan = vi
@@ -113,11 +112,7 @@ describe("LeadForm Overview", () => {
       </Wrapper>,
     );
     await user.click(await screen.findByRole("button", { name: /^Last week/ }));
-    await choose(
-      user,
-      await screen.findByRole("button", { name: /^Destination: /u }),
-      "Drop or change it…",
-    );
+    await user.click(await screen.findByRole("button", { name: /^Replan deferred work: /u }));
     const form = screen.getByRole("form", { name: "Resolve plan" });
     await user.click(within(form).getByRole("button", { name: "Won't do" }));
     const reason = within(form).getByRole("textbox");

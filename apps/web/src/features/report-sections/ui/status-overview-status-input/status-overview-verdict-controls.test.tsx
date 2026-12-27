@@ -36,12 +36,12 @@ function setup(onVerdict = vi.fn().mockResolvedValue(null)) {
 describe("individual prior-plan verdicts", () => {
   it("offers all five labelled verdicts without opening a menu", () => {
     const { onVerdict } = setup();
-    expect(screen.getByText("How did it go?")).toBeVisible();
+    expect(screen.getByText("What about it?")).toBeVisible();
     const options = screen.getAllByRole("button");
     expect(options.map((o) => o.textContent)).toEqual([
       "Done",
-      "In progress",
-      "Next week",
+      "Continue this week",
+      "Move to next week",
       "Paused…",
       "Won’t do…",
     ]);
@@ -50,8 +50,8 @@ describe("individual prior-plan verdicts", () => {
   });
   it.each([
     ["Done", "done"],
-    ["In progress", "continue"],
-    ["Next week", "next"],
+    ["Continue this week", "continue"],
+    ["Move to next week", "next"],
   ])("records %s in one activation", async (label, verdict) => {
     const { choose, onVerdict } = setup();
     await choose(label);

@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import { expect, it, vi } from "vitest";
 
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
-import { choose } from "../tests/guided-carry.fixtures";
 import {
   itemPreview,
   openItemEditor,
@@ -116,7 +115,7 @@ it.each(["success", "error"] as const)(
         workflowStatus: "postponed",
         carriedOver: false,
         pausedReason: null,
-        stageNames: ["Development"],
+        stageNames: ["Testing"],
       },
     };
 
@@ -147,11 +146,7 @@ it.each(["success", "error"] as const)(
     }
     const rendered = render(<RenderReport reportId={REPORT_ID} />);
     await user.click(await screen.findByRole("button", { name: /^Last week/ }));
-    await choose(
-      user,
-      await screen.findByRole("button", { name: /^Destination: /u }),
-      "Drop or change it…",
-    );
+    await user.click(await screen.findByRole("button", { name: /^Replan deferred work: /u }));
     await user.click(screen.getByRole("button", { name: "Save outcome" }));
     await pollUntil(() => {
       expect(resolvePlan).toHaveBeenCalledOnce();
@@ -159,7 +154,7 @@ it.each(["success", "error"] as const)(
     rendered.rerender(<RenderReport reportId={reportB} />);
     await user.click(await screen.findByRole("button", { name: /^Last week/ }));
     const replanB = await screen.findByRole("button", {
-      name: /^Destination: /u,
+      name: /^Replan deferred work: /u,
     });
     await vi.waitFor(
       () => {
@@ -167,7 +162,7 @@ it.each(["success", "error"] as const)(
       },
       { timeout: 1000 },
     );
-    await choose(user, replanB, "Drop or change it…");
+    await user.click(replanB);
     const inputB = screen.getByRole("textbox", {
       name: "Next-period commitment",
     });

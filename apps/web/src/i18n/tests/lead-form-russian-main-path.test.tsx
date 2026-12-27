@@ -6,6 +6,7 @@ import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { expect, it, vi } from "vitest";
 
 import { LeadForm } from "../../features/report-pages/ui/lead/shell/lead-form-unfinished-save/lead-form";
+import { planServer } from "../../features/report-pages/ui/lead/shell/tests/guided-carry.fixtures";
 import {
   PROJECT_ID,
   REPORT_ID,
@@ -39,6 +40,7 @@ it("runs the Russian main path: carry, entry and preview", async () => {
     <I18nProvider initialLocale="ru">
       <Wrapper
         predecessorItem={PRIOR_ITEM}
+        resolvePlan={planServer([PRIOR_ITEM])}
         saveDraft={(input, current) => {
           saved.push(input);
           const draft = input as { version: number; items: ReportSectionReadModel["items"] };
@@ -60,12 +62,13 @@ it("runs the Russian main path: carry, entry and preview", async () => {
 
   const carry = await screen.findByTestId("guided-carry-step");
   expect(screen.getByRole("button", { name: "Прошлая неделя" })).toBeVisible();
-  await user.click(screen.getByRole("button", { name: /^Назначение: Завершить миграцию шлюза/u }));
-  await user.click(screen.getByRole("menuitem", { name: "На эту неделю" }));
-  expect(screen.getByText(/Прошлая неделя не изменится/i)).toBeVisible();
-  await user.click(screen.getByRole("button", { name: "Применить" }));
+  expect(screen.getByText(/Прошлая неделя не.меняется/u)).toBeVisible();
+  await user.click(screen.getByRole("button", { name: /^Что с.ней\? Завершить миграцию шлюза/u }));
+  await user.click(screen.getByRole("menuitem", { name: /^Продолжаем на.этой неделе$/u }));
   await waitFor(() => {
-    expect(screen.getByText("Перенесено в черновик этой недели (1)")).toBeVisible();
+    expect(screen.getByTestId("guided-carried-summary")).toHaveTextContent(
+      "Завершить миграцию шлюза",
+    );
   });
   expect(carry).toBeVisible();
 

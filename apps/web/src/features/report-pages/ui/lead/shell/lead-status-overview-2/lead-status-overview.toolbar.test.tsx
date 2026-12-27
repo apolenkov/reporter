@@ -66,7 +66,7 @@ it("keeps unanswered plans on Last week and explains submission on Review", asyn
   await user.click(within(record).getByRole("button", { name: "Cancel" }));
   await user.click(screen.getByRole("button", { name: "Collapse Payments" }));
   await user.click(screen.getByRole("button", { name: /^Last week/ }));
-  const outcome = await screen.findByRole("button", { name: /How did it go. Review test plan/ });
+  const outcome = await screen.findByRole("button", { name: /^What about it. Review test plan/ });
   await waitFor(() => {
     expect(outcome).toBeEnabled();
   });

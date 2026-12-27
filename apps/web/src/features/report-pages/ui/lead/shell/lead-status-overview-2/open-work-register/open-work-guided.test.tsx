@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { expect, it, vi } from "vitest";
 
 import { LeadForm } from "../../lead-form-unfinished-save/lead-form";
+import { CARRY_ITEM, carryRow, openWorkOf } from "../../tests/guided-carry.fixtures";
 import { REPORT_ID, Wrapper } from "../../tests/lead-status-overview.fixtures";
 
 vi.mock("next/navigation", () => ({
@@ -9,6 +10,9 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
+
+const follows = (first: Node, second: Node): boolean =>
+  (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
 it("keeps the writing step for an empty prior week and reports loading once on either step", async () => {
   const history = Promise.withResolvers<undefined>();
@@ -27,8 +31,8 @@ it("keeps the writing step for an empty prior week and reports loading once on e
 
   fireEvent.click(carry);
   expect(carry).toHaveAttribute("aria-current", "step");
-  expect(screen.queryByText(loading)).toBeNull();
-  expect(screen.getByText(/Earlier work is not fully loaded yet/u)).toBeVisible();
+  expect(screen.getAllByText(loading)).toHaveLength(1);
+  expect(screen.getAllByTestId("guided-carry-loading-row").length).toBeGreaterThan(0);
   const empty = /No unfinished items remain from last week/u;
   expect(screen.queryByText(empty)).toBeNull();
 
@@ -40,5 +44,47 @@ it("keeps the writing step for an empty prior week and reports loading once on e
     expect(screen.getByText(empty)).toBeVisible();
   });
   expect(carry).toHaveAttribute("aria-current", "step");
-  expect(screen.queryByText(/Earlier work is not fully loaded yet/u)).toBeNull();
+  expect(screen.queryByText(loading)).toBeNull();
+  expect(screen.queryByTestId("guided-carry-loading-row")).toBeNull();
+});
+
+it("adds older weeks below the rows already shown and lists closed work under them", async () => {
+  const history = Promise.withResolvers<undefined>();
+  const older = openWorkOf({
+    id: "a0000000-0000-4000-8000-000000000086",
+    stableId: "01900000-0000-7000-8000-000000000086",
+    text: "Harden payout retries",
+    priorityRank: 1,
+  });
+  const closed = openWorkOf({
+    id: "a0000000-0000-4000-8000-000000000087",
+    stableId: "01900000-0000-7000-8000-000000000087",
+    text: "Retire the old gateway",
+    workflowStatus: "done",
+  });
+  render(
+    <Wrapper
+      predecessorItem={CARRY_ITEM}
+      openWork={[older, closed]}
+      waitForOpenWork={history.promise}
+    >
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  const step = await screen.findByTestId("guided-carry-step");
+  const list = within(step).getByRole("list", { name: "Unfinished items from last week" });
+  const first = carryRow(step, CARRY_ITEM.text);
+  const placeholder = screen.getAllByTestId("guided-carry-loading-row").at(0);
+  expect(first).toBeVisible();
+  expect(placeholder && follows(first, placeholder)).toBe(true);
+
+  await act(async () => {
+    history.resolve(undefined);
+    await history.promise;
+  });
+  await within(step).findByText("Harden payout retries");
+  expect([...list.children]).toEqual([first, carryRow(step, "Harden payout retries")]);
+  expect(screen.queryByTestId("guided-carry-loading-row")).toBeNull();
+  const closedWork = screen.getByText("Completed and cancelled work (1)");
+  expect(follows(step, closedWork)).toBe(true);
 });

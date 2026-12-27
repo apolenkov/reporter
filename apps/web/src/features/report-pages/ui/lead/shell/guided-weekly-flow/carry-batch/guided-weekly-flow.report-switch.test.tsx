@@ -7,7 +7,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { useTRPC } from "../../../../../../../shared/lib/trpc/trpc-context";
 import { LeadStatusOverviewContent } from "../../lead-section-preview-auth/lead-status-overview-content/lead-status-overview-content";
-import { choose, destinationField, outcomeField } from "../../tests/guided-carry.fixtures";
+import { answerField, choose } from "../../tests/guided-carry.fixtures";
 import { PROJECT_ID, REPORT_ID, Wrapper } from "../../tests/lead-status-overview.fixtures";
 import { useLeadFormEditor } from "../../use-lead-form-data/use-lead-form-editor";
 
@@ -18,12 +18,6 @@ vi.mock("next/navigation", () => ({
 }));
 
 afterEach(() => vi.unstubAllGlobals());
-
-function carryRow(carryStep: HTMLElement, text: string): HTMLElement {
-  const row = within(carryStep).getByText(text).closest<HTMLElement>("li");
-  if (!row) throw new Error(`Expected carry row for ${text}`);
-  return row;
-}
 
 function ReportSwitchHarness({ secondReportId }: { readonly secondReportId: string }) {
   const [reportId, setReportId] = useState(REPORT_ID);
@@ -79,11 +73,11 @@ it("resets keptNextIds when switching reports without unmounting the overview co
 
   const carryStep = await screen.findByTestId("guided-carry-step");
   const candidateList = within(carryStep).getByRole("list", {
-    name: "Prior plans awaiting an outcome",
+    name: "Unfinished items from last week",
   });
   expect(within(candidateList).getByText("Next work")).toBeVisible();
 
-  await choose(user, outcomeField("Next work"), "Next week");
+  await choose(user, answerField("Next work"), "Move to next week");
   await waitFor(() => {
     expect(within(carryStep).getByText(/No unfinished items remain from last week/)).toBeVisible();
   });
@@ -92,10 +86,10 @@ it("resets keptNextIds when switching reports without unmounting the overview co
 
   const reloadedList = await waitFor(async () => {
     const step = await screen.findByTestId("guided-carry-step");
-    return within(step).getByRole("list", { name: "Prior plans awaiting an outcome" });
+    return within(step).getByRole("list", { name: "Unfinished items from last week" });
   });
   expect(within(reloadedList).getByText("Next work")).toBeVisible();
-  expect(outcomeField("Next work")).toBeVisible();
+  expect(answerField("Next work")).toBeVisible();
 });
 
 function CarrySwitchHarness({ secondReportId }: { readonly secondReportId: string }) {
@@ -128,7 +122,7 @@ function CarrySwitchHarness({ secondReportId }: { readonly secondReportId: strin
   );
 }
 
-it("resets pending carry choices when switching reports on the same mounted shell", async () => {
+it("drops the marks when switching reports on the same mounted shell", async () => {
   const user = userEvent.setup();
   const secondReportId = "a0000000-0000-4000-8000-000000000501";
   const sharedPriorItem: ReportSectionReadModel["items"][number] = {
@@ -151,18 +145,13 @@ it("resets pending carry choices when switching reports on the same mounted shel
   );
 
   const carryStep = await screen.findByTestId("guided-carry-step");
-  const row = carryRow(carryStep, "Finish gateway migration");
-  const group = destinationField(row);
-  await choose(user, group, "To next week");
-  expect(group).toHaveTextContent("To next week");
+  const mark = { name: "Mark: Finish gateway migration" };
+  await user.click(within(carryStep).getByRole("checkbox", mark));
+  expect(within(carryStep).getByTestId("guided-marked-count")).toHaveTextContent("1 marked");
 
   await user.click(screen.getByRole("button", { name: "Switch report" }));
 
   const nextCarryStep = await screen.findByTestId("guided-carry-step");
-  const nextRow = carryRow(nextCarryStep, "Finish gateway migration");
-  const nextGroup = destinationField(nextRow);
-  expect(nextGroup).not.toHaveTextContent("To next week");
-  expect(within(nextCarryStep).getByTestId("guided-carry-tally")).toHaveTextContent(
-    "This week 0 · Next 0 · Pause 0",
-  );
+  expect(within(nextCarryStep).getByRole("checkbox", mark)).not.toBeChecked();
+  expect(within(nextCarryStep).getByTestId("guided-marked-count")).toHaveTextContent("0 marked");
 });

@@ -7,16 +7,28 @@ import type {
   StatusOverviewItem,
   StatusOverviewRecordTarget,
 } from "../../model/status-overview-next-step/status-overview";
-import type { PlanVerdict } from "../../model/status-overview-next-step/status-overview-verdict";
+import type {
+  PlanVerdict,
+  PlanVerdictRequest,
+} from "../../model/status-overview-next-step/status-overview-verdict";
 import type { PasteStatus } from "../overview-record-context/overview-entry-input";
 import type {
   StatusOverviewEditorSlot,
   StatusOverviewRecordSlot,
 } from "../status-overview-activity-draft/status-overview-editor-slot";
 
-/** Records a verdict for a Previously planned item; resolves to a failure message, or null when recorded. */
+/** The earlier work an answer is given for. */
+export interface VerdictSubject extends Pick<
+  StatusOverviewItem,
+  "key" | "recordId" | "stableId" | "text"
+> {
+  /** The record itself, when the work is older than the immediately preceding week. */
+  readonly prior?: PlanVerdictRequest["prior"] | undefined;
+}
+
+/** Records the answer for an earlier work; resolves to a failure message, or null when recorded. */
 export type VerdictHandler = (
-  item: StatusOverviewItem,
+  item: VerdictSubject,
   verdict: PlanVerdict,
   reason?: string,
 ) => Promise<string | null>;

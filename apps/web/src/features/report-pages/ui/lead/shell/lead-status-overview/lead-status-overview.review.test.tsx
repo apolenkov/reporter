@@ -101,7 +101,7 @@ it("offers a This week answer for the prior plan when its only record is in Next
   );
   await choose(
     user,
-    await screen.findByRole("button", { name: /^How did it go\? Prior commitment/ }),
+    await screen.findByRole("button", { name: /^What about it\? Prior commitment/ }),
     "Done",
   );
   const prompt = await screen.findByRole("alertdialog", {
@@ -163,7 +163,7 @@ it("keeps the prior plan answered on reopening when Next has a persisted plan_ne
   const next = await screen.findByRole("button", {
     name: "Next work: Edit text, Next week",
   });
-  expect(screen.queryByRole("button", { name: /^How did it go. Prior commitment/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^What about it. Prior commitment/ })).toBeNull();
   const currentLane = next
     .closest("article")
     ?.querySelector('[data-overview-lineage-lane="current"]');
@@ -180,10 +180,10 @@ it("offers the existing Next placement again on reopening without a saved answer
       <LeadForm reportId={REPORT_ID} mode="overview" />
     </Wrapper>
   );
-  const outcome = { name: /^How did it go. Prior commitment/ };
+  const outcome = { name: /^What about it. Prior commitment/ };
   const first = render(page());
   const choices = await screen.findByRole("button", outcome);
-  await choose(user, choices, "Next week");
+  await choose(user, choices, "Move to next week");
   await pollUntil(() => {
     expect(screen.queryByRole("button", outcome)).toBeNull();
   });

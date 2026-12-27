@@ -16,17 +16,14 @@ const isUnconfirmedInThisWeek = (item: SectionItem): boolean =>
 
 /**
  * Records that automatic carry-over placed in this week and the lead has not
- * touched yet: Step 1 may still send them elsewhere. A record with a second
+ * touched yet: Step 1 still asks about them. A record with a second
  * occurrence, a plan, a pause or an outcome is already decided.
  */
-export function unconfirmedCarried(
-  items: readonly SectionItem[],
-  settledIds: ReadonlySet<string> | undefined,
-): UnconfirmedCarried {
+export function unconfirmedCarried(items: readonly SectionItem[]): UnconfirmedCarried {
   return new Map(
     items.flatMap((item) => {
       const { stableId } = item;
-      if (!stableId || settledIds?.has(stableId) || !isUnconfirmedInThisWeek(item)) return [];
+      if (!stableId || !isUnconfirmedInThisWeek(item)) return [];
       const repeated = items.some((other) => other !== item && other.stableId === stableId);
       return repeated ? [] : [[stableId, item] as const];
     }),
@@ -38,11 +35,11 @@ type RecordFields = Pick<
   "text" | "stageNames" | "priorityRank" | "workflowStatus" | "pausedReason"
 >;
 
-// The row shows what Apply changes: this week's record when there is one.
+// The row shows what an answer changes: this week's record when there is one.
 export function recordFields(
   source: RecordFields,
   stored: SectionItem | undefined,
-): RecordFields & Pick<CarryCandidate, "storedDestination"> {
+): RecordFields & Pick<CarryCandidate, "autoCarried"> {
   const record = stored ?? source;
   return {
     text: record.text,
@@ -50,6 +47,6 @@ export function recordFields(
     priorityRank: record.priorityRank ?? null,
     workflowStatus: record.workflowStatus,
     pausedReason: record.pausedReason ?? null,
-    storedDestination: stored ? "current" : null,
+    autoCarried: stored !== undefined,
   };
 }

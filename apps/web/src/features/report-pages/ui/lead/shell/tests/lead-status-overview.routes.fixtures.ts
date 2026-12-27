@@ -218,18 +218,19 @@ function echoIntoStore(store: SectionStore, input: unknown) {
 export function installMutations(
   captured: Captured,
   store: SectionStore,
-  {
-    options: { saveDraft, resolvePlan, promotePlan },
-    section,
-  }: { readonly options: RouteOptions; readonly section: ReportSectionReadModel },
+  { saveDraft, resolvePlan, promotePlan }: RouteOptions,
 ): void {
   captured["reports.saveDraft"]?.mutationFn.mockImplementation(async (input: unknown) =>
     saveDraft ? saveThrough(store, saveDraft, input) : echoIntoStore(store, input),
   );
   if (resolvePlan)
-    captured["leadForm.resolvePlan"]?.mutationFn.mockImplementation((input) =>
-      resolvePlan(input, section),
-    );
+    captured["leadForm.resolvePlan"]?.mutationFn.mockImplementation(async (input) => {
+      const result = await resolvePlan(input, formSectionOf(store.read()));
+      const saved = (result as { readonly section?: AuthorReportSectionReadModel } | undefined)
+        ?.section;
+      if (saved) store.write(saved);
+      return result;
+    });
   if (promotePlan)
     captured["leadForm.promotePlan"]?.mutationFn.mockImplementation(async (input) => {
       const result = await promotePlan(input, formSectionOf(store.read()));

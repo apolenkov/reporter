@@ -37,8 +37,8 @@ it("answers a frozen plan with an individual verdict", async () => {
   render(<StatusOverviewItemPreview item={prior} onVerdict={verdict} />);
   expect(screen.getAllByRole("button").map((node) => node.textContent)).toEqual([
     "Done",
-    "In progress",
-    "Next week",
+    "Continue this week",
+    "Move to next week",
     "Paused…",
     "Won’t do…",
   ]);

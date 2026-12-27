@@ -6,9 +6,11 @@ import { type JSX, useEffect, useRef, useState } from "react";
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { ChoiceMenu } from "../../../../shared/ui/forms/choice-menu";
 import { planOutcomeId } from "../../model/stage-ownership/status-overview-lineage";
-import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import type { PlanVerdict } from "../../model/status-overview-next-step/status-overview-verdict";
-import type { VerdictHandler } from "../status-overview-inline-item-editor/status-overview-item-handlers";
+import type {
+  VerdictHandler,
+  VerdictSubject,
+} from "../status-overview-inline-item-editor/status-overview-item-handlers";
 import { VerdictIcon } from "../status-overview-inline-item-editor/status-overview-item-icons";
 import { ReasonRow } from "../status-overview-outcome-audit/status-overview-reason-row";
 
@@ -29,9 +31,9 @@ function verdictLabel(
     case "done":
       return tc("progress.done");
     case "continue":
-      return tc("progress.inProgress");
+      return t("vd.co");
     case "next":
-      return tc("weeks.next");
+      return t("vd.mv");
     case "paused":
       return t("sh.pe");
     case "wont_do":
@@ -39,8 +41,25 @@ function verdictLabel(
   }
 }
 
+interface VerdictOption {
+  readonly value: PlanVerdict;
+  readonly label: string;
+  readonly icon: JSX.Element;
+}
+
+/** The answers of a list field, in the words every surface uses for them. */
+export function useVerdictOptions(verdicts: readonly PlanVerdict[]): readonly VerdictOption[] {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
+  return verdicts.map((verdict) => ({
+    value: verdict,
+    label: verdictLabel(verdict, t, tc),
+    icon: <VerdictIcon verdict={verdict} />,
+  }));
+}
+
 interface VerdictChoiceProps {
-  readonly item: StatusOverviewItem;
+  readonly item: VerdictSubject;
   readonly verdict: PlanVerdict;
   readonly busy: boolean;
   readonly onChoose: (verdict: PlanVerdict) => void;
@@ -69,16 +88,11 @@ function VerdictChoice({ item, verdict, busy, onChoose }: VerdictChoiceProps) {
 
 function VerdictMenu({ item, busy, onChoose }: Omit<VerdictChoiceProps, "verdict">) {
   const t = useTranslations("leadOverview");
-  const tc = useTranslations("common");
   return (
     <ChoiceMenu
       label={t("vd.qa", { text: item.text })}
       placeholder={t("vd.q")}
-      options={VERDICT_ORDER.map((verdict) => ({
-        value: verdict,
-        label: verdictLabel(verdict, t, tc),
-        icon: <VerdictIcon verdict={verdict} />,
-      }))}
+      options={useVerdictOptions(VERDICT_ORDER)}
       disabled={busy}
       trigger={{ id: planOutcomeId(item), "data-plan-outcome": "" }}
       onChoose={onChoose}
@@ -133,11 +147,7 @@ function useCancelledFocus(asking: ReasonVerdict | null) {
   return { rail, cancelledRef };
 }
 
-function useVerdictRecord(
-  item: StatusOverviewItem,
-  onVerdict: VerdictHandler,
-  onDecided: () => void,
-) {
+function useVerdictRecord(item: VerdictSubject, onVerdict: VerdictHandler, onDecided: () => void) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const record = async (verdict: PlanVerdict, reason?: string) => {
@@ -151,11 +161,7 @@ function useVerdictRecord(
   return { busy, error, setError, record };
 }
 
-function useVerdictFlow(
-  item: StatusOverviewItem,
-  onVerdict: VerdictHandler,
-  onDecided: () => void,
-) {
+function useVerdictFlow(item: VerdictSubject, onVerdict: VerdictHandler, onDecided: () => void) {
   const [asking, setAsking] = useState<ReasonVerdict | null>(null);
   const { busy, error, setError, record } = useVerdictRecord(item, onVerdict, onDecided);
   const { rail, cancelledRef } = useCancelledFocus(asking);
@@ -178,7 +184,7 @@ function useVerdictFlow(
 }
 
 interface AskingReasonProps {
-  readonly item: StatusOverviewItem;
+  readonly item: VerdictSubject;
   readonly asking: ReasonVerdict;
   readonly flow: ReturnType<typeof useVerdictFlow>;
 }
@@ -199,11 +205,12 @@ function AskingReason({ item, asking, flow }: AskingReasonProps) {
 }
 
 interface VerdictRailProps {
-  readonly item: StatusOverviewItem;
+  readonly item: VerdictSubject;
   readonly onVerdict: VerdictHandler;
   readonly onDecided: () => void;
   /** One field beside the record that opens the list of answers. */
   readonly compact?: boolean;
+  readonly disabled?: boolean;
 }
 
 /**
@@ -212,7 +219,7 @@ interface VerdictRailProps {
  * is the item's pending work, not a secondary action.
  */
 export function VerdictRail(props: VerdictRailProps): JSX.Element {
-  const { item, onVerdict, onDecided, compact = false } = props;
+  const { item, onVerdict, onDecided, compact = false, disabled = false } = props;
   const flow = useVerdictFlow(item, onVerdict, onDecided);
   const { asking, busy, error } = flow;
   if (asking !== null) return <AskingReason item={item} asking={asking} flow={flow} />;
@@ -220,7 +227,7 @@ export function VerdictRail(props: VerdictRailProps): JSX.Element {
     <div className={compact ? "min-w-0" : "order-last w-full min-w-0"}>
       <VerdictButtons
         item={item}
-        busy={busy}
+        busy={busy || disabled}
         rail={flow.rail}
         compact={compact}
         onChoose={flow.choose}

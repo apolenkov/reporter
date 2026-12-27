@@ -26,16 +26,8 @@ export interface LatestOverviewUndo {
   readonly trigger: () => void;
 }
 
-export interface OverviewCommitChange {
-  readonly section: ReadyEditor["draft"]["section"];
-  readonly target: UndoTarget;
-  readonly patch: DraftPatch;
-  readonly message: string;
-}
-
 export interface UseOverviewUndoResult {
   write: (change: OverviewUndoWrite) => Promise<boolean>;
-  commit: (change: OverviewCommitChange) => Promise<boolean>;
   announce: ({ message, destination, ...saved }: UndoOffer) => void;
   latestUndo: LatestOverviewUndo | null;
 }
@@ -89,7 +81,7 @@ interface PersistTools {
 
 async function persistGuarded(
   ready: ReadyEditor | null,
-  change: Pick<OverviewCommitChange, "section" | "target" | "patch">,
+  change: Pick<OverviewUndoWrite, "section" | "target" | "patch">,
   { persist, t }: PersistTools,
 ): Promise<string | false> {
   if (!ready || ready.view.viewModel.isReadOnly) return false;
@@ -111,15 +103,8 @@ interface OverviewWriteContext extends PersistTools {
   readonly announce: (offer: UndoOffer) => void;
 }
 
-function overviewWrites({ latest, announce, persist, t }: OverviewWriteContext) {
-  const commit = async ({ section, target, patch, message }: OverviewCommitChange) => {
-    const change = { section, target, patch };
-    const expected = await persistGuarded(latest.current, change, { persist, t });
-    if (expected === false) return false;
-    toast.success(message);
-    return true;
-  };
-  const write = async ({
+function undoableWrite({ latest, announce, persist, t }: OverviewWriteContext) {
+  return async ({
     section,
     target,
     patch,
@@ -136,7 +121,6 @@ function overviewWrites({ latest, announce, persist, t }: OverviewWriteContext) 
     announce(offer);
     return true;
   };
-  return { write, commit };
 }
 
 function confirmedOffer(saved: Omit<ConfirmedUndo, "changed" | "invalidate">): ConfirmedUndo {
@@ -209,7 +193,7 @@ export function useOverviewUndo(
     announceUndo({ offer, message, destination, context, locale, t });
   };
   const latestUndo = headerUndoAction(headerUndo, editor, undo);
-  return { ...overviewWrites({ latest, announce, persist, t }), announce, latestUndo };
+  return { write: undoableWrite({ latest, announce, persist, t }), announce, latestUndo };
 }
 
 function targetStableIds(target: UndoTarget): readonly string[] {

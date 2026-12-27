@@ -143,7 +143,7 @@ interface OverviewGuidedProps {
 
 function OverviewGuided(props: OverviewGuidedProps) {
   const { controller, detailsHref, hasUnansweredPlans } = props;
-  const { model, plan, verdict, guided, canEdit: guidedActive } = controller;
+  const { model, plan, guided, canEdit: guidedActive } = controller;
   return (
     <GuidedWeeklyShell
       active={guidedActive}
@@ -155,7 +155,6 @@ function OverviewGuided(props: OverviewGuidedProps) {
       pendingInput={controller.pendingInput}
       canStartAction={controller.canStartAction}
       submitDisabled={!controller.readiness.canOpenConfirmation}
-      onVerdict={verdict.onVerdict}
       onOpenWork={plan.openWork}
       onClarifyRecord={controller.dialog.editRecord}
       onRequestSubmit={controller.completion.completionActions.onSubmit}

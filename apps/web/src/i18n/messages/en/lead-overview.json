@@ -227,8 +227,10 @@
     "fh": "Another reporter’s risk highlights the stage until it is resolved."
   },
   "vd": {
-    "q": "How did it go?",
-    "qa": "How did it go? {text}",
+    "q": "What about it?",
+    "qa": "What about it? {text}",
+    "co": "Continue this week",
+    "mv": "Move to next week",
     "rl": "{label} reason — {text}",
     "p": "Explain why this plan is paused.",
     "nd": "Explain why this plan will not be done.",

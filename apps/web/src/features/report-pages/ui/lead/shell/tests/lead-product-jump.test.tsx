@@ -164,7 +164,7 @@ it("submits without asking for statuses: they follow the risks", async () => {
 });
 
 function shell(setStep: GuidedWeeklyFlowHandle["setStep"], pendingInput: boolean) {
-  const guided = { reportId: REPORT_ID, step: "write", setStep } as unknown;
+  const guided = { reportId: REPORT_ID, step: "write", setStep, carriedItems: [] } as unknown;
   return (
     <GuidedWeeklyShell
       active
@@ -176,7 +176,6 @@ function shell(setStep: GuidedWeeklyFlowHandle["setStep"], pendingInput: boolean
       pendingInput={pendingInput}
       canStartAction
       submitDisabled={false}
-      onVerdict={vi.fn()}
       onOpenWork={vi.fn()}
       onClarifyRecord={vi.fn()}
       onRequestSubmit={vi.fn()}

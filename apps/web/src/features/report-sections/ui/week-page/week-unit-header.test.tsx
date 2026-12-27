@@ -97,21 +97,27 @@ describe("week-page unit header", () => {
     expect(screen.queryByText("Move the archive")).toBeNull();
   });
 
-  it("puts a reader's count beside the status on a phone, not beside the name", () => {
-    render(
-      <WeekUnitHeader
-        unit={unit()}
-        healthExpanded={false}
-        healthPanelId="health"
-        onInspect={vi.fn()}
-        readOnly
-        controls={<button type="button">2 decisions</button>}
-      />,
-    );
-    expect(screen.getByRole("button", { name: "2 decisions" }).parentElement).toHaveClass(
-      "max-md:contents",
-    );
-  });
+  it.each([{ readOnly: false }, { readOnly: true }])(
+    "keeps the status and the counts on the line under the name: %o",
+    ({ readOnly }) => {
+      render(
+        <WeekUnitHeader
+          unit={unit()}
+          healthExpanded={false}
+          healthPanelId="health"
+          onInspect={vi.fn()}
+          readOnly={readOnly}
+          information={<button type="button">2 decisions</button>}
+          controls={null}
+        />,
+      );
+      const line = screen.getByRole("button", { name: "2 decisions" }).parentElement;
+      const name = screen.getByRole("heading", { name: "Billing" });
+      expect(line).toHaveTextContent("On track");
+      expect(line).not.toContainElement(name);
+      expect(line?.previousElementSibling).toContainElement(name);
+    },
+  );
 
   it("keeps an archived mark and linked products in reach", () => {
     renderHeader(unit({ historical: true, linkedProducts: ["Payments"] }));

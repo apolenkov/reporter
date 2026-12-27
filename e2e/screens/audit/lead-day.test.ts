@@ -338,7 +338,6 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
         await waitFn(`document.querySelector('${field}')?.disabled === false`);
         await run.clickRole("button", DAY.carryDecisions, { inside: carryRegion, probe: field });
         await run.clickRole("menuitem", DAY.carryToThisWeek);
-        await run.tap(await run.findRef("button", DAY.apply, carryRegion));
         await waitFn(
           `document.querySelector('ul[aria-label=${JSON.stringify(DAY.carryList)}]') === null`,
         );

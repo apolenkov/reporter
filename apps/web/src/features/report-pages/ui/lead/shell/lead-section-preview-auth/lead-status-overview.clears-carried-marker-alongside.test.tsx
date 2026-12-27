@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
 
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
-import { choose } from "../tests/guided-carry.fixtures";
 import {
   chooseDirectMove,
   echoSaveDraft,
@@ -409,7 +408,7 @@ it.each(["pending", "failed"] as const)(
         workflowStatus: "postponed",
         carriedOver: false,
         pausedReason: null,
-        stageNames: ["Development"],
+        stageNames: ["Testing"],
       },
     };
     const warm = render(
@@ -440,11 +439,7 @@ it.each(["pending", "failed"] as const)(
     }
     const rendered = render(<RenderReport reportId={REPORT_ID} />);
     await user.click(await screen.findByRole("button", { name: /^Last week/ }));
-    await choose(
-      user,
-      await screen.findByRole("button", { name: /^Destination: /u }),
-      "Drop or change it…",
-    );
+    await user.click(await screen.findByRole("button", { name: /^Replan deferred work: /u }));
     const form = screen.getByRole("form", { name: "Resolve plan" });
     await user.click(within(form).getByRole("button", { name: "Save outcome" }));
     await pollUntil(() => {
@@ -458,7 +453,7 @@ it.each(["pending", "failed"] as const)(
     expect(screen.queryByText("Could not save. Try again.")).not.toBeInTheDocument();
     await user.click(await screen.findByRole("button", { name: /^Last week/ }));
     const bAction = screen.getByRole("button", {
-      name: /^Destination: /u,
+      name: /^Replan deferred work: /u,
     });
     expect(screen.getByTestId("overview-save-state")).not.toHaveTextContent("Saving plan outcome…");
     if (phase === "pending") {
@@ -476,7 +471,7 @@ it.each(["pending", "failed"] as const)(
       { timeout: 1000 },
     );
     expect(screen.queryByText("Could not save. Try again.")).not.toBeInTheDocument();
-    await choose(user, bAction, "Drop or change it…");
+    await user.click(bAction);
     expect(screen.getByRole("form", { name: "Resolve plan" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save outcome" })).toBeEnabled();
     rendered.rerender(<RenderReport reportId={REPORT_ID} />);

@@ -39,6 +39,8 @@
     "failed": "Failed to record verdict",
     "notSaved": "The verdict could not be saved. Try again.",
     "notApplied": "The verdict was not applied. Try again.",
+    "saveLost": "The server did not confirm the save. Your answer is kept: press Retry save.",
+    "saveFirst": "An earlier change is not saved yet. Press Retry save, then answer again.",
     "waitForUpdate": "Wait for the current update to finish.",
     "pauseNotApplied": "The plan was continued, but the pause was not applied. Try Paused again.",
     "nothingMoved": "Nothing was moved.",

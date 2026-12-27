@@ -210,10 +210,14 @@ export { StatusOverviewInlineItemEditor } from "./ui/status-overview-inline-item
 export type {
   SetStatusOptions,
   VerdictHandler,
+  VerdictSubject,
 } from "./ui/status-overview-inline-item-editor/status-overview-item-handlers";
 export { RowOrderNumber } from "./ui/status-overview-item-metadata/status-overview-lineage-row/status-overview-lineage-row";
 export { StatusOverviewUnitRow } from "./ui/status-overview-outcome-audit/status-overview-row";
-export { VerdictRail } from "./ui/status-overview-status-input/status-overview-verdict-controls";
+export {
+  useVerdictOptions,
+  VerdictRail,
+} from "./ui/status-overview-status-input/status-overview-verdict-controls";
 export { UnsavedEditsPanel } from "./ui/unsaved-edits/unsaved-edits-panel";
 export { UnsavedEditsScopeProvider } from "./ui/unsaved-edits/unsaved-edits-scope-provider";
 export { UnitCollapseAll } from "./ui/week-page/collapse/unit-collapse-context";

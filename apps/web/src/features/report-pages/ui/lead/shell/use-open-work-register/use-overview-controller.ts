@@ -236,6 +236,7 @@ export function useOverviewController(input: OverviewControllerInput): OverviewC
     output,
     editing,
     undo: history.undo,
+    onVerdict: history.verdict.onVerdict,
     initialStep,
   });
   return controllerResult({ view, editing, readinessSlice, history, flow });
