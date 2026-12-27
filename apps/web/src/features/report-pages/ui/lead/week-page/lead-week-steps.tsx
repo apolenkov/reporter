@@ -9,7 +9,8 @@ import { carryStepBadge } from "../shell/guided-weekly-state/guided-weekly-carry
 
 export interface LeadWeekStepsProps {
   readonly activeStep: GuidedWeeklyStep;
-  readonly openCarryCount: number;
+  /** An incomplete history must not announce a partial count or an empty week. */
+  readonly openCarryCount: number | null;
   readonly carriedCount: number;
   readonly currentCount: number;
   readonly nextCount: number;
@@ -26,21 +27,32 @@ interface StepDefinition {
   readonly count: number; // shown beside the title when above zero
 }
 
+function carryStep(
+  t: AppTranslator<"guided">,
+  { openCarryCount, carriedCount }: LeadWeekStepsProps,
+): StepDefinition {
+  const description = t("stepper.step1.description");
+  return {
+    id: "carry",
+    title: t("stepper.step1.title"),
+    shortTitle: t("stepper.step1.short"),
+    description:
+      openCarryCount === null
+        ? description
+        : `${description}. ${carryStepBadge(t, openCarryCount, carriedCount)}`,
+    count: openCarryCount ?? 0,
+  };
+}
+
 function buildSteps(
   t: AppTranslator<"guided">,
   counts: LeadWeekStepsProps,
 ): readonly StepDefinition[] {
-  const { openCarryCount, carriedCount, currentCount, nextCount, blockerCount } = counts;
+  const { currentCount, nextCount, blockerCount } = counts;
   const readiness =
     blockerCount > 0 ? t("stepper.step3.toFix", { count: blockerCount }) : t("stepper.step3.ready");
   return [
-    {
-      id: "carry",
-      title: t("stepper.step1.title"),
-      shortTitle: t("stepper.step1.short"),
-      description: `${t("stepper.step1.description")}. ${carryStepBadge(t, openCarryCount, carriedCount)}`,
-      count: openCarryCount,
-    },
+    carryStep(t, counts),
     {
       id: "write",
       title: t("stepper.step2.title"),

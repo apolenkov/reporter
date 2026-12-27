@@ -1,142 +1,101 @@
-## MODIFIED Requirements
+## REMOVED Requirements
 
 ### Requirement: Step 1 MUST support selective batch carry-over without duplicates
 
-In `Last week`, every eligible unfinished item from the predecessor or open-work register MUST appear in exactly one row, its kind fixed by what the item awaits. Items planned for the selected week that still await a verdict form verdict rows. On Step 1 each verdict row MUST show one field, `How did it go?`, that opens the list `Done`, `In progress`, `Next week`, `Paused…`, and `Won’t do…`; the last two require a reason. Once the lead chooses a verdict and provides any required reason, the system MUST record it exactly once through the canonical `lead-plan-verdict` path without waiting for `Apply`. The Step 1 count MUST include unanswered verdicts.
+**Reason**: Separating destinations from verdicts made two different controls appear to answer the same question. A pending distribution also made it unclear which answers were saved.
 
-All other items not already stored in the lead's open section, and items that automatic carry-over placed in the selected week and the lead has not confirmed, edited, planned, paused, or closed, are destination rows. The destination selector MUST be one field per row, `What to do with it?`, built from shared UI controls, that opens the list `To this week`, `To next week`, and `Pause it`, with no second status column and no separate repeat confirmation. Where the row is open earlier work, the list MUST also offer `Drop or change it…`, which opens the full plan form; a separate `Replan deferred work` button MUST stand only on rows that cannot be carried. An unconfirmed carried record MUST show `This week` preselected, and another choice MUST change that same record. Any other item whose `stableId` already appears in the lead's open section in any week (active or resolved) MUST NOT be offered as a destination row, and the apply MUST NOT create another occurrence for it. A record appears either as a destination row or once in the carried summary with its destination pill, never in both; done and resolved records are not offered. No new stored decision field MAY be introduced. The lead MUST be able to mark individual destination rows or use `Select all` to toggle all eligible destination rows, including paused items. The action row MUST keep the marked count and one destination field for the marked rows, `What about the marked?`, visible. A shared decision changes only marked rows. Apply MUST NOT offer Undo. Undo remains available for pasted entries and manual text edits. Before any write the step MUST tally the pending destination choices per destination. One explicit apply control MUST then record the distribution through the canonical draft save pipeline of the lead's own editable section in one save, writing only where a choice differs from the stored one: `To this week` places an awaiting item as a carried occurrence (`carriedOver` set) and leaves an existing carried occurrence untouched, so it stays unconfirmed until the lead confirms, edits, or records an outcome (base `carry-over-automation`, «Carried work stays unconfirmed until the lead acts on it»); `Next week` places the item into Next or moves it there through the placement branch of `record-status-derivation` and clears `carriedOver`; `Pause` is written only as the canonical paused tuple, prompting for the required non-blank reason (`item-progress-lifecycle`) with the same length and invisible-character validation as the existing pause prompt shown at the field; an apply with a missing reason writes nothing, marks the field invalid, and moves focus to it. Moving a paused item MUST preserve its `paused` status and reason — resuming stays a separate action — and pausing a carried record clears `carriedOver`. A visible warning MUST stay rendered next to the apply until the write completes as plain text without `role="alert"`, stating that the previous week's report is kept unchanged and carried published records can later be edited, moved, or closed but not deleted; no Step 1 control MAY promise Undo of the apply. The apply MUST preserve each item's `stableId`, never create a row for a `stableId` already in the section, dedupe by `stableId` only and never by text, respect the published-record retention guard (`PUBLISHED_RECORD_LOCKED`) and the submitted-section guard, and leave the predecessor report unmodified. A partial apply MUST name failed rows and why, keeping their choices and clearing only written rows' choices. Until the server confirms the save, Step 1 MUST NOT list its rows as carried; a refused or lost save MUST name the unsaved rows in a message that stays on Step 1 until a save succeeds. After a confirmed apply focus moves to the carried summary. Afterwards Step 1 MUST show a per-record summary with each destination pill read from stored state exactly once and MUST NOT re-apply or duplicate rows on revisit, reload, or repeated activation.
+**Migration**: Replace the destination form and staged Apply action with the single list below. Keep existing work identities, placement checks, canonical outcome commands and published-record retention.
 
-Each open row MUST show the record and its details, which may wrap. The explanation above the rows MUST be one short paragraph. The tally MUST be visible once a destination choice waits to be applied.
+## ADDED Requirements
 
-Rows that answer what became of a prior plan and rows that choose where an unfinished item is carried answer different questions, so they MUST render as two groups, captioned `You planned for last week` and `Unfinished earlier`; both control columns MUST share one right-aligned width so neighbouring rows line up, with gaps of at least 8 px. A visible count beside `Apply` MUST state how many choices wait to be applied, and the step hint MUST tell the lead to choose what to do with each work and press `Apply`. In a row's meta line each separator MUST travel with the fact after it, so no separator dangles at a line edge and a period label is never split off alone.
+### Requirement: One ordered list saves individual and shared answers immediately
 
-#### Scenario: The two button sets read as two questions
+`Last week` MUST show one ordered list of unanswered work. An earlier plan, unfinished work from the preceding week, an unconfirmed automatic carry and an older open item use the same question, `What about it?`. The list MUST NOT split these sources into groups or require an `Apply` step. A short hint MUST explain that answers save immediately and earlier reports stay unchanged.
 
-- **WHEN** last week's rows include both an unanswered prior plan and unfinished work
-- **THEN** the prior-plan rows sit under `You planned for last week` and the carry rows under `Unfinished earlier`
-- **AND** both control columns are right-aligned to the same width
+Each eligible row MUST have one answer menu, in this order:
 
-#### Scenario: Pending choices are counted beside Apply
+- `Done` records completion in the selected week.
+- `Continue this week` puts the work in progress in the selected week, resuming a paused item.
+- `Move to next week` places one planned occurrence in Next.
+- `Paused…` asks for a reason and stores the paused state and reason together.
+- `Won’t do…` asks for a reason and closes the work through the plan outcome command.
 
-- **WHEN** the lead chooses a destination for one carry row and has not applied
-- **THEN** a count beside `Apply` states that one choice waits
-- **AND** the count disappears once the choice is applied
+The lead MUST be able to mark individual eligible rows or toggle all of them. The shared menu MUST offer only the first three answers. A shared answer MUST process marked rows in list order, waiting for each result before taking the next row. A refusal MUST stop the batch and keep the failed and remaining rows marked. No second confirmation is needed for an ordinary answer. Existing placement conflicts still require explicit resolution.
 
-#### Scenario: Marked rows receive one shared decision
+Only the lead's own editable section MAY change. The system MUST use the existing plan verdict path, preserve `stableId`, and update an existing linked occurrence in place. The system MUST NOT merge equal titles, change an earlier report, duplicate a work on retry, bypass the submitted-section or published-lineage guards, or claim success before the server acknowledges the write.
 
-- **WHEN** the lead marks rows awaiting a destination and picks a destination in the field for the marked rows
-- **THEN** every marked row shows that destination selected and unmarked rows keep their own choices
-- **AND** the marked count updates in place without moving any control
-- **AND** Apply writes all pending choices in one draft save without offering Undo
+#### Scenario: Earlier weeks load into one stable list
 
-#### Scenario: Lead carries multiple unfinished items at once
+- **GIVEN** the last week has both a plan and unfinished work and earlier history is still loading
+- **WHEN** the lead opens the first tab
+- **THEN** the whole list uses row-shaped placeholders until the initial history read finishes, without a partial count, selection controls or an empty state
+- **AND** all rows, the total and the selection controls appear together once loaded
+- **AND** refreshing a complete list in the background keeps it visible
+- **AND** the newest week comes first, then objects in the order of `This and next`, then priority work and entry order
+- **AND** each row shows its work, object, progress, relevant stages, intact period label and any pause reason
+- **AND** separators stay attached to the preceding fact and the answer controls align across rows
 
-- **WHEN** the lead chooses `To this week` for two unfinished items from last week and confirms with `Apply`
-- **THEN** both items are added to `This week` with their original `stableId` values in a single draft save
-- **AND** the predecessor items remain read-only and cannot be duplicated on repeat carry
-- **AND** carried published items respect the published-record retention guard and remain editable, movable, or resolvable on the `This and next` tab
+#### Scenario: A history failure is distinct from an empty list
 
-#### Scenario: Lead distributes items across three destinations
+- **WHEN** an earlier history request fails
+- **THEN** the lead can retry and still sees known rows
+- **AND** neither a loading placeholder nor a claim that all work is handled replaces the error
 
-- **GIVEN** three eligible unfinished items awaiting a decision
-- **WHEN** the lead chooses `To this week` for one item, `To next week` for another and `Pause it` for a third (providing the pause reason) and activates the apply control
-- **THEN** all three placements are recorded in one canonical draft save with original `stableId` values
-- **AND** the predecessors remain read-only and unchanged
-- **AND** the summary shows each record with its destination pill
+#### Scenario: One identity has one place
 
-#### Scenario: A stored destination is preselected and a repeated choice writes nothing
+- **GIVEN** the same work appears in the preceding report and older history
+- **WHEN** the list is assembled or revisited
+- **THEN** that identity appears once and a different identity with the same text stays separate
+- **AND** completed, resolved or already answered records are not offered again
+- **AND** leaving an unanswered row alone changes nothing
 
-- **GIVEN** automatic carry-over placed a carried Current occurrence with `stableId` S, and another listed item T awaits a decision
-- **WHEN** the lead opens Step 1 and activates the apply control with S unchanged and no choice for T
-- **THEN** S shows `To this week` preselected and is not counted as awaiting a placement decision, while T is
-- **AND** writing nothing for S leaves its `carriedOver` as it was and no draft save is issued
+#### Scenario: A single answer saves immediately
 
-#### Scenario: A record with a plan or a second occurrence is not offered
+- **WHEN** the lead answers an eligible row
+- **THEN** the row stays visible and disabled while saving and repeated activation cannot write it twice
+- **AND** after acknowledgement the unanswered count falls and the draft summary shows its outcome once
+- **AND** focus moves to the next available row or the summary unless the lead has moved the cursor elsewhere
 
-- **GIVEN** one `stableId` has both an active carried Current occurrence and an active explicit Next occurrence, or its only Current occurrence stores a `nextStepText`
-- **WHEN** the lead opens Step 1
-- **THEN** no destination row is offered for it and the apply writes nothing
+#### Scenario: The lead answers an automatically carried occurrence
 
-#### Scenario: A carried record is moved without a duplicate
+- **GIVEN** the draft already contains an unconfirmed occurrence
+- **WHEN** the lead moves it to next week
+- **THEN** the same work appears once in Next as planned with the unconfirmed marker cleared
+- **AND** a refusal to do the work instead closes the linked occurrence with the supplied reason
 
-- **GIVEN** automatic carry-over placed an unconfirmed Current occurrence with `stableId` S
-- **WHEN** the lead chooses `To next week` for S and activates the apply control
-- **THEN** the section holds exactly one occurrence of S, in Next, with `carriedOver` cleared
-- **AND** focus moves to the carried summary, which lists S once
+#### Scenario: An individual answer requires a reason
 
-#### Scenario: A refused save is not reported as carried
+- **WHEN** the lead chooses pause or refusal
+- **THEN** the reason field accepts only a non-blank visible reason within the shared length limit
+- **AND** cancellation or invalid input writes nothing
+- **AND** a rejected write keeps the reason available for correction or retry
 
-- **GIVEN** the lead applied destinations and the server did not confirm the save
-- **WHEN** Step 1 renders
-- **THEN** a message names the unsaved records and the carried summary does not list them
-- **AND** a successful retry removes the message and moves the records to the summary
+#### Scenario: A shared answer succeeds only for a prefix
 
-#### Scenario: A prior-plan verdict closes its row without the apply
+- **GIVEN** the lead marks three of four eligible rows and selects one shared answer
+- **WHEN** the first save succeeds and the second fails
+- **THEN** only the first row moves to the summary
+- **AND** the error names the second work and explains the failure, and focus can return to that row
+- **AND** the second and third rows remain marked, the fourth stays untouched and the marked count is two
 
-- **GIVEN** Step 1 lists an item planned for the selected week that still awaits its verdict
-- **WHEN** the lead chooses `Done`, or `Won’t do…` with a reason, in the row field
-- **THEN** the verdict is recorded immediately through the canonical `lead-plan-verdict` path, updating the linked `stableId` occurrence and clearing its unconfirmed marker
-- **AND** the pending count drops without the apply and the previous week stays unchanged
+#### Scenario: Only eligible rows can be marked
 
-#### Scenario: The quick This week choice fills only undecided rows
+- **WHEN** the lead toggles `Select all`
+- **THEN** the selection includes paused and automatically carried work eligible for an answer
+- **AND** a row whose stage is no longer assigned shows the reason and offers the full form when available
+- **AND** that row cannot be marked and selection alone never resumes or saves work
+- **AND** toggling again clears the marks and disables the shared menu while the count remains visible
 
-- **WHEN** the lead marks only the undecided non-paused rows and chooses `To this week` for them
-- **THEN** every undecided eligible non-paused row without a manual choice shows `To this week` selected and its pending tally count includes it
-- **AND** manually chosen `To next week` or `Pause it` rows, paused rows and stored records are not rewritten
+#### Scenario: A save is lost or the report changes
 
-#### Scenario: A resolved record is not offered
+- **GIVEN** the lead has an unconfirmed save
+- **WHEN** an answer would overwrite it
+- **THEN** the lead is asked to recover the earlier save before continuing
+- **AND** a missing acknowledgement leaves the affected work out of the decided summary until recovery
+- **AND** switching reports or losing edit access cannot redirect a queued answer to another section
 
-- **GIVEN** the predecessor's `stableId` has a resolved occurrence in the open section
-- **WHEN** Step 1 renders or applies
-- **THEN** no row is offered and no second occurrence is created
+#### Scenario: A published item is retained
 
-#### Scenario: Done stored rows stay read-only
-
-- **GIVEN** a stored Current occurrence is `Done`
-- **WHEN** Step 1 renders
-- **THEN** it appears once in the carried summary as a read-only pill with no write controls
-
-#### Scenario: Selecting paused items does not resume them
-
-- **GIVEN** a paused predecessor awaits a destination
-- **WHEN** the lead activates `Select all`
-- **THEN** the paused row is marked along with every other eligible destination row
-- **AND** activating `Select all` again clears all marks
-- **AND** placing the item in either week preserves its `paused` status and stored reason until a separate resume action
-
-#### Scenario: A partial apply keeps failed choices
-
-- **GIVEN** a mixed batch has one placeable row and one that cannot be placed
-- **WHEN** the lead applies
-- **THEN** the written row's choice clears, the failed row keeps its choice, and Step 1 names it with the reason
-
-#### Scenario: Pause validation and warning role
-
-- **WHEN** a pause reason is overlong or invisible-only
-- **THEN** the field shows the shared validation error and the warning has no `role="alert"`
-
-#### Scenario: The apply warns visibly and asks nothing twice
-
-- **WHEN** the lead reviews Step 1 before applying
-- **THEN** the retention warning and the per-destination summary are visible without activating any control
-- **AND** activating the apply performs no second confirmation dialog for the same write
-
-#### Scenario: Repeated or reloaded apply does not duplicate
-
-- **GIVEN** a distribution has already been applied
-- **WHEN** the lead reloads the report or re-activates apply
-- **THEN** no second active occurrence exists for any carried `stableId` in the same target week
-- **AND** no error is raised and the summary remains accurate
-
-#### Scenario: Applied published records keep the retention guard without Undo
-
-- **GIVEN** a carried item's lineage originates in a published period
-- **WHEN** the lead applies a placement for it
-- **THEN** the item stays editable, movable, or resolvable on Step 2 but cannot be deleted (`PUBLISHED_RECORD_LOCKED`)
-- **AND** no Step 1 or summary control presents an Undo of the apply
-
-#### Scenario: Skipping an item is not an implicit status change
-
-- **GIVEN** Step 1 shows an eligible item the lead does not touch
-- **WHEN** the lead navigates away without activating apply
-- **THEN** no status, placement, or pause change is written for that item
+- **WHEN** a lead continues work from a published report and reloads the draft
+- **THEN** the work can be edited, moved or resolved in the selected week and cannot be deleted
+- **AND** the earlier report is unchanged and the reload creates no second occurrence

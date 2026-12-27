@@ -12,7 +12,9 @@ week's work. Each is now one plain choice or no choice at all.
 - Only complete risks raise a status. A red or yellow mark without a risk gives no status, readers
   see "Unknown: no risk recorded", and submission sends every mark as on track.
 - A record opens as a centred dialog with every field; discarding any change asks first.
-- The `Last week` tab offers one dropdown per row and one for the marked rows.
+- The `Last week` tab lists all unanswered work together, newest week first. A row offers five
+  answers. Marked rows share the three answers that need no individual reason. Each answer saves
+  immediately. A failed batch stops on the affected row and keeps the remaining marks.
 - A finished save does not move the cursor from another field.
 - The unit header keeps status and counts under the name and says what is missing in words.
 

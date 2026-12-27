@@ -48,7 +48,7 @@ it("keeps the writing step for an empty prior week and reports loading once on e
   expect(screen.queryByTestId("guided-carry-loading-row")).toBeNull();
 });
 
-it("adds older weeks below the rows already shown and lists closed work under them", async () => {
+it("reveals the ordered list and its count together after the initial history read", async () => {
   const history = Promise.withResolvers<undefined>();
   const older = openWorkOf({
     id: "a0000000-0000-4000-8000-000000000086",
@@ -72,17 +72,24 @@ it("adds older weeks below the rows already shown and lists closed work under th
     </Wrapper>,
   );
   const step = await screen.findByTestId("guided-carry-step");
-  const list = within(step).getByRole("list", { name: "Unfinished items from last week" });
-  const first = carryRow(step, CARRY_ITEM.text);
-  const placeholder = screen.getAllByTestId("guided-carry-loading-row").at(0);
-  expect(first).toBeVisible();
-  expect(placeholder && follows(first, placeholder)).toBe(true);
+  const tab = screen.getByRole("button", { name: /last week/i });
+  expect(screen.getAllByTestId("guided-carry-loading-row").length).toBeGreaterThan(0);
+  expect(within(step).queryByText(CARRY_ITEM.text)).toBeNull();
+  expect(within(step).queryByRole("checkbox")).toBeNull();
+  expect(within(step).queryByTestId("guided-marked-count")).toBeNull();
+  expect(tab).not.toHaveTextContent("1");
+  expect(tab).not.toHaveAccessibleDescription(/1 open|All handled/u);
 
   await act(async () => {
     history.resolve(undefined);
     await history.promise;
   });
   await within(step).findByText("Harden payout retries");
+  const list = within(step).getByRole("list", { name: "Unfinished items from last week" });
+  const first = carryRow(step, CARRY_ITEM.text);
+  expect(first).toBeVisible();
+  expect(tab).toHaveTextContent("2");
+  expect(within(step).getByRole("checkbox", { name: "Select all" })).toBeEnabled();
   expect([...list.children]).toEqual([first, carryRow(step, "Harden payout retries")]);
   expect(screen.queryByTestId("guided-carry-loading-row")).toBeNull();
   const closedWork = screen.getByText("Completed and cancelled work (1)");

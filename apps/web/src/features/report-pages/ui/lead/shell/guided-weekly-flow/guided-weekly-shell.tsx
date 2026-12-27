@@ -94,7 +94,7 @@ function GuidedCarryPanels({
         historyLoading={openWork.isLoading}
         historyFailed={historyFailed}
       />
-      <OpenWorkRegister query={closed} {...register} />
+      {(!openWork.isLoading || historyFailed) && <OpenWorkRegister query={closed} {...register} />}
     </>
   );
 }
@@ -107,16 +107,19 @@ function GuidedSteps({
   guided,
   model,
   readiness,
+  openWork,
   pendingInput,
   onSelectStep,
-}: Pick<GuidedWeeklyShellProps, "guided" | "model" | "readiness" | "pendingInput"> & {
+}: Pick<GuidedWeeklyShellProps, "guided" | "model" | "readiness" | "pendingInput" | "openWork"> & {
   readonly onSelectStep: (step: GuidedWeeklyFlowHandle["step"]) => void;
 }): JSX.Element {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-4">
       <LeadWeekSteps
         activeStep={guided.step}
-        openCarryCount={guided.pendingCarryCount}
+        openCarryCount={
+          openWork.isLoading || openWork.error !== null ? null : guided.pendingCarryCount
+        }
         carriedCount={guided.carriedItems.length}
         currentCount={entryCount(model, "currentWeek")}
         nextCount={entryCount(model, "nextWeek")}

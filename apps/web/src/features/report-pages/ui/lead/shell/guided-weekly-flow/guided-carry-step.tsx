@@ -98,8 +98,8 @@ function CarryRows(props: GuidedCarryStepProps): JSX.Element | null {
 function CarryBody(props: GuidedCarryStepProps): JSX.Element | null {
   const { candidates, historyLoading = false, historyFailed = false } = props;
   const t = useTranslations("guided");
-  const loading = historyLoading && !historyFailed;
-  if (candidates.length === 0 && !loading)
+  if (historyLoading && !historyFailed) return <CarryLoadingRows />;
+  if (candidates.length === 0)
     return historyFailed ? null : (
       <p className="px-4 py-6 text-sm text-[var(--color-muted-foreground)]">{t("carry.empty")}</p>
     );
@@ -113,7 +113,6 @@ function CarryBody(props: GuidedCarryStepProps): JSX.Element | null {
         onAnswerMarked={(verdict) => void props.onAnswerMarked(verdict)}
       />
       <CarryRows {...props} />
-      {loading && <CarryLoadingRows />}
     </>
   );
 }
@@ -138,7 +137,7 @@ export function GuidedCarryStep(props: GuidedCarryStepProps): JSX.Element {
       <h2 className="sr-only">{t("carry.title")}</h2>
       <CarryFailures message={props.failureMessage} />
       <CarryBody {...props} onAnswer={answer} onAnswerMarked={answerMarked} />
-      <CarriedItemsList items={props.carriedItems} />
+      {(!historyLoading || historyFailed) && <CarriedItemsList items={props.carriedItems} />}
       <CarryStepFooter
         onContinue={props.onContinue}
         primary={candidates.length === 0 && !historyLoading && !historyFailed}

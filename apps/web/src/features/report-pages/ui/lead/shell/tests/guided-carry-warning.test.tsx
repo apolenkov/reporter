@@ -44,7 +44,8 @@ it("holds the place of the rows and says once that earlier work is being read", 
   renderEmptyStep({ loading: true });
   expect(screen.getAllByTestId("guided-carry-loading-row").length).toBeGreaterThan(0);
   expect(screen.getAllByText(/Checking earlier work/u)).toHaveLength(1);
-  expect(screen.getByText(HINT)).toBeVisible();
+  expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   expect(screen.queryByText(EMPTY)).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: /this and next week/i })).toHaveAttribute(
     "data-variant",
