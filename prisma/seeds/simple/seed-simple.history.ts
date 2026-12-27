@@ -190,18 +190,29 @@ function buildArchiveCurrentItem(
   };
 }
 
+// Earliest first, like the published periods. Keep repeat visits to the
+// same project distinguishable when the lead opens unfinished work.
+const ARCHIVE_PLANS = [
+  "Согласовать макеты со смежной командой",
+  "Подготовить план работ",
+  "Обновить описание интерфейсов",
+  "Собрать отзывы пользователей",
+] as const;
+
 function buildArchiveNextItem(
   lead: LeadCfg,
-  { sectionId, submittedAt, createdAt }: ArchiveSectionContext,
+  { sectionId, submittedAt, createdAt, periodIdx }: ArchiveSectionContext,
   itemId: string,
 ): Prisma.ItemCreateManyInput {
+  const plan = ARCHIVE_PLANS.at(periodIdx);
+  if (!plan) throw new Error(`Missing example plan for period ${periodIdx}`);
   return {
     id: itemId,
     stableId: itemId,
     reportSectionId: sectionId,
     type: ItemType.next,
     projectId: lead.productId,
-    text: `Подготовить план работ, команда: ${lead.label}`,
+    text: `${plan}, команда: ${lead.label}`,
     tag: "ops",
     workflowStatus: ItemWorkflowStatus.planned,
     carriedOver: false,

@@ -123,6 +123,30 @@ describe("simple active record identity", () => {
 });
 
 describe("seed-simple history row identity", () => {
+  it("gives each lead a different unfinished plan each week", async () => {
+    const plans = new Map<string, string>();
+    const written = () => Promise.resolve({});
+    const prisma = {
+      reportSection: { create: written },
+      projectStatus: { create: written },
+      item: {
+        createMany: ({ data }: { data: readonly { id: string; text: string }[] }) => {
+          for (const item of data) plans.set(item.id, item.text);
+          return Promise.resolve({ count: data.length });
+        },
+      },
+    } as unknown as PrismaClient;
+    await seedArchivedHistory(prisma);
+    const periods = EXTRA_REPORTS.filter(({ status }) => status === ReportStatus.published);
+    for (const [leadIdx] of LEADS.entries()) {
+      const labels = periods.map((_, periodIdx) =>
+        plans.get(archiveHistoryRowIds(periodIdx, leadIdx).nextItemId),
+      );
+      expect(labels).not.toContain(undefined);
+      expect(new Set(labels).size).toBe(periods.length);
+    }
+  });
+
   it("derives the same id from the same tail on every call", () => {
     expect(historyRowId(0x6_00)).toBe("c0000000-0000-4000-8000-000000000600");
     expect(historyRowId(0x6_00)).toBe(historyRowId(0x6_00));
