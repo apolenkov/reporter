@@ -24,7 +24,7 @@
 
 ## 5. Review fixes
 
-- [ ] 5.1 Blocked issues precede at-risk issues in the preview; product headers and assignees use every product issue; narrow issue rows put the reason on its own full-width line.
+- [x] 5.1 Blocked issues precede at-risk issues in the preview; product headers and assignees use every product issue; narrow issue rows put the reason on its own full-width line.
 - [x] 5.2 The risks card scrolls and focuses the block, is static at zero records, and the collapse control appears only with hidden issues.
 - [x] 5.3 KPI links fill their cards with centred content and a full focus ring; dashboard copy wraps only between count caption pairs; marked-without-risk labels return to summary rows.
 - [x] 5.4 Admin without a group sees only the whole-organization count; group counts stay hidden until group data loads; awaiting empty state requires a loaded non-empty queue; "Show all" is a 44px shared button that focuses the queue heading.
