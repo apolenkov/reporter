@@ -1,4 +1,5 @@
 import type { AdminSnapshot } from "@weeklyreport/shared";
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import { CircleCheck, CircleDashed } from "lucide-react";
 import Link from "next/link";
 import { type JSX, useId } from "react";
@@ -27,10 +28,17 @@ function StepRow({ step, done, current }: StepRowProps): JSX.Element {
       </span>
     );
   }
+  if (current) {
+    return (
+      <Button asChild size="touch">
+        <Link href={setupStepHref(step)}>{common(`setupSteps.${step}`)}</Link>
+      </Button>
+    );
+  }
   return (
     <Link href={setupStepHref(step)} className={`${ROW} underline underline-offset-4`}>
       <CircleDashed aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
-      <span className={current ? "font-semibold" : undefined}>{common(`setupSteps.${step}`)}</span>
+      <span>{common(`setupSteps.${step}`)}</span>
     </Link>
   );
 }
@@ -48,6 +56,10 @@ export function SetupSteps({ snapshot }: { readonly snapshot: AdminSnapshot }): 
   const done = completedSteps(snapshot);
   const current = openSetupStep(snapshot);
   if (current === undefined) return null;
+  const progress = t("setup.progress", {
+    done: SETUP_STEPS.filter((step) => done[step]).length,
+    total: SETUP_STEPS.length,
+  });
   return (
     <section
       aria-labelledby={titleId}
@@ -56,10 +68,12 @@ export function SetupSteps({ snapshot }: { readonly snapshot: AdminSnapshot }): 
       <h2 id={titleId} className="text-base font-semibold text-foreground">
         {t("setup.title")}
       </h2>
+      <p className="text-sm text-muted-foreground">{progress}</p>
       <ol className="space-y-1">
         {SETUP_STEPS.map((step) => (
           <li key={step} aria-current={step === current ? "step" : undefined}>
             <StepRow step={step} done={done[step]} current={step === current} />
+            <p className="text-sm text-muted-foreground">{t(`setup.why.${step}`)}</p>
           </li>
         ))}
       </ol>

@@ -40,6 +40,19 @@ describe("SetupSteps", () => {
     expect(currentStep()).toHaveTextContent("Create a group");
   });
 
+  it("shows completion progress and the reason for each step with the next action primary", () => {
+    render(<SetupSteps snapshot={{ ...EMPTY, groups: [GROUP] }} />);
+    expect(screen.getByText("Done 1 of 4")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Add people and assign Reporters" })).toHaveAttribute(
+      "data-variant",
+      "default",
+    );
+    expect(screen.getByText("A group brings report participants together.")).toBeVisible();
+    expect(screen.getByText("Reporters fill in weekly reports.")).toBeVisible();
+    expect(screen.getByText("Products give the report its status subjects.")).toBeVisible();
+    expect(screen.getByText("An open week lets Reporters fill in their reports.")).toBeVisible();
+  });
+
   it("does not count an inactive Reporter", () => {
     render(<SetupSteps snapshot={{ ...EMPTY, groups: [GROUP], users: [reporter(false)] }} />);
 

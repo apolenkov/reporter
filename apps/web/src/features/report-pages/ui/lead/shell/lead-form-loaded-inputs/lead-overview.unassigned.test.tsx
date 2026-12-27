@@ -20,18 +20,23 @@ describe("LeadForm Overview without assignments", () => {
   const cases = [
     [
       "en",
-      "No products or activities are assigned to you",
+      "No products are assigned to you yet",
       {
-        hint: "Ask an administrator to assign you a product or activity. You can fill in the report after that.",
+        hint: "Copy the request and send it to your administrator. Once a product or activity is assigned, you can fill in the report.",
         history: "Report history",
+        copy: "Copy request to administrator",
+        request: "Hello! Please assign me a product or activity for my weekly report. Thank you.",
       },
     ],
     [
       "ru",
-      "Вам не назначены ни продукты, ни направления",
+      "Вам пока не назначены продукты",
       {
-        hint: "Попросите администратора назначить вам продукт или направление. После этого можно заполнить отчёт.",
+        hint: "Скопируйте просьбу и отправьте её администратору. Когда вам назначат продукт или направление, можно будет заполнить отчёт.",
         history: "История отчётов",
+        copy: "Скопировать просьбу администратору",
+        request:
+          "Здравствуйте! Назначьте мне, пожалуйста, продукт или направление для еженедельного отчёта. Спасибо.",
       },
     ],
   ] as const;
@@ -39,6 +44,7 @@ describe("LeadForm Overview without assignments", () => {
   it.each(cases)(
     "shows only the next step and the way to the history (%s)",
     async (locale, title, texts) => {
+      const user = userEvent.setup();
       render(
         <I18nProvider initialLocale={locale}>
           <Wrapper unassigned>
@@ -47,15 +53,46 @@ describe("LeadForm Overview without assignments", () => {
         </I18nProvider>,
       );
 
-      expect(await screen.findByRole("heading", { level: 1, name: title })).toBeVisible();
+      const heading = await screen.findByRole("heading", { level: 1, name: title });
+      expect(heading).toBeVisible();
+      expect(heading.tagName).toBe("H1");
+      expect(screen.getAllByRole("heading", { level: 1 })).toEqual([heading]);
+      expect(heading).toHaveClass("text-2xl", "font-semibold", "tracking-tight", "text-foreground");
       expect(screen.getByText(texts.hint)).toBeVisible();
-      expect(screen.getByRole("link", { name: texts.history })).toHaveAttribute("href", "/reports");
+      const copy = screen.getByRole("button", { name: texts.copy });
+      const history = screen.getByRole("link", { name: texts.history });
+      expect(copy).toHaveAttribute("data-variant", "default");
+      expect(history).toHaveAttribute("data-variant", "outline");
+      expect(history).toHaveAttribute("href", "/reports");
+      copy.focus();
+      await user.keyboard("{Enter}");
+      expect(await navigator.clipboard.readText()).toBe(texts.request);
+      await user.tab();
+      expect(history).toHaveFocus();
       // No editor sections, no draft status, no Submit: the week holds nothing.
       expect(screen.queryByTestId("status-overview")).toBeNull();
       expect(screen.queryByTestId("overview-save-state")).toBeNull();
       expect(screen.queryByTestId("lead-completion-submit")).toBeNull();
     },
   );
+
+  it("shows the prepared request if the clipboard refuses", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(new Error("clipboard denied"));
+    render(
+      <I18nProvider initialLocale="en">
+        <Wrapper unassigned>
+          <LeadForm reportId={REPORT_ID} mode="overview" />
+        </Wrapper>
+      </I18nProvider>,
+    );
+    await user.click(await screen.findByRole("button", { name: "Copy request to administrator" }));
+    expect(
+      await screen.findByText(
+        "Could not copy. Copy the text manually: Hello! Please assign me a product or activity for my weekly report. Thank you.",
+      ),
+    ).toBeVisible();
+  });
 
   it("keeps typed text on screen when the last assignment is removed meanwhile", async () => {
     const user = userEvent.setup();
@@ -78,7 +115,7 @@ describe("LeadForm Overview without assignments", () => {
       await queryClient.refetchQueries();
     });
 
-    await screen.findByText("No products or activities are assigned to you");
+    await screen.findByText("No products are assigned to you yet");
     expect(
       await screen.findByText(
         "This reporting unit is no longer available. Your unsaved input is kept below.",
@@ -99,7 +136,7 @@ describe("LeadForm Overview without assignments", () => {
     );
     await screen.findByRole("heading", {
       level: 1,
-      name: "No products or activities are assigned to you",
+      name: "No products are assigned to you yet",
     });
 
     failing = true;

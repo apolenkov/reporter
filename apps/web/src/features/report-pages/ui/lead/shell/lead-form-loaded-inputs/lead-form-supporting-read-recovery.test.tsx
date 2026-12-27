@@ -176,7 +176,7 @@ describe.each(["edit", "slides", "overview"] as const)("Lead %s required reads",
       const retryLabel = mode === "overview" && source === "history" ? "Retry editing" : "Retry";
       const button = await screen.findByRole("button", { name: retryLabel });
       expect(screen.queryByTestId("lead-form-skeleton")).not.toBeInTheDocument();
-      expect(screen.queryByText("No open period")).not.toBeInTheDocument();
+      expect(screen.queryByText("No open week")).not.toBeInTheDocument();
       expectReadOnlyOverview(mode, source);
       expect(logClientError).toHaveBeenCalled();
       fireEvent.click(button);
@@ -214,7 +214,7 @@ describe.each(["edit", "slides", "overview"] as const)("Lead %s required reads",
       expect(
         await (readableOverview
           ? screen.findByText(/^No active reporting period is available\./)
-          : screen.findByRole("heading", { level: 1, name: "No open period" })),
+          : screen.findByRole("heading", { level: 1, name: "No open week" })),
       ).toBeInTheDocument();
       await waitFor(() => {
         expect(queryClient.isFetching()).toBe(0);

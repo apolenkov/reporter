@@ -27,7 +27,7 @@ function products(count: number): StatusOverviewUnit[] {
 describe("week-page overview", () => {
   it("tells the editing lead who has to act when no unit is assigned", () => {
     renderUnits([]);
-    expect(screen.getByText("No products or activities are assigned to you")).toBeVisible();
+    expect(screen.getByText("No products are assigned to you yet")).toBeVisible();
     expect(screen.getByText(/^Ask an administrator to assign you/u)).toBeVisible();
   });
 

@@ -26,6 +26,7 @@ A finished step of the first launch MUST NOT be offered again.
 - **WHEN** a group and an active Reporter exist and no product does
 - **THEN** the empty product list offers to add a product
 - **AND** the finished steps in the first-launch list are not links
+- **AND** the list states how many of the four steps are done, the first unfinished step is the primary action, and each step explains why it is needed
 
 #### Scenario: The periods section does not have the first-launch data
 
@@ -88,3 +89,16 @@ to it instead.
 - **WHEN** a viewer opens an empty report history
 - **THEN** it says that entries appear once the Head publishes a week
 - **AND** it offers no action
+
+#### Scenario: A lead has no assigned products or activities
+
+- **WHEN** a lead opens a week without any assigned products or activities
+- **THEN** the page explains that reporting can start after an administrator assigns one
+- **AND** the primary action copies a prepared request to the administrator, with the text available manually if copying fails
+- **AND** History remains a secondary action
+
+#### Scenario: A Head or viewer has no open week
+
+- **WHEN** a Head or viewer opens a report page with no open week
+- **THEN** the page uses week terminology and explains what report will appear and whom to contact
+- **AND** an empty or unknown history is not offered as the next action
