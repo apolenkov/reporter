@@ -29,6 +29,8 @@ return labels.some(label=>label&&new RegExp(name,'iu').test(label.replace(/\s+/g
 const target=matches[${index}];
 if(!target)return false;
 target.scrollIntoView({block:'nearest',behavior:'instant'});
+const rect=target.getBoundingClientRect();
+if(rect.bottom>innerHeight-80||rect.top<60)target.scrollIntoView({block:'center',behavior:'instant'});
 target.setAttribute('data-lead-day-probe','1');
 return true;
 })()`;
@@ -83,7 +85,13 @@ async function notes(before: Awaited<ReturnType<typeof metrics>>): Promise<strin
 
 async function act(run: DayRun, [, name, value]: Action): Promise<void> {
   if (name === "BrowserBack") await run.back();
-  else if (name.startsWith("@select")) {
+  else if (name.includes("periods-create-start")) {
+    await waitFn(
+      "document.activeElement===document.querySelector('[data-testid=periods-create-start]')",
+      READY_MS,
+    );
+    await run.pressKey("ArrowDown");
+  } else if (name.startsWith("@select")) {
     const choice =
       value ??
       (await read("document.querySelector('[data-lead-day-probe] option:enabled')?.value"));

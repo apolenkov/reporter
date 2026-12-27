@@ -35,7 +35,8 @@ const journeys = {
     ["return", "Вернуть на доработку"],
     ["reason", RU.reason, "Please clarify the schedule"],
     ["send-back", RU.sendBack],
-    ["next-section", "@button[data-product-accordion-toggle][aria-expanded=false]"],
+    ["dashboard-return", "^Панель руководителя$"],
+    ["next-section", "Проверить раздел отчёта"],
     ["approve", "Согласовать раздел"],
     slides,
     ["close-slides", "^Отчёт$"],
@@ -91,7 +92,10 @@ const journeys = {
     ["confirm-archive", "^Архивировать$"],
     ["calendar", "^Периоды"],
     ["add-period", "Добавить период"],
-    ["start", "@[data-testid=periods-create-start]", "2035-01-01"],
+    // Move the focused month outside the seeded weeks using the native date control.
+    ["start-month", "@[data-testid=periods-create-start]"],
+    ["previous-month", "@[data-testid=periods-create-start]"],
+    ["free-month", "@[data-testid=periods-create-start]"],
     ["save-period", "@[data-testid=periods-create-submit]"],
     ["reminders", "^Напоминания"],
     ["add-reminder", "Добавить напоминание"],
@@ -118,7 +122,8 @@ function mobileSteps(item: JourneyAction): JourneyAction[] {
   if (adminTabs.has(key))
     return [[`tabs-${key}`, "@button[aria-labelledby~=admin-tab-picker-value]"], item];
   if (key === "slides") return [["slides-menu", "Периоды и другие действия"], item];
-  if (["history", "trends"].includes(key)) return [[`menu-${key}`, "^Открыть меню$"], item];
+  if (["history", "trends", "dashboard-return"].includes(key))
+    return [[`menu-${key}`, "^Открыть меню$"], item];
   return [item];
 }
 
