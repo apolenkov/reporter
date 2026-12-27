@@ -2,6 +2,7 @@ import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import {
   activityStatusIn,
   activityUnbackedMark,
+  deriveStageStatus,
   productStatusIn,
   stageStatusIn,
   trafficLightToCanonical,
@@ -126,9 +127,18 @@ function buildProductPresentation(
   };
 }
 
+// The saved signal can still include a risk just removed from the local draft.
+function liveActivity(activity: SectionActivity, section: StatusOverviewSection) {
+  const risks = section.risks.filter(
+    (risk) =>
+      risk.activityId === activity.activityId && risk.risk.trim() && hasCompleteRiskDetails(risk),
+  );
+  return { ...activity, derivedStatus: deriveStageStatus(activity.status, risks) };
+}
+
 function buildActivityPresentation(
   id: string,
-  { current, previous }: ComparedSections,
+  { current, previous, editable }: ComparedSections & { readonly editable: boolean },
   t: ReturnType<typeof createTranslatorFor>,
 ): Pick<
   StatusOverviewUnit,
@@ -136,7 +146,10 @@ function buildActivityPresentation(
 > {
   const currentActivity = current.activities.find((entry) => entry.activityId === id);
   const previousActivity = previous?.activities.find((entry) => entry.activityId === id);
-  const activity: SectionActivity | undefined = currentActivity ?? previousActivity;
+  const activity =
+    editable && currentActivity
+      ? liveActivity(currentActivity, current)
+      : (currentActivity ?? previousActivity);
   return {
     name: activity ? activityDisplayTitle(activity) : t("ov.ha"),
     historical: currentActivity == null,
@@ -209,7 +222,11 @@ export function buildStatusOverviewUnit(
 ): StatusOverviewUnit {
   const locale: AppLocale = input.locale ?? "en";
   const t = createTranslatorFor(locale, "leadOverview");
-  const sections = { current: input.currentSection, previous };
+  const sections = {
+    current: input.currentSection,
+    previous,
+    editable: input.currentItemsEditable,
+  };
   const presentation =
     kind === "product"
       ? buildProductPresentation(id, sections, t)

@@ -28,8 +28,8 @@ function UnitKind({ kind }: { readonly kind: StatusOverviewUnit["kind"] }) {
   const Icon = product ? Package : Compass;
   const label = product ? t("sh.p") : t("sh.a");
   return (
-    <span title={label} className="mr-1 shrink-0 text-muted-foreground">
-      <Icon role="img" aria-label={label} className="size-4" />
+    <span role="img" title={label} className="mr-1 shrink-0 text-muted-foreground">
+      <Icon aria-hidden="true" className="size-4" />
     </span>
   );
 }
