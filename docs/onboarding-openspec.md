@@ -4,15 +4,19 @@ Part of [Developer onboarding](onboarding.md).
 
 ## 8. Workflow: OpenSpec
 
-Changes go through OpenSpec — a light "contract first, then code" process.
+```text
+Describe the behaviour
+        |
+    Implement
+        |
+Check spec + code
+        |
+      Merge
+```
 
-- `openspec/specs/` — the current product behaviour specifications.
-- `pnpm exec openspec list --specs` — the list of specifications.
-- Every change is validated against the contracts before the merge:
-  `pnpm exec openspec validate <id> --strict`.
-
-The typical cycle: describe a non-trivial behaviour → implement it → check the
-specification and the code.
+- Current product behaviour contracts: `openspec/specs/`.
+- List them: `pnpm exec openspec list --specs`.
+- Validate every change before merging: `pnpm exec openspec validate <id> --strict`.
 
 Tests live next to the product code. The root `pnpm test` runs the workspace
 unit tests, the Prisma tests and the repository cleanliness and operations

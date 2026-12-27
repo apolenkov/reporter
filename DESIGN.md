@@ -7,14 +7,11 @@ value.
 
 ## 1. Atmosphere & Identity
 
-WeeklyReport is a calm operational paper surface with editorial-industrial
-character. The working UI is light, warm, and information-dense without being
-harsh: pale sage paper, cream cards, forest-green actions, muted slate/amber
-status cues, and a restrained grid texture. The signature is the contrast
-between that quiet paper report shell and the landing hero's dark forest
-gradient and dot grid. Brand green means a forward commit action; neutral
-slate-green means selection or framing. The product uses depth and hierarchy
-rather than a saturated dashboard rainbow.
+- Working UI: light, information-dense surfaces; pale sage paper, cream cards,
+  forest-green actions, muted slate/amber status cues and a restrained grid texture.
+  Use depth and hierarchy instead of saturated status colors.
+- Brand green means a forward commit action; neutral slate-green means selection or framing.
+- The landing hero's dark forest gradient and dot grid contrast with the light report shell.
 
 ## 2. Color
 

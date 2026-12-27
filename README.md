@@ -22,7 +22,7 @@ The illustration uses fictional data to show the workflow, not a recording of th
 Quick entry with a voiceover in Russian (synthetic voice, 70 seconds):
 [quick-entry-ru.mp4](https://github.com/apolenkov/reporter/releases/download/quick-entry-video/quick-entry-ru.mp4).
 
-![The browser calls Next.js, tRPC requests go to NestJS, and the API uses PostgreSQL, Redis queues, the PDF service and SMTP](docs/images/architecture.png)
+![Browser → Next.js (React) → /trpc → NestJS (tRPC) → Prisma → PostgreSQL; BullMQ/Redis queues, Gotenberg PDF rendering and Nodemailer/SMTP notifications](docs/images/architecture.png)
 
 The diagram follows the application sources. To export a PNG locally, run
 `rsvg-convert docs/images/architecture.svg -o docs/images/architecture.png`.
@@ -87,10 +87,8 @@ key.
 
 ## How it is built
 
-A monorepo on pnpm and Turborepo. Next.js with React serves the interface and
-proxies `/trpc` requests to NestJS. The API stores data in PostgreSQL through
-Prisma. BullMQ uses Redis for queues. Gotenberg renders PDF, and Nodemailer
-sends notifications through SMTP.
+The pnpm/Turborepo monorepo follows the architecture diagram above.
+The table maps its components to source directories.
 
 | Directory                                                   | What it holds                                     |
 | ----------------------------------------------------------- | ------------------------------------------------- |

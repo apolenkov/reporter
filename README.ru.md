@@ -23,7 +23,7 @@
 Быстрый ввод с озвучкой (синтезированный голос, 70 секунд):
 [quick-entry-ru.mp4](https://github.com/apolenkov/reporter/releases/download/quick-entry-video/quick-entry-ru.mp4).
 
-![Браузер обращается к Next.js, запросы tRPC идут в NestJS, API работает с PostgreSQL, очередями Redis, PDF-сервисом и SMTP](docs/images/architecture.ru.png)
+![Браузер → Next.js (React) → /trpc → NestJS (tRPC) → Prisma → PostgreSQL; очереди BullMQ/Redis, рендер PDF в Gotenberg, уведомления Nodemailer/SMTP](docs/images/architecture.ru.png)
 
 Схема по исходникам приложений. Команда отрисовки
 `rsvg-convert docs/images/architecture.ru.svg -o docs/images/architecture.ru.png`.
@@ -83,10 +83,8 @@ pnpm dev
 
 ## Как устроено
 
-Монорепозиторий на pnpm и Turborepo. Next.js с React обслуживает интерфейс и
-проксирует запросы `/trpc` в NestJS. API хранит данные в PostgreSQL через
-Prisma. BullMQ использует Redis для очередей. Gotenberg рендерит PDF,
-Nodemailer отправляет уведомления через SMTP.
+Монорепозиторий на pnpm и Turborepo устроен по схеме выше.
+В таблице указаны каталоги исходников его компонентов.
 
 | Каталог                                                     | Что в нем                                      |
 | ----------------------------------------------------------- | ---------------------------------------------- |

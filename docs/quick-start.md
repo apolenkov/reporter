@@ -79,21 +79,19 @@ pnpm check:push     # before pushing: authors, secrets, format and linters of th
 pnpm check:full     # the whole set, once per wave before the merge
 ```
 
-Before pushing, Lefthook runs `pnpm check:push`: the author addresses and a
-secret search in the new commits, and the format and linters of the changed
-files. Without a comparison with `origin/main` it runs the whole set. Once per
-wave before the merge, run `pnpm check:full`: it adds all static checks, types,
-all tests, the build, the secret search over history and the dependency audit.
-Together with it run the changed integration tests and the scenarios of the
-changed screens: [the commands](operations.md#full-run-before-a-merge).
-Coverage, every browser scenario, PDF, images and speed are checked
-[before a release](operations.md#full-run-before-a-release). GitHub checks do not run automatically. The manual `ci.yml` workflow is a backup
+- **Before push:** Lefthook runs `pnpm check:push` — author addresses and
+  secret search in new commits, format and linters of changed files. Without
+  comparison with `origin/main`, it runs the whole set.
+- **Once per wave before merge:** `pnpm check:full` adds all static checks, types,
+  all tests, build, secret search over history and dependency audit. Also run
+  the [changed integration tests and screen scenarios](operations.md#full-run-before-a-merge).
+- **Before release:** run [coverage, every browser scenario, PDF, images and speed](operations.md#full-run-before-a-release).
+
+The manual `ci.yml` workflow is a backup
 ([ADR 0032](adr/0032-each-check-runs-in-one-place.md)).
 
-The root `pnpm test` runs the workspace unit tests, the Prisma tests and the
-repository cleanliness and operations checks. The database-backed API
-integration tests are not part of it: run them separately through
-`pnpm test:integration`.
+`pnpm test` runs workspace unit and Prisma tests, cleanliness and operations
+checks. Run database-backed API integration tests separately: `pnpm test:integration`.
 
 `pnpm test` substitutes the URL that CI uses,
 `postgresql://ci:ci@localhost:5432/weeklyreport_ci`, when `DATABASE_URL` is not
