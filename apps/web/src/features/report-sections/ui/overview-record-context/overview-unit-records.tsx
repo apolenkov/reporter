@@ -212,7 +212,14 @@ function SavedRecordActions({ record, editable }: SavedRecordProps): JSX.Element
   const stableId = record.stableId;
   if (editable === false || !stableId || (!editRecord && !deleteRecord)) return null;
   return (
-    <div className="flex shrink-0 items-center gap-2">
+    <div className="flex shrink-0 items-center md:pr-1">
+      {deleteRecord ? (
+        <DeleteRecordButton
+          kind={kindLabel(record, t)}
+          text={record.text}
+          onConfirm={deleteRecord.bind(undefined, record.kind, stableId)}
+        />
+      ) : null}
       {editRecord && (
         <EditRecordButton
           record={record}
@@ -221,13 +228,6 @@ function SavedRecordActions({ record, editable }: SavedRecordProps): JSX.Element
           }}
         />
       )}
-      {deleteRecord ? (
-        <DeleteRecordButton
-          kind={kindLabel(record, t)}
-          text={record.text}
-          onConfirm={deleteRecord.bind(undefined, record.kind, stableId)}
-        />
-      ) : null}
     </div>
   );
 }
@@ -237,7 +237,7 @@ function SavedRecordRow({ record, editable }: SavedRecordProps): JSX.Element {
     <li
       id={record.recordId ? reviewRecordAnchor(record.kind, record.recordId) : undefined}
       tabIndex={-1}
-      className="flex min-w-0 flex-wrap items-start justify-between gap-2 border-t border-[var(--color-border-subtle)] px-4 py-2 text-sm"
+      className="flex min-h-[calc(var(--touch-target-min)+1.0625rem)] min-w-0 flex-wrap items-start justify-between gap-2 border-t border-[var(--color-border-subtle)] px-4 py-2 text-sm"
     >
       <SavedRecordText record={record} />
       <SavedRecordActions record={record} editable={editable} />

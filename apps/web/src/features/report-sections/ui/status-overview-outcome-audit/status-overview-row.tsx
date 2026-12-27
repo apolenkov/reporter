@@ -298,6 +298,7 @@ export function StatusOverviewUnitRow(props: StatusOverviewUnitRowProps): JSX.El
       data-print-empty={
         isEmptyOnPaper(props.unit, props.rows, props.hidePreviousColumn) ? "true" : undefined
       }
+      data-lead-card={state.records.quiet && props.editable ? "" : undefined}
       className={state.records.quiet ? QUIET_CARD : CLASSIC_CARD}
     >
       <UnitCardContent row={props} state={state} />
@@ -307,11 +308,18 @@ export function StatusOverviewUnitRow(props: StatusOverviewUnitRowProps): JSX.El
 }
 
 function UnitInspection({ row: props, state }: UnitCardContentProps) {
-  if (state.collapsed && props.editable) return null;
+  if (props.editable) {
+    const description = props.unit.activityFields?.description;
+    if (state.collapsed || !description) return null;
+    return (
+      <p className="border-t border-[var(--color-border-subtle)] px-4 py-2 text-sm break-words whitespace-pre-wrap">
+        {description}
+      </p>
+    );
+  }
   if (!props.health || !props.healthExpanded) return null;
   return (
     <ReportHealthDetail
-      note={props.editable ? props.unit.activityFields?.description : undefined}
       unit={props.health}
       panelId={props.healthPanelId}
       onClose={props.onCloseHealth}

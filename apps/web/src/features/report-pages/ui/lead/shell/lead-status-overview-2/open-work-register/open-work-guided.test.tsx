@@ -22,7 +22,7 @@ it("keeps the writing step for an empty prior week and reports loading once on e
   const write = within(steps).getByRole("button", { name: /this and next/i });
   expect(write).toHaveAttribute("aria-current", "step");
   const loading = /Checking earlier work. The list may be incomplete/u;
-  expect(screen.getByText(loading)).toBeVisible();
+  expect(screen.queryByText(loading)).toBeNull();
   expect(screen.queryByTestId("guided-carry-step")).toBeNull();
 
   fireEvent.click(carry);

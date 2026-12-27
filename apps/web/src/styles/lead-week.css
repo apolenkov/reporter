@@ -250,3 +250,38 @@
     margin-inline-start: auto;
   }
 }
+
+/* An open editor removes the menu and the pencil: the text must not move. */
+@media (width >= 48rem) and (pointer: fine) and (hover: hover) {
+  [data-lead-card]
+    [data-overview-lineage-lane="current"]
+    .overview-record:not(
+      :has(.overview-status-buttons, [data-overview-inline-editor]),
+      [data-overview-answers="true"]
+    )
+    .overview-record-trigger {
+    margin-inline-start: var(--touch-target-min);
+  }
+
+  [data-lead-card]
+    .overview-record:not(
+      :has([data-overview-detail-action], [data-overview-inline-editor]),
+      [data-overview-answers="true"]
+    ) {
+    padding-right: 3rem;
+  }
+}
+
+/* A phone card reads name first: the fold stays beside it, the starts follow. */
+@media (width < 48rem) {
+  .overview-record:has(.overview-status-buttons) > p {
+    order: 2;
+    padding-inline: 0;
+  }
+
+  .week-header [data-unit-collapse] {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+  }
+}

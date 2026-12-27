@@ -246,13 +246,7 @@ function closeOnEscape(event: KeyboardEvent, onClose: () => void): void {
   onClose();
 }
 
-function DetailBody({
-  unit,
-  note,
-}: {
-  readonly unit: ReportHealthUnit;
-  readonly note?: string | null | undefined;
-}) {
+function DetailBody({ unit }: { readonly unit: ReportHealthUnit }) {
   const t = useTranslations("leadOverview");
   return (
     <>
@@ -263,7 +257,6 @@ function DetailBody({
       {unit.kind === "activity" ? (
         <p className="mt-3 text-compact text-[var(--color-muted-foreground)]">{t("hl.ai")}</p>
       ) : null}
-      {note && <p className="mt-3 whitespace-pre-wrap break-words text-sm">{note}</p>}
       <HealthRiskList risks={unit.risks} />
       <p className="mt-4 text-compact text-[var(--color-muted-foreground)]">{t("hl.ro")}</p>
     </>
@@ -271,13 +264,11 @@ function DetailBody({
 }
 
 export function ReportHealthDetail({
-  note,
   unit,
   panelId,
   onClose,
 }: {
   readonly unit: ReportHealthUnit;
-  readonly note?: string | null | undefined;
   readonly panelId: string;
   readonly onClose: () => void;
 }): JSX.Element {
@@ -293,7 +284,7 @@ export function ReportHealthDetail({
       className="m-3 min-w-0 scroll-mt-24 rounded-[var(--radius-sm)] border border-[var(--color-border-strong)] bg-[var(--color-surface-muted)] p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
     >
       <DetailHeading unit={unit} onClose={onClose} />
-      <DetailBody unit={unit} note={note} />
+      <DetailBody unit={unit} />
     </section>
   );
 }

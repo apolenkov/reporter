@@ -1,4 +1,3 @@
-import { Info } from "lucide-react";
 import type { JSX, MouseEvent, ReactNode } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -74,18 +73,21 @@ function UnitDetails({ unit, health, healthExpanded }: WeekUnitHeaderProps) {
   );
 }
 
+function HistoricalMark({ unit }: { readonly unit: StatusOverviewUnit }): JSX.Element | null {
+  const t = useTranslations("leadOverview");
+  if (!unit.historical) return null;
+  return <span className="text-xs font-semibold text-muted-foreground">{t("sh.hi")}</span>;
+}
+
 function ReaderHeader(props: WeekUnitHeaderProps): JSX.Element {
   const { unit, health, readOnly = false, controls } = props;
-  const t = useTranslations("leadOverview");
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-3 px-4 md:pt-2">
       <UnitTitle {...props} />
       <div className={readOnly ? "max-md:order-1" : "contents"}>
         <WeekStatusMark status={health?.status ?? unit.status} unbackedMark={unit.unbackedMark} />
       </div>
-      {unit.historical ? (
-        <span className="text-xs font-semibold text-muted-foreground">{t("sh.hi")}</span>
-      ) : null}
+      <HistoricalMark unit={unit} />
       <div
         className={`ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 ${
           readOnly ? "max-md:contents" : ""
@@ -103,7 +105,7 @@ function foldHeader(event: MouseEvent<HTMLDivElement>): void {
   const header = event.currentTarget;
   if (
     !(event.target instanceof Element) ||
-    event.target.closest("button,a,input,textarea,select,[role=button]")
+    event.target.closest("button,a,input,textarea,select,details,[role=button]")
   )
     return;
   const selection = window.getSelection();
@@ -117,46 +119,29 @@ function foldHeader(event: MouseEvent<HTMLDivElement>): void {
   header.querySelector<HTMLButtonElement>("[data-unit-collapse]")?.click();
 }
 
-function Inspection(props: WeekUnitHeaderProps) {
-  const t = useTranslations("leadOverview");
-  if (!props.health) return null;
-  return (
-    <button
-      type="button"
-      className="inline-flex size-11 shrink-0 items-center justify-center text-muted-foreground"
-      aria-expanded={props.healthExpanded}
-      aria-controls={props.healthExpanded ? props.healthPanelId : undefined}
-      aria-label={t("hl.df", { name: props.unit.name })}
-      onClick={(event) => {
-        props.onInspect(props.unit.key, event.currentTarget);
-      }}
-    >
-      <Info aria-hidden="true" className="size-4" />
-    </button>
-  );
-}
-
 export function WeekUnitHeader(props: WeekUnitHeaderProps): JSX.Element {
   const { unit, health } = props;
-  const t = useTranslations("leadOverview");
   if (props.readOnly) return <ReaderHeader {...props} />;
   return (
     <div
       data-testid="week-header"
-      className="week-header grid min-w-0 cursor-pointer items-start gap-x-3 rounded-t-lg px-4 pt-2 hover:bg-[var(--color-surface-hover)] md:grid-cols-[minmax(0,1fr)_auto]"
+      className="week-header relative grid min-w-0 cursor-pointer items-start gap-x-3 rounded-t-lg px-4 pt-2 hover:bg-[var(--color-surface-hover)] md:grid-cols-[minmax(0,1fr)_auto]"
       onClickCapture={foldHeader}
     >
       <div className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-3">
-        <h4 className="min-w-0 py-1 font-semibold leading-5 max-md:basis-full">{unit.name}</h4>
-        <WeekStatusMark status={health?.status ?? unit.status} unbackedMark={unit.unbackedMark} />
-        {unit.historical ? (
-          <span className="text-xs font-semibold text-muted-foreground">{t("sh.hi")}</span>
-        ) : null}
+        <h4 className="min-w-0 py-1 font-semibold leading-5 max-md:min-h-11 max-md:basis-full max-md:content-center max-md:pr-12">
+          {unit.name}
+        </h4>
+        <WeekStatusMark
+          steady
+          status={health?.status ?? unit.status}
+          unbackedMark={unit.unbackedMark}
+        />
+        <HistoricalMark unit={unit} />
         {props.information}
-        <Inspection {...props} />
         {props.headerAction}
       </div>
-      <div className="week-actions flex min-w-0 items-start justify-end gap-2 max-md:row-start-1">
+      <div className="week-actions flex min-w-0 items-start gap-2 max-md:-ml-1 md:justify-end">
         {props.controls}
       </div>
       {!health ? <UnitDetails {...props} /> : null}

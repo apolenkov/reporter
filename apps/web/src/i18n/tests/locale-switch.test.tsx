@@ -100,7 +100,9 @@ it("defaults to RU without a cookie, persists EN across reload, and switches bac
     screen.getByRole("textbox", {
       name: "На этой неделе: добавить, что сделано\u00A0— Payments",
     }),
-  ).toHaveValue("Черновик после перезагрузки");
+  ).toHaveValue("");
+  // Leaving the field saved the text once, as a record of this week.
+  expect(screen.getByText("Черновик после перезагрузки")).toBeVisible();
 
   reloadedEn.unmount();
   document.documentElement.lang = "";

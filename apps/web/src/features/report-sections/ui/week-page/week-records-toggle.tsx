@@ -1,5 +1,4 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { List } from "lucide-react";
 import { type JSX, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
@@ -44,7 +43,7 @@ function RecordsButton({
         readOnly ? "max-md:order-1 max-md:ml-auto" : ""
       }`}
     >
-      {readOnly ? counts : <RecordListIcon counts={counts} />}
+      {counts}
     </Button>
   );
 }
@@ -156,23 +155,8 @@ export function useUnitRecords(props: UnitRecordsArgs): UnitRecordsResult {
   return { quiet, toggle, panel: quiet && records.length > 0 ? { id, open } : undefined };
 }
 
-function RecordListIcon({ counts }: { readonly counts: string }) {
-  return (
-    <>
-      <span className="sr-only">{counts}</span>
-      <List aria-hidden="true" className="size-4" />
-    </>
-  );
-}
+/** The lead always sees the records below; only a reader folds them behind the count. */
 function WeekRecordsToggle(props: WeekRecordsToggleProps) {
-  return (
-    <>
-      {!props.readOnly && (
-        <span aria-hidden="true" className="text-compact text-muted-foreground">
-          {props.counts}
-        </span>
-      )}
-      <RecordsButton {...props} />
-    </>
-  );
+  if (props.readOnly) return <RecordsButton {...props} />;
+  return <span className="text-compact text-muted-foreground">{props.counts}</span>;
 }
