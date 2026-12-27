@@ -122,7 +122,7 @@ mark MUST show the note under its name unless the group already explains it.
 A red note MUST be omitted when any blocked issue in the group shows a reason
 with at least one visible character, even for a different stage or reporter. An at-risk issue alone does
 not explain a blocked status. An unexplained at-risk mark on the dashboard MUST say
-that the lead did not specify the reason for the status only where there is no
+that the reporter did not specify the reason for the status only where there is no
 reason displayed.
 A Review queue row MUST state how many
 products of that lead's own section carry an unbacked mark, and its details MUST

@@ -68,13 +68,13 @@ describe("lead-week.css", () => {
   });
 
   it("reserves the room under the phone actions in rem", () => {
-    const [scrollport] = rules().filter((rule) =>
+    const [reportArea] = rules().filter((rule) =>
       rule.selector.startsWith(".lead-completion-scrollport"),
     );
 
-    expect(scrollport?.toString()).toContain("padding-bottom: 5rem");
-    expect(scrollport?.toString()).toContain("scroll-padding-bottom: 5rem");
-    expect(scrollport?.toString()).toContain("overflow-anchor: none");
+    expect(reportArea?.toString()).toContain("padding-bottom: 5rem");
+    expect(reportArea?.toString()).toContain("scroll-padding-bottom: 5rem");
+    expect(reportArea?.toString()).toContain("overflow-anchor: none");
   });
 
   it("gives the slides page the same room below the deck on a phone", () => {

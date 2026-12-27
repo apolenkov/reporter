@@ -233,7 +233,7 @@ describe("BlockedAtRiskTable — preview and grouping by product", () => {
       />,
     );
     expect(screen.getByText("Needs approval")).toBeVisible();
-    expect(screen.queryByText("The lead did not specify the reason for the status")).toBeNull();
+    expect(screen.queryByText("The reporter did not specify the reason for the status")).toBeNull();
   });
 
   it("keeps the missing reason note when no reason is shown", () => {
@@ -245,7 +245,9 @@ describe("BlockedAtRiskTable — preview and grouping by product", () => {
         expanded
       />,
     );
-    expect(screen.getByText("The lead did not specify the reason for the status")).toBeVisible();
+    expect(
+      screen.getByText("The reporter did not specify the reason for the status"),
+    ).toBeVisible();
   });
 
   it("keeps a red mark out of the preview and says it under the product name once expanded", () => {

@@ -24,7 +24,7 @@ vi.mock("../dashboard-source-slot/lead-queue-actions", () => ({
 
 const NOTES = {
   red: "Blocked status without a blocker",
-  yellow: "The lead did not specify the reason for the status",
+  yellow: "The reporter did not specify the reason for the status",
 } as const;
 
 // openspec: head-dashboard-clarity. A mark is no issue, so it needs its own place.
