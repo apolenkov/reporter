@@ -122,6 +122,18 @@ describe("JobsTab — truthful partial search", () => {
       ),
     );
   }
+  it("keeps a partial search result visible when loading more fails", async () => {
+    renderPages(({ cursor }) => {
+      if (cursor === 50) throw new Error("page failed");
+      return { jobs: [makeJob("first")], nextCursor: 50 };
+    });
+    await screen.findByTestId("jobs-row-first");
+    await userEvent.type(screen.getByTestId("jobs-search"), "missing");
+    await userEvent.click(screen.getByRole("button", { name: "Load more" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not load more jobs.");
+    expect(screen.getByText("No matches in the loaded results. Load more.")).toBeVisible();
+    expect(screen.queryByText(/Queue is clean/)).toBeNull();
+  });
   it("retries only the failed page while retaining rows", async () => {
     const cursors: (number | null)[] = [];
     renderPages(({ cursor }) => {

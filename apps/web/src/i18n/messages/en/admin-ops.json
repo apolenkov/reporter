@@ -5,7 +5,6 @@
     "queueLabel": "Queue",
     "loadingAria": "Loading failed jobs",
     "loading": "Loading…",
-    "noFailedJobs": "No failed jobs",
     "loadedCount": "{count} loaded",
     "loadedCountMore": "{count} loaded, more available",
     "matchesCount": "{matches, plural, one {# match} other {# matches}} · {loaded}",

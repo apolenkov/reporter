@@ -85,7 +85,13 @@ export type AdminReminderExecutionView = Pick<
   | "errorMessage"
 >;
 
+export type ActionPeriod = Pick<
+  AdminSnapshot["periods"][number],
+  "id" | "weekLabel" | "periodStart" | "periodEnd"
+>;
+
 export interface MappedAdminSnapshot {
+  readonly periods?: readonly ActionPeriod[];
   groups: AdminGroupView[];
   users: AdminUserView[];
   products: AdminProductView[];

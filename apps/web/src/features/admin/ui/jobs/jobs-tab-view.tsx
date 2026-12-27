@@ -72,7 +72,8 @@ function JobsListState({
   "isLoading" | "query" | "jobs" | "filteredJobs" | "queue" | "hasNextPage"
 >) {
   if (isLoading) return <JobsSkeleton />;
-  if (query.data === undefined || query.isError || filteredJobs.length > 0) return null;
+  if (query.data === undefined || filteredJobs.length > 0) return null;
+  if (query.isError && jobs.length === 0) return null;
   return (
     <JobsEmptyState queue={queue} queueIsClean={jobs.length === 0} hasNextPage={hasNextPage} />
   );
@@ -163,7 +164,6 @@ function JobsLoadMore({
 
 function jobsCount(props: JobsTabViewProps, t: AppTranslator<"adminOps">): string {
   if (props.isLoading) return t("jobs.loading");
-  if (isEmptyQueue(props)) return t("jobs.noFailedJobs");
   const loaded = props.hasNextPage
     ? t("jobs.loadedCountMore", { count: props.jobs.length })
     : t("jobs.loadedCount", { count: props.jobs.length });
@@ -218,7 +218,7 @@ export function JobsTabView(props: JobsTabViewProps): JSX.Element {
         title={t("jobs.title")}
         description={t(`jobs.queues.${props.queue}.description`)}
         count={
-          props.query.isError && props.query.data === undefined ? null : (
+          !props.isLoading && props.jobs.length === 0 ? null : (
             <span className="min-w-0 max-sm:grid max-sm:min-h-[2lh] max-sm:items-center">
               {jobsCount(props, t)}
             </span>

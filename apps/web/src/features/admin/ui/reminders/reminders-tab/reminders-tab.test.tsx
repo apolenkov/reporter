@@ -13,6 +13,7 @@ import type {
   AdminReminderView,
 } from "../../../model/admin-types/admin-types";
 import { RemindersTab } from "./reminders-tab";
+import { futureRule, policyDeadline, policyEscalation } from "./reminders-tab.fixtures";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
@@ -44,36 +45,6 @@ vi.mock("sonner", () => ({
     },
   },
 }));
-
-const policyDeadline: AdminReminderPolicyView = {
-  id: "b0000000-0000-4000-8000-000000000001",
-  kind: "deadline",
-  offsetMinutes: -1440,
-  timezone: "Europe/Moscow",
-  audience: "lead-with-draft",
-  active: true,
-  validFrom: new Date("2026-05-01T12:34:56.789Z"),
-  validUntil: null,
-};
-
-const policyEscalation: AdminReminderPolicyView = {
-  id: "b0000000-0000-4000-8000-000000000002",
-  kind: "escalation",
-  offsetMinutes: 120,
-  timezone: "Europe/Moscow",
-  audience: "head-of-late",
-  active: false,
-  validFrom: new Date("2026-05-01T09:12:34.567+03:00"),
-  validUntil: new Date("2026-12-31T23:59:59.999Z"),
-};
-
-// Far-future fire time so the next-send line is deterministic whatever day the
-// suite runs.
-const futureRule: AdminReminderView = {
-  policyId: policyDeadline.id,
-  fireAt: new Date("2099-05-07T10:00:00.000Z"),
-  active: true,
-};
 
 const expectDisabled = (el: HTMLElement, busy: boolean) => {
   expect(el.matches(":disabled")).toBe(busy);
@@ -255,6 +226,12 @@ describe("RemindersTab — plain-language cards", () => {
     expect(row2).toHaveTextContent("No upcoming sends");
     expect(row2).not.toHaveTextContent("escalation");
     expect(row2).not.toHaveTextContent("head-of-late");
+  });
+
+  it("shows no upcoming sends for an expired enabled reminder without rules", () => {
+    const expired = { ...policyDeadline, validUntil: new Date("2000-01-01T00:00:00Z") };
+    renderTab({ policies: [expired], derivedRulesByPolicyId: {} });
+    expect(screen.getByTestId(`policy-row-${expired.id}`)).toHaveTextContent("No upcoming sends");
   });
 
   it("does not invent a send date for an enabled reminder without generated rules", () => {

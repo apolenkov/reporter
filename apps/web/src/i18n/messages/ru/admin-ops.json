@@ -5,7 +5,6 @@
     "queueLabel": "Очередь",
     "loadingAria": "Загрузка сбойных задач",
     "loading": "Загрузка…",
-    "noFailedJobs": "Нет сбойных задач",
     "loadedCount": "Загружено: {count}",
     "loadedCountMore": "Загружено: {count}, есть ещё",
     "matchesCount": "Найдено: {matches} · {loaded}",

@@ -1,23 +1,18 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { TRPCProxyContext } from "../../../shared/lib/trpc/trpc-context";
-import { createMockTRPC } from "../../../test-utils/mock-trpc";
-import { ActionLogTab } from "./action-log-tab";
 import {
   type ActionLogInput,
   type ActionLogPage,
   ACTORS,
   event,
   filterEvents,
-  type UserOption,
 } from "./tests/action-log-tab.fixtures";
+import { renderTab } from "./tests/render-action-log-tab";
 
 const nav = vi.hoisted(() => ({
   currentSearch: "",
@@ -29,34 +24,6 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/admin",
   useSearchParams: () => new URLSearchParams(nav.currentSearch),
 }));
-
-function renderTab(
-  query: (input: ActionLogInput) => Promise<ActionLogPage>,
-  users: UserOption = ACTORS,
-) {
-  const { proxy } = createMockTRPC([{ path: ["admin", "actionLog", "list"], query }]);
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false, gcTime: 0 } },
-  });
-
-  function Wrapper({ children }: { readonly children: ReactNode }) {
-    return (
-      <QueryClientProvider client={queryClient}>
-        <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
-      </QueryClientProvider>
-    );
-  }
-
-  const result = render(<ActionLogTab users={users} timeZone="Europe/Moscow" />, {
-    wrapper: Wrapper,
-  });
-  return {
-    ...result,
-    rerenderTab: () => {
-      result.rerender(<ActionLogTab users={users} timeZone="Europe/Moscow" />);
-    },
-  };
-}
 
 beforeEach(() => {
   nav.currentSearch = "";
@@ -72,6 +39,42 @@ afterEach(() => {
 });
 
 describe("ActionLogTab pagination", () => {
+  it.each(["admin.deactivateUser", "admin.activateUser", "admin.deleteUser"])(
+    "identifies the target of %s",
+    async (procedure) => {
+      const items = [event("change", "actor", { procedure })];
+      renderTab(
+        () => Promise.resolve({ items, nextCursor: null }),
+        [{ id: "change-target", name: "Target" }],
+      );
+      expect(await screen.findByText("Affected user: Target")).toBeVisible();
+    },
+  );
+
+  it("withholds target labels until the directory and periods arrive", async () => {
+    const items = [
+      event("change", "actor"),
+      event("publish", "actor", { procedure: "period.publish" }),
+    ];
+    renderTab(() => Promise.resolve({ items, nextCursor: null }), null);
+    await screen.findByText("Saved user");
+    expect(screen.queryByText(/Affected user:|Report unavailable/)).toBeNull();
+  });
+
+  it("shows the target week, its date range or a missing report", async () => {
+    const items = ["period.publish", "period.reopen", "admin.deleteReport"].map((procedure, i) =>
+      event(String(i), "actor", { procedure }),
+    );
+    const dates = { periodStart: new Date("2026-06-01"), periodEnd: new Date("2026-06-07") };
+    renderTab(() => Promise.resolve({ items, nextCursor: null }), ACTORS, [
+      { ...dates, id: "1-target", weekLabel: "  " },
+      { ...dates, id: "0-target", weekLabel: "Summer week" },
+    ]);
+    expect(await screen.findByText("Summer week")).toBeVisible();
+    expect(screen.getByText(/^Jun 1–7, 2026$/u)).toBeVisible();
+    expect(screen.getByText("Report unavailable")).toBeVisible();
+  });
+
   it("names an affected user only from the already loaded directory", async () => {
     const users = [
       { id: "actor-id", name: "Example actor" },
@@ -436,7 +439,7 @@ describe("ActionLogTab narrow layout", () => {
     const list = await screen.findByRole("list", { name: "Action log cards" });
     expect(matchMedia).toHaveBeenCalledWith("(width < 40rem)");
     expect(screen.queryByRole("table")).toBeNull();
-    expect(within(list).getByText("first-user")).toBeInTheDocument();
+    expect(within(list).getByText("Performed by: first-user")).toBeInTheDocument();
     expect(within(list).getByText("Saved user")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /Details/ }));
@@ -454,6 +457,7 @@ describe("ActionLogTab narrow layout", () => {
     );
 
     const tableRegion = await screen.findByRole("region", { name: "Action log table" });
+    expect(within(tableRegion).getByRole("columnheader", { name: "Performed by" })).toBeVisible();
     expect(tableRegion).toHaveClass("overflow-x-auto");
     expect(within(tableRegion).getAllByRole("columnheader")).toHaveLength(5);
     const rows = tableRegion.querySelectorAll("tbody tr");

@@ -10,7 +10,7 @@ import { type JSX, useMemo } from "react";
 import { useTranslations } from "../../../i18n/provider";
 import { LoadProblem } from "../../../shared/ui/feedback/stale-data/load-problem";
 import { TabHeader, TabSearch } from "../../../shared/ui/tabs/tab-header";
-import type { AdminUserView } from "../model/admin-types/admin-types";
+import type { ActionPeriod, AdminUserView } from "../model/admin-types/admin-types";
 import { ActionLogCard, ActionLogRow } from "./action-log-row";
 import { ActionLogSkeleton } from "./action-log-skeleton";
 import {
@@ -20,6 +20,7 @@ import {
   useNarrowScreen,
 } from "./jobs/action-log-filters";
 import { type ActionLogPagination, useActionLogPagination } from "./jobs/action-log-pagination";
+import { useActionTarget } from "./jobs/use-action-target";
 
 const MAX_SEARCH_LENGTH = 100;
 const COLUMN_KEYS = ["colTime", "colUser", "colProcedure", "colStatus", "colDetails"] as const;
@@ -39,21 +40,7 @@ function ActionLogTableHead() {
   );
 }
 
-function affectedUserName(
-  row: AdminActionLogEvent,
-  userNames: ReadonlyMap<string, string> | undefined,
-): string | null | undefined {
-  const userActions = [
-    "admin.saveUser",
-    "admin.deleteUser",
-    "admin.deactivateUser",
-    "admin.activateUser",
-  ];
-  if (row.targetId === null || !userActions.includes(row.procedure)) return undefined;
-  return userNames?.get(row.targetId) ?? null;
-}
-
-function ActionLogTable({ rows, userNames, timeZone }: ActionLogRowsProps) {
+function ActionLogTable({ rows, userNames, targetLabel, timeZone }: ActionLogRowsProps) {
   const t = useTranslations("adminOps");
   return (
     <Table label={t("actionLog.tableAria")}>
@@ -65,7 +52,7 @@ function ActionLogTable({ rows, userNames, timeZone }: ActionLogRowsProps) {
             key={row.id}
             row={row}
             userName={userNames && (userNames.get(row.userId) ?? null)}
-            targetName={affectedUserName(row, userNames)}
+            targetLabel={targetLabel(row)}
             timeZone={timeZone}
           />
         ))}
@@ -162,12 +149,13 @@ function ActionLogSearch({
 }
 
 interface ActionLogRowsProps {
+  readonly targetLabel: ReturnType<typeof useActionTarget>;
   readonly rows: readonly AdminActionLogEvent[];
   readonly userNames: ReadonlyMap<string, string> | undefined;
   readonly timeZone: string;
 }
 
-function ActionLogCards({ rows, userNames, timeZone }: ActionLogRowsProps) {
+function ActionLogCards({ rows, userNames, targetLabel, timeZone }: ActionLogRowsProps) {
   const t = useTranslations("adminOps");
   return (
     <ul aria-label={t("actionLog.cardsAria")} className="space-y-2">
@@ -176,7 +164,7 @@ function ActionLogCards({ rows, userNames, timeZone }: ActionLogRowsProps) {
           key={row.id}
           row={row}
           userName={userNames && (userNames.get(row.userId) ?? null)}
-          targetName={affectedUserName(row, userNames)}
+          targetLabel={targetLabel(row)}
           timeZone={timeZone}
         />
       ))}
@@ -188,16 +176,25 @@ function ActionLogResults({
   pagination,
   narrow,
   userNames,
+  targetLabel,
   timeZone,
 }: {
   readonly pagination: ActionLogPagination;
   readonly narrow: boolean;
+  readonly targetLabel: ActionLogRowsProps["targetLabel"];
   readonly userNames: ActionLogRowsProps["userNames"];
   readonly timeZone: string;
 }) {
   if (pagination.items.length === 0) return null;
   const Rows = narrow ? ActionLogCards : ActionLogTable;
-  return <Rows rows={pagination.items} userNames={userNames} timeZone={timeZone} />;
+  return (
+    <Rows
+      rows={pagination.items}
+      targetLabel={targetLabel}
+      userNames={userNames}
+      timeZone={timeZone}
+    />
+  );
 }
 
 function ActionLogHeader(
@@ -252,19 +249,22 @@ function ActionLogStatus({
 }
 
 export function ActionLogTab({
+  periods,
   users,
   timeZone,
 }: {
+  readonly periods?: readonly ActionPeriod[] | undefined;
   readonly users?: readonly Pick<AdminUserView, "id" | "name">[] | undefined;
   readonly timeZone: string;
 }): JSX.Element {
   const state = useActionLogTabState(users);
+  const targetLabel = useActionTarget(state.userNames, periods);
   const { pagination } = state;
   return (
     <div className="space-y-4" data-testid="action-log-tab">
       <ActionLogHeader {...state} />
       <ActionLogStatus {...state} />
-      <ActionLogResults {...state} timeZone={timeZone} />
+      <ActionLogResults targetLabel={targetLabel} {...state} timeZone={timeZone} />
       {pagination.hasNextPage && (
         <LoadMoreButton
           onClick={pagination.fetchNextPage}
