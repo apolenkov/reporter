@@ -34,6 +34,7 @@
     "colState": "State",
     "colProgress": "Progress",
     "colDeadline": "Deadline",
+    "openReportAria": "Open report: {week}, {range}",
     "colActions": "Actions",
     "reopenedBadge": "reopened",
     "noDeadline": "No deadline",

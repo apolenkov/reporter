@@ -144,6 +144,96 @@ describe("PeriodTable responsive rows", () => {
   });
 });
 
+describe("PeriodTable incomplete week links", () => {
+  const older = makeRow({
+    id: "11111111-1111-4111-8111-111111111121",
+    weekLabel: "Week 19",
+    periodStatus: "reopened",
+    submittedCount: 1,
+    totalCount: 4,
+  });
+  const current = makeRow({
+    id: "11111111-1111-4111-8111-111111111122",
+    weekLabel: "Week 20",
+    periodStart: new Date("2026-05-11T00:00:00Z"),
+    periodEnd: new Date("2026-05-17T23:59:59Z"),
+    submittedCount: 3,
+    totalCount: 7,
+  });
+
+  it.each([
+    {
+      locale: "en",
+      prefix: "Open report:",
+      names: ["Week 19", "Week 20"],
+      ranges: ["May 4–10, 2026", "May 11–17, 2026"],
+    },
+    {
+      locale: "ru",
+      prefix: "Открыть отчёт:",
+      names: ["Неделя 19", "Неделя 20"],
+      ranges: ["4–10 мая 2026", "11–17 мая 2026"],
+    },
+  ] as const)(
+    "opens the selected incomplete week in $locale",
+    async ({ locale, prefix, names, ranges }) => {
+      render(
+        <I18nProvider initialLocale={locale}>
+          <PeriodTable
+            rows={[current, older]}
+            testIdPrefix="active"
+            timeZone="Europe/Moscow"
+            {...handlers()}
+          />
+        </I18nProvider>,
+      );
+      for (const [row, name, range, count] of [
+        [older, names[0], ranges[0], "1/4"],
+        [current, names[1], ranges[1], "3/7"],
+      ] as const) {
+        const record = screen.getByTestId(`periods-active-row-${row.id}`);
+        const link = within(record).getByRole("link", { name: `${prefix} ${name}, ${range}` });
+        expect(link).toHaveTextContent(name);
+        expect(link).toHaveAttribute("href", `/head/report/${row.id}`);
+        expect(record).toHaveClass("grid", "sm:table-row");
+        expect(record.querySelectorAll("td")).toHaveLength(5);
+        expect(link.closest("td")).toHaveClass("col-span-full", "min-w-0");
+        expect(within(record).getByTestId(`periods-row-${row.id}-progress`)).toHaveTextContent(
+          count,
+        );
+      }
+      const olderLink = within(screen.getByTestId(`periods-active-row-${older.id}`)).getByRole(
+        "link",
+      );
+      const activated = vi.fn();
+      olderLink.addEventListener("click", (event) => {
+        activated(event.defaultPrevented);
+        event.preventDefault(); // jsdom does not follow a document navigation.
+      });
+      const user = userEvent.setup();
+      await user.click(olderLink);
+      expect(olderLink).toHaveFocus();
+      await user.keyboard("{Enter}");
+      expect(activated.mock.calls).toEqual([[false], [false]]);
+      expect(olderLink).toHaveAttribute("href", `/head/report/${older.id}`);
+    },
+  );
+
+  it.each([
+    ["scheduled", { periodState: "scheduled", submittedCount: 0, totalCount: 6 }],
+    ["fully submitted", { periodState: "open", submittedCount: 6, totalCount: 6 }],
+    ["no expected submissions", { periodState: "open", submittedCount: 0, totalCount: 0 }],
+    ["published", { periodState: "published", periodStatus: "published" }],
+    ["archived", { periodState: "archived", periodStatus: "published", archived: true }],
+  ] as const)("does not add a report action to a %s row", (_name, overrides) => {
+    const row = makeRow(overrides);
+    renderTable([row]);
+    expect(
+      within(screen.getByTestId(`periods-active-row-${row.id}`)).queryByRole("link"),
+    ).toBeNull();
+  });
+});
+
 describe("PeriodTable row actions", () => {
   it("puts archive and delete in the labeled menu and passes the menu trigger", async () => {
     const row = makeRow({ canArchive: true });

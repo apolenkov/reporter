@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@weeklyreport/ui/components/ui/data/table";
+import Link from "next/link";
 import type { JSX } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
@@ -20,6 +21,7 @@ import {
   formatPeriodRangeWithYear,
   formatStoredWeekLabel,
 } from "../../../../shared/lib/format/format-date";
+import { HEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import { HintTooltip } from "../../../../shared/ui/report-shell/reason-tooltip";
 import { ActionIconRow, type PeriodActionHandlers } from "./periods-action-icon-row";
 
@@ -125,14 +127,24 @@ function CellCaption({ children }: { readonly children: string }) {
 
 function PeriodNameCell({ row }: { readonly row: PeriodListItem }) {
   const locale = useAppLocale();
+  const t = useTranslations("adminPeriod");
+  const week = formatStoredWeekLabel(row.periodStart, row.weekLabel, locale);
+  const range = formatPeriodRangeWithYear(row.periodStart, row.periodEnd, locale);
   return (
     <TableCell className="align-middle col-span-full min-w-0 px-3 py-1 font-medium text-[var(--color-foreground)] sm:px-4 sm:py-3 sm:max-lg:px-2 lg:min-w-48">
-      <span className="block break-words">
-        {formatStoredWeekLabel(row.periodStart, row.weekLabel, locale)}
-      </span>
-      <span className="mt-1 block text-xs text-[var(--color-muted-foreground)]">
-        {formatPeriodRangeWithYear(row.periodStart, row.periodEnd, locale)}
-      </span>
+      {row.periodState === "open" && row.submittedCount < row.totalCount ? (
+        <Link
+          href={`${HEAD_REPORT_ROUTE}/${encodeURIComponent(row.id)}`}
+          prefetch={false}
+          aria-label={t("table.openReportAria", { week, range })}
+          className="block break-words rounded-sm underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+        >
+          {week}
+        </Link>
+      ) : (
+        <span className="block break-words">{week}</span>
+      )}
+      <span className="mt-1 block text-xs text-[var(--color-muted-foreground)]">{range}</span>
     </TableCell>
   );
 }

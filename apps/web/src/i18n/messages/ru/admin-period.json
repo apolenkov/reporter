@@ -34,6 +34,7 @@
     "colState": "Статус",
     "colProgress": "Прогресс",
     "colDeadline": "Срок сдачи",
+    "openReportAria": "Открыть отчёт: {week}, {range}",
     "colActions": "Действия",
     "reopenedBadge": "открыт заново",
     "noDeadline": "Без срока",
