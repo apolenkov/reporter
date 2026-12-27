@@ -144,8 +144,8 @@ function InlineFormView(props: InlineFormViewProps) {
       }}
       className="min-w-0 space-y-3"
     >
-      <p className="break-words pr-24 text-sm font-semibold text-[var(--color-muted-foreground)]">
-        {form.parentName} · {weekLabel}
+      <p className="break-words pr-24 text-sm font-semibold text-muted-foreground max-md:pr-32">
+        {form.parentName}
       </p>
       <FormKeysContext
         value={(event) => {

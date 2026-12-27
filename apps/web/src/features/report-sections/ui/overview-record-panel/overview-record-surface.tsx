@@ -95,7 +95,7 @@ function SheetSurface({ children, ...handlers }: ModalSurfaceProps) {
         aria-describedby={undefined}
         {...layerProps(handlers)}
         showCloseButton={false}
-        className="p-4 [&_button]:min-h-11 [&_button]:min-w-11"
+        className="bg-popover p-4 [&_button]:min-h-11 [&_button]:min-w-11"
       >
         <SheetTitle className="sr-only">{t("rec.r")}</SheetTitle>
         {children}

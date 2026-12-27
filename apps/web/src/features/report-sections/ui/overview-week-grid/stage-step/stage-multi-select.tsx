@@ -98,18 +98,18 @@ function useStageSelection({ value, stages, onChange, previewSeverity }: StageMu
 export function StageMultiSelect(props: StageMultiSelectProps): JSX.Element {
   const { id, stages, error } = props;
   const { t, unavailable, isSelected, toggle, remove, bannerText } = useStageSelection(props);
-  const helperId = `${id}-hint`;
+  const helperId = stages.length > 1 ? `${id}-hint` : undefined;
   const errorId = `${id}-error`;
 
   return (
     <fieldset
-      aria-describedby={error ? `${helperId} ${errorId}` : helperId}
+      aria-describedby={error ? [helperId, errorId].filter(Boolean).join(" ") : helperId}
       aria-invalid={error ? "true" : "false"}
     >
       <legend className="mb-2 block text-compact font-semibold text-[var(--color-muted-foreground)]">
         {t("sh.st")}
       </legend>
-      <StageHelperText id={helperId} t={t} />
+      {helperId && <StageHelperText id={helperId} t={t} />}
       {bannerText && <StageScopeBanner text={bannerText} />}
       <StageChoices stages={stages} isSelected={isSelected} onToggle={toggle} />
       {unavailable.length > 0 && <UnassignedStageChips stages={unavailable} onRemove={remove} />}

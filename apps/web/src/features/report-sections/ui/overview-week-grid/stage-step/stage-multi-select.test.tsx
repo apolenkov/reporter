@@ -61,6 +61,7 @@ describe("StageMultiSelect", () => {
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     expect(screen.getAllByText("Dev").length).toBeGreaterThan(0);
     expect(screen.getByText("Applied automatically")).toBeInTheDocument();
+    expect(screen.queryByText(/Select at least one assigned stage/)).toBeNull();
   });
 
   it("renders preview-warning as a banner ABOVE the checkbox group", () => {
