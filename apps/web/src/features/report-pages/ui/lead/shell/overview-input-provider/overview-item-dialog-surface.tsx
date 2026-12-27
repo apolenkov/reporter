@@ -1,4 +1,4 @@
-import { Sheet, SheetContent, SheetTitle } from "@weeklyreport/ui/components/ui/sheet/sheet";
+import { Dialog, DialogContent, DialogTitle } from "@weeklyreport/ui/components/ui/dialog";
 import { type JSX, type ReactNode, type RefObject, useRef } from "react";
 
 interface OverviewItemDialogSurfaceProps {
@@ -21,17 +21,17 @@ function useGuardedClose(onCancel: () => void, requestCloseRef: RefObject<(() =>
 export function OverviewItemDialogSurface(props: OverviewItemDialogSurfaceProps): JSX.Element {
   const { panel, requestClose } = useGuardedClose(props.onCancel, props.requestCloseRef);
   return (
-    <Sheet
+    <Dialog
       open
       onOpenChange={(open) => {
         if (!open) requestClose();
       }}
     >
-      <SheetContent
+      <DialogContent
         ref={panel}
         aria-modal="true"
         aria-describedby={undefined}
-        className="max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 bg-[var(--color-popover)] sm:max-w-3xl max-md:[&_[data-slot=sheet-close]]:min-h-[var(--touch-target-min)] max-md:[&_[data-slot=sheet-close]]:min-w-[var(--touch-target-min)]"
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 bg-background max-sm:max-w-full"
         onOpenAutoFocus={(event) => {
           // The canonical editor focuses its description on mount and batch reset.
           event.preventDefault();
@@ -42,9 +42,9 @@ export function OverviewItemDialogSurface(props: OverviewItemDialogSurfaceProps)
           props.restoreFocus?.();
         }}
       >
-        <SheetTitle className="pr-10">{props.title}</SheetTitle>
+        <DialogTitle className="pr-10">{props.title}</DialogTitle>
         {props.children}
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   );
 }

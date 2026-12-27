@@ -95,8 +95,7 @@ function OverviewEditorNotices({
 // The dialog opens here only when no record or inline slot hosts the editor.
 function ActiveEditorNotices({ controller }: { readonly controller: OverviewControllerResult }) {
   const { dialog, itemSlot } = controller;
-  const hasHost = Boolean(itemSlot) || Boolean(controller.activeRecord);
-  const hosted = dialog.dialog?.detailsOpen !== true && hasHost;
+  const hosted = controller.activeRecord ?? (itemSlot && !dialog.dialog?.detailsOpen);
   if (hosted) return null;
   return (
     <OverviewEditorNotices

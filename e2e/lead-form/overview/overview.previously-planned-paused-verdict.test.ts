@@ -295,7 +295,7 @@ void test("Parent and stages retains pending outcome details and saves the chose
   await assertStatus({ column: "Next week", text: nextStep, parent: PRODUCT }, "Planned");
   assert.equal(await recordCount(nextStep), 1);
   await openEditor("This week", result, PRODUCT);
-  assert.equal(await stageChecked("Development"), true);
+  assert.equal(await getAttr(await namedRef("button", "Development"), "aria-pressed"), "true");
   assert.equal(await value("Description *"), result);
   await cancelUpdate("This week", PRODUCT);
   await waitClosed({

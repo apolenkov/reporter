@@ -217,7 +217,7 @@ it("withholds Delete for published lineage outside the visible predecessor", asy
 });
 
 it.each([false, true])(
-  "restores the record panel after closing More details (Sheet changed: %s)",
+  "keeps one editor when cancelling details (fields changed: %s)",
   async (changed) => {
     const user = userEvent.setup();
     render(
@@ -233,9 +233,10 @@ it.each([false, true])(
     const panel = screen.getByRole("dialog", { name: "Item" });
     const field = within(panel).getByRole("textbox", { name: "Item text" });
     await user.type(field, " plus draft");
-    const more = within(panel).getByRole("button", { name: "More details" });
+    const more = within(panel).getByRole("button", { name: "Details" });
     await user.click(more);
-    const details = await screen.findByRole("dialog", { name: "Edit item" });
+    const details = await screen.findByRole("dialog", { name: "Item" });
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
     expect(panel).toBeInTheDocument();
     if (changed) {
       const description = within(details).getByRole("textbox", {
@@ -245,7 +246,7 @@ it.each([false, true])(
       await user.clear(description);
       await user.type(description, "Current work");
     }
-    await user.click(within(details).getByRole("button", { name: "Close" }));
+    await user.click(within(details).getByRole("button", { name: "Cancel" }));
     if (changed) {
       const confirmation = await screen.findByRole("alertdialog", {
         name: "Discard changes?",
@@ -256,7 +257,9 @@ it.each([false, true])(
       expect(more).toHaveFocus();
     });
     expect(panel).toBeInTheDocument();
-    expect(field).toHaveValue("Current work plus draft");
+    expect(within(panel).getByRole("textbox", { name: "Item text" })).toHaveValue(
+      "Current work plus draft",
+    );
   },
 );
 
@@ -366,7 +369,7 @@ it("keeps Save and add another in the detailed create Sheet for the same unit an
   });
 });
 
-it("edits a Next week record in More details while preserving its hidden status and reason", async () => {
+it("edits a Next week record in Details while preserving its hidden status and reason", async () => {
   const user = userEvent.setup();
   const saveDraft = saveWithIdentity();
   render(
@@ -381,8 +384,9 @@ it("edits a Next week record in More details while preserving its hidden status 
   );
   const record = await screen.findByRole("dialog", { name: "Item" });
   expect(screen.queryByText("Waiting for access")).toBeNull();
-  await user.click(within(record).getByRole("button", { name: "More details" }));
-  const details = await screen.findByRole("dialog", { name: "Edit item" });
+  await user.click(within(record).getByRole("button", { name: "Details" }));
+  const details = await screen.findByRole("dialog", { name: "Item" });
+  expect(screen.getAllByRole("dialog")).toHaveLength(1);
   expect(within(details).queryByRole("button", { name: "Paused" })).toBeNull();
   expect(within(details).queryByRole("textbox", { name: /Pause reason/ })).toBeNull();
   await user.type(within(details).getByRole("textbox", { name: /Description/ }), " revised");

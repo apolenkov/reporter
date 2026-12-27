@@ -93,6 +93,7 @@ function InlineFormFields({ form, week, ...view }: InlineFormViewProps) {
         form={form}
         products={view.products}
         activities={view.activities}
+        expanded={view.hideNextStatus && view.showPriority}
         showPriority={view.showPriority}
         disabled={view.confirmationOnly}
       />

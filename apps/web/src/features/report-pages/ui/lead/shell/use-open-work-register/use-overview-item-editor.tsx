@@ -259,7 +259,10 @@ function useOverviewDetails(
         current === dialog ? { ...current, detailsOpen: true, detailsBaseline } : current,
       );
     },
-    dismissDetails: detailsDismissal(dialog, setDialog, close),
+    dismissDetails: () => {
+      detailsDismissal(dialog, setDialog, close)();
+      if (dialog?.surface === "record") detailsOrigin.current?.focus();
+    },
     restoreDetailsFocus: () => {
       const origin = detailsOrigin.current;
       detailsOrigin.current = null;

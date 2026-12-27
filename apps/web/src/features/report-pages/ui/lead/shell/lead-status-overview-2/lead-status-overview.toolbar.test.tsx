@@ -2,7 +2,6 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 
-import { expectDefined } from "../../../../../../test-utils/expect-defined.js";
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
 import { PROJECT_ID, REPORT_ID, Wrapper } from "../tests/lead-status-overview.fixtures";
 vi.mock("next/navigation", () => ({
@@ -61,14 +60,11 @@ it("keeps unanswered plans on Last week and explains submission on Review", asyn
   expect(screen.queryByRole("link", { name: "1 plan to answer" })).toBeNull();
   await user.click(screen.getByRole("button", { name: "Edit details: Current work" }));
   const record = await screen.findByRole("dialog", { name: "Item" });
-  await user.click(within(record).getByRole("button", { name: "More details" }));
+  await user.click(within(record).getByRole("button", { name: "Details" }));
   expect(screen.queryByRole("link", { name: "1 plan to answer" })).toBeNull();
   expect(screen.queryByText("Save or cancel your changes to answer another plan.")).toBeNull();
-  // "More details" opens the item dialog above the record panel; the panel is
-  // inert meanwhile and excluded from role queries. Close the dialogs top-down:
-  // details first, then the record editor that reappears once inert lifts.
-  const detailsDialog = expectDefined(screen.getAllByRole("dialog")[0]);
-  await user.click(within(detailsDialog).getByRole("button", { name: "Cancel" }));
+  expect(screen.getAllByRole("dialog")).toEqual([record]);
+  await user.click(within(record).getByRole("button", { name: "Cancel" }));
   const recordDialog = await screen.findByRole("dialog", { name: "Item" });
   await user.click(within(recordDialog).getByRole("button", { name: "Cancel" }));
   await user.click(screen.getByRole("button", { name: "Collapse Payments" }));

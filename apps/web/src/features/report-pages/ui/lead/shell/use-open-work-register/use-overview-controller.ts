@@ -198,7 +198,11 @@ function controllerResult(parts: OverviewControllerParts): OverviewControllerRes
     ...controllerViewFields(parts),
     ...editing,
     pendingInput: editing.pendingInput || readinessSlice.hasReasonDraft,
-    activeRecord: bindings.activeRecord,
+    activeRecord: bindings.activeRecord && {
+      ...bindings.activeRecord,
+      fields: editing.itemEditor,
+      collapse: () => editing.dialog.requestCloseRef.current?.(),
+    },
     ...bindings.reversible,
     latestUndo: undo.latestUndo,
     guided: flow.guided,

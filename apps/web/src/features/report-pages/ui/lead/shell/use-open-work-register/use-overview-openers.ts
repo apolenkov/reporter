@@ -189,7 +189,7 @@ function draftOpeners(context: DraftOpenerContext) {
   };
   return {
     editItem: (target: StatusOverviewEditTarget) => {
-      openEditItem(target, target.source);
+      openEditItem(target, target.source, { record: true });
     },
     editRecord: (target: StatusOverviewEditTarget) => {
       openEditItem(target, target.source, { record: true });

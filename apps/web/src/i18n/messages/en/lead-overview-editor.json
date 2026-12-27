@@ -20,12 +20,12 @@
     "rp": "Promoted next step"
   },
   "rec": {
+    "details": "Details",
     "pd": "You do not have permission to edit this item.",
     "d": "Discussion",
     "r": "Item",
     "rt": "Item text",
     "st": "Step text",
-    "nd": "Next step details",
     "nw": "Next week already has this item",
     "dp": "Published in last week’s report. It can’t be deleted",
     "cd": "This item cannot be deleted.",

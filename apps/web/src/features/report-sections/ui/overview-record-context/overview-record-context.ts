@@ -30,6 +30,8 @@ export interface ActiveRecordEditor {
   readonly failed?: boolean;
   readonly published?: boolean;
   readonly detailsOpen?: boolean;
+  readonly fields?: ReactNode;
+  readonly collapse?: () => void;
   readonly pending: boolean;
   readonly error: string | null;
   readonly close: () => void;

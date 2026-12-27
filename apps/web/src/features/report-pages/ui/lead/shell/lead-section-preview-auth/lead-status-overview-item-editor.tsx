@@ -145,7 +145,7 @@ function OverviewItemDialog(props: OverviewItemDialogProps) {
         saveDisabled={saveDisabled}
         onWeekChange={props.onWeekChange}
         showNextStep={false}
-        showPriority={false}
+        showPriority={dialog.mode === "edit"}
         onSave={(item) => {
           save(item, onSave);
         }}

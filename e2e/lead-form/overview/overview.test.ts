@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { openLeadReport } from "../access.js";
-import { command, fill, findRole, getAttr, refsByRole, snapshot, waitText } from "../browser.js";
+import { command, fill, getAttr, refsByRole, snapshot, waitText } from "../browser.js";
 import { registerE2eHooks } from "../fixtures.js";
 import { assertFocused, centerControl } from "../focus.js";
 import {
@@ -16,6 +16,7 @@ import {
   scopeSnapshot,
   scopeSnapshots,
   waitClosed,
+  waitScope,
 } from "../helpers.js";
 import {
   addActivity,
@@ -231,7 +232,7 @@ void test("the item dialog preserves pending input and makes health inspection m
   assert.equal(await value("Description *"), pending);
   await cancelUpdate("This week", PRODUCT);
   await discardChanges();
-  await waitClosed({ role: "dialog", name: "Edit item" });
+  await waitClosed({ role: "dialog", name: "Item" });
   assert.equal(await writeCount(), before);
   await reloadOverview();
   assert.ok(
@@ -400,14 +401,14 @@ void test("direct item actions edit details and move between current and next we
   await continueToWriteStep();
   const text = "E2E reversible week placement";
   await addInProgress(text);
-  await itemAction({ column: "This week", text }, "More details");
+  await itemAction({ column: "This week", text }, "Details");
   await clickRole("radio", "Next week");
   await fill("Description *", `${text} discarded`);
   await command(["press", "Escape"]);
   await discardChanges();
   await reloadOverview();
   assert.ok((await weekBlock("This week", text)).includes(text));
-  await itemAction({ column: "This week", text }, "More details");
+  await itemAction({ column: "This week", text }, "Details");
   await clickRole("radio", "Next week");
   await namedBlock("form", `Next week update for ${ACTIVITY}`);
   await saveUpdate("Next week");
@@ -415,25 +416,25 @@ void test("direct item actions edit details and move between current and next we
   await assertPlacement("Next week", text);
   await itemAction({ column: "Next week", text }, "Move to this week");
   await waitText("Moved to This week.");
-  assert.equal(scopeCount(await snapshot(), "dialog", "Edit item"), 0);
+  assert.equal(scopeCount(await snapshot(), "dialog", "Item"), 0);
   await saveDraft();
   await reloadOverview();
   await assertPlacement("This week", text);
   await quickMove("This week", text);
   await waitText("Moved to Next week.");
-  assert.equal(scopeCount(await snapshot(), "dialog", "Edit item"), 0);
+  assert.equal(scopeCount(await snapshot(), "dialog", "Item"), 0);
   await saveDraft();
   await reloadOverview();
   await assertPlacement("Next week", text);
   await quickMove("Next week", text);
   await waitText("Moved to This week.");
-  assert.equal(scopeCount(await snapshot(), "dialog", "Edit item"), 0);
+  assert.equal(scopeCount(await snapshot(), "dialog", "Item"), 0);
   await saveDraft();
   await reloadOverview();
   await assertPlacement("This week", text);
   await itemAction({ column: "This week", text }, "Move to next week");
   await waitText("Moved to Next week.");
-  assert.equal(scopeCount(await snapshot(), "dialog", "Edit item"), 0);
+  assert.equal(scopeCount(await snapshot(), "dialog", "Item"), 0);
   await saveDraft();
   await reloadOverview();
   await assertPlacement("Next week", text);
@@ -445,17 +446,8 @@ void test("Edit details changes the parent and persists its owned stage", async 
   await continueToWriteStep();
   const text = "E2E canonical parent placement";
   await addActivity(text);
-  await itemAction({ column: "This week", text }, "More details");
-  // The form slides in from the screen edge; click once it has arrived.
-  await command([
-    "wait",
-    "--fn",
-    `(() => {
-      const panel = document.querySelector('[data-slot="sheet-content"]');
-      return panel !== null && panel.getAnimations().every(({ playState }) => playState === 'finished');
-    })()`,
-  ]);
-  await findRole("DisclosureTriangle", "Edit details", { action: "click" });
+  await itemAction({ column: "This week", text }, "Details");
+  await waitScope({ role: "form", name: `This week update for ${ACTIVITY}` });
   await command([
     "select",
     await namedRef("combobox", "Parent"),

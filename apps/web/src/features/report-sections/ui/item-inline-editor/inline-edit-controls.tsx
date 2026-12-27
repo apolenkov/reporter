@@ -134,15 +134,15 @@ export function InlineEditActions({
   const tc = useTranslations("common");
   const onKeyDown = useFormKeys();
   return (
-    // The bar reaches the edges of the padded sheet, so no field shows under or beside it.
-    <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 flex flex-wrap gap-2 border-t bg-[var(--color-popover)] px-4 pb-4 pt-3">
+    // The bar reaches the edges of the padded editor, so no field shows under or beside it.
+    <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 flex flex-wrap justify-end gap-2 border-t bg-[var(--color-popover)] px-4 pb-4 pt-3">
+      <CancelButton locked={saveBlocked} onCancel={onCancel} />
       <Button type="submit" size="touch" disabled={saveBlocked} onKeyDown={onKeyDown}>
         {tc("actions.save")}
       </Button>
       {onSaveAndAddAnother ? (
         <AddAnotherButton onClick={onSaveAndAddAnother} disabled={saveBlocked} />
       ) : null}
-      <CancelButton locked={saveBlocked} onCancel={onCancel} />
     </div>
   );
 }

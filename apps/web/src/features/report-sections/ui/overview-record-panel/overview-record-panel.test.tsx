@@ -102,13 +102,11 @@ it("removes the record once after the deletion is confirmed", async () => {
   expect(screen.queryByRole("alertdialog")).toBeNull();
 });
 
-it("expands only the derived step in More details", async () => {
+it("keeps the derived step in one window", () => {
   setup(true);
-  await userEvent.click(screen.getByRole("button", { name: "More details" }));
-  const details = screen.getByRole("dialog", { name: "Next step details" });
-  expect(within(details).getByRole("textbox", { name: "Step text" })).toHaveValue("Draft plan");
-  expect(within(details).queryByRole("textbox", { name: "Item text" })).toBeNull();
-  expect(within(details).queryByText("Stage")).toBeNull();
+  expect(screen.queryByRole("button", { name: "More details" })).toBeNull();
+  expect(screen.getByRole("textbox", { name: "Step text" })).toHaveValue("Draft plan");
+  expect(screen.queryByRole("textbox", { name: "Item text" })).toBeNull();
 });
 
 it("retains the draft when the pointer or viewport switches to a modal bottom sheet", async () => {

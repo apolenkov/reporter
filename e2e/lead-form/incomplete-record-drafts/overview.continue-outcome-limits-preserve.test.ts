@@ -69,14 +69,14 @@ void test("Continue outcome limits preserve a result and optional next step of 5
   await command(["set", "viewport", "1280", "720"]);
   await openRecord("This week", result);
   await assertRecordSurfaceGeometry("result-720");
-  await assertRecordControlReachable("More details", "result-720");
+  await assertRecordControlReachable("Details", "result-720");
   await assertRecordControlReachable("Cancel", "result-720");
   await clickRef(await namedRef("button", "Cancel", RECORD_POPOVER));
   await waitClosed(RECORD_POPOVER);
   await command(["set", "viewport", "1280", "600"]);
   await openRecord("This week", result);
   await assertRecordSurfaceGeometry("result-600");
-  await assertRecordControlReachable("More details", "result-600");
+  await assertRecordControlReachable("Details", "result-600");
   await assertRecordControlReachable("Cancel", "result-600");
   await clickRef(await namedRef("button", "Cancel", RECORD_POPOVER));
   await waitClosed(RECORD_POPOVER);
@@ -84,7 +84,7 @@ void test("Continue outcome limits preserve a result and optional next step of 5
   await command(["set", "viewport", "1280", "320"]);
   await openRecord("This week", result);
   await assertRecordSurfaceGeometry("result-320", true);
-  await assertRecordControlReachable("More details", "result-320");
+  await assertRecordControlReachable("Details", "result-320");
   await assertRecordControlReachable("Cancel", "result-320");
   await continueToCanonicalEditor("This week");
   assert.equal(await value("Description *"), result);

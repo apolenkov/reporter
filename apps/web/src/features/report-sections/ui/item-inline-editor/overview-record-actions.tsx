@@ -1,13 +1,6 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { TooltipProvider } from "@weeklyreport/ui/components/ui/sheet/tooltip";
-import {
-  ArrowLeft,
-  ArrowRight,
-  type LucideIcon,
-  Maximize2,
-  MessageSquare,
-  Trash2,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, type LucideIcon, MessageSquare, Trash2 } from "lucide-react";
 import type { JSX } from "react";
 import { toast } from "sonner";
 
@@ -86,7 +79,6 @@ type PanelActionsProps = Pick<PanelProps, "item" | "editor" | "openDiscussion" |
   cancel: () => void;
   save: () => void;
   askDelete: () => void;
-  details: (origin: HTMLButtonElement) => void;
 };
 
 function MoveAction({
@@ -128,7 +120,7 @@ function SubmitActions({
 }
 
 export function PanelActions(props: PanelActionsProps): JSX.Element {
-  const { item, editor, openDiscussion, deletion, askDelete, details } = props;
+  const { item, editor, openDiscussion, deletion, askDelete } = props;
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
   return (
@@ -139,7 +131,6 @@ export function PanelActions(props: PanelActionsProps): JSX.Element {
         act={openDiscussion}
       />
       <MoveAction {...props} />
-      <RecordAction label={t("sh.md")} Icon={Maximize2} act={details} />
       <RecordAction
         label={tc("actions.delete")}
         Icon={Trash2}

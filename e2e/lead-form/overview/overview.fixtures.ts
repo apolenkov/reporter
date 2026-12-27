@@ -15,7 +15,7 @@ import {
 import { RECORD_GEOMETRY_SCRIPT, STICKY_OFFSET_PX_SCRIPT } from "./record-geometry.js";
 
 const DISCARD_CHANGES = "Discard changes?";
-const MORE_DETAILS = "More details";
+const DETAILS = "Details";
 
 export type Week = "This week" | "Next week";
 
@@ -23,8 +23,7 @@ export type Week = "This week" | "Next week";
 // group inside the This week cell of the work item's row.
 export type Column = Week | "Last week" | "Planned last week";
 
-export type ItemAction =
-  "More details" | "Resolve plan" | "Move to next week" | "Move to this week";
+export type ItemAction = "Details" | "Resolve plan" | "Move to next week" | "Move to this week";
 
 /** A work item in the weekly grid: its column, its text, and the unit that owns it. */
 export interface WorkItem<C extends Column = Column> {
@@ -114,7 +113,7 @@ export async function clickRole(role: string, name: string | RegExp): Promise<vo
   await clickRef(await namedRef(role, name));
 }
 
-// Closing the modal form leaves the record's editing popover open; it is
+// Collapsing the details leaves the same record window open. It is
 // dismissed here unless a discard confirmation is still pending.
 export async function cancelUpdate(week: Week, parent: string = ACTIVITY): Promise<void> {
   const form = { role: "form", name: `${week} update for ${parent}` };
@@ -382,7 +381,7 @@ function assertRecordActionsAndFields(
   value: RecordSurfaceGeometry,
   expectScroll: boolean | undefined,
 ): void {
-  assert.ok(value.actions.includes(MORE_DETAILS), `${label}: More details unavailable`);
+  assert.ok(value.actions.includes(DETAILS), `${label}: Details unavailable`);
   assert.ok(value.actions.includes("Cancel"), `${label}: Cancel unavailable`);
   assert.ok(value.content, `${label}: missing scroll container`);
   assert.equal(value.content.overflowY, "auto", `${label}: panel cannot scroll`);
@@ -413,7 +412,7 @@ export async function assertRecordSurfaceGeometry(
 }
 
 export async function assertRecordControlReachable(
-  name: "More details" | "Cancel",
+  name: "Details" | "Cancel",
   label: string,
 ): Promise<void> {
   const ref = await namedRef("button", name, RECORD_POPOVER);
@@ -468,8 +467,8 @@ export async function openEditor(
   text: string,
   parent: string = ACTIVITY,
 ): Promise<void> {
-  await itemAction({ column: week, text, parent }, MORE_DETAILS);
-  await waitScope({ role: "dialog", name: "Edit item" });
+  await itemAction({ column: week, text, parent }, DETAILS);
+  await waitScope({ role: "dialog", name: "Item" });
   await waitScope({ role: "form", name: `${week} update for ${parent}` });
 }
 
@@ -477,7 +476,7 @@ export async function continueToCanonicalEditor(
   week: Week,
   parent: string = ACTIVITY,
 ): Promise<void> {
-  await clickRef(await namedRef("button", MORE_DETAILS, RECORD_POPOVER));
-  await waitScope({ role: "dialog", name: "Edit item" });
+  await clickRef(await namedRef("button", DETAILS, RECORD_POPOVER));
+  await waitScope({ role: "dialog", name: "Item" });
   await waitScope({ role: "form", name: `${week} update for ${parent}` });
 }

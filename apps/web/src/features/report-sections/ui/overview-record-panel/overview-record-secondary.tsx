@@ -1,7 +1,7 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@weeklyreport/ui/components/ui/sheet/sheet";
 import { TooltipProvider } from "@weeklyreport/ui/components/ui/sheet/tooltip";
-import { ArrowRight, Maximize2, MessageSquare, Trash2 } from "lucide-react";
+import { ArrowRight, MessageSquare, Trash2 } from "lucide-react";
 import type { RefObject } from "react";
 import type { JSX } from "react";
 import { toast } from "sonner";
@@ -33,7 +33,6 @@ function unavailableActions(
 ) {
   return [
     [next ? t("sh.mt") : t("sh.mn"), ArrowRight, next ? "movePrev" : "moveNext"],
-    [t("sh.md"), Maximize2, undefined],
     [tc("actions.delete"), Trash2, undefined],
   ] as const;
 }

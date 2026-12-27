@@ -188,8 +188,8 @@ describe("LeadForm Overview", () => {
       }),
     );
     expect(screen.getByRole("textbox", { name: "Step text" })).toHaveValue("Legacy next-week plan");
-    await user.click(screen.getByRole("button", { name: "More details" }));
-    expect(screen.getByRole("dialog", { name: /step/i })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Details" })).toBeNull();
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
     expect(saveDraft).not.toHaveBeenCalled();
   });
 

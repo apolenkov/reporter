@@ -12,6 +12,7 @@ import {
   ItemStatusFields,
 } from "../item-card-status-icons/item-edit-dialog-fields";
 import { choicesForWeek } from "../item-status/item-status-choices";
+import { StageToggles } from "../overview-record-context/overview-stages";
 import { ParentPicker } from "../overview-week-grid/parent-picker";
 import { StageStep } from "../overview-week-grid/stage-step/stage-step";
 import type { useItemEditDialog } from "../status-overview/use-item-edit-dialog";
@@ -30,18 +31,31 @@ export type InlineForm = Omit<
 
 function InlineStageStep({ form }: { readonly form: InlineForm }) {
   const t = useTranslations("leadOverview");
+  if (form.availableStages.length <= 1)
+    return (
+      <StageStep
+        id="item-stage"
+        stageNames={form.stageNames}
+        availableStages={form.availableStages}
+        isDeadEnd={form.isDeadEnd}
+        error={form.stageError}
+        deadEndNotice={t("ii.da", { name: form.parentName })}
+        onChange={(next) => {
+          form.onStageChange([...next]);
+        }}
+      />
+    );
   return (
-    <StageStep
-      id="item-stage"
-      stageNames={form.stageNames}
-      availableStages={form.availableStages}
-      isDeadEnd={form.isDeadEnd}
-      error={form.stageError}
-      deadEndNotice={t("ii.da", { name: form.parentName })}
-      onChange={(next) => {
-        form.onStageChange([...next]);
-      }}
-    />
+    <fieldset name="stageNames" className="min-w-0" aria-invalid={!!form.stageError}>
+      <legend>{t("sh.st")}</legend>
+      {form.isDeadEnd && <p>{t("ii.da", { name: form.parentName })}</p>}
+      <StageToggles
+        owned={form.availableStages}
+        selected={form.stageNames}
+        onChange={form.onStageChange}
+      />
+      {form.stageError && <p role="alert">{form.stageError}</p>}
+    </fieldset>
   );
 }
 
@@ -112,32 +126,35 @@ interface InlineEditDetailsProps {
   readonly form: InlineForm;
   readonly products: ItemEditDialogProps["products"];
   readonly activities: readonly ParentActivityOption[];
+  readonly expanded?: boolean;
   readonly showPriority: boolean;
   readonly disabled: boolean;
 }
 
-export function InlineEditDetails({
-  form,
-  products,
-  activities,
-  showPriority,
-  disabled,
-}: InlineEditDetailsProps): JSX.Element {
+export function InlineEditDetails(props: InlineEditDetailsProps): JSX.Element {
+  const { form, products, activities, showPriority, expanded, disabled } = props;
+  const fields = (
+    <div className="space-y-3 pt-2">
+      <ParentPicker
+        id="item-product"
+        value={form.parent}
+        products={products}
+        activities={activities}
+        onChange={form.onParentChange}
+      />
+      {showPriority ? <ItemPriorityRankField {...form} /> : null}
+    </div>
+  );
   return (
     <fieldset disabled={disabled} className="min-w-0 border-0 p-0">
-      <details>
-        <DetailsSummary />
-        <div className="space-y-3 pt-2">
-          <ParentPicker
-            id="item-product"
-            value={form.parent}
-            products={products}
-            activities={activities}
-            onChange={form.onParentChange}
-          />
-          {showPriority ? <ItemPriorityRankField {...form} /> : null}
-        </div>
-      </details>
+      {expanded ? (
+        fields
+      ) : (
+        <details>
+          <DetailsSummary />
+          {fields}
+        </details>
+      )}
     </fieldset>
   );
 }

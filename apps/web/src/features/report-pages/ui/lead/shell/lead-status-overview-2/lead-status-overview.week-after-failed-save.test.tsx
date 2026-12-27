@@ -162,7 +162,7 @@ async function openItemEditor(user: ReturnType<typeof userEvent.setup>, text: st
     }),
   );
   const record = await screen.findByRole("dialog", { name: "Item" });
-  await user.click(within(record).getByRole("button", { name: "More details" }));
+  await user.click(within(record).getByRole("button", { name: "Details" }));
 }
 
 describe("Overview editor — Active week after a failed save", () => {
