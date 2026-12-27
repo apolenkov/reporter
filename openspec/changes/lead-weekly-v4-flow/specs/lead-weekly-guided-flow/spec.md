@@ -56,3 +56,12 @@ In `This and next`, `StatusOverview` MUST display the editable weeks stacked on 
 
 - **WHEN** a narrow week page changes from editable to submitted
 - **THEN** the read-only weeks use the short week tabs
+
+### Requirement: Shared stage selection
+
+The lead item, risk and decision editors MUST use the same wrapping stage grid with named icons and pressed states.
+
+#### Scenario: Select a stage on a narrow screen
+
+- **WHEN** a lead selects a stage at 360 px
+- **THEN** the icon and name stay together and the button exposes its selection through its border, background and accessible pressed state

@@ -1,12 +1,12 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { Checkbox, Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
+import { Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
 import { type JSX, type RefObject, useState } from "react";
 
-import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { stageDisplayName } from "../../../../shared/lib/format/stage/stage-label";
+import { useTranslations } from "../../../../i18n/provider";
 import { useFormKeys } from "../../../../shared/lib/keyboard/form-keys";
 import type { ItemComposerProps, RiskComposerProps } from "../../model/contextual-entry-contract";
 import { useFocusOnMount } from "../inline-focus/use-focus-on-mount";
+import { StageToggles } from "../overview-record-context/overview-stages";
 
 type SharedRecordView = RiskComposerProps["view"];
 
@@ -122,35 +122,9 @@ export function InlineRecordTextField({
 }
 
 interface OwnedStageProps {
-  readonly stage: string;
   readonly stageNames: readonly string[];
   readonly view: SharedRecordView;
   readonly onStagesChange: (next: readonly string[]) => void;
-}
-
-function OwnedStageChoice({ stage, stageNames, view, onStagesChange }: OwnedStageProps) {
-  const t = useTranslations("leadOverview");
-  const locale = useAppLocale();
-  return (
-    <label className="relative inline-flex min-h-11 cursor-pointer items-center rounded-md border border-border px-3 text-sm has-checked:border-primary has-checked:bg-muted has-checked:text-primary has-focus-visible:ring-2 [overflow-wrap:anywhere]">
-      <Checkbox
-        className="absolute inset-0 size-full cursor-pointer opacity-0"
-        name="stageNames"
-        value={stage}
-        checked={stageNames.includes(stage)}
-        disabled={view.pending}
-        onChange={(event) => {
-          onStagesChange(
-            event.target.checked
-              ? [...stageNames, stage]
-              : stageNames.filter((name) => name !== stage),
-          );
-        }}
-      />
-      {stageDisplayName(stage, locale)}
-      {!view.eligibleStages.includes(stage) && t("rf.nl")}
-    </label>
-  );
 }
 
 export function InlineRecordOwnedStages({
@@ -158,9 +132,9 @@ export function InlineRecordOwnedStages({
   view,
   id,
   onStagesChange,
-}: Omit<OwnedStageProps, "stage"> & { readonly id: string }): JSX.Element {
+}: OwnedStageProps & { readonly id: string }): JSX.Element {
   const t = useTranslations("leadOverview");
-  const stages = [...new Set([...view.eligibleStages, ...stageNames])];
+
   return (
     <fieldset
       className="flex min-w-0 flex-wrap gap-2 text-sm"
@@ -169,9 +143,13 @@ export function InlineRecordOwnedStages({
     >
       <legend>{t("sh.st")}</legend>
       {view.eligibleStages.length === 0 && <p>{t("rf.no")}</p>}
-      {stages.map((stage) => (
-        <OwnedStageChoice key={stage} {...{ stage, stageNames, view, onStagesChange }} />
-      ))}
+      <StageToggles
+        owned={view.eligibleStages}
+        selected={stageNames}
+        disabled={view.pending}
+        allowEmpty
+        onChange={onStagesChange}
+      />
       {view.errors.stageNames && <p id={`${id}-stages`}>{view.errors.stageNames}</p>}
     </fieldset>
   );

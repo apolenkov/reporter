@@ -37,7 +37,7 @@ it("shows the derived author and emits decision intentions", async () => {
   render(<StatusOverviewInlineDecisionForm {...props} />);
   expect(screen.getByText("Lead A")).toBeInTheDocument();
   expect(screen.getByLabelText("Impact")).toHaveAttribute("aria-invalid", "true");
-  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { pressed: true })).not.toBeInTheDocument();
   await user.type(screen.getByLabelText("Deadline (optional)"), "2026-11-30");
   expect(onChange).toHaveBeenCalledWith({
     ...props.value,
@@ -80,7 +80,10 @@ it("explains when eligibility disappears without removing the selected stage", (
     <StatusOverviewInlineDecisionForm {...props} view={{ ...props.view, eligibleStages: [] }} />,
   );
   expect(screen.getByText("No eligible owned stages available.")).toBeInTheDocument();
-  expect(screen.getByRole("checkbox", { name: /Old.*no longer eligible/ })).toBeChecked();
+  expect(screen.getByRole("button", { name: /Old.*no longer eligible/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   expect(onChange).not.toHaveBeenCalled();
 });
 
@@ -119,7 +122,7 @@ it("exposes required errors, keyboard actions, and pending state", async () => {
   expect(text).toHaveAccessibleDescription("Required text");
   expect(screen.getByLabelText("Impact")).toHaveAccessibleDescription("Required impact");
   expect(screen.getByRole("alert")).toHaveTextContent("Try again");
-  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { pressed: true })).not.toBeInTheDocument();
   await user.type(text, "x");
   expect(onChange).toHaveBeenCalledWith({
     ...props.value,
