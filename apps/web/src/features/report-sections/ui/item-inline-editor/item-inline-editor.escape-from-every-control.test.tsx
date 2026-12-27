@@ -24,10 +24,9 @@ describe("ItemInlineEditor keyboard", () => {
         onCancel={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByText("Edit details"));
     const controls = screen
       .getByRole("form")
-      .querySelectorAll<HTMLElement>("button, input, select:not(:disabled), textarea, summary");
+      .querySelectorAll<HTMLElement>("button, input, select:not(:disabled), textarea");
     expect(controls.length).toBeGreaterThan(10);
     for (const control of controls) {
       // A prevented event shows the form's handler ran for this control.

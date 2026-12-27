@@ -1,10 +1,6 @@
 import { useEffect, useEffectEvent } from "react";
-import { flushSync } from "react-dom";
 
-import {
-  JUMP_TARGET_EVENT,
-  STATUS_EDITOR_TARGET,
-} from "../../../../../../shared/lib/keyboard/keyboard-events";
+import { JUMP_TARGET_EVENT } from "../../../../../../shared/lib/keyboard/keyboard-events";
 import type { GuidedWeeklyStep } from "../guided-weekly-flow/guided-weekly-model";
 import { skipLandingEntryFocus } from "../retained-record-copy-form/use-landing-entry-focus";
 
@@ -14,8 +10,8 @@ function isRecord(id: string): boolean {
   return /^(?:show-in-report|review-record):(?:risk|decision):/u.test(id);
 }
 
-// Product cards and the status editor are on Step 2 only, so a jump to one, or an
-// address naming a product, opens that step. Unsaved input keeps the steps locked.
+// Product cards are on Step 2 only, so a jump to one, or an address naming a
+// product, opens that step. Unsaved input keeps the steps locked.
 export function useProductJump(
   reportId: string,
   pendingInput: boolean,
@@ -46,14 +42,9 @@ export function useProductJump(
 
 function handleJump(event: Event, showTarget: (id: string, byJump: boolean) => void) {
   if (!(event instanceof CustomEvent)) return;
-  const id = String(event.detail);
-  if (id === STATUS_EDITOR_TARGET)
-    flushSync(() => {
-      showTarget(id, true);
-    });
-  else showTarget(id, true);
+  showTarget(String(event.detail), true);
 }
 
 function isWriteTarget(id: string): boolean {
-  return id === STATUS_EDITOR_TARGET || id.startsWith(PRODUCT_TARGET) || isRecord(id);
+  return id.startsWith(PRODUCT_TARGET) || isRecord(id);
 }

@@ -91,31 +91,34 @@ function CandidateDetails({ candidate }: { readonly candidate: CarryCandidate })
   );
 }
 
-function DestinationSwitch({
-  candidate,
-  value,
-  disabled,
-  onChange,
-}: {
+interface DestinationSwitchProps {
   readonly candidate: CarryCandidate;
   readonly value: CarryDestination | null;
   readonly disabled: boolean;
   readonly onChange: (destination: CarryDestination) => void;
-}): JSX.Element {
+  /** Opens the full form: drop the work, or change its product and stages. */
+  readonly onOther: (() => void) | undefined;
+}
+
+function DestinationSwitch(props: DestinationSwitchProps): JSX.Element {
+  const { candidate, onOther } = props;
   const t = useTranslations("guided");
-  const options = DESTINATIONS.map((option) => ({
-    value: option.value,
-    label: t(option.labelKey),
-  }));
+  const options: { value: CarryDestination | "other"; label: string }[] = DESTINATIONS.map(
+    (option) => ({ value: option.value, label: t(option.labelKey) }),
+  );
+  if (onOther) options.push({ value: "other", label: t("carry.destinationOther") });
   return (
     <ChoiceMenu
       label={t("carry.destinationGroup", { text: candidate.text })}
       placeholder={t("carry.choose")}
       options={options}
-      value={value}
-      disabled={disabled}
+      value={props.value}
+      disabled={props.disabled}
       describedBy={candidate.carryDisabledReason ? `carry-reason-${candidate.stableId}` : undefined}
-      onChoose={onChange}
+      onChoose={(chosen) => {
+        if (chosen === "other") onOther?.();
+        else props.onChange(chosen);
+      }}
     />
   );
 }
@@ -223,7 +226,7 @@ function OpenWorkActions({
   onOpenWork,
 }: Pick<CandidateProps, "candidate" | "disabled" | "onOpenWork">) {
   const { openWorkItem } = candidate;
-  // The list of answers covers every work that can be carried from here.
+  // A work that can be carried from here opens the same form from its list.
   if (candidate.source !== "open-work" || !openWorkItem || candidate.batchEligible) return null;
   return (
     <RowActions
@@ -241,8 +244,16 @@ function OpenWorkActions({
   );
 }
 
+function openWorkOpener({ candidate, onOpenWork }: CandidateProps): (() => void) | undefined {
+  const { openWorkItem } = candidate;
+  if (!openWorkItem) return undefined;
+  return () => {
+    onOpenWork(openWorkItem);
+  };
+}
+
 function DestinationControl(props: CandidateProps): JSX.Element {
-  const { candidate, value, disabled } = props;
+  const { candidate, value, disabled, onOpenWork } = props;
   return (
     <div className="flex w-full min-w-0 flex-col gap-2 sm:w-64 sm:shrink-0">
       {candidate.batchEligible && (
@@ -251,9 +262,10 @@ function DestinationControl(props: CandidateProps): JSX.Element {
           value={value}
           disabled={disabled}
           onChange={props.onChoose}
+          onOther={openWorkOpener(props)}
         />
       )}
-      <OpenWorkActions candidate={candidate} disabled={disabled} onOpenWork={props.onOpenWork} />
+      <OpenWorkActions candidate={candidate} disabled={disabled} onOpenWork={onOpenWork} />
       {value === "pause" && (
         <PauseReasonField
           candidate={candidate}

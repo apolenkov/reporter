@@ -5,6 +5,7 @@ import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
+import { choose, destinationField, markedField } from "../tests/guided-carry.fixtures";
 import {
   expectReadOnlyReasonWithoutVisibleDuplicate,
   PROJECT_ID,
@@ -132,22 +133,14 @@ it("applies per-record destinations in one save with a visible warning and no se
   expect(screen.getByText(/cannot delete|not deleted/i)).toBeVisible();
   expect(within(carryStep).queryByRole("alert")).toBeNull();
   const row = carryRow(carryStep, "Finish gateway migration");
-  const destinationGroup = within(row).getByRole("group", {
-    name: "Destination: Finish gateway migration",
-  });
-  expect(within(destinationGroup).getByRole("button", { name: "This week" })).toHaveAttribute(
-    "aria-pressed",
-    "false",
-  );
+  const destinationGroup = destinationField(row);
+  expect(destinationGroup).not.toHaveTextContent("To this week");
   expect(within(carryStep).getByTestId("guided-carry-tally")).toHaveTextContent(
     "This week 0 · Next 0 · Pause 0",
   );
 
-  await user.click(within(destinationGroup).getByRole("button", { name: "This week" }));
-  expect(within(destinationGroup).getByRole("button", { name: "This week" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await choose(user, destinationGroup, "To this week");
+  expect(destinationGroup).toHaveTextContent("To this week");
   expect(within(carryStep).getByTestId("guided-carry-tally")).toHaveTextContent(
     "This week 1 · Next 0 · Pause 0",
   );
@@ -189,10 +182,8 @@ it("requires a reason for Pause and writes the canonical paused tuple", async ()
 
   const carryStep = await screen.findByTestId("guided-carry-step");
   const pausedRow = carryRow(carryStep, "Finish gateway migration");
-  const rowGroup = within(pausedRow).getByRole("group", {
-    name: "Destination: Finish gateway migration",
-  });
-  await user.click(within(rowGroup).getByRole("button", { name: "Pause" }));
+  const rowGroup = destinationField(pausedRow);
+  await choose(user, rowGroup, "Pause it");
   await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
   expect(savedPayloads).toHaveLength(0);
 
@@ -203,10 +194,8 @@ it("requires a reason for Pause and writes the canonical paused tuple", async ()
     "Waiting on the vendor",
   );
   const secondRow = carryRow(carryStep, "Review gateway telemetry");
-  const secondGroup = within(secondRow).getByRole("group", {
-    name: "Destination: Review gateway telemetry",
-  });
-  await user.click(within(secondGroup).getByRole("button", { name: "Next week" }));
+  const secondGroup = destinationField(secondRow);
+  await choose(user, secondGroup, "To next week");
   await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
 
   await waitFor(() => {
@@ -244,20 +233,15 @@ it("keeps pending choices and does not write when switching steps", async () => 
 
   const carryStep = await screen.findByTestId("guided-carry-step");
   const row = carryRow(carryStep, "Finish gateway migration");
-  const group = within(row).getByRole("group", {
-    name: "Destination: Finish gateway migration",
-  });
-  await user.click(within(group).getByRole("button", { name: "Next week" }));
+  const group = destinationField(row);
+  await choose(user, group, "To next week");
   await user.click(screen.getByRole("button", { name: "This and next" }));
   expect(savedPayloads).toHaveLength(0);
   await user.click(screen.getByRole("button", { name: /^Last week/ }));
 
   const backStep = await screen.findByTestId("guided-carry-step");
   const backRow = carryRow(backStep, "Finish gateway migration");
-  expect(within(backRow).getByRole("button", { name: "Next week" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  expect(destinationField(backRow)).toHaveTextContent("To next week");
   expect(within(backStep).getByRole("button", { name: "Apply" })).toHaveFocus();
   expect(savedPayloads).toHaveLength(0);
 });
@@ -270,17 +254,14 @@ it("gives all marked rows one shared decision", async () => {
     </Wrapper>,
   );
   const carryStep = await screen.findByTestId("guided-carry-step");
-  const decision = screen.getByRole("group", { name: "One decision for the marked rows" });
-  expect(within(decision).getByRole("button", { name: "This week" })).toBeDisabled();
+  const decision = markedField();
+  expect(decision).toBeDisabled();
   await user.click(screen.getByRole("checkbox", { name: "Select all" }));
   expect(screen.getByTestId("guided-marked-count")).toHaveTextContent("2 marked");
-  await user.click(within(decision).getByRole("button", { name: "This week" }));
+  await choose(user, decision, "To this week");
   for (const text of ["Finish gateway migration", "Review gateway telemetry"]) {
     const row = carryRow(carryStep, text);
-    expect(within(row).getByRole("button", { name: "This week" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(destinationField(row)).toHaveTextContent("To this week");
   }
   expect(within(carryStep).getByTestId("guided-carry-tally")).toHaveTextContent(
     "This week 2 · Next 0 · Pause 0",
@@ -373,7 +354,7 @@ it("shows the Clarify control for an unconfirmed carried item and opens its edit
   const preview = await screen.findByTestId("guided-preview-step");
   await user.click(within(preview).getByRole("button", { name: "Clarify: Current work" }));
   const record = await screen.findByRole("dialog", { name: "Item" });
-  const field = within(record).getByRole("textbox", { name: "Item text" });
+  const field = within(record).getByRole("textbox", { name: /^Description/ });
   expect(field).toHaveValue("Current work");
   expect(field).toHaveFocus();
 });

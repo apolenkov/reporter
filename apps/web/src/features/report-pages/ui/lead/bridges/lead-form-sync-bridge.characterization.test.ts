@@ -49,7 +49,8 @@ describe("applyRiskSeverityFloor — characterization grid", () => {
     "no covering risk: explicit=%s collapses per deriveStageStatus",
     (status) => {
       const result = applyRiskSeverityFloor([makeProduct(status)], []);
-      const expected = status === "empty" ? "empty" : "on-track";
+      // A red or yellow mark needs a risk; without one the status is not known.
+      const expected = status === "on-track" ? "on-track" : "empty";
       expect(result[0]?.stages[0]?.status).toBe(expected);
     },
   );

@@ -83,7 +83,7 @@ describe("ItemEditDialog — form state across parent renders", () => {
 });
 
 describe("ItemEditDialog — compact touch floor", () => {
-  it("footer actions, status chips and the priority select floor below md", () => {
+  it("footer actions and status chips floor below md", () => {
     // jsdom cannot evaluate media queries; the class assertions are the teeth.
     // Desktop density is untouched (md:min-h restores the 40px/34px values).
     render(
@@ -108,10 +108,6 @@ describe("ItemEditDialog — compact touch floor", () => {
     const statusChip = screen.getByRole("button", { name: /In Progress/i });
     expect(statusChip.className).toContain("min-h-[var(--touch-target-min)]");
     expect(statusChip.className).not.toContain("md:min-h-8.5");
-
-    const prioritySelect = document.querySelector("#item-priority-rank");
-    expect(prioritySelect?.className).toContain("min-h-(--touch-target-min)");
-    expect(prioritySelect?.className).toContain("md:min-h-9");
   });
 });
 
@@ -405,83 +401,30 @@ describe("ItemEditDialog — save and reopen status reset", () => {
   });
 });
 
-describe("ItemEditDialog — unique rank picker", () => {
-  it("keeps the editor usable when different products reuse a rank", () => {
-    const item: KanbanItem = {
-      id: "item-rank-duplicate",
-      parent: { kind: "product", id: "p1" },
-      productId: "p1",
-      productName: "DevOps Tools",
-      activityId: null,
-      text: "Deploy pipeline",
-      status: "in-progress",
-      author: "Test Lead",
-      priorityRank: 1,
-      stageNames: [],
-    };
+describe("ItemEditDialog — priority flag", () => {
+  const item: KanbanItem = {
+    id: "item-rank",
+    parent: { kind: "product", id: "p1" },
+    productId: "p1",
+    productName: "DevOps Tools",
+    activityId: null,
+    text: "Deploy pipeline",
+    status: "in-progress",
+    author: "Test Lead",
+    priorityRank: 2,
+    stageNames: ["Dev"],
+  };
 
-    render(
-      <ItemEditDialog
-        open={true}
-        item={item}
-        products={products}
-        week="current"
-        ownPeriodRanks={[1, 1, 2]}
-        onSave={vi.fn()}
-        onCancel={() => undefined}
-      />,
-    );
-
-    expect(screen.getByLabelText<HTMLSelectElement>(/Priority rank/i)).toHaveValue("1");
-  });
-
-  it("disables taken ranks in the select while keeping the own current rank selectable", () => {
-    const item: KanbanItem = {
-      id: "item-rank",
-      parent: { kind: "product", id: "p1" },
-      productId: "p1",
-      productName: "DevOps Tools",
-      activityId: null,
-      text: "Deploy pipeline",
-      status: "in-progress",
-      author: "Test Lead",
-      priorityRank: 2,
-      stageNames: [],
-    };
-    // ownPeriodRanks includes item's own rank (2) plus a foreign taken rank (3).
-    // The dialog must NOT disable rank 2 (own item's rank) but MUST disable rank 3.
-    render(
-      <ItemEditDialog
-        open={true}
-        item={item}
-        products={products}
-        week="current"
-        ownPeriodRanks={[2, 3]}
-        onSave={vi.fn()}
-        onCancel={() => undefined}
-      />,
-    );
-
-    const select = screen.getByLabelText<HTMLSelectElement>(/Priority rank/i);
-    const opt2 = Array.from(select.options).find((o) => o.value === "2");
-    const opt3 = Array.from(select.options).find((o) => o.value === "3");
-    const opt1 = Array.from(select.options).find((o) => o.value === "1");
-
-    expect(opt2?.disabled).toBe(false); // own rank — selectable
-    expect(opt3?.disabled).toBe(true); // taken by another item — disabled
-    expect(opt1?.disabled).toBe(false); // free rank — selectable
-  });
-
-  it("allows creating an item with a free rank when other ranks are taken", () => {
+  function renderDialog(edited: KanbanItem | null, ranks: readonly number[]) {
     const onSave = vi.fn();
     render(
       <ItemEditDialog
         open={true}
-        item={null}
+        item={edited}
         products={products}
         week="current"
         defaultProductId="p1"
-        ownPeriodRanks={[1, 2]}
+        ownPeriodRanks={ranks}
         // A single owned stage auto-applies so the save is not blocked by the
         // zero-owned-stage guard.
         stagesForProduct={() => ["Dev"]}
@@ -489,17 +432,34 @@ describe("ItemEditDialog — unique rank picker", () => {
         onCancel={() => undefined}
       />,
     );
+    return { onSave, flag: screen.getByRole("checkbox", { name: "Priority" }) };
+  }
 
+  it("puts a new priority after the ones already taken", () => {
+    const { onSave, flag } = renderDialog(null, [1, 2]);
+    expect(flag).not.toBeChecked();
     fireEvent.change(screen.getByLabelText(/Description \*/i), {
       target: { value: "New priority item" },
     });
-    fireEvent.change(screen.getByLabelText(/Priority rank/i), {
-      target: { value: "3" },
-    });
+    fireEvent.click(flag);
     fireEvent.click(screen.getByRole("button", { name: /Save item/i }));
-
-    expect(onSave).toHaveBeenCalledTimes(1);
     expect(onSave.mock.calls[0]?.[0]).toMatchObject({ priorityRank: 3 });
+  });
+
+  it("gives a record its own place back when the flag is cleared and set again", () => {
+    const { onSave, flag } = renderDialog(item, [2, 3]);
+    expect(flag).toBeChecked();
+    fireEvent.click(flag);
+    fireEvent.click(flag);
+    fireEvent.click(screen.getByRole("button", { name: /Save/i }));
+    expect(onSave.mock.calls[0]?.[0]).toMatchObject({ priorityRank: 2 });
+  });
+
+  it("clears the priority", () => {
+    const { onSave, flag } = renderDialog(item, [2, 3]);
+    fireEvent.click(flag);
+    fireEvent.click(screen.getByRole("button", { name: /Save/i }));
+    expect(onSave.mock.calls[0]?.[0]).toMatchObject({ priorityRank: null });
   });
 });
 

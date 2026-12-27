@@ -29,7 +29,7 @@
     "readOnly": "только чтение",
     "deadline": "Отправить до {deadline} · {remaining}",
     "deadlinePast": "Срок прошёл {date}",
-    "remainingDays": "{count, plural, one {остался #\u00a0день} few {осталось #\u00a0дня} many {осталось #\u00a0дней} other {осталось #\u00a0дня}}",
+    "remainingDays": "{count, plural, one {остался # день} few {осталось # дня} many {осталось # дней} other {осталось # дня}}",
     "remainingLessThanDay": "осталось меньше дня"
   },
   "availability": {
@@ -167,8 +167,7 @@
     "risks": "{count, plural, one {риск} few {риска} many {рисков} other {рисков}}",
     "decisions": "{count, plural, one {решение} few {решения} many {решений} other {решений}}",
     "unsetStages": "{count, plural, one {Не установлен # этап — он будет отмечен «В графике».} few {Не установлено # этапа — они будут отмечены «В графике».} many {Не установлено # этапов — они будут отмечены «В графике».} other {Не установлено # этапов — они будут отмечены «В графике».}}",
-    "promotionsHint": "Эти неустановленные статусы будут отмечены «В графике».",
-    "setStatusesFirst": "Сначала установите статусы"
+    "promotionsHint": "Эти неустановленные статусы будут отмечены «В графике»."
   },
   "dialogs": {
     "notLoadedTitle": "Окно не загрузилось",

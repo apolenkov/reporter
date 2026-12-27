@@ -153,33 +153,6 @@ describe("LeadSubmitReadinessSummary", () => {
     expect(onSubmit).toHaveBeenCalledOnce();
   });
 
-  it("summarizes auto-promotions in a closed inspectable disclosure", async () => {
-    render(
-      <LeadSubmitReadinessSummary
-        readiness={{
-          ...ready,
-          unsetStatuses: [{ id: "product:p1", kind: "product", label: "Portal" }],
-          willAutoPromote: [{ id: "product:p1", kind: "product", label: "Portal" }],
-          autosaveState: "pending",
-        }}
-        onSubmit={vi.fn()}
-      />,
-    );
-
-    expect(
-      screen.getByText("1 unset status will be marked On Track when submitted."),
-    ).toBeInTheDocument();
-    const disclosure = screen.getByTestId("lead-submit-automatic-statuses");
-    expect(disclosure).not.toHaveAttribute("open");
-    expect(screen.getByText("Products (1)")).toBeInTheDocument();
-    expect(screen.getByText("Portal")).toBeInTheDocument();
-    expect(screen.queryByText("Fix before submitting")).toBeNull();
-    expect(screen.getByText(/waiting to save/i)).toBeInTheDocument();
-
-    await userEvent.click(screen.getByText("When you submit:"));
-    expect(disclosure).toHaveAttribute("open");
-  });
-
   it("links risk-stage blockers to report details without adding another submit action", async () => {
     render(
       <>

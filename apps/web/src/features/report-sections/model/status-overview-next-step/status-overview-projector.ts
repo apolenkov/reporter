@@ -1,5 +1,11 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
-import { productStatusIn, stageStatusIn, trafficLightToCanonical } from "@weeklyreport/shared";
+import {
+  activityStatusIn,
+  activityUnbackedMark,
+  productStatusIn,
+  stageStatusIn,
+  trafficLightToCanonical,
+} from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
@@ -126,7 +132,7 @@ function buildActivityPresentation(
   t: ReturnType<typeof createTranslatorFor>,
 ): Pick<
   StatusOverviewUnit,
-  "name" | "historical" | "status" | "stages" | "linkedProducts" | "activityFields"
+  "name" | "historical" | "status" | "unbackedMark" | "stages" | "linkedProducts" | "activityFields"
 > {
   const currentActivity = current.activities.find((entry) => entry.activityId === id);
   const previousActivity = previous?.activities.find((entry) => entry.activityId === id);
@@ -134,7 +140,8 @@ function buildActivityPresentation(
   return {
     name: activity ? activityDisplayTitle(activity) : t("ov.ha"),
     historical: currentActivity == null,
-    status: trafficLightToCanonical(activity?.derivedStatus ?? activity?.status),
+    status: trafficLightToCanonical(activity && activityStatusIn(activity)),
+    unbackedMark: activity ? activityUnbackedMark(activity) : null,
     stages: [],
     linkedProducts: [
       ...new Set(activity?.linkedProducts.map((product) => product.productName) ?? []),

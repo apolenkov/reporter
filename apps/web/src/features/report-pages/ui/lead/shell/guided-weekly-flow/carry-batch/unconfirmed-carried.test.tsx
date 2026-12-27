@@ -4,7 +4,13 @@ import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { expect, it, vi } from "vitest";
 
 import { LeadForm } from "../../lead-form-unfinished-save/lead-form";
-import { CARRY_ITEM, carryRow, serverSortedSaveDraft } from "../../tests/guided-carry.fixtures";
+import {
+  CARRY_ITEM,
+  carryRow,
+  choose,
+  destinationField,
+  serverSortedSaveDraft,
+} from "../../tests/guided-carry.fixtures";
 import { REPORT_ID, Wrapper } from "../../tests/lead-status-overview.fixtures";
 
 vi.mock("next/navigation", () => ({
@@ -25,8 +31,8 @@ async function openCarryStep(user: ReturnType<typeof userEvent.setup>): Promise<
   return screen.findByTestId("guided-carry-step");
 }
 
-const destinationOf = (carryStep: HTMLElement, name: string): HTMLElement =>
-  within(carryRow(carryStep, CARRY_ITEM.text)).getByRole("button", { name });
+const destinationOf = (carryStep: HTMLElement): HTMLElement =>
+  destinationField(carryRow(carryStep, CARRY_ITEM.text));
 
 it("offers an unconfirmed carried record once, with This week already chosen", async () => {
   const user = userEvent.setup();
@@ -37,7 +43,7 @@ it("offers an unconfirmed carried record once, with This week already chosen", a
   );
   const carryStep = await openCarryStep(user);
   expect(await within(carryStep).findAllByText(CARRY_ITEM.text)).toHaveLength(1);
-  expect(destinationOf(carryStep, "This week")).toHaveAttribute("aria-pressed", "true");
+  expect(destinationOf(carryStep)).toHaveTextContent("To this week");
   expect(within(carryStep).getByRole("button", { name: "Apply" })).toBeDisabled();
   expect(screen.getByRole("button", { name: /^Last week/ })).toHaveAccessibleDescription(
     /1 carried/u,
@@ -56,8 +62,8 @@ it("offers a plan of last week that carry-over placed in this week", async () =>
   );
   const carryStep = await openCarryStep(user);
   expect(await within(carryStep).findAllByText(CARRY_ITEM.text)).toHaveLength(1);
-  expect(destinationOf(carryStep, "This week")).toHaveAttribute("aria-pressed", "true");
-  expect(destinationOf(carryStep, "Pause")).toBeEnabled();
+  expect(destinationOf(carryStep)).toHaveTextContent("To this week");
+  expect(destinationOf(carryStep)).toBeEnabled();
 });
 
 it("shows this week's text and progress of a carried record, not last week's", async () => {
@@ -90,9 +96,7 @@ it("does not offer a carried record that already has a second row next week", as
     </Wrapper>,
   );
   const carryStep = await openCarryStep(user);
-  expect(
-    within(carryStep).queryByRole("group", { name: `Destination: ${CARRY_ITEM.text}` }),
-  ).toBeNull();
+  expect(within(carryStep).queryByRole("button", { name: /^Destination: /u })).toBeNull();
 });
 
 it.each([
@@ -112,9 +116,7 @@ it.each([
     </Wrapper>,
   );
   const carryStep = await openCarryStep(user);
-  expect(
-    within(carryStep).queryByRole("group", { name: `Destination: ${CARRY_ITEM.text}` }),
-  ).toBeNull();
+  expect(within(carryStep).queryByRole("button", { name: /^Destination: /u })).toBeNull();
 });
 
 it("moves an unconfirmed carried record to next week without a second row", async () => {
@@ -132,7 +134,7 @@ it("moves an unconfirmed carried record to next week without a second row", asyn
     </Wrapper>,
   );
   const carryStep = await openCarryStep(user);
-  await user.click(destinationOf(carryStep, "Next week"));
+  await choose(user, destinationOf(carryStep), "To next week");
   await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
 
   const summary = await within(carryStep).findByTestId("guided-carried-summary");
@@ -150,7 +152,7 @@ async function moveLastWeeksPlanToNextWeek(
   user: ReturnType<typeof userEvent.setup>,
 ): Promise<HTMLElement> {
   const carryStep = await openCarryStep(user);
-  await user.click(destinationOf(carryStep, "Next week"));
+  await choose(user, destinationOf(carryStep), "To next week");
   await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
   return carryStep;
 }
@@ -208,7 +210,7 @@ async function expectNextWeekStillChosen(carryStep: HTMLElement): Promise<void> 
   await waitFor(() => {
     expect(within(carryStep).getByRole("button", { name: "Apply" })).toBeEnabled();
   });
-  expect(destinationOf(carryStep, "Next week")).toHaveAttribute("aria-pressed", "true");
+  expect(destinationOf(carryStep)).toHaveTextContent("To next week");
 }
 
 async function applyDuringEarlierSave(
@@ -293,7 +295,7 @@ it("keeps a record stored by a retry in the summary after the next apply", async
     expect(within(carryStep).queryByTestId("guided-carry-failures")).toBeNull();
   });
   const row = carryRow(carryStep, other.text);
-  await user.click(within(row).getByRole("button", { name: "This week" }));
+  await choose(user, destinationField(row), "To this week");
   await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
 
   const summary = await within(carryStep).findByTestId("guided-carried-summary");
@@ -314,7 +316,7 @@ it("names the records a refused save left unsaved and does not call them carried
     </Wrapper>,
   );
   const carryStep = await openCarryStep(user);
-  await user.click(destinationOf(carryStep, "Next week"));
+  await choose(user, destinationOf(carryStep), "To next week");
   await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
 
   expect(await within(carryStep).findByTestId("guided-carry-failures")).toHaveTextContent(
@@ -331,7 +333,7 @@ it("shows a missing pause reason at its field and moves focus there", async () =
     </Wrapper>,
   );
   const carryStep = await openCarryStep(user);
-  await user.click(destinationOf(carryStep, "Pause"));
+  await choose(user, destinationOf(carryStep), "Pause it");
   const reason = within(carryStep).getByRole("textbox", { name: /Pause reason/ });
   expect(reason).not.toHaveAttribute("aria-invalid", "true");
   await user.click(within(carryStep).getByRole("button", { name: "Apply" }));

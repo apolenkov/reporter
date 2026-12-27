@@ -43,8 +43,8 @@ describe("StatusOverviewItemPreview at rest", () => {
     render(<StatusOverviewItemPreview item={{ ...item, priorityRank: 2 }} onEditItem={vi.fn()} />);
 
     expect(
-      screen.getByRole("button", { name: "Original text, Priority 2: Edit text, This week" }),
-    ).toHaveTextContent("Priority 2");
+      screen.getByRole("button", { name: "Original text, Priority: Edit text, This week" }),
+    ).toHaveTextContent("Priority");
   });
 
   it("names the status icon with the full update text, like Edit item", () => {

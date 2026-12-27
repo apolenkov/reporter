@@ -21,6 +21,11 @@ interface OverviewComposerState {
         readonly statusChosen: boolean;
       }
     | undefined;
+  /** The week and fields a record's window opened with: closing it asks after any change. */
+  readonly openedWith?: {
+    readonly week: "current" | "next";
+    readonly fields: ReturnType<ItemEditDraftStore["getSnapshot"]>;
+  };
   readonly generation: string | null;
   readonly stableId: string | null;
   readonly week: "current" | "next";

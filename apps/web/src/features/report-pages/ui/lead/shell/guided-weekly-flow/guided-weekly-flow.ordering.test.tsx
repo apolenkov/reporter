@@ -8,7 +8,15 @@ import { makeReportSectionFixture } from "../../../../../../test-utils/report-se
 import { projectStatusOverview } from "../../../../../report-sections";
 import { WON_T_DO_RESOLUTION } from "../../../../../report-sections/model/status-overview-next-step/status-overview.fixtures";
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
-import { CARRY_ITEM, carryRow, serverSortedSaveDraft } from "../tests/guided-carry.fixtures";
+import {
+  CARRY_ITEM,
+  carryRow,
+  choose,
+  destinationField,
+  markedField,
+  outcomeField,
+  serverSortedSaveDraft,
+} from "../tests/guided-carry.fixtures";
 import { PROJECT_ID, REPORT_ID, Wrapper } from "../tests/lead-status-overview.fixtures";
 import { useGuidedWeeklyFlow } from "./use-guided-weekly-flow";
 
@@ -189,11 +197,7 @@ it("keeps carried items from Step 1 in deterministic durable identity order acro
   const carryStep = await screen.findByTestId("guided-carry-step");
   expect(await within(carryStep).findByText("Third carried paused item")).toBeVisible();
   await user.click(within(carryStep).getByRole("checkbox", { name: "Select all" }));
-  await user.click(
-    within(
-      within(carryStep).getByRole("group", { name: "One decision for the marked rows" }),
-    ).getByRole("button", { name: "This week" }),
-  );
+  await choose(user, markedField(), "To this week");
   await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
   await waitFor(() => {
     expect(within(carryStep).getByTestId("guided-carried-summary")).toBeVisible();
@@ -267,9 +271,7 @@ it("marks and clears a paused row with Select all and keeps its paused status an
   );
   const carryStep = await screen.findByTestId("guided-carry-step");
   const pausedRow = carryRow(carryStep, "Waiting migration");
-  const pausedGroup = within(pausedRow).getByRole("group", {
-    name: "Destination: Waiting migration",
-  });
+  const pausedGroup = destinationField(pausedRow);
   await user.click(within(carryStep).getByRole("checkbox", { name: "Select all" }));
   const box = within(pausedRow).getByRole("checkbox", { name: "Mark: Waiting migration" });
   expect(box).toBeChecked();
@@ -279,19 +281,12 @@ it("marks and clears a paused row with Select all and keeps its paused status an
   await user.click(within(carryStep).getByRole("checkbox", { name: "Select all" }));
   await user.click(box);
   expect(within(carryStep).getByTestId("guided-marked-count")).toHaveTextContent("1 marked");
-  await user.click(
-    within(
-      within(carryStep).getByRole("group", { name: "One decision for the marked rows" }),
-    ).getByRole("button", { name: "This week" }),
-  );
-  expect(within(pausedGroup).getByRole("button", { name: "This week" })).toHaveAttribute(
-    "aria-pressed",
-    "false",
-  );
+  await choose(user, markedField(), "To this week");
+  expect(pausedGroup).not.toHaveTextContent("To this week");
   expect(within(carryStep).getByTestId("guided-carry-tally")).toHaveTextContent(
     "This week 1 · Next 0 · Pause 0",
   );
-  await user.click(within(pausedGroup).getByRole("button", { name: "This week" }));
+  await choose(user, pausedGroup, "To this week");
   await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
   await waitFor(() => {
     expect(saved.current?.items.find((item) => item.stableId === paused.stableId)).toMatchObject({
@@ -311,28 +306,16 @@ it("applies the shared decision only to the marked rows, keeping other choices",
   );
   const carryStep = await screen.findByTestId("guided-carry-step");
   const firstRow = carryRow(carryStep, CARRY_ITEM.text);
-  const firstGroup = within(firstRow).getByRole("group", {
-    name: `Destination: ${CARRY_ITEM.text}`,
-  });
-  await user.click(within(firstGroup).getByRole("button", { name: "Next week" }));
+  const firstGroup = destinationField(firstRow);
+  await choose(user, firstGroup, "To next week");
   await user.click(
     within(carryRow(carryStep, CARRY_SECOND.text)).getByRole("checkbox", {
       name: `Mark: ${CARRY_SECOND.text}`,
     }),
   );
-  await user.click(
-    within(
-      within(carryStep).getByRole("group", { name: "One decision for the marked rows" }),
-    ).getByRole("button", { name: "This week" }),
-  );
-  expect(within(firstGroup).getByRole("button", { name: "Next week" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  expect(within(firstGroup).getByRole("button", { name: "This week" })).toHaveAttribute(
-    "aria-pressed",
-    "false",
-  );
+  await choose(user, markedField(), "To this week");
+  expect(firstGroup).toHaveTextContent("To next week");
+  expect(firstGroup).not.toHaveTextContent("To this week");
   expect(within(carryStep).getByTestId("guided-carry-tally")).toHaveTextContent(
     "This week 1 · Next 1 · Pause 0",
   );
@@ -352,10 +335,8 @@ it("validates a pause reason at the field for length and invisible text", async 
     </Wrapper>,
   );
   const carryStep = await screen.findByTestId("guided-carry-step");
-  const group = within(carryRow(carryStep, CARRY_ITEM.text)).getByRole("group", {
-    name: `Destination: ${CARRY_ITEM.text}`,
-  });
-  await user.click(within(group).getByRole("button", { name: "Pause" }));
+  const group = destinationField(carryRow(carryStep, CARRY_ITEM.text));
+  await choose(user, group, "Pause it");
   const field = within(carryStep).getByRole("textbox", {
     name: `Pause reason: ${CARRY_ITEM.text}`,
   });
@@ -445,12 +426,11 @@ it("stays on Step 1 after the answer to the last plan of the previous week", asy
     </Wrapper>,
   );
 
-  const question = { name: `How did it go? ${CARRY_ITEM.text}` };
-  const choices = await screen.findByRole("group", question);
-  await user.click(within(choices).getByRole("button", { name: "In progress" }));
+  await screen.findByText(CARRY_ITEM.text);
+  await choose(user, outcomeField(CARRY_ITEM.text), "In progress");
 
   await waitFor(() => {
-    expect(screen.queryByRole("group", question)).toBeNull();
+    expect(screen.queryByRole("button", { name: /^How did it go/u })).toBeNull();
   });
   expect(currentStep()).toEqual(["carry"]);
 });

@@ -36,13 +36,6 @@ describe("ItemCard hints", () => {
     expect(await screen.findByRole("tooltip")).toHaveTextContent(LONG_TEXT);
   });
 
-  it("explains the priority rank on focus", async () => {
-    render(<ItemCard item={{ ...BASE_ITEM, priorityRank: 2 }} />);
-    const badge = screen.getByRole("img", { name: "Priority 2" });
-    badge.focus();
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("Priority 2");
-  });
-
   it("exposes the full stage name on focus when a stage tag is clipped", async () => {
     const item = { ...BASE_ITEM, stageNames: ["Development"] };
     const { rerender } = render(<ItemCard item={item} />);

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { expect, it, vi } from "vitest";
@@ -60,10 +60,8 @@ it("runs the Russian main path: carry, entry and preview", async () => {
 
   const carry = await screen.findByTestId("guided-carry-step");
   expect(screen.getByRole("button", { name: "Прошлая неделя" })).toBeVisible();
-  const destination = screen.getByRole("group", {
-    name: "Назначение: Завершить миграцию шлюза",
-  });
-  await user.click(within(destination).getByRole("button", { name: "Эта неделя" }));
+  await user.click(screen.getByRole("button", { name: /^Назначение: Завершить миграцию шлюза/u }));
+  await user.click(screen.getByRole("menuitem", { name: "На эту неделю" }));
   expect(screen.getByText(/Прошлая неделя не изменится/i)).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Применить" }));
   await waitFor(() => {

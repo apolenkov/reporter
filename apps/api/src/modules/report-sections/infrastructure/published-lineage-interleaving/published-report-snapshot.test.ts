@@ -150,14 +150,14 @@ describe("published portfolio display membership", () => {
       {
         productId: OWNED_PRODUCT,
         productName: "CRM Portal",
-        worstStatus: "green",
+        worstStatus: null,
         stageCount: 1,
         leadIds: [SECOND_AUTHOR_ID],
         leadNames: ["Bob Lead"],
       },
     ]);
     expect(computePortfolioOverviewFromReadSections(sections).totals).toEqual({
-      green: 1,
+      green: 0,
       yellow: 0,
       red: 0,
     });

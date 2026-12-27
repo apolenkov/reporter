@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { expect, it, vi } from "vitest";
@@ -41,7 +41,8 @@ it("keeps the text and one blocker when its write fails", async () => {
   expect(field).toHaveValue("Current work dispatched");
   expect(within(panel).getByRole("button", { name: "Save" })).toBeEnabled();
   expect(within(panel).getByRole("button", { name: "Cancel" })).toBeEnabled();
-  await user.click(screen.getByTestId("lead-completion-submit"));
+  // The window covers the page; a click that still reaches Submit must not leave it.
+  fireEvent.click(screen.getByTestId("lead-completion-submit"));
   expect(screen.queryByTestId("guided-preview-step")).toBeNull();
   expect(field).toBeVisible();
   expect(field).toHaveValue("Current work dispatched");

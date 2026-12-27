@@ -1,3 +1,4 @@
+import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Pencil } from "lucide-react";
 import { type JSX, type RefObject, useEffect, useRef, useState } from "react";
@@ -30,6 +31,12 @@ function itemTitleContent(props: TitleContentInput): JSX.Element {
       <span className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">
         {props.item.text}
       </span>{" "}
+      {/* The space keeps the text and the badge separate words when read aloud. */}
+      {props.item.priorityRank != null && (
+        <Badge tone="gold" className="shrink-0 rounded-full px-2 leading-none">
+          {props.t("sh.pr")}
+        </Badge>
+      )}
       {!props.activity && props.item.stageNames.map((name) => <StageIcon key={name} name={name} />)}
     </>
   );

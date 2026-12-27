@@ -36,8 +36,8 @@ describe("PrintProductSection — status label/color pins", () => {
   });
 
   it.each([
-    ["en", "Blocked status without a blocker"],
-    ["ru", "Статус «Заблокировано», но блокера нет"],
+    ["en", "Unknown: no risk recorded"],
+    ["ru", "Неизвестно: риск не записан"],
   ] as const)("says beside the status that a red mark has no blocker, in %s", (locale, note) => {
     render(
       <PrintProductSection
@@ -250,10 +250,10 @@ describe("PrintProductSection — next workflow meaning", () => {
 
     expect(screen.getByText("Planned")).toBeInTheDocument();
     expect(screen.getByText("Postponed")).toBeInTheDocument();
-    expect(screen.getByText("P3")).toBeInTheDocument();
+    expect(screen.getByText("Priority")).toBeInTheDocument();
     const postponedRow = screen.getByText("Defer migration").closest("li");
     expect(postponedRow).toHaveTextContent("[Testing · AL]");
-    expect(postponedRow).toHaveTextContent("P3");
+    expect(postponedRow).toHaveTextContent("Priority");
     expect(postponedRow).toHaveTextContent("Postponed");
     expect(postponedRow).not.toHaveTextContent("Planned");
   });

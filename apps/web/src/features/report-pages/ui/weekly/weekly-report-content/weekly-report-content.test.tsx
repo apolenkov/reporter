@@ -327,6 +327,7 @@ describe("ReportContent — a reporter section on paper", () => {
           activityId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
           activityName: "Incident duty",
           status,
+          derivedStatus: status,
         },
       ],
       items: [],

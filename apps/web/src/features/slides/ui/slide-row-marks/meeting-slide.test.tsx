@@ -70,7 +70,7 @@ describe("MeetingSlideView", () => {
     expect(risks).toHaveTextContent("Исследование новых интеграций заблокировано");
     const current = screen.getByTestId("slide-block-current");
     const row = expectDefined(within(current).getAllByRole("listitem")[0]);
-    expect(row).toHaveTextContent("P1");
+    expect(row).toHaveTextContent("Priority");
     // The word comes with the record, in the language its slides were built in.
     expect(within(row).getByText("В работе")).toHaveClass("sr-only");
     expect(row).toHaveAttribute("data-record-id");

@@ -258,7 +258,7 @@ describe("ItemInlineEditor", () => {
     );
   });
 
-  it("keeps typed input on blur, details expansion and validation failure", async () => {
+  it("keeps typed input on blur and validation failure", async () => {
     const user = userEvent.setup();
     const onSave = vi.fn();
     render(
@@ -270,7 +270,7 @@ describe("ItemInlineEditor", () => {
     );
     const input = screen.getByRole("textbox", { name: /Description/ });
     await user.type(input, "Investigate retry");
-    await user.click(screen.getByText("Edit details"));
+    await user.tab();
     expect(input).toHaveValue("Investigate retry");
     expect(onSave).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Save" }));
@@ -289,9 +289,7 @@ describe("ItemInlineEditor", () => {
         <button type="button">After editor</button>
       </>,
     );
-    const details = screen.getByText("Edit details");
-    await user.click(details);
-    screen.getByLabelText(/Priority rank/).focus();
+    screen.getByRole("checkbox", { name: "Priority" }).focus();
     await user.tab();
     expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
     await user.tab();

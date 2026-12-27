@@ -9,6 +9,7 @@ import { groupItemsByProject } from "../../../../../report-sections/model/weekly
 import { AccordionSections } from "../../../product/accordion-sections";
 import { markableStableIds, markedRows } from "../guided-weekly-state/guided-flow-lists";
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
+import { choose, markedField } from "../tests/guided-carry.fixtures";
 import {
   openMoveMenu,
   PROJECT_ID,
@@ -184,10 +185,10 @@ it("matches Head priority order across Last, This, and Next week on Step 2, afte
   await screen.findByText("Second current work");
   const step2Payments = within(container).getByRole("article", { name: "Product Payments" });
   expect(laneRowTexts(step2Payments, "current")[0]).toContain("Second current work");
-  expect(laneRowTexts(step2Payments, "current")[0]).toContain("Priority 2");
+  expect(laneRowTexts(step2Payments, "current")[0]).toContain("Priority");
   expect(laneRowTexts(step2Payments, "current")[1]).toContain("Current work");
   expect(laneRowTexts(step2Payments, "next")[0]).toContain("Second next work");
-  expect(laneRowTexts(step2Payments, "next")[0]).toContain("Priority 2");
+  expect(laneRowTexts(step2Payments, "next")[0]).toContain("Priority");
   expect(laneRowTexts(step2Payments, "next")[1]).toContain("Next work");
 
   // Trigger a server-sorted save (stableId ascending on the server) and verify Step 2 order holds.
@@ -214,8 +215,8 @@ it("matches Head priority order across Last, This, and Next week on Step 2, afte
   expect(head.next).toEqual(["Second next work", "Next work"]);
   expect(head.markers).toEqual(["1.", "2.", "1.", "2."]);
 
-  expect(laneRowTexts(previewPayments, "current")[0]).toContain("Priority 2");
-  expect(laneRowTexts(previewPayments, "next")[0]).toContain("Priority 2");
+  expect(laneRowTexts(previewPayments, "current")[0]).toContain("Priority");
+  expect(laneRowTexts(previewPayments, "next")[0]).toContain("Priority");
 
   const previewCurrentOrder =
     previewPayments.textContent.match(/Second current work|Current work updated/g) ?? [];
@@ -269,11 +270,7 @@ it("preserves priorityRank order after Step 1 carry and after moving an item bet
   // Carry both last-week items into This week on Step 1.
   const carryStep = await screen.findByTestId("guided-carry-step");
   await user.click(within(carryStep).getByRole("checkbox", { name: "Select all" }));
-  await user.click(
-    within(
-      within(carryStep).getByRole("group", { name: "One decision for the marked rows" }),
-    ).getByRole("button", { name: "This week" }),
-  );
+  await choose(user, markedField(), "To this week");
   await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
   await waitFor(() => {
     expect(within(carryStep).getByTestId("guided-carried-summary")).toBeVisible();

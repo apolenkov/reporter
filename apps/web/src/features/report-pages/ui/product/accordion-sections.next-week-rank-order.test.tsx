@@ -75,11 +75,11 @@ describe("Accordion Next Week — read order of ranked items", () => {
     );
     const rows = [...container.querySelectorAll('[data-accordion-row="item"]')];
     expect(rows.map((row) => row.firstElementChild?.textContent)).toEqual(["1.", "2.", "1.", "2."]);
-    expect(rows[0]).toHaveTextContent("Priority 2");
+    expect(rows[0]).toHaveTextContent("Priority");
     expect(rows[0]).toHaveTextContent("Item r2");
     expect(rows[1]).not.toHaveTextContent("Priority");
     expect(rows[1]).toHaveTextContent("Item u1");
-    expect(rows[2]).toHaveTextContent("Priority 2");
+    expect(rows[2]).toHaveTextContent("Priority");
     expect(rows[2]).toHaveTextContent("Item r2");
     expect(rows[3]).toHaveTextContent("Item u1");
   });

@@ -33,7 +33,13 @@ function section(id: string, authorName: string, { status, duty }: SectionState)
     risks: [],
     decisions: [],
     activities: [
-      { activityId: PRODUCT_ID_A, activityName: "Incident duty", status: duty, note: "Watch" },
+      {
+        activityId: PRODUCT_ID_A,
+        activityName: "Incident duty",
+        status: duty,
+        derivedStatus: duty,
+        note: "Watch",
+      },
     ],
   };
 }

@@ -1,4 +1,5 @@
-import { within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import {
   type AuthorReportSectionReadModel,
   compareReportRecords,
@@ -57,3 +58,24 @@ export const CARRY_ITEM: ReportSectionReadModel["items"][number] = {
   carriedOver: false,
   stageNames: ["Development"],
 };
+
+/** The field that shows where one work of last week goes. */
+export function destinationField(scope: HTMLElement): HTMLElement {
+  return within(scope).getByRole("button", { name: /^Destination: /u });
+}
+
+/** The field that answers every marked work at once. */
+export function markedField(): HTMLElement {
+  return screen.getByRole("button", { name: /^One decision for the marked rows/u });
+}
+
+/** The field that asks how a plan of last week went. */
+export function outcomeField(text: string): HTMLElement {
+  return screen.getByRole("button", { name: `How did it go? ${text}: How did it go?` });
+}
+
+/** Opens a field and picks one answer from its list. */
+export async function choose(user: UserEvent, field: HTMLElement, answer: string): Promise<void> {
+  await user.click(field);
+  await user.click(screen.getByRole("menuitem", { name: answer }));
+}

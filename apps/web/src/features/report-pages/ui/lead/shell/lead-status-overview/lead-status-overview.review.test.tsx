@@ -4,6 +4,7 @@ import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { expect, it, vi } from "vitest";
 
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
+import { choose } from "../tests/guided-carry.fixtures";
 import { pollUntil, PROJECT_ID, REPORT_ID, Wrapper } from "../tests/lead-status-overview.fixtures";
 
 vi.mock("next/navigation", () => ({
@@ -98,10 +99,11 @@ it("offers a This week answer for the prior plan when its only record is in Next
       <LeadForm reportId={REPORT_ID} mode="overview" />
     </Wrapper>,
   );
-  const choices = await screen.findByRole("group", {
-    name: /^How did it go\? Prior commitment/,
-  });
-  await user.click(within(choices).getByRole("button", { name: "Done" }));
+  await choose(
+    user,
+    await screen.findByRole("button", { name: /^How did it go\? Prior commitment/ }),
+    "Done",
+  );
   const prompt = await screen.findByRole("alertdialog", {
     name: "Already planned in Next week",
   });
@@ -161,7 +163,7 @@ it("keeps the prior plan answered on reopening when Next has a persisted plan_ne
   const next = await screen.findByRole("button", {
     name: "Next work: Edit text, Next week",
   });
-  expect(screen.queryByRole("group", { name: /^How did it go. Prior commitment/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^How did it go. Prior commitment/ })).toBeNull();
   const currentLane = next
     .closest("article")
     ?.querySelector('[data-overview-lineage-lane="current"]');
@@ -180,17 +182,17 @@ it("offers the existing Next placement again on reopening without a saved answer
   );
   const outcome = { name: /^How did it go. Prior commitment/ };
   const first = render(page());
-  const choices = await screen.findByRole("group", outcome);
-  await user.click(within(choices).getByRole("button", { name: "Next week" }));
+  const choices = await screen.findByRole("button", outcome);
+  await choose(user, choices, "Next week");
   await pollUntil(() => {
-    expect(screen.queryByRole("group", outcome)).toBeNull();
+    expect(screen.queryByRole("button", outcome)).toBeNull();
   });
   expect(saveDraft).not.toHaveBeenCalled();
   expect(resolvePlan).not.toHaveBeenCalled();
   first.unmount();
 
   render(page());
-  expect(await screen.findByRole("group", outcome)).toBeVisible();
+  expect(await screen.findByRole("button", outcome)).toBeVisible();
 });
 
 it("withholds Delete for published lineage outside the visible predecessor", async () => {

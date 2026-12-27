@@ -126,8 +126,9 @@ describe("sectionToDraftPayload", () => {
       }),
     );
 
-    // The product status is derived; the stage keeps the author's own mark.
-    expect(payload.projectStatuses).toEqual([{ projectId: PROJECT_ID, status: "green" }]);
+    // No risk backs the red mark, so the product has no status of its own; the
+    // draft still keeps the mark the author once made on the stage.
+    expect(payload.projectStatuses).toEqual([{ projectId: PROJECT_ID, status: undefined }]);
     expect(payload.stageStatuses).toEqual([
       {
         projectId: PROJECT_ID,
@@ -251,7 +252,7 @@ describe("sectionToDraftPayload", () => {
 describe("activityStatuses projection shared by draft save and submit", () => {
   const ACTIVITY_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 
-  it("emits identical keys and values in both payloads", () => {
+  it("submits the drafted activity with the default mark, as only risks raise a status", () => {
     const section = makeSection({
       activities: [
         {
@@ -277,7 +278,7 @@ describe("activityStatuses projection shared by draft save and submit", () => {
         note: "Two interviews",
       },
     ]);
-    expect(submit.activityStatuses).toEqual(draft.activityStatuses);
+    expect(submit.activityStatuses).toEqual([{ ...draft.activityStatuses?.[0], status: "green" }]);
   });
 
   it("applies the green default only at submit and keeps a null override", () => {

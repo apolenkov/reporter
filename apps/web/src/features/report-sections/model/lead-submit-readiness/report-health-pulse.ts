@@ -92,11 +92,13 @@ function statusFromRisks(
   risks: ReportHealthUnit["risks"],
 ): CanonicalStatus {
   if (unit.historical) return unit.status;
+  // As on every other screen, an unfinished risk raises no alarm.
+  const alarming = risks.filter((risk) => risk.impact.trim() && risk.mitigation.trim());
   // An old mark that no risk explains is unknown until the next submission.
-  if (risks.length === 0 && unit.unbackedMark) return "empty";
+  if (alarming.length === 0 && unit.unbackedMark) return "empty";
   return worstCanonicalStatus([
     trafficLightToCanonical(DEFAULT_SUBMIT_STATUS),
-    ...risks.map((risk) => risk.severity),
+    ...alarming.map((risk) => risk.severity),
   ]);
 }
 

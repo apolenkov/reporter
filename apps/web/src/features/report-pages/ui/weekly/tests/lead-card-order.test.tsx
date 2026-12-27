@@ -32,7 +32,9 @@ function direction(authorId: string, authorName: string) {
     reportSectionId: authorId,
     authorId,
     authorName,
-    activities: [{ activityId: "a1", activityName: "Incident duty", status: "red" }],
+    activities: [
+      { activityId: "a1", activityName: "Incident duty", status: "red", derivedStatus: "red" },
+    ],
     items: [],
     risks: [],
     decisions: [],

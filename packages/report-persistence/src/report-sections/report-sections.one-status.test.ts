@@ -131,7 +131,8 @@ describe("one product status on the server", () => {
       ),
     ).toEqual(expected);
     expect(computePortfolioOverviewFromReadSections(sections).totals).toEqual({
-      green: 3,
+      // Products with an old mark and no risk have no status to count.
+      green: 1,
       yellow: 1,
       red: 2,
     });

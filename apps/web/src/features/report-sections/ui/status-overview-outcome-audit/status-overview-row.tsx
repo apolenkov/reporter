@@ -28,18 +28,16 @@ import { WeekUnitHeader } from "../week-page/week-unit-header";
 import { unitTargets } from "./status-overview-props";
 import { UnitWeekSections } from "./status-overview-unit-row-parts";
 
-// The header alone is worth paper with a note, an alarm or an unexplained mark,
-// as `isQuietActivity` and `reportHasContent` count them.
+// The header alone is worth paper with a note, an alarm or an unexplained mark.
 function headerHasNews(unit: StatusOverviewUnit): boolean {
   return (
     unit.status === "blocked" ||
     unit.status === "at-risk" ||
-    Boolean(unit.activityFields?.description?.trim())
+    Boolean(unit.unbackedMark ?? unit.activityFields?.description?.trim())
   );
 }
 
-// A card with a quiet header and neither a saved record nor a record line of a
-// shown week is an empty frame on paper.
+// Without news in the header or a record of a shown week, the card is empty on paper.
 export function isEmptyOnPaper(
   unit: StatusOverviewUnit,
   rows: readonly StatusOverviewLineageRow[],

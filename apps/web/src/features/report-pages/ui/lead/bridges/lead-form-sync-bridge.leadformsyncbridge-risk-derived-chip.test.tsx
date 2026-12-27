@@ -298,10 +298,9 @@ describe("LeadFormSyncBridge — severity floor and chip toggle", () => {
     expect(screen.getByRole("button", { name: /^Testing: On track/ })).toBeInTheDocument();
   });
 
-  it("an orphan explicit blocked stage with no covering risk renders on-track on the live form", () => {
-    // The read model already collapses an unbacked severity to on-track; the
-    // live form must agree. A stage persisted blocked with NO covering risk
-    // renders on-track so the risk-derived view stays authoritative.
+  it("an orphan explicit blocked stage with no covering risk has no status on the live form", () => {
+    // Only a risk makes a stage blocked. A stage persisted blocked with NO
+    // covering risk shows no status, as the read model does.
     const product = buildProduct({
       stages: [
         {
@@ -315,7 +314,8 @@ describe("LeadFormSyncBridge — severity floor and chip toggle", () => {
 
     render(<Harness initialProducts={[product]} initialRisks={[]} />);
 
-    expect(screen.getByRole("button", { name: /^Dev: On track/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Dev: / })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Dev: On track/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Dev: Blocked/ })).not.toBeInTheDocument();
   });
 

@@ -30,6 +30,8 @@ function useAdminActions() {
   const weeks = usePeriodActions(periods.isError ? undefined : periods.data?.periods);
   return {
     failed: queries.some((query) => query.isError),
+    // A failed refresh is already told once, above the page.
+    unavailable: queries.some((query) => query.isError && query.data === undefined),
     pending: queries.some((query) => query.isPending),
     items: [...counts, ...weeks],
   };
@@ -96,8 +98,9 @@ function ActionLinks({ items }: { readonly items: readonly ActionItem[] }) {
 
 export function AdminHomeActions(): JSX.Element {
   const t = useTranslations("adminCore");
-  const { items, failed, pending } = useAdminActions();
-  if (pending && !failed) return <div className={LINE} data-testid={SUMMARY} aria-busy="true" />;
+  const { items, failed, unavailable, pending } = useAdminActions();
+  const silent = failed ? items.length === 0 && !unavailable : pending;
+  if (silent) return <div className={LINE} data-testid={SUMMARY} aria-busy="true" />;
   if (items.length === 0 && !failed) {
     return (
       <p className={`${LINE} text-muted-foreground`} data-testid={SUMMARY}>
@@ -108,7 +111,7 @@ export function AdminHomeActions(): JSX.Element {
   return (
     <section aria-label={t("home.title")} data-testid={SUMMARY} className={LINE}>
       {items.length > 0 && <ActionLinks items={items} />}
-      {failed && (
+      {unavailable && (
         <p className="text-muted-foreground" role="status">
           {t("home.countsUnavailable")}
         </p>

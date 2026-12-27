@@ -55,6 +55,7 @@ const activity = (over: Partial<Activity> = {}): Activity =>
     activityId: "a1",
     activityName: "Портал",
     status: "yellow",
+    derivedStatus: "yellow",
     linkedProducts: [{ productId: "p1", productName: "Alpha" }],
     ...over,
   });

@@ -356,7 +356,7 @@ describe("buildLeadSubmitPayload", () => {
     expect(payload.confirmed).toBe(true);
   });
 
-  it("preserves explicit stage statuses while promoting only unset stages", () => {
+  it("submits every stage of a product without risks as on track", () => {
     const payload = buildLeadSubmitPayload(
       {
         ...draft,
@@ -372,8 +372,8 @@ describe("buildLeadSubmitPayload", () => {
 
     expect(payload.stageStatuses.map((status) => status.status)).toEqual([
       "green",
-      "red",
-      "yellow",
+      "green",
+      "green",
       "green",
     ]);
     expect(readiness.unsetStatuses.map((status) => status.id)).not.toContain(

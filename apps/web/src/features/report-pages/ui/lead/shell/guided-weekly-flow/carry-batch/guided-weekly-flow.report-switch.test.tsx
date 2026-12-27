@@ -7,6 +7,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { useTRPC } from "../../../../../../../shared/lib/trpc/trpc-context";
 import { LeadStatusOverviewContent } from "../../lead-section-preview-auth/lead-status-overview-content/lead-status-overview-content";
+import { choose, destinationField, outcomeField } from "../../tests/guided-carry.fixtures";
 import { PROJECT_ID, REPORT_ID, Wrapper } from "../../tests/lead-status-overview.fixtures";
 import { useLeadFormEditor } from "../../use-lead-form-data/use-lead-form-editor";
 
@@ -82,7 +83,7 @@ it("resets keptNextIds when switching reports without unmounting the overview co
   });
   expect(within(candidateList).getByText("Next work")).toBeVisible();
 
-  await user.click(within(candidateList).getByRole("button", { name: "Next week" }));
+  await choose(user, outcomeField("Next work"), "Next week");
   await waitFor(() => {
     expect(within(carryStep).getByText(/No unfinished items remain from last week/)).toBeVisible();
   });
@@ -94,7 +95,7 @@ it("resets keptNextIds when switching reports without unmounting the overview co
     return within(step).getByRole("list", { name: "Prior plans awaiting an outcome" });
   });
   expect(within(reloadedList).getByText("Next work")).toBeVisible();
-  expect(within(reloadedList).getByRole("button", { name: "Next week" })).toBeVisible();
+  expect(outcomeField("Next work")).toBeVisible();
 });
 
 function CarrySwitchHarness({ secondReportId }: { readonly secondReportId: string }) {
@@ -151,26 +152,16 @@ it("resets pending carry choices when switching reports on the same mounted shel
 
   const carryStep = await screen.findByTestId("guided-carry-step");
   const row = carryRow(carryStep, "Finish gateway migration");
-  const group = within(row).getByRole("group", {
-    name: "Destination: Finish gateway migration",
-  });
-  await user.click(within(group).getByRole("button", { name: "Next week" }));
-  expect(within(group).getByRole("button", { name: "Next week" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  const group = destinationField(row);
+  await choose(user, group, "To next week");
+  expect(group).toHaveTextContent("To next week");
 
   await user.click(screen.getByRole("button", { name: "Switch report" }));
 
   const nextCarryStep = await screen.findByTestId("guided-carry-step");
   const nextRow = carryRow(nextCarryStep, "Finish gateway migration");
-  const nextGroup = within(nextRow).getByRole("group", {
-    name: "Destination: Finish gateway migration",
-  });
-  expect(within(nextGroup).getByRole("button", { name: "Next week" })).toHaveAttribute(
-    "aria-pressed",
-    "false",
-  );
+  const nextGroup = destinationField(nextRow);
+  expect(nextGroup).not.toHaveTextContent("To next week");
   expect(within(nextCarryStep).getByTestId("guided-carry-tally")).toHaveTextContent(
     "This week 0 · Next 0 · Pause 0",
   );

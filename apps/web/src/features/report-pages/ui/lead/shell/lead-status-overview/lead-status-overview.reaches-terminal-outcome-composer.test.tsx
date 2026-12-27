@@ -6,6 +6,7 @@ import type { LeadOpenWorkHistoryOccurrence, ReportSectionReadModel } from "@wee
 import { describe, expect, it, vi } from "vitest";
 
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
+import { choose } from "../tests/guided-carry.fixtures";
 import {
   itemPreview,
   openItemEditor,
@@ -112,10 +113,10 @@ describe("LeadForm Overview", () => {
       </Wrapper>,
     );
     await user.click(await screen.findByRole("button", { name: /^Last week/ }));
-    await user.click(
-      await screen.findByRole("button", {
-        name: /^Replan deferred work: Deferred provider rollout, /,
-      }),
+    await choose(
+      user,
+      await screen.findByRole("button", { name: /^Destination: /u }),
+      "Drop or change it…",
     );
     const form = screen.getByRole("form", { name: "Resolve plan" });
     await user.click(within(form).getByRole("button", { name: "Won't do" }));

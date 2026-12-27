@@ -251,7 +251,7 @@ describe("queryMyHistoryPage", () => {
       marked: 0,
     });
     expect(await entryOf({ stageStatuses: marked("red") })).toEqual({
-      lights: { ...none, green: 1 },
+      lights: { ...none, empty: 1 },
       marked: 1,
     });
     expect(await entryOf({ stageStatuses: marked("green"), risks: [blockedRisk] })).toEqual({

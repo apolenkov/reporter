@@ -30,9 +30,12 @@ function ownedProductOverview(
   const contributions = occurrences.map((occurrence) => ({
     leadId: occurrence.section.authorId,
     leadName: occurrence.section.authorName,
-    status: productStatusIn(occurrence.section, occurrence.project).status,
+    ...productStatusIn(occurrence.section, occurrence.project),
   }));
-  const valuedContributions = contributions.filter(({ status }) => status !== null);
+  // An old mark without a risk gives no status, but its author still reports here.
+  const valuedContributions = contributions.filter(
+    ({ status, unbackedMark }) => status !== null || unbackedMark !== null,
+  );
   const statuses = valuedContributions.map(({ status }) => status);
   const leadIds = valuedContributions.map(({ leadId }) => leadId);
   const leadNames = valuedContributions.map(({ leadName }) => leadName);

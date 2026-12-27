@@ -32,9 +32,9 @@
     "historyIncomplete": "Earlier work is not fully loaded yet. Return to this step after the check to review all items.",
     "empty": "No unfinished items remain from last week. Open the “This and next” tab to write this week's report and next week's plan.",
     "listLabel": "Unfinished items from last week",
-    "verdictGroupTitle": "Outcome of last week's plans",
+    "verdictGroupTitle": "You planned for last week",
     "verdictListLabel": "Prior plans awaiting an outcome",
-    "destinationGroupTitle": "Unfinished work",
+    "destinationGroupTitle": "Unfinished earlier",
     "carriedTitle": "Carried into this week's draft ({count})",
     "carriedListLabel": "Carried items in current draft",
     "inThisWeek": "In This week",
@@ -59,7 +59,8 @@
     "warning": "Last week's report stays unchanged; carried records can be edited, moved or closed, but not deleted.",
     "pauseReasonShort": "Pause reason",
     "choose": "What to do with it?",
-    "chooseMarked": "What about the marked?"
+    "chooseMarked": "What about the marked?",
+    "destinationOther": "Drop or change it…"
   },
   "preview": {
     "title": "This is what the head will see",

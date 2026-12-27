@@ -3,7 +3,7 @@ import type {
   ReportSectionReadModel,
   SectionActivity,
 } from "@weeklyreport/shared";
-import { trafficLightToCanonical } from "@weeklyreport/shared";
+import { activityStatusIn, trafficLightToCanonical } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../i18n/config";
 import { createTranslatorFor } from "../../../i18n/translate";
@@ -78,7 +78,7 @@ function activityRecords(
     activityName: activity
       ? activityDisplayTitle(activity)
       : t("activityRecords.detailsUnavailable"),
-    tone: activity ? trafficLightToCanonical(activity.derivedStatus ?? activity.status) : null,
+    tone: activity ? trafficLightToCanonical(activityStatusIn(activity)) : null,
     note: activity ? (activity.note ?? null) : t("activityRecords.detailsUnavailableNote"),
     linkedProducts: activity?.linkedProducts.map((product) => product.productName) ?? [],
     currentItems: items.filter((item) => item.type === "current"),

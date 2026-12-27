@@ -4,6 +4,7 @@ import type { LeadOpenWorkHistoryOccurrence, ReportSectionReadModel } from "@wee
 import { describe, expect, it, vi } from "vitest";
 
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
+import { choose, outcomeField } from "../tests/guided-carry.fixtures";
 import {
   chooseUpdateProgress,
   itemPreview,
@@ -221,17 +222,17 @@ describe("LeadForm Overview", () => {
       }),
     ).toBeNull();
     expect(within(preview).queryByRole("button", { name: /Update status/ })).toBeNull();
-    for (const verdict of ["Done", "In progress", "Next week"])
-      expect(
-        within(preview).getByRole("button", {
-          name: verdict,
-        }),
-      ).toBeVisible();
     expect(within(preview).queryByRole("button", { name: /Move .* week/ })).toBeNull();
-    // The two answers that ask for a reason sit one press away.
+    // Every answer sits in one list; two of them ask for a reason.
     const user = userEvent.setup();
-    await user.click(within(preview).getByRole("button", { name: /^More actions for / }));
-    expect(screen.getByRole("menuitem", { name: "Won’t do…" })).toBeVisible();
+    await user.click(outcomeField("Resolve this prior plan"));
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "Done",
+      "In progress",
+      "Next week",
+      "Paused…",
+      "Won’t do…",
+    ]);
     await user.click(screen.getByRole("menuitem", { name: "Paused…" }));
     await waitFor(() => {
       expect(within(preview).getByRole("textbox")).toHaveFocus();
@@ -290,10 +291,10 @@ describe("LeadForm Overview", () => {
     );
 
     await user.click(await screen.findByRole("button", { name: /^Last week/ }));
-    await user.click(
-      await screen.findByRole("button", {
-        name: /^Replan deferred work: Deferred provider rollout, /,
-      }),
+    await choose(
+      user,
+      await screen.findByRole("button", { name: /^Destination: /u }),
+      "Drop or change it…",
     );
     const composer = screen.getByRole("form", { name: "Resolve plan" });
     expect(within(composer).getByRole("button", { name: "Plan next" })).toHaveAttribute(
@@ -329,7 +330,7 @@ describe("LeadForm Overview", () => {
     await pollUntil(() => {
       expect(
         screen.queryByRole("button", {
-          name: /^Replan deferred work: Deferred provider rollout, /,
+          name: /^Destination: /u,
         }),
       ).not.toBeInTheDocument();
     });
@@ -365,20 +366,20 @@ describe("LeadForm Overview", () => {
     );
 
     await user.click(await screen.findByRole("button", { name: /^Last week/ }));
-    await user.click(
-      await screen.findByRole("button", {
-        name: /^Replan deferred work: Deferred provider rollout, /,
-      }),
+    await choose(
+      user,
+      await screen.findByRole("button", { name: /^Destination: /u }),
+      "Drop or change it…",
     );
     // An untouched composer closes without asking.
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("form", { name: "Resolve plan" })).toBeNull();
 
     await user.click(await screen.findByRole("button", { name: /^Last week/ }));
-    await user.click(
-      await screen.findByRole("button", {
-        name: /^Replan deferred work: Deferred provider rollout, /,
-      }),
+    await choose(
+      user,
+      await screen.findByRole("button", { name: /^Destination: /u }),
+      "Drop or change it…",
     );
     const text = screen.getByRole("textbox", {
       name: "Next-period commitment",

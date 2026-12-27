@@ -1,5 +1,5 @@
 import type { ReportSectionReadModel, WeeklyReportReadModel } from "@weeklyreport/shared";
-import { aggregateTrafficLight } from "@weeklyreport/shared";
+import { activityStatusIn, aggregateTrafficLight } from "@weeklyreport/shared";
 
 import type { WeeklyProductStatus } from "../../../features/report-sections";
 import {
@@ -160,7 +160,7 @@ function accumulateStatuses({ section, update }: SectionScope): void {
   section.activities.forEach((activity) => {
     update(activity.activityId, (current) => ({
       ...current,
-      status: aggregateTrafficLight([current.status, activity.derivedStatus ?? activity.status]),
+      status: aggregateTrafficLight([current.status, activityStatusIn(activity)]),
     }));
   });
 }

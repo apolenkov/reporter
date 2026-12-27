@@ -1,4 +1,5 @@
 import type { ReportSectionReadModel, UnbackedMark } from "@weeklyreport/shared";
+import { activityStatusIn } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
@@ -69,7 +70,7 @@ function buildActivityEntries(
           id: activityId,
           name: meta ? activityDisplayTitle(meta) : fallbackActivityName,
           note: meta?.note ?? null,
-          status: meta ? (meta.derivedStatus ?? meta.status) : null,
+          status: meta ? activityStatusIn(meta) : null,
           columns: finalizeColumns(activityCells.get(activityId) ?? emptyBuckets(), authorOrder),
         },
       };

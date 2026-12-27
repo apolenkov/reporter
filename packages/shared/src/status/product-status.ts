@@ -78,6 +78,25 @@ export function stageStatusIn(
     : stage.frozenStatus;
 }
 
+interface ActivityStatus {
+  /** The worst of the mark and the risks, as the reader of a section gets it. */
+  readonly derivedStatus: TrafficLightStatus | null;
+  readonly status: TrafficLightStatus | null;
+}
+
+/**
+ * The status of an activity as every surface shows it: its risks alone raise an
+ * alarm, so a red or yellow mark that no risk explains gives no status.
+ */
+export function activityStatusIn(activity: ActivityStatus): TrafficLightStatus | null {
+  return activity.derivedStatus ?? deriveStageStatus(activity.status, []);
+}
+
+/** The activity's own red or yellow mark when no risk explains it. */
+export function activityUnbackedMark(activity: ActivityStatus): UnbackedMark | null {
+  return activity.derivedStatus === null ? worstUnbackedMark([activity.status]) : null;
+}
+
 const markWithoutRisk = (
   mark: string | null | undefined,
   covered: boolean,

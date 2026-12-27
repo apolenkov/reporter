@@ -6,6 +6,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { makeReportSectionFixture } from "../../../../../../test-utils/report-section-fixtures";
 import { projectStatusOverview } from "../../../../../report-sections";
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
+import { choose, destinationField } from "../tests/guided-carry.fixtures";
 import { PROJECT_ID, REPORT_ID, Wrapper } from "../tests/lead-status-overview.fixtures";
 import { GuidedCarryStep } from "./guided-carry-step";
 import { useGuidedWeeklyFlow } from "./use-guided-weekly-flow";
@@ -100,18 +101,11 @@ it("refuses to remap missing stages during carry and disables ineligible items w
   expect(await within(carryStep).findByText("Harden payout webhook retries")).toBeVisible();
   expect(within(carryStep).getByText("Testing is not in your stages this week")).toBeVisible();
   const ineligibleRow = carryRow(carryStep, "Run end-to-end payment regression");
-  const ineligibleGroup = within(ineligibleRow).getByRole("group", {
-    name: "Destination: Run end-to-end payment regression",
-  });
-  for (const name of ["This week", "Next week", "Pause"]) {
-    expect(within(ineligibleGroup).getByRole("button", { name })).toBeDisabled();
-  }
+  expect(within(ineligibleRow).queryByRole("button", { name: /^Destination: /u })).toBeNull();
 
   const eligibleRow = carryRow(carryStep, "Harden payout webhook retries");
-  const eligibleGroup = within(eligibleRow).getByRole("group", {
-    name: "Destination: Harden payout webhook retries",
-  });
-  await user.click(within(eligibleGroup).getByRole("button", { name: "This week" }));
+  const eligibleGroup = destinationField(eligibleRow);
+  await choose(user, eligibleGroup, "To this week");
   await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
 
   await waitFor(() => {
@@ -264,21 +258,19 @@ it("clears batch carry choice only for written candidates when a mixed batch sav
   const carryStep = await screen.findByTestId("guided-carry-step");
   expect(await within(carryStep).findByText("Keep dev task")).toBeVisible();
   for (const text of ["Keep dev task", "Blocked testing task"]) {
-    const group = within(carryRow(carryStep, text)).getByRole("group", {
-      name: `Destination: ${text}`,
-    });
-    await user.click(within(group).getByRole("button", { name: "This week" }));
+    const group = destinationField(carryRow(carryStep, text));
+    await choose(user, group, "To this week");
   }
   await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
   const failures = await within(carryStep).findByTestId("guided-carry-failures");
   expect(failures).toHaveTextContent("Blocked testing task");
   expect(failures).toHaveTextContent("no matching stage or product");
-  expect(
-    within(carryRow(carryStep, "Keep dev task")).getByRole("button", { name: "This week" }),
-  ).toHaveAttribute("aria-pressed", "false");
-  expect(
-    within(carryRow(carryStep, "Blocked testing task")).getByRole("button", { name: "This week" }),
-  ).toHaveAttribute("aria-pressed", "true");
+  expect(destinationField(carryRow(carryStep, "Keep dev task"))).not.toHaveTextContent(
+    "To this week",
+  );
+  expect(destinationField(carryRow(carryStep, "Blocked testing task"))).toHaveTextContent(
+    "To this week",
+  );
   expect(commitMixedBatch).toHaveBeenCalledOnce();
   const payload = JSON.stringify(commitMixedBatch.mock.calls[0]?.[0]);
   expect(payload).toContain("Keep dev task");

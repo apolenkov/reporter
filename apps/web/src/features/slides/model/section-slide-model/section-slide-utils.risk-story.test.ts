@@ -45,9 +45,8 @@ describe("section slide utilities — risk stories and urgency", () => {
       const withRisk = expectDefined(slides.find((product) => product.risks.length === 1));
 
       expect(withRisk.status).toBe(urgency);
-      expect(model.grid?.products.find((product) => product.id === PRODUCT_ID)?.status).toBe(
-        "green",
-      );
+      // The product itself has an old yellow mark and no risk, so no status.
+      expect(model.grid?.products.find((product) => product.id === PRODUCT_ID)?.status).toBeNull();
     },
   );
 
@@ -82,7 +81,7 @@ describe("section slide utilities — risk stories and urgency", () => {
     expect(slide.score).toBeLessThan(100);
   });
 
-  it("stale persisted red with zero risks derives green and demands no risk story", () => {
+  it("stale persisted red with zero risks has no status and demands no risk story", () => {
     // The confirmed bug: a persisted red traffic light and red owned stage
     // with NO backing risk must not drive readiness — the visible badge
     // derives green (unbacked severity collapses), so the deck cannot demand
@@ -109,7 +108,7 @@ describe("section slide utilities — risk stories and urgency", () => {
     );
 
     const product = expectDefined(slide.productSlides[0]);
-    expect(product.status).toBe("green");
+    expect(product.status).toBeNull();
     expect(slide.blockedCount).toBe(0);
     expect(slide.atRiskCount).toBe(0);
     expect(slide.tone).not.toBe("blocked");

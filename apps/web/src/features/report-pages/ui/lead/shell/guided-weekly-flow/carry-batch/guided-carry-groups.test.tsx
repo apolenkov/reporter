@@ -4,7 +4,13 @@ import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { expect, it, vi } from "vitest";
 
 import { LeadForm } from "../../lead-form-unfinished-save/lead-form";
-import { carryRow } from "../../tests/guided-carry.fixtures";
+import {
+  carryRow,
+  choose,
+  destinationField,
+  markedField,
+  outcomeField,
+} from "../../tests/guided-carry.fixtures";
 import { PROJECT_ID, REPORT_ID, Wrapper } from "../../tests/lead-status-overview.fixtures";
 
 vi.mock("next/navigation", () => ({
@@ -62,10 +68,10 @@ it("captions the outcome rows apart from the destination rows", async () => {
   const carryStep = await screen.findByTestId("guided-carry-step");
 
   const outcomeHeading = within(carryStep).getByRole("heading", {
-    name: "Outcome of last week's plans",
+    name: "You planned for last week",
   });
   const destinationHeading = within(carryStep).getByRole("heading", {
-    name: "Where to carry",
+    name: "Unfinished earlier",
   });
   expect(outcomeHeading).toBeVisible();
   expect(destinationHeading).toBeVisible();
@@ -77,15 +83,7 @@ it("captions the outcome rows apart from the destination rows", async () => {
     name: "Unfinished items from last week",
   });
   expect(within(outcomeList).getByText("Next work")).toBeVisible();
-  const group = within(outcomeList).getByRole("group");
-  expect(group.parentElement).toHaveClass("max-w-full");
-  expect(group.querySelector(":scope > div")).toHaveClass("flex-wrap");
-  expect(group.parentElement?.parentElement).toHaveClass(
-    "sm:w-64",
-    "lg:w-max",
-    "lg:[&_[role=alert]]:[contain:inline-size]",
-    "lg:[&_[role=group]>div]:flex-nowrap",
-  );
+  expect(outcomeField("Next work")).toHaveTextContent("How did it go?");
   expect(within(destinationList).getByText("Finish gateway migration")).toBeVisible();
   for (const list of [outcomeList, destinationList]) {
     const facts = list.querySelector("p.flex-wrap");
@@ -113,17 +111,11 @@ it("counts the waiting choices beside Apply until they are applied", async () =>
   );
   const carryStep = await screen.findByTestId("guided-carry-step");
   expect(within(carryStep).queryByTestId("guided-apply-count")).toBeNull();
-  expect(within(carryStep).getByText(/nothing moves until then/i)).toBeVisible();
+  expect(within(carryStep).getByText(/press Apply/u)).toBeVisible();
 
   const row = carryRow(carryStep, "Finish gateway migration");
-  const group = within(row).getByRole("group", { name: "Destination: Finish gateway migration" });
-  expect(group.parentElement).toHaveClass(
-    "flex-wrap",
-    "lg:flex-nowrap",
-    "lg:[&_[role=group]]:flex-nowrap",
-  );
-  expect(group.parentElement?.parentElement).toHaveClass("sm:w-64", "lg:w-max");
-  await user.click(within(group).getByRole("button", { name: "This week" }));
+  const group = destinationField(row);
+  await choose(user, group, "To this week");
 
   expect(within(carryStep).getByTestId("guided-apply-count")).toHaveTextContent("1 selected");
   expect(within(carryStep).getByTestId("guided-carry-tally").textContent).toContain("\u00A0· ");
@@ -154,14 +146,9 @@ it("gives every marked row one decision, written in one save with one shared und
     </Wrapper>,
   );
   const carryStep = await screen.findByTestId("guided-carry-step");
-  const decision = within(carryStep).getByRole("group", {
-    name: "One decision for the marked rows",
-  });
-  expect(decision).toHaveClass("max-sm:contents");
-  expect(decision.parentElement).toHaveClass("max-sm:grid", "max-sm:grid-cols-2", "gap-2");
-  expect(within(decision).getByRole("button", { name: "Next week" })).toHaveClass("max-sm:w-full");
+  const decision = markedField();
   // The shared decision sits on the bar from the start, inert until a row is marked.
-  expect(within(decision).getByRole("button", { name: "Next week" })).toBeDisabled();
+  expect(decision).toBeDisabled();
 
   for (const text of ["Finish gateway migration", "Patch the deploy runner"]) {
     await user.click(
@@ -170,11 +157,9 @@ it("gives every marked row one decision, written in one save with one shared und
   }
   expect(within(carryStep).getByTestId("guided-marked-count")).toHaveTextContent("2 marked");
 
-  await user.click(within(decision).getByRole("button", { name: "Next week" }));
+  await choose(user, decision, "To next week");
   for (const text of ["Finish gateway migration", "Patch the deploy runner"]) {
-    expect(
-      within(carryRow(carryStep, text)).getByRole("button", { name: "Next week" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    expect(destinationField(carryRow(carryStep, text))).toHaveTextContent("To next week");
   }
 
   await user.click(within(carryStep).getByRole("button", { name: "Apply" }));

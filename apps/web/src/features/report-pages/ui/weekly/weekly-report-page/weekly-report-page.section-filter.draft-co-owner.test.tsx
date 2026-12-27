@@ -127,7 +127,7 @@ describe("WeeklyReportPage — mark-only draft co-owner delivery — 1", () => {
         .click(within(alice).getByRole("button", { name: /shared red product/i }));
       // Each author's own mark is noted once in that author's own panel.
       for (const panel of [alice, bob]) {
-        expect(within(panel).getAllByText("Blocked status without a blocker")).toHaveLength(1);
+        expect(within(panel).getAllByText("Unknown: no risk recorded")).toHaveLength(1);
       }
       expect(within(bob).getByText("No updates")).toBeInTheDocument();
     },

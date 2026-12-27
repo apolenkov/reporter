@@ -75,7 +75,7 @@ describe("ActivityRecordDetails", () => {
     for (const anchor of [{ itemId }, { riskId }, { decisionId }])
       expect(screen.getByRole("button", { name: JSON.stringify(anchor) })).toBeInTheDocument();
     for (const text of [
-      "Priority 1",
+      "Priority",
       "Paused",
       "Work",
       "Next commitment: Follow up",

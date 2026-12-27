@@ -81,7 +81,7 @@ describe("mergeSection stored product status", () => {
     ],
   };
 
-  it("takes a red stage mark without a risk as on track, whatever the client sends", () => {
+  it("gives no status for a red stage mark without a risk, whatever the client sends", () => {
     const merged = mergeSection(
       section,
       {
@@ -92,7 +92,7 @@ describe("mergeSection stored product status", () => {
       { nextStatus: "draft", now: NOW },
     );
 
-    expect(merged.projects[0]?.trafficLight).toBe("green");
+    expect(merged.projects[0]?.trafficLight).toBeNull();
     expect(merged.projects[0]?.ownedStages[0]?.status).toBe("red");
   });
 

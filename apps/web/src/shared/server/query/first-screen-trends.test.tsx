@@ -140,7 +140,7 @@ describe("trends first screen", () => {
         setTimeout(resolve, 0);
       });
     });
-    expect(container.textContent).toContain("May 4–10, 2026");
+    expect(container.textContent).toContain("Apr 27–May 3, 2026");
     expect(called).toHaveLength(4);
     const keys = JSON.stringify(
       client

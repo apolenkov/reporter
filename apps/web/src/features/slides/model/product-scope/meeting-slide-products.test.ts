@@ -39,6 +39,7 @@ const section = () =>
         activityId: "a1",
         activityName: "Интеграции",
         status: "yellow",
+        derivedStatus: "yellow",
         note: "ждём доступ",
         linkedProducts: [{ productId: "p1", productName: "Портал" }],
       }),
@@ -112,6 +113,7 @@ describe("meetingProducts", () => {
       activities: [
         makeActivityFixture({
           status: "red",
+          derivedStatus: "red",
           linkedProducts: [{ productId: "p1", productName: "Portal" }],
         }),
       ],

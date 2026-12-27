@@ -103,7 +103,8 @@ function itemDialogStateProps(dialog: OverviewItemDialogState, saveDisabled: boo
   return {
     item: dialog.mode === "edit" ? dialog.item : null,
     draftStore: dialog.draftStore,
-    discardBaseline: dialog.submission === null ? dialog.detailsBaseline : undefined,
+    discardBaseline:
+      dialog.submission === null ? (dialog.detailsBaseline ?? dialog.openedWith) : undefined,
     hideNextStatus: dialog.detailsOpen,
     week: dialog.week,
     // C4929: while a submission exists the host drops every week change, so

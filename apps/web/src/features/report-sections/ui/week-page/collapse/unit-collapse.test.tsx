@@ -193,8 +193,8 @@ it("distinguishes an empty folded card from one with submission errors", async (
     </OverviewRecordContext.Provider>,
   );
   await user.click(screen.getByRole("button", { name: "Collapse all sections" }));
-  expect(screen.getByText("2 errors")).toBeVisible();
-  expect(screen.getByText("Empty")).toBeVisible();
+  expect(screen.getByText(/A record is unfinished/)).toBeVisible();
+  expect(screen.getAllByText("No risks").length).toBeGreaterThan(0);
 });
 
 it("folds by name or blank space but ignores selected text", async () => {

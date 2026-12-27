@@ -513,9 +513,10 @@ describe("writeCarryOver — fresh writes and section versions", () => {
     });
     expect(result.targetSection).toMatchObject({
       version: 6,
+      // Records keep the order in which they were first written.
       items: [
-        { id: freshCurrentEdit.id, text: freshCurrentEdit.text },
         { id: intendedItemClone.id, text: intendedItemClone.text },
+        { id: freshCurrentEdit.id, text: freshCurrentEdit.text },
       ],
       decisions: [
         {

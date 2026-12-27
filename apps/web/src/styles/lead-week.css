@@ -239,7 +239,7 @@
 
   .week-actions button[data-overview-focus] {
     padding-inline: 4px;
-    font-size: clamp(14px, 4.5vw, 1rem);
+    font-size: var(--text-sm);
   }
 
   .week-header h4 {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import type { AdminSnapshot, PeriodListItem } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
@@ -162,8 +162,11 @@ describe("Admin home action summary", () => {
         queryFn: () => Promise.reject(new Error("synthetic count refresh failed")),
       }),
     ).rejects.toThrow("synthetic count refresh failed");
-    expect(await screen.findByText("Some data could not be loaded.")).toBeInTheDocument();
-    expect(screen.queryByText("No pending requests or failed jobs.")).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByText("No pending requests or failed jobs.")).not.toBeInTheDocument();
+    });
+    // The stale notice above the page tells about the failure.
+    expect(screen.queryByText("Some data could not be loaded.")).toBeNull();
     expect(fixture.countsRequested).not.toHaveBeenCalled();
   });
 

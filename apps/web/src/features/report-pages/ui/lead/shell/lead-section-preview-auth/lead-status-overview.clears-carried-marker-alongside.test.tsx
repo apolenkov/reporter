@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
 
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
+import { choose } from "../tests/guided-carry.fixtures";
 import {
   chooseDirectMove,
   echoSaveDraft,
@@ -439,10 +440,10 @@ it.each(["pending", "failed"] as const)(
     }
     const rendered = render(<RenderReport reportId={REPORT_ID} />);
     await user.click(await screen.findByRole("button", { name: /^Last week/ }));
-    await user.click(
-      await screen.findByRole("button", {
-        name: /^Replan deferred work: Report scoped deferred work, /,
-      }),
+    await choose(
+      user,
+      await screen.findByRole("button", { name: /^Destination: /u }),
+      "Drop or change it…",
     );
     const form = screen.getByRole("form", { name: "Resolve plan" });
     await user.click(within(form).getByRole("button", { name: "Save outcome" }));
@@ -457,7 +458,7 @@ it.each(["pending", "failed"] as const)(
     expect(screen.queryByText("Could not save. Try again.")).not.toBeInTheDocument();
     await user.click(await screen.findByRole("button", { name: /^Last week/ }));
     const bAction = screen.getByRole("button", {
-      name: /^Replan deferred work: Report scoped deferred work, /,
+      name: /^Destination: /u,
     });
     expect(screen.getByTestId("overview-save-state")).not.toHaveTextContent("Saving plan outcome…");
     if (phase === "pending") {
@@ -475,7 +476,7 @@ it.each(["pending", "failed"] as const)(
       { timeout: 1000 },
     );
     expect(screen.queryByText("Could not save. Try again.")).not.toBeInTheDocument();
-    await user.click(bAction);
+    await choose(user, bAction, "Drop or change it…");
     expect(screen.getByRole("form", { name: "Resolve plan" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save outcome" })).toBeEnabled();
     rendered.rerender(<RenderReport reportId={REPORT_ID} />);

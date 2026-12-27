@@ -39,7 +39,7 @@ describe("Dialog surface audit", () => {
     expect(offenders("fixed inset-0")).toEqual([]);
   });
 
-  it("the overview item surface is the shared Sheet wrapped once", () => {
+  it("the overview item surface is the shared Dialog wrapped once", () => {
     const surface = readFileSync(
       resolve(
         ROOT,
@@ -47,7 +47,7 @@ describe("Dialog surface audit", () => {
       ),
       "utf8",
     );
-    expect(surface).toContain("@weeklyreport/ui/components/ui/sheet/sheet");
-    expect(surface).toContain("<Sheet");
+    expect(surface).toContain("@weeklyreport/ui/components/ui/dialog");
+    expect(surface).toContain("<DialogContent");
   });
 });
