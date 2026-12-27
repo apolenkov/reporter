@@ -224,7 +224,7 @@ export function InlineRecordActions({
 }): JSX.Element {
   const tc = useTranslations("common");
   return (
-    <div className="flex shrink-0 flex-wrap justify-end gap-2">
+    <div className="lead-item-actions flex shrink-0 flex-wrap justify-end gap-2">
       <Button type="button" variant="ghost" size="touch" onClick={onCancel}>
         {view.cancelLabel ?? tc("actions.cancel")}
       </Button>

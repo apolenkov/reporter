@@ -53,6 +53,14 @@ describe("lead-week.css", () => {
     ]);
   });
 
+  it("keeps the feedback launcher clear of both phone action bars", () => {
+    const local = rules().find((rule) => rule.selector.includes("agentation-toolbar"));
+    expect(local?.selector).toContain(".lead-week-actions:not([data-menu-only])");
+    expect(local?.selector).toContain(".lead-item-actions");
+    expect(local?.toString()).toContain("padding-right: 4.5rem");
+    expect(local && atRuleParams(local)).toContain("width < 48rem");
+  });
+
   it("reserves the room under the phone actions in rem", () => {
     const [reportArea] = rules().filter((rule) =>
       rule.selector.startsWith(".lead-completion-scrollport"),

@@ -178,6 +178,12 @@
     background-color: var(--color-card);
   }
 
+  /* The local feedback launcher occupies the lower right corner on phones. */
+  :root:has(agentation-toolbar) .lead-week-actions:not([data-menu-only]),
+  :root:has(agentation-toolbar) .lead-item-actions {
+    padding-right: 4.5rem;
+  }
+
   .lead-completion-scrollport:has(.lead-week-actions:not([data-menu-only])) {
     /* Editing temporarily wraps earlier records differently. Anchoring one
        of them can leave the input displaced after its controls return. */
