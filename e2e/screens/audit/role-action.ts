@@ -78,25 +78,26 @@ async function act(run: DayRun, [, name, value]: Action): Promise<void> {
 export async function measureAction(run: DayRun, index: number, action: Action): Promise<boolean> {
   const found = await locate(action);
   const before = await metrics();
+  const errors: string[][] = [];
   await run.step(index, {
     action: action[0],
     hover: false,
     work: async () => {
-      if (!found) return [["missing", action[1]]];
-      await act(run, action);
-      await command([
-        "eval",
-        "new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))",
+      const rows: string[][] = [];
+      if (found) await perform(run, action, rows);
+      else rows.push(["missing", action[1]]);
+      errors.push(...rows.filter((row) => row[0] === "input-error"));
+      rows.push(...(await notes(before)));
+      rows.push([
+        "controls",
+        await read(
+          "Array.from(document.querySelectorAll('button,a,[role=tab],input,textarea')).filter(el=>el.getClientRects().length).map(el=>el.getAttribute('aria-label')||el.innerText||el.placeholder).join(' | ').replace(/\\s+/g,' ')",
+        ),
       ]);
-      const rows = await notes(before);
-      const hidden = await read(
-        "document.querySelector('[data-lead-day-probe]')?.isConnected ?? false",
-      );
-      if (hidden === "true") rows.push(await hoverDelta());
       return rows;
     },
   });
-  return found;
+  return found && errors.length === 0;
 }
 
 async function hoverDelta(): Promise<string[]> {
@@ -104,4 +105,18 @@ async function hoverDelta(): Promise<string[]> {
   await command(["hover", TARGET]);
   const hovered = await metrics();
   return ["hidden-on-hover", String(current.at(-1)), String(hovered.at(-1))];
+}
+
+async function perform(run: DayRun, action: Action, rows: string[][]): Promise<void> {
+  try {
+    if (action[1] !== "Escape") rows.push(await hoverDelta());
+    await act(run, action);
+    await command([
+      "eval",
+      "new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))",
+    ]);
+  } catch (error) {
+    const message = String(error).split("\n").at(1) ?? "Input failed";
+    rows.push(["input-error", message]);
+  }
 }
