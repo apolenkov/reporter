@@ -7,6 +7,7 @@ import type { PlanVerdict, VerdictHandler } from "../../../../../../report-secti
 import { markedRows } from "../../guided-weekly-state/guided-flow-lists";
 import {
   answerFinished,
+  answerSignature,
   answerStarted,
   type FlowUpdate,
   receiptSequence,
@@ -92,10 +93,12 @@ function useAnswerWriter({ reportId, editor, update, onVerdict }: CarryAnswersAr
     update(reportId, answerStarted(candidate));
     const settled = await until((ready) => isIdle(ready) || isSaveLost(ready));
     const blocked = settled ? earlierLoss(latest.current, t) : t("verdict.waitForUpdate");
+    const before = answerSignature(settled, candidate.stableId);
     const failure =
       blocked ??
       (await endOf(onVerdict(candidate.subject, verdict, reason), until, t("verdict.saveLost")));
-    const refusedAt = failure === null ? null : receiptSequence(latest.current);
+    const refusedAt =
+      failure === null ? null : { sequence: receiptSequence(latest.current), before };
     update(reportId, answerFinished({ candidate, verdict, refusedAt }));
     return failure;
   };

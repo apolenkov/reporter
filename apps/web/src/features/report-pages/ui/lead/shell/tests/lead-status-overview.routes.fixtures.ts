@@ -195,13 +195,17 @@ export function overviewRoutes(
   ];
 }
 
+function lostResponse(store: SectionStore, error: unknown): never {
+  const serverSection = (error as { serverSection?: unknown }).serverSection;
+  if (serverSection) store.write(serverSection as AuthorReportSectionReadModel);
+  throw error;
+}
+
 async function saveThrough(store: SectionStore, saveDraft: SaveDraft, input: unknown) {
   try {
     return store.write(await saveDraft(input, formSectionOf(store.read())));
   } catch (error) {
-    const serverSection = (error as { serverSection?: unknown }).serverSection;
-    if (serverSection) store.write(serverSection as AuthorReportSectionReadModel);
-    throw error;
+    return lostResponse(store, error);
   }
 }
 
@@ -227,7 +231,9 @@ export function installMutations(
   );
   if (resolvePlan)
     captured["leadForm.resolvePlan"]?.mutationFn.mockImplementation(async (input) => {
-      const result = await resolvePlan(input, formSectionOf(store.read()));
+      const result = await resolvePlan(input, formSectionOf(store.read())).catch((error: unknown) =>
+        lostResponse(store, error),
+      );
       const saved = (result as { readonly section?: AuthorReportSectionReadModel } | undefined)
         ?.section;
       if (saved) store.write(saved);

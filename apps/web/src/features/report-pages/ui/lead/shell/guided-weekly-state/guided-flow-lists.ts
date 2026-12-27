@@ -10,7 +10,7 @@ import {
 } from "../guided-weekly-flow/guided-weekly-model";
 import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register/open-work-register-model";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
-import { heldCandidates, type ReportFlowState, writingIds } from "./guided-flow-state";
+import { type ReportFlowState, writingIds } from "./guided-flow-state";
 
 interface CarryListsInput {
   readonly editor: ReadyEditor | null;
@@ -41,7 +41,7 @@ export function carryLists(input: CarryListsInput): CarryLists {
     sectionItems: editor?.draft.section.items ?? [],
     lastWeekStart: input.lastWeekStart,
   });
-  const held = heldCandidates(active, editor);
+  const held = [...active.heldAnswers.values()].map(({ candidate }) => candidate);
   const heldIds = new Set(held.map(({ stableId }) => stableId));
   const candidates = orderCarryRows(
     [...held, ...open.filter(({ stableId }) => !heldIds.has(stableId))],

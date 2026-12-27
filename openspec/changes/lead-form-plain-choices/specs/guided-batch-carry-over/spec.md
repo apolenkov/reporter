@@ -94,6 +94,13 @@ Only the lead's own editable section MAY change. The system MUST use the existin
 - **AND** a missing acknowledgement leaves the affected work out of the decided summary until recovery
 - **AND** switching reports or losing edit access cannot redirect a queued answer to another section
 
+#### Scenario: The server stores an answer but the command reply is lost
+
+- **GIVEN** the answer is unconfirmed and the work is still listed
+- **WHEN** a fresh read of the same report brings back the recorded outcome for that work and the draft has no pending changes or recovery
+- **THEN** the work moves to the decided summary and leaves the pending count without another write
+- **AND** a refresh without that outcome leaves the unresolved work and its reason available for retry
+
 #### Scenario: A published item is retained
 
 - **WHEN** a lead continues work from a published report and reloads the draft

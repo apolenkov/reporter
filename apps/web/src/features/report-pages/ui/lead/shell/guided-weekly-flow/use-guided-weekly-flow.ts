@@ -19,6 +19,7 @@ import {
 import {
   emptyFlowState,
   type FlowUpdate,
+  releaseConfirmed,
   type ReportFlowState,
   withIds,
 } from "../guided-weekly-state/guided-flow-state";
@@ -58,9 +59,10 @@ interface ReportFlow {
   readonly update: FlowUpdate;
 }
 
-function useReportFlowState(reportId: string): ReportFlow {
+function useReportFlowState(reportId: string, editor: ReadyEditor | null): ReportFlow {
   const [scoped, setScoped] = useState<ReportFlowState>(() => emptyFlowState(reportId));
-  const active = scoped.reportId === reportId ? scoped : emptyFlowState(reportId);
+  const active =
+    scoped.reportId === reportId ? releaseConfirmed(scoped, editor) : emptyFlowState(reportId);
   if (active !== scoped) setScoped(active);
   const update: FlowUpdate = (targetId, patch) => {
     setScoped((prev) => (prev.reportId === targetId ? { ...prev, ...patch(prev) } : prev));
@@ -186,7 +188,7 @@ export function useGuidedWeeklyFlow(args: UseGuidedWeeklyFlowArgs): GuidedWeekly
   const tg = useTranslations("guided");
   const locale = useAppLocale();
   const { reportId, editor } = args;
-  const flow = useReportFlowState(reportId);
+  const flow = useReportFlowState(reportId, editor);
   const { active, update } = flow;
   const lists = carryLists({ ...args, active, locale });
   const { candidates } = lists;
