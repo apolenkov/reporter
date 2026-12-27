@@ -71,7 +71,7 @@ function useCountActions(reopen: number | undefined, jobs: number | undefined): 
   return items;
 }
 
-const LINE = "hidden min-h-6 flex-wrap items-center gap-x-5 text-sm sm:flex xl:mb-1";
+const LINE = "hidden min-h-11 xl:min-h-6 flex-wrap items-center gap-x-5 text-sm sm:flex xl:mb-1";
 const SUMMARY = "admin-home-actions";
 
 function ActionLinks({ items }: { readonly items: readonly ActionItem[] }) {
@@ -84,7 +84,7 @@ function ActionLinks({ items }: { readonly items: readonly ActionItem[] }) {
         >
           <Link
             href={item.href}
-            className="inline-flex min-h-6 items-center break-words rounded-sm font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-11 xl:min-h-6 items-center break-words rounded-sm font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {item.label}
           </Link>

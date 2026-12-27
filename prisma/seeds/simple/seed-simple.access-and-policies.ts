@@ -45,6 +45,8 @@ export async function seedGroupLeaderAndViewer(prisma: PrismaClient): Promise<vo
   });
 }
 
+const SUBMITTED_SECTION = "a0000000-0000-4000-8000-000000000402";
+
 // Targets Maria's current submitted-week section so Admin → Reopen has an
 // actionable pending row.
 export async function seedReopenRequest(prisma: PrismaClient): Promise<void> {
@@ -52,7 +54,7 @@ export async function seedReopenRequest(prisma: PrismaClient): Promise<void> {
   await prisma.reopenRequest.create({
     data: {
       id: "a0000000-0000-4000-8000-000000000d01",
-      reportSectionId: "a0000000-0000-4000-8000-000000000402",
+      reportSectionId: SUBMITTED_SECTION,
       requestedById: LEAD_MARIA,
       reason: "Нужно уточнить перенос работ по авторизации после комментариев head review.",
       status: ReopenRequestStatus.pending,
@@ -66,6 +68,12 @@ const ACTION_LOG_PROCEDURES = [
   "admin.saveUser",
   "reports.saveDraft",
 ] as const;
+const ACTION_TARGETS = {
+  "admin.updateSettings": "singleton",
+  "period.publish": REPORT_PUBLISHED,
+  "admin.saveUser": LEAD_MARIA,
+  "reports.saveDraft": SUBMITTED_SECTION,
+} as const;
 const ACTION_LOG_ROW_COUNT = 22;
 const ACTION_LOG_FAILURE_INTERVAL = 7;
 const ACTION_LOG_BASE_DURATION_MS = 30;
@@ -87,7 +95,7 @@ export const ACTION_LOG_ROWS = Array.from({ length: ACTION_LOG_ROW_COUNT }, (_, 
     userId: isHeadAction ? HEAD_ID : ADMIN_ID,
     role: isHeadAction ? Role.head : Role.admin,
     procedure,
-    targetId: isHeadAction ? REPORT_PUBLISHED : "singleton",
+    targetId: ACTION_TARGETS[procedure],
     status: failed ? UserActionStatus.fail : UserActionStatus.success,
     reason: failed ? "BAD_REQUEST" : null,
     ip: "127.0.0.1",

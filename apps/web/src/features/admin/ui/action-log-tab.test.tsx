@@ -70,7 +70,7 @@ describe("ActionLogTab pagination", () => {
       { ...dates, id: "1-target", weekLabel: "  " },
       { ...dates, id: "0-target", weekLabel: "Summer week" },
     ]);
-    expect(await screen.findByText("Summer week")).toBeVisible();
+    expect(await screen.findByText("Summer week, Jun 1–7, 2026")).toBeVisible();
     expect(screen.getByText(/^Jun 1–7, 2026$/u)).toBeVisible();
     expect(screen.getByText("Report unavailable")).toBeVisible();
   });

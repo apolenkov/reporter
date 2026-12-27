@@ -1,8 +1,13 @@
 import type { AdminActionLogEvent } from "@weeklyreport/shared";
 import { useMemo } from "react";
 
+import type { AppLocale } from "../../../../i18n/config";
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { formatPeriodRangeWithYear } from "../../../../shared/lib/format/format-date";
+import {
+  formatPeriodRangeWithYear,
+  formatStoredWeekLabel,
+  joinPeriodLabel,
+} from "../../../../shared/lib/format/format-date";
 import type { ActionPeriod } from "../../model/admin-types/admin-types";
 
 const USER_ACTIONS = new Set([
@@ -18,12 +23,17 @@ const REPORT_ACTIONS = new Set([
   "admin.archivePeriod",
   "admin.unarchivePeriod",
   "admin.updatePeriodManual",
-  "reports.saveDraft",
-  "reports.submit",
   "archive.archiveReport",
   "archive.unarchiveReport",
   "pdfExport.request",
 ]);
+
+function periodLabel(period: ActionPeriod, locale: AppLocale): string {
+  const week = period.weekLabel?.trim();
+  const dates = formatPeriodRangeWithYear(period.periodStart, period.periodEnd, locale);
+  if (!week) return dates;
+  return joinPeriodLabel(formatStoredWeekLabel(period.periodStart, week, locale), dates, locale);
+}
 
 export function useActionTarget(
   userNames: ReadonlyMap<string, string> | undefined,
@@ -39,9 +49,7 @@ export function useActionTarget(
     if (!weeks) return undefined;
     const period = weeks.get(id);
     if (!period) return t("actionLog.reportUnavailable");
-    const week = period.weekLabel?.trim();
-    if (week) return week;
-    return formatPeriodRangeWithYear(period.periodStart, period.periodEnd, locale);
+    return periodLabel(period, locale);
   }
   function userLabel(id: string) {
     if (!userNames) return undefined;

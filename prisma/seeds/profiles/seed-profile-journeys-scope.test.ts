@@ -6,6 +6,7 @@ import {
   REMINDER_POLICY_IDS,
 } from "../simple/seed-simple.access-and-policies.js";
 import { PROJECT_ACTIVITY_IDS } from "../simple/seed-simple.activities.js";
+import { LEAD_MARIA } from "../simple/seed-simple.ids.js";
 
 describe("seed journey scope ownership", () => {
   it("full-profile activity ids are non-empty and deterministic", () => {
@@ -18,6 +19,15 @@ describe("seed journey scope ownership", () => {
     expect(new Set(ACTION_LOG_IDS).size).toBe(ACTION_LOG_IDS.length);
     expect(REMINDER_POLICY_IDS.length).toBeGreaterThan(0);
     expect(new Set(REMINDER_POLICY_IDS).size).toBe(REMINDER_POLICY_IDS.length);
+  });
+
+  it("assigns user and section events to seeded records", () => {
+    expect(ACTION_LOG_ROWS.find((row) => row.procedure === "admin.saveUser")?.targetId).toBe(
+      LEAD_MARIA,
+    );
+    expect(ACTION_LOG_ROWS.find((row) => row.procedure === "reports.saveDraft")?.targetId).toBe(
+      "a0000000-0000-4000-8000-000000000402",
+    );
   });
 
   it("provides stable, safe, multi-page action-log rows", () => {

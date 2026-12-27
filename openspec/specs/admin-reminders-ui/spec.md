@@ -55,7 +55,7 @@ The reminder card MUST NOT render the read-only generated-rules table or a
 "Schedule" expander. It MUST instead show a single next-send line computed from
 the rules already provided to the card. When at least one upcoming send exists,
 the line MUST state the earliest upcoming send date and that it recurs each
-period. A disabled or expired reminder, or one with only elapsed rules, MUST state that there are no upcoming sends. An enabled, unexpired reminder without generated rules MUST state that the next send date is not available yet. The UI projection of each generated rule MUST
+period. The validity cutoff applies to the report deadline, so an enabled reminder MUST show an already scheduled future send even after that cutoff. A disabled reminder, an expired one without a future send, or one with only elapsed rules MUST state that there are no upcoming sends. An enabled, unexpired reminder without generated rules MUST state that the next send date is not available yet. The UI projection of each generated rule MUST
 contain only `policyId`, `active`, and `fireAt`; policy editing continues to use
 the separate complete policy view. No backend query is added.
 
@@ -69,7 +69,7 @@ the separate complete policy view. No backend query is added.
 
 #### Scenario: Disabled or exhausted reminder shows no upcoming sends
 
-- **WHEN** an admin views a disabled reminder, an enabled reminder whose validUntil has passed, or a reminder whose generated rules have all elapsed
+- **WHEN** an admin views a disabled reminder, an enabled reminder whose validUntil has passed and which has no future send, or a reminder whose generated rules have all elapsed
 - **THEN** the card's next-send line states there are no upcoming sends
 
 #### Scenario: Generated rules stay a minimal read-only projection

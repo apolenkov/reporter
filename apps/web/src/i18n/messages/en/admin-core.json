@@ -50,7 +50,6 @@
   },
   "users": {
     "title": "Users",
-    "description": "Manage group members and their roles.",
     "count": "{count, plural, one {# user} other {# users}}",
     "filterStatusAria": "Filter by status",
     "filterRoleAria": "Filter by role",
