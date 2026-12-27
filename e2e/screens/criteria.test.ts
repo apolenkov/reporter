@@ -7,15 +7,19 @@ import { mkdir } from "node:fs/promises";
 import test from "node:test";
 
 import { verifyInstalledAgentBrowser } from "../setup/environment/agent-browser-version.js";
-import { checkEmails } from "./audit/criteria-letters.js";
-import { checkEscalation, checkPdfChrome, checkReviewStates } from "./audit/criteria-records.js";
+import { checkEmails } from "./audit/criteria/criteria-letters.js";
+import {
+  checkEscalation,
+  checkPdfChrome,
+  checkReviewStates,
+} from "./audit/criteria/criteria-records.js";
 import {
   checkAssistant,
   checkEnglishScreens,
   checkFirstRecord,
   checkGuidedSteps,
   checkSmallLabels,
-} from "./audit/criteria-screens.js";
+} from "./audit/criteria/criteria-screens.js";
 import {
   type BrowserConfig,
   createBrowserConfig,

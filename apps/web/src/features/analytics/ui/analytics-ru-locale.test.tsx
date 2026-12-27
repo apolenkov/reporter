@@ -9,7 +9,7 @@ import { I18nProvider } from "../../../i18n/provider";
 import { LeadSubmissionsTable } from "./lead-submissions.table";
 import { PeriodComparisonTable } from "./period-comparison.table";
 import { TrafficLightHistoryTable } from "./traffic-light-history.table";
-import { TrendsSection } from "./trends-section";
+import { TrendsSection } from "./trends-section/trends-section";
 
 const PERIOD_A = {
   periodStart: "2026-04-06",

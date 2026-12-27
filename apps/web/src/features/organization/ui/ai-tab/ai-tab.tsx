@@ -27,7 +27,7 @@ import {
   ReadinessSummary,
   RetryAlert,
   useAiSelectionGuard,
-} from "../ai-provider-form-actions/ai-tab-sections";
+} from "./ai-tab-sections";
 import { isAiSettingsTab, useAiSettingsSelection } from "./use-ai-settings-selection";
 
 function providerReadinessLabel(

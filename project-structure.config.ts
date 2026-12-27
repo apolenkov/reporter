@@ -272,11 +272,12 @@ const folderTree: FolderTree = {
               "jobs-table-row": {},
               "products-tab": { "products-tab-parts": {} },
               reminders: {
+                "reminder-history": {},
                 "reminders-tab": {},
               },
               setup: {},
               "stage-assignments": {},
-              tests: {},
+              tests: { settings: {} },
               "use-products-tab-state": {
                 tests: {},
               },
@@ -291,6 +292,7 @@ const folderTree: FolderTree = {
             ui: {
               "analytics-omission-notes": {},
               trends: {},
+              "trends-section": {},
             },
           },
           dashboard: {
@@ -619,7 +621,7 @@ const folderTree: FolderTree = {
     },
     "pdf-export": {},
     screens: {
-      audit: {},
+      audit: { criteria: {} },
     },
     setup: {
       environment: {},

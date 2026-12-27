@@ -20,7 +20,7 @@ import {
 } from "../../../../features/analytics/ui/period-comparison.table";
 import { TrafficLightHistoryTable } from "../../../../features/analytics/ui/traffic-light-history.table";
 import { TrendsWindowToggle } from "../../../../features/analytics/ui/trends/trends-window-toggle";
-import { TrendsSection } from "../../../../features/analytics/ui/trends-section";
+import { TrendsSection } from "../../../../features/analytics/ui/trends-section/trends-section";
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { useOrganizationTimeZone } from "../../../../shared/lib/auth/session-provider";

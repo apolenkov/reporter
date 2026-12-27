@@ -2,13 +2,13 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 
-import { I18nProvider } from "../../../../i18n/provider";
+import { I18nProvider } from "../../../../../i18n/provider";
 import { ReminderExecutionList } from "./reminder-execution-list";
 
 const { copyToClipboard } = vi.hoisted(() => ({
   copyToClipboard: vi.fn<(_: string) => Promise<boolean>>(() => Promise.resolve(true)),
 }));
-vi.mock("../../../../shared/lib/runtime/clipboard", () => ({ copyToClipboard }));
+vi.mock("../../../../../shared/lib/runtime/clipboard", () => ({ copyToClipboard }));
 
 it("writes the planned and the sent moment on the organization's clock", () => {
   render(

@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 import type { JSX } from "react";
 import { useLayoutEffect, useRef } from "react";
 
-import { useTranslations } from "../../../i18n/provider";
-import { AnalyticsTableSkeleton } from "./analytics-table";
+import { useTranslations } from "../../../../i18n/provider";
+import { AnalyticsTableSkeleton } from "../analytics-table";
 
 interface TrendsSectionSkeleton {
   readonly summary: boolean | JSX.Element;

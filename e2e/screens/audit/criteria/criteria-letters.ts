@@ -2,10 +2,10 @@
 // in the browser at 390 and 1440 in light and dark, for the lead and the head.
 import assert from "node:assert/strict";
 
-import { EMAIL_COPY } from "../../../apps/api/src/modules/email/email-copy.js";
-import { LEAD_FORM_FIXTURE } from "../../setup/fixture-data.js";
-import type { ShotBrowser } from "../browser-runner.js";
-import { type Results, shoot } from "../criteria-support.js";
+import { EMAIL_COPY } from "../../../../apps/api/src/modules/email/email-copy.js";
+import { LEAD_FORM_FIXTURE } from "../../../setup/fixture-data.js";
+import type { ShotBrowser } from "../../browser-runner.js";
+import { type Results, shoot } from "../../criteria-support.js";
 
 const MOBILE = 390;
 const FULL_HD = 1440;

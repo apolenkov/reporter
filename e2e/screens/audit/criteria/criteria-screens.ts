@@ -5,10 +5,10 @@
 // the rows name the audit findings they measure.
 import type { Role } from "@weeklyreport/shared";
 
-import { LEAD_FORM_FIXTURE } from "../../setup/fixture-data.js";
-import type { ShotBrowser } from "../browser-runner.js";
-import { clippedLabels, firstRowGeometry, focusStop } from "../criteria-measure.js";
-import { evalIn, openAt, type Results, setLocale, shoot, waitFn } from "../criteria-support.js";
+import { LEAD_FORM_FIXTURE } from "../../../setup/fixture-data.js";
+import type { ShotBrowser } from "../../browser-runner.js";
+import { clippedLabels, firstRowGeometry, focusStop } from "../../criteria-measure.js";
+import { evalIn, openAt, type Results, setLocale, shoot, waitFn } from "../../criteria-support.js";
 
 type Sessions = Readonly<Record<Role, ShotBrowser>>;
 const FULL_HD = 1440;

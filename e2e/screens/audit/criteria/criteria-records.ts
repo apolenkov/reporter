@@ -6,11 +6,11 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 
-import { EMAIL_COPY } from "../../../apps/api/src/modules/email/email-copy.js";
-import { LEAD_FORM_FIXTURE } from "../../setup/fixture-data.js";
-import type { ShotBrowser } from "../browser-runner.js";
-import { bodyText } from "../criteria-measure.js";
-import { LABELS, openAt, pageSnapshot, type Results, shoot } from "../criteria-support.js";
+import { EMAIL_COPY } from "../../../../apps/api/src/modules/email/email-copy.js";
+import { LEAD_FORM_FIXTURE } from "../../../setup/fixture-data.js";
+import type { ShotBrowser } from "../../browser-runner.js";
+import { bodyText } from "../../criteria-measure.js";
+import { LABELS, openAt, pageSnapshot, type Results, shoot } from "../../criteria-support.js";
 
 const HEAD_EMAIL = LEAD_FORM_FIXTURE.headEmail;
 const HEAD_REPORT = `/head/report/${LEAD_FORM_FIXTURE.reportId}`;

@@ -14,7 +14,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../../test-utils/mock-trpc";
-import { AiTab } from "../ai-tab/ai-tab";
+import { AiTab } from "./ai-tab";
 
 const toastSuccess = vi.fn();
 const toastError = vi.fn();

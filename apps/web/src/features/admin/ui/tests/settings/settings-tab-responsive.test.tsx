@@ -15,21 +15,21 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(navigation.search),
 }));
 
-vi.mock("../../../organization", () => ({
+vi.mock("../../../../organization", () => ({
   IdentitySubTab: () => <div>Identity panel</div>,
   NotificationsSubTab: () => <div>Notifications panel</div>,
 }));
-vi.mock("../../../period", () => ({
+vi.mock("../../../../period", () => ({
   PeriodsSubTab: () => <div>Periods panel</div>,
 }));
-vi.mock("../reminders/reminders-tab/settings-reminders-sub-tab", () => ({
+vi.mock("../../reminders/reminders-tab/settings-reminders-sub-tab", () => ({
   RemindersSubTab: () => <div>Reminders panel</div>,
 }));
-vi.mock("../../../../shared/ui/tabs/tab-header", () => ({
+vi.mock("../../../../../shared/ui/tabs/tab-header", () => ({
   TabHeader: () => <h2>Settings</h2>,
 }));
 
-import { SettingsTab } from "../products-tab/settings-tab";
+import { SettingsTab } from "../../products-tab/settings-tab";
 
 const SETTINGS: AppSettings = {
   allowLateSubmissions: true,

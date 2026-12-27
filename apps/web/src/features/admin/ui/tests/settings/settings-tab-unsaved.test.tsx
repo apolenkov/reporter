@@ -17,7 +17,7 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
 }));
 
-import { buildProxy, renderSettings } from "../products-tab/settings-tab.fixtures";
+import { buildProxy, renderSettings } from "../../products-tab/settings-tab.fixtures";
 
 beforeEach(() => {
   navigation.search = "tab=settings";

@@ -14,10 +14,10 @@ import {
 import { ChevronDown } from "lucide-react";
 import { Fragment, type JSX, useId, useState } from "react";
 
-import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { CopyValueButton } from "../../../../shared/ui/row-actions/copy-value-button";
-import { DetailField } from "../../../../shared/ui/row-actions/detail-field";
-import type { AdminReminderExecutionView } from "../../model/admin-types/admin-types";
+import { useAppLocale, useTranslations } from "../../../../../i18n/provider";
+import { CopyValueButton } from "../../../../../shared/ui/row-actions/copy-value-button";
+import { DetailField } from "../../../../../shared/ui/row-actions/detail-field";
+import type { AdminReminderExecutionView } from "../../../model/admin-types/admin-types";
 
 interface ReminderExecutionListProps {
   readonly executions: readonly AdminReminderExecutionView[];
