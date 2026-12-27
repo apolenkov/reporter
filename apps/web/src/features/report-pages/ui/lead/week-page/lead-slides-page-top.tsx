@@ -7,7 +7,7 @@ import { useAppLocale, useTranslations } from "../../../../../i18n/provider";
 import { useIsOnline } from "../../../../../shared/lib/query/use-is-online";
 import { LEAD_REPORT_ROUTE } from "../../../../../shared/ui/navigation/nav-links/nav-links";
 import { leadPeriodLabel } from "../../../../report-sections";
-import { ReportPageTabLink, tabClass } from "../../report-page/report-page-tabs";
+import { SlidesTabsFrame, tabClass } from "../../report-page/report-page-tabs";
 import { overviewSaveStatus } from "../chrome/autosave-state-copy";
 import { LeadCompletionActions } from "../chrome/lead-completion-actions";
 import {
@@ -66,53 +66,6 @@ function VisibilityTabs({ view }: { readonly view: LeadFormLoadedProps }): JSX.E
   );
 }
 
-function ViewTabs({
-  reportHref,
-  slidesHref,
-}: {
-  readonly reportHref: string;
-  readonly slidesHref: string;
-}): JSX.Element {
-  const t = useTranslations("leadHeader");
-  return (
-    <div role="group" aria-label={t("toolbar.viewMode")} className="flex gap-6">
-      <ReportPageTabLink href={reportHref} active={false}>
-        {t("toolbar.report")}
-      </ReportPageTabLink>
-      <ReportPageTabLink href={slidesHref} active>
-        {t("toolbar.slides")}
-      </ReportPageTabLink>
-    </div>
-  );
-}
-
-function SlidesControlsLine({
-  view,
-  fullscreen,
-}: {
-  readonly view: LeadFormLoadedProps;
-  readonly fullscreen: ReactNode;
-}): JSX.Element {
-  const base = reportHref(view.data.targetReportId);
-  return (
-    <div
-      data-testid="slides-view-tabs"
-      data-print-hide="true"
-      data-layout-key="report-context-toolbar"
-      data-layout-stability="position-size"
-      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2"
-    >
-      <VisibilityTabs view={view} />
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <ViewTabs reportHref={base} slidesHref={`${base}?mode=slides`} />
-        <div className="[&_button]:min-h-[var(--touch-target-min)] [&_button]:px-0">
-          {fullscreen}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 interface SlidesPrimaryProps {
   readonly view: LeadFormLoadedProps;
   readonly completion: CompletionPresentation;
@@ -164,6 +117,27 @@ export interface LeadSlidesPageTopProps {
   readonly view: LeadFormLoadedProps;
   readonly completion: CompletionPresentation;
   readonly fullscreen: ReactNode;
+}
+
+function SlidesControlsLine({
+  view,
+  fullscreen,
+}: Pick<LeadSlidesPageTopProps, "view" | "fullscreen">): JSX.Element {
+  const t = useTranslations("leadHeader");
+  const base = reportHref(view.data.targetReportId);
+  return (
+    <SlidesTabsFrame
+      scope={<VisibilityTabs view={view} />}
+      fullscreen={fullscreen}
+      reportHref={base}
+      slidesHref={`${base}?mode=slides`}
+      labels={{
+        group: t("toolbar.viewMode"),
+        report: t("toolbar.report"),
+        slides: t("toolbar.slides"),
+      }}
+    />
+  );
 }
 
 /** The quiet week header, its state line, and the slides controls line. */

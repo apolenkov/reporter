@@ -184,6 +184,50 @@ describe("LeadSlidesPageTop", () => {
     expect(within(tabs).getByRole("button", { name: "Show full screen" })).toBeInTheDocument();
   });
 
+  it("preserves the lead toolbar DOM, group semantics and keyboard order", async () => {
+    const user = userEvent.setup();
+    const props = makeView();
+    renderTop(props);
+
+    const toolbar = screen.getByTestId("slides-view-tabs");
+    const scope = within(toolbar).getByRole("group", { name: "Record visibility" });
+    const view = within(toolbar).getByRole("group", { name: "View mode" });
+    const full = within(toolbar).getByRole("button", { name: "Show full screen" });
+    expect(toolbar).toHaveAttribute("data-print-hide", "true");
+    expect(toolbar).toHaveAttribute("data-layout-key", "report-context-toolbar");
+    expect(toolbar).toHaveAttribute("data-layout-stability", "position-size");
+    expect(toolbar).toHaveClass("flex flex-wrap items-center justify-between gap-x-6 gap-y-2", {
+      exact: true,
+    });
+    expect(Array.from(toolbar.children)).toEqual([scope, view.parentElement]);
+    expect(view.parentElement).toHaveClass("flex flex-wrap items-center gap-x-6 gap-y-2", {
+      exact: true,
+    });
+    expect(Array.from(view.parentElement?.children ?? [])).toEqual([view, full.parentElement]);
+    expect(view.tagName).toBe("DIV");
+    expect(view).toHaveClass("flex gap-6", { exact: true });
+    expect(full.parentElement).toHaveClass(
+      "[&_button]:min-h-[var(--touch-target-min)] [&_button]:px-0",
+      { exact: true },
+    );
+
+    const mine = within(scope).getByRole("button", { name: "Mine only" });
+    const everyone = within(scope).getByRole("button", { name: "Everyone" });
+    mine.focus();
+    await user.tab();
+    expect(everyone).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(props.data.onRecordVisibilityChange).toHaveBeenCalledExactlyOnceWith("everyone");
+    for (const target of [
+      within(view).getByRole("link", { name: "Report" }),
+      within(view).getByRole("link", { name: "Slides" }),
+      full,
+    ]) {
+      await user.tab();
+      expect(target).toHaveFocus();
+    }
+  });
+
   it("keeps week picking, archive and the deadline in the more menu without a slides item", async () => {
     const user = userEvent.setup();
     renderTop(makeView());

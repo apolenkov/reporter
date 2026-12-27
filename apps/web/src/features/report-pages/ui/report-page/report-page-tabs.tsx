@@ -41,6 +41,46 @@ export function ReportPageTabLink({
   );
 }
 
+interface SlidesTabsFrameProps {
+  readonly scope: ReactNode;
+  readonly fullscreen: ReactNode;
+  readonly reportHref: string;
+  readonly slidesHref: string;
+  readonly labels: { readonly group: string; readonly report: string; readonly slides: string };
+  readonly navigation?: boolean;
+}
+
+/** Common visual frame for the two slides toolbars; callers keep their own scope controls. */
+export function SlidesTabsFrame(props: SlidesTabsFrameProps): JSX.Element {
+  const { scope, fullscreen, reportHref, slidesHref, labels, navigation } = props;
+  const View = navigation ? "nav" : "div";
+  const role = navigation ? undefined : "group";
+  return (
+    <div
+      data-testid="slides-view-tabs"
+      data-print-hide="true"
+      data-layout-key="report-context-toolbar"
+      data-layout-stability="position-size"
+      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2"
+    >
+      {scope}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <View role={role} aria-label={labels.group} className="flex gap-6">
+          <ReportPageTabLink href={reportHref} active={false}>
+            {labels.report}
+          </ReportPageTabLink>
+          <ReportPageTabLink href={slidesHref} active>
+            {labels.slides}
+          </ReportPageTabLink>
+        </View>
+        <div className="[&_button]:min-h-[var(--touch-target-min)] [&_button]:px-0">
+          {fullscreen}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ScopeTabs({ controls }: { readonly controls: ReportPageControls }): JSX.Element {
   const t = useTranslations("headReports");
   const hydrated = useHydratedClient();
