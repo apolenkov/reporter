@@ -12,7 +12,7 @@
   },
   "meeting": {
     "directions": "Including activities",
-    "risks": "Based on risks",
+    "risks": "Status by risks",
     "headings": {
       "risks": "Blockers and risks",
       "current": "Current work",

@@ -3,7 +3,7 @@ import {
   type PrismaReportSectionWithRelations,
   reportSectionFullInclude,
 } from "@weeklyreport/report-persistence";
-import type { IncompleteRecordDeletion } from "@weeklyreport/shared";
+import { compareReportRecords, type IncompleteRecordDeletion } from "@weeklyreport/shared";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
 import { isUniqueViolation } from "../../../lib/logger/prisma-unique-violation.js";
@@ -62,12 +62,15 @@ async function selectCarryableChildRows(
       })
     ).map((row) => row.activityId),
   );
+  // Fill creates fresh identities, so order the source before the copy loses its keys.
   return {
-    itemsToCopy: source.items.filter(
-      (row) => row.resolution == null && isCarryable(row, targetActivityIds),
+    itemsToCopy: source.items
+      .filter((row) => row.resolution == null && isCarryable(row, targetActivityIds))
+      .toSorted(compareReportRecords),
+    risksToCopy: carryableRisks(source.risks, targetActivityIds).toSorted(compareReportRecords),
+    decisionsToCopy: carryableDecisions(source.decisions, targetActivityIds).toSorted(
+      compareReportRecords,
     ),
-    risksToCopy: carryableRisks(source.risks, targetActivityIds),
-    decisionsToCopy: carryableDecisions(source.decisions, targetActivityIds),
   };
 }
 
