@@ -20,8 +20,15 @@ On an editable `/reporter/report/:reportId` overview, `LeadStatusOverviewContent
 #### Scenario: Blocked Submit leads to the fix list, not to a count
 
 - **WHEN** the lead is on `This and next` and the report has two submission blockers
-- **THEN** the header or phone bar shows a secondary `What to fix` action of the same width as `Submit` and only the `Review` tab badge shows `2 to fix`
-- **AND** each press opens or stays on `Review` and focuses the first blocking item without scrolling if it is visible or opening confirmation
+- **THEN** the header or phone bar shows a secondary `What to fix` button without a number, as wide as `Submit`, and the Review tab shows two blockers
+- **AND** each press opens or stays on Review and focuses the first blocker without scrolling if it is visible
+
+#### Scenario: Ordinary edits and saves keep the completion label stable
+
+- **WHEN** a lead types in a ready report or a draft save is pending
+- **THEN** the green `Submit` label stays in place and neither the Review badge nor its summary counts input or saving as a fix
+- **AND** confirmation remains unavailable until the edit and save finish
+- **AND** a failed save adds one blocker and changes the action to `What to fix`
 
 #### Scenario: Readiness is shown on the Review step only
 

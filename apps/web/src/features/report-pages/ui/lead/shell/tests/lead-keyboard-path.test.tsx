@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { expect, it, vi } from "vitest";
@@ -178,4 +178,86 @@ it("submits from the header with two presses of the same button", async () => {
   expect(submit).toHaveFocus();
   await user.keyboard("{Enter}");
   expect(await screen.findByRole("alertdialog", { name: "Confirm submission" })).toBeVisible();
+}, 30_000);
+
+function expectStableSubmit() {
+  const submit = screen.getByTestId("lead-completion-submit");
+  expect(submit).toHaveAccessibleName("Submit");
+  expect(submit).toHaveClass("bg-brand-accent");
+  expect(screen.getByRole("button", { name: "Review" })).toHaveAccessibleDescription(/Ready$/u);
+  return submit;
+}
+
+it("keeps Submit and the Review count stable from the first letter", async () => {
+  const user = userEvent.setup();
+  render(
+    <Wrapper inputProvider additionalItems={[readyItem()]}>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  const entry = await screen.findByRole("textbox", {
+    name: "Add what happened — Payments, This week",
+  });
+  expectStableSubmit();
+  await user.type(entry, "A");
+  expect(expectStableSubmit()).toHaveAttribute("aria-disabled", "true");
+}, 30_000);
+
+async function changeReadyWeek(saveDraft: ReturnType<typeof saveWithIdentity>) {
+  const user = userEvent.setup();
+  render(
+    <Wrapper inputProvider saveDraft={saveDraft} additionalItems={[readyItem()]}>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  await screen.findByTestId("overview-save-state");
+  const done = screen.getByRole("button", { name: "Mark done: Current work" });
+  expectStableSubmit();
+  await user.click(done);
+  await waitFor(() => {
+    expect(saveDraft).toHaveBeenCalledOnce();
+  });
+  return user;
+}
+
+it("keeps the ready action stable through a slow save and holds confirmation until saved", async () => {
+  const pending = Promise.withResolvers<undefined>();
+  const echo = saveWithIdentity();
+  const save = saveWithIdentity().mockImplementationOnce(async (input, current) => {
+    await pending.promise;
+    return echo(input, current);
+  });
+  const user = await changeReadyWeek(save);
+  try {
+    expect(screen.getByTestId("overview-save-state")).toHaveTextContent("Saving…");
+    await user.click(expectStableSubmit());
+    expect(expectStableSubmit()).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByTestId("lead-submit-readiness")).not.toHaveTextContent(/to review/u);
+    expect(screen.getByRole("button", { name: "Confirm and submit" })).toBeDisabled();
+  } finally {
+    pending.resolve(undefined);
+  }
+  await pollUntil(() => {
+    expect(expectStableSubmit()).toHaveAttribute("aria-disabled", "false");
+  });
+  expect(screen.getByRole("button", { name: "Confirm and submit" })).toBeEnabled();
+}, 30_000);
+
+it("counts a failed save as one fix and focuses it", async () => {
+  const user = await changeReadyWeek(
+    saveWithIdentity().mockRejectedValueOnce(new Error("Unavailable")),
+  );
+  await pollUntil(() => {
+    expect(screen.getByTestId("overview-save-state")).toHaveTextContent(
+      "Some changes are not saved",
+    );
+  });
+  expect(screen.getByRole("button", { name: "Review" })).toHaveAccessibleDescription(/1 to fix$/u);
+  await user.click(screen.getByRole("button", { name: "What to fix" }));
+  const summary = screen.getByTestId("lead-submit-readiness");
+  expect(summary).toHaveTextContent("1 to review");
+  expect(summary.querySelector("[data-blocking-issues] > li")).toHaveFocus();
+  expect(summary.querySelector("[data-blocking-issues] > li")).toHaveTextContent(
+    "Draft save failed",
+  );
 }, 30_000);

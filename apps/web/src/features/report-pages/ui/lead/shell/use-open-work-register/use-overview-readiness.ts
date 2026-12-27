@@ -3,6 +3,7 @@ import { useCallback, useState, useSyncExternalStore } from "react";
 import type { AppLocale } from "../../../../../../i18n/config";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import type { LeadSubmitReadiness } from "../../../../../report-sections";
+import { autosaveReadinessCopy } from "../../chrome/autosave-state-copy";
 import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-status-overview-item-editor";
 import { overviewPendingRecords } from "../overview-input-provider/overview-pending-records";
 import { isRecordInputEdited } from "../overview-record-state/overview-record-state";
@@ -103,7 +104,7 @@ interface EditingState {
     pending: boolean;
   };
 }
-export interface ReasonIssue {
+interface ReasonIssue {
   label: string;
   overviewFocus: string;
 }
@@ -157,13 +158,22 @@ function appendSectionRow(
 function readinessWith(
   readyEditor: ReadyEditor | null,
   unsaved: readonly DraftIssue[],
+  locale: AppLocale,
 ): LeadSubmitReadiness {
   if (!readyEditor) return FALLBACK_READINESS;
   const { submitReadiness } = readyEditor.view;
+  // A pending write holds confirmation without adding work to the Review list.
+  const failed = readyEditor.draft.autosave.state === "error";
+  const blockingIssues = failed
+    ? [
+        { id: "save-error", label: autosaveReadinessCopy("error", true, locale) },
+        ...submitReadiness.blockingIssues,
+      ]
+    : submitReadiness.blockingIssues;
   return {
     ...submitReadiness,
-    canOpenConfirmation: submitReadiness.canOpenConfirmation && unsaved.length === 0,
-    blockingIssues: [...unsaved, ...submitReadiness.blockingIssues],
+    canOpenConfirmation: submitReadiness.canOpenConfirmation && !failed && unsaved.length === 0,
+    blockingIssues,
   };
 }
 
@@ -179,6 +189,7 @@ function useDirtyItem(editing: EditingState): boolean {
 export interface OverviewReadinessSlice {
   readiness: LeadSubmitReadiness;
   saveStatus: string | undefined;
+  pendingInputReason: string | undefined;
   onReasonDraft: (id: string, issue: ReasonIssue | null) => void;
   hasReasonDraft: boolean;
 }
@@ -195,11 +206,12 @@ export function useOverviewReadiness(
   const drafts = { itemDirty, activityIds: pendingActivityIds };
   const unsaved = overviewDraftIssues(editing, drafts, t);
   appendUnsavedRows(unsaved, readyEditor, { reasonIssues: issues, locale, t });
-  const readiness = readinessWith(readyEditor, unsaved);
+  const readiness = readinessWith(readyEditor, unsaved, locale);
   const saveStatus = useSaveStatus(readyEditor, unsaved.length, editing.plan.pending);
   return {
     readiness,
     saveStatus,
+    pendingInputReason: unsaved.find((issue) => issue.id.startsWith("unsaved:"))?.label,
     onReasonDraft,
     hasReasonDraft: issues.size > 0,
   };

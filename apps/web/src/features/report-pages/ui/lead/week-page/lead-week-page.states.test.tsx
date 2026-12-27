@@ -4,11 +4,13 @@ import "@testing-library/jest-dom/vitest";
 
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
 
 import { LeadForm } from "../shell/lead-form-unfinished-save/lead-form";
 import { REPORT_ID, Wrapper } from "../shell/tests/lead-status-overview.fixtures";
 
+vi.mock("sonner", () => ({ toast: { info: vi.fn(), error: vi.fn(), success: vi.fn() } }));
 vi.mock("next/navigation", () => ({
   usePathname: () => `/reporter/report/${REPORT_ID}`,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -99,6 +101,7 @@ describe("lead week page", () => {
     const fixes = document.getElementById("overview-readiness");
     expect(first).toHaveFocus();
     expect(fixes).toContainElement(screen.getByTestId("lead-submit-readiness"));
+    expect(toast.info).not.toHaveBeenCalled();
   });
 
   it("focuses the nearest fix on every press while already on Review", async () => {

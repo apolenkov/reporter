@@ -2,7 +2,7 @@
 
 ### Requirement: Editable Lead Overview MUST present three interactive workflow steps
 
-On an editable `/reporter/report/:reportId` overview, `LeadStatusOverviewContent` MUST present an interactive three-step navigation list labelled `Report steps`: `Review last week`, `Write & plan`, and `Review & submit`. The Russian and English step names MUST mean the same thing. Each step MUST show its current count or readiness badge in plain language and expose `aria-current="step"` when active. Each step MUST have one primary progression action, while the top-toolbar `Submit` control remains secondary on Steps 1 and 2 and hides its floating mobile button there. When the immediate predecessor has unfinished items awaiting a placement decision (an item with no stored destination in the lead's open section, as Step 1 defines) or unanswered prior plans, the overview MUST open on `Review last week`; on every other entry — including a week with nothing to carry — it MUST open on `Write & plan` with landing focus preserved on the first `This week` entry input. The address MUST name the open step in a `step` query parameter: choosing a step rewrites it while preserving other parameters, a reload or Back reopens the step it names, and an address that names a step outranks both the default and the step the lead last opened. Switching between steps MUST NOT discard unsaved draft changes and MUST NOT persist a content change as an invisible side effect, and navigating away from Step 1 never writes an unapplied destination distribution. Read-only and submitted reports MUST NOT render the editable step flow.
+On an editable `/reporter/report/:reportId` overview, `LeadStatusOverviewContent` MUST present an interactive three-step navigation list labelled `Report steps`: `Review last week`, `Write & plan`, and `Review & submit`. The Russian and English step names MUST mean the same thing. Each step MUST show its current count or readiness badge in plain language and expose `aria-current="step"` when active. Each step MUST have one primary progression action, with the same completion action in the header or phone bar on every step. When the immediate predecessor has unfinished items awaiting a placement decision (an item with no stored destination in the lead's open section, as Step 1 defines) or unanswered prior plans, the overview MUST open on `Review last week`; on every other entry — including a week with nothing to carry — it MUST open on `Write & plan` with landing focus preserved on the first `This week` entry input. The address MUST name the open step in a `step` query parameter: choosing a step rewrites it while preserving other parameters, a reload or Back reopens the step it names, and an address that names a step outranks both the default and the step the lead last opened. Switching between steps MUST NOT discard unsaved draft changes and MUST NOT persist a content change as an invisible side effect, and navigating away from Step 1 never writes an unapplied destination distribution. Read-only and submitted reports MUST NOT render the editable step flow.
 
 #### Scenario: Lead opens a week with unfinished predecessor items
 
@@ -18,9 +18,14 @@ On an editable `/reporter/report/:reportId` overview, `LeadStatusOverviewContent
 
 #### Scenario: Blocked Submit leads to the fix list, not to a count
 
-- **WHEN** the lead is on `This and next` and the report has two submission blockers
-- **THEN** the header button reads just `Submit` and only the `Review` tab badge shows `2 to fix`
-- **AND** the first click opens `Review` and the next click moves focus to the readiness list instead of opening the confirmation dialog
+- **WHEN** two fixes remain
+- **THEN** Review shows 2 and the secondary `What to fix` button keeps the width of `Submit` without a count
+- **AND** each press opens Review and focuses the first blocker without moving a visible item
+
+#### Scenario: Ordinary edits and saves keep the completion label stable
+
+- **WHEN** typing or saving
+- **THEN** green `Submit` and both counts stay stable, confirmation waits, and a save failure adds one fix
 
 #### Scenario: Readiness is shown on the Review step only
 

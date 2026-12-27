@@ -128,3 +128,11 @@ it("keeps slide editing controls above the pinned phone actions", () => {
   if (!root) throw new Error("Missing slide scroll range");
   expect(atRuleParams(root)).toBe("screen and (width < 48rem) and (height >= 32rem)");
 });
+
+it("aligns notes with the shared status column on wide screens", () => {
+  const note = rules().find((rule) => rule.selector.endsWith("ol .overview-record > p"));
+  if (!note) throw new Error("Missing note alignment");
+  expect(atRuleParams(note)).toBe("(width >= 48rem)");
+  expect(note.toString()).toContain("var(--status-slots");
+  expect(note.toString()).toContain("+ 0.5rem");
+});

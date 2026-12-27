@@ -8,13 +8,20 @@ Provide an editable three-step guided workflow on `LeadStatusOverview` for batch
 
 ### Requirement: Editable Lead Overview MUST present three interactive workflow steps
 
-On an editable `/reporter/report/:reportId` overview, `LeadStatusOverviewContent` MUST present an interactive three-step navigation list labelled `Report steps` as thin tabs: `Last week`, `This and next`, and `Review`. The number of unresolved carry rows shows on the first tab and the number of submission blockers on the third; no other surface repeats the blocker number. Each active tab MUST expose `aria-current="step"`. `Last week` MUST offer `Continue to this and next week`; the green `Submit` action stays on every step and MUST NOT repeat the blocker number in its label: with fixes pending it opens `Review` from the first two steps and focuses the readiness list from `Review`, and only with nothing to fix does it open the confirmation dialog; `Review` keeps `Confirm and submit`. Switching between steps MUST NOT discard unsaved draft changes, and a step chosen by its tab or by `Continue` MUST open at its top. When the immediate predecessor has items awaiting a decision or unanswered prior plans, the overview MUST open on `Last week`; otherwise it MUST open on `This and next` with landing focus on the first `This week` entry input when it is inside the first screen. Read-only and submitted reports MUST NOT render the editable step flow.
+On an editable `/reporter/report/:reportId` overview, `LeadStatusOverviewContent` MUST present an interactive three-step navigation list labelled `Report steps` as thin tabs: `Last week`, `This and next`, and `Review`. The number of unresolved carry rows shows on the first tab and the number of submission blockers on the third; the Review summary uses the same count. Each active tab MUST expose `aria-current="step"`. `Last week` MUST offer `Continue to this and next week`; the completion button MUST show `What to fix` while blocked and green `Submit` otherwise. With no blockers it opens Review from the first two steps and confirmation from Review when saving is complete. Review keeps `Confirm and submit`. Switching between steps MUST NOT discard unsaved draft changes, and a step chosen by its tab or by `Continue` MUST open at its top. When the immediate predecessor has items awaiting a decision or unanswered prior plans, the overview MUST open on `Last week`; otherwise it MUST open on `This and next` with landing focus on the first `This week` entry input when it is inside the first screen. Read-only and submitted reports MUST NOT render the editable step flow.
 
 #### Scenario: Blocked Submit leads to the fix list, not to a count
 
 - **WHEN** the lead is on `This and next` and the report has two submission blockers
-- **THEN** the header button reads just `Submit` and only the `Review` tab badge shows `2 to fix`
-- **AND** the first click opens `Review` and the next click moves focus to the readiness list instead of opening the confirmation dialog
+- **THEN** the header or phone bar shows a secondary `What to fix` button without a number, as wide as `Submit`, and the Review tab shows two blockers
+- **AND** each press opens or stays on Review and focuses the first blocker without scrolling if it is visible
+
+#### Scenario: Ordinary edits and saves keep the completion label stable
+
+- **WHEN** a lead types in a ready report or a draft save is pending
+- **THEN** the green `Submit` label stays in place and neither the Review badge nor its summary counts input or saving as a fix
+- **AND** confirmation remains unavailable until the edit and save finish
+- **AND** a failed save adds one blocker and changes the action to `What to fix`
 
 #### Scenario: Readiness is shown on the Review step only
 

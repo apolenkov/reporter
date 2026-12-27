@@ -79,6 +79,12 @@ main.lead-overview-route {
   padding-inline: calc(var(--touch-target-min) + 0.25rem) 0.75rem;
 }
 
+@media (width >= 48rem) {
+  [data-overview-variant="week-page"] ol .overview-record > p {
+    padding-inline-start: calc(var(--status-slots, 1) * var(--touch-target-min) + 0.5rem);
+  }
+}
+
 /* The details control stays on the text line: a row of its own costs a screen. */
 @media (width < 48rem) and (pointer: coarse) {
   [data-overview-variant="week-page"]
