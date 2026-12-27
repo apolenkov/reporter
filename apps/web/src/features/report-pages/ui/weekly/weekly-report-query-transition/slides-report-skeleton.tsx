@@ -20,7 +20,7 @@ export function SlidesReportSkeleton({
   return (
     <div
       role="status"
-      className="head-dashboard-route app-page-stack"
+      className="app-page-stack"
       aria-busy="true"
       aria-label={t("shell.loadingStatusReportAria")}
       data-testid="weekly-report-skeleton"

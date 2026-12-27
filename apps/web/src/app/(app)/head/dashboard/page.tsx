@@ -21,11 +21,7 @@ export default async function HeadDashboardPage(): Promise<JSX.Element> {
   const state = context ? dehydrateServerQueryClient(context.queryClient) : null;
   return (
     <ServerQueryBoundary state={state} ownerUserId={ownerUserId}>
-      <main
-        id="main-content"
-        tabIndex={-1}
-        className="head-dashboard-route flex-1 bg-[var(--color-background)]"
-      >
+      <main id="main-content" tabIndex={-1} className="flex-1 bg-[var(--color-background)]">
         <div className="app-page-frame">
           <DashboardPage />
         </div>

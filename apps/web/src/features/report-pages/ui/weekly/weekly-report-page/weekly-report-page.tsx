@@ -253,7 +253,7 @@ interface WeeklyReportReadyViewProps extends WeeklyReportHeaderProps {
 function WeeklyReportReadyView(props: WeeklyReportReadyViewProps) {
   return (
     <div
-      className="head-dashboard-route app-page-stack"
+      className="app-page-stack"
       data-layout-key="report-page"
       data-layout-stability="position-width"
     >
