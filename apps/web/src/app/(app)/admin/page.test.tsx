@@ -26,7 +26,7 @@ vi.mock("../../../features/admin", () => ({
   AdminTabsMobileSelect: () => null,
   AdminTabGroupLabel: () => null,
   AdminTabsNavLabel: () => "Admin sections",
-  isAdminTab: (value: string) => ["users", "products"].includes(value),
+  isAdminTab: (value: string) => ["users", "products", "groups", "jobs"].includes(value),
   JobsTabLabel: () => null,
 }));
 vi.mock("../../../features/review/ui/reopen-tab-label", () => ({
@@ -41,8 +41,19 @@ async function renderPage(searchParams: Record<string, string | string[] | undef
 }
 
 describe("AdminPage — query parameters", () => {
+  it("keeps the queue explanation visible on phones", async () => {
+    const panel = await renderPage({ tab: "jobs" });
+    expect(panel.parentElement).not.toHaveClass("max-sm:[&_[data-tab-intro]]:sr-only");
+  });
+
+  it("hides the generic group introduction on phones", async () => {
+    const panel = await renderPage({ tab: "groups" });
+    expect(panel.parentElement).toHaveClass("max-sm:[&_[data-tab-intro]]:sr-only");
+  });
+
   it("preserves a scalar product deep link", async () => {
     const panel = await renderPage({ tab: "products", filter: "product-7" });
+    expect(panel.parentElement).toHaveClass("max-sm:[&_[data-tab-intro]]:sr-only");
     expect(panel).toHaveAttribute("data-active-tab", "products");
     expect(panel).toHaveAttribute("data-product-filter", "product-7");
   });

@@ -116,6 +116,7 @@
   "groups": {
     "title": "Группы",
     "description": "Отчётные группы (подразделения). Активных: {activeCount}.",
+    "countActive": "Активных: {activeCount}",
     "count": "{totalCount, plural, one {# группа} few {# группы} many {# групп} other {# групп}}",
     "filterAria": "Фильтр по статусу архивации",
     "filterActive": "Активные",

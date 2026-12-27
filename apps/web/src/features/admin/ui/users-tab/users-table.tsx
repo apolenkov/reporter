@@ -10,8 +10,7 @@ import {
   TableRow,
 } from "@weeklyreport/ui/components/ui/data/table";
 import { ChevronDown } from "lucide-react";
-import type { JSX } from "react";
-import { type ReactNode, useState } from "react";
+import { type JSX, type ReactNode, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import type { AdminUserView } from "../../model/admin-types/admin-types";
@@ -175,7 +174,11 @@ function UserDisclosure({ user, expanded, onToggle }: UserNameProps) {
       aria-expanded={expanded}
       aria-label={t("users.detailsAria", { name: user.name })}
       onClick={onToggle}
-      className="shrink-0 rounded-sm after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[var(--color-ring)] sm:hidden"
+      className={`shrink-0 rounded-sm sm:hidden ${
+        expanded
+          ? "flex size-11 items-center justify-center"
+          : "after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[var(--color-ring)]"
+      }`}
     >
       <ChevronDown size={16} className={expanded ? "rotate-180" : undefined} aria-hidden="true" />
     </button>

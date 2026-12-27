@@ -110,9 +110,11 @@ describe("UsersTable responsive rows", () => {
     expect(record.getByText("Engineering Team Lead")).toBeInTheDocument();
     const details = record.getByRole("button", { name: "Details and actions for Ivanova Alice" });
     expect(details).toHaveAttribute("aria-expanded", "false");
+    expect(details).toHaveClass("after:inset-0");
     details.focus();
     await user.keyboard("{Enter}");
     expect(details).toHaveAttribute("aria-expanded", "true");
+    expect(details).not.toHaveClass("after:inset-0");
     expect(record.getByText(USER.email).closest("td")).toHaveClass("block", "sm:table-cell");
     await user.click(record.getByRole("button", { name: "Edit Ivanova Alice" }));
     expect(onEdit).toHaveBeenCalledWith(USER);

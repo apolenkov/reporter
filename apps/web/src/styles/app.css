@@ -333,21 +333,6 @@ body:has([data-slot="dialog-content"][data-state="open"])
     top: calc(0rem - var(--scrollport-inset, 0rem));
   }
 
-  /* Cards of the same width scroll under the toolbar; fill its two rounded
-     corners with the page colour so their edges do not show there. */
-  [data-sticky-toolbar="true"]::before {
-    content: "";
-    position: absolute;
-    inset: -1px -1px auto;
-    height: var(--radius);
-    pointer-events: none;
-    background:
-      radial-gradient(circle at 100% 100%, transparent var(--radius), var(--color-background) 0)
-        left / var(--radius) 100% no-repeat,
-      radial-gradient(circle at 0 100%, transparent var(--radius), var(--color-background) 0)
-        right / var(--radius) 100% no-repeat;
-  }
-
   .overview-column-headings,
   .overview-week-tabs {
     top: calc(var(--sticky-toolbar-height, 3.75rem) - var(--scrollport-inset, 0rem));

@@ -22,8 +22,14 @@ scheduled week from a missing report on this path; the proposal records this non
 
 ### Requirement: A missing page offers a way back
 
-The missing page MUST show the product name. It MUST use the existing
-session for navigation without additional permission checks.
+The missing page MUST immediately show the product name, the missing page
+heading and the home link. It MUST use the existing session for navigation
+without additional permission checks.
+
+#### Scenario: The session is pending or unavailable
+
+- **WHEN** the session check is pending or fails
+- **THEN** the heading, product name and home link remain visible without role links
 
 #### Scenario: A signed-in person follows a missing link
 

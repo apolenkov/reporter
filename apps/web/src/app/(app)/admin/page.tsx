@@ -82,6 +82,7 @@ function AdminTabsStrip({ activeTab }: { readonly activeTab: AdminTab }) {
 export default async function AdminPage({ searchParams }: Props): Promise<JSX.Element> {
   const { tab, filter } = await searchParams;
   const activeTab = resolveTab(tab);
+  const intro = activeTab === "jobs" ? "" : "max-sm:[&_[data-tab-intro]]:sr-only";
   const productFilter = typeof filter === "string" ? filter : null;
 
   return (
@@ -93,7 +94,9 @@ export default async function AdminPage({ searchParams }: Props): Promise<JSX.El
           <AdminTabsMobileSelect activeTab={activeTab} />
           <AdminTabsStrip activeTab={activeTab} />
 
-          <div className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-2 shadow-sm sm:p-6 max-sm:[&_input[type=search]]:placeholder:text-compact max-sm:[&_[data-tab-intro]]:sr-only max-sm:[&_[data-tab-count]]:order-none max-sm:[&_[data-tab-count]]:basis-auto max-sm:[&_header_.section-title]:sr-only">
+          <div
+            className={`rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-2 shadow-sm sm:p-6 max-sm:[&_input[type=search]]:placeholder:text-compact ${intro} max-sm:[&_[data-tab-count]]:order-none max-sm:[&_[data-tab-count]]:basis-auto max-sm:[&_header_.section-title]:sr-only`}
+          >
             <AdminPanel activeTab={activeTab} productFilter={productFilter} />
           </div>
         </div>

@@ -116,6 +116,7 @@
   "groups": {
     "title": "Groups",
     "description": "Reporting groups (organisational units). {activeCount} active.",
+    "countActive": "{activeCount} active",
     "count": "{totalCount} groups",
     "filterAria": "Filter by archive status",
     "filterActive": "Active",

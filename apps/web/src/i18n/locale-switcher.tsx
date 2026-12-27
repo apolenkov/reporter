@@ -19,7 +19,7 @@ function LocaleButton({ code, label }: { readonly code: AppLocale; readonly labe
       onClick={() => {
         setLocale(code);
       }}
-      className={`inline-flex h-full items-center rounded-[var(--radius-pill)] px-3 text-xs font-semibold transition-colors xl:px-2.5 ${
+      className={`inline-flex h-full items-center rounded-[var(--radius-pill)] px-3 text-xs font-semibold transition-colors ${
         active
           ? "bg-[var(--color-success)] text-[var(--color-brand-accent)]"
           : "text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-foreground)]"
@@ -30,8 +30,7 @@ function LocaleButton({ code, label }: { readonly code: AppLocale; readonly labe
   );
 }
 
-// Native buttons keep Tab/Enter/Space keyboard behaviour. In the header menu the
-// choices are 44 px high; the wide header takes the height of its other controls.
+// The language and theme controls share the same height in the menu.
 export function LocaleSwitcher(): JSX.Element {
   const t = useTranslations("common");
   const label = t("language.label");
@@ -44,7 +43,7 @@ export function LocaleSwitcher(): JSX.Element {
       role="group"
       aria-label={label}
       data-testid="locale-switcher"
-      className="inline-flex h-11 shrink-0 items-center xl:h-[var(--toolbar-control-h)] rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-card)]"
+      className="inline-flex h-11 shrink-0 items-center rounded-[var(--radius-pill)] bg-[var(--color-card)] inset-ring inset-ring-[var(--color-border)]"
     >
       {LOCALES.map((code) => (
         <LocaleButton key={code} code={code} label={labels[code]} />

@@ -115,7 +115,7 @@ and `productFeedbackInboxRoles`, which projects an absent roles list to `[]`
 for consumers (a getter projection, not a schema default). Three toggle
 getters MUST fold the `NODE_ENV !== "production"` guard to
 match current code: `NEXT_PUBLIC_AUTH_STUB` (as `login-page.client.tsx` does),
-`NEXT_PUBLIC_DEV_ROLE_SWITCHER` (as BOTH `nav-right-rail.tsx` and
+`NEXT_PUBLIC_DEV_ROLE_SWITCHER` (as BOTH `nav-bar.tsx` and
 `role-switcher.tsx`
 do), AND `NEXT_PUBLIC_PRODUCT_FEEDBACK_ENABLED` (suppressing the feedback
 surface in a production build even when the var stays `"true"`) — dropping the
@@ -149,7 +149,7 @@ getter still parses the shared schema on each read.
 #### Scenario: The dev-role-switcher getter folds the production guard
 
 - **GIVEN** `NEXT_PUBLIC_DEV_ROLE_SWITCHER=true` and `NODE_ENV=production`
-- **WHEN** `nav-right-rail.tsx` or `role-switcher.tsx` reads the dev-role-switcher
+- **WHEN** `nav-bar.tsx` or `role-switcher.tsx` reads the dev-role-switcher
   getter
 - **THEN** it observes `false`, because the getter folds the same
   `NODE_ENV !== "production"` guard both consumers apply, so the dev role
@@ -160,7 +160,7 @@ getter still parses the shared schema on each read.
 The web app MUST replace every current raw `process.env.NEXT_PUBLIC_*` read of
 an in-scope var with a call to the typed accessor, at each named consumer site:
 `apps/web/src/app/login-page-roles/login-page.client.tsx` (`NEXT_PUBLIC_AUTH_STUB`,
-`NEXT_PUBLIC_APP_VERSION`), `apps/web/src/shared/ui/navigation/nav-links/nav-right-rail.tsx`
+`NEXT_PUBLIC_APP_VERSION`), `apps/web/src/shared/ui/navigation/nav-bar/nav-bar.tsx`
 and `apps/web/src/shared/ui/role-switcher/role-switcher.tsx` (`NEXT_PUBLIC_DEV_ROLE_SWITCHER`),
 `apps/web/src/shared/lib/telemetry/client-logger.ts` (`NEXT_PUBLIC_CLIENT_LOG_FORWARDING`),
 `apps/web/src/features/telemetry/model/vitals/web-vitals.ts` (`NEXT_PUBLIC_WEB_VITALS`),

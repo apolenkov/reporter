@@ -139,6 +139,9 @@ describe("GroupsTab — phone cards", () => {
   it("renders each group as a stacked labeled card with reachable actions", () => {
     renderTab();
 
+    const active = screen.getByText(/2 active$/u);
+    expect(active).toHaveClass("sm:hidden");
+    expect(active.closest("[data-tab-count]")).toHaveTextContent("2 groups");
     const row = screen.getByText("Alpha Group").closest("tr");
     if (!(row instanceof HTMLElement)) throw new TypeError("Group row missing");
     expect(row).toHaveClass(

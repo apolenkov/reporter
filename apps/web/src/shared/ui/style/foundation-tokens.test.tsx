@@ -281,15 +281,10 @@ describe("layer entrance", () => {
     expect(overrides).toEqual([]);
   });
 
-  it("covers the rounded corners of the sticky toolbar only where it sticks", () => {
-    const media: unknown[] = [];
+  it("omits the corner mask for the retired edit toolbar", () => {
     postcss.parse(readFileSync(APP_CSS, "utf8")).walkRules((rule) => {
-      if (rule.selector !== '[data-sticky-toolbar="true"]::before') return;
-      media.push(
-        rule.parent?.type === "atrule" && "params" in rule.parent ? rule.parent.params : "",
-      );
+      expect(rule.selector).not.toContain('[data-sticky-toolbar="true"]::before');
     });
-    expect(media).toEqual(["(width >= 48rem)"]);
   });
 
   it("turns every entrance off when reduced motion is requested", () => {

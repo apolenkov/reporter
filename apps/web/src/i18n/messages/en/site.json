@@ -61,7 +61,6 @@
     "bodyWithRoles": "You do not have access to this page. It is available to the {roles} role only; your home page lists what your role can open.",
     "bodyNoRoles": "You do not have access to this page. Your home page lists what your role can open.",
     "or": " or ",
-    "latestReport": "Latest report",
     "goHome": "Go to my home page"
   },
   "roleSwitcher": {
