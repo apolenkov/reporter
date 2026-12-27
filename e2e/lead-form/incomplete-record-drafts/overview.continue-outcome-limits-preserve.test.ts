@@ -22,13 +22,12 @@ import {
   cancelUpdate,
   clickRef,
   clickRole,
-  continueToCanonicalEditor,
   ITEM_LIMIT_MESSAGE,
   itemAction,
   namedRef,
   openEditor,
   openRecord,
-  RECORD_POPOVER,
+  RECORD_WINDOW,
   recordCount,
   REGISTER_NAME,
   weekBlock,
@@ -69,24 +68,23 @@ void test("Continue outcome limits preserve a result and optional next step of 5
   await command(["set", "viewport", "1280", "720"]);
   await openRecord("This week", result);
   await assertRecordSurfaceGeometry("result-720");
-  await assertRecordControlReachable("Details", "result-720");
+  await assertRecordControlReachable("Save", "result-720");
   await assertRecordControlReachable("Cancel", "result-720");
-  await clickRef(await namedRef("button", "Cancel", RECORD_POPOVER));
-  await waitClosed(RECORD_POPOVER);
+  await clickRef(await namedRef("button", "Cancel", RECORD_WINDOW));
+  await waitClosed(RECORD_WINDOW);
   await command(["set", "viewport", "1280", "600"]);
   await openRecord("This week", result);
   await assertRecordSurfaceGeometry("result-600");
-  await assertRecordControlReachable("Details", "result-600");
+  await assertRecordControlReachable("Save", "result-600");
   await assertRecordControlReachable("Cancel", "result-600");
-  await clickRef(await namedRef("button", "Cancel", RECORD_POPOVER));
-  await waitClosed(RECORD_POPOVER);
-  // The panel is about 276px tall, so at 320px it must scroll wherever the row sits.
+  await clickRef(await namedRef("button", "Cancel", RECORD_WINDOW));
+  await waitClosed(RECORD_WINDOW);
+  // The window holds every field, so at 320px it must scroll.
   await command(["set", "viewport", "1280", "320"]);
   await openRecord("This week", result);
   await assertRecordSurfaceGeometry("result-320", true);
-  await assertRecordControlReachable("Details", "result-320");
+  await assertRecordControlReachable("Save", "result-320");
   await assertRecordControlReachable("Cancel", "result-320");
-  await continueToCanonicalEditor("This week");
   assert.equal(await value("Description *"), result);
   await cancelUpdate("This week");
   await waitClosed({

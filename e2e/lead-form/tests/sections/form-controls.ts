@@ -48,7 +48,7 @@ export const ACTIVITY: ParentCase = {
 
 export const PARENTS: readonly ParentCase[] = [PRODUCT, ACTIVITY];
 
-export const PRIORITY_LABEL = "Priority rank (optional — leave blank if not a priority)";
+export const PRIORITY_LABEL = "Priority";
 
 export const DESCRIPTION_LABEL = "Description *";
 
@@ -156,6 +156,11 @@ export async function clearTextbox(target: string): Promise<void> {
 
 export async function checked(name: string): Promise<boolean> {
   return (await command(["is", "checked", await ref("checkbox", name)])).checked as boolean;
+}
+
+export async function setPriority(on: boolean): Promise<void> {
+  await command([on ? "check" : "uncheck", await ref("checkbox", PRIORITY_LABEL)]);
+  assert.equal(await checked(PRIORITY_LABEL), on);
 }
 
 export async function waitModal(

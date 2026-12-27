@@ -86,7 +86,7 @@ for (const week of ["This week"] as const) {
       await saveUpdate(week);
       await reloadOverview();
       await assertStatus({ column: week, text }, status);
-      await itemAction({ column: week, text }, "Details");
+      await openEditor(week, text);
       assert.equal(await getAttr(await namedRef("button", status), "aria-pressed"), "true");
       if (status === "Paused")
         assert.equal(await value("Pause reason *"), "E2E waiting on a dependency");

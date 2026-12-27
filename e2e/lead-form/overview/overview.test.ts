@@ -117,7 +117,7 @@ void test("items rest as a status icon, text and stage badge", async () => {
   const expectedButtons: readonly (readonly [string, (name: string) => boolean])[] = [
     ["Mark done", (name) => name === `Mark done: ${text}`],
     ["All statuses", (name) => name === `All statuses: ${text}`],
-    ["Edit text", (name) => name === editTextName(text, { rank: 1 })],
+    ["Edit text", (name) => name === editTextName(text, { priority: true })],
     ["Edit details: ", (name) => name.startsWith("Edit details: ")],
     ["Comments: ", (name) => /^\d+ comments?: /.test(name)],
   ];
@@ -127,7 +127,7 @@ void test("items rest as a status icon, text and stage badge", async () => {
   const editAction = await command([
     "eval",
     `(() => {
-      const row = [...document.querySelectorAll('[data-overview-item-preview]')].find(candidate => candidate.querySelector('[aria-label=${JSON.stringify(editTextName(LEAD_FORM_FIXTURE.currentText, { rank: 1 }))}]'));
+      const row = [...document.querySelectorAll('[data-overview-item-preview]')].find(candidate => candidate.querySelector('[aria-label=${JSON.stringify(editTextName(LEAD_FORM_FIXTURE.currentText, { priority: true }))}]'));
       const action = row?.querySelector('[data-overview-detail-action]');
       if (!action) return 'missing';
       const opacity = getComputedStyle(action).opacity;
@@ -139,7 +139,7 @@ void test("items rest as a status icon, text and stage badge", async () => {
   const stages = await command([
     "eval",
     `(() => {
-      const edit = document.querySelector('[aria-label=${JSON.stringify(editTextName(LEAD_FORM_FIXTURE.currentText, { rank: 1 }))}]');
+      const edit = document.querySelector('[aria-label=${JSON.stringify(editTextName(LEAD_FORM_FIXTURE.currentText, { priority: true }))}]');
       return (edit?.getAttribute('aria-describedby') ?? '').split(' ').map(id => document.getElementById(id)?.textContent ?? '').join(' ');
     })()`,
   ]);
@@ -396,19 +396,19 @@ void test("the item editor saves current and next week through the canonical for
   );
 });
 
-void test("direct item actions edit details and move between current and next week", async () => {
+void test("the record window and direct actions move an item between current and next week", async () => {
   await openLeadReport();
   await continueToWriteStep();
   const text = "E2E reversible week placement";
   await addInProgress(text);
-  await itemAction({ column: "This week", text }, "Details");
+  await openEditor("This week", text);
   await clickRole("radio", "Next week");
   await fill("Description *", `${text} discarded`);
   await command(["press", "Escape"]);
   await discardChanges();
   await reloadOverview();
   assert.ok((await weekBlock("This week", text)).includes(text));
-  await itemAction({ column: "This week", text }, "Details");
+  await openEditor("This week", text);
   await clickRole("radio", "Next week");
   await namedBlock("form", `Next week update for ${ACTIVITY}`);
   await saveUpdate("Next week");
@@ -441,12 +441,12 @@ void test("direct item actions edit details and move between current and next we
   assert.equal(await recordCount(text), 1);
 });
 
-void test("Edit details changes the parent and persists its owned stage", async () => {
+void test("the record window changes the parent and persists its owned stage", async () => {
   await openLeadReport();
   await continueToWriteStep();
   const text = "E2E canonical parent placement";
   await addActivity(text);
-  await itemAction({ column: "This week", text }, "Details");
+  await openEditor("This week", text);
   await waitScope({ role: "form", name: `This week update for ${ACTIVITY}` });
   await command([
     "select",

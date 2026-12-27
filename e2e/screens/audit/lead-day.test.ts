@@ -331,16 +331,13 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
       work: async () => {
         await run.clickRole("button", DAY.stepCarry, { probe: '[data-guided-step="carry"]' });
         await waitScope(carryRegion);
-        // One checkbox marks every candidate row; the decision group stays
-        // disabled until something is marked, then one button decides them all.
+        // One checkbox marks every candidate row; the decision field stays
+        // disabled until something is marked, then one answer decides them all.
         await run.clickRole("checkbox", DAY.carrySelectAll, { inside: carryRegion });
-        await waitFn(
-          `[...document.querySelectorAll('[aria-label=${JSON.stringify(DAY.carryDecisions)}] button')].some((b) => !b.disabled)`,
-        );
-        await run.clickRole("button", DAY.carryToThisWeek, {
-          inside: { role: "group", name: DAY.carryDecisions },
-          probe: `[aria-label=${JSON.stringify(DAY.carryDecisions)}] button`,
-        });
+        const field = `button[aria-label=${JSON.stringify(DAY.carryDecisions)}]`;
+        await waitFn(`document.querySelector('${field}')?.disabled === false`);
+        await run.clickRole("button", DAY.carryDecisions, { inside: carryRegion, probe: field });
+        await run.clickRole("menuitem", DAY.carryToThisWeek);
         await run.tap(await run.findRef("button", DAY.apply, carryRegion));
         await waitFn(
           `document.querySelector('ul[aria-label=${JSON.stringify(DAY.carryList)}]') === null`,

@@ -9,7 +9,7 @@ import { emulateTouchProfile } from "../overview/touch-profile.js";
 
 registerE2eHooks();
 
-const recordName = editTextName(LEAD_FORM_FIXTURE.currentText, { rank: 1 });
+const recordName = editTextName(LEAD_FORM_FIXTURE.currentText, { priority: true });
 const recordSelector = `.overview-record-trigger[aria-label=${JSON.stringify(recordName)}]`;
 
 async function bounds(selector: string) {

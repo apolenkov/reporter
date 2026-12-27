@@ -12,10 +12,9 @@ import {
   waitScope,
   waitSnapshot,
 } from "../helpers.js";
-import { RECORD_GEOMETRY_SCRIPT, STICKY_OFFSET_PX_SCRIPT } from "./record-geometry.js";
+import { RECORD_GEOMETRY_SCRIPT } from "./record-geometry.js";
 
 const DISCARD_CHANGES = "Discard changes?";
-const DETAILS = "Details";
 
 export type Week = "This week" | "Next week";
 
@@ -23,7 +22,7 @@ export type Week = "This week" | "Next week";
 // group inside the This week cell of the work item's row.
 export type Column = Week | "Last week" | "Planned last week";
 
-export type ItemAction = "Details" | "Resolve plan" | "Move to next week" | "Move to this week";
+export type ItemAction = "Resolve plan" | "Move to next week" | "Move to this week";
 
 /** A work item in the weekly grid: its column, its text, and the unit that owns it. */
 export interface WorkItem<C extends Column = Column> {
@@ -113,8 +112,7 @@ export async function clickRole(role: string, name: string | RegExp): Promise<vo
   await clickRef(await namedRef(role, name));
 }
 
-// Collapsing the details leaves the same record window open. It is
-// dismissed here unless a discard confirmation is still pending.
+// Cancel closes the record window at once, or asks before discarding a change.
 export async function cancelUpdate(week: Week, parent: string = ACTIVITY): Promise<void> {
   const form = { role: "form", name: `${week} update for ${parent}` };
   // A tall form (long text and next step) leaves Cancel below the fold.
@@ -127,16 +125,16 @@ export async function cancelUpdate(week: Week, parent: string = ACTIVITY): Promi
       scopeCount(data, "alertdialog", DISCARD_CHANGES) === 1,
     "Expected the form to close or ask to discard",
   );
-  if (scopeCount(settled, "alertdialog", DISCARD_CHANGES) === 0) await closeRecordPopover();
+  if (scopeCount(settled, "alertdialog", DISCARD_CHANGES) === 0) await closeRecordWindow();
 }
 
-export async function closeRecordPopover(): Promise<void> {
-  if (scopeCount(await snapshot(), RECORD_POPOVER.role, "Item") === 0) return;
-  // Keyboard activation: the popover of a 500-character record is taller than
-  // the viewport, so a pointer cannot reach its Cancel button.
-  await command(["focus", await namedRef("button", "Cancel", RECORD_POPOVER)]);
+export async function closeRecordWindow(): Promise<void> {
+  if (scopeCount(await snapshot(), RECORD_WINDOW.role, "Item") === 0) return;
+  // Keyboard activation: the form of a 500-character record is taller than the
+  // viewport, so a pointer cannot reach its Cancel button.
+  await command(["focus", await namedRef("button", "Cancel", RECORD_WINDOW)]);
   await command(["press", "Enter"]);
-  await waitClosed(RECORD_POPOVER);
+  await waitClosed(RECORD_WINDOW);
 }
 
 export async function discardChanges(): Promise<void> {
@@ -144,7 +142,7 @@ export async function discardChanges(): Promise<void> {
   await waitScope(scope);
   await clickRef(await namedRef("button", "Discard", scope));
   await waitClosed(scope);
-  await closeRecordPopover();
+  await closeRecordWindow();
 }
 
 async function expandUnit(parent: string = ACTIVITY, kind = "Activity"): Promise<void> {
@@ -294,7 +292,7 @@ export async function recordCount(text: string): Promise<number> {
   return refsByRole(
     await snapshot(),
     "button",
-    new RegExp(String.raw`^${escapePattern(text)}(?:, Priority \d+)?: Edit text, `, "u"),
+    new RegExp(`^${escapePattern(text)}(?:, Priority)?: Edit text, `, "u"),
   ).length;
 }
 
@@ -312,9 +310,9 @@ export async function chooseStatus(item: WorkItem<Week>, status: string): Promis
 // The prior-plan rail repeats "Done", so outcome choices are taken from the form.
 export const RESOLVE_PLAN_FORM: Scope = { role: "form", name: "Resolve plan" };
 
-export const RECORD_POPOVER: Scope = { role: "dialog", name: "Item" };
+export const RECORD_WINDOW: Scope = { role: "dialog", name: "Item" };
 
-// The separate Edit details action opens the record's editing popover.
+// The separate Edit details action opens the record window with every field.
 export async function openRecord(
   week: Week,
   text: string,
@@ -326,15 +324,14 @@ export async function openRecord(
     `Edit details: ${text}`,
   );
   // A long description can place the compact, absolute detail action beyond
-  // the viewport. Center the actual action before opening the Record panel.
+  // the viewport. Center the actual action before opening the record window.
   await centerControl(trigger);
   await clickRef(trigger);
-  await waitScope(RECORD_POPOVER);
+  await waitScope(RECORD_WINDOW);
 }
 
 interface RecordSurfaceGeometry {
   viewport: { width: number; height: number };
-  stickyOffset: number | null;
   count: number;
   isPopover: boolean;
   rect: { left: number; top: number; right: number; bottom: number } | null;
@@ -348,17 +345,11 @@ interface RecordSurfaceGeometry {
   actions: string[];
 }
 
-// The popover starts below the sticky toolbar, stays fully inside the viewport,
-// and its centre takes the hit test.
+// The window stays fully inside the viewport and its centre takes the hit test.
 function assertRecordWithinViewport(label: string, value: RecordSurfaceGeometry): void {
   assert.ok(value.rect, `${label}: missing Record dialog rect`);
-  // The browser command serializes a non-finite offset as JSON null.
   assert.ok(
-    value.stickyOffset !== null && Number.isFinite(value.stickyOffset),
-    `${label}: invalid sticky toolbar offset`,
-  );
-  assert.ok(
-    value.rect.left >= 0 && value.rect.top + 2 >= value.stickyOffset,
+    value.rect.left >= 0 && value.rect.top >= 0,
     `${label}: dialog starts outside viewport: ${JSON.stringify(value.rect)}`,
   );
   assert.ok(
@@ -374,14 +365,14 @@ function assertRecordWithinViewport(label: string, value: RecordSurfaceGeometry)
 
 const ITEM_TEXT_MAX_LENGTH = 500;
 
-// Both editor actions are offered, the panel scrolls, and both 500-character
+// Both form actions are offered, the window scrolls, and both 500-character
 // fields are present with their expected scroll state.
 function assertRecordActionsAndFields(
   label: string,
   value: RecordSurfaceGeometry,
   expectScroll: boolean | undefined,
 ): void {
-  assert.ok(value.actions.includes(DETAILS), `${label}: Details unavailable`);
+  assert.ok(value.actions.includes("Save"), `${label}: Save unavailable`);
   assert.ok(value.actions.includes("Cancel"), `${label}: Cancel unavailable`);
   assert.ok(value.content, `${label}: missing scroll container`);
   assert.equal(value.content.overflowY, "auto", `${label}: panel cannot scroll`);
@@ -393,7 +384,7 @@ function assertRecordActionsAndFields(
     );
   assert.ok(
     value.fields.some(
-      (field) => field.name === "Item text" && field.length === ITEM_TEXT_MAX_LENGTH,
+      (field) => field.name.startsWith("Description") && field.length === ITEM_TEXT_MAX_LENGTH,
     ) && value.fields.filter((field) => field.length === ITEM_TEXT_MAX_LENGTH).length >= 2,
     `${label}: expected both 500-character fields: ${JSON.stringify(value.fields)}`,
   );
@@ -406,25 +397,24 @@ export async function assertRecordSurfaceGeometry(
   const geometry = await command(["eval", RECORD_GEOMETRY_SCRIPT]);
   const value = geometry.result as RecordSurfaceGeometry;
   assert.equal(value.count, 1, `${label}: expected one Record dialog`);
-  assert.equal(value.isPopover, true, `${label}: expected desktop Record popover`);
+  assert.equal(value.isPopover, false, `${label}: expected a centred Record dialog`);
   assertRecordWithinViewport(label, value);
   assertRecordActionsAndFields(label, value, expectScroll);
 }
 
 export async function assertRecordControlReachable(
-  name: "Details" | "Cancel",
+  name: "Save" | "Cancel",
   label: string,
 ): Promise<void> {
-  const ref = await namedRef("button", name, RECORD_POPOVER);
+  const ref = await namedRef("button", name, RECORD_WINDOW);
   await centerControl(ref);
   const result = await command([
     "eval",
     `(() => {
-      const button = Array.from(document.querySelectorAll('[role="dialog"][aria-label="Item"] button')).find(node => (node.getAttribute('aria-label') ?? node.textContent?.trim()) === ${JSON.stringify(name)});
+      const button = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"] button')).find(node => (node.getAttribute('aria-label') ?? node.textContent?.trim()) === ${JSON.stringify(name)});
       const rect = button?.getBoundingClientRect();
       const target = rect && document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
-      const stickyOffset = ${STICKY_OFFSET_PX_SCRIPT};
-      return { rect, visible: !!rect && rect.width > 0 && rect.height > 0 && rect.left >= 0 && rect.right <= innerWidth && rect.top + 2 >= stickyOffset && rect.bottom <= innerHeight, hit: !!button && !!target && button.contains(target) };
+      return { rect, visible: !!rect && rect.width > 0 && rect.height > 0 && rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight, hit: !!button && !!target && button.contains(target) };
     })()`,
   ]);
   const value = result.result as { visible: boolean; hit: boolean } | null;
@@ -444,9 +434,9 @@ export async function itemAction(item: WorkItem<Week>, action: ItemAction): Prom
     return;
   }
   await openRecord(column, text, parent);
-  // Keyboard activation: the popover of a 500-character record can extend past
+  // Keyboard activation: the form of a 500-character record can extend past
   // the viewport, where a pointer click cannot reach its actions.
-  await command(["focus", await namedRef("button", action, RECORD_POPOVER)]);
+  await command(["focus", await namedRef("button", action, RECORD_WINDOW)]);
   await command(["press", "Enter"]);
 }
 
@@ -467,16 +457,6 @@ export async function openEditor(
   text: string,
   parent: string = ACTIVITY,
 ): Promise<void> {
-  await itemAction({ column: week, text, parent }, DETAILS);
-  await waitScope({ role: "dialog", name: "Item" });
-  await waitScope({ role: "form", name: `${week} update for ${parent}` });
-}
-
-export async function continueToCanonicalEditor(
-  week: Week,
-  parent: string = ACTIVITY,
-): Promise<void> {
-  await clickRef(await namedRef("button", DETAILS, RECORD_POPOVER));
-  await waitScope({ role: "dialog", name: "Item" });
+  await openRecord(week, text, parent);
   await waitScope({ role: "form", name: `${week} update for ${parent}` });
 }

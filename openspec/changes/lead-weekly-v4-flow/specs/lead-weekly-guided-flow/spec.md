@@ -77,12 +77,17 @@ Adding or editing a risk or decision MUST keep card heights unchanged and open a
 
 ### Requirement: One record editor
 
-The lead MUST edit an existing item in a single compact window. Details MUST expose the active week, the applicable progress controls, parent and priority in that window. The derived next step MUST edit only its own text.
+The lead MUST edit an existing item in a single centred dialog that shows every field at once, with no details toggle: the text, the next step, the stages, the status, the active week, the parent and the Priority checkbox. The derived next step MUST edit only its own text. Cancelling after any change, a week change included, MUST ask before discarding.
 
-#### Scenario: Keep a draft while opening details
+#### Scenario: Change a draft and cancel
 
-- **WHEN** a lead types text, opens Details, changes a field and cancels those changes
-- **THEN** the original draft stays in the same window and focus returns to Details
+- **WHEN** a lead opens a record, changes its week or a field and cancels
+- **THEN** the lead is asked before the change is discarded
+
+#### Scenario: Cancel without a change
+
+- **WHEN** a lead opens a record and cancels without changing it
+- **THEN** the dialog closes at once
 
 ### Requirement: Distinguish invalid input from a version conflict
 

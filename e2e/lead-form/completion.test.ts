@@ -54,6 +54,7 @@ import {
   waitScope,
   waitSnapshot,
 } from "./helpers.js";
+import { checked } from "./tests/sections/form-controls.js";
 import { editNames, recordRow } from "./tests/slide-deck.js";
 import { assertBlockedSubmit, openReviewStep, openWeekMore, openWriteStep } from "./week-page.js";
 
@@ -213,10 +214,7 @@ void test("Fill from previous handles cancel and persists canonical replacement"
   assert.match(name, /^Edit Done: /u);
   await findRole("button", name, { action: "click" });
   await waitScope({ role: "dialog", name: /^Edit item — /u });
-  assert.equal(
-    await valueOf("combobox", "Priority rank (optional — leave blank if not a priority)"),
-    "",
-  );
+  assert.equal(await checked("Priority"), false);
   assert.equal(await valueOf("textbox", "Next step (optional)"), "");
   await findRole("button", "Cancel", { action: "click" });
 });
@@ -446,7 +444,7 @@ void test("past-report picker searches and restores focus without changing the d
   await waitScope({ role: "region", name: "Past reports" });
   assert.equal(await valueOf("textbox", "Search reports"), "");
   await command(["press", "Escape"]);
-  await findRole("button", editTextName(LEAD_FORM_FIXTURE.carriedText, { rank: 3 }), {
+  await findRole("button", editTextName(LEAD_FORM_FIXTURE.carriedText, { priority: true }), {
     action: "text",
   });
   await assertNoReportWrites();

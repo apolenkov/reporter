@@ -1,6 +1,8 @@
 import {
   aggregateTrafficLight,
   type PortfolioProductOverview,
+  productStatusIn,
+  type ReportSectionReadModel,
   type TrafficLightStatus,
 } from "@weeklyreport/shared";
 
@@ -20,17 +22,19 @@ interface PortfolioProject {
   readonly stageAssignments: readonly { readonly id: string }[];
 }
 
-interface PortfolioSection {
-  readonly authorId: string;
-  readonly authorName: string;
+interface PortfolioSection extends Pick<
+  ReportSectionReadModel,
+  "authorId" | "authorName" | "risks" | "statusesFrozen"
+> {
   readonly projects: readonly {
     readonly projectId: string;
     readonly trafficLight: string | null;
+    readonly ownedStages?: ReportSectionReadModel["projects"][number]["ownedStages"];
   }[];
 }
 
 interface ProductLight {
-  readonly trafficLight: TrafficLightStatus;
+  readonly trafficLight: TrafficLightStatus | null;
   readonly authorId: string;
   readonly authorName: string;
 }
@@ -39,19 +43,21 @@ function collectProductLights(
   productId: string,
   sections: readonly PortfolioSection[],
 ): ProductLight[] {
-  // null trafficLight = lead hasn't filled (nor own-risk-floored) the
-  // traffic light for this project yet; skip it so the worst-of
-  // computation isn't muddied by missing data.
+  // No status and no mark = the lead has not filled this product yet; skip it.
+  // An old mark without a risk gives no status, but its author still reports here.
   return sections.flatMap((section) =>
     section.projects.flatMap((sectionProject) => {
       if (sectionProject.projectId !== productId) return [];
-      const trafficLight =
-        sectionProject.trafficLight === null
-          ? null
-          : parseTrafficLight(sectionProject.trafficLight);
-      return trafficLight === null
+      const { status, unbackedMark } = productStatusIn(section, {
+        ...sectionProject,
+        trafficLight:
+          sectionProject.trafficLight === null
+            ? null
+            : parseTrafficLight(sectionProject.trafficLight),
+      });
+      return status === null && unbackedMark === null
         ? []
-        : [{ trafficLight, authorId: section.authorId, authorName: section.authorName }];
+        : [{ trafficLight: status, authorId: section.authorId, authorName: section.authorName }];
     }),
   );
 }

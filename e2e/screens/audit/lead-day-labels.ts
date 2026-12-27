@@ -40,7 +40,7 @@ export const DAY = {
   carryRegion: guided.carry.sectionLabel,
   carryList: guided.carry.listLabel,
   carrySelectAll: guided.carry.selectAll,
-  carryDecisions: guided.carry.decisionForMarked,
+  carryDecisions: `${guided.carry.decisionForMarked}: ${guided.carry.chooseMarked}`,
   carryToThisWeek: guided.carry.destinationThisWeek,
   apply: guided.carry.apply,
   previewRegion: guided.preview.sectionLabel,

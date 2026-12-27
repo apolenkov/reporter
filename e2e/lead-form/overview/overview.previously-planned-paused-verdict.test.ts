@@ -43,7 +43,7 @@ import {
   cancelUpdate,
   clickRef,
   clickRole,
-  closeRecordPopover,
+  closeRecordWindow,
   itemAction,
   namedBlock,
   namedRef,
@@ -52,7 +52,7 @@ import {
   openRecord,
   PREVIOUS_TEXT,
   PRODUCT,
-  RECORD_POPOVER,
+  RECORD_WINDOW,
   recordCount,
   REGISTER_NAME,
   statusButtonCount,
@@ -208,18 +208,18 @@ void test("a saved next step confirms in place and only the derived next step re
   await openEditor("This week", LEAD_FORM_FIXTURE.carriedText, parent);
   await saveUpdate("This week", parent);
   await openRecord("This week", LEAD_FORM_FIXTURE.carriedText, parent);
-  const confirmMove = await namedRef("button", "Move to next week", RECORD_POPOVER);
+  const confirmMove = await namedRef("button", "Move to next week", RECORD_WINDOW);
   assert.notEqual(await getAttr(confirmMove, "aria-disabled"), "true");
   await clickRef(confirmMove);
   await waitText("Already planned for next week");
-  await closeRecordPopover();
+  await closeRecordWindow();
   await saveDraft();
   await openRecord("Next week", LEAD_FORM_FIXTURE.explicitNextText, parent);
-  const move = await namedRef("button", "Move to this week", RECORD_POPOVER);
+  const move = await namedRef("button", "Move to this week", RECORD_WINDOW);
   assert.equal(await getAttr(move, "aria-disabled"), "true");
   await clickRef(move);
   await waitText("A next step stays with its item.");
-  await closeRecordPopover();
+  await closeRecordWindow();
   await reloadOverview();
   await weekBlock("This week", LEAD_FORM_FIXTURE.carriedText, parent);
   await weekBlock("Next week", LEAD_FORM_FIXTURE.explicitNextText, parent);
