@@ -107,7 +107,7 @@ describe("WeeklyReportPage — mark-only draft co-owner delivery — 1", () => {
       await waitFor(() => {
         expect(screen.queryByTestId("weekly-report-skeleton")).not.toBeInTheDocument();
       });
-      expect(screen.getByRole("button", { name: "Only submitted sections" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Show drafts" })).toBeInTheDocument();
       await showAllSections();
       // A product with a mark and no record waits among the quiet ones.
       for (const group of screen.getAllByRole("button", { name: /^No records:/ })) {

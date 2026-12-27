@@ -42,7 +42,7 @@ vi.mock("./weekly-report-content/weekly-report-page-content", () => ({
 }));
 vi.mock("../report-page/product-list-card", () => ({
   REPORT_CARD_CLASS: "",
-  SubmissionFilterMenu: () => null,
+  SubmissionFilterToggle: () => null,
   ProductListCard: ({ review }: { readonly review: AccordionReviewContext | undefined }) => (
     <div key="product">
       <AccordionSections report={report} review={review} showNeedsAttention={false} />

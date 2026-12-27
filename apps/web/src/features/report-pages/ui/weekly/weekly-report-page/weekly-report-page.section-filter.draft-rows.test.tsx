@@ -232,6 +232,6 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
         }),
       ).toHaveAttribute("aria-expanded", "true");
     });
-    expect(screen.getByRole("button", { name: "All sections" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hide drafts" })).toBeInTheDocument();
   });
 });

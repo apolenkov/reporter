@@ -65,12 +65,12 @@ describe("WeeklyReportPage for an observer on a live week", () => {
     other.unmount();
     const anotherReader = await visit(data.reportId, "another-reader");
     expect(toggle()).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByRole("button", { name: "Only submitted sections" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Show drafts" })).toBeVisible();
     anotherReader.unmount();
     vi.spyOn(performance, "timeOrigin", "get").mockReturnValue(performance.timeOrigin + 1000);
     await visit();
     expect(toggle()).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("button", { name: "All sections" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Hide drafts" })).toBeVisible();
     await new Promise(requestAnimationFrame);
     expect(scroll).not.toHaveBeenCalled();
   });

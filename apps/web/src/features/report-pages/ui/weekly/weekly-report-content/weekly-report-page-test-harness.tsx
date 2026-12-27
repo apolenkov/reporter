@@ -3,6 +3,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 
+import type { AppLocale } from "../../../../../i18n/config";
+import { I18nProvider } from "../../../../../i18n/provider";
 import {
   SessionContext,
   type SessionState,
@@ -23,6 +25,8 @@ import { WeeklyReportPage } from "../weekly-report-page/weekly-report-page";
 export type WeeklyReportPageOptions = Readonly<{
   readonly authorId?: string;
   readonly role?: SessionUser["role"];
+  readonly locale?: AppLocale;
+  readonly onReportRead?: () => void;
   readonly userId?: string;
   readonly scope?: "product" | "lead";
   readonly exportAction?: ReactNode;
@@ -35,7 +39,9 @@ export type WeeklyReportPageRender = ReturnType<typeof render> & {
   readonly captured: Record<string, CapturedMutation>;
 };
 
-const descriptorsFor = (data: WeeklyReportData): readonly ProcedureDescriptor[] => [
+const descriptorsFor = (
+  data: WeeklyReportData | (() => WeeklyReportData),
+): readonly ProcedureDescriptor[] => [
   { path: ["weeklyReport", "get"], query: data },
   { path: ["period", "publish"], mutation: true },
   { path: ["period", "reopen"], mutation: true },
@@ -94,7 +100,13 @@ const providersFor = (
     return (
       <QueryClientProvider client={client}>
         <SessionContext.Provider value={sessionState}>
-          <TRPCProxyContext.Provider value={proxy}>{children}</TRPCProxyContext.Provider>
+          <TRPCProxyContext.Provider value={proxy}>
+            {options.locale ? (
+              <I18nProvider initialLocale={options.locale}>{children}</I18nProvider>
+            ) : (
+              children
+            )}
+          </TRPCProxyContext.Provider>
         </SessionContext.Provider>
       </QueryClientProvider>
     );
@@ -105,7 +117,14 @@ export function renderWeeklyReportPage(
   data: WeeklyReportData,
   options: WeeklyReportPageOptions = {},
 ): WeeklyReportPageRender {
-  const { proxy, captured } = createMockTRPC([...descriptorsFor(data)]);
+  const read = options.onReportRead;
+  const query = read
+    ? () => {
+        read();
+        return data;
+      }
+    : data;
+  const { proxy, captured } = createMockTRPC([...descriptorsFor(query)]);
   const renderResult = render(
     <WeeklyReportPage
       authorId={options.authorId}
@@ -123,6 +142,5 @@ export function renderWeeklyReportPage(
 /** Turns the product list from the submitted sections to all of them. */
 export async function showAllSections(): Promise<void> {
   const user = userEvent.setup();
-  await user.click(await screen.findByRole("button", { name: "Only submitted sections" }));
-  await user.click(screen.getByRole("menuitem", { name: "All sections" }));
+  await user.click(await screen.findByRole("button", { name: "Show drafts" }));
 }

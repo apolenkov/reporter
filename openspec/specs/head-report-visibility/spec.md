@@ -61,7 +61,7 @@ Slide mode is outside this presentation requirement.
   section is yet submitted
 - **THEN** the default submitted-only view shows a draft-hidden signal rather than
   the empty state
-- **AND** activating `Show all` reveals the current draft content of each section
+- **AND** activating `Show drafts` reveals the current draft content of each section and changes the label to `Including drafts` and action to `Hide drafts`
 - **AND** the no-content empty state is not shown
 
 #### Scenario: head opens a report with no content at all
@@ -189,14 +189,14 @@ route.
 
 ### Requirement: Accessible draft-hidden signal in report review
 
-The draft-hidden signal MUST keep a polite live region (`role="status"`, `aria-live="polite"`) mounted while the section filter is shown in review, and MUST render only its notice text conditionally inside that region, so that a draft-hidden notice arriving after a filter switch is announced. The `Show all` action MUST stay outside the live region and MUST expose contextual naming (`aria-label="Show all sections including drafts"`).
+The section filter MUST keep its current-mode label in a polite live region (`role="status"`, `aria-live="polite"`) while the filter is shown. The label MUST say `Submitted only` or `Including drafts` and update when the filter switches. Exactly one adjacent action, `Show drafts` or `Hide drafts`, MUST stay outside the live region and switch the existing filter.
 
 #### Scenario: head opens a report with drafts and zero submissions
 
 - **WHEN** the head opens a live report where leads have draft content but no section is yet submitted
-- **THEN** the live region is already in the DOM before the filter is switched, and it gains the draft-hidden notice text when the default submitted-only view hides drafts
+- **THEN** the live region is already in the DOM before the filter is switched and reads `Submitted only`
 - **AND** the no-content empty state is not shown
-- **AND** activating `Show all` reveals the current draft content of each section
+- **AND** activating `Show drafts` reveals the current draft content of each section and changes the label to `Including drafts` and action to `Hide drafts`
 
 ### Requirement: An unpinned report entry resolves the current active identity
 

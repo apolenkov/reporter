@@ -1,13 +1,6 @@
 "use client";
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@weeklyreport/ui/components/ui/dropdown-menu";
-import { Check, ChevronDown } from "lucide-react";
 import type { JSX } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
@@ -28,84 +21,38 @@ import { ProductRow } from "./product-row";
 export const REPORT_CARD_CLASS =
   "rounded-[var(--radius)] border border-[var(--card-surface-border)] bg-[var(--color-card)] px-4 py-2 md:px-5";
 
-const FILTERS = [
-  { value: "submitted", labelKey: "page.filterSubmitted" },
-  { value: "all", labelKey: "page.filterAll" },
-] as const;
+interface SubmissionFilterProps {
+  readonly value: SubmissionFilter;
+  readonly onChange: (next: SubmissionFilter) => void;
+}
 
-function FilterTrigger({
-  label,
-  disabled,
-}: {
-  readonly label: string;
-  readonly disabled: boolean;
-}) {
+/** The selected view and its one available action. */
+export function SubmissionFilterToggle({ value, onChange }: SubmissionFilterProps): JSX.Element {
+  const t = useTranslations("headReports");
+  const hydrated = useHydratedClient();
+  const all = value === "all";
   return (
-    <DropdownMenuTrigger asChild>
+    <div data-print-hide="true" className="ml-auto flex max-w-full flex-wrap items-center gap-x-2">
+      <span
+        role="status"
+        aria-live="polite"
+        className="text-compact text-[var(--color-muted-foreground)]"
+      >
+        {t(all ? "page.filterAll" : "page.filterSubmitted")}
+      </span>
       <Button
         type="button"
         variant="ghost"
-        size="touch"
-        disabled={disabled}
-        data-print-hide="true"
-        className="ml-auto text-compact font-semibold text-[var(--color-brand-accent)]"
+        size="xs"
+        disabled={!hydrated}
+        className="font-semibold text-[var(--color-brand-accent)]"
+        onClick={() => {
+          onChange(all ? "submitted" : "all");
+        }}
       >
-        {label}
-        <ChevronDown aria-hidden="true" className="size-4" />
+        {t(all ? "page.filterHideDrafts" : "page.filterShowDrafts")}
       </Button>
-    </DropdownMenuTrigger>
-  );
-}
-
-function FilterItem({
-  filter,
-  selected,
-  onChange,
-}: {
-  readonly filter: (typeof FILTERS)[number];
-  readonly selected: boolean;
-  readonly onChange: (next: SubmissionFilter) => void;
-}) {
-  const t = useTranslations("headReports");
-  return (
-    <DropdownMenuItem
-      aria-current={selected}
-      className="min-h-[var(--touch-target-min)] gap-2"
-      onSelect={() => {
-        onChange(filter.value);
-      }}
-    >
-      <Check aria-hidden="true" className={selected ? "size-4" : "invisible size-4"} />
-      {t(filter.labelKey)}
-    </DropdownMenuItem>
-  );
-}
-
-/** Which sections the list opens: the submitted ones or all of them. */
-export function SubmissionFilterMenu({
-  value,
-  onChange,
-}: {
-  readonly value: SubmissionFilter;
-  readonly onChange: (next: SubmissionFilter) => void;
-}): JSX.Element {
-  const t = useTranslations("headReports");
-  const hydrated = useHydratedClient();
-  const current = value === "all" ? t("page.filterAll") : t("page.filterSubmitted");
-  return (
-    <DropdownMenu>
-      <FilterTrigger label={current} disabled={!hydrated} />
-      <DropdownMenuContent align="end" aria-label={t("page.filterAria")}>
-        {FILTERS.map((filter) => (
-          <FilterItem
-            key={filter.value}
-            filter={filter}
-            selected={value === filter.value}
-            onChange={onChange}
-          />
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    </div>
   );
 }
 
@@ -113,9 +60,7 @@ interface ProductListCardProps {
   readonly model: ProductListModel;
   readonly includesDrafts: boolean;
   /** Absent where the reader has no choice of sections. */
-  readonly filter:
-    | { readonly value: SubmissionFilter; readonly onChange: (next: SubmissionFilter) => void }
-    | undefined;
+  readonly filter: SubmissionFilterProps | undefined;
   readonly focusedProductId: string | undefined;
   readonly scrollTargetProductId: string | undefined;
   readonly navigationEpochs: ReadonlyMap<string, number>;
@@ -279,7 +224,7 @@ function ProductListHeader({
       <span className="text-compact text-[var(--color-muted-foreground)]">
         {t(includesDrafts ? "page.statusesWithDrafts" : "page.statusesSubmitted", { list })}
       </span>
-      {filter ? <SubmissionFilterMenu {...filter} /> : null}
+      {filter ? <SubmissionFilterToggle {...filter} /> : null}
     </div>
   );
 }

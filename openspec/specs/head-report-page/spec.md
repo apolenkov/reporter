@@ -97,11 +97,11 @@ the chosen section filter.
 ### Requirement: The observer MUST read the same report without the head's actions
 
 The observer's report MUST use the same list, directions and header, with no publish or review controls. On
-a live week the section filter stays, set to `Submitted only`, so draft content shows only after the observer
-chooses all sections.
+a live week the section filter stays, set to `Submitted only`, with one adjacent action
+`Show drafts`. After activation the label reads `Including drafts` and the action reads `Hide drafts`.
 
 #### Scenario: An observer opens a week
 
 - **WHEN** an observer opens a live week
 - **THEN** no publish or review control is offered
-- **AND** draft content stays hidden until all sections are chosen
+- **AND** draft content stays hidden until `Show drafts` is activated

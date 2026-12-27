@@ -96,7 +96,7 @@ describe("ReportContent — Sections heading", () => {
       />,
     );
     const sections = screen.getByRole("region", { name: "Report sections" });
-    const button = screen.getByRole("button", { name: "All sections" });
+    const button = screen.getByRole("button", { name: "Hide drafts" });
     act(() => {
       button.focus();
     });
@@ -106,9 +106,7 @@ describe("ReportContent — Sections heading", () => {
   it("offers no section filter or review mode on a published report", () => {
     render(<ReportContent {...baseProps} />);
 
-    expect(
-      screen.queryByRole("button", { name: "Only submitted sections" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show drafts" })).not.toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Report mode" })).not.toBeInTheDocument();
   });
 });

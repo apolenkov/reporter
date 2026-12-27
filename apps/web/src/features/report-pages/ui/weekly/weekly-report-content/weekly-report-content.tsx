@@ -8,7 +8,7 @@ import type { WeeklyPortfolioProduct, WeeklyProductReport } from "../../../../re
 import type { ReviewMode, ReviewModel, SubmissionFilter } from "../../../../review";
 import { RecordCommentDraftProvider } from "../../../../review";
 import { DirectionsCard } from "../../report-page/directions-card";
-import { ProductListCard, SubmissionFilterMenu } from "../../report-page/product-list-card";
+import { ProductListCard, SubmissionFilterToggle } from "../../report-page/product-list-card";
 import { buildProductList, statusCountsText } from "../../report-page/product-list-model";
 import { orderLeadCards } from "./lead-card-order";
 import { ReportEmptyState } from "./weekly-report-empty-state";
@@ -136,7 +136,7 @@ function LeadCounts(props: ReportContentProps) {
         {figureScopeText(shownSectionsIncludeDrafts(props), tc)}
       </span>
       {props.reviewEnabled ? (
-        <SubmissionFilterMenu value={props.submissionFilter} onChange={props.onFilterChange} />
+        <SubmissionFilterToggle value={props.submissionFilter} onChange={props.onFilterChange} />
       ) : null}
     </div>
   );
