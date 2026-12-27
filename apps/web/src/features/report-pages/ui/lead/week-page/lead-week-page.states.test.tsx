@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
 
 import { LeadForm } from "../shell/lead-form-unfinished-save/lead-form";
+import { serverSortedSaveDraft } from "../shell/tests/guided-carry.fixtures";
 import { REPORT_ID, Wrapper } from "../shell/tests/lead-status-overview.fixtures";
 
 vi.mock("sonner", () => ({ toast: { info: vi.fn(), error: vi.fn(), success: vi.fn() } }));
@@ -43,14 +44,38 @@ describe("lead week page", () => {
     expect(screen.getAllByTestId("lead-completion-submit")).toHaveLength(1);
     expect(actions).toContainElement(screen.getByTestId("lead-completion-submit"));
     expect(screen.getByTestId("overview-save-state")).toHaveAttribute("role", "status");
-    expect(screen.getByTestId("overview-save-state").closest(".overflow-y-auto")).toHaveClass(
-      "h-12",
-    );
     expect(screen.queryByTestId("report-toolbar")).toBeNull();
     expect(screen.getByTestId("status-overview")).toHaveAttribute(
       "data-overview-variant",
       "week-page",
     );
+  });
+
+  it("keeps the same reserved status line when a successful save adds Undo", async () => {
+    const user = userEvent.setup();
+    render(
+      <Wrapper inputProvider saveDraft={serverSortedSaveDraft()}>
+        <LeadForm reportId={REPORT_ID} mode="overview" />
+      </Wrapper>,
+    );
+    const entry = await screen.findByRole("textbox", {
+      name: "Add what happened — Payments, This week",
+    });
+    const line = screen.getByTestId("lead-report-status-line").closest(".min-h-12");
+    const status = screen.getByTestId("overview-save-state");
+    expect(line).toContainElement(status);
+    expect(status).toHaveTextContent("All changes saved");
+    expect(screen.queryByTestId("overview-undo-btn")).toBeNull();
+
+    await user.type(entry, "Finished the review");
+    expect(status).toHaveTextContent("1 unsaved change");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(line).toContainElement(await screen.findByTestId("overview-undo-btn"));
+    expect(line).toHaveClass("min-h-12", "flex-wrap");
+    expect(line).not.toHaveClass("h-12");
+    expect(line).toContainElement(screen.getByTestId("overview-save-state"));
+    expect(status).toHaveTextContent("All changes saved");
   });
 
   it("places pinned actions after the step in keyboard order", async () => {
