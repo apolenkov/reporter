@@ -45,6 +45,10 @@ export interface DashboardPanelsProps {
 
 function DashboardKpiPanel(props: DashboardPanelsProps) {
   const t = useTranslations("headDashboard");
+  const requestQueueFocus = usePendingQueueFocus(
+    props.queueFilter === "pending",
+    props.queue !== undefined && props.weeklyReport !== undefined && props.queueLoaded !== false,
+  );
   return (
     <DashboardSourceSlot
       kind="kpi"
@@ -58,6 +62,7 @@ function DashboardKpiPanel(props: DashboardPanelsProps) {
           items={props.weekly.blockedAtRisk}
           returns={<ReopenKpiTile />}
           queueHref={props.queueHref}
+          onQueueActivate={requestQueueFocus}
           risksHref={props.risksHref}
           queueFiltered={props.queueFilter === "pending"}
           risksExpanded={props.risksExpanded ?? false}
@@ -167,10 +172,6 @@ export function DashboardPanels({
   readonly model: DashboardPanelsProps;
   readonly queueMenu: ReactNode;
 }): JSX.Element {
-  usePendingQueueFocus(
-    model.queueFilter === "pending",
-    model.queue !== undefined && model.weeklyReport !== undefined,
-  );
   return (
     <div className="flex flex-col gap-4">
       <DashboardFigures model={model} />

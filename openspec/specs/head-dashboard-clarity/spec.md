@@ -53,8 +53,10 @@ Products with blocked issues MUST precede products with only at-risk issues;
 within each severity the source order MUST remain stable. Each issue MUST
 show its own status, description, stage, and assignee in a compact row, and
 each admitted risk occurrence MUST remain distinct even with identical displayed
-fields. The trigger MUST count every issue. The collapsed preview MUST remain
-unchanged.
+fields. The trigger MUST count every issue. The collapsed preview MUST retain
+the first three issues in severity order. Adjacent issues of the same product
+MUST show its name only on the first row and keep it accessible on each row.
+After a different product, the name MUST appear again.
 
 #### Scenario: a product with several issues shows its name once
 
@@ -116,8 +118,10 @@ The Blocked & At Risk list and the Risks & Blockers counts MUST contain only iss
 backed by a recorded risk. The Risks & Blockers card MUST state the number of
 products marked without a risk as a separate number when it is not zero, also in its
 accessible name. A product group in the list whose product also carries an unbacked
-mark MUST show the note under its name unless the group already shows a reason
-for an at-risk status. An unexplained at-risk mark on the dashboard MUST say
+mark MUST show the note under its name unless the group already explains it.
+A red note MUST be omitted when any blocked issue in the group has a nonblank
+reason, even for a different stage or reporter. An at-risk issue alone does
+not explain a blocked status. An unexplained at-risk mark on the dashboard MUST say
 that the lead did not specify the reason for the status only where there is no
 reason displayed.
 A Review queue row MUST state how many
@@ -208,7 +212,10 @@ without a group sees only the whole-organization count there.
 The dashboard MUST render the submission and risks cards as links. Activating
 the submission card MUST filter the Review queue to reporters who have
 not submitted and MUST move focus and scroll to the heading of the filtered queue
-once it renders; activating it again MUST clear the filter. Activating the risks
+once its data is ready. This jump MUST occur only once per activation, even
+when data arrives late. Browser history, the inline queue switch and later
+refreshes MUST NOT trigger it. Activating the submission card again MUST
+clear the filter. Activating the risks
 card MUST expand the Blocked & At Risk block, scroll the block into view and
 move focus to it; activating it again or using the block's own control MUST
 collapse it. That focus MUST remain after the navigation state settles. The

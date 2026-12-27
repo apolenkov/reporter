@@ -323,8 +323,10 @@ describe("LeadSummaryTable action queue", () => {
     const filter = within(queue).getByRole("link", { name: "Show awaiting reports" });
     expect(filter).toHaveAttribute("href", "/head/dashboard?queue=pending&risks=1");
     expect(filter).toHaveAttribute("data-size", "touch");
+    filter.focus();
     fireEvent.click(filter);
-    expect(within(queue).getByRole("heading", { name: "Review queue" })).toHaveFocus();
+    expect(filter).toHaveFocus();
+    expect(within(queue).getByRole("heading", { name: "Review queue" })).not.toHaveFocus();
   });
 
   it("filters to awaiting reporters and shows how to clear the filter", () => {
@@ -351,8 +353,10 @@ describe("LeadSummaryTable action queue", () => {
     const badge = screen.getByRole("heading", { name: "Review queue" }).nextElementSibling;
     if (!(badge instanceof HTMLElement)) throw new TypeError("expected count badge");
     expect(badge).toHaveTextContent("my group: 2 reporters");
+    showAll.focus();
     fireEvent.click(showAll);
-    expect(screen.getByRole("heading", { name: "Review queue" })).toHaveFocus();
+    expect(showAll).toHaveFocus();
+    expect(screen.getByRole("heading", { name: "Review queue" })).not.toHaveFocus();
   });
 
   it("shows the marked-products label only when products are marked without a risk", () => {
@@ -391,14 +395,7 @@ describe("LeadSummaryTable action queue", () => {
 
   it("names an applied filter without numbers while the queue is not loaded", () => {
     render(
-      <QueueFilterNotice
-        awaitingOnly
-        loaded={false}
-        listed={0}
-        total={0}
-        clearHref={undefined}
-        onShowAll={vi.fn()}
-      />,
+      <QueueFilterNotice awaitingOnly loaded={false} listed={0} total={0} clearHref={undefined} />,
     );
     expect(screen.getByText("Filter: only reporters who have not submitted.")).toBeVisible();
     expect(screen.queryByRole("link")).toBeNull();

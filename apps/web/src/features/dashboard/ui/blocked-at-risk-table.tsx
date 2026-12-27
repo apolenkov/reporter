@@ -66,7 +66,13 @@ function issueHref(item: BlockedAtRiskItem) {
     : report;
 }
 
-function IssueRow({ item }: { readonly item: BlockedAtRiskItem }) {
+function IssueRow({
+  item,
+  repeated,
+}: {
+  readonly item: BlockedAtRiskItem;
+  readonly repeated: boolean;
+}) {
   return (
     <li>
       <a
@@ -75,10 +81,12 @@ function IssueRow({ item }: { readonly item: BlockedAtRiskItem }) {
         data-blocked-row={item.severity}
       >
         <SeverityMark severity={item.severity} />
-        <span className="min-w-0 break-words text-sm font-semibold">
+        <span className={repeated ? "sr-only" : "min-w-0 break-words text-sm font-semibold"}>
           <WholeWords text={item.product} />
         </span>
-        <span className="min-w-0 basis-full break-words text-sm">{item.description}</span>
+        <span className="min-w-0 basis-full break-words text-sm @[52rem]:col-start-3">
+          {item.description}
+        </span>
         <span className="min-w-0 break-words text-compact text-[var(--color-muted-foreground)] @[52rem]:text-right">
           {item.stage} · {unbrokenName(item.assignee)}
         </span>
@@ -96,8 +104,15 @@ function IssueList({
 }) {
   return (
     <ul id={contentId}>
-      {keyIssues(items).map(({ item, key }) => (
-        <IssueRow key={key} item={item} />
+      {keyIssues(items).map(({ item, key }, index) => (
+        <IssueRow
+          key={key}
+          item={item}
+          repeated={
+            item.productId === items[index - 1]?.productId &&
+            item.product === items[index - 1]?.product
+          }
+        />
       ))}
     </ul>
   );
@@ -108,6 +123,8 @@ function ProductNote({ items }: { readonly items: readonly BlockedAtRiskItem[] }
   const t = useTranslations("headDashboard");
   const marks = new Set(items.map((item) => item.unbackedMark));
   if (items.some((item) => item.description.trim())) marks.delete("yellow");
+  if (items.some((item) => item.severity === "blocked" && item.description.trim()))
+    marks.delete("red");
   return [...marks].map((mark) =>
     mark ? (
       <span
@@ -128,7 +145,7 @@ function ProductHeader({
   readonly items: readonly BlockedAtRiskItem[];
 }) {
   return (
-    <header className="min-w-0">
+    <header className="mb-2 min-w-0">
       <h3 className="break-words text-sm font-semibold">
         <WholeWords text={name} />
       </h3>
@@ -174,7 +191,7 @@ function ExpandedIssueList({
   readonly items: readonly BlockedAtRiskItem[];
 }) {
   return (
-    <ul id={contentId} className="space-y-0.5">
+    <ul id={contentId} className="space-y-4">
       {[...Map.groupBy(items, (item) => item.productId)].map(([id, group]) => (
         <ProductIssues key={id} items={group} />
       ))}

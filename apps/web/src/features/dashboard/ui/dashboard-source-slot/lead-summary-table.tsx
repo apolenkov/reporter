@@ -1,6 +1,6 @@
 "use client";
 
-import { type JSX, type ReactNode, type RefObject, useRef } from "react";
+import type { JSX, ReactNode } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import type { LeadInfo } from "../../model/dashboard";
@@ -29,7 +29,6 @@ interface LeadSummaryTableProps {
 }
 
 interface LeadSummaryHeadingProps {
-  readonly headingRef: RefObject<HTMLHeadingElement | null>;
   readonly title: string;
   readonly leadsCount: number;
   readonly expectedLeads: number | undefined;
@@ -42,7 +41,6 @@ interface LeadSummaryHeaderProps extends LeadSummaryHeadingProps {
   readonly visibleCount: number;
   readonly queueLoaded: boolean;
   readonly clearFilterHref: string | undefined;
-  readonly onShowAll: () => void;
 }
 
 interface LeadSummaryResultsProps {
@@ -85,18 +83,12 @@ function useLeadSummaryTable({
   awaitingOnly = false,
 }: Pick<LeadSummaryTableProps, "leads" | "awaitingOnly">) {
   const t = useTranslations("headDashboard");
-  const headingRef = useRef<HTMLHeadingElement>(null);
   const visibleLeads = awaitingOnly ? leads.filter((lead) => lead.status !== "submitted") : leads;
   const allSubmitted = awaitingOnly && leads.length > 0;
-  const focusHeading = () => {
-    headingRef.current?.focus();
-    window.requestAnimationFrame(() => headingRef.current?.focus());
-  };
-  return { title: t("queue.title"), headingRef, visibleLeads, allSubmitted, focusHeading };
+  return { title: t("queue.title"), visibleLeads, allSubmitted };
 }
 
 function LeadSummaryHeading({
-  headingRef,
   title,
   leadsCount,
   expectedLeads,
@@ -106,7 +98,6 @@ function LeadSummaryHeading({
   return (
     <div className="relative flex flex-wrap items-center gap-x-3">
       <h2
-        ref={headingRef}
         id="lead-summary-heading"
         tabIndex={-1}
         className="flex min-h-[var(--touch-target-min)] min-w-0 scroll-mt-4 items-center text-lg font-semibold text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] max-sm:flex-1 max-sm:basis-0"
@@ -129,7 +120,6 @@ function LeadSummaryHeader(props: LeadSummaryHeaderProps) {
   return (
     <header className="py-2">
       <LeadSummaryHeading
-        headingRef={props.headingRef}
         title={props.title}
         leadsCount={props.leadsCount}
         expectedLeads={props.expectedLeads}
@@ -142,7 +132,6 @@ function LeadSummaryHeader(props: LeadSummaryHeaderProps) {
         listed={props.visibleCount}
         total={props.leadsCount}
         clearHref={props.clearFilterHref}
-        onShowAll={props.onShowAll}
       />
     </header>
   );
@@ -173,7 +162,6 @@ export function LeadSummaryTable(props: LeadSummaryTableProps): JSX.Element {
   return (
     <section className={SECTION_CLASS} aria-labelledby="lead-summary-heading">
       <LeadSummaryHeader
-        headingRef={summary.headingRef}
         title={summary.title}
         leadsCount={props.leads.length}
         expectedLeads={props.expectedLeads}
@@ -183,7 +171,6 @@ export function LeadSummaryTable(props: LeadSummaryTableProps): JSX.Element {
         visibleCount={summary.visibleLeads.length}
         queueLoaded={props.queueLoaded ?? true}
         clearFilterHref={props.clearFilterHref}
-        onShowAll={summary.focusHeading}
       />
       <LeadSummaryResults
         leads={summary.visibleLeads}

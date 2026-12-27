@@ -2,7 +2,7 @@
 
 import { OctagonX, TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import type { JSX, ReactNode } from "react";
+import type { JSX, MouseEvent, ReactNode } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { figureScopeText } from "../../../../shared/lib/format/figure-scope";
@@ -12,6 +12,7 @@ import { KPI_CARD_CLASS, KPI_GRID_CLASS, KpiTile, KpiTileBody } from "../week-pa
 interface KpiCardsProps {
   readonly data: KpiData;
   readonly queueHref?: string | undefined;
+  readonly onQueueActivate?: (() => void) | undefined;
   readonly risksHref?: string | undefined;
   readonly queueFiltered?: boolean | undefined;
   readonly risksExpanded?: boolean | undefined;
@@ -46,23 +47,34 @@ function submissionsText(data: KpiData, t: AppTranslator<"headDashboard">) {
   };
 }
 
+function opensHere(event: MouseEvent<HTMLAnchorElement>): boolean {
+  return (
+    !event.defaultPrevented &&
+    event.button === 0 &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey
+  );
+}
+
 function SubmissionsTile({
   data,
-  href,
+  queueHref = DEFAULT_QUEUE_HREF,
   queueFiltered,
-}: {
-  readonly data: KpiData;
-  readonly href: string;
-  readonly queueFiltered: boolean;
-}) {
+  onQueueActivate,
+}: KpiCardsProps) {
   const t = useTranslations("headDashboard");
   const { value, note, ariaLabel } = submissionsText(data, t);
   return (
     <section className={KPI_CARD_CLASS} aria-label={ariaLabel}>
       <Link
-        href={href}
+        href={queueHref}
         scroll={false}
         aria-current={queueFiltered ? "true" : undefined}
+        onClick={(event) => {
+          if (opensHere(event)) onQueueActivate?.();
+        }}
         className="flex h-full min-w-0 flex-col rounded-[var(--radius)] px-3 py-3 hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] md:px-4"
       >
         <KpiTileBody value={value} note={note} tone="plain" />
@@ -134,16 +146,15 @@ function IssueTile({ severity, data, items, href, expanded, onActivate }: IssueT
   );
 }
 
-export function KpiCards({
-  data,
-  queueHref = DEFAULT_QUEUE_HREF,
-  risksHref = DEFAULT_RISKS_HREF,
-  queueFiltered = false,
-  risksExpanded = false,
-  onRisksActivate,
-  items,
-  returns,
-}: KpiCardsProps): JSX.Element {
+export function KpiCards(props: KpiCardsProps): JSX.Element {
+  const {
+    data,
+    risksHref = DEFAULT_RISKS_HREF,
+    risksExpanded = false,
+    onRisksActivate,
+    items,
+    returns,
+  } = props;
   const risk = {
     data,
     items,
@@ -153,7 +164,7 @@ export function KpiCards({
   };
   return (
     <div className={KPI_GRID_CLASS}>
-      <SubmissionsTile data={data} href={queueHref} queueFiltered={queueFiltered} />
+      <SubmissionsTile {...props} />
       <IssueTile severity="blocked" {...risk} />
       <IssueTile severity="at-risk" {...risk} />
       {returns}

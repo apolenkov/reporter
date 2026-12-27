@@ -101,7 +101,7 @@ function reportWithIssues(escalationCount = 4) {
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 
-function renderContent(options: {
+function contentFor(options: {
   readonly queueFilter?: "pending" | null;
   readonly risksExpanded?: boolean;
   readonly reviewPending?: boolean;
@@ -130,19 +130,25 @@ function renderContent(options: {
       onRevokeAll={vi.fn()}
       onRefreshDashboard={vi.fn()}
       queueFilter={options.queueFilter ?? null}
-      queueHref="/head/dashboard"
+      queueHref={options.queueFilter ? "/head/dashboard" : "/head/dashboard?queue=pending"}
       risksExpanded={options.risksExpanded ?? false}
       risksHref="/head/dashboard?risks=1"
       onRisksExpandedChange={vi.fn()}
     />
   );
-  return render(
-    options.session ? (
-      <SessionContext.Provider value={options.session}>{content}</SessionContext.Provider>
-    ) : (
-      content
-    ),
+  return options.session ? (
+    <SessionContext.Provider value={options.session}>{content}</SessionContext.Provider>
+  ) : (
+    content
   );
+}
+
+function renderContent(options: Parameters<typeof contentFor>[0]) {
+  return render(contentFor(options));
+}
+
+function submissionsLink() {
+  return within(screen.getByRole("region", { name: /^Reporter submissions:/ })).getByRole("link");
 }
 
 function timedReport(editTime: Date): {
@@ -173,12 +179,51 @@ describe("DashboardContent URL-driven views", () => {
     expect(urgent.compareDocumentPosition(queue)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
+  it("waits for the tile's queue and leaves later focus alone on refresh", () => {
+    const { rerender } = renderContent({ reviewPending: true });
+    const heading = screen.getByRole("heading", { name: "Review queue" });
+    const scroll = vi.fn();
+    heading.scrollIntoView = scroll;
+    fireEvent.click(submissionsLink());
+    rerender(contentFor({ queueFilter: "pending", reviewPending: true }));
+    expect(heading).not.toHaveFocus();
+    expect(scroll).not.toHaveBeenCalled();
+    rerender(contentFor({ queueFilter: "pending" }));
+    expect(heading).toHaveFocus();
+    expect(scroll).toHaveBeenCalledOnce();
+    const toggle = screen.getByRole("link", { name: "Show all" });
+    toggle.focus();
+    rerender(contentFor({ queueFilter: "pending", activityPending: true }));
+    rerender(contentFor({ queueFilter: "pending", activityUpdatedAt: 1 }));
+    expect(toggle).toHaveFocus();
+    expect(scroll).toHaveBeenCalledOnce();
+  });
+
+  it("leaves the queue switch focused and ignores filter changes from history", () => {
+    const { rerender } = renderContent({});
+    const heading = screen.getByRole("heading", { name: "Review queue" });
+    const scroll = vi.fn();
+    heading.scrollIntoView = scroll;
+    const toggle = screen.getByRole("link", { name: "Show awaiting reports" });
+    toggle.focus();
+    fireEvent.click(toggle);
+    rerender(contentFor({ queueFilter: "pending" }));
+    expect(screen.getByRole("link", { name: "Show all" })).toHaveFocus();
+    fireEvent.click(toggle);
+    rerender(contentFor({}));
+    submissionsLink().focus();
+    rerender(contentFor({ queueFilter: "pending" }));
+    expect(submissionsLink()).toHaveFocus();
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
   it("focuses the filtered queue heading after the missing-report filter settles", async () => {
     const { rerender } = renderContent({});
     const heading = screen.getByRole("heading", { name: "Review queue" });
     expect(heading).not.toHaveFocus();
     const scrollIntoView = vi.fn();
     heading.scrollIntoView = scrollIntoView;
+    fireEvent.click(submissionsLink());
     rerender(
       <DashboardContent
         organizationName="Organization"

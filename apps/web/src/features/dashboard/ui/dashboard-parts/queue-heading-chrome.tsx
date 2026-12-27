@@ -59,15 +59,14 @@ interface QueueFilterNoticeProps {
   readonly listed: number;
   readonly total: number;
   readonly clearHref: string | undefined;
-  readonly onShowAll: () => void;
 }
 
-function QueueFilterLink({ awaitingOnly, clearHref, onShowAll }: QueueFilterNoticeProps) {
+function QueueFilterLink({ awaitingOnly, clearHref }: QueueFilterNoticeProps) {
   const t = useTranslations("headDashboard");
   if (!clearHref) return null;
   return (
     <Button asChild variant="outline" size="touch">
-      <Link href={clearHref} scroll={false} onClick={onShowAll}>
+      <Link href={clearHref} scroll={false}>
         {t(awaitingOnly ? "queue.showAll" : "queue.showPending")}
       </Link>
     </Button>
@@ -101,19 +100,22 @@ export function QueueFilterNotice(props: QueueFilterNoticeProps): JSX.Element | 
   );
 }
 
-// Only a transition into the filtered view requests focus. A delayed queue
-// render completes that same request without stealing focus on every refresh.
-export function usePendingQueueFocus(awaitingOnly: boolean, ready: boolean): void {
-  const previous = useRef(awaitingOnly);
+// Only the submissions tile requests this jump. History and the queue's
+// own switch can restore the same URL without moving the reader.
+export function usePendingQueueFocus(awaitingOnly: boolean, ready: boolean): () => void {
   const requested = useRef(false);
   useEffect(() => {
-    if (previous.current !== awaitingOnly) requested.current = awaitingOnly;
-    previous.current = awaitingOnly;
-    if (!requested.current || !ready) return;
+    if (!awaitingOnly) requested.current = false;
+  }, [awaitingOnly]);
+  useEffect(() => {
+    if (!awaitingOnly || !requested.current || !ready) return;
     const target = document.getElementById("lead-summary-heading");
     if (!target) return;
     requested.current = false;
     target.focus({ preventScroll: true });
     target.scrollIntoView({ block: "start", behavior: "auto" });
   }, [awaitingOnly, ready]);
+  return () => {
+    requested.current = !awaitingOnly;
+  };
 }

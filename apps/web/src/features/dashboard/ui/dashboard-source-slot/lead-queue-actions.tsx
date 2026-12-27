@@ -79,7 +79,7 @@ function queuePrimaryAction(lead: LeadInfo) {
     lead.deadlinePassed &&
     lead.status !== "submitted" &&
     lead.actions.canRemind &&
-    lead.reminderRuleId !== null
+    lead.reminderRuleId?.trim()
   )
     return "remind";
   return primary;
