@@ -113,6 +113,45 @@ describe("PeriodPrismaRepository reopen atomicity (integration)", () => {
     expect(sections.every((s) => s.status === "draft")).toBe(true);
   });
 
+  it.each([
+    { status: "submitted", verdict: "changes_requested", clearReturn: true },
+    { status: "submitted", verdict: "approved", clearReturn: false },
+    { status: "submitted", verdict: null, clearReturn: false },
+    { status: "draft", verdict: "changes_requested", clearReturn: false },
+  ] as const)(
+    "ends only resolved returns on $status sections with $verdict",
+    async ({ status, verdict, clearReturn }) => {
+      const section = await prisma.reportSection.update({
+        where: { reportId_authorId: { reportId: REPORT, authorId: USER } },
+        data: { status: "draft", submittedAt: null },
+      });
+      expect(section.revokedAt).toBeNull();
+      if (verdict) {
+        await prisma.sectionReview.create({
+          data: {
+            reportSectionId: section.id,
+            reviewerId: USER,
+            judgedVersion: section.version,
+            verdict,
+          },
+        });
+      }
+      if (status === "submitted") {
+        await prisma.reportSection.update({
+          where: { id: section.id },
+          data: { status, submittedAt: new Date("2026-06-12T00:00:00Z") },
+        });
+      }
+      await repository.reopenPeriod(REPORT, await expected(REPORT), { enforceSingleReopen: true });
+
+      const { row } = await loadRow();
+      expect(row.reopenedAt).not.toBeNull();
+      const draft = await prisma.reportSection.findUniqueOrThrow({ where: { id: section.id } });
+      expect(draft.status).toBe("draft");
+      expect(draft.revokedAt).toEqual(clearReturn ? row.reopenedAt : null);
+    },
+  );
+
   it("closes a pending section-reopen request in the same transaction as the period reopen", async () => {
     const section = await prisma.reportSection.findFirstOrThrow({
       where: { reportId: REPORT },

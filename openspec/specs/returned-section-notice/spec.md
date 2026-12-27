@@ -33,6 +33,13 @@ The navigation of a signed-in lead MUST mark the Report item when the lead's sec
 - **AND** reopening a published week MUST also clear prior notices on resubmitted sections, leave never-returned sections unmarked and preserve pending returns on unsubmitted drafts
 - **AND** a new request for changes on the draft makes its own reason and mark visible
 
+#### Scenario: A change request predates the first submission
+
+- **GIVEN** a reviewer requested changes on a draft before its first submission
+- **WHEN** the lead submits the section and the published week is reopened
+- **THEN** the old reason and mark stay hidden even though no submission was previously revoked
+- **AND** a section with no return history acquires no returned flag
+
 #### Scenario: A verdict is removed or replaced
 
 - **WHEN** the return verdict disappears or a newer review approves the section
