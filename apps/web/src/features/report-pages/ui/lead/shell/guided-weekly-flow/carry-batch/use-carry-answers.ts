@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../../../../i18n/provider";
 import type { PlanVerdict, VerdictHandler } from "../../../../../../report-sections";
@@ -9,6 +9,7 @@ import {
   answerFinished,
   answerSignature,
   answerStarted,
+  differentAnswer,
   type FlowUpdate,
   receiptSequence,
   type ReportFlowState,
@@ -85,20 +86,40 @@ async function endOf(
 const earlierLoss = (editor: ReadyEditor | null, t: AppTranslator<"leadErrors">): string | null =>
   editor && isSaveLost(editor) ? t("verdict.saveFirst") : null;
 
+// A refresh can close a row while it is waiting behind an earlier command.
+function useQueuedRow({ reportId, candidates, update }: CarryAnswersArgs) {
+  const open = useRef({ reportId, candidates });
+  useEffect(() => {
+    open.current = { reportId, candidates };
+  }, [reportId, candidates]);
+  return (candidate: CarryCandidate, verdict: PlanVerdict, settled: ReadyEditor | null) => {
+    if (open.current.reportId !== reportId) return "changed";
+    if (open.current.candidates.some((row) => row.stableId === candidate.stableId)) return "open";
+    const conflict = differentAnswer(settled, candidate, verdict);
+    if (conflict) update(reportId, () => ({ differentAnswer: conflict }));
+    return "closed";
+  };
+}
+
 // Each write starts from the draft the previous one has left.
-function useAnswerWriter({ reportId, editor, update, onVerdict }: CarryAnswersArgs): AnswerRow {
+function useAnswerWriter(args: CarryAnswersArgs): AnswerRow {
+  const { reportId, editor, update, onVerdict } = args;
   const t = useTranslations("leadErrors");
   const { until, latest } = useEditorSettle(editor);
+  const queuedRow = useQueuedRow(args);
   return async (candidate, verdict, reason) => {
-    update(reportId, answerStarted(candidate));
     const settled = await until((ready) => isIdle(ready) || isSaveLost(ready));
+    const status = queuedRow(candidate, verdict, settled);
+    if (status === "changed") return t("verdict.waitForUpdate");
+    if (status === "closed") return null;
+    update(reportId, answerStarted(candidate));
     const blocked = settled ? earlierLoss(latest.current, t) : t("verdict.waitForUpdate");
     const before = answerSignature(settled, candidate.stableId);
     const failure =
       blocked ??
       (await endOf(onVerdict(candidate.subject, verdict, reason), until, t("verdict.saveLost")));
     const refusedAt =
-      failure === null ? null : { sequence: receiptSequence(latest.current), before };
+      failure === null ? null : { sequence: receiptSequence(latest.current), before, verdict };
     update(reportId, answerFinished({ candidate, verdict, refusedAt }));
     return failure;
   };

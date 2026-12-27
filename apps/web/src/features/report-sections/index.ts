@@ -117,7 +117,10 @@ export type {
 } from "./model/status-overview-next-step/status-overview";
 export { projectStatusOverview } from "./model/status-overview-next-step/status-overview";
 export type { PlanVerdict } from "./model/status-overview-next-step/status-overview-verdict";
-export { planVerdictWrite } from "./model/status-overview-next-step/status-overview-verdict";
+export {
+  planVerdictWrite,
+  recordedVerdict,
+} from "./model/status-overview-next-step/status-overview-verdict";
 export { trafficToStageStatus } from "./model/status-overview-next-step/traffic-light";
 export type {
   DecisionEntry,

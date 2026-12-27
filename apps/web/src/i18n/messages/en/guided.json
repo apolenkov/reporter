@@ -43,6 +43,7 @@
     "decisionForMarked": "One answer for the marked works",
     "selectRowAria": "Mark: {text}",
     "chooseMarked": "What about the marked?",
+    "differentAnswer": "A different answer was saved for “{text}”. Check the answer below.",
     "stopped": "Not saved: “{text}”. {reason} The remaining works keep their marks."
   },
   "preview": {

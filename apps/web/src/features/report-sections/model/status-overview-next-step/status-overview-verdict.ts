@@ -196,7 +196,7 @@ export function planVerdictWrite(request: PlanVerdictRequest): PlanVerdictWrite 
 export type PriorVerdictState = PlanVerdict | "pending";
 
 /** The accepted outcome when the occurrence already records one. */
-function recordedVerdict(linked: SectionItem): PriorVerdictState {
+export function recordedVerdict(linked: SectionItem): PlanVerdict {
   if (linked.resolution != null) return "wont_do";
   if (linked.type === "next" || linked.workflowStatus === "postponed") return "next";
   if (linked.workflowStatus === "done") return "done";

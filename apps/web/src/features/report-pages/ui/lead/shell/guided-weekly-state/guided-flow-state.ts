@@ -1,4 +1,4 @@
-import type { PlanVerdict } from "../../../../../report-sections";
+import { type PlanVerdict, recordedVerdict } from "../../../../../report-sections";
 import type { CarryCandidate, GuidedWeeklyStep } from "../guided-weekly-flow/guided-weekly-model";
 import { workSignature } from "../overview-record-state/overview-undo";
 import type { BatchStatus } from "../overview-week-actions/guided-weekly-paste";
@@ -7,6 +7,7 @@ import type { ReadyEditor } from "../use-open-work-register/use-overview-control
 interface Refusal {
   readonly sequence: number;
   readonly before: string | null;
+  readonly verdict: PlanVerdict;
 }
 
 /**
@@ -34,6 +35,7 @@ export interface ReportFlowState {
   // Rows the lead marked to receive one shared answer.
   readonly selectedIds: ReadonlySet<string>;
   readonly heldAnswers: ReadonlyMap<string, HeldAnswer>;
+  readonly differentAnswer: string | null;
   readonly stoppedBatch: StoppedBatch | null;
 }
 
@@ -49,6 +51,7 @@ export function emptyFlowState(reportId: string): ReportFlowState {
     pasteStatusByKey: {},
     selectedIds: new Set(),
     heldAnswers: new Map(),
+    differentAnswer: null,
     stoppedBatch: null,
   };
 }
@@ -75,6 +78,7 @@ export function answerStarted(candidate: CarryCandidate): StatePatch {
       candidate,
       refusedAt: null,
     }),
+    differentAnswer: null,
     stoppedBatch: null,
   });
 }
@@ -112,7 +116,31 @@ function confirmed(editor: ReadyEditor, stableId: string, refusal: Refusal): boo
   if (receiptSequence(editor) !== refusal.sequence) return true;
   const { dirty, saveRecovery, autosave } = editor.draft;
   if (dirty || saveRecovery || autosave.isInFlight || editor.outcomes.pending) return false;
+  // Pausing a prior plan creates a current item before saving its reason.
+  // A lost first reply must not turn that intermediate row into a completed answer.
+  if (
+    refusal.verdict === "paused" &&
+    editor.draft.section.items.some(
+      (row) =>
+        row.stableId === stableId &&
+        row.type === "current" &&
+        row.workflowStatus === "in_progress" &&
+        !row.resolution,
+    )
+  )
+    return false;
   return refusal.before !== null && refusal.before !== answerSignature(editor, stableId);
+}
+
+export function differentAnswer(
+  editor: ReadyEditor | null,
+  candidate: CarryCandidate,
+  verdict: PlanVerdict,
+): string | null {
+  const linked = editor?.draft.section.items.filter((row) => row.stableId === candidate.stableId);
+  return linked?.length && !linked.some((row) => recordedVerdict(row) === verdict)
+    ? candidate.text
+    : null;
 }
 
 export function releaseConfirmed(
@@ -125,9 +153,18 @@ export function releaseConfirmed(
     .map(([id]) => id);
   if (released.length === 0) return state;
   const heldAnswers = new Map(state.heldAnswers);
+  const conflict = released
+    .map((id) => {
+      const held = heldAnswers.get(id);
+      return held?.refusedAt
+        ? differentAnswer(editor, held.candidate, held.refusedAt.verdict)
+        : null;
+    })
+    .find((text) => text !== null);
   for (const id of released) heldAnswers.delete(id);
   return {
     ...state,
+    differentAnswer: conflict ?? state.differentAnswer,
     heldAnswers,
     selectedIds: withIds(state.selectedIds, released, false),
     stoppedBatch:

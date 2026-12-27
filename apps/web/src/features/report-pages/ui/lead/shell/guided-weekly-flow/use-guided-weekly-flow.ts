@@ -96,10 +96,11 @@ function selectionOf({ reportId, candidates, active, update }: SelectionArgs) {
 
 // The refusal is named while its work is still in the list: a repeated save may store it.
 function stoppedMessage(
-  { stoppedBatch }: ReportFlowState,
+  { stoppedBatch, differentAnswer }: ReportFlowState,
   candidates: readonly CarryCandidate[],
   t: AppTranslator<"guided">,
 ): string | null {
+  if (differentAnswer) return t("carry.differentAnswer", { text: shortItemLabel(differentAnswer) });
   if (!stoppedBatch || !candidates.some(({ stableId }) => stableId === stoppedBatch.stableId))
     return null;
   return t("carry.stopped", {
