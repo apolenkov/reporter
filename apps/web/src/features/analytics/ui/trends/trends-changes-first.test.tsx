@@ -89,6 +89,11 @@ describe("Changes-first history", () => {
     const list = screen.getByTestId("mobile-status-history");
     const product = within(list).getByRole("listitem", { name: "C worsened" });
     expect(product).toHaveTextContent("Earlier:");
+    expect(within(product).getByText("On track Aug 10–16")).toBeVisible();
+    expect(within(product).getByRole("button", { name: "All weeks" })).toHaveClass(
+      "whitespace-nowrap",
+    );
+    expect(product.parentElement).toHaveClass("space-y-2");
     expect(within(product).getAllByRole("link")).toHaveLength(3);
     expect(
       within(product).getByRole("link", { name: /At risk: C worsened, Sep 7–13, 2026, Open/u }),

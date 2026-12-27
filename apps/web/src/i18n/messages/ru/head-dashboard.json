@@ -257,11 +257,7 @@
     "foldedAtRisk": "под риском {count}",
     "unchangedDetails": "{base}, из них {counts}",
     "noStatusProducts": "Без статуса: {count}",
-    "earlier": "Раньше:",
-    "pastBlocked": "Блок",
-    "pastAtRisk": "Риск",
-    "pastOnTrack": "В срок",
-    "pastNoStatus": "Нет стат."
+    "earlier": "Раньше:"
   },
   "hot": {
     "missingReason": "Лид не указал причину статуса",

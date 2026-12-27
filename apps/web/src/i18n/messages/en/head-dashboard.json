@@ -257,11 +257,7 @@
     "foldedAtRisk": "{count} at risk",
     "unchangedDetails": "{base}, including {counts}",
     "noStatusProducts": "No status: {count}",
-    "earlier": "Earlier:",
-    "pastBlocked": "Blocked",
-    "pastAtRisk": "At risk",
-    "pastOnTrack": "On track",
-    "pastNoStatus": "No status"
+    "earlier": "Earlier:"
   },
   "hot": {
     "missingReason": "The reporter did not specify the reason for the status",

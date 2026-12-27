@@ -39,8 +39,12 @@ document width SHALL NOT grow.
 - **WHEN** Trends renders at 375 CSS pixels
 - **THEN** the page has no horizontal overflow
 - **AND** Status history uses a compact product list with name and change, the
-  current full status and week, and the two earlier actual statuses with short
-  dates; earlier links and the All weeks control retain accessible names and touch targets
+  current full status and week, and the two earlier actual statuses using the
+  same screen labels as badges, a space and the localized week range for each;
+  earlier links and the All weeks control retain accessible names and touch targets
+- **AND** adjacent products have at least 8 CSS pixels of separation and All weeks
+  stays on one line, including at 360 CSS pixels with 160% text, without shrinking
+  or clipping the labels
 - **AND** collapsed products omit separate gap rows; All weeks reveals full
   dated statuses and explicit report gaps
 - **AND** Lead submissions retains its existing scroll wrapper and sticky names

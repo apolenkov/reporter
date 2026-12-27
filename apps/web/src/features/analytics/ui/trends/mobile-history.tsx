@@ -2,7 +2,6 @@
 
 import {
   type AnalyticsPeriod,
-  type CanonicalStatus,
   type TrafficLightHistoryOutput,
   trafficLightToCanonical,
 } from "@weeklyreport/shared";
@@ -10,6 +9,7 @@ import { type JSX, type ReactNode, useState, useSyncExternalStore } from "react"
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { formatPeriodRange } from "../../../../shared/lib/format/format-date";
+import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import { SlideStatusBadge } from "../../../../shared/ui/feedback/slide-status-badge";
 import { groupHistoryRows } from "../../model/periods/trends-changes";
 import type { TrendsDisplayColumn } from "../../model/periods/trends-columns";
@@ -41,13 +41,6 @@ export function useMobileHistory(): boolean {
 function recentPeriods(columns: Columns) {
   return columns.filter((column) => column.kind === "period").slice(0, VISIBLE_PERIODS);
 }
-
-const PAST_LABELS = {
-  blocked: "trends.pastBlocked",
-  "at-risk": "trends.pastAtRisk",
-  "on-track": "trends.pastOnTrack",
-  empty: "trends.pastNoStatus",
-} as const satisfies Record<CanonicalStatus, string>;
 
 function ChangeLine({ row, index }: { readonly row: HistoryRow; readonly index: number }) {
   const t = useTranslations("headDashboard");
@@ -145,21 +138,18 @@ function CurrentWeek({ row, column }: { readonly row: HistoryRow; readonly colum
 
 function PastWeek({ row, column }: { readonly row: HistoryRow; readonly column: PeriodColumn }) {
   const locale = useAppLocale();
-  const t = useTranslations("headDashboard");
   const status = trafficLightToCanonical(row.statuses[column.index]);
-  const end = new Date(column.period.periodEnd);
-  const month = end.getUTCMonth() + 1;
-  const day = end.getUTCDate();
-  const date = locale === "ru" ? `${day}.${month}` : `${month}/${day}`;
+  const date = formatPeriodRange(column.period.periodStart, column.period.periodEnd, locale);
   return (
     <CompactWeekLink
       projectName={row.projectName}
       {...column.period}
       status={status}
-      className="inline-flex min-w-0 items-center gap-x-0.5 flex-wrap text-compact"
+      className="inline-flex min-w-0 items-center text-compact"
     >
-      <span>{t(PAST_LABELS[status])}</span>
-      <span>{date}</span>
+      <span>
+        {statusLabel(status, "screen", locale)} {date}
+      </span>
     </CompactWeekLink>
   );
 }
@@ -176,7 +166,7 @@ function AllWeeksButton({
     <button
       type="button"
       aria-expanded={expanded}
-      className="min-h-(--touch-target-min) min-w-(--touch-target-min) max-w-15 rounded-sm text-compact font-semibold leading-tight text-primary underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring"
+      className="min-h-(--touch-target-min) min-w-(--touch-target-min) whitespace-nowrap rounded-sm text-compact font-semibold leading-tight text-primary underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring"
       onClick={onToggle}
     >
       {t("trends.allWeeks")}
@@ -191,13 +181,10 @@ function EarlierWeeks({ row, columns }: { readonly row: HistoryRow; readonly col
   if (earlier.length === 0 && !columns.some((column) => column.kind === "gap")) return null;
   return (
     <>
-      <div className="flex min-w-0 flex-wrap items-center gap-x-0.5 text-compact">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 text-compact">
         {earlier.length > 0 && <span className="text-muted-foreground">{t("trends.earlier")}</span>}
         {earlier.map((column, index) => (
-          <span
-            key={column.period.periodEnd}
-            className="inline-flex min-w-0 items-center gap-x-0.5"
-          >
+          <span key={column.period.periodEnd} className="inline-flex min-w-0 items-center gap-x-2">
             {index > 0 && <span aria-hidden="true">→</span>}
             <PastWeek row={row} column={column} />
           </span>
@@ -256,7 +243,7 @@ function MobileRisks({ columns, openRisks }: Pick<MobileHistoryProps, "columns" 
 
 function ProductList({ rows, columns }: Pick<MobileHistoryProps, "rows" | "columns">) {
   return (
-    <ul>
+    <ul className="space-y-2">
       {rows.map((row) => (
         <ProductCard key={row.projectId} row={row} columns={columns} />
       ))}
