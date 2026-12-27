@@ -56,7 +56,7 @@ function recordStatus({ editor, actions, dialog, locale }: RecordContext) {
   return {
     failed,
     pending: dialog.submission !== null && !actions.error,
-    error: failed ? t("overview.notSavedConnection") : actions.error,
+    error: failed && !dialog.detailsOpen ? t("overview.notSavedConnection") : actions.error,
   };
 }
 

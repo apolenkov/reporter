@@ -37,12 +37,12 @@ function saveWithIdentity() {
       ...current,
       version: draft.version + 1,
       items: draft.items.map((item) =>
-        item.stableId
+        current.items.some((row) => row.stableId === item.stableId)
           ? item
           : {
               ...item,
               id: "a0000000-0000-4000-8000-000000000021",
-              stableId: "a0000000-0000-4000-8000-000000000022",
+              stableId: item.stableId ?? "a0000000-0000-4000-8000-000000000022",
             },
       ),
     });
@@ -320,8 +320,12 @@ it(
       (item) => item.text === "Review the draft",
     );
     expect(created).toHaveLength(1);
+    const first = (saveDraft.mock.calls[0]?.[0] as DraftRequest).items.find(
+      (item) => item.text === "Review the draft",
+    );
+    expect(first?.stableId).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-7/u);
     expect(created[0]).toMatchObject({
-      stableId: "a0000000-0000-4000-8000-000000000022",
+      stableId: first?.stableId,
       workflowStatus: "in_progress",
     });
   },

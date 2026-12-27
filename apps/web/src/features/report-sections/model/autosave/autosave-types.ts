@@ -145,6 +145,8 @@ export interface AutosaveSinks {
 }
 
 export interface AutosaveRecovery {
+  /** Every dispatched copy was rejected by the version check. */
+  readonly versionConflict?: boolean;
   readonly token: string;
   readonly reportSectionId: string;
   readonly expectedVersion: number;

@@ -83,3 +83,12 @@ The lead MUST edit an existing item in a single compact window. Details MUST exp
 
 - **WHEN** a lead types text, opens Details, changes a field and cancels those changes
 - **THEN** the original draft stays in the same window and focus returns to Details
+
+### Requirement: Distinguish invalid input from a version conflict
+
+A lead MUST retain typed text after a refused save. The editor MUST reject a next step for a completed item before dispatch. Reconciliation alone MUST NOT be described as another edit.
+
+#### Scenario: Another tab saves first
+
+- **WHEN** all copies of a save receive a version conflict
+- **THEN** the lead can copy the draft and open the latest revision without sending a compensating write

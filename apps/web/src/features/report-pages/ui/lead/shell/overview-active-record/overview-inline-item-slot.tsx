@@ -70,6 +70,7 @@ function inlineItemEditor(input: InlineEditorInput) {
         parent: { kind: unit.kind, id: unit.id, name: unit.name },
         week: dialog.week,
       }}
+      retryItem={dialog.submission?.item}
       onDetails={actions.showDetails}
       inert={dialog.detailsOpen}
       {...inlineEditorData(editor)}

@@ -134,3 +134,14 @@ it("retains the draft when the pointer or viewport switches to a modal bottom sh
     vi.unstubAllGlobals();
   }
 });
+
+it("keeps an invalid completed plan local instead of dispatching a rejected save", async () => {
+  const { store, save } = setup();
+  act(() => {
+    store.setters.setStatus("completed");
+  });
+  await userEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(save).not.toHaveBeenCalled();
+  expect(screen.getByRole("alert")).toHaveTextContent("A completed item cannot have a next step");
+  expect(store.getSnapshot().nextStepText).toBe("Draft plan");
+});

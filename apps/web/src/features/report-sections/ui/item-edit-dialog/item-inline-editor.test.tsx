@@ -295,8 +295,9 @@ describe("ItemInlineEditor", () => {
     await user.click(details);
     screen.getByLabelText(/Priority rank/).focus();
     await user.tab();
-    expect(screen.getByRole("button", { name: "Save" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
     await user.tab();
+    expect(screen.getByRole("button", { name: "Save" })).toHaveFocus();
     await user.tab();
     expect(screen.getByRole("button", { name: "After editor" })).toHaveFocus();
     const input = screen.getByRole("textbox", { name: /Description/ });

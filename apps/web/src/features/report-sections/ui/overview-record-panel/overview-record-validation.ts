@@ -15,11 +15,16 @@ function textError(text: string, t: AppTranslator<"leadOverview">): string | nul
   return null;
 }
 
+function completedPlan(value: RecordFields): boolean {
+  return value.status === "completed" && !!value.nextStepText.trim();
+}
+
 function recordError(
   value: RecordFields,
   owned: readonly string[],
   t: AppTranslator<"leadOverview">,
 ): string {
+  if (completedPlan(value)) return t("ed.cn");
   if (value.nextStepText.trim() && !safeText().safeParse(value.nextStepText).success) {
     return t("rec.cn");
   }

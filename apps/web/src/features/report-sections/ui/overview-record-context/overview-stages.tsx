@@ -13,6 +13,7 @@ import {
   STAGE_ORDER,
   stageColorVar,
 } from "../../../../shared/lib/format/stage/stage-presentation";
+import { useFormKeys } from "../../../../shared/lib/keyboard/form-keys";
 
 export function StageIcon({ name }: { readonly name: string }): JSX.Element {
   const t = useTranslations("leadOverview");
@@ -84,10 +85,12 @@ interface StageToggleProps {
 function NamedStage({ name, eligible }: { readonly name: string; readonly eligible: boolean }) {
   const t = useTranslations("leadOverview");
   const locale = useAppLocale();
+  const onKeyDown = useFormKeys();
   const label = stageDisplayName(name, locale) + (eligible ? "" : t("rf.nl"));
   return (
     <IconToggle
       value={name}
+      onKeyDown={onKeyDown}
       label={label}
       className="h-auto min-h-11 w-full min-w-0 justify-start gap-1.5 border border-border px-2 text-compact data-[state=on]:border-primary data-[state=on]:bg-muted data-[state=on]:text-primary pointer-coarse:h-auto pointer-coarse:w-full [&_svg]:shrink-0"
     >

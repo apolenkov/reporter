@@ -328,6 +328,7 @@ describe("immutable persisted recovery", () => {
       });
       expect(h.calls).toHaveLength(1);
       expect(h.result.current.recovery?.phase).toBe("reconciliation");
+      expect(Boolean(h.result.current.recovery?.versionConflict)).toBe(kind === "conflict");
       expect(h.onSaved).not.toHaveBeenCalled();
     },
   );

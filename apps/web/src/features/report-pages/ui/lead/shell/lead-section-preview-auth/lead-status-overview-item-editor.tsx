@@ -1,6 +1,8 @@
+import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX, RefObject } from "react";
 
 import { useTranslations } from "../../../../../../i18n/provider";
+import { CopyValueButton } from "../../../../../../shared/ui/row-actions/copy-value-button";
 import {
   type DraftPatch,
   ItemInlineEditor,
@@ -9,6 +11,7 @@ import {
   type StatusOverviewCreateTarget,
   type StatusOverviewEditTarget,
 } from "../../../../../report-sections";
+import { latestEditableRow } from "../overview-active-record/overview-editor-recovery";
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
 import {
   type StageStartSave,
@@ -175,19 +178,45 @@ export function OverviewEditorDialog({
   return <OverviewItemDialog editor={editor} dialog={dialog} {...editorProps} />;
 }
 
+function RecoveryActions({
+  dialog,
+  openLatest,
+}: Pick<OverviewInputRecoveryProps, "dialog" | "openLatest">) {
+  const t = useTranslations("leadPeriod");
+  const shell = useTranslations("leadShell");
+  const errors = useTranslations("leadErrors");
+  const { text, nextStepText, pausedReason } = dialog.draftStore.getSnapshot();
+  const copy = t("retainedDrafts.copyText");
+  const copied = shell("unsavedEdits.copied");
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <CopyValueButton
+        value={[text, nextStepText, pausedReason].filter(Boolean).join("\n")}
+        ariaLabel={copy}
+        copyLabel={copy}
+        copiedLabel={copied}
+        copiedAriaLabel={copied}
+        failedMessage={t("retainedDrafts.copyFailed")}
+      />
+      {openLatest && (
+        <Button type="button" onClick={openLatest}>
+          {errors("overview.openLatest")}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 interface OverviewInputRecoveryProps {
+  readonly openLatest: (() => void) | undefined;
   readonly dialog: OverviewItemDialogState;
   readonly reason: string;
   readonly onCancel: () => void;
   readonly requestCloseRef: RefObject<(() => void) | null>;
 }
 
-export function OverviewInputRecovery({
-  dialog,
-  reason,
-  onCancel,
-  requestCloseRef,
-}: OverviewInputRecoveryProps): JSX.Element {
+export function OverviewInputRecovery(props: OverviewInputRecoveryProps): JSX.Element {
+  const { openLatest, dialog, reason, onCancel, requestCloseRef } = props;
   const t = useTranslations("leadHeader");
   return (
     <section
@@ -200,6 +229,7 @@ export function OverviewInputRecovery({
       <p className="text-sm text-[var(--color-muted-foreground)]">
         {t("header.unsavedRecoveryCopy")}
       </p>
+      <RecoveryActions dialog={dialog} openLatest={openLatest} />
       <OverviewItemDialog
         editor={dialog.editorAtOpen}
         dialog={dialog}
@@ -210,4 +240,32 @@ export function OverviewInputRecovery({
       />
     </section>
   );
+}
+
+export function latestRevision(state: {
+  readonly editor: ReadyEditor | null;
+  readonly dialog: OverviewItemDialogState | null;
+  readonly recoveryReason: string | null;
+  readonly setDialog: (value: OverviewItemDialogState) => void;
+  readonly setError: (value: null) => void;
+  readonly resetAllAttempts: () => void;
+}): (() => void) | undefined {
+  const { editor, dialog, recoveryReason } = state;
+  if (!editor || !recoveryReason || dialog?.mode !== "edit") return undefined;
+  const latest = latestEditableRow(editor, dialog);
+  if (!latest) return undefined;
+  return () => {
+    const { item, week } = latest;
+    if (dialog.submission) editor.draft.abandonPersisted(dialog.submission.token);
+    const target = { source: week, recordId: item.id };
+    state.setDialog({
+      ...createOverviewComposerState(editor, target, item),
+      target,
+      item,
+      mode: "edit",
+      surface: "record",
+    });
+    state.setError(null);
+    state.resetAllAttempts();
+  };
 }

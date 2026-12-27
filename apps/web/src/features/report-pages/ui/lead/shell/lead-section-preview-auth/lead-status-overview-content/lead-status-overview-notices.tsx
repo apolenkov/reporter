@@ -20,6 +20,7 @@ import {
 } from "../lead-status-overview-item-editor";
 
 interface OverviewDialogSlice {
+  readonly openLatest: (() => void) | undefined;
   readonly dialog: OverviewItemDialogState | null;
   readonly recoveryReason: string | null;
   readonly close: () => void;
@@ -48,6 +49,7 @@ function OverviewNoticeBody({
     <OverviewInputRecovery
       dialog={current}
       reason={dialog.recoveryReason}
+      openLatest={dialog.openLatest}
       onCancel={dialog.close}
       requestCloseRef={dialog.requestCloseRef}
     />
@@ -100,7 +102,7 @@ function ActiveEditorNotices({ controller }: { readonly controller: OverviewCont
   return (
     <OverviewEditorNotices
       dialog={dialog}
-      error={dialog.error}
+      error={dialog.recoveryReason ? null : dialog.error}
       itemEditor={controller.itemEditor}
     />
   );
