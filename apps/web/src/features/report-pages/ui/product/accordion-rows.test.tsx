@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import type { WeeklyReportItem, WeeklyReportRisk } from "../../../report-sections";
 import { Gutter, RankMark } from "./accordion-row-primitives";
-import { ItemRow, RiskRow } from "./accordion-rows";
+import { EscalationRow, ItemRow, RiskRow } from "./accordion-rows";
 
 const risk: WeeklyReportRisk = {
   id: "risk-1",
@@ -161,4 +161,33 @@ describe("Gutter stage list", () => {
     );
     expect(screen.getByText("AL")).toBeInTheDocument();
   });
+});
+
+it("gives status words their own line on phones and enough space in wide rows", () => {
+  render(
+    <ItemRow
+      item={{
+        id: "item-blocked",
+        stageLead: "Lead One",
+        stage: "Development",
+        owner: "Lead One",
+        text: "Waiting for access",
+        status: "blocked",
+      }}
+    />,
+  );
+  const badge = screen.getByText("Blocked");
+  expect(badge).toHaveClass("[overflow-wrap:normal]", "whitespace-normal");
+  expect(badge).toHaveClass("max-sm:shrink-0");
+  expect(badge.parentElement).toHaveClass("max-sm:before:w-[2.4375rem]", "max-sm:mb-2");
+  const row = badge.closest("[data-accordion-row]");
+  expect(row?.className).toContain("minmax(6.5rem,max-content)");
+  expect(row).toHaveClass("max-sm:[&>:nth-child(5)]:col-span-full");
+});
+
+it("aligns escalation labels with the description on phones", () => {
+  render(<EscalationRow description="Access denied" severity="blocked" />);
+  const badge = screen.getByText("Blocked");
+  expect(badge.parentElement).toHaveClass("max-sm:before:w-[2.4375rem]", "max-sm:mb-2");
+  expect(badge).toHaveClass("max-sm:shrink-0");
 });

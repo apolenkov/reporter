@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { buildLeadFormLoadedViewModel } from "../../../../../report-sections";
 import { makeDraftMergeSection } from "../../../../../report-sections/model/lead-form/draft/lead-form-draft-merge-test-fixtures";
+import { LeadOverviewReviewFeedback } from "./lead-overview-review-feedback";
 import {
   type LeadOverviewSupportActions,
   LeadOverviewSupportSections,
@@ -208,4 +209,41 @@ describe("LeadOverviewSupportSections", () => {
     expect(screen.getByRole("link", { name: "Show in report: Existing risk" })).toBeVisible();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+});
+
+it("keeps the last return above the first field through draft saves until resubmission", () => {
+  const review = {
+    reviewerId: "head",
+    verdict: "changes_requested",
+    judgedVersion: 3,
+    isCurrent: true,
+    comment: "Include the next step.",
+    createdAt: new Date(),
+  } as const;
+  const section = { ...makeDraftMergeSection(), version: 3, reviews: [review] };
+  const priority = (value: ReportSectionReadModel) => (
+    <LeadOverviewReviewFeedback section={value} placement="priority" />
+  );
+  const { rerender } = render(priority(section));
+  const reason = screen.getByTestId("section-review-reason");
+  const edited = {
+    ...section,
+    version: 5,
+    reviews: [
+      { ...review, isCurrent: false, isReturnPending: true },
+      { ...review, reviewerId: "older", judgedVersion: 1, isCurrent: false, comment: "Old note" },
+    ],
+  };
+  rerender(priority(edited));
+  expect(screen.getByTestId("section-review-reason")).toBe(reason);
+  expect(reason).toHaveTextContent(review.comment);
+  expect(screen.queryByText("Old note")).toBeNull();
+  rerender(priority({ ...edited, status: "submitted", submittedAt: new Date() }));
+  expect(screen.queryByTestId("section-review-reason")).toBeNull();
+  rerender(priority({ ...edited, reviews: [] }));
+  expect(screen.queryByTestId("section-review-reason")).toBeNull();
+  rerender(
+    priority({ ...edited, reviews: [{ ...review, verdict: "approved", comment: undefined }] }),
+  );
+  expect(screen.queryByTestId("section-review-reason")).toBeNull();
 });

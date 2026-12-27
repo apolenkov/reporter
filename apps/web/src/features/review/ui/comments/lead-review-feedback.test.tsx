@@ -147,7 +147,7 @@ describe("LeadReviewFeedback", () => {
   ];
 
   it("renders the section-level marker and each comment inline on its record", () => {
-    render(<LeadReviewFeedback records={records} reviews={[]} />);
+    render(<LeadReviewFeedback records={records} />);
 
     expect(screen.getByTestId("lead-review-feedback")).toBeInTheDocument();
     // Section-level count marker so the return is not silent. Verdict-neutral
@@ -189,16 +189,18 @@ describe("LeadReviewFeedback", () => {
       ],
     };
     const moment = /Thu, Jul 2,.*1:30\sAM MSK/u;
-    const html = renderToStaticMarkup(<LeadReviewFeedback records={[lateRecord]} reviews={[]} />);
+    const html = renderToStaticMarkup(<LeadReviewFeedback records={[lateRecord]} />);
     expect(html).toMatch(moment);
 
-    render(<LeadReviewFeedback records={[lateRecord]} reviews={[]} />);
+    render(<LeadReviewFeedback records={[lateRecord]} />);
     expect(screen.getByText(moment)).toBeVisible();
     vi.unstubAllEnvs();
   });
 
   it("shows the current changes-requested reason even without record notes", () => {
-    render(<LeadReviewFeedback records={[]} reviews={[returned()]} />);
+    render(
+      <LeadReviewFeedback records={[]} section={{ status: "draft", reviews: [returned()] }} />,
+    );
 
     expect(screen.getByTestId("lead-review-feedback")).toBeInTheDocument();
     expect(screen.getByText("Add the missing risk owner.")).toBeInTheDocument();
@@ -208,7 +210,9 @@ describe("LeadReviewFeedback", () => {
   });
 
   it("keeps the reason-only panel free of an empty list and caps labels", () => {
-    render(<LeadReviewFeedback records={[]} reviews={[returned()]} />);
+    render(
+      <LeadReviewFeedback records={[]} section={{ status: "draft", reviews: [returned()] }} />,
+    );
     const panel = screen.getByTestId("lead-review-feedback");
     expect(panel.querySelector("ul")).toBeNull();
     expect(panel.querySelector('[class*="uppercase"]')).toBeNull();
@@ -220,7 +224,10 @@ describe("LeadReviewFeedback", () => {
     const clicked = vi.fn();
     render(
       <>
-        <LeadReviewFeedback records={records} reviews={[returned()]} />
+        <LeadReviewFeedback
+          records={records}
+          section={{ status: "draft", reviews: [returned()] }}
+        />
         <div id="review-record:item:i1" tabIndex={-1}>
           <button type="button" data-review-discussion onClick={clicked}>
             Discussion
@@ -243,11 +250,14 @@ describe("LeadReviewFeedback", () => {
     const { container } = render(
       <LeadReviewFeedback
         records={[]}
-        reviews={[
-          returned({ isCurrent: false }),
-          returned({ verdict: "approved" }),
-          returned({ comment: undefined }),
-        ]}
+        section={{
+          status: "draft",
+          reviews: [
+            returned({ isCurrent: false, judgedVersion: 1 }),
+            returned({ verdict: "approved" }),
+            returned({ comment: undefined }),
+          ],
+        }}
       />,
     );
     expect(container).toBeEmptyDOMElement();
@@ -265,7 +275,7 @@ describe("LeadReviewFeedback", () => {
         const [open, setOpen] = useState(false);
         return (
           <>
-            <LeadReviewFeedback records={[record]} reviews={[]} />
+            <LeadReviewFeedback records={[record]} />
             <article>
               <button
                 aria-expanded={open}
@@ -304,7 +314,7 @@ describe("LeadReviewFeedback", () => {
   it("cancels native anchor navigation when focusing an existing item", async () => {
     render(
       <>
-        <LeadReviewFeedback records={records} reviews={[]} />
+        <LeadReviewFeedback records={records} />
         <div id="review-record:item:i1" tabIndex={-1}>
           Actual record
         </div>
@@ -318,7 +328,7 @@ describe("LeadReviewFeedback", () => {
   });
 
   it("does nothing when the item anchor is absent", async () => {
-    render(<LeadReviewFeedback records={records} reviews={[]} />);
+    render(<LeadReviewFeedback records={records} />);
     const link = screen.getByRole("link", { name: "Ship the API" });
     const hash = window.location.hash;
     link.focus();
@@ -332,7 +342,7 @@ describe("LeadReviewFeedback", () => {
   it("preserves modified link navigation without moving focus", () => {
     render(
       <>
-        <LeadReviewFeedback records={records} reviews={[]} />
+        <LeadReviewFeedback records={records} />
         <div id="review-record:item:i1" tabIndex={-1}>
           Actual record
         </div>
@@ -345,7 +355,7 @@ describe("LeadReviewFeedback", () => {
   });
 
   it("renders nothing when there is no feedback", () => {
-    const { container } = render(<LeadReviewFeedback records={[]} reviews={[]} />);
+    const { container } = render(<LeadReviewFeedback records={[]} />);
     expect(container).toBeEmptyDOMElement();
   });
 });

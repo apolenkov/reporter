@@ -54,7 +54,7 @@ import {
   waitScope,
   waitSnapshot,
 } from "./helpers.js";
-import { editName } from "./tests/slide-deck.js";
+import { editNames, recordRow } from "./tests/slide-deck.js";
 import { assertBlockedSubmit, openReviewStep, openWeekMore, openWriteStep } from "./week-page.js";
 
 registerE2eHooks();
@@ -170,6 +170,20 @@ void test("confirming a suggested continuation removes one blocker from the revi
   await assertBlockedSubmit(submit);
 });
 
+async function previousSprintEditName(): Promise<string> {
+  const start = "Закрыли спринтовые цели команды";
+  const row = await getText(await recordRow(start));
+  // The slide shows the full result before the author separator.
+  const from = row.indexOf(start);
+  const to = row.indexOf("·", from);
+  assert(from !== -1 && to > from, "Missing the previous sprint result on its slide");
+  const names = await editNames(row.slice(from, to).trim());
+  assert.equal(names.length, 1, "Expected one edit button for the previous sprint result");
+  const [name] = names;
+  assert(name);
+  return name;
+}
+
 void test("Fill from previous handles cancel and persists canonical replacement", async () => {
   await openLeadReport();
   await continueToWriteStep();
@@ -195,7 +209,7 @@ void test("Fill from previous handles cancel and persists canonical replacement"
     action: "text",
   });
   await findRole("link", "Slides", { action: "click" });
-  const name = await editName("Закрыли спринтовые цели команды");
+  const name = await previousSprintEditName();
   assert.match(name, /^Edit Done: /u);
   await findRole("button", name, { action: "click" });
   await waitScope({ role: "dialog", name: /^Edit item — /u });

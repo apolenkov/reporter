@@ -194,6 +194,9 @@ describe("PeriodPrismaRepository.reopenPeriod — overlap translation", () => {
         prisma,
         new WeeklyReportPrismaRepository(prisma),
       );
+      const reopenedAt = new Date("2026-09-01T12:00:00Z");
+      vi.useFakeTimers();
+      vi.setSystemTime(reopenedAt);
       const reopen = repository.reopenPeriod("report-1", publishedExpectation(), {
         enforceSingleReopen,
       });
@@ -206,7 +209,15 @@ describe("PeriodPrismaRepository.reopenPeriod — overlap translation", () => {
       } else {
         await expect(reopen).resolves.toBeUndefined();
         expect(tx.report.updateMany).toHaveBeenCalledOnce();
-        expect(tx.reportSection.updateMany).toHaveBeenCalledOnce();
+        expect(tx.reportSection.updateMany).toHaveBeenCalledTimes(2);
+        expect(tx.reportSection.updateMany).toHaveBeenNthCalledWith(1, {
+          where: { reportId: "report-1", status: "submitted", revokedAt: { not: null } },
+          data: { revokedAt: reopenedAt },
+        });
+        expect(tx.reportSection.updateMany).toHaveBeenNthCalledWith(2, {
+          where: { reportId: "report-1", status: "submitted" },
+          data: { status: "draft", submittedAt: null },
+        });
         expect(tx.reopenRequest.updateMany).toHaveBeenCalledOnce();
       }
     },
@@ -343,6 +354,10 @@ describe("PeriodPrismaRepository.reopenPeriod — overlap translation", () => {
       }),
     ).resolves.toBeUndefined();
 
+    expect(tx.reportSection.updateMany).toHaveBeenNthCalledWith(1, {
+      where: { reportId, status: "submitted", revokedAt: { not: null } },
+      data: { revokedAt: new Date("2026-09-01T00:00:00.000Z") },
+    });
     expect(tx.reopenRequest.updateMany.mock.calls[0]?.[0]).toMatchObject({
       where: { status: "pending", reportSection: { reportId } },
       data: { status: "rejected" },

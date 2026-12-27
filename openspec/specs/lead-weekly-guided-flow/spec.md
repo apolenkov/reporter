@@ -18,6 +18,12 @@ The address MUST retain the chosen step in the `step` parameter without dropping
 - **THEN** the header or phone bar shows a secondary `What to fix` button without a number, as wide as `Submit`, and the Review tab shows two blockers
 - **AND** each press opens or stays on Review and focuses the first blocker without scrolling if it is visible
 
+#### Scenario: Repeated presses keep a visible fix in place
+
+- **WHEN** a lead presses the sticky `What to fix` action while the first fix is fully visible on Review
+- **THEN** the fix MUST receive focus without moving by more than one CSS pixel on any press
+- **AND** a fix outside the visible area MUST be revealed fully once and stay in place on further presses
+
 #### Scenario: Ordinary edits and saves keep the completion label stable
 
 - **WHEN** a lead types in a ready report or a draft save is pending

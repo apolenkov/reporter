@@ -178,16 +178,15 @@ async function returnSectionsToDraft(
   reportId: string,
   reopenedAt: Date,
 ): Promise<void> {
-  // Only the winning reopen resets submitted sections, same tx.
+  // End previous returns before resetting submissions. A first revocation
+  // timestamp would incorrectly mark an untouched section as returned.
   await tx.reportSection.updateMany({
-    where: {
-      reportId,
-      status: "submitted",
-    },
-    data: {
-      status: "draft",
-      submittedAt: null,
-    },
+    where: { reportId, status: "submitted", revokedAt: { not: null } },
+    data: { revokedAt: reopenedAt },
+  });
+  await tx.reportSection.updateMany({
+    where: { reportId, status: "submitted" },
+    data: { status: "draft", submittedAt: null },
   });
   // Their sections are draft again, so a pending section-reopen request
   // has nothing left to reopen. Unlike a stale approval, no reviewer

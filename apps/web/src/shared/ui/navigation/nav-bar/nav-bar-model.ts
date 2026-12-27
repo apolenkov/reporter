@@ -2,6 +2,7 @@ import type { ReportSectionReadModel, Role } from "@weeklyreport/shared";
 
 import type { SessionState } from "../../../lib/auth/session-provider";
 import { initialsFromParts } from "../../../lib/format/user-initials";
+import { leadReturnReviews } from "../../../lib/status/lead-return-reviews";
 import {
   LEAD_REPORT_ROUTE,
   NAV_LINKS,
@@ -18,10 +19,7 @@ export interface LeadReportNotice {
 export function leadReportNoticeFromSection(
   section: ReportSectionReadModel | null | undefined,
 ): LeadReportNotice | null {
-  const returned = section?.reviews.some(
-    (review) => review.isCurrent && review.verdict === "changes_requested",
-  );
-  return returned === true ? { returnedCount: 1 } : null;
+  return leadReturnReviews(section).length > 0 ? { returnedCount: 1 } : null;
 }
 
 /** Resolves the typed mark for a link; only the lead report item can carry it. */

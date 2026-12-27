@@ -119,6 +119,11 @@ The columns, left to right, SHALL be: a priority marker column, a status rail, a
 fixed-width meta gutter (SDLC stage over the contributing lead's initials), the
 content, and (for item rows) a status badge.
 
+#### Scenario: A status word fits without splitting
+
+- **WHEN** a reader opens an item with a long status at 1440 CSS pixels or at 360 CSS pixels with text enlarged to 160%
+- **THEN** the badge MUST keep each word intact and fit inside the card without horizontal scrolling
+
 #### Scenario: items with different-width stages align
 
 - **WHEN** a card renders current-week items whose stage labels differ in width

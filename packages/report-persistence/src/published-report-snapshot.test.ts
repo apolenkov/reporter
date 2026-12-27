@@ -105,6 +105,7 @@ describe("buildAssembledReportFromPrismaRow", () => {
     } as unknown as Row);
 
     expect(report.sections[0]?.reviews).toHaveLength(1);
+    expect(report.sections[0]?.reviews[0]).not.toHaveProperty("isReturnPending");
     expect(JSON.stringify(report)).not.toContain("Private reviewer reason");
     expect(report.sections[0]?.reviews[0]).not.toHaveProperty("comment");
   });

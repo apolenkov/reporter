@@ -3,20 +3,12 @@
 // and a Viewer reads the corrected record (openspec: returned-section-email).
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setTimeout } from "node:timers/promises";
 
 import { DEV_LOGIN_EMAIL_BY_ROLE } from "@weeklyreport/shared";
 
 import { loginAsHead, openLeadReport } from "../access.js";
-import {
-  close,
-  command,
-  findRole,
-  headSession,
-  open,
-  reload,
-  snapshot,
-  waitText,
-} from "../browser.js";
+import { close, command, findRole, headSession, open, snapshot, waitText } from "../browser.js";
 import { registerE2eHooks } from "../fixtures.js";
 import {
   continueToWriteStep,
@@ -27,7 +19,7 @@ import {
   waitScope,
 } from "../helpers.js";
 import { clickIn, fillIn } from "./lifecycle/entry-controls.js";
-import { openRequestChanges } from "./lifecycle/reopen-actions.js";
+import { openRequestChanges, openRevokeSubmission } from "./lifecycle/reopen-actions.js";
 import { prepareSubmission, submitReport } from "./lifecycle/submission.js";
 import { openSlides } from "./sections/form-controls.js";
 import { createItem, openSlideRecord, saveSlide } from "./sections/slide-records.js";
@@ -66,10 +58,15 @@ async function returnSection(): Promise<void> {
   await close(session);
 }
 
-async function correctAndResubmit(): Promise<void> {
-  await reload();
+async function resumeReturnedDraft(): Promise<void> {
+  // Start at the draft entry point without the review step left by submission.
+  await openLeadReport("overview");
   await continueToWriteStep();
   await waitText(REASON);
+}
+
+async function correctAndResubmit(): Promise<void> {
+  await resumeReturnedDraft();
   assert.ok((await roleText("region", "Reviewer feedback")).includes(REASON));
   await openSlides();
   await openSlideRecord({ kind: "Item", parent: PRODUCT, text: FIRST_WORDING });
@@ -117,4 +114,53 @@ void test("a returned record is corrected, published and read by a viewer", asyn
   await correctAndResubmit();
   await publish();
   await assertViewerReads();
+});
+
+async function returnedFieldTop(): Promise<number> {
+  const { result } = await command([
+    "eval",
+    `(() => {
+      const field = document.querySelector('textarea[data-overview-focus^="add:"]');
+      const port = field.closest('.lead-completion-scrollport');
+      return field.getBoundingClientRect().top + port.scrollTop;
+    })()`,
+  ]);
+  assert.ok(typeof result === "number" && result > 0);
+  return result;
+}
+
+async function revokeWithoutVerdict(returnedAt: number): Promise<void> {
+  const session = headSession();
+  const dialog = await openRevokeSubmission(session);
+  await waitScope(dialog, session);
+  // Cross the ten-second timestamp tolerance of the original verdict transaction.
+  const remaining = returnedAt + 10_001 - Date.now();
+  if (remaining > 0) await setTimeout(remaining);
+  await clickIn(dialog, "Revoke", session);
+  await waitClosed(dialog, session);
+  await close(session);
+}
+
+void test("the first saved record keeps the return reason, mark and field position", async () => {
+  await command(["set", "viewport", "1440", "900"]);
+  await writeAndSubmit();
+  await returnSection();
+  const returnedAt = Date.now();
+  await resumeReturnedDraft();
+  const mark = "Boolean(document.querySelector('[data-testid=nav-returned-mark]'))";
+  await command(["wait", "--fn", mark]);
+  const before = await returnedFieldTop();
+  await createItem(PRODUCT, "Current", { text: "E2E additional delivery detail" });
+  assert.ok(Math.abs((await returnedFieldTop()) - before) <= 1);
+  assert.ok((await roleText("region", "Reviewer feedback")).includes(REASON));
+  assert.equal((await command(["eval", mark])).result, true);
+  await submitReport(CURRENT_ITEMS + 1);
+  await command(["wait", "--fn", `!${mark}`]);
+  assert.ok(!(await snapshot()).snapshot.includes(REASON));
+  await revokeWithoutVerdict(returnedAt);
+  await openLeadReport();
+  await continueToWriteStep();
+  await waitText("E2E additional delivery detail");
+  assert.equal((await command(["eval", mark])).result, false);
+  assert.ok(!(await snapshot()).snapshot.includes(REASON));
 });

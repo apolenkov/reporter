@@ -48,7 +48,7 @@ The Head slide frame MUST use the full available inline size of its desktop repo
 
 ### Requirement: Head carousel exposes edge-aware navigation
 
-The Head slide carousel MUST expose explicitly named Previous and Next buttons, disable Previous on the first slide and Next on the last slide, and keep the selected card visible when selection changes. The strip MUST use smooth scrolling and scroll snapping where motion is enabled, with reduced-motion behavior preserved. Selection visibility MUST adjust only the carousel viewport's horizontal scroll and MUST NOT request document or vertical scrolling. The controls MUST reuse the existing selected-index and slide-order contract without creating duplicate records or slides.
+The Head slide carousel MUST expose explicitly named Previous and Next buttons, disable Previous on the first slide and Next on the last slide, and keep the selected card visible when selection changes. When selection changes, the strip MUST use smooth scrolling and scroll snapping where motion is enabled, with reduced-motion behavior preserved. Focus visibility MUST be immediate without changing selection. Both visibility adjustments MUST affect only the carousel viewport's horizontal scroll and MUST NOT request document or vertical scrolling. The controls MUST reuse the existing selected-index and slide-order contract without creating duplicate records or slides.
 
 #### Scenario: Head navigates through slide cards
 
@@ -56,6 +56,11 @@ The Head slide carousel MUST expose explicitly named Previous and Next buttons, 
 - **THEN** the selected index changes by one within the existing slide list
 - **AND** the newly selected card is visible in the carousel viewport
 - **AND** the corresponding edge control becomes disabled only at the first or last slide
+
+#### Scenario: Head tabs across slide cards
+
+- **WHEN** the Head moves focus forward or backward to a partially hidden slide card
+- **THEN** the focused card becomes fully visible in the carousel without selecting it
 
 ### Requirement: Head slide layout changes receive representative visual acceptance
 

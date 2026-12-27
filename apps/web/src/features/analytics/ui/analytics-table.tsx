@@ -1,5 +1,4 @@
-import type { ReactNode } from "react";
-import type { JSX } from "react";
+import type { FocusEvent, JSX, ReactNode } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
 import { WholeWords } from "../../../shared/ui/layout/whole-words";
@@ -204,6 +203,24 @@ function ScrollHint({
   );
 }
 
+// Native focus scrolling does not account for the overlapping sticky name cell.
+function keepFocusedLinkVisible(event: FocusEvent<HTMLDivElement>): void {
+  const link = event.target;
+  if (!(link instanceof HTMLAnchorElement)) return;
+  const sticky = link.closest("tr")?.querySelector("th");
+  if (!sticky || sticky.contains(link)) return;
+  const viewport = event.currentTarget;
+  const bounds = viewport.getBoundingClientRect();
+  const left = Math.max(bounds.left + viewport.clientLeft, sticky.getBoundingClientRect().right);
+  const right = bounds.left + viewport.clientLeft + viewport.clientWidth;
+  const linkBounds = link.getBoundingClientRect();
+  const delta =
+    linkBounds.left < left || linkBounds.width > right - left
+      ? linkBounds.left - left
+      : Math.max(linkBounds.right - right, 0);
+  if (delta !== 0) viewport.scrollBy({ left: delta, behavior: "instant" });
+}
+
 interface AnalyticsTableProps {
   readonly headingId: string;
   readonly caption: string;
@@ -224,6 +241,7 @@ export function AnalyticsTable({
       <div
         className="relative w-full min-w-0 max-w-full overflow-x-auto rounded-md bg-[var(--color-background)] @container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1"
         tabIndex={0}
+        onFocus={keepFocusedLinkVisible}
         role="region"
         aria-labelledby={headingId}
         aria-describedby={showScrollHint ? `${headingId}-scroll-hint` : undefined}

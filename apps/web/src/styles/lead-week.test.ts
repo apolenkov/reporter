@@ -136,3 +136,14 @@ it("aligns notes with the shared status column on wide screens", () => {
   expect(note.toString()).toContain("var(--status-slots");
   expect(note.toString()).toContain("+ 0.5rem");
 });
+
+it("excludes the sticky action itself from the scroll clearance for content", () => {
+  const action = rules().find(
+    (rule) =>
+      rule.selector === ".lead-week-header .lead-week-actions button" &&
+      atRuleParams(rule) === "(width >= 48rem)",
+  );
+  expect(action?.toString()).toContain(
+    "scroll-margin-top: calc(0px - var(--sticky-toolbar-offset))",
+  );
+});

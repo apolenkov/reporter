@@ -2,8 +2,7 @@
 
 import { type JSX, useState } from "react";
 
-import { type AppTranslator, useTranslations } from "../../../../../i18n/provider";
-import { PageState } from "../../../../../shared/ui/feedback/page-state/page-state";
+import { useTranslations } from "../../../../../i18n/provider";
 import {
   NoPeriodState,
   ReportNotFoundState,
@@ -18,6 +17,10 @@ import { useWeeklyReportPage } from "../use-weekly-report-page";
 import { PeriodLifecycleActions } from "../weekly-report-actions/period-lifecycle-actions";
 import { ReaderMemory } from "../weekly-report-actions/reader-memory";
 import { useReportJump } from "../weekly-report-actions/use-report-jump";
+import {
+  useRetryHeadingFocus,
+  WeeklyReportLoadFailure,
+} from "../weekly-report-actions/weekly-report-load-failure";
 import { ReportContent } from "../weekly-report-content/weekly-report-content";
 import { ToolbarExportControl } from "../weekly-report-content/weekly-report-page-content";
 import { WeeklyReportSkeleton } from "../weekly-report-query-transition/weekly-report-skeleton";
@@ -241,26 +244,6 @@ function WeeklyReportReviewTabs(props: WeeklyReportReviewTabsProps) {
   );
 }
 
-interface WeeklyReportLoadFailureProps {
-  readonly retrying: boolean;
-  readonly onRetry: () => void;
-  readonly t: AppTranslator<"headReports">;
-}
-
-function WeeklyReportLoadFailure(props: WeeklyReportLoadFailureProps) {
-  return (
-    <PageState
-      title={props.t("notices.loadFailedTitle")}
-      description={props.t("notices.loadFailedBody")}
-      retry={{
-        label: props.t("notices.retry"),
-        retrying: props.retrying,
-        onRetry: props.onRetry,
-      }}
-    />
-  );
-}
-
 interface WeeklyReportReadyViewProps extends WeeklyReportHeaderProps {
   readonly onNavigateAuthor: ((authorId: string) => void) | undefined;
   readonly scope: "product" | "lead";
@@ -303,12 +286,12 @@ function noticeState(notice: "not-found" | "no-period") {
 }
 
 export function WeeklyReportPage(props: WeeklyReportPageProps): JSX.Element | null {
-  const t = useTranslations("headReports");
   const params = weeklyReportPageParams(props);
   const page = useWeeklyReportPage(params);
+  const retry = useRetryHeadingFocus(params.loadingAudience, props.reportId, page);
   if (page.kind === "loading") return <WeeklyReportSkeleton audience={params.loadingAudience} />;
   if (page.kind === "failed") {
-    return <WeeklyReportLoadFailure retrying={page.retrying} onRetry={page.retry} t={t} />;
+    return <WeeklyReportLoadFailure retrying={page.retrying} onRetry={retry} />;
   }
   if (page.kind === "notice") return noticeState(page.notice);
   if (page.kind === "empty") return null;

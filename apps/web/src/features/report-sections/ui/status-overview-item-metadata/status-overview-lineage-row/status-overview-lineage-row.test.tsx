@@ -157,7 +157,6 @@ describe("mobile lineage layout", () => {
                 comments,
               },
             ]}
-            reviews={[]}
           />
           <article>
             <div id="previous-rows" hidden={!expanded} inert={!expanded}>

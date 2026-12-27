@@ -186,6 +186,12 @@ main.lead-overview-route {
     scroll-padding-top: var(--sticky-toolbar-offset);
   }
 
+  /* The sticky action already sits above the content inset. Native reveal
+     must not scroll the report to make room for its own header. */
+  .lead-week-header .lead-week-actions button {
+    scroll-margin-top: calc(0px - var(--sticky-toolbar-offset));
+  }
+
   /* No transform or filter here: they would break stickiness and portals. */
   .lead-week-header {
     position: sticky;

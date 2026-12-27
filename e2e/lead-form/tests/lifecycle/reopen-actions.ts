@@ -48,18 +48,26 @@ async function waitHeadControls(session: string): Promise<void> {
   );
 }
 
-/** Signs the Head in and opens the return dialog for the fixture reporter from the queue. */
-export async function openRequestChanges(session: string): Promise<Scope> {
+async function pressReporterAction(session: string, action: string): Promise<void> {
   const reporter = LEAD_FORM_FIXTURE.leadDisplayName;
-  const requestChanges = `Request changes from ${reporter}`;
   const press = async (name: string) =>
     command(["click", oneRef(headLeadRow(await snapshot(session)), "button", name)], session);
   await loginAsHead(session);
   await waitText("Review queue", session);
   await waitHeadControls(session);
   await press(`Details for ${reporter}`);
-  await waitButton(requestChanges, { session });
-  await press(requestChanges);
+  await waitButton(action, { session });
+  await press(action);
+}
+
+export async function openRevokeSubmission(session: string): Promise<Scope> {
+  await pressReporterAction(session, `Revoke ${LEAD_FORM_FIXTURE.leadDisplayName}'s submission`);
+  return { role: "alertdialog", name: "Revoke submission?" };
+}
+
+export async function openRequestChanges(session: string): Promise<Scope> {
+  const requestChanges = `Request changes from ${LEAD_FORM_FIXTURE.leadDisplayName}`;
+  await pressReporterAction(session, requestChanges);
   return { role: "dialog", name: requestChanges };
 }
 

@@ -35,6 +35,7 @@ export const sectionReviewViewSchema = z
     /** Reviewer reason recorded with `changes_requested`; absent otherwise. */
     comment: storedText().optional(),
     isCurrent: z.boolean(),
+    isReturnPending: z.boolean().optional(),
     createdAt: z.coerce.date(),
   })
   .readonly();

@@ -35,7 +35,6 @@ describe("StatusOverview", () => {
               comments,
             },
           ]}
-          reviews={[]}
         />
         <StatusOverview
           model={{

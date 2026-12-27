@@ -95,7 +95,9 @@ function freezeSectionOwnership(
     ...section,
     projects: section.projects.map((project) => freezeStageStatuses(project, section.risks)),
     // Reviewer reasons are for the owning lead only; never freeze them.
-    reviews: section.reviews.map((review) => omitProperties(review, ["comment"])),
+    reviews: section.reviews.map((review) =>
+      omitProperties(review, ["comment", "isReturnPending"]),
+    ),
     activities: section.activities.map((activity) => ({
       ...activity,
       activityName: activityDisplayName(activity.titleOverride, activity.activityName),

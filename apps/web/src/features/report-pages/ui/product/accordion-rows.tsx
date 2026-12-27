@@ -13,7 +13,7 @@ import {
   RiskRecordContent,
   RowOrderNumber,
 } from "../../../report-sections";
-import { Gutter, Rail, RankMark, StatusBadge } from "./accordion-row-primitives";
+import { Gutter, Rail, RankMark, STATUS_ALIGNMENT, StatusBadge } from "./accordion-row-primitives";
 import { CSS, itemRailTone, ROW_GRID, severityRailTone } from "./accordion-tokens";
 
 function RankedItemContent({ item }: { readonly item: WeeklyReportItem }): JSX.Element {
@@ -92,8 +92,11 @@ export function EscalationRow({
       <span className="pt-px text-sm leading-snug text-[var(--color-foreground)]">
         {description}
       </span>
-      <span className="flex justify-start pt-px sm:justify-end">
-        <Badge tone={isBlocked ? "blocked" : "atRiskMuted"} className="whitespace-nowrap">
+      <span className={STATUS_ALIGNMENT}>
+        <Badge
+          tone={isBlocked ? "blocked" : "atRiskMuted"}
+          className="max-sm:shrink-0 whitespace-nowrap"
+        >
           {isBlocked ? tc("statuses.blocked") : tc("statuses.atRisk")}
         </Badge>
       </span>
