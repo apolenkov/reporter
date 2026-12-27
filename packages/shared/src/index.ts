@@ -32,6 +32,7 @@ export * from "./organization/default-reporting-group.js";
 export * from "./organization/organization-time.js";
 export * from "./period/reopen-window.js";
 export * from "./period/week-streak.js";
+export { compareReportRecords, recordIdSequence } from "./record-order.js";
 export * from "./schemas/admin/action-log.schema.js";
 export type { AdminUserInput } from "./schemas/admin/admin-user.schema.js";
 export { adminUserInputSchema, adminUserSchema } from "./schemas/admin/admin-user.schema.js";

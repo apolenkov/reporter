@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { LOCALE_COOKIE } from "@weeklyreport/shared";
+
+import header from "../../../apps/web/src/i18n/messages/ru/lead-header.json" with { type: "json" };
+import week from "../../../apps/web/src/i18n/messages/ru/lead-header-week.json" with { type: "json" };
+import { E2E_BASE_URL } from "../../setup/environment/base-url.js";
 import { loginAsHead, openLeadReport } from "../access.js";
 import {
   command,
@@ -19,9 +24,13 @@ import {
   openEntry,
   setOffline,
   waitAutosaveStatus,
+  waitClosed,
   waitScope,
 } from "../helpers.js";
 import { closeWeekMore, openReviewStep, openWeekMore, WEEK_HEADING } from "../week-page.js";
+import { POINTER, signInAsLead } from "./circle/ru-input.js";
+import { entryForm, entryLine } from "./circle/ru-labels.js";
+import { continueToWrite, RECORD_PRODUCT } from "./circle/ru-lead-steps.js";
 import { ADD_FORM, clickIn, SAVE_ROUTE, startActivityUpdate } from "./lifecycle/entry-controls.js";
 import { prepareSubmission, submitReport } from "./lifecycle/submission.js";
 
@@ -207,6 +216,77 @@ void test("a published week is read-only on the same page", async () => {
   await waitScope(WEEK_HEADING);
   await waitText("Published");
   assert.equal(refsByRole(await snapshot(), "button", /^Submit/u).length, 0);
+});
+
+async function visiblePhoneText(selector: string): Promise<unknown> {
+  return evaluate(`(() => {
+    const el=document.querySelector(${JSON.stringify(selector)});
+    if(!el?.checkVisibility()) return null;
+    const box=el.getBoundingClientRect();
+    const line=el.closest('.lead-week-header').getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const text = range.getBoundingClientRect();
+    if(box.left<0 || box.right>innerWidth || box.top<line.top || box.bottom>line.bottom ||
+      box.width<2 || box.height<2 || text.width<2 || text.height<2 ||
+      text.left<box.left-1 || text.right>box.right+1 || text.top<line.top || text.bottom>line.bottom)
+      return null;
+    return el.innerText.trim();
+  })()`);
+}
+
+async function phoneLayout(): Promise<{ top: number; height: number }> {
+  const value = await evaluate(`(() => {
+    const field=document.querySelector('main textarea[aria-label=${JSON.stringify(entryLine(RECORD_PRODUCT))}]');
+    const port=document.querySelector('[data-testid=lead-completion-scrollport]');
+    const status=document.querySelector('[data-testid=overview-save-state]');
+    const line=status.parentElement.parentElement.parentElement;
+    return [field.getBoundingClientRect().top-port.getBoundingClientRect().top+port.scrollTop,
+      line.getBoundingClientRect().height];
+  })()`);
+  assert(Array.isArray(value));
+  const top: unknown = value[0];
+  const height: unknown = value[1];
+  assert(typeof top === "number" && top > 0);
+  assert(typeof height === "number" && height > 0);
+  return { top, height };
+}
+
+async function assertPhoneLayout(initial: { top: number; height: number }): Promise<void> {
+  const current = await phoneLayout();
+  assert.ok(Math.abs(current.height - initial.height) <= 1, "The status line changed height");
+  assert.ok(Math.abs(current.top - initial.top) <= 1, "The entry field moved");
+}
+
+void test("Russian phone keeps the field in place with the edit hint and Undo at 160%", async () => {
+  await command(["set", "viewport", "360", "800"]);
+  await command(["cookies", "set", LOCALE_COOKIE, "ru", "--url", E2E_BASE_URL]);
+  await signInAsLead(POINTER);
+  await continueToWrite(POINTER);
+  await evaluate("document.documentElement.style.fontSize='160%'; true");
+  const name = entryForm(RECORD_PRODUCT);
+  const form = { role: "form", name, css: `form[aria-label=${JSON.stringify(name)}]` };
+  const initial = await phoneLayout();
+  for (const text of ["E2E first update", "E2E next update"]) {
+    await POINTER.focus({ role: "textbox", name: entryLine(RECORD_PRODUCT) });
+    await command(["keyboard", "type", text]);
+    await waitScope(form);
+    assert.equal(
+      await visiblePhoneText("[data-testid=week-compact-status]"),
+      week.week.pendingShort,
+    );
+    await assertPhoneLayout(initial);
+    await POINTER.saveEntry(form);
+    await waitClosed(form);
+    await waitAutosaveStatus(header.autosave.overviewAllSaved);
+    await command([
+      "wait",
+      "--fn",
+      "document.querySelector('[data-testid=overview-undo-btn]')?.checkVisibility()",
+    ]);
+    assert.equal(await visiblePhoneText("[data-testid=overview-undo-btn]"), header.header.undo);
+    await assertPhoneLayout(initial);
+  }
 });
 
 const SAVE_NOTICE_VISIBLE = `(() => {

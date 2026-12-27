@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import type { WeeklyProductReport } from "../../../features/report-sections";
+import { mapWeeklyReport, type WeeklyProductReport } from "../../../features/report-sections";
+import { makeWeeklyReportFixture } from "../../../test-utils/report-section-fixtures";
 import { PrintProductSection } from "./print-product-section";
 
 function makeReport(status: WeeklyProductReport["status"]): WeeklyProductReport {
@@ -66,6 +67,51 @@ describe("PrintProductSection — needs-attention severity is not invented", () 
     render(<PrintProductSection report={makeReport("on-track")} />);
     expect(screen.queryByText(/breach|attention/i)).not.toBeInTheDocument();
   });
+});
+
+it("prints a weekly report in entry order after existing rows, regardless of physical IDs", () => {
+  const projectId = "p1";
+  const rows = [
+    "00000000-0000-4000-8000-000000000001",
+    "ffffffff-ffff-4fff-bfff-ffffffffffff",
+    "01900000-0000-7000-8000-000000000001",
+    "01900000-0000-7001-8000-000000000002",
+  ].map((stableId, index) => ({
+    stableId,
+    projectId,
+    id: String(10 - index),
+    type: "current" as const,
+    text: `Saved entry ${String(index + 1)}`,
+    tag: "feature",
+    workflowStatus: "in_progress" as const,
+    carriedOver: false,
+  }));
+  const api = makeWeeklyReportFixture({
+    portfolioOverview: [
+      {
+        productId: projectId,
+        productName: "Payments",
+        worstStatus: "green",
+        stageCount: 1,
+        leadNames: ["Lead"],
+        leadIds: ["a1"],
+      },
+    ],
+    leadSections: [
+      {
+        authorId: "a1",
+        authorName: "Lead",
+        status: "submitted",
+        projects: [{ projectId, projectName: "Payments", trafficLight: "green" }],
+        items: rows.toReversed(),
+      },
+    ],
+  });
+  const [report] = mapWeeklyReport(api).products;
+  if (!report) throw new Error("Expected a product");
+  expect(report.currentWeek.map((row) => row.text)).toEqual(rows.map((row) => row.text));
+  const { container } = render(<PrintProductSection report={report} />);
+  expect(container.textContent.match(/Saved entry \d/gu)).toEqual(rows.map((row) => row.text));
 });
 
 describe("PrintProductSection — item outcome context", () => {

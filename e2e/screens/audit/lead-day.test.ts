@@ -63,7 +63,7 @@ const PHONE = 360;
 const VIEWPORT_HEIGHT = 900;
 const TALL_SUBMIT_HEIGHT = 1400;
 const TEST_TIMEOUT_MS = 60 * 60_000;
-const EXPECTED_STEPS = 30;
+const EXPECTED_STEPS = 32;
 
 const doneText = (index: number): string => `E2E lead day: completed task ${String(index)}`;
 const planText = (index: number): string => `E2E lead day: plan ${String(index)}`;
@@ -75,6 +75,23 @@ const field = (label: string): RegExp => new RegExp(`^${label}$`, "u");
 
 async function waitReadable(text: string): Promise<void> {
   await waitSnapshot((data) => data.snapshot.includes(text), `Expected readable text: ${text}`);
+}
+
+/** Read rendered lines inside this card, excluding hidden copies and notifications. */
+async function entryOrder(card: string, count: number): Promise<readonly string[]> {
+  const selector = `main article[aria-label=${JSON.stringify(card)}]`;
+  const data = await command([
+    "eval",
+    `document.querySelector(${JSON.stringify(selector)})?.innerText`,
+  ]);
+  assert.equal(typeof data.result, "string", "Expected a visible activity card");
+  const actual = Array.from(
+    String(data.result).matchAll(/E2E lead day: completed task (\d+)/gu),
+    (match) => Number(match[1]),
+  );
+  const expected = Array.from({ length: count }, (_, index) => index + 1);
+  assert.deepEqual(actual, expected, "Activity entries must stay in input order");
+  return ["entry-order", expected.join(","), actual.join(","), "0"];
 }
 
 /** The question the entry field asks at rest, compared with the dictionary. */
@@ -114,17 +131,23 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
   const previewRegion: Scope = { role: "region", name: DAY.previewRegion };
   const overviewRegion: Scope = { role: "region", name: RU.overview };
 
-  const addRecord = (unit: string, week: EntryWeek, index: number): StepPlan => ({
-    action: week === "current" ? `record ${String(index)} of 5` : `plan ${String(index)} of 3`,
-    fieldLabel: entryLine(unit, week),
-    work: async () => {
-      const text = week === "current" ? doneText(index) : planText(index);
-      await run.typeEntry(unit, week, text);
-      await waitReadable(text);
-      await waitSaved();
-      return [];
-    },
-  });
+  const addRecord = (unit: string, week: EntryWeek, index: number): StepPlan => {
+    const product = unit !== F.activityName;
+    const action =
+      week === "current" ? `record ${String(index)} of 5` : `plan ${String(index)} of 3`;
+    const entry = week === "current" ? doneText(index) : planText(index);
+    return {
+      action: product ? `product update ${String(index)}` : action,
+      fieldLabel: entryLine(unit, week),
+      work: async () => {
+        const text = product ? `E2E product update ${String(index)}` : entry;
+        await run.typeEntry(unit, week, text);
+        await waitReadable(text);
+        await waitSaved();
+        return !product && week === "current" ? [await entryOrder(activityName, index)] : [];
+      },
+    };
+  };
 
   return [
     {
@@ -159,17 +182,17 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
         return await entryQuestion();
       },
     },
-    // Five done records and three plans, spread over the units the demo
-    // week has: only the activity needs no stage choice, and the products
-    // get the current items the submit check later demands.
-    addRecord(RECORD_PRODUCT, "current", 1),
-    addRecord(F.singleStageProductName, "current", 2),
+    addRecord(F.activityName, "current", 1),
+    addRecord(F.activityName, "current", 2),
     addRecord(F.activityName, "current", 3),
     addRecord(F.activityName, "current", 4),
     addRecord(F.activityName, "current", 5),
     addRecord(F.activityName, "next", 1),
     addRecord(F.activityName, "next", 2),
     addRecord(F.activityName, "next", 3),
+    // These products need their own updates before the week can be submitted.
+    addRecord(RECORD_PRODUCT, "current", 1),
+    addRecord(F.singleStageProductName, "current", 2),
     {
       action: "close entry field",
       work: async () => {
@@ -326,7 +349,7 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
       work: async () => {
         await run.clickRole("button", RU.toWrite);
         await waitScope(overviewRegion);
-        return [];
+        return [await entryOrder(activityName, 5)];
       },
     },
     {
@@ -400,7 +423,7 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
           `(() => { const el = document.querySelector('main');
             return ["submitted", (el?.textContent ?? "").includes(${JSON.stringify(DAY.submitted)}) ? "yes" : "no", "yes", "—"]; })()`,
         ]);
-        return [state.result as readonly string[]];
+        return [state.result as readonly string[], await entryOrder(activityName, 5)];
       },
     },
     {

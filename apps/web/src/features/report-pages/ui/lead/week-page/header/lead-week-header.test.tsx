@@ -106,6 +106,19 @@ describe("lead week state line", () => {
     expect(screen.queryByTestId("lead-report-deadline")).not.toBeInTheDocument();
   });
 
+  it("reserves room for Undo at enlarged phone sizes and shortens the pending hint", () => {
+    renderLine({
+      saveStatus: "1 unsaved change",
+      pendingInput: true,
+      undo: <button type="button">Undo</button>,
+    });
+    const short = screen.getByText("Save your edit");
+    expect(short).toHaveClass("md:hidden");
+    expect(short).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByRole("status")).toHaveTextContent("1 unsaved change");
+    expect(screen.getByRole("button", { name: "Undo" })).toBeVisible();
+  });
+
   it("keeps the open entry hint in the text area without scrolling Undo away", () => {
     renderLine({ pendingInput: true, undo: <button type="button">Undo</button> });
     const hint = screen.getByText("Save or discard the open change before using report actions.");

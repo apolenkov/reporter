@@ -1,5 +1,6 @@
 import type { $Enums } from "@prisma/client";
 import type { Prisma } from "@prisma/client";
+import { compareReportRecords, omitProperties } from "@weeklyreport/shared";
 
 type PrismaReader = Prisma.TransactionClient;
 
@@ -115,6 +116,7 @@ const foreignContentSectionSelect = {
   items: {
     orderBy: { stableId: "asc" },
     select: {
+      stableId: true,
       id: true,
       projectId: true,
       type: true,
@@ -129,6 +131,7 @@ const foreignContentSectionSelect = {
   risks: {
     orderBy: { stableId: "asc" },
     select: {
+      stableId: true,
       id: true,
       projectId: true,
       risk: true,
@@ -141,6 +144,7 @@ const foreignContentSectionSelect = {
   decisions: {
     orderBy: { stableId: "asc" },
     select: {
+      stableId: true,
       id: true,
       productId: true,
       text: true,
@@ -189,11 +193,16 @@ interface ForeignContentDecisionRow {
   resolvedAt: Date | null;
 }
 
-export function fetchForeignContentSections(
+// Keep the ordering key private to the query. Co-author views only expose the physical ID.
+function inRecordOrder<T extends { stableId: string }>(rows: readonly T[]) {
+  return rows.toSorted(compareReportRecords).map((row) => omitProperties(row, ["stableId"]));
+}
+
+export async function fetchForeignContentSections(
   prisma: PrismaReader,
   reportId: string,
   otherUserIds: string[],
-): Prisma.PrismaPromise<
+): Promise<
   {
     stageStatuses: {
       status: $Enums.TrafficLightStatus | null;
@@ -206,8 +215,14 @@ export function fetchForeignContentSections(
     authorId: string;
   }[]
 > {
-  return prisma.reportSection.findMany({
+  const sections = await prisma.reportSection.findMany({
     where: { reportId, authorId: { in: otherUserIds } },
     select: foreignContentSectionSelect,
   });
+  return sections.map((section) => ({
+    ...section,
+    items: inRecordOrder(section.items),
+    risks: inRecordOrder(section.risks),
+    decisions: inRecordOrder(section.decisions),
+  }));
 }

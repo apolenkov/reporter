@@ -30,7 +30,6 @@ const PROJECT_ID = "b0000000-0000-4000-8000-000000000004";
 const DEVELOPMENT_STAGE_ID = "b0000000-0000-4000-8000-000000000005";
 const TESTING_STAGE_ID = "b0000000-0000-4000-8000-000000000006";
 const SERVER_ITEM_ID = "b0000000-0000-4000-8000-000000000010";
-const SERVER_STABLE_ID = "b0000000-0000-4000-8000-000000000011";
 
 function makeSection() {
   return makeReportSectionFixture({
@@ -146,9 +145,9 @@ function makePageHarness(section = makeSection()): PageHarness {
       ...section,
       version: draft.version + 1,
       items: draft.items.map((item) =>
-        item.stableId === undefined
-          ? { ...item, id: SERVER_ITEM_ID, stableId: SERVER_STABLE_ID }
-          : item,
+        section.items.some((row) => row.stableId === item.stableId)
+          ? item
+          : { ...item, id: SERVER_ITEM_ID },
       ),
     });
   });

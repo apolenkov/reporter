@@ -1,4 +1,4 @@
-// Pins saveSection row-builders (stableId omit, XOR nulling, empty-array guards).
+// Pins saveSection row-builders (stableId allocation, XOR nulling, empty-array guards).
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
@@ -41,7 +41,7 @@ function section(over: Partial<ReportSectionReadModel>): ReportSectionReadModel 
 }
 
 describe("toItemRows", () => {
-  it("omits stableId (undefined) for a brand-new record, keeps it when supplied", () => {
+  it("creates a version seven stableId for a brand-new record, keeps it when supplied", () => {
     const rows = toItemRows(
       section({
         items: [
@@ -80,8 +80,9 @@ describe("toItemRows", () => {
       SECTION_ID,
     );
 
-    // undefined stableId → Prisma mints default; supplied value is preserved.
-    expect(rows[0]?.stableId).toBeUndefined();
+    expect(rows[0]?.stableId).toMatch(
+      /^[\da-f]{8}-[\da-f]{4}-7[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/u,
+    );
     expect(rows[1]?.stableId).toBe("stable-1");
     expect(rows[0]?.priorityRank).toBeNull();
     expect(rows[0]?.pausedReason).toBeNull();
@@ -134,6 +135,19 @@ describe("assertPersistableDecisionParents + toDecisionRows", () => {
     activityId: undefined,
     comments: [],
     ...over,
+  });
+
+  it("assigns missing IDs in input order after the greatest supplied UUIDv7", () => {
+    const floor = "f0000000-0000-7fff-8fff-ffffffffffff";
+    const fresh = Array.from({ length: 5 }, (_, index) =>
+      decision({ stableId: undefined, text: String(index) }),
+    );
+    const rows = toDecisionRows([...fresh, decision({ stableId: floor })], SECTION_ID);
+    const created = rows.slice(0, 5).map((row) => row.stableId);
+    expect(created.every((id) => id && id > floor && id[14] === "7")).toBe(true);
+    expect(new Set(created).size).toBe(5);
+    expect(created).toEqual(created.toSorted());
+    expect(rows[5]?.stableId).toBe(floor);
   });
 
   it("accepts exactly-one-parent decisions (product-only and activity-only)", () => {

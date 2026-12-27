@@ -1,3 +1,4 @@
+import { recordIdSequence } from "@weeklyreport/shared";
 import type { Dispatch, SetStateAction } from "react";
 
 import type {
@@ -78,7 +79,7 @@ type ParentUnit = StatusOverviewModel["units"][number];
 function newRecordCommon(editor: ReadyEditor, unit: ParentUnit, generation: LeadFormGeneration) {
   return {
     parent: { kind: unit.kind, id: unit.id, name: unit.name },
-    identity: { id: crypto.randomUUID(), stableId: crypto.randomUUID() },
+    identity: { id: crypto.randomUUID(), stableId: recordIdSequence(editor.draft.section)(0) },
     generation,
     reportSectionId: editor.draft.section.reportSectionId,
     receiptScope: editor.draft.receiptScope,

@@ -1,5 +1,9 @@
 import { within } from "@testing-library/react";
-import type { AuthorReportSectionReadModel, ReportSectionReadModel } from "@weeklyreport/shared";
+import {
+  type AuthorReportSectionReadModel,
+  compareReportRecords,
+  type ReportSectionReadModel,
+} from "@weeklyreport/shared";
 
 import { PROJECT_ID } from "./lead-status-overview.fixtures";
 
@@ -19,10 +23,7 @@ export function serverSortedSaveDraft(
         id: crypto.randomUUID(),
         stableId: item.stableId ?? crypto.randomUUID(),
       }))
-      .toSorted((left, right) => {
-        if (left.stableId < right.stableId) return -1;
-        return left.stableId > right.stableId ? 1 : 0;
-      });
+      .toSorted(compareReportRecords);
     const next: ReportSectionReadModel = {
       ...current,
       version: body.version + 1,

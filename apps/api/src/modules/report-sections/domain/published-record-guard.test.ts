@@ -1,4 +1,4 @@
-import type { DraftSaveInput } from "@weeklyreport/shared";
+import { type DraftSaveInput, draftSaveSchema } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import { findPublishedRecordViolation } from "./published-record-guard";
@@ -50,6 +50,26 @@ const published = {
 };
 
 describe("findPublishedRecordViolation", () => {
+  it("accepts UUIDv7 lineage and still rejects a missing published record", () => {
+    const original = payload();
+    const items = original.items.map((row) => ({
+      ...row,
+      stableId: "01900000-0000-7000-8000-000000000001",
+    }));
+    const decisions = original.decisions.map((row) => ({
+      ...row,
+      stableId: "01900000-0000-7001-8000-000000000002",
+    }));
+    const draft = draftSaveSchema.parse({ ...original, items, decisions });
+    const lineage = {
+      itemStableIds: items.map((row) => row.stableId),
+      decisionStableIds: decisions.map((row) => row.stableId),
+    };
+    expect(findPublishedRecordViolation(lineage, draft)).toBeNull();
+    expect(findPublishedRecordViolation(lineage, { ...draft, items: [] })).not.toBeNull();
+    expect(findPublishedRecordViolation(lineage, { ...draft, decisions: [] })).not.toBeNull();
+  });
+
   it("passes when every published lineage is preserved in the payload", () => {
     expect(findPublishedRecordViolation(published, payload())).toBeNull();
   });

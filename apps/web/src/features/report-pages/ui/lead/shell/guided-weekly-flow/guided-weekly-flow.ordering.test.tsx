@@ -23,6 +23,7 @@ afterEach(() => {
 });
 
 function visibleOrderOf(texts: readonly string[], container: HTMLElement): string[] {
+  for (const text of texts) expect(within(container).getAllByText(text).length).toBeGreaterThan(0);
   const html = container.innerHTML;
   return [...texts].toSorted((a, b) => html.indexOf(a) - html.indexOf(b));
 }
@@ -34,25 +35,12 @@ const CARRY_SECOND: ReportSectionReadModel["items"][number] = {
   text: "Review gateway telemetry",
 };
 
-it("preserves exact paste order for three lines on Step 2, Step 3 preview, and after reopening", async () => {
-  const descendingUuids = [
-    "f0000000-0000-4000-8000-000000000009",
-    "e0000000-0000-4000-8000-000000000008",
-    "d0000000-0000-4000-8000-000000000007",
-    "c0000000-0000-4000-8000-000000000006",
-    "b0000000-0000-4000-8000-000000000005",
-    "90000000-0000-4000-8000-000000000004",
-    "80000000-0000-4000-8000-000000000003",
-    "70000000-0000-4000-8000-000000000002",
-    "60000000-0000-4000-8000-000000000001",
-  ] as const;
-  let uuidIndex = 0;
+it("preserves exact paste order for ten lines in one millisecond on Step 2, Step 3 preview, and after reopening", async () => {
+  vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 0, 1));
+  let serial = 1000;
   vi.spyOn(crypto, "randomUUID").mockImplementation(
-    () =>
-      descendingUuids[uuidIndex++ % descendingUuids.length] ??
-      "50000000-0000-4000-8000-000000000000",
+    () => `f0000000-0000-4000-8000-${String(--serial).padStart(12, "0")}`,
   );
-
   const user = userEvent.setup();
   let lastSavedSection: ReportSectionReadModel | null = null;
   const { container, unmount } = render(
@@ -68,13 +56,19 @@ it("preserves exact paste order for three lines on Step 2, Step 3 preview, and a
   const input = await screen.findByRole("textbox", {
     name: "Add what happened — Payments, This week",
   });
+  const expected = [
+    "Alpha billing task",
+    "Beta retry policy",
+    "Gamma metrics dashboard",
+    ...Array.from({ length: 7 }, (_, i) => `Line ${String(i + 4)}.`),
+  ];
   fireEvent.paste(input, {
     clipboardData: {
-      getData: () => "Alpha billing task\nBeta retry policy\nGamma metrics dashboard",
+      getData: () => expected.join("\n"),
     },
   });
 
-  const expected = ["Alpha billing task", "Beta retry policy", "Gamma metrics dashboard"];
+  expect(new Set(expected).size).toBe(10);
   expect(await screen.findByText("Alpha billing task")).toBeVisible();
   expect(screen.getByText("Beta retry policy")).toBeVisible();
   expect(screen.getByText("Gamma metrics dashboard")).toBeVisible();
@@ -88,6 +82,7 @@ it("preserves exact paste order for three lines on Step 2, Step 3 preview, and a
   expect(pastedSaved.map((item) => item.text)).toEqual(expected);
   for (const item of pastedSaved) {
     expect(z.uuid().safeParse(item.stableId).success).toBe(true);
+    expect(item.stableId?.[14]).toBe("7");
   }
 
   // Step 3 preview: items must keep exact paste order.
@@ -164,7 +159,7 @@ it("keeps carried items from Step 1 in deterministic durable identity order acro
       parent: { kind: "product", id: PROJECT_ID, name: "Payments" },
       item: {
         id: "a0000000-0000-4000-8000-000000000091",
-        stableId: "a0000000-0000-4000-8000-000000000092",
+        stableId: "01900000-0000-7000-8000-000000000092",
         projectId: PROJECT_ID,
         activityId: null,
         type: "current",

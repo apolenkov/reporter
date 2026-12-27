@@ -1,6 +1,7 @@
 import {
   type AuthorReportSectionReadModel,
   authorReportSectionReadModelSchema,
+  compareReportRecords,
   deriveProductStatus,
   type ReportSectionReadModel,
   reportSectionReadModelSchema,
@@ -257,9 +258,9 @@ function toSectionFields(derived: SectionRow, visible: SectionRow) {
     late: visible.late,
     projects: toProjectViews(derived, owned),
     referencedProjects: toReferencedProjects(visible, owned),
-    items: toItemViews(visible.items, visible.itemOutcomeEvents),
-    risks: toRiskViews(visible.risks),
-    decisions: toDecisionViews(visible.decisions),
+    items: toItemViews(visible.items.toSorted(compareReportRecords), visible.itemOutcomeEvents),
+    risks: toRiskViews(visible.risks.toSorted(compareReportRecords)),
+    decisions: toDecisionViews(visible.decisions.toSorted(compareReportRecords)),
     activities: toActivityViews(visible.activityStatuses, derived.risks),
     reviews: toReviewViews(visible.sectionReviews, visible),
   };

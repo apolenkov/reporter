@@ -23,7 +23,7 @@ it("offers Undo after an acknowledged deletion and restores the exact saved entr
   const success = vi.spyOn(toast, "success");
   const save = echoSaveDraft();
   render(
-    <Wrapper saveDraft={save}>
+    <Wrapper saveDraft={save} extraCurrentRow>
       <LeadForm reportId={REPORT_ID} mode="overview" />
     </Wrapper>,
   );
@@ -60,6 +60,9 @@ it("offers Undo after an acknowledged deletion and restores the exact saved entr
     workflowStatus: "in_progress",
     stageNames: ["Development"],
   });
+  const first = await itemPreview("Current work");
+  const second = await itemPreview("Second current work");
+  expect(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
 it("restores a discarded draft to its editor without writing or replacing newer input", async () => {

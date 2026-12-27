@@ -6,7 +6,7 @@ model Item {
   // lifecycle lock) key on `stableId` — minted once, preserved through the
   // recreate, and copied onto a carried clone so a позиция keeps one identity
   // across periods.
-  stableId        String                   @default(uuid())
+  stableId        String                   @default(uuid(7))
   reportSectionId String
   // XOR parent: exactly one of projectId / activityId is non-null (hand-written
   // CHECK in the init migration). An activity-parented item carries no stage.
@@ -74,7 +74,7 @@ model Risk {
   // Durable lineage key, distinct from the volatile PK `id` (see Item.stableId).
   // Risks get mint + preserve-through-save only — carry-over does not clone
   // risks today, so there is no cross-period copy path to extend yet.
-  stableId        String                   @default(uuid())
+  stableId        String                   @default(uuid(7))
   reportSectionId String
   // XOR parent: exactly one of projectId / activityId is non-null (hand-written
   // CHECK in the init migration).
@@ -111,7 +111,7 @@ model Decision {
   // Durable lineage key, distinct from the volatile PK `id` (see Item.stableId).
   // Copied onto a carried clone by carry-over so an unresolved decision keeps
   // one identity across periods.
-  stableId        String                   @default(uuid())
+  stableId        String                   @default(uuid(7))
   reportSectionId String
   // XOR parent: exactly one of productId / activityId is non-null (hand-written
   // CHECK in the init migration). Full parity — an activity owns decisions too.

@@ -62,6 +62,21 @@ const onlyProduct = (scope: "lead" | "product") => {
 };
 
 describe("meetingProducts", () => {
+  it.each(["lead", "product"] as const)(
+    "preserves five consecutive records on a %s slide",
+    (scope) => {
+      const entries = Array.from({ length: 5 }, (_, i) => ({
+        ...item(`Saved entry ${String(i + 1)}`),
+        id: String(10 - i),
+        stableId: `01900000-0000-700${String(i)}-8000-000000000001`,
+        stageNames: ["Build"],
+      }));
+      const model = buildSectionSlideModel({ ...section(), items: entries }, { locale: "en" });
+      const [product] = meetingProducts(model, scope, "en");
+      expect(product?.current.map((row) => row.text)).toEqual(entries.map((row) => row.text));
+    },
+  );
+
   it("puts blockers first and ranked work before the rest", () => {
     const product = onlyProduct("product");
 

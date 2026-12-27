@@ -110,7 +110,7 @@ function mergeDecisionRow(
   }
   return {
     id: decision.id,
-    stableId: decision.stableId ?? decision.id,
+    stableId: decision.stableId,
     ...parentFields,
     text: decision.text,
     owner: decision.owner,
@@ -161,7 +161,7 @@ function mergeRiskRow(risk: RiskEntry, existing: DraftSection["risks"][number] |
   }
   return {
     id: risk.id,
-    stableId: risk.stableId ?? risk.id,
+    stableId: risk.stableId,
     ...parentFields,
     risk: risk.text,
     impact: risk.impact,

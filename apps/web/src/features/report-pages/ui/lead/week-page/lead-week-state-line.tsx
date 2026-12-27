@@ -49,17 +49,21 @@ function DueText({
   const locale = useAppLocale();
   const now = useMinuteClock();
   const full = plainSpaces(formatLeadDeadlineCopy({ deadline, timeZone, locale, now }));
-  // Under a day left, or past: the full copy is the warning itself.
-  if (deadline.getTime() - now.getTime() < MS_PER_DAY) {
-    return <span data-testid="lead-report-deadline">{full}</span>;
-  }
   const weekday = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone })
     .format(deadline)
     .toLowerCase();
-  const time = formatOrganizationClock(deadline, timeZone, locale);
+  const time = plainSpaces(formatOrganizationClock(deadline, timeZone, locale));
+  const warning = deadline.getTime() - now.getTime() < MS_PER_DAY;
+  const day = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone }).format(deadline);
+  const compact = deadline <= now ? t("week.pastShort") : t("week.duePhone", { day, time });
   return (
     <span data-testid="lead-report-deadline" title={full}>
-      <span aria-hidden="true">{t("week.dueShort", { weekday, time: plainSpaces(time) })}</span>
+      <span className="md:hidden" aria-hidden="true">
+        {compact}
+      </span>
+      <span className="hidden md:inline" aria-hidden="true">
+        {warning ? full : t("week.dueShort", { weekday, time })}
+      </span>
       <span className="sr-only">{full}</span>
     </span>
   );
@@ -68,13 +72,15 @@ function DueText({
 function SaveState({
   status,
   followed,
+  compact,
 }: {
   readonly status: string | undefined;
+  readonly compact: boolean;
   readonly followed: boolean; // the due day or the hint is a second sentence
 }): JSX.Element {
   const needsStop = followed && !!status && !CLOSING_PUNCTUATION.test(status);
   return (
-    <span className="min-w-0">
+    <span className={compact ? "max-md:sr-only" : "min-w-0"}>
       <span role="status" data-testid="overview-save-state">
         {status}
       </span>
@@ -95,9 +101,47 @@ function draftLineState(
   return { plainDraft, deadline: isDraft && !pendingInput ? reportDeadline : null };
 }
 
+type DraftLineProps = Pick<LeadWeekStateLineProps, "pendingInput" | "saveStatus"> & {
+  readonly deadline: Date | null | undefined;
+  readonly timeZone: string;
+};
+
+function usePhoneStatus({ saveStatus, pendingInput }: DraftLineProps) {
+  const t = useTranslations("leadHeader");
+  const failure =
+    saveStatus === t("autosave.offlineStatus") || saveStatus === t("autosave.overviewSomeUnsaved");
+  const saved = saveStatus === t("autosave.overviewAllSaved");
+  const hint = pendingInput && !failure;
+  const short = hint ? t("week.pendingShort") : t("week.savedShort");
+  return { failure, label: hint || saved ? short : null };
+}
+
+function DraftLine(props: DraftLineProps) {
+  const { saveStatus, pendingInput, deadline, timeZone } = props;
+  const t = useTranslations("leadHeader");
+  const { failure, label } = usePhoneStatus(props);
+  // Three compact lines beside Undo. Failures can wrap the buttons below.
+  const compact = failure ? "" : "max-md:basis-0 max-md:text-compact max-md:leading-4";
+  const hintClass = failure ? "min-w-0" : "max-md:sr-only";
+  const followed = pendingInput || !!deadline;
+  return (
+    <div
+      className={`flex min-w-0 flex-1 basis-40 flex-wrap items-center gap-x-2 md:contents ${compact}`}
+    >
+      <SaveState status={saveStatus} followed={followed} compact={!!label} />
+      {pendingInput ? <span className={hintClass}>{t("header.pendingInputHint")}</span> : null}
+      {label ? (
+        <span aria-hidden="true" data-testid="week-compact-status" className="md:hidden">
+          {label}
+        </span>
+      ) : null}
+      {deadline ? <DueText deadline={deadline} timeZone={timeZone} /> : null}
+    </div>
+  );
+}
+
 export function LeadWeekStateLine(props: LeadWeekStateLineProps): JSX.Element {
   const { viewModel, isSubmitted, saveStatus, pendingInput, undo, retry } = props;
-  const t = useTranslations("leadHeader");
   const { plainDraft, deadline } = draftLineState(viewModel, isSubmitted, pendingInput);
   return (
     <div
@@ -107,13 +151,12 @@ export function LeadWeekStateLine(props: LeadWeekStateLineProps): JSX.Element {
         <LeadReportStatusLine viewModel={viewModel} isSubmitted={isSubmitted} />
       </div>
       {!isSubmitted && (
-        <div className="flex min-w-0 flex-1 basis-40 flex-wrap items-center gap-x-2 md:contents">
-          <SaveState status={saveStatus} followed={pendingInput || deadline !== null} />
-          {pendingInput ? <span className="min-w-0">{t("header.pendingInputHint")}</span> : null}
-          {deadline ? (
-            <DueText deadline={deadline} timeZone={viewModel.organizationTimeZone} />
-          ) : null}
-        </div>
+        <DraftLine
+          saveStatus={saveStatus}
+          pendingInput={pendingInput}
+          deadline={deadline}
+          timeZone={viewModel.organizationTimeZone}
+        />
       )}
       {undo}
       {retry}

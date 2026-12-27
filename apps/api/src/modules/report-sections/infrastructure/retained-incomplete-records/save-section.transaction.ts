@@ -3,7 +3,11 @@ import {
   mapPrismaToAuthorReportSection,
   reportSectionFullInclude,
 } from "@weeklyreport/report-persistence";
-import type { AuthorReportSectionReadModel, IncompleteRecordDeletion } from "@weeklyreport/shared";
+import {
+  type AuthorReportSectionReadModel,
+  type IncompleteRecordDeletion,
+  recordIdSequence,
+} from "@weeklyreport/shared";
 
 import { lockCurrentEditableReport } from "../../../../lib/logger/report-lifecycle.js";
 import { lockStatusGraph } from "../../../../lib/saml-env-keys/status-graph-lock.js";
@@ -174,15 +178,16 @@ async function recreateChildRows(
   { sectionId, resolutionByStableId }: ChildRowWrite,
 ): Promise<void> {
   await recreateStatusRows(tx, section, sectionId);
+  const nextId = recordIdSequence(section);
 
   if (section.items.length > 0) {
     await tx.item.createMany({
-      data: toItemRows(section, sectionId, resolutionByStableId),
+      data: toItemRows(section, sectionId, { resolutionByStableId, nextId }),
     });
   }
 
   if (section.risks.length > 0) {
-    await tx.risk.createMany({ data: toRiskRows(section, sectionId) });
+    await tx.risk.createMany({ data: toRiskRows(section, sectionId, nextId) });
   }
 
   // XOR parent enforced here, not just in the write schema: a read-model
@@ -190,9 +195,10 @@ async function recreateChildRows(
   // never reach the DB CHECK as a raw constraint error.
   assertPersistableDecisionParents(section.decisions);
   const decisionsToSave = section.decisions;
+  const offset = section.items.length + section.risks.length;
   if (decisionsToSave.length > 0) {
     await tx.decision.createMany({
-      data: toDecisionRows(decisionsToSave, sectionId),
+      data: toDecisionRows(decisionsToSave, sectionId, (index) => nextId(offset + index)),
     });
   }
 }

@@ -1,4 +1,4 @@
-import { safeText } from "@weeklyreport/shared";
+import { recordIdSequence, safeText } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../../../i18n/config";
 import { createTranslatorFor } from "../../../../../../i18n/translate";
@@ -130,9 +130,7 @@ function createPastedItems(
 ): readonly KanbanItem[] {
   const preferredStages = target.stageName ? [target.stageName] : [];
   const status: KanbanItem["status"] = target.source === "next" ? "planned" : "in-progress";
-  const stableIds = texts
-    .map(() => crypto.randomUUID())
-    .toSorted((left, right) => (left < right ? -1 : Number(left > right)));
+  const nextId = recordIdSequence(editor.draft.section);
   return texts
     .map((text, index) =>
       buildKanbanItemForUnit(editor, {
@@ -142,7 +140,7 @@ function createPastedItems(
         preferredStages,
         allowStageFallback: true,
         status,
-        stableId: stableIds[index] ?? crypto.randomUUID(),
+        stableId: nextId(index),
       }),
     )
     .filter((entry): entry is KanbanItem => entry !== null);

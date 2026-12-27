@@ -1,7 +1,7 @@
 // Row-builders for saveSection's delete-recreate; load-bearing orchestration
 // (FOR UPDATE, version CAS, comment reinsert, conflict/P2002) stays in the caller.
 import type { Prisma } from "@prisma/client";
-import type { AuthorReportSectionReadModel } from "@weeklyreport/shared";
+import { type AuthorReportSectionReadModel, recordIdSequence } from "@weeklyreport/shared";
 
 import { ReportSectionDomainError } from "../../application/report-sections/report-sections.service";
 
@@ -75,7 +75,7 @@ interface ItemSaveRow {
   priorityRank: number | null;
   pausedReason: string | null;
   nextStepText: string | null;
-  stableId?: string;
+  stableId: string;
   reportSectionId: string;
 }
 
@@ -85,15 +85,12 @@ type ItemIdentity = Pick<ItemSaveRow, "reportSectionId" | "stableId" | "projectI
 
 type ItemContent = Omit<ItemSaveRow, keyof ItemIdentity | "resolution" | "stageNames">;
 
-function toItemIdentity(item: SectionItem, sectionId: string): ItemIdentity {
+function toItemIdentity(item: SectionItem, sectionId: string, stableId: string): ItemIdentity {
   return {
     // The DB mints the id — rows are recreated wholesale, so trusting a
     // client-supplied PK only risks a cross-section P2002 collision.
     reportSectionId: sectionId,
-    // Preserve the durable lineage key through the recreate. Undefined for a
-    // brand-new record → omitted so the `@default(uuid())` mints one; never
-    // `?? null` (the column is NOT NULL).
-    ...(item.stableId === undefined ? {} : { stableId: item.stableId }),
+    stableId,
     // XOR parent: product-parented rows write projectId; activity-parented rows
     // write activityId (product FK null). The hand-written CHECK is the
     // backstop; the write schema already enforced XOR.
@@ -118,13 +115,17 @@ function toItemContent(item: SectionItem): ItemContent {
 export function toItemRows(
   section: AuthorReportSectionReadModel,
   sectionId: string,
-  resolutionByStableId: ReadonlyMap<string, Prisma.InputJsonValue> = new Map(),
+  options: {
+    readonly resolutionByStableId?: ReadonlyMap<string, Prisma.InputJsonValue>;
+    readonly nextId?: (index: number) => string;
+  } = {},
 ): ItemSaveRow[] {
-  return section.items.map((item) => {
+  const { resolutionByStableId, nextId = recordIdSequence(section) } = options;
+  return section.items.map((item, index) => {
     const resolution =
-      item.stableId === undefined ? undefined : resolutionByStableId.get(item.stableId);
+      item.stableId === undefined ? undefined : resolutionByStableId?.get(item.stableId);
     return {
-      ...toItemIdentity(item, sectionId),
+      ...toItemIdentity(item, sectionId, item.stableId ?? nextId(index)),
       ...toItemContent(item),
       // Ordinary writes cannot author resolution/history. The transaction passes
       // only authoritative JSON for an unchanged cancelled lineage.
@@ -142,18 +143,18 @@ interface RiskSaveRow {
   mitigation: string | null;
   severity: "at-risk" | "blocked";
   stageNames: string[];
-  stableId?: string;
+  stableId: string;
   reportSectionId: string;
 }
 
 export function toRiskRows(
   section: AuthorReportSectionReadModel,
   sectionId: string,
+  nextId = recordIdSequence(section),
 ): RiskSaveRow[] {
-  return section.risks.map((r) => ({
+  return section.risks.map((r, index) => ({
     reportSectionId: sectionId,
-    // Preserve the durable lineage key (see items above).
-    ...(r.stableId === undefined ? {} : { stableId: r.stableId }),
+    stableId: r.stableId ?? nextId(section.items.length + index),
     // XOR parent (see items above).
     projectId: r.projectId ?? null,
     activityId: r.activityId ?? null,
@@ -189,18 +190,18 @@ interface DecisionSaveRow {
   stageNames: string[];
   productId: string | null;
   activityId: string | null;
-  stableId?: string;
+  stableId: string;
   reportSectionId: string;
 }
 
 export function toDecisionRows(
   decisions: readonly AuthorReportSectionReadModel["decisions"][number][],
   sectionId: string,
+  nextId = recordIdSequence({ decisions }),
 ): DecisionSaveRow[] {
-  return decisions.map((d) => ({
+  return decisions.map((d, index) => ({
     reportSectionId: sectionId,
-    // Preserve the durable lineage key (see items above).
-    ...(d.stableId === undefined ? {} : { stableId: d.stableId }),
+    stableId: d.stableId ?? nextId(index),
     text: d.text,
     owner: d.owner,
     deadline: d.deadline ?? null,
