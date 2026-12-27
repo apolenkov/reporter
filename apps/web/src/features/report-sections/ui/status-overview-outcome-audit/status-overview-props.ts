@@ -37,7 +37,7 @@ export interface StatusOverviewProps {
   readonly pasteStatusByKey?: Readonly<Record<string, PasteStatus>> | undefined;
   /** Hides the read-only Last week column for the focused 2-column authoring step. */
   readonly hidePreviousColumn?: boolean | undefined;
-  /** Hides the static steps strip when an interactive stepper is rendered above. */
+  /** The interactive steps above the cards already include the fold action. */
   readonly hideStepsList?: boolean | undefined;
   /** Prior-plan stableIds already confirmed as staying in Next week in this session. */
   readonly keptNextStableIds?: ReadonlySet<string> | undefined;

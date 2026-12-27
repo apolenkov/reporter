@@ -208,4 +208,5 @@ export { StatusOverviewUnitRow } from "./ui/status-overview-outcome-audit/status
 export { VerdictRail } from "./ui/status-overview-status-input/status-overview-verdict-controls";
 export { UnsavedEditsPanel } from "./ui/unsaved-edits/unsaved-edits-panel";
 export { UnsavedEditsScopeProvider } from "./ui/unsaved-edits/unsaved-edits-scope-provider";
+export { UnitCollapseAll } from "./ui/week-page/collapse/unit-collapse-context";
 export { WeekPageCards } from "./ui/week-page/overview-layout-context";

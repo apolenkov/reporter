@@ -94,6 +94,12 @@ function createCollapseStore() {
 
 const store = createCollapseStore();
 
+// The step bar and the cards read the same per-week store, even when
+// the fold action sits outside the card provider.
+function useCollapsedKeys(): CollapsedKeys {
+  return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
+}
+
 function hashTargetId(): string {
   try {
     return decodeURIComponent(window.location.hash.slice(1));
@@ -132,11 +138,7 @@ function useExpandForLinks(setCollapsed: (update: CollapseUpdate) => void): void
  * folds them all, remembered between reloads.
  */
 export function UnitCollapseProvider({ children }: { readonly children: ReactNode }): JSX.Element {
-  const collapsed = useSyncExternalStore(
-    store.subscribe,
-    store.getSnapshot,
-    store.getServerSnapshot,
-  );
+  const collapsed = useCollapsedKeys();
   useExpandForLinks(store.setCollapsed);
   return (
     <UnitCollapseContext.Provider value={{ collapsed, setCollapsed: store.setCollapsed }}>
@@ -176,17 +178,18 @@ export function UnitCollapseAll({
   readonly unitKeys: readonly string[];
 }): JSX.Element | null {
   const t = useTranslations("leadHeader");
-  const shared = useContext(UnitCollapseContext);
-  if (!shared || unitKeys.length < 2) return null;
-  const allCollapsed = unitKeys.every((key) => shared.collapsed.has(key));
+  const collapsed = useCollapsedKeys();
+  if (unitKeys.length < 2) return null;
+  const allCollapsed = unitKeys.every((key) => collapsed.has(key));
   return (
-    <div className="flex justify-end pb-1">
+    <div className="ml-auto flex min-w-0 max-w-full justify-end pb-1">
       <Button
         type="button"
         variant="ghost"
-        className="min-h-11 text-compact text-muted-foreground"
+        data-fold-all=""
+        className="h-auto min-h-11 whitespace-normal text-compact text-muted-foreground"
         onClick={() => {
-          shared.setCollapsed(allCollapsed ? none : new Set(unitKeys));
+          store.setCollapsed(allCollapsed ? none : new Set(unitKeys));
         }}
       >
         {t(allCollapsed ? "toolbar.expandAll" : "toolbar.collapseAll")}

@@ -30,12 +30,19 @@ const TARGET_PROBLEMS = `(() => {
   const problems = [];
   if (root.scrollWidth > root.clientWidth) problems.push('page scrolls sideways: ' + root.scrollWidth);
   const controls = document.querySelectorAll(
-    '.lead-week-header button, .lead-week-header a, .lead-week-actions summary, [data-guided-step]',
+    '.lead-week-header button, .lead-week-header a, .lead-week-actions summary, [data-guided-step], [data-fold-all]',
   );
+  const fold = document.querySelector('[data-fold-all]')?.getBoundingClientRect();
+  if (!fold) problems.push('missing fold action');
   for (const element of controls) {
     if (!element.checkVisibility()) continue;
     const box = element.getBoundingClientRect();
     const name = element.getAttribute('aria-label') || element.textContent.trim();
+    if (element.hasAttribute('data-guided-step') && fold &&
+        box.left < fold.right && box.right > fold.left &&
+        box.top < fold.bottom && box.bottom > fold.top) {
+      problems.push(name + ' overlaps the fold action');
+    }
     if (box.width < 43.5 || box.height < 43.5) problems.push(name + ' is smaller than 44px');
     if (box.left < 0 || box.right > root.clientWidth + 1) problems.push(name + ' leaves the screen');
   }

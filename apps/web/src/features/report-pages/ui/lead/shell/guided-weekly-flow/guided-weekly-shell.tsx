@@ -2,11 +2,12 @@
 
 import type { JSX } from "react";
 
-import type {
-  LeadSubmitReadiness,
-  StatusOverviewItem,
-  StatusOverviewModel,
-  VerdictHandler,
+import {
+  type LeadSubmitReadiness,
+  type StatusOverviewItem,
+  type StatusOverviewModel,
+  UnitCollapseAll,
+  type VerdictHandler,
 } from "../../../../../report-sections";
 import { LeadWeekSteps } from "../../week-page/lead-week-steps";
 import { useProductJump } from "../guided-weekly-state/use-product-jump";
@@ -103,6 +104,10 @@ function GuidedCarryPanels({
   );
 }
 
+function entryCount(model: StatusOverviewModel, week: "currentWeek" | "nextWeek"): number {
+  return model.units.reduce((sum, unit) => sum + unit.columns[week].items.length, 0);
+}
+
 function GuidedSteps({
   guided,
   model,
@@ -112,22 +117,22 @@ function GuidedSteps({
 }: Pick<GuidedWeeklyShellProps, "guided" | "model" | "readiness" | "pendingInput"> & {
   readonly onSelectStep: (step: GuidedWeeklyFlowHandle["step"]) => void;
 }): JSX.Element {
-  const currentCount = model.units.reduce(
-    (sum, unit) => sum + unit.columns.currentWeek.items.length,
-    0,
-  );
-  const nextCount = model.units.reduce((sum, unit) => sum + unit.columns.nextWeek.items.length, 0);
   return (
-    <LeadWeekSteps
-      activeStep={guided.step}
-      openCarryCount={guided.pendingCarryCount}
-      carriedCount={guided.placedCarryCount}
-      currentCount={currentCount}
-      nextCount={nextCount}
-      blockerCount={readiness.blockingIssues.length}
-      disabled={pendingInput}
-      onSelectStep={onSelectStep}
-    />
+    <div className="flex min-w-0 flex-wrap items-center gap-x-4">
+      <LeadWeekSteps
+        activeStep={guided.step}
+        openCarryCount={guided.pendingCarryCount}
+        carriedCount={guided.placedCarryCount}
+        currentCount={entryCount(model, "currentWeek")}
+        nextCount={entryCount(model, "nextWeek")}
+        blockerCount={readiness.blockingIssues.length}
+        disabled={pendingInput}
+        onSelectStep={onSelectStep}
+      />
+      {guided.step === "write" && (
+        <UnitCollapseAll unitKeys={model.units.map((unit) => unit.key)} />
+      )}
+    </div>
   );
 }
 

@@ -65,6 +65,25 @@ async function expectStep2WithAnalyticsEntryFocused() {
   );
 }
 
+it("shares a wrapping row between the write steps and the single fold action", async () => {
+  const user = userEvent.setup();
+  renderReport();
+  await screen.findByTestId("guided-carry-step");
+  expect(screen.queryByRole("button", { name: "Collapse all sections" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "This and next" }));
+
+  const tabs = screen.getByRole("button", { name: "This and next" }).closest("nav");
+  const row = tabs?.parentElement;
+  expect(row).toHaveClass("flex", "flex-wrap");
+  const fold = screen.getByRole("button", { name: "Collapse all sections" });
+  expect(row).toContainElement(fold);
+  await user.click(fold);
+  await user.click(screen.getByRole("button", { name: "Expand all sections" }));
+  expect(
+    screen.getByRole("textbox", { name: "Add what happened — Analytics, This week" }),
+  ).toBeVisible();
+});
+
 it("jumps to a product from Step 1", async () => {
   const user = userEvent.setup();
   renderReport();
