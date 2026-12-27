@@ -1,6 +1,6 @@
 "use client";
 
-import type { JSX, ReactNode } from "react";
+import { type JSX, type ReactNode, useRef, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import type { LeadInfo } from "../../model/dashboard";
@@ -9,7 +9,7 @@ import { LeadCountBadge, QueueFilterNotice } from "../dashboard-parts/queue-head
 import { queueGroups } from "../week-page/queue-groups";
 import { QueueRow } from "../week-page/queue-row";
 
-const SECTION_CLASS =
+const CARD_CLASS =
   "@container min-w-0 rounded-[var(--radius)] border border-[var(--color-border-subtle)] bg-[var(--color-card)] px-3.5 md:px-5";
 
 interface LeadSummaryTableProps {
@@ -37,6 +37,7 @@ interface LeadSummaryHeadingProps {
 }
 
 interface LeadSummaryHeaderProps extends LeadSummaryHeadingProps {
+  readonly onFilter: () => void;
   readonly awaitingOnly: boolean;
   readonly visibleCount: number;
   readonly queueLoaded: boolean;
@@ -88,6 +89,23 @@ function useLeadSummaryTable({
   return { title: t("queue.title"), visibleLeads, allSubmitted };
 }
 
+function useQueueHeight(awaitingOnly: boolean) {
+  const section = useRef<HTMLElement>(null);
+  const [minHeight, setMinHeight] = useState(0);
+  function preservePosition() {
+    if (awaitingOnly || !section.current) return;
+    if (window.scrollY <= 0) {
+      setMinHeight(0);
+      return;
+    }
+    // Removing rows can force the browser to scroll up at the end of the page.
+    // Keep only the part of the queue needed to reach the current viewport bottom.
+    const below = document.documentElement.scrollHeight - window.scrollY - window.innerHeight;
+    setMinHeight(Math.max(0, section.current.offsetHeight - below));
+  }
+  return { ref: section, style: awaitingOnly ? { minHeight } : undefined, preservePosition };
+}
+
 function LeadSummaryHeading({
   title,
   leadsCount,
@@ -132,6 +150,7 @@ function LeadSummaryHeader(props: LeadSummaryHeaderProps) {
         listed={props.visibleCount}
         total={props.leadsCount}
         clearHref={props.clearFilterHref}
+        onFilter={props.onFilter}
       />
     </header>
   );
@@ -159,9 +178,11 @@ function LeadSummaryResults(props: LeadSummaryResultsProps) {
 
 export function LeadSummaryTable(props: LeadSummaryTableProps): JSX.Element {
   const summary = useLeadSummaryTable(props);
+  const { ref, style, preservePosition } = useQueueHeight(props.awaitingOnly ?? false);
   return (
-    <section className={SECTION_CLASS} aria-labelledby="lead-summary-heading">
+    <section ref={ref} style={style} className={CARD_CLASS} aria-labelledby="lead-summary-heading">
       <LeadSummaryHeader
+        onFilter={preservePosition}
         title={summary.title}
         leadsCount={props.leads.length}
         expectedLeads={props.expectedLeads}

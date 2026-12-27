@@ -60,14 +60,15 @@ interface QueueFilterNoticeProps {
   readonly listed: number;
   readonly total: number;
   readonly clearHref: string | undefined;
+  readonly onFilter?: (() => void) | undefined;
 }
 
-function QueueFilterLink({ awaitingOnly, clearHref }: QueueFilterNoticeProps) {
+function QueueFilterLink({ awaitingOnly, clearHref, onFilter }: QueueFilterNoticeProps) {
   const t = useTranslations("headDashboard");
   if (!clearHref) return null;
   return (
     <Button asChild variant="outline" size="touch">
-      <Link href={clearHref} scroll={false}>
+      <Link href={clearHref} scroll={false} onNavigate={() => onFilter?.()}>
         <ToggleLabel active={awaitingOnly} on={t("queue.showAll")} off={t("queue.showPending")} />
       </Link>
     </Button>
