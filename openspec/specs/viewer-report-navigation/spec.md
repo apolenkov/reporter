@@ -228,6 +228,12 @@ MUST NOT change report lifecycle or access policy.
 - **WHEN** the read-only surface shows an open or reopened working report, or a published report in Slides
 - **THEN** its existing working-report or standalone slide authority context remains visible
 
+#### Scenario: Viewer successfully retries a failed report read
+
+- **GIVEN** the viewer activates Retry after the document failed to load
+- **WHEN** the report loads successfully
+- **THEN** focus moves to the report heading unless the viewer has moved focus elsewhere
+
 ### Requirement: The menu highlights where the viewer came from
 
 A report page opened through the Status entry MUST highlight Status. A report

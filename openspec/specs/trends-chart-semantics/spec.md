@@ -30,6 +30,7 @@ document width SHALL NOT grow.
 - **THEN** focus lands on the table region named by the section heading
 - **AND** every cell exposes its status word or submission state as text
 - **AND** decorative arrows and check marks are excluded from its accessible text
+- **AND** Tab and Shift+Tab reveal each focused week or status link in the free scroll area beside the sticky name column
 
 #### Scenario: Narrow viewport
 

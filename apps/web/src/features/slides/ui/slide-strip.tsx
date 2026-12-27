@@ -100,9 +100,18 @@ function SlideCard({ slide, index, selectedCardRef, ...strip }: SlideCardProps) 
   );
 }
 
-function keepSelectedCardVisible(viewport: HTMLDivElement, selectedCard: HTMLButtonElement): void {
+function cardScrollBehavior(focused: boolean): ScrollBehavior {
+  if (focused) return "instant";
+  const prefersReducedMotion =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return prefersReducedMotion ? "auto" : "smooth";
+}
+
+function keepCardVisible(viewport: HTMLDivElement, card: HTMLButtonElement, focused = false): void {
   const viewportRect = viewport.getBoundingClientRect();
-  const selectedCardRect = selectedCard.getBoundingClientRect();
+  const selectedCardRect = card.getBoundingClientRect();
   const currentScrollLeft = viewport.scrollLeft;
   // Match snap-start so snapping cannot undo a right-edge visibility scroll.
   const targetScrollLeft =
@@ -111,13 +120,9 @@ function keepSelectedCardVisible(viewport: HTMLDivElement, selectedCard: HTMLBut
       : currentScrollLeft;
   if (targetScrollLeft === currentScrollLeft) return;
 
-  const prefersReducedMotion =
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   viewport.scrollTo({
     left: Math.max(targetScrollLeft, 0),
-    behavior: prefersReducedMotion ? "auto" : "smooth",
+    behavior: cardScrollBehavior(focused),
   });
 }
 
@@ -129,12 +134,12 @@ function useSelectedCardInView(selectedIndex: number) {
     const viewport = viewportRef.current;
     const selectedCard = selectedCardRef.current;
     if (!viewport || !selectedCard) return;
-    keepSelectedCardVisible(viewport, selectedCard);
+    keepCardVisible(viewport, selectedCard);
   }, [selectedIndex]);
   return { selectedCardRef, viewportRef };
 }
 
-/** One card per slide; only the strip scrolls to keep the selected one in view. */
+/** One card per slide; only the strip scrolls to keep the focused or selected card in view. */
 export function SlideStrip(props: SlideStripProps): JSX.Element {
   const t = useTranslations("siteSlides");
   const { selectedCardRef, viewportRef } = useSelectedCardInView(props.selectedIndex);
@@ -142,6 +147,11 @@ export function SlideStrip(props: SlideStripProps): JSX.Element {
     <div
       ref={viewportRef}
       role="group"
+      onFocus={(event) => {
+        if (event.target instanceof HTMLButtonElement) {
+          keepCardVisible(event.currentTarget, event.target, true);
+        }
+      }}
       aria-label={t("carousel.groupAria")}
       data-testid="slide-strip"
       className="min-w-0 snap-x snap-mandatory overflow-x-auto pb-1 motion-safe:scroll-smooth print:hidden"
