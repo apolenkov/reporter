@@ -29,8 +29,11 @@ it("moves the open record with Alt+arrow and leaves the keys to the text field",
 it("does not move a record with unsaved text", async () => {
   const { move } = setup();
   await userEvent.type(screen.getByRole("textbox", { name: "Item text" }), " revised");
+  const arrow = screen.getByRole("button", { name: "Move to next week" });
+  expect(arrow).toHaveAttribute("aria-disabled", "true");
+  expect(arrow).toHaveClass("aria-disabled:bg-transparent", "aria-disabled:hover:bg-transparent");
   act(() => {
-    screen.getByRole("button", { name: "Move to next week" }).focus();
+    arrow.focus();
   });
   await userEvent.keyboard("{Alt>}{ArrowRight}{/Alt}");
   expect(move).not.toHaveBeenCalled();

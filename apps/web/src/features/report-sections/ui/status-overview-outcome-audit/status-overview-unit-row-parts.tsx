@@ -16,7 +16,7 @@ function previousUnavailableNoticeText(
   t: AppTranslator<"leadOverview">,
 ): string | null {
   if (column.items.length > 0) return null;
-  return column.availability === "unavailable" ? t("ln.pu") : t("ln.np");
+  return column.availability === "unavailable" ? column.reason : t("ln.np");
 }
 
 function previousColumnNotice(

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { beforeEach, expect, it, vi } from "vitest";
 
+import webTurbo from "../turbo.json";
 import { webBuildEnv } from "./web-build";
 
 const { isCheckout, gitStatus } = vi.hoisted(() => ({
@@ -16,6 +17,11 @@ const builtAt = new Date("2026-12-27T21:02:00.000Z");
 
 beforeEach(() => {
   isCheckout.mockReturnValue(true);
+});
+
+it("rebuilds the web stamp even when committing an edit leaves all file contents unchanged", () => {
+  expect(webTurbo.extends).toEqual(["//"]);
+  expect(webTurbo.tasks.build.cache).toBe(false);
 });
 
 it.each([

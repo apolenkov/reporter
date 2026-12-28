@@ -88,11 +88,6 @@ export const webEnv = {
     isTrue(readWebEnv().NEXT_PUBLIC_PRODUCT_FEEDBACK_ENABLED) && !isProduction(),
   productFeedbackInboxRoles: (): readonly Role[] =>
     readWebEnv().NEXT_PUBLIC_PRODUCT_FEEDBACK_INBOX_ROLES ?? [],
-  // Fixed strings from next.config, never read from a browser clock or API.
-  build: () => ({
-    stamp: process.env.WR_BUILD_STAMP,
-    changed: process.env.WR_BUILD_CHANGED === "1",
-  }),
   appVersion: (): string | undefined => readWebEnv().NEXT_PUBLIC_APP_VERSION,
   sentryDsn: (): string | undefined => readWebEnv().NEXT_PUBLIC_SENTRY_DSN,
 } as const;

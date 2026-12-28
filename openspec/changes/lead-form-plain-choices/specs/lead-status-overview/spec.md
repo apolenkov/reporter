@@ -53,3 +53,10 @@ An editable unit MUST be a distinct card on a plain canvas with its name and act
 - **WHEN** the Lead opens an editable week
 - **THEN** they can locate the input and the detail action without hovering
 - **AND** each pending plan offers Done, In progress, Next week, Paused and Won't do
+- **AND** tab order follows the visible record controls and title when the title wraps below them
+- **AND** an unavailable move arrow explains the restriction without a pressed background
+
+#### Scenario: The previous week has no visible report
+
+- **WHEN** the preceding period is absent, its section is unavailable or a published snapshot cannot be read
+- **THEN** the empty week explains the corresponding reason without revealing another author's data

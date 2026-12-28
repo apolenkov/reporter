@@ -14,6 +14,14 @@ function line(): HTMLElement {
 }
 
 describe("RecordLine keys and press", () => {
+  it("keeps the focusable review anchor outside the flex reading order", () => {
+    render(<StatusOverviewItemPreview item={item} onEditItem={vi.fn()} />);
+    const row = line().querySelector(".overview-record");
+    expect(line()).toHaveAttribute("tabindex", "-1");
+    expect(row).not.toBeNull();
+    expect(row).not.toHaveAttribute("tabindex");
+  });
+
   it("moves the focused line to the other week with Alt+ArrowRight", () => {
     const onMoveItem = vi.fn();
     render(<StatusOverviewItemPreview item={item} onMoveItem={onMoveItem} />);
@@ -44,6 +52,10 @@ describe("RecordLine keys and press", () => {
     render(<StatusOverviewItemPreview item={item} onEditItem={onEditItem} />);
     fireEvent.pointerUp(line());
     expect(onEditItem).toHaveBeenCalledWith(item.editTarget);
+    const body = line().querySelector(".overview-record");
+    if (!body) throw new Error("Expected the record body");
+    fireEvent.pointerUp(body);
+    expect(onEditItem).toHaveBeenCalledTimes(2);
   });
 
   it("does not act on a release or a shortcut pressed outside the line", () => {

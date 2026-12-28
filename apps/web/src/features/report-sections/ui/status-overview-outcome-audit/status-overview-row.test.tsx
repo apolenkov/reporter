@@ -2,7 +2,14 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 
-import type { StatusOverviewUnit } from "../../model/status-overview-next-step/status-overview";
+import {
+  makeProjectFixture,
+  makeReportSectionFixture,
+} from "../../../../test-utils/report-section-fixtures";
+import {
+  projectStatusOverview,
+  type StatusOverviewUnit,
+} from "../../model/status-overview-next-step/status-overview";
 import { StatusOverviewUnitRow } from "./status-overview-row";
 
 const unit: StatusOverviewUnit = {
@@ -21,6 +28,51 @@ const unit: StatusOverviewUnit = {
     nextWeek: { availability: "available", items: [] },
   },
 };
+
+it.each([
+  ["no_predecessor", "Предыдущего отчётного периода нет."],
+  ["section_unavailable", "Принятого отчёта за прошлую неделю нет."],
+  ["invalid_published_snapshot", "Не удалось прочитать опубликованный отчёт за прошлую неделю."],
+] as const)("explains the empty week using its projected reason: %s", (reason, message) => {
+  const section = makeReportSectionFixture({ projects: [makeProjectFixture()] });
+  const { units } = projectStatusOverview(
+    {
+      current: {
+        section,
+        reportId: section.reportId,
+        periodStart: new Date("2026-10-19"),
+        periodEnd: new Date("2026-10-25"),
+      },
+      predecessor:
+        reason === "no_predecessor"
+          ? { availability: "unavailable", reason }
+          : {
+              availability: "unavailable",
+              reason,
+              reportId: "10000000-0000-4000-8000-000000000007",
+              periodStart: new Date("2026-10-12"),
+              periodEnd: new Date("2026-10-18"),
+            },
+    },
+    { locale: "ru" },
+  );
+  const [project] = units;
+  if (!project) throw new Error("Expected the current project");
+  render(
+    <StatusOverviewUnitRow
+      unit={project}
+      rows={[]}
+      onAddItem={vi.fn()}
+      ownedStageStarts={["Development"]}
+      panelId="panel"
+      healthPanelId="health"
+      healthExpanded={false}
+      onInspect={vi.fn()}
+      onCloseHealth={vi.fn()}
+    />,
+  );
+  expect(screen.getByText(message)).toBeVisible();
+});
 
 it("starts an entry in the selected Product and week", async () => {
   const user = userEvent.setup();

@@ -16,8 +16,8 @@ import { useTranslations } from "../../../i18n/provider";
 import { ThemeGroup } from "../../../theme/theme-switcher";
 import { useHydratedClient } from "../../hooks/browser/use-hydrated-client";
 import { requestQuickJump } from "../../lib/keyboard/keyboard-events";
-import { webEnv } from "../../lib/runtime/web-env";
 import { HintTooltip } from "../../ui/report-shell/reason-tooltip";
+import { MenuBuild } from "./menu-build";
 import { MobileNavLinks } from "./mobile-nav-links";
 import type { ActiveNavLink } from "./nav-links/nav-links";
 import { NavLogoutButton } from "./nav-links/nav-logout-button";
@@ -144,18 +144,6 @@ function useMenuState() {
       setOpen(false);
     },
   };
-}
-
-function MenuBuild() {
-  const t = useTranslations("nav");
-  const { stamp, changed } = webEnv.build();
-  return (
-    // The floating feedback launcher can cover a wrapped date at large text sizes.
-    <p className="text-xs text-[var(--color-muted-foreground)] tabular-nums [:root:has(agentation-toolbar)_&]:pr-14">
-      {stamp ? t("menu.build", { stamp }) : t("menu.unknownBuild")}
-      {stamp && changed && <> · {t("menu.localChanges")}</>}
-    </p>
-  );
 }
 
 function MenuFooter() {

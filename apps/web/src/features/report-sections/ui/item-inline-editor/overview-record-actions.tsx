@@ -12,6 +12,7 @@ import {
   type ShortcutId,
 } from "../../../../shared/lib/keyboard/shortcut-registry";
 import { ReasonTooltip } from "../../../../shared/ui/report-shell/reason-tooltip";
+import { UNAVAILABLE_ARROW_CLASS } from "../../../../shared/ui/report-shell/unavailable-arrow";
 import type { PanelProps } from "../overview-record-context/overview-record-context";
 
 export function moveUnavailableReason(
@@ -31,6 +32,7 @@ export function moveUnavailableReason(
 interface RecordActionProps {
   readonly label: string;
   readonly Icon: LucideIcon;
+  readonly className?: string;
   readonly reason?: string | undefined;
   readonly act: (origin: HTMLButtonElement) => void;
   readonly shortcutId?: ShortcutId | undefined;
@@ -38,7 +40,7 @@ interface RecordActionProps {
 
 // A function, not a component: the tooltip hands its trigger props to the button itself.
 function renderActionButton(
-  { label, Icon, reason, act, shortcutId }: RecordActionProps,
+  { label, Icon, reason, act, shortcutId, className }: RecordActionProps,
   keys: string | null,
 ) {
   return (
@@ -46,6 +48,7 @@ function renderActionButton(
       type="button"
       size="icon-sm"
       variant="ghost"
+      className={className}
       aria-label={label}
       title={reason || keys ? undefined : label}
       aria-keyshortcuts={shortcutId ? ariaKeyshortcuts(shortcutId) : undefined}
@@ -93,6 +96,7 @@ function MoveAction({
     <RecordAction
       label={next ? t("sh.mt") : t("sh.mn")}
       Icon={next ? ArrowLeft : ArrowRight}
+      className={UNAVAILABLE_ARROW_CLASS}
       reason={moveUnavailableReason(t, { moveReason, dirty, canMove: editor.move != null })}
       act={() => editor.move?.()}
       shortcutId={next ? "movePrev" : "moveNext"}

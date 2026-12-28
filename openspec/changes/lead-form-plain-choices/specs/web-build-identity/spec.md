@@ -13,6 +13,13 @@ MUST identify those changes without displaying file names.
 - **WHEN** a signed-in reader opens the menu on desktop or mobile
 - **THEN** the menu shows the short revision, date, time marked MSK and a local changes note
 - **AND** the sign-in page reveals no local changes, branch, path or author information
+- **AND** the JavaScript loaded by the sign-in page contains neither the menu build time nor its local edits flag
+
+#### Scenario: A local edit is committed between builds
+
+- **GIVEN** the previous web build contained an uncommitted edit
+- **WHEN** the same files are built after committing the edit
+- **THEN** the signed-in menu shows the new revision and build time with no local changes note
 
 #### Scenario: The release image has no checkout
 

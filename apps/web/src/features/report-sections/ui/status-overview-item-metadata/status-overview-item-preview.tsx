@@ -209,6 +209,19 @@ function RecordLineBody({ actions, line }: LineProps) {
 const RECORD_LINE_CLASS =
   "overview-record relative flex min-h-[var(--touch-target-min)] min-w-0 flex-wrap items-center gap-2 rounded-md text-sm data-[open=true]:ring-1 data-[open=true]:ring-ring";
 
+// A negative tabindex on a reading-flow container skips all its controls in Chromium.
+function RecordLineLayout({ actions, line, pending }: LineProps & { readonly pending: boolean }) {
+  return (
+    <div
+      data-open={!!line.editor || line.reading}
+      data-overview-answers={pending && !!actions.onVerdict}
+      className={RECORD_LINE_CLASS}
+    >
+      <RecordLineBody actions={actions} line={line} />
+    </div>
+  );
+}
+
 function RecordLine({ actions, line }: LineProps) {
   const t = useTranslations("leadOverview");
   const { item } = actions;
@@ -219,19 +232,20 @@ function RecordLine({ actions, line }: LineProps) {
         role="group"
         tabIndex={-1}
         data-overview-item-preview=""
-        data-open={!!line.editor || line.reading}
-        data-overview-answers={pending && !!actions.onVerdict}
         aria-label={pending ? t("mt.pl", { text: item.text }) : undefined}
         id={discussionAnchor(item)}
-        className={RECORD_LINE_CLASS}
+        className="min-w-0"
         onPointerUp={(event) => {
-          if (event.target === event.currentTarget && line.editable) line.trigger.current?.click();
+          const { currentTarget, target } = event;
+          if (!line.editable || !(target instanceof Element)) return;
+          if (target === currentTarget || target.parentElement === currentTarget)
+            line.trigger.current?.click();
         }}
         onKeyDown={(event) => {
           moveShortcut({ ...actions, line }, event, t);
         }}
       >
-        <RecordLineBody actions={actions} line={line} />
+        <RecordLineLayout actions={actions} line={line} pending={pending} />
       </div>
     </PopoverAnchor>
   );

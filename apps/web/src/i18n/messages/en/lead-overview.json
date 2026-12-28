@@ -15,8 +15,8 @@
     "pg": "Progress",
     "pl": "Plan",
     "pn": "No previous reporting period",
-    "ps": "No submitted prior plan is available",
-    "pi": "The published prior plan is unavailable",
+    "ps": "No accepted report for last week.",
+    "pi": "Last week’s published report could not be read.",
     "hp": "Historical product",
     "ha": "Historical activity",
     "ag": "Activities",
@@ -55,7 +55,6 @@
     "nt": "Nothing planned.",
     "ni": "No items yet",
     "noEntries": "No entries",
-    "pu": "Last week’s report isn’t available.",
     "ua": "{kind} {name}",
     "ex": "Expand {name}",
     "co": "Collapse {name}"
