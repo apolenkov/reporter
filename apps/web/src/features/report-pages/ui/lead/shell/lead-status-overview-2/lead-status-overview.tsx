@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { LeadStatusOverviewOutput } from "@weeklyreport/shared";
-import { type ContextType, type JSX, useContext } from "react";
+import { type ContextType, type JSX, useContext, useState } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../../../shared/hooks/query/use-query-error-handler";
@@ -263,6 +263,16 @@ function LoadedOverview({ reads, targetReportId, output }: LoadedOverviewProps) 
   );
 }
 
+// Wait for the draft once per report. A replacement can temporarily reset the
+// editor while the open form still holds text needed by the recovery panel.
+function InitialDraft(props: LoadedOverviewProps) {
+  const waiting = props.reads.editor.status === "loading";
+  const [opened, setOpened] = useState(!waiting);
+  if (!opened && waiting) return <LeadFormSkeleton mode="overview" />;
+  if (!opened) setOpened(true);
+  return <LoadedOverview {...props} />;
+}
+
 export function LeadStatusOverview(props: LeadStatusOverviewProps): JSX.Element {
   const reads = useLeadStatusOverviewReads(props);
   const { editor, activeQ, overviewQ, activeReportId, targetReportId } = reads;
@@ -281,5 +291,12 @@ export function LeadStatusOverview(props: LeadStatusOverviewProps): JSX.Element 
       />
     );
   }
-  return <LoadedOverview reads={reads} targetReportId={targetReportId} output={overviewQ.data} />;
+  return (
+    <InitialDraft
+      key={targetReportId}
+      reads={reads}
+      targetReportId={targetReportId}
+      output={overviewQ.data}
+    />
+  );
 }

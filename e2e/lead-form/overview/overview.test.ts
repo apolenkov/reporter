@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { openLeadReport } from "../access.js";
-import { command, fill, findRole, getAttr, refsByRole, snapshot, waitText } from "../browser.js";
+import { command, fill, refsByRole, snapshot, waitText } from "../browser.js";
 import { registerE2eHooks } from "../fixtures.js";
 import { assertFocused, centerControl } from "../focus.js";
 import {
@@ -16,31 +16,30 @@ import {
   scopeSnapshot,
   scopeSnapshots,
   waitClosed,
+  waitScope,
+  waitSnapshot,
 } from "../helpers.js";
 import {
   addActivity,
   addForm,
   addInProgress,
-  expandHealth,
   historyText,
-  pressSaveShortcut,
   reloadOverview,
   saveUpdate,
   startActivity,
   value,
   writeCount,
 } from "../incomplete-record-drafts/overview.editing.fixtures.js";
+import { saveCanonicalFormEdit } from "../tests/sections/canonical-edit.js";
+import { openCarryStep, openReviewStep } from "../week-page.js";
 import {
   ACTIVITY,
   assertPlacement,
-  assertStatus,
   buttonNames,
   cancelUpdate,
   clickRole,
   discardChanges,
   EXTRA_UPDATES,
-  HEALTH,
-  HEALTH_SUMMARY,
   itemAction,
   LONG_UPDATE,
   namedBlock,
@@ -51,27 +50,24 @@ import {
   quickMove,
   recordCount,
   VERDICT_BUTTONS,
-  type Week,
   weekBlock,
   weekGroup,
 } from "./overview.fixtures.js";
 
 registerE2eHooks();
 
-const PULSE = new RegExp(`^${PRODUCT} .*inspect status$`, "u");
-
 void test("Overview shows product and activity lineage in all three weeks", async () => {
   await openLeadReport();
+  const carry = await waitScope({ role: "list", name: "Unfinished items from last week" });
+  const prior = scopeSnapshot(carry, "list", "Unfinished items from last week");
+  assert.equal(refsByRole(prior, "checkbox", `Mark: ${PREVIOUS_TEXT}`).length, 1);
   await continueToWriteStep();
-  await waitText("Activities");
   const headings = await snapshot();
-  assert.equal(scopeCount(headings, "heading", "Products"), 1);
-  assert.equal(scopeCount(headings, "heading", "Activities"), 1);
-  assert.ok(
-    (await weekBlock("Planned last week", LEAD_FORM_FIXTURE.previousText, PRODUCT)).includes(
-      LEAD_FORM_FIXTURE.previousText,
-    ),
-  );
+  assert.equal(scopeCount(headings, "article", `Product ${PRODUCT}`), 1);
+  assert.equal(scopeCount(headings, "article", `Activity ${ACTIVITY}`), 1);
+  assert.equal(scopeCount(headings, "heading", "Products"), 0);
+  assert.equal(scopeCount(headings, "heading", "Activities"), 0);
+  assert.equal(scopeCount(headings, "list", "Unfinished items from last week"), 0);
   // Owned stages stay with the item: read aloud beside its text.
   assert.match(
     await weekBlock("This week", LEAD_FORM_FIXTURE.currentText, PRODUCT),
@@ -89,7 +85,9 @@ void test("Overview shows product and activity lineage in all three weeks", asyn
   );
   assert.equal(refsByRole(activityScope, "textbox", entryLabel(ACTIVITY)).length, 1);
   assert.ok(!activityScope.snapshot.includes("owned stages"));
-  // The linked products are one press away, behind the name.
+  // The read-only preview keeps linked products behind the activity name.
+  await openReviewStep();
+  await waitScope({ role: "region", name: "Section preview before submission" });
   await clickRole("button", ACTIVITY);
   await waitText("Products:");
   assert.ok(
@@ -102,7 +100,6 @@ void test("Overview shows product and activity lineage in all three weeks", asyn
 void test("items rest as a status icon, text and stage badge", async () => {
   await openLeadReport();
   await continueToWriteStep();
-  await waitText("Activities");
   const text = LEAD_FORM_FIXTURE.currentText;
   const current = await weekGroup("This week", text, PRODUCT);
   const matchingItems = scopeSnapshots(current, "listitem").filter((row) =>
@@ -114,9 +111,12 @@ void test("items rest as a status icon, text and stage badge", async () => {
   const names = buttonNames(item.snapshot);
   // Week-page actions stay visible and keyboard reachable even at rest.
   const expectedButtons: readonly (readonly [string, (name: string) => boolean])[] = [
-    ["Mark done", (name) => name === `Mark done: ${text}`],
+    [
+      "Risk-locked status",
+      (name) => name === `Choose outcome: ${text}. Status: In progress · Unplanned`,
+    ],
     ["All statuses", (name) => name === `All statuses: ${text}`],
-    ["Edit text", (name) => name === editTextName(text, { rank: 1 })],
+    ["Edit text", (name) => name === editTextName(text, { priority: true })],
     ["Edit details: ", (name) => name.startsWith("Edit details: ")],
     ["Comments: ", (name) => /^\d+ comments?: /.test(name)],
   ];
@@ -126,7 +126,7 @@ void test("items rest as a status icon, text and stage badge", async () => {
   const editAction = await command([
     "eval",
     `(() => {
-      const row = [...document.querySelectorAll('[data-overview-item-preview]')].find(candidate => candidate.querySelector('[aria-label=${JSON.stringify(editTextName(LEAD_FORM_FIXTURE.currentText, { rank: 1 }))}]'));
+      const row = [...document.querySelectorAll('[data-overview-item-preview]')].find(candidate => candidate.querySelector('[aria-label=${JSON.stringify(editTextName(LEAD_FORM_FIXTURE.currentText, { priority: true }))}]'));
       const action = row?.querySelector('[data-overview-detail-action]');
       if (!action) return 'missing';
       const opacity = getComputedStyle(action).opacity;
@@ -138,7 +138,7 @@ void test("items rest as a status icon, text and stage badge", async () => {
   const stages = await command([
     "eval",
     `(() => {
-      const edit = document.querySelector('[aria-label=${JSON.stringify(editTextName(LEAD_FORM_FIXTURE.currentText, { rank: 1 }))}]');
+      const edit = document.querySelector('[aria-label=${JSON.stringify(editTextName(LEAD_FORM_FIXTURE.currentText, { priority: true }))}]');
       return (edit?.getAttribute('aria-describedby') ?? '').split(' ').map(id => document.getElementById(id)?.textContent ?? '').join(' ');
     })()`,
   ]);
@@ -148,11 +148,27 @@ void test("items rest as a status icon, text and stage badge", async () => {
     "The stages describe the item's edit control",
   );
   assert.equal(refsByRole(item, "button", /^All statuses: /u).length, 1);
-  // A prior commitment awaiting its verdict shows a question mark, never a
-  // status control: only the verdict rail answers it.
-  const previous = await weekBlock("Planned last week", PREVIOUS_TEXT, PRODUCT);
-  assert.match(previous, /group "How did it go\? /u);
-  assert.deepEqual(buttonNames(previous), VERDICT_BUTTONS);
+  // Last week's choices belong on the first step, not beside a current item.
+  assert.equal(scopeCount(current, "button", /^What about it\? /u), 0);
+  await openCarryStep();
+  const before = await waitScope({ role: "list", name: "Unfinished items from last week" });
+  const list = scopeSnapshot(before, "list", "Unfinished items from last week");
+  const prior = scopeSnapshots(list, "listitem").filter((row) =>
+    row.snapshot.includes(PREVIOUS_TEXT),
+  );
+  assert.equal(prior.length, 1);
+  const question = `What about it? ${PREVIOUS_TEXT}: What about it?`;
+  assert.deepEqual(buttonNames(prior[0]?.snapshot ?? ""), [question]);
+  await clickRole("button", question);
+  const menu = await waitSnapshot(
+    (data) => scopeCount(data, "menuitem") === VERDICT_BUTTONS.length,
+    "Expected the five answers for this work",
+  );
+  assert.deepEqual(
+    scopeSnapshots(menu, "menuitem").map((row) => row.snapshot.split('"')[1]),
+    VERDICT_BUTTONS,
+  );
+  await command(["press", "Escape"]);
 });
 
 void test("expanded units show every row and long updates stay in full", async () => {
@@ -197,23 +213,28 @@ void test("expanded units show every row and long updates stay in full", async (
   assert.equal(await writeCount(), before);
 });
 
-void test("report status is one summary line that expands on demand", async () => {
+void test("status and support counts stay on the editable card, with no manual override", async () => {
   await openLeadReport();
   await continueToWriteStep();
-  await waitText("Activities");
-  const collapsed = scopeSnapshot(await snapshot(), "region", "Report status");
-  assert.equal(scopeCount(collapsed, "DisclosureTriangle", HEALTH_SUMMARY), 1);
-  assert.equal(refsByRole(collapsed, "button", / inspect status$/u).length, 0);
-  await expandHealth();
-  const expanded = scopeSnapshot(await snapshot(), "region", "Report status");
-  assert.equal(refsByRole(expanded, "button", PULSE).length, 1);
+  const data = await snapshot();
+  assert.equal(scopeCount(data, "region", "Report status"), 0);
+  const card = scopeSnapshot(data, "article", `Product ${PRODUCT}`);
+  assert.equal(scopeCount(card, "button", PRODUCT), 0);
+  assert.equal(scopeCount(card, "button", /inspect status$/u), 0);
+  assert.equal(scopeCount(card, "list", `Risks and decisions for ${PRODUCT}`), 1);
+  assert.equal(scopeCount(card, "StaticText", "Blocked"), 1);
+  assert.equal(scopeCount(card, "StaticText", "1 risk · 2 decisions"), 1);
+  assert.equal(refsByRole(card, "button", "+ Risk").length, 1);
+  assert.equal(refsByRole(card, "button", "+ Decision").length, 1);
 });
 
-void test("the item dialog preserves pending input and makes health inspection modal", async () => {
+void test("the item dialog preserves pending input and isolates the card actions", async () => {
   await openLeadReport();
   await continueToWriteStep();
-  await expandHealth();
-  await namedRef("button", PULSE);
+  const productCard = { role: "article", name: `Product ${PRODUCT}` };
+  await waitScope(productCard);
+  const collapse = `Collapse ${PRODUCT}`;
+  await namedRef("button", collapse);
   await openEditor("This week", LEAD_FORM_FIXTURE.currentText, PRODUCT);
   const pending = `${LEAD_FORM_FIXTURE.currentText} pending`;
   await fill("Description *", pending);
@@ -221,17 +242,17 @@ void test("the item dialog preserves pending input and makes health inspection m
   const modalBackground = await command([
     "eval",
     `(() => {
-      const health = document.querySelector(${JSON.stringify(HEALTH)});
+      const health = document.querySelector('article[data-lead-card][aria-label=${JSON.stringify(productCard.name)}] [data-testid="week-header"]');
       const dialog = document.querySelector('[role="dialog"][aria-modal="true"]');
       return health !== null && dialog !== null && !dialog.contains(health) && health.closest('[aria-hidden="true"], [inert]') !== null;
     })()`,
   ]);
   assert.equal(modalBackground.result, true);
-  assert.equal(refsByRole(await snapshot(), "button", PULSE).length, 0);
+  assert.equal(refsByRole(await snapshot(), "button", collapse).length, 0);
   assert.equal(await value("Description *"), pending);
   await cancelUpdate("This week", PRODUCT);
   await discardChanges();
-  await waitClosed({ role: "dialog", name: "Edit item" });
+  await waitClosed({ role: "dialog", name: "Item" });
   assert.equal(await writeCount(), before);
   await reloadOverview();
   assert.ok(
@@ -246,9 +267,10 @@ void test("health inspection without an item dialog restores focus without write
   await openLeadReport();
   await continueToWriteStep();
   const before = await writeCount();
-  await expandHealth();
+  await openReviewStep();
+  await waitScope({ role: "region", name: "Section preview before submission" });
   const detailLabel = `Status for ${PRODUCT}`;
-  await clickRole("button", PULSE);
+  await clickRole("button", PRODUCT);
   const detail = await namedBlock("region", detailLabel);
   assert.ok(detail.includes(`All stages for ${PRODUCT}`));
   for (const label of [
@@ -268,16 +290,7 @@ void test("health inspection without an item dialog restores focus without write
   ])
     assert.ok(detail.includes(text));
   await clickRole("button", "Close status");
-  // The row has no label of its own: its name is what it shows, then the action.
-  assert.equal(
-    (
-      await command([
-        "eval",
-        `/^${PRODUCT} .*inspect status$/u.test(document.activeElement?.textContent ?? '')`,
-      ])
-    ).result,
-    true,
-  );
+  await assertFocused(PRODUCT);
   await clickRole("button", PRODUCT);
   await namedBlock("region", detailLabel);
   await command([
@@ -297,6 +310,8 @@ void test("activity health stays stage-free and historical health stays read-onl
   await openLeadReport();
   await continueToWriteStep();
   const before = await writeCount();
+  await openReviewStep();
+  await waitScope({ role: "region", name: "Section preview before submission" });
   const product = await roleText("article", `Product ${PRODUCT}`);
   await clickRole("button", ACTIVITY);
   const data = await snapshot();
@@ -349,31 +364,6 @@ for (const [width, height] of [
 
 // Edits one week's item through the canonical form and reads the saved record
 // back from the Overview.
-async function saveCanonicalFormEdit(week: Week): Promise<void> {
-  const text = `E2E canonical ${week} activity`;
-  await addActivity(text, week);
-  await openEditor(week, text);
-  const updated = `${text} updated`;
-  await fill("Description *", updated);
-  // A Next week plan carries no status: only This week has the status chips.
-  if (week === "This week") await clickRole("button", "In progress");
-  await pressSaveShortcut("Description *");
-  await waitClosed({ role: "form", name: `${week} update for ${ACTIVITY}` });
-  await saveDraft();
-  await reloadOverview();
-  const stored = await weekBlock(week, updated);
-  // A Next week plan has no status icon: its status is read in the editor.
-  if (week === "This week") await assertStatus({ column: week, text: updated }, "In progress");
-  assert.equal(stored.includes("Unplanned"), week === "This week");
-  await openEditor(week, updated);
-  assert.equal(await value("Description *"), updated);
-  if (week === "This week")
-    assert.equal(await getAttr(await namedRef("button", "In progress"), "aria-pressed"), "true");
-  else assert.equal(refsByRole(await snapshot(), "button", "In progress").length, 0);
-  await cancelUpdate(week);
-  await waitClosed({ role: "form", name: `${week} update for ${ACTIVITY}` });
-}
-
 void test("the item editor saves current and next week through the canonical form", async () => {
   await openLeadReport();
   await continueToWriteStep();
@@ -395,19 +385,19 @@ void test("the item editor saves current and next week through the canonical for
   );
 });
 
-void test("direct item actions edit details and move between current and next week", async () => {
+void test("the record window and direct actions move an item between current and next week", async () => {
   await openLeadReport();
   await continueToWriteStep();
   const text = "E2E reversible week placement";
   await addInProgress(text);
-  await itemAction({ column: "This week", text }, "More details");
+  await openEditor("This week", text);
   await clickRole("radio", "Next week");
   await fill("Description *", `${text} discarded`);
   await command(["press", "Escape"]);
   await discardChanges();
   await reloadOverview();
   assert.ok((await weekBlock("This week", text)).includes(text));
-  await itemAction({ column: "This week", text }, "More details");
+  await openEditor("This week", text);
   await clickRole("radio", "Next week");
   await namedBlock("form", `Next week update for ${ACTIVITY}`);
   await saveUpdate("Next week");
@@ -415,47 +405,38 @@ void test("direct item actions edit details and move between current and next we
   await assertPlacement("Next week", text);
   await itemAction({ column: "Next week", text }, "Move to this week");
   await waitText("Moved to This week.");
-  assert.equal(scopeCount(await snapshot(), "dialog", "Edit item"), 0);
+  assert.equal(scopeCount(await snapshot(), "dialog", "Item"), 0);
   await saveDraft();
   await reloadOverview();
   await assertPlacement("This week", text);
   await quickMove("This week", text);
   await waitText("Moved to Next week.");
-  assert.equal(scopeCount(await snapshot(), "dialog", "Edit item"), 0);
+  assert.equal(scopeCount(await snapshot(), "dialog", "Item"), 0);
   await saveDraft();
   await reloadOverview();
   await assertPlacement("Next week", text);
   await quickMove("Next week", text);
   await waitText("Moved to This week.");
-  assert.equal(scopeCount(await snapshot(), "dialog", "Edit item"), 0);
+  assert.equal(scopeCount(await snapshot(), "dialog", "Item"), 0);
   await saveDraft();
   await reloadOverview();
   await assertPlacement("This week", text);
   await itemAction({ column: "This week", text }, "Move to next week");
   await waitText("Moved to Next week.");
-  assert.equal(scopeCount(await snapshot(), "dialog", "Edit item"), 0);
+  assert.equal(scopeCount(await snapshot(), "dialog", "Item"), 0);
   await saveDraft();
   await reloadOverview();
   await assertPlacement("Next week", text);
   assert.equal(await recordCount(text), 1);
 });
 
-void test("Edit details changes the parent and persists its owned stage", async () => {
+void test("the record window changes the parent and persists its owned stage", async () => {
   await openLeadReport();
   await continueToWriteStep();
   const text = "E2E canonical parent placement";
   await addActivity(text);
-  await itemAction({ column: "This week", text }, "More details");
-  // The form slides in from the screen edge; click once it has arrived.
-  await command([
-    "wait",
-    "--fn",
-    `(() => {
-      const panel = document.querySelector('[data-slot="sheet-content"]');
-      return panel !== null && panel.getAnimations().every(({ playState }) => playState === 'finished');
-    })()`,
-  ]);
-  await findRole("DisclosureTriangle", "Edit details", { action: "click" });
+  await openEditor("This week", text);
+  await waitScope({ role: "form", name: `This week update for ${ACTIVITY}` });
   await command([
     "select",
     await namedRef("combobox", "Parent"),

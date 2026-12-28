@@ -126,10 +126,13 @@ function usePolicyTexts({ policy, derivedRules, now, timeZone }: PolicyRowProps)
   const t = useTranslations("adminOps");
   const locale = useAppLocale();
   const timing = formatPolicyTiming(policy, locale);
+  const canSchedule = policy.active && (policy.validUntil === null || policy.validUntil >= now);
   const next = policy.active ? nextSendDate(derivedRules, now, { timeZone, locale }) : null;
-  const nextSendLine = next
-    ? t("reminders.row.nextSend", { date: next })
-    : t("reminders.row.noUpcoming");
+  const noDateKey =
+    canSchedule && derivedRules.length === 0
+      ? "reminders.row.noScheduledSend"
+      : "reminders.row.noUpcoming";
+  const nextSendLine = next ? t("reminders.row.nextSend", { date: next }) : t(noDateKey);
   return { timing, nextSendLine };
 }
 

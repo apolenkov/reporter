@@ -27,21 +27,7 @@ describe("lead-week.css", () => {
         atRuleParams(rule) === "overview (width < 16rem)",
     );
     expect(row?.toString()).toContain("flex: 0 0 100%");
-    expect(row?.toString()).toContain("order: 1");
-  });
-
-  it("sizes the week list status column by its longest control group only on wide screens", () => {
-    const sizes = rules().filter((rule) =>
-      rule.selector.includes("ol:has(.overview-status-buttons"),
-    );
-    expect(sizes.map(atRuleParams)).toEqual([
-      "(width >= 48rem)",
-      "(width >= 48rem)",
-      "(width >= 48rem)",
-    ]);
-    for (const count of [2, 3, 4]) {
-      expect(sizes[count - 2]?.toString()).toContain(`--status-slots: ${count}`);
-    }
+    expect(row?.toString()).not.toContain("order:");
   });
 
   it("is imported by app.css", () => {
@@ -65,6 +51,15 @@ describe("lead-week.css", () => {
     expect(fixed.map((rule) => atRuleParams(rule))).toEqual([
       "screen and (width < 48rem) and (height >= 32rem)",
     ]);
+  });
+
+  it("keeps the feedback launcher clear of both phone action bars", () => {
+    const local = rules().find((rule) => rule.selector.includes("agentation-toolbar"));
+    expect(local?.selector).toContain(".lead-week-actions:not([data-menu-only])");
+    expect(local?.selector).toContain(".lead-item-actions");
+    // The launcher is 44px wide even when text grows. Only its edge inset scales.
+    expect(local?.toString()).toContain("padding-right: calc(52px + 1.25rem)");
+    expect(local && atRuleParams(local)).toContain("width < 48rem");
   });
 
   it("reserves the room under the phone actions in rem", () => {
@@ -104,7 +99,7 @@ describe("lead-week.css", () => {
 
     expect(note?.selector).toContain('[data-overview-variant="week-page"]');
     expect(note?.toString()).toContain(
-      "padding-inline: calc(var(--touch-target-min) + 0.25rem) 0.75rem",
+      "padding-inline: calc(var(--touch-target-min) + 0.5rem) 0.75rem",
     );
   });
 });
@@ -129,11 +124,16 @@ it("keeps slide editing controls above the pinned phone actions", () => {
   expect(atRuleParams(root)).toBe("screen and (width < 48rem) and (height >= 32rem)");
 });
 
-it("aligns notes with the shared status column on wide screens", () => {
-  const note = rules().find((rule) => rule.selector.endsWith("ol .overview-record > p"));
+it("reserves two status controls only for rows that have both controls", () => {
+  const note = rules().find(
+    (rule) =>
+      rule.selector.endsWith(".overview-record:has(.overview-status-buttons) > p") &&
+      atRuleParams(rule) === "(width >= 48rem)",
+  );
+  expect(rules().some((rule) => rule.selector.endsWith("ol .overview-record > p"))).toBe(false);
   if (!note) throw new Error("Missing note alignment");
   expect(atRuleParams(note)).toBe("(width >= 48rem)");
-  expect(note.toString()).toContain("var(--status-slots");
+  expect(note.toString()).toContain("2 * var(--touch-target-min");
   expect(note.toString()).toContain("+ 0.5rem");
 });
 
@@ -146,4 +146,17 @@ it("excludes the sticky action itself from the scroll clearance for content", ()
   expect(action?.toString()).toContain(
     "scroll-margin-top: calc(0px - var(--sticky-toolbar-offset))",
   );
+});
+
+it("leaves a full line for the title and its note beside a narrow review correction", () => {
+  const narrow = rules().filter((rule) =>
+    rule.selector.includes('data-overview-focus^="clarify:"]'),
+  );
+  const title = narrow.find((rule) => rule.selector.endsWith(".overview-record-trigger"));
+  const note = narrow.find((rule) => rule.selector.endsWith("> p"));
+  expect(title?.toString()).toContain("flex: 0 0 100%");
+  expect(title?.toString()).not.toContain("order:");
+  expect(css).not.toContain("reading-flow");
+  expect(title && atRuleParams(title)).toBe("overview (width < 24rem)");
+  expect(note?.toString()).toContain("padding-inline: 0");
 });

@@ -1,11 +1,6 @@
-import { Button } from "@weeklyreport/ui/components/ui/button";
-import { type JSX, type RefObject, useRef } from "react";
+import type { JSX } from "react";
 
 import { useTranslations } from "../../../../../../i18n/provider";
-import {
-  requestJumpTarget,
-  STATUS_EDITOR_TARGET,
-} from "../../../../../../shared/lib/keyboard/keyboard-events";
 import { ConfirmationDialog } from "../../../../../../shared/ui/dialogs/confirmation-dialog";
 import type { LeadFormLoadedViewModel } from "../../../../../report-sections";
 import type { LeadFormDialogsWriteActions } from "../lead-form-dialogs/lead-form-dialogs";
@@ -64,30 +59,7 @@ interface SubmitPromotion {
   readonly kind: "product" | "activity" | "stage";
 }
 
-// Opens the status editor and returns the element that should get focus back.
-function openStatusEditor(): HTMLElement | null {
-  // The guided screen mounts the editor on another step.
-  requestJumpTarget(STATUS_EDITOR_TARGET);
-  const panel = document.getElementById(STATUS_EDITOR_TARGET);
-  if (panel instanceof HTMLDetailsElement) {
-    panel.open = true;
-    return panel.querySelector("summary");
-  }
-  const heading = document.querySelector<HTMLButtonElement>(
-    '[data-testid="lead-section-product-status"] h2 button',
-  );
-  if (heading?.getAttribute("aria-expanded") === "false") heading.click();
-  return heading;
-}
-
-interface PromotionListProps {
-  readonly promotions: readonly SubmitPromotion[];
-  readonly buttonRef: RefObject<HTMLButtonElement | null>;
-  readonly disabled: boolean;
-  readonly onSetStatuses: () => void;
-}
-
-function PromotionList({ promotions, buttonRef, disabled, onSetStatuses }: PromotionListProps) {
+function PromotionList({ promotions }: { readonly promotions: readonly SubmitPromotion[] }) {
   const t = useTranslations("leadHeader");
   return (
     <div className="mt-3 space-y-2 text-sm">
@@ -97,15 +69,6 @@ function PromotionList({ promotions, buttonRef, disabled, onSetStatuses }: Promo
           <li key={status.id}>{status.label}</li>
         ))}
       </ul>
-      <Button
-        ref={buttonRef}
-        type="button"
-        size="touch"
-        disabled={disabled}
-        onClick={onSetStatuses}
-      >
-        {t("confirmDialog.setStatusesFirst")}
-      </Button>
     </div>
   );
 }
@@ -119,22 +82,9 @@ interface SubmitConfirmDialogProps {
   readonly onCancel: () => void;
 }
 
-function SubmitDetails({
-  promotions,
-  unsetOwnStageCount,
-  submitPending,
-  buttonRef,
-  onSetStatuses,
-}: SubmitConfirmDialogProps & Pick<PromotionListProps, "buttonRef" | "onSetStatuses">) {
+function SubmitDetails({ promotions, unsetOwnStageCount }: SubmitConfirmDialogProps) {
   if (!promotions?.length) return <UnsetStageWarning count={unsetOwnStageCount} />;
-  return (
-    <PromotionList
-      promotions={promotions}
-      buttonRef={buttonRef}
-      disabled={submitPending}
-      onSetStatuses={onSetStatuses}
-    />
-  );
+  return <PromotionList promotions={promotions} />;
 }
 
 // Resolve at close time because submission can replace the draft header.
@@ -146,20 +96,11 @@ const reportHeading = {
 
 function SubmitConfirmDialog(props: SubmitConfirmDialogProps) {
   const t = useTranslations("leadHeader");
-  const statusTarget = useRef<HTMLElement | null>(null);
-  const setStatusesRef = useRef<HTMLButtonElement>(null);
   // Every promotion is an unset status, an own stage as much as a product.
   const hasUnsetStatuses = Boolean(props.promotions?.length);
-  const setStatuses = () => {
-    statusTarget.current = openStatusEditor();
-    props.onCancel();
-  };
   return (
     <ConfirmationDialog
-      restoreFocusRef={statusTarget}
       restoreFocusFallbackRef={reportHeading}
-      initialFocusRef={hasUnsetStatuses ? setStatusesRef : undefined}
-      confirmVariant={hasUnsetStatuses ? "outline" : undefined}
       open
       onClose={props.onCancel}
       onConfirm={props.onConfirm}
@@ -170,7 +111,7 @@ function SubmitConfirmDialog(props: SubmitConfirmDialogProps) {
       isPending={props.submitPending}
     >
       <SubmitCountList counts={props.counts} />
-      <SubmitDetails {...props} buttonRef={setStatusesRef} onSetStatuses={setStatuses} />
+      <SubmitDetails {...props} />
     </ConfirmationDialog>
   );
 }

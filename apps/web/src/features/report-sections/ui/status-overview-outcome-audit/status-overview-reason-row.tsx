@@ -16,6 +16,7 @@ import {
 } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
+import { cursorIsFree } from "../../../../shared/lib/keyboard/cursor-is-free";
 import { OverviewRecordContext } from "../overview-record-context/overview-record-context";
 
 interface ReasonActionsProps {
@@ -88,12 +89,20 @@ function usePendingReason(
   }, [errorId, onReasonDraft, reason, input, t]);
 }
 
-// Takes focus again once a write ends, after the menu that started it has closed.
+// Takes focus when it opens, after the menu that opened it has closed, and again
+// once a write ends, unless the lead has moved on to another field meanwhile.
 export function useFocusWhenIdle(target: RefObject<HTMLElement | null>, busy: boolean): void {
+  const origin = useRef<Element | null | undefined>(undefined);
   useEffect(() => {
-    if (busy) return;
-    target.current?.focus();
-    const frame = requestAnimationFrame(() => target.current?.focus());
+    if (busy) {
+      origin.current = document.activeElement;
+      return;
+    }
+    const focus = () => {
+      if (origin.current === undefined || cursorIsFree(origin.current)) target.current?.focus();
+    };
+    focus();
+    const frame = requestAnimationFrame(focus);
     return () => {
       cancelAnimationFrame(frame);
     };

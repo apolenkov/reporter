@@ -5,6 +5,7 @@ import {
   worstCanonicalStatus,
 } from "@weeklyreport/shared";
 
+import { DEFAULT_SUBMIT_STATUS } from "../lead-form-2/lead-submit-payload";
 import type {
   StatusOverviewSection,
   StatusOverviewUnit,
@@ -85,16 +86,19 @@ function projectRisks(
   });
 }
 
-function activityStatus(
+/** The risks alone set the status of a current unit: without one it is on track. */
+function statusFromRisks(
   unit: StatusOverviewUnit,
-  section: StatusOverviewSection,
   risks: ReportHealthUnit["risks"],
 ): CanonicalStatus {
-  if (unit.kind !== "activity" || unit.historical) return unit.status;
-  const stored = section.activities.find((activity) => activity.activityId === unit.id)?.status;
+  if (unit.historical) return unit.status;
+  // As on every other screen, an unfinished risk raises no alarm.
+  const alarming = risks.filter((risk) => risk.impact.trim() && risk.mitigation.trim());
+  // An old mark that no risk explains is unknown until the next submission.
+  if (alarming.length === 0 && unit.unbackedMark) return "empty";
   return worstCanonicalStatus([
-    trafficLightToCanonical(stored),
-    ...risks.map((risk) => risk.severity),
+    trafficLightToCanonical(DEFAULT_SUBMIT_STATUS),
+    ...alarming.map((risk) => risk.severity),
   ]);
 }
 
@@ -104,7 +108,7 @@ function projectUnit(unit: StatusOverviewUnit, section: StatusOverviewSection): 
     key: unit.key,
     name: unit.name,
     kind: unit.kind,
-    status: activityStatus(unit, section, risks),
+    status: statusFromRisks(unit, risks),
     unbackedMark: unit.unbackedMark ?? null,
     stages: unit.stages,
     missingStages: unit.stages
@@ -150,5 +154,18 @@ export function projectReportHealthPulse(
     missing: current.filter(isMissing).length,
     marked: current.filter((unit) => unit.unbackedMark !== null).length,
     total: current.length,
+  };
+}
+
+// Submission fills missing marks. Keep the existing risk floors and leave the
+// editable draft, including its missing-status reminders, untouched.
+export function previewHealth(unit: ReportHealthUnit): ReportHealthUnit {
+  const onSubmit = (value: CanonicalStatus) =>
+    value === "empty" ? trafficLightToCanonical(DEFAULT_SUBMIT_STATUS) : value;
+  return {
+    ...unit,
+    status: onSubmit(unit.status),
+    stages: unit.stages.map((stage) => ({ ...stage, status: onSubmit(stage.status) })),
+    missingStages: [],
   };
 }

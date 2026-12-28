@@ -50,12 +50,12 @@ it("opens a folded card when clarifying a record", async () => {
   await user.click(screen.getByRole("button", { name: "Review" }));
   const preview = await screen.findByTestId("guided-preview-step");
   await user.click(within(preview).getByRole("button", { name: "Clarify: Current work" }));
-  expect(screen.getByRole("button", { name: "Collapse Payments" })).toHaveAttribute(
+  expect(screen.getByRole("button", { name: "Collapse Payments", hidden: true })).toHaveAttribute(
     "aria-expanded",
     "true",
   );
   const record = screen.getByRole("dialog", { name: "Item" });
-  expect(within(record).getByRole("textbox", { name: "Item text" })).toHaveValue("Current work");
+  expect(within(record).getByRole("textbox", { name: /^Description/ })).toHaveValue("Current work");
 });
 
 const fieldName = "Add what happened — Payments, This week";

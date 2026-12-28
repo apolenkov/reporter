@@ -2,7 +2,7 @@ export { deriveHeadPeriods } from "./model/head-report-periods";
 export { retainedDraftSourceReason } from "./model/retained-draft-source";
 export type { CrossAuthorEntry } from "./model/sdlc-cross-author";
 export { useHistoryData } from "./model/use-lead-form-fill-from/use-report-history-data";
-export { ActivityStatusPills, ActivityStatusSection } from "./ui/activity-status-section";
+export { ActivityStatusSection } from "./ui/activity-status-section";
 export { CurrentWeekSection } from "./ui/current-week-section";
 export {
   buildActivityDecisionSave,

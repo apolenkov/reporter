@@ -115,7 +115,7 @@ describe("preserveResolvedItemJson", () => {
       [persistedItem({ resolution: canonicalResolution })],
     );
 
-    const rows = toItemRows(section([incoming]), SECTION_ID, preserved);
+    const rows = toItemRows(section([incoming]), SECTION_ID, { resolutionByStableId: preserved });
 
     expect(preserved.get(STABLE_ID)).toBe(canonicalResolution);
     expect(rows[0]).toMatchObject({ resolution: canonicalResolution });

@@ -128,7 +128,11 @@ async function setup(server = { current: makeSection() as ReportSectionReadModel
     ready().view.draftActions.onRisksChange([risk]);
     ready().view.draftActions.onDecisionsChange([decision]);
   });
-  return { ...rendered, ready, requests, port, client, server };
+  const riskKey = expectDefined(ready().draft.section.risks[0]?.stableId);
+  const decisionKey = expectDefined(ready().draft.section.decisions[0]?.stableId);
+  expect(riskKey).not.toBe(risk.id);
+  expect(decisionKey).not.toBe(decision.id);
+  return { ...rendered, ready, riskKey, decisionKey, requests, port, client, server };
 }
 
 async function updateEditor(change: (() => Promise<unknown>) | (() => void)): Promise<void> {
@@ -153,12 +157,12 @@ describe("unfinished cards through the real editor save owner", () => {
     expectNotes("Save pending, unfinished");
     const request = expectDefined(h.requests[0]);
     expect(request.input.risks[0]).toMatchObject({
-      stableId: risk.id,
+      stableId: h.riskKey,
       impact: null,
       mitigation: null,
     });
     expect(request.input.decisions[0]).toMatchObject({
-      stableId: decision.id,
+      stableId: h.decisionKey,
       impact: null,
     });
     await updateEditor(() => {
@@ -414,14 +418,14 @@ describe("unfinished cards through the real editor save owner", () => {
       });
       expect(h.ready().draft.section.risks).toEqual([
         expect.objectContaining({
-          stableId: risk.id,
+          stableId: h.riskKey,
           impact: "Completed impact",
           mitigation: "Completed mitigation",
         }),
       ]);
       expect(h.ready().draft.section.decisions).toEqual([
         expect.objectContaining({
-          stableId: decision.id,
+          stableId: h.decisionKey,
           impact: "Completed decision impact",
         }),
       ]);
@@ -496,7 +500,7 @@ describe("unfinished cards through the real editor save owner", () => {
     expect(h.ready().draft.section.risks).toEqual([
       expect.objectContaining({
         id: "server-risk",
-        stableId: risk.id,
+        stableId: h.riskKey,
         risk: "Local risk edit",
         mitigation: "New server mitigation",
         severity: "blocked",
@@ -505,7 +509,7 @@ describe("unfinished cards through the real editor save owner", () => {
     expect(h.ready().draft.section.decisions).toEqual([
       expect.objectContaining({
         id: "server-decision",
-        stableId: decision.id,
+        stableId: h.decisionKey,
         text: "Local decision edit",
         deadline: new Date("2026-12-01"),
       }),

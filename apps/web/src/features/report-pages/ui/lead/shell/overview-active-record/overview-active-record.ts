@@ -56,7 +56,7 @@ function recordStatus({ editor, actions, dialog, locale }: RecordContext) {
   return {
     failed,
     pending: dialog.submission !== null && !actions.error,
-    error: failed ? t("overview.notSavedConnection") : actions.error,
+    error: failed && !dialog.detailsOpen ? t("overview.notSavedConnection") : actions.error,
   };
 }
 
@@ -130,7 +130,7 @@ export function recordPanel({
   const dialog = actions.dialog;
   if (!editor || dialog?.mode !== "edit" || dialog.surface !== "record" || actions.recoveryReason)
     return null;
-  const source = dialog.target.focusNextStep === true ? "next" : dialog.week;
+  const source = dialog.target.focusNextStep === true ? "next" : dialog.target.source;
   const occurrence = findOccurrence(model, source, dialog.target.recordId);
   if (!occurrence?.editTarget || !occurrence.recordId) return null;
   const published = isLockedOrPublished(editor, model, {

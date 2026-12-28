@@ -148,7 +148,7 @@ describe("section slide utilities", () => {
     expect(slide.blockedCount).toBe(1);
     expect(slide.tone).toBe("blocked");
     expect(meetingProducts(slide, "lead", "en").map((product) => product.status)).toContain("red");
-    expect(slide.grid?.products.find((product) => product.id === PRODUCT_ID)?.status).toBe("green");
+    expect(slide.grid?.products.find((product) => product.id === PRODUCT_ID)?.status).toBeNull();
     expect(slide.readiness).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: "current", status: "ready" }),
@@ -177,11 +177,9 @@ describe("section slide utilities", () => {
         nextItems: ["Prepare rollout notes"],
         priorities: ["Closed release blockers"],
         stages: [
-          // Discovery is persisted yellow but has NO covering risk, so the
-          // shared derivation collapses it to green — the slide agrees with
-          // the card (which collapses an unbacked severity to on-track).
-          // Build stays green.
-          expect.objectContaining({ name: "Discovery", status: "green" }),
+          // Discovery is persisted yellow but has NO covering risk, so it has
+          // no status here, as on every other surface. Build stays green.
+          expect.objectContaining({ name: "Discovery", status: null }),
           expect.objectContaining({ name: "Build", status: "green" }),
         ],
       }),
@@ -225,7 +223,7 @@ describe("section slide utilities", () => {
     ]);
   });
 
-  it("collapses a persisted red stage with no covering risk to green, and a red stage with an at-risk-only risk to yellow", () => {
+  it("leaves a persisted red stage with no covering risk without a status, and a red stage with an at-risk-only risk to yellow", () => {
     // The slide derives status from risks via the shared
     // deriveStageStatus, exactly like the card — so it collapses an
     // unbacked persisted severity DOWN instead of only flooring up. Build is
@@ -269,8 +267,8 @@ describe("section slide utilities", () => {
     );
 
     expect(slide.productSlides[0]?.stages).toEqual([
-      // Persisted red, no covering risk → collapses to green.
-      expect.objectContaining({ name: "Discovery", status: "green" }),
+      // Persisted red, no covering risk → no status.
+      expect.objectContaining({ name: "Discovery", status: null }),
       // Persisted red, but the only covering risk is at-risk → collapses to yellow.
       expect.objectContaining({ name: "Build", status: "yellow" }),
     ]);
@@ -311,7 +309,7 @@ describe("section slide utilities", () => {
         risks: [],
       }),
     );
-    expect(collapsed.productSlides[0]?.status).toBe("green");
+    expect(collapsed.productSlides[0]?.status).toBeNull();
 
     // Case B — a covering blocked risk on an empty persisted stage floors the
     // product status to red even though the persisted trafficLight is null.
@@ -367,7 +365,7 @@ describe("section slide utilities", () => {
     );
 
     expect(slide.productSlides[0]?.stages).toEqual([
-      expect.objectContaining({ name: "Discovery", status: "green" }),
+      expect.objectContaining({ name: "Discovery", status: null }),
       expect.objectContaining({ name: "Build", status: "red" }),
     ]);
   });

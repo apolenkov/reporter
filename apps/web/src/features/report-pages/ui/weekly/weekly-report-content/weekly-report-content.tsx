@@ -129,12 +129,14 @@ function LeadCounts(props: ReportContentProps) {
     "page.leadsBlocked",
   );
   return (
-    <div className="flex flex-wrap items-center gap-x-3">
-      <p className="text-lg font-semibold">{t("page.leadsTitle", { count: cards.length })}</p>
-      <span className="text-compact text-[var(--color-muted-foreground)]">{list}</span>
-      <span className="text-compact text-[var(--color-muted-foreground)] first-letter:uppercase">
-        {figureScopeText(shownSectionsIncludeDrafts(props), tc)}
-      </span>
+    <div className="flex flex-wrap items-start gap-x-3">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 max-md:order-last max-md:basis-full">
+        <p className="text-lg font-semibold">{t("page.leadsTitle", { count: cards.length })}</p>
+        <span className="text-compact text-[var(--color-muted-foreground)]">{list}</span>
+        <span className="text-compact text-[var(--color-muted-foreground)] first-letter:uppercase">
+          {figureScopeText(shownSectionsIncludeDrafts(props), tc)}
+        </span>
+      </div>
       {props.reviewEnabled ? (
         <SubmissionFilterMenu value={props.submissionFilter} onChange={props.onFilterChange} />
       ) : null}

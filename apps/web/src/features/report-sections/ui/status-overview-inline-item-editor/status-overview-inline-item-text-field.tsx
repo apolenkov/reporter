@@ -1,12 +1,12 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { Checkbox, Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
+import { Textarea } from "@weeklyreport/ui/components/ui/forms/controls";
 import { type JSX, type RefObject, useState } from "react";
 
-import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { stageDisplayName } from "../../../../shared/lib/format/stage/stage-label";
+import { useTranslations } from "../../../../i18n/provider";
 import { useFormKeys } from "../../../../shared/lib/keyboard/form-keys";
 import type { ItemComposerProps, RiskComposerProps } from "../../model/contextual-entry-contract";
 import { useFocusOnMount } from "../inline-focus/use-focus-on-mount";
+import { StageToggles } from "../overview-record-context/overview-stages";
 
 type SharedRecordView = RiskComposerProps["view"];
 
@@ -90,11 +90,9 @@ interface InlineRecordTextFieldProps {
   readonly onTextChange: (next: string) => void;
 }
 
-export function InlineRecordTextField({
-  inputRef,
-  ...props
-}: InlineRecordTextFieldProps): JSX.Element {
-  const { id, name, label, required, compact, value, error } = props;
+export function InlineRecordTextField(props: InlineRecordTextFieldProps): JSX.Element {
+  const { id, name, label, required, compact, value, error, inputRef, pending, onTextChange } =
+    props;
   return (
     <label className="grid min-w-0 gap-2 text-sm">
       <RecordFieldCaption label={label} required={required} compact={compact} />
@@ -103,13 +101,14 @@ export function InlineRecordTextField({
         name={name}
         aria-label={label}
         required={required}
+        className={compact ? "h-11 min-h-11" : undefined}
         rows={compact ? 1 : 2}
         value={value}
-        disabled={props.pending}
+        disabled={pending}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-${name}` : undefined}
         onChange={(event) => {
-          props.onTextChange(event.target.value);
+          onTextChange(event.target.value);
         }}
       />
       {error && (
@@ -121,58 +120,44 @@ export function InlineRecordTextField({
   );
 }
 
+function StageError({ id, message }: { readonly id: string; readonly message: string }) {
+  return (
+    <p className="text-compact text-destructive" id={`${id}-stages`}>
+      {message}
+    </p>
+  );
+}
+
 interface OwnedStageProps {
-  readonly stage: string;
   readonly stageNames: readonly string[];
   readonly view: SharedRecordView;
   readonly onStagesChange: (next: readonly string[]) => void;
 }
 
-function OwnedStageChoice({ stage, stageNames, view, onStagesChange }: OwnedStageProps) {
+export function InlineRecordOwnedStages(
+  props: OwnedStageProps & { readonly id: string },
+): JSX.Element {
+  const { stageNames, view, id, onStagesChange } = props;
   const t = useTranslations("leadOverview");
-  const locale = useAppLocale();
-  return (
-    <label className="relative inline-flex min-h-11 cursor-pointer items-center rounded-md border border-border px-3 text-sm has-checked:border-primary has-checked:bg-muted has-checked:text-primary has-focus-visible:ring-2 [overflow-wrap:anywhere]">
-      <Checkbox
-        className="absolute inset-0 size-full cursor-pointer opacity-0"
-        name="stageNames"
-        value={stage}
-        checked={stageNames.includes(stage)}
-        disabled={view.pending}
-        onChange={(event) => {
-          onStagesChange(
-            event.target.checked
-              ? [...stageNames, stage]
-              : stageNames.filter((name) => name !== stage),
-          );
-        }}
-      />
-      {stageDisplayName(stage, locale)}
-      {!view.eligibleStages.includes(stage) && t("rf.nl")}
-    </label>
-  );
-}
 
-export function InlineRecordOwnedStages({
-  stageNames,
-  view,
-  id,
-  onStagesChange,
-}: Omit<OwnedStageProps, "stage"> & { readonly id: string }): JSX.Element {
-  const t = useTranslations("leadOverview");
-  const stages = [...new Set([...view.eligibleStages, ...stageNames])];
   return (
     <fieldset
-      className="flex min-w-0 flex-wrap gap-2 text-sm"
+      className="min-w-0 space-y-1 text-sm"
       aria-invalid={Boolean(view.errors.stageNames)}
       aria-describedby={view.errors.stageNames ? `${id}-stages` : undefined}
     >
-      <legend>{t("sh.st")}</legend>
+      <legend className="mb-1 text-compact font-semibold text-muted-foreground">
+        {t("sh.st")}
+      </legend>
       {view.eligibleStages.length === 0 && <p>{t("rf.no")}</p>}
-      {stages.map((stage) => (
-        <OwnedStageChoice key={stage} {...{ stage, stageNames, view, onStagesChange }} />
-      ))}
-      {view.errors.stageNames && <p id={`${id}-stages`}>{view.errors.stageNames}</p>}
+      <StageToggles
+        owned={view.eligibleStages}
+        selected={stageNames}
+        disabled={view.pending}
+        allowEmpty
+        onChange={onStagesChange}
+      />
+      {view.errors.stageNames && <StageError id={id} message={view.errors.stageNames} />}
     </fieldset>
   );
 }
@@ -239,12 +224,17 @@ export function InlineRecordActions({
 }): JSX.Element {
   const tc = useTranslations("common");
   return (
-    <div className="flex flex-wrap gap-2">
-      <Button type="submit" size="touch" disabled={!view.canSubmit || view.pending}>
-        {saveLabel}
-      </Button>
-      <Button type="button" variant="outline" size="touch" onClick={onCancel}>
+    <div className="lead-item-actions flex shrink-0 flex-wrap justify-end gap-2">
+      <Button type="button" variant="ghost" size="touch" onClick={onCancel}>
         {view.cancelLabel ?? tc("actions.cancel")}
+      </Button>
+      <Button
+        type="submit"
+        size="touch"
+        className="rounded-[var(--radius-md)]"
+        disabled={!view.canSubmit || view.pending}
+      >
+        {view.compactContext ? tc("actions.save") : saveLabel}
       </Button>
     </div>
   );

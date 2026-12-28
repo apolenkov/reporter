@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { expect, it, vi } from "vitest";
@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
-it("retains newer popover text and one blocker when an earlier write fails", async () => {
+it("keeps the text and one blocker when its write fails", async () => {
   const user = userEvent.setup();
   const request = Promise.withResolvers<never>();
   const save = vi.fn(() => request.promise);
@@ -26,27 +26,27 @@ it("retains newer popover text and one blocker when an earlier write fails", asy
     }),
   );
   const panel = screen.getByRole("dialog", { name: "Item" });
-  const field = within(panel).getByRole("textbox", { name: "Item text" });
-  await user.type(field, " dispatched{Enter}");
+  const field = within(panel).getByRole("textbox", { name: /^Description/ });
+  await user.type(field, " dispatched{Control>}{Enter}{/Control}");
   await waitFor(() => {
     expect(save).toHaveBeenCalledOnce();
   });
-  await user.type(field, " later");
   await act(async () => {
     request.reject(new Error("Unavailable"));
     await request.promise.catch(() => undefined);
   });
   expect(
-    await within(panel).findByText("Not saved. The connection dropped. Your text is kept here."),
+    await within(panel).findByText("Save failed. Your update is still here; try saving again."),
   ).toBeVisible();
-  expect(field).toHaveValue("Current work dispatched later");
-  expect(within(panel).getByRole("button", { name: "Retry" })).toBeEnabled();
-  expect(within(panel).getByRole("button", { name: "Discard" })).toBeEnabled();
-  await user.click(screen.getByTestId("lead-completion-submit"));
+  expect(field).toHaveValue("Current work dispatched");
+  expect(within(panel).getByRole("button", { name: "Save" })).toBeEnabled();
+  expect(within(panel).getByRole("button", { name: "Cancel" })).toBeEnabled();
+  // The window covers the page; a click that still reaches Submit must not leave it.
+  fireEvent.click(screen.getByTestId("lead-completion-submit"));
   expect(screen.queryByTestId("guided-preview-step")).toBeNull();
   expect(field).toBeVisible();
-  expect(field).toHaveValue("Current work dispatched later");
+  expect(field).toHaveValue("Current work dispatched");
   expect(toast.info).toHaveBeenCalledWith(
-    expect.stringMatching(/Unsaved update: Current work dispatched later/),
+    expect.stringMatching(/Unsaved update: Current work dispatched/),
   );
 });

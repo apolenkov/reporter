@@ -141,7 +141,7 @@ it("opens Step 2 for an address that names a product", async () => {
   expect(screen.queryByTestId("guided-carry-step")).not.toBeInTheDocument();
 });
 
-it("opens the status editor on Step 2 from the Step 3 submit dialog", async () => {
+it("submits without asking for statuses: they follow the risks", async () => {
   const user = userEvent.setup();
   render(
     <Wrapper unsetAnalyticsStatus>
@@ -159,34 +159,23 @@ it("opens the status editor on Step 2 from the Step 3 submit dialog", async () =
   await screen.findByText("Closed Q3 funnel report");
   await user.click(screen.getByRole("button", { name: "Review" }));
   await user.click(await screen.findByRole("button", { name: "Confirm and submit" }));
-  expect(document.getElementById("overview-status-editor")).toBeNull();
-
-  await user.click(await screen.findByRole("button", { name: "Set statuses first" }));
-
-  const editor = document.getElementById("overview-status-editor");
-  expect(editor).toHaveAttribute("open");
-  await waitFor(() => {
-    expect(editor?.querySelector("summary")).toHaveFocus();
-  });
-  expect(screen.getByRole("button", { name: "This and next" })).toHaveAttribute(
-    "aria-current",
-    "step",
-  );
+  expect(await screen.findByRole("alertdialog")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Set statuses first" })).toBeNull();
 });
 
 function shell(setStep: GuidedWeeklyFlowHandle["setStep"], pendingInput: boolean) {
-  const guided = { reportId: REPORT_ID, step: "write", setStep } as unknown;
+  const guided = { reportId: REPORT_ID, step: "write", setStep, carriedItems: [] } as unknown;
   return (
     <GuidedWeeklyShell
       active
       guided={guided as GuidedWeeklyFlowHandle}
       model={{ units: [] } as never}
+      health={{ units: [], blocked: 0, atRisk: 0, missing: 0, marked: 0, total: 0 }}
       readiness={{ blockingIssues: [] } as never}
       hasUnansweredPlans={false}
       pendingInput={pendingInput}
       canStartAction
       submitDisabled={false}
-      onVerdict={vi.fn()}
       onOpenWork={vi.fn()}
       onClarifyRecord={vi.fn()}
       onRequestSubmit={vi.fn()}
@@ -219,4 +208,25 @@ it("keeps the step while there is unsaved input and stops listening once gone", 
     requestJumpTarget(`product:${PROJECT_ID}`);
   });
   expect(setStep).toHaveBeenCalledOnce();
+});
+
+it("opens a linked risk on the writing step and focuses its row", async () => {
+  const id = "show-in-report:risk:a0000000-0000-4000-8000-000000000099";
+  window.history.replaceState(null, "", `#${id}`);
+  render(
+    <Wrapper coveringRisk predecessorItem={PRIOR_ITEM}>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  await waitFor(() => {
+    expect(document.getElementById(id)).toHaveFocus();
+  });
+  expect(screen.getByRole("button", { name: "This and next" })).toHaveAttribute(
+    "aria-current",
+    "step",
+  );
+  expect(document.getElementById(id)?.closest("article")).toHaveAttribute(
+    "id",
+    `product:${PROJECT_ID}`,
+  );
 });

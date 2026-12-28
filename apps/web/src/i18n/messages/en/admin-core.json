@@ -25,6 +25,13 @@
     "showLatestFailed": "Could not load the latest data. Try again.",
     "keepEditing": "Keep editing"
   },
+  "home": {
+    "title": "Needs attention",
+    "noActions": "No pending requests or failed jobs.",
+    "countsUnavailable": "Some data could not be loaded.",
+    "failedJobs": "{count, plural, one {# failed job} other {# failed jobs}}",
+    "progress": "{period}: {submitted} of {total} submitted"
+  },
   "tabGroups": {
     "catalog": "People and catalog",
     "reporting": "Reporting",
@@ -32,7 +39,7 @@
   },
   "settings": {
     "title": "Settings",
-    "description": "Organization identity, reporting defaults, reminders, and notifications.",
+    "description": "Organization identity, reporting defaults, timezone, and notifications.",
     "sectionAria": "Settings section",
     "sections": {
       "identity": "Identity",
@@ -43,7 +50,6 @@
   },
   "users": {
     "title": "Users",
-    "description": "Manage group members and their roles.",
     "count": "{count, plural, one {# user} other {# users}}",
     "filterStatusAria": "Filter by status",
     "filterRoleAria": "Filter by role",

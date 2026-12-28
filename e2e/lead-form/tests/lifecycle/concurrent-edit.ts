@@ -55,10 +55,16 @@ export function assertPreviousControls(previous: BrowserSnapshot, canPlan: boole
     0,
   );
   assert.equal(
-    scopeCount(previous, "group", `How did it go? ${LEAD_FORM_FIXTURE.previousText}`),
+    scopeCount(previous, "group", `What about it? ${LEAD_FORM_FIXTURE.previousText}`),
     canPlan ? 1 : 0,
   );
-  for (const answer of ["Done", "In progress", "Next week", "Paused…", "Won’t do…"]) {
+  for (const answer of [
+    "Done",
+    "Continue this week",
+    "Move to next week",
+    "Paused…",
+    "Won’t do…",
+  ]) {
     assert.equal(refsByRole(previous, "button", answer).length, canPlan ? 1 : 0, answer);
   }
 }

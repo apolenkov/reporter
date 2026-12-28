@@ -40,7 +40,7 @@ it("keeps stale stages and the text until the Lead chooses an eligible replaceme
   expect(screen.getByRole("alert")).toHaveTextContent("Choose an available stage.");
   expect(save).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole("button", { name: "Testing" }));
-  await userEvent.click(screen.getByRole("button", { name: "Design" }));
+  await userEvent.click(screen.getByRole("button", { name: /^Design/u }));
   await userEvent.click(screen.getByRole("button", { name: "Save" }));
   expect(save).toHaveBeenCalledOnce();
 });

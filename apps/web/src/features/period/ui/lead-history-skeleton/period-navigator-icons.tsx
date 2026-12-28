@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { formatDateWithYear } from "../../../../shared/lib/format/format-date";
+import { UNAVAILABLE_ARROW_CLASS } from "../../../../shared/ui/report-shell/unavailable-arrow";
 import type { ReportPeriod } from "../../../report-sections";
 import type { PeriodNavigatorSelection } from "../../model/use-lead-form-fill-from/use-period-navigator";
 
@@ -75,7 +76,12 @@ interface PeriodNavArrowButtonProps {
 }
 
 function arrowLook(direction: "prev" | "next", compact: boolean) {
-  if (compact) return { variant: "ghost", size: "icon-touch" } as const;
+  if (compact)
+    return {
+      variant: "ghost",
+      size: "icon-touch",
+      className: UNAVAILABLE_ARROW_CLASS,
+    } as const;
   return { variant: "outline", size: "sm", className: ARROW_GRID_CLASS[direction] } as const;
 }
 

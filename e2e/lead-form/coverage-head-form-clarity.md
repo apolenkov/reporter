@@ -39,31 +39,38 @@ lifecycle scenario.
 
 The inventory has **72 rows: 63 mapped capability groups and 9 explicit
 source-only/execution dispositions**, reconciled against the actual actions,
-assertions and source rather than titles alone. The runner registers **177 browser cases** across 19 logical test suites (including `guided-steps.test.ts`).
+assertions and source rather than titles alone. The runner registers **188 browser cases** across 26 test files.
 Unwritten subcases and unavailable controls have explicit dispositions below.
 
-| Browser test file                  | Authored cases |
-| ---------------------------------- | -------------: |
-| `completion.test.ts`               |             27 |
-| `contextual-records.test.ts`       |              4 |
-| `guided-steps.test.ts`             |              1 |
-| `head-form-clarity.test.ts`        |              4 |
-| `header-fit.test.ts`               |             10 |
-| `incomplete-record-drafts.test.ts` |              3 |
-| `interface-language.test.ts`       |              1 |
-| `lead-input.test.ts`               |              2 |
-| `lead-week-page.test.ts`           |             10 |
-| `lifecycle.test.ts`                |             18 |
-| `navigation.test.ts`               |             15 |
-| `overview-layout.test.ts`          |              3 |
-| `overview.test.ts`                 |             49 |
-| `report-circle.test.ts`            |              1 |
-| `reporter-entry.test.ts`           |              2 |
-| `retained-copy.test.ts`            |              3 |
-| `return-circle.test.ts`            |              1 |
-| `screen-quality.test.ts`           |              1 |
-| `sections.test.ts`                 |             22 |
-| Total                              |        **177** |
+| Browser test file                                                            | Authored cases |
+| ---------------------------------------------------------------------------- | -------------: |
+| `completion.cases.test.ts`                                                   |             13 |
+| `completion.published-lineage-disables-fill.test.ts`                         |              8 |
+| `completion.test.ts`                                                         |              6 |
+| `contextual-records.test.ts`                                                 |              4 |
+| `head-form-clarity.test.ts`                                                  |              4 |
+| `incomplete-record-drafts/incomplete-record-drafts.test.ts`                  |              3 |
+| `incomplete-record-drafts/lifecycle.test.ts`                                 |             18 |
+| `incomplete-record-drafts/navigation.open-work-read-failure.test.ts`         |              5 |
+| `incomplete-record-drafts/navigation.test.ts`                                |             10 |
+| `incomplete-record-drafts/overview-layout.test.ts`                           |              3 |
+| `incomplete-record-drafts/overview.cases.test.ts`                            |             23 |
+| `incomplete-record-drafts/overview.continue-outcome-limits-preserve.test.ts` |              4 |
+| `overview/interface-language.test.ts`                                        |              1 |
+| `overview/overview.previously-planned-paused-verdict.test.ts`                |             10 |
+| `overview/overview.test.ts`                                                  |             12 |
+| `overview/reporter-entry.test.ts`                                            |              2 |
+| `overview/retained-copy.test.ts`                                             |              3 |
+| `overview/sections.test.ts`                                                  |             22 |
+| `tests/circle/lead-input.test.ts`                                            |              2 |
+| `tests/circle/report-circle.test.ts`                                         |              1 |
+| `tests/guided-steps.test.ts`                                                 |              1 |
+| `tests/header-fit.test.ts`                                                   |             10 |
+| `tests/lead-week-page.test.ts`                                               |             16 |
+| `tests/return-circle.test.ts`                                                |              2 |
+| `tests/screen-quality.test.ts`                                               |              1 |
+| `tests/word-wrapping.test.ts`                                                |              4 |
+| Total                                                                        |        **188** |
 
 The browser-free safety/helper tests in `e2e/setup/**/*.test.ts` are a separate
 denominator run by `pnpm test:e2e-setup` (part of `pnpm test`); they do not

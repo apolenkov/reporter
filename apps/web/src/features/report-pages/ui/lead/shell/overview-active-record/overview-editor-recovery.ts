@@ -136,6 +136,11 @@ export function findOverviewDraftItem(
   );
 }
 
+const unconfirmed = "overview.recoverySubmittedNotConfirmed";
+function reconciliationKey(conflict: boolean | undefined) {
+  return conflict ? "overview.recoveryChangedWhileEditing" : unconfirmed;
+}
+
 function submissionScopeRecovery(
   editor: ReadyEditor,
   dialog: OverviewItemDialogState,
@@ -146,12 +151,8 @@ function submissionScopeRecovery(
   if (dialog.submission && dialog.submission.receiptScope !== editor.draft.receiptScope)
     return t("overview.recoveryActivationChanged");
   const recovery = editor.draft.saveRecovery;
-  if (
-    dialog.submission &&
-    recovery?.phase === "reconciliation" &&
-    recovery.token === dialog.submission.token
-  )
-    return t("overview.recoveryChangedWhileEditing");
+  if (recovery?.phase === "reconciliation" && recovery.token === dialog.submission?.token)
+    return t(reconciliationKey(recovery.versionConflict));
   return null;
 }
 
@@ -173,7 +174,7 @@ function createRecoveryReason(
   locale: AppLocale,
 ): string | null {
   return dialog.submission && !overviewSubmittedItemIsCurrent(editor, dialog, locale)
-    ? createTranslatorFor(locale, "leadErrors")("overview.recoverySubmittedNotConfirmed")
+    ? createTranslatorFor(locale, "leadErrors")(unconfirmed)
     : null;
 }
 
@@ -256,5 +257,28 @@ function submittedEditRecoveryReason(
     dialog.submission &&
     overviewItemFieldsUnchanged(dialog.submission.item, current)
     ? null
-    : createTranslatorFor(locale, "leadErrors")("overview.recoverySubmittedNotConfirmed");
+    : createTranslatorFor(locale, "leadErrors")(unconfirmed);
+}
+
+function canReadRevision(editor: ReadyEditor, dialog: OverviewItemDialogState) {
+  if (editor.view.viewModel.isReadOnly || dialog.generation !== editor.generation) return false;
+  if (!dialog.submission) return true;
+  const saved = editor.draft.saveRecovery;
+  return (
+    saved?.token === dialog.submission.token &&
+    saved.versionConflict &&
+    editor.draft.version > saved.expectedVersion
+  );
+}
+
+export function latestEditableRow(
+  editor: ReadyEditor,
+  dialog: OverviewItemDialogState,
+): { item: KanbanItem; week: "current" | "next" } | undefined {
+  if (!canReadRevision(editor, dialog)) return undefined;
+  const row = findOverviewDraftItem(editor, dialog);
+  if (!row) return undefined;
+  const week = row.type;
+  const item = projectedItems(editor, week).find((candidate) => candidate.id === row.id);
+  return item ? { item, week } : undefined;
 }

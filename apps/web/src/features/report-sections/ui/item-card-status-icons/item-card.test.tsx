@@ -35,20 +35,12 @@ it("keeps foreign item metadata opaque while retaining read-only actions", () =>
   expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
 });
 
-describe("ItemCard — priority rank badge accessibility", () => {
-  it("priority rank badge has role='img'", () => {
-    render(<ItemCard item={{ ...BASE_ITEM, priorityRank: 2 }} />);
-    // The priority badge keeps role="img"; the stage container is a group.
-    // Disambiguate by accessible name.
-    const badge = screen.getByRole("img", { name: /Priority 2/i });
-    expect(badge).toBeInTheDocument();
-  });
-
-  it("priority rank badge has aria-label matching 'Priority <rank>'", () => {
-    render(<ItemCard item={{ ...BASE_ITEM, priorityRank: 3 }} />);
-    const badge = screen.getByRole("img", { name: "Priority 3" });
-    expect(badge).toHaveAttribute("aria-label", "Priority 3");
-    expect(badge).toHaveStyle({ color: "var(--color-foreground)" });
+describe("ItemCard — priority badge", () => {
+  it("says a record is a priority without its place in the order", () => {
+    const { rerender } = render(<ItemCard item={{ ...BASE_ITEM, priorityRank: 2 }} />);
+    expect(screen.getByText("Priority")).toHaveStyle({ color: "var(--color-foreground)" });
+    rerender(<ItemCard item={{ ...BASE_ITEM, priorityRank: null }} />);
+    expect(screen.queryByText("Priority")).toBeNull();
   });
 });
 

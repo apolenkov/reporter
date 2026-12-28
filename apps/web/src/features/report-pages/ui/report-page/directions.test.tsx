@@ -59,7 +59,9 @@ function sectionWith(overrides: ReportSectionFixture) {
 
 function directions(status: "green" | "red", lead?: string) {
   const section = sectionWith({
-    activities: [{ activityId: ACTIVITY_ID, activityName: "Incident duty", status }],
+    activities: [
+      { activityId: ACTIVITY_ID, activityName: "Incident duty", status, derivedStatus: status },
+    ],
     items: [],
     risks: [],
     decisions: [],

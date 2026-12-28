@@ -2,7 +2,7 @@
 
 import "@testing-library/jest-dom/vitest";
 
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { LeadFormLoadedViewModel } from "../../../../../report-sections";
@@ -41,78 +41,19 @@ function writeActions(showSubmitConfirm = true) {
 }
 
 describe("SubmitConfirmDialog", () => {
-  it("prioritizes setting unset product statuses, names the product and focuses it", async () => {
+  it.each(["Payments", "Hiring"])("says that %s will be on track and submits at once", (label) => {
     render(
       <SubmitConfirmDialogHost
         viewModel={viewModel()}
         writeActions={writeActions()}
         unsetOwnStageCount={1}
-        promotions={[{ id: "product:p1", kind: "product", label: "Payments" }]}
+        promotions={[{ id: "product:p1", kind: "product", label }]}
       />,
     );
     const dialog = screen.getByRole("alertdialog", { name: "Confirm submission" });
-    const setStatuses = within(dialog).getByRole("button", { name: "Set statuses first" });
-    const submitAsOnTrack = within(dialog).getByRole("button", {
-      name: "Submit and mark On Track",
-    });
-    expect(within(dialog).getByText("Payments")).toBeVisible();
-    expect(setStatuses).toHaveClass("bg-brand-accent");
-    expect(submitAsOnTrack).not.toHaveClass("bg-brand-accent");
-    await waitFor(() => {
-      expect(setStatuses).toHaveFocus();
-    });
-  });
-
-  it("also prioritizes setting statuses when only activity statuses are unset", async () => {
-    render(
-      <SubmitConfirmDialogHost
-        viewModel={viewModel()}
-        writeActions={writeActions()}
-        unsetOwnStageCount={0}
-        promotions={[{ id: "activity:a1", kind: "activity", label: "Hiring" }]}
-      />,
-    );
-    const dialog = screen.getByRole("alertdialog", { name: "Confirm submission" });
-    const setStatuses = within(dialog).getByRole("button", { name: "Set statuses first" });
-    const submitAsOnTrack = within(dialog).getByRole("button", {
-      name: "Submit and mark On Track",
-    });
-    expect(within(dialog).getByText("Hiring")).toBeVisible();
-    expect(setStatuses).toHaveClass("bg-brand-accent");
-    expect(submitAsOnTrack).not.toHaveClass("bg-brand-accent");
-    await waitFor(() => {
-      expect(setStatuses).toHaveFocus();
-    });
-  });
-
-  it("also prioritizes setting statuses when only own stages are unset", async () => {
-    render(
-      <>
-        <details id="overview-status-editor">
-          <summary>Set statuses</summary>
-        </details>
-        <SubmitConfirmDialogHost
-          viewModel={viewModel()}
-          writeActions={writeActions()}
-          unsetOwnStageCount={1}
-          promotions={[{ id: "stage:p1:s1", kind: "stage", label: "Payments / Development" }]}
-        />
-      </>,
-    );
-    const dialog = screen.getByRole("alertdialog", { name: "Confirm submission" });
-    const setStatuses = within(dialog).getByRole("button", { name: "Set statuses first" });
-    const submitAsOnTrack = within(dialog).getByRole("button", {
-      name: "Submit and mark On Track",
-    });
-    expect(within(dialog).getByText("Payments / Development")).toBeVisible();
-    expect(setStatuses).toHaveClass("bg-brand-accent");
-    expect(submitAsOnTrack).not.toHaveClass("bg-brand-accent");
-    await waitFor(() => {
-      expect(setStatuses).toHaveFocus();
-    });
-
-    // The stage pipeline sits in the status editor, so the same button reaches stages.
-    fireEvent.click(setStatuses);
-    expect(document.getElementById("overview-status-editor")).toHaveAttribute("open");
+    expect(within(dialog).getByText(label)).toBeVisible();
+    expect(within(dialog).getByRole("button", { name: "Submit and mark On Track" })).toBeEnabled();
+    // The risks set the status, so there is nothing to choose by hand first.
+    expect(within(dialog).queryByRole("button", { name: "Set statuses first" })).toBeNull();
   });
 });

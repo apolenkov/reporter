@@ -9,7 +9,7 @@ import {
   buildConfirmAllCarriedPatch,
   type PlanVerdict,
   planVerdictWrite,
-  type StatusOverviewItem,
+  type VerdictSubject,
 } from "../../../../../report-sections";
 import type { OccupiedWeek } from "../overview-placement-confirmation/overview-placement-confirmation";
 import { usePlacementConfirmation } from "../overview-placement-confirmation/overview-placement-confirmation";
@@ -40,10 +40,12 @@ function linkedItem(records: readonly SectionItem[]): SectionItem | null {
   return records.find((item) => item.type === "current") ?? records[0] ?? null;
 }
 
+// The record the answer is about: a work of an older week names it itself.
 function priorRecord(
   output: LeadStatusOverviewOutput,
-  item: StatusOverviewItem,
-): { reportId: string; item: SectionItem } | null {
+  item: VerdictSubject,
+): NonNullable<VerdictSubject["prior"]> | null {
+  if (item.prior) return item.prior;
   const predecessor = output.predecessor;
   if (predecessor.availability !== "available") return null;
   const record = predecessor.section.items.find(
@@ -184,7 +186,7 @@ interface VerdictContext {
 }
 
 interface VerdictRequest {
-  readonly item: StatusOverviewItem & { readonly stableId: string };
+  readonly item: VerdictSubject & { readonly stableId: string };
   readonly verdict: PlanVerdict;
   readonly reason: string | undefined;
   readonly prior: NonNullable<ReturnType<typeof priorRecord>>;
@@ -228,16 +230,14 @@ async function placeAndWrite(
   return await performWrite(context, { ready, write, verdict }, item.stableId);
 }
 
-function hasStableId(
-  item: StatusOverviewItem,
-): item is StatusOverviewItem & { readonly stableId: string } {
+function hasStableId(item: VerdictSubject): item is VerdictSubject & { readonly stableId: string } {
   return item.stableId !== null;
 }
 
 function verdictRecorder(context: VerdictContext) {
   const { editor, output, running, setRunning, t } = context;
   return async (
-    item: StatusOverviewItem,
+    item: VerdictSubject,
     verdict: PlanVerdict,
     reason?: string,
   ): Promise<string | null> => {
@@ -262,7 +262,7 @@ export interface OverviewVerdictActions {
     choose: (accept: boolean) => void;
   };
   onVerdict: (
-    item: StatusOverviewItem,
+    item: VerdictSubject,
     verdict: PlanVerdict,
     reason?: string,
   ) => Promise<string | null>;

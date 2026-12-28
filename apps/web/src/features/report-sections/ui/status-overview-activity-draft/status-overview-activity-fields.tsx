@@ -249,6 +249,7 @@ export function ActivityFieldsEditButton({
       ref={disclosure.buttonRef(activityId)}
       type="button"
       aria-label={t("dr.ef", { name })}
+      title={t("dr.ef", { name })}
       data-testid={`activity-fields-edit-${activityId}`}
       onClick={() => {
         disclosure.setOpen(activityId, true);

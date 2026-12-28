@@ -62,6 +62,7 @@ async function openSettledOverview(wrapperProps: Omit<ComponentProps<typeof Wrap
   await pollUntil(() => {
     expect(queryClient.isFetching()).toBe(0);
   });
+  fireEvent.click(screen.getByRole("button", { name: /^Last week/ }));
   return queryClient;
 }
 

@@ -125,18 +125,10 @@ const DECISION_BADGE_STYLE: CSSProperties = {
   fontWeight: 600,
 };
 
-function PrintPriorityRank({
-  item,
-  locale,
-}: {
-  readonly item: PrintItem;
-  readonly locale: AppLocale;
-}) {
+function PrintPriority({ item, locale }: { readonly item: PrintItem; readonly locale: AppLocale }) {
   const t = createTranslatorFor(locale, "sitePrint");
   return item.priorityRank == null ? null : (
-    <span style={DECISION_BADGE_STYLE}>
-      {t("records.priorityBadge", { rank: item.priorityRank })}
-    </span>
+    <span style={DECISION_BADGE_STYLE}>{t("records.priorityBadge")}</span>
   );
 }
 
@@ -150,7 +142,7 @@ export function CurrentWeekRecords({ report, locale = "en" }: RecordListProps): 
         {report.currentWeek.map((item) => (
           <li key={item.id}>
             <span style={{ color: TEXT_SECONDARY, fontSize: "10px" }}>[{item.stageLead}]</span>{" "}
-            {item.text} <PrintPriorityRank item={item} locale={locale} />{" "}
+            {item.text} <PrintPriority item={item} locale={locale} />{" "}
             {item.resolution ? null : (
               <span style={workflowStatusBadgeStyle(item.status)}>
                 {itemStatusLabel(item.status, locale)}
@@ -174,7 +166,7 @@ export function NextWeekRecords({ report, locale = "en" }: RecordListProps): JSX
         {report.nextWeek.map((item) => (
           <li key={item.id}>
             <span style={{ color: TEXT_SECONDARY, fontSize: "10px" }}>[{item.stageLead}]</span>{" "}
-            {item.text} <PrintPriorityRank item={item} locale={locale} />{" "}
+            {item.text} <PrintPriority item={item} locale={locale} />{" "}
             <span style={workflowStatusBadgeStyle(item.status)}>
               {itemStatusLabel(item.status, locale)}
             </span>
@@ -228,13 +220,11 @@ export function PriorityRecords({ report, locale = "en" }: RecordListProps): JSX
   return (
     <div style={RECORD_GROUP_STYLE}>
       <h4 style={RECORD_TITLE_STYLE}>{t("records.priorities")}</h4>
-      <ol style={RECORD_LIST_STYLE}>
+      <ul style={RECORD_LIST_STYLE}>
         {report.priorities.map((priority) => (
-          <li key={priority.id} value={priority.rank}>
-            {priority.text}
-          </li>
+          <li key={priority.id}>{priority.text}</li>
         ))}
-      </ol>
+      </ul>
     </div>
   );
 }

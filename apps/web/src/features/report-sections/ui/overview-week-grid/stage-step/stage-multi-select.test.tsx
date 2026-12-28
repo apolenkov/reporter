@@ -60,7 +60,10 @@ describe("StageMultiSelect", () => {
 
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     expect(screen.getAllByText("Dev").length).toBeGreaterThan(0);
-    expect(screen.getByText("Applied automatically")).toBeInTheDocument();
+    const hint = screen.getByText("Applied automatically");
+    expect(hint.closest("fieldset")).toHaveClass("min-w-0");
+    expect(hint.parentElement).toHaveClass("max-w-full", "flex-wrap");
+    expect(screen.queryByText(/Select at least one assigned stage/)).toBeNull();
   });
 
   it("renders preview-warning as a banner ABOVE the checkbox group", () => {

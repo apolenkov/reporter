@@ -1,8 +1,12 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@weeklyreport/ui/components/ui/dialog";
+import { useState } from "react";
 
 import type { AppLocale } from "../../../../../../i18n/config";
-import { type AppTranslator, useTranslations } from "../../../../../../i18n/provider";
+import { type AppTranslator, useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../../../i18n/translate";
+import { stageDisplayName } from "../../../../../../shared/lib/format/stage/stage-label";
+import { ConfirmationDialog } from "../../../../../../shared/ui/dialogs/confirmation-dialog";
 import type {
   DecisionInput,
   RiskComposerProps,
@@ -58,17 +62,16 @@ function singleProductStage(
 
 function RecordComposerTitle({ state, view }: Pick<ComposerParts, "state" | "view">) {
   const t = useTranslations("leadRecords");
+  const locale = useAppLocale();
   const heading = recordComposerHeading(state, t);
   const singleStage = singleProductStage(state, view.eligibleStages);
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="font-semibold uppercase tracking-[0.06em] text-[var(--color-foreground)]">
-        {heading}
-      </span>
-      <span className="text-[var(--color-muted-foreground)]">· {state.parent.name}</span>
+    <div className="min-w-0 flex-1 space-y-1">
+      <DialogTitle className="text-base">{heading}</DialogTitle>
+      <p className="break-words text-compact text-muted-foreground">{state.parent.name}</p>
       {singleStage ? (
         <span className="rounded bg-[var(--color-surface-muted)] px-1.5 py-0.5 text-[var(--color-muted-foreground)]">
-          {singleStage}
+          {stageDisplayName(singleStage, locale)}
         </span>
       ) : null}
     </div>
@@ -111,17 +114,86 @@ function RecordComposerForm({ record, state, view }: ComposerParts) {
   );
 }
 
-function RecordComposer({ record, state, view }: ComposerParts) {
+function DiscardRecord({
+  open,
+  close,
+  discard,
+}: {
+  readonly open: boolean;
+  readonly close: () => void;
+  readonly discard: () => void;
+}) {
+  const t = useTranslations("leadOverview");
+  const records = useTranslations("leadRecords");
+  return (
+    <ConfirmationDialog
+      open={open}
+      title={t("rec.dt")}
+      description={records("shared.dialogs.discardDescription")}
+      confirmLabel={t("sh.ds")}
+      cancelLabel={t("sh.ke")}
+      variant="destructive"
+      onConfirm={discard}
+      onClose={close}
+    />
+  );
+}
+
+function focusPrimary(event: Event) {
+  event.preventDefault();
+  const dialog = event.target;
+  if (dialog instanceof HTMLElement && !dialog.contains(document.activeElement)) {
+    dialog.querySelector("textarea")?.focus();
+  }
+}
+
+function useRecordDismissal({ record, state, view }: ComposerParts) {
+  const [asking, setAsking] = useState(false);
+  const dismiss = () => {
+    if (view.dirty && !state.submission) setAsking(true);
+    else record.close();
+  };
+  return {
+    dismiss,
+    question: (
+      <DiscardRecord
+        open={asking}
+        discard={record.close}
+        close={() => {
+          setAsking(false);
+        }}
+      />
+    ),
+  };
+}
+
+function RecordComposer(props: ComposerParts) {
+  const { record, state, view } = props;
+  const { dismiss, question } = useRecordDismissal(props);
   const unloadGuardDialog = useInlineEditUnloadGuard(view.dirty, { keptInApp: true });
   return (
-    <div>
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <RecordComposerTitle state={state} view={view} />
-        <RecordKindSwitch record={record} state={state} />
-      </div>
-      <RecordComposerForm record={record} state={state} view={view} />
-      {unloadGuardDialog}
-    </div>
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) dismiss();
+      }}
+    >
+      <DialogContent
+        aria-describedby={undefined}
+        showCloseButton={false}
+        className="gap-3 p-4 sm:max-w-2xl max-sm:max-w-full max-sm:max-h-dvh"
+        data-record-composer={`finish-${state.kind}:${state.identity.stableId}`}
+        onOpenAutoFocus={focusPrimary}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-2 text-xs max-sm:flex-col">
+          <RecordComposerTitle state={state} view={view} />
+          <RecordKindSwitch record={record} state={state} />
+        </div>
+        <RecordComposerForm record={{ ...record, close: dismiss }} state={state} view={view} />
+        {question}
+        {unloadGuardDialog}
+      </DialogContent>
+    </Dialog>
   );
 }
 

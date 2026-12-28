@@ -56,3 +56,44 @@ In `This and next`, `StatusOverview` MUST display the editable weeks stacked on 
 
 - **WHEN** a narrow week page changes from editable to submitted
 - **THEN** the read-only weeks use the short week tabs
+
+### Requirement: Shared stage selection
+
+The lead item, risk and decision editors MUST use the same wrapping stage grid with named icons and pressed states.
+
+#### Scenario: Select a stage on a narrow screen
+
+- **WHEN** a lead selects a stage at 360 px
+- **THEN** the icon and name stay together and the button exposes its selection through its border, background and accessible pressed state
+
+### Requirement: Modal risk and decision editing
+
+Adding or editing a risk or decision MUST keep card heights unchanged and open a shared modal with initial text focus, wrapped stages and trailing Cancel and Save actions.
+
+#### Scenario: Switch record kind and dismiss
+
+- **WHEN** the lead switches between risk and decision and returns
+- **THEN** common and kind-specific inputs survive, and dismissal asks once before discarding unsaved input
+
+### Requirement: One record editor
+
+The lead MUST edit an existing item in a single centred dialog that shows every field at once, with no details toggle: the text, the next step, the stages, the status, the active week, the parent and the Priority checkbox. The derived next step MUST edit only its own text. Cancelling after any change, a week change included, MUST ask before discarding.
+
+#### Scenario: Change a draft and cancel
+
+- **WHEN** a lead opens a record, changes its week or a field and cancels
+- **THEN** the lead is asked before the change is discarded
+
+#### Scenario: Cancel without a change
+
+- **WHEN** a lead opens a record and cancels without changing it
+- **THEN** the dialog closes at once
+
+### Requirement: Distinguish invalid input from a version conflict
+
+A lead MUST retain typed text after a refused save. The editor MUST reject a next step for a completed item before dispatch. Reconciliation alone MUST NOT be described as another edit.
+
+#### Scenario: Another tab saves first
+
+- **WHEN** all copies of a save receive a version conflict
+- **THEN** the lead can copy the draft and open the latest revision without sending a compensating write

@@ -125,6 +125,24 @@ describe("Landing identity", () => {
 });
 
 describe("Sign-in column", () => {
+  it("never exposes a local change note or a full revision before sign-in", async () => {
+    const revision = "ab12cd34".repeat(5);
+    vi.stubEnv("NEXT_PUBLIC_APP_VERSION", revision);
+    vi.stubEnv("WR_BUILD_CHANGED", "1");
+    const LoginPageClient = await loadLoginPageClient();
+    const { container } = render(<LoginPageClient initialOrg={STUB_ORG} />);
+    expect(container).toHaveTextContent("vab12cd34");
+    expect(container).not.toHaveTextContent(revision);
+    expect(container).not.toHaveTextContent("local changes");
+  });
+
+  it("does not display arbitrary version strings before sign-in", async () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_VERSION", "private-build-path");
+    const LoginPageClient = await loadLoginPageClient();
+    const { container } = render(<LoginPageClient initialOrg={STUB_ORG} />);
+    expect(container).not.toHaveTextContent("private-build-path");
+  });
+
   it("titles the column with a level-two heading below the single h1", async () => {
     const LoginPageClient = await loadLoginPageClient();
     render(<LoginPageClient initialOrg={STUB_ORG} />);

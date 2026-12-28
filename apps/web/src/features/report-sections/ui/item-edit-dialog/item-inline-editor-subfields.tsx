@@ -1,23 +1,24 @@
 "use client";
 
-import { type JSX, type RefObject, useState } from "react";
+import { type JSX, type ReactNode, type RefObject, useContext, useState } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { useFormKeys } from "../../../../shared/lib/keyboard/form-keys";
 import type { ParentActivityOption } from "../../model/lead-submit-readiness/record-parent";
 import {
   ItemDescriptionField,
   ItemNextStepField,
-  ItemPriorityRankField,
+  ItemPriorityField,
   ItemStatusFields,
 } from "../item-card-status-icons/item-edit-dialog-fields";
 import { choicesForWeek } from "../item-status/item-status-choices";
+import { NextStepTaken } from "../overview-record-context/overview-record-context";
+import { StageToggles } from "../overview-record-context/overview-stages";
 import { ParentPicker } from "../overview-week-grid/parent-picker";
 import { StageStep } from "../overview-week-grid/stage-step/stage-step";
 import type { useItemEditDialog } from "../status-overview/use-item-edit-dialog";
 import type { ItemEditDialogProps } from "./item-edit-dialog";
 
-export type InlineForm = Omit<
+type InlineForm = Omit<
   ReturnType<typeof useItemEditDialog>,
   | "dialogSurfaceRef"
   | "handleKeyDown"
@@ -30,6 +31,9 @@ export type InlineForm = Omit<
 
 function InlineStageStep({ form }: { readonly form: InlineForm }) {
   const t = useTranslations("leadOverview");
+  const deadEndNotice = t("ii.da", { name: form.parentName });
+  if (form.availableStages.length > 1)
+    return <InlineStageChoice form={form} deadEndNotice={deadEndNotice} />;
   return (
     <StageStep
       id="item-stage"
@@ -37,11 +41,39 @@ function InlineStageStep({ form }: { readonly form: InlineForm }) {
       availableStages={form.availableStages}
       isDeadEnd={form.isDeadEnd}
       error={form.stageError}
-      deadEndNotice={t("ii.da", { name: form.parentName })}
+      deadEndNotice={deadEndNotice}
       onChange={(next) => {
         form.onStageChange([...next]);
       }}
     />
+  );
+}
+
+function InlineStageChoice({
+  form,
+  deadEndNotice,
+}: {
+  readonly form: InlineForm;
+  readonly deadEndNotice: string;
+}) {
+  const t = useTranslations("leadOverview");
+  return (
+    <fieldset name="stageNames" className="min-w-0" aria-invalid={!!form.stageError}>
+      <legend className="mb-1 text-compact font-semibold text-muted-foreground">
+        {t("sh.st")}
+      </legend>
+      {form.isDeadEnd && <p>{deadEndNotice}</p>}
+      <StageToggles
+        owned={form.availableStages}
+        selected={form.stageNames}
+        onChange={form.onStageChange}
+      />
+      {form.stageError && (
+        <p role="alert" className="text-compact text-destructive">
+          {form.stageError}
+        </p>
+      )}
+    </fieldset>
   );
 }
 
@@ -61,50 +93,46 @@ function InlineStatusFields({
 }) {
   const locale = useAppLocale();
   return (
-    <div>
+    <div className="grid min-w-0 gap-4">
       <ItemStatusFields {...form} choices={choicesForWeek(week, locale)} />
     </div>
   );
 }
 
-export function InlineEditPrimaryFields({
-  form,
-  week,
-  showNextStep,
-  showStatus,
-  nextStepTextareaRef,
-}: {
+interface PrimaryFieldsProps {
   readonly form: InlineForm;
   readonly week: "current" | "next";
   readonly showNextStep: boolean;
   readonly showStatus: boolean;
   readonly nextStepTextareaRef: RefObject<HTMLTextAreaElement | null>;
-}): JSX.Element {
-  const nextStepRevealed = useRevealedByError(Boolean(form.nextStepTextError));
-  return (
-    <>
-      <ItemDescriptionField {...form} week={week} />
-      {(showNextStep || nextStepRevealed) && week === "current" ? (
-        <div className="space-y-2">
-          <ItemNextStepField {...form} nextStepTextareaRef={nextStepTextareaRef} />
-        </div>
-      ) : null}
-      {!form.isActivityParent ? <InlineStageStep form={form} /> : null}
-      {showStatus && <InlineStatusFields form={form} week={week} />}
-    </>
-  );
+  /** The week and the product, below the stage and the status. */
+  readonly children: ReactNode;
 }
 
-function DetailsSummary() {
+function NextStepSlot({ form, week, showNextStep, nextStepTextareaRef }: PrimaryFieldsProps) {
+  const revealed = useRevealedByError(Boolean(form.nextStepTextError));
+  const taken = useContext(NextStepTaken);
   const t = useTranslations("leadOverview");
-  const onKeyDown = useFormKeys();
+  if (week !== "current") return null;
+  if (taken) return <p className="text-compact text-muted-foreground">{t("rec.nw")}</p>;
+  if (!showNextStep && !revealed) return null;
+  return <ItemNextStepField {...form} nextStepTextareaRef={nextStepTextareaRef} />;
+}
+
+export function InlineEditPrimaryFields(props: PrimaryFieldsProps): JSX.Element {
+  const { form, week, showStatus, children } = props;
   return (
-    <summary
-      onKeyDown={onKeyDown}
-      className="min-h-[var(--touch-target-min)] cursor-pointer py-3 text-compact font-semibold text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
-    >
-      {t("ii.ed")}
-    </summary>
+    <>
+      <div className="min-w-0 space-y-3">
+        <ItemDescriptionField {...form} week={week} />
+        <NextStepSlot {...props} />
+      </div>
+      <div className="min-w-0 space-y-3">
+        {!form.isActivityParent ? <InlineStageStep form={form} /> : null}
+        {showStatus && <InlineStatusFields form={form} week={week} />}
+        {children}
+      </div>
+    </>
   );
 }
 
@@ -112,32 +140,22 @@ interface InlineEditDetailsProps {
   readonly form: InlineForm;
   readonly products: ItemEditDialogProps["products"];
   readonly activities: readonly ParentActivityOption[];
-  readonly showPriority: boolean;
-  readonly disabled: boolean;
 }
 
-export function InlineEditDetails({
-  form,
-  products,
-  activities,
-  showPriority,
-  disabled,
-}: InlineEditDetailsProps): JSX.Element {
+export function InlineEditDetails(props: InlineEditDetailsProps): JSX.Element {
+  const { form, products, activities } = props;
   return (
-    <fieldset disabled={disabled} className="min-w-0 border-0 p-0">
-      <details>
-        <DetailsSummary />
-        <div className="space-y-3 pt-2">
-          <ParentPicker
-            id="item-product"
-            value={form.parent}
-            products={products}
-            activities={activities}
-            onChange={form.onParentChange}
-          />
-          {showPriority ? <ItemPriorityRankField {...form} /> : null}
-        </div>
-      </details>
-    </fieldset>
+    <>
+      <div className="min-w-0">
+        <ParentPicker
+          id="item-product"
+          value={form.parent}
+          products={products}
+          activities={activities}
+          onChange={form.onParentChange}
+        />
+      </div>
+      <ItemPriorityField {...form} />
+    </>
   );
 }

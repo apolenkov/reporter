@@ -39,7 +39,6 @@ function expectedRecord(kind: "risk" | "decision", parent: string) {
   const product = parent === "Payments";
   return {
     ...KIND_LABELS[kind],
-    article: `${product ? "Product" : "Activity"} ${parent}`,
     activityId: parent === "Operational duty" ? ACTIVITY_ID : null,
     stageNames: product ? ["Development"] : [],
     ownerId: product ? PROJECT_ID : null,
@@ -50,7 +49,7 @@ function rowsOf(request: LeadFormDraftSaveInput, kind: "risk" | "decision") {
   return kind === "risk" ? request.risks : request.decisions;
 }
 
-describe.each(["risk", "decision"] as const)("Overview inline %s", (kind) => {
+describe.each(["risk", "decision"] as const)("Overview modal %s", (kind) => {
   it("persists explicit cancellation and retries its lost response with the same deletion intent", async () => {
     const original = Promise.withResolvers<AuthorReportSectionReadModel>();
     const cancelled = Promise.withResolvers<AuthorReportSectionReadModel>();
@@ -102,7 +101,7 @@ describe.each(["risk", "decision"] as const)("Overview inline %s", (kind) => {
     expect(secondRequest.version).toBe(firstRequest.version + 1);
     expect(primary).toHaveValue("Cancelled contextual draft");
     await waitFor(() => {
-      expect(within(form).getByRole("button", { name: `Save ${kind}` })).toBeEnabled();
+      expect(within(form).getByRole("button", { name: "Save" })).toBeEnabled();
     });
     fireEvent.submit(form);
     await waitFor(() => {
@@ -120,7 +119,7 @@ describe.each(["risk", "decision"] as const)("Overview inline %s", (kind) => {
   });
 
   it.each(["Payments", "Operational duty"])(
-    "saves minimal input beneath %s and confirms only after the server replies",
+    "saves minimal input for %s and confirms only after the server replies",
     async (parent) => {
       const response = Promise.withResolvers<AuthorReportSectionReadModel>();
       const saveDraft = vi.fn<SaveDraft>(() => response.promise);
@@ -136,10 +135,10 @@ describe.each(["risk", "decision"] as const)("Overview inline %s", (kind) => {
         name: `Add ${kind} to ${parent}`,
       });
       expect(form.closest("[data-overview-create-lane]")).toBeNull();
-      expect(form.closest("article")).toHaveAccessibleName(expected.article);
+      expect(form.closest("article")).toBeNull();
       const primary = within(form).getByRole("textbox", { name: expected.field });
       expect(primary).toHaveFocus();
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getByRole("dialog")).toContainElement(form);
       expect(saveDraft).not.toHaveBeenCalled();
       await user.type(primary, "Minimum contextual draft");
       const savedBefore = vi.mocked(toast.success).mock.calls.length;
@@ -208,7 +207,7 @@ async function openUnitRecord(
   );
 }
 
-it("exposes Impact and Mitigation immediately beneath the header, displays saved rows inline, and edits them in place", async () => {
+it("opens creation and editing in a dialog and displays saved rows inline", async () => {
   const user = userEvent.setup();
   const saved: LeadFormDraftSaveInput[] = [];
   render(
@@ -225,14 +224,16 @@ it("exposes Impact and Mitigation immediately beneath the header, displays saved
   );
   const unit = await findEditableUnit("Payments");
   await user.click(within(unit).getByRole("button", { name: "+ Risk" }));
-  const form = await within(unit).findByRole("form", { name: "Add risk to Payments" });
+  const form = await within(await screen.findByRole("dialog")).findByRole("form", {
+    name: "Add risk to Payments",
+  });
   await user.type(within(form).getByRole("textbox", { name: "Risk" }), "Gateway timeout spike");
   await user.type(within(form).getByRole("textbox", { name: "Impact" }), "Checkout retries");
   await user.type(
     within(form).getByRole("textbox", { name: "Mitigation" }),
     "Raise circuit threshold",
   );
-  await user.click(within(form).getByRole("button", { name: "Save risk" }));
+  await user.click(within(form).getByRole("button", { name: "Save" }));
   await pollUntil(() => {
     expect(saved).toHaveLength(1);
   });
@@ -244,13 +245,33 @@ it("exposes Impact and Mitigation immediately beneath the header, displays saved
   ).toBeVisible();
 
   await user.click(within(list).getByRole("button", { name: "Edit risk: Gateway timeout spike" }));
-  const editForm = await within(unit).findByRole("form", { name: "Add risk to Payments" });
+  const editForm = await within(await screen.findByRole("dialog")).findByRole("form", {
+    name: "Add risk to Payments",
+  });
   const riskField = within(editForm).getByRole("textbox", { name: "Risk" });
   await user.clear(riskField);
   await user.type(riskField, "Gateway timeout resolved");
-  await user.click(within(editForm).getByRole("button", { name: "Save risk" }));
+  await user.click(within(editForm).getByRole("button", { name: "Save" }));
   await pollUntil(() => {
     expect(saved).toHaveLength(2);
   });
   expect(await within(list).findByText("Gateway timeout resolved")).toBeVisible();
+});
+
+it("keeps risk details across a switch and confirms dismissal once", async () => {
+  const user = userEvent.setup();
+  render(
+    <Wrapper inputProvider>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  await openUnitRecord(user, "Payments", "risk");
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByRole("textbox", { name: "Risk" })).toHaveFocus();
+  await user.type(within(dialog).getByRole("textbox", { name: "Mitigation" }), "Rollback");
+  await user.click(within(dialog).getByRole("button", { name: "Switch to decision" }));
+  await user.click(within(dialog).getByRole("button", { name: "Switch to risk" }));
+  expect(within(dialog).getByRole("textbox", { name: "Mitigation" })).toHaveValue("Rollback");
+  await user.keyboard("{Escape}");
+  expect(await screen.findAllByRole("alertdialog")).toHaveLength(1);
 });

@@ -73,7 +73,7 @@ describe("ReportSectionsService — submitSection happy path", () => {
     );
 
     expect(result.projects[0]?.ownedStages[0]?.status).toBe("red");
-    expect(result.projects[0]?.trafficLight).toBe("green");
+    expect(result.projects[0]?.trafficLight).toBeNull();
   });
 
   it("preserves items, risks, decisions from input", async () => {

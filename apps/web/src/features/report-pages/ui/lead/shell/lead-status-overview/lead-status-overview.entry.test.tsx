@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { toast } from "sonner";
@@ -25,7 +25,6 @@ describe("Overview entry lines", () => {
   it("opens quick-create with the selected product and saves through the live draft", async () => {
     const user = userEvent.setup();
     const serverItemId = "a0000000-0000-4000-8000-000000000020";
-    const serverStableId = "a0000000-0000-4000-8000-000000000021";
     const savedResponses: ReportSectionReadModel[] = [];
     const saveDraft = vi.fn((input: unknown, current: ReportSectionReadModel) => {
       const draft = input as {
@@ -36,9 +35,9 @@ describe("Overview entry lines", () => {
         ...current,
         version: draft.version + 1,
         items: draft.items.map((item) =>
-          item.stableId === undefined
-            ? { ...item, id: serverItemId, stableId: serverStableId }
-            : item,
+          current.items.some((row) => row.stableId === item.stableId)
+            ? item
+            : { ...item, id: serverItemId },
         ),
       };
       savedResponses.push(savedResponse);
@@ -67,7 +66,7 @@ describe("Overview entry lines", () => {
     });
     // Deliberately duplicate the existing row's complete authored fields. A
     // text/content lookup cannot distinguish the acknowledgement; only the
-    // server stableId introduced for this attempt can.
+    // stableId introduced for this attempt can.
     await user.type(description, "Current work");
     expect(screen.getByTestId("overview-save-state")).toHaveTextContent("1 unsaved change");
     await user.click(screen.getByRole("button", { name: "Save" }));
@@ -104,11 +103,10 @@ describe("Overview entry lines", () => {
         readonly items: ReportSectionReadModel["items"];
       }
     ).items;
-    const submittedItemsWithoutStableIdentity = submittedItems.filter(
-      (item) => item.stableId === undefined,
-    );
-    expect(submittedItemsWithoutStableIdentity).toHaveLength(1);
-    expect(submittedItemsWithoutStableIdentity[0]?.id).not.toBe(serverItemId);
+    const createdItems = submittedItems.filter((item) => item.stableId?.[14] === "7");
+    expect(createdItems).toHaveLength(1);
+    expect(createdItems[0]?.id).not.toBe(serverItemId);
+    const serverStableId = createdItems[0]?.stableId;
     expect(savedResponses[0]?.items.filter((item) => item.stableId === serverStableId)).toEqual([
       expect.objectContaining({ id: serverItemId, stableId: serverStableId }),
     ]);
@@ -136,7 +134,6 @@ describe("Overview entry lines", () => {
   it("Quick Save clears the composer fields and returns focus to the description", async () => {
     const user = userEvent.setup();
     const serverItemId = "a0000000-0000-4000-8000-000000000040";
-    const serverStableId = "a0000000-0000-4000-8000-000000000041";
     const saveDraft = vi.fn((input: unknown, current: ReportSectionReadModel) => {
       const draft = input as {
         readonly version: number;
@@ -146,9 +143,9 @@ describe("Overview entry lines", () => {
         ...current,
         version: draft.version + 1,
         items: draft.items.map((item) =>
-          item.stableId === undefined
-            ? { ...item, id: serverItemId, stableId: serverStableId }
-            : item,
+          current.items.some((row) => row.stableId === item.stableId)
+            ? item
+            : { ...item, id: serverItemId },
         ),
       });
     });
@@ -207,11 +204,10 @@ describe("Overview entry lines", () => {
         ...current,
         version: draft.version + 1,
         items: draft.items.map((item) =>
-          item.stableId === undefined
+          !current.items.some((row) => row.stableId === item.stableId)
             ? {
                 ...item,
                 id: "a0000000-0000-4000-8000-000000000050",
-                stableId: "a0000000-0000-4000-8000-000000000051",
               }
             : item,
         ),
@@ -332,7 +328,6 @@ describe("Overview entry lines", () => {
   it("creates a Next item from the Next week Add item with Planned progress and keeps the entry focused", async () => {
     const user = userEvent.setup();
     const serverItemId = "a0000000-0000-4000-8000-000000000030";
-    const serverStableId = "a0000000-0000-4000-8000-000000000031";
     const savedResponses: ReportSectionReadModel[] = [];
     const saveDraft = vi.fn((input: unknown, current: ReportSectionReadModel) => {
       const draft = input as {
@@ -343,9 +338,9 @@ describe("Overview entry lines", () => {
         ...current,
         version: draft.version + 1,
         items: draft.items.map((item) =>
-          item.stableId === undefined
-            ? { ...item, id: serverItemId, stableId: serverStableId }
-            : item,
+          current.items.some((row) => row.stableId === item.stableId)
+            ? item
+            : { ...item, id: serverItemId },
         ),
       };
       savedResponses.push(savedResponse);
@@ -398,7 +393,7 @@ describe("Overview entry lines", () => {
         readonly items: ReportSectionReadModel["items"];
       }
     ).items;
-    const created = submitted.filter((item) => item.stableId === undefined);
+    const created = submitted.filter((item) => item.stableId?.[14] === "7");
     expect(created).toHaveLength(1);
     expect(created[0]).toMatchObject({
       type: "next",
@@ -426,7 +421,6 @@ describe("Overview entry lines", () => {
   it("keeps the entry focused in a unit with several Current rows and keeps it inside that unit", async () => {
     const user = userEvent.setup();
     const serverItemId = "a0000000-0000-4000-8000-000000000050";
-    const serverStableId = "a0000000-0000-4000-8000-000000000051";
     const saveDraft = vi.fn((input: unknown, current: ReportSectionReadModel) => {
       const draft = input as {
         readonly version: number;
@@ -436,9 +430,9 @@ describe("Overview entry lines", () => {
         ...current,
         version: draft.version + 1,
         items: draft.items.map((item) =>
-          item.stableId === undefined
-            ? { ...item, id: serverItemId, stableId: serverStableId }
-            : item,
+          current.items.some((row) => row.stableId === item.stableId)
+            ? item
+            : { ...item, id: serverItemId },
         ),
       });
     });
@@ -485,7 +479,6 @@ describe("Overview entry lines", () => {
   it("keeps the entry focused after a retried create save that failed once", async () => {
     const user = userEvent.setup();
     const serverItemId = "a0000000-0000-4000-8000-000000000060";
-    const serverStableId = "a0000000-0000-4000-8000-000000000061";
     const saveDraft = vi
       .fn()
       .mockImplementationOnce(() => Promise.reject(new Error("network unavailable")))
@@ -498,9 +491,9 @@ describe("Overview entry lines", () => {
           ...current,
           version: draft.version + 1,
           items: draft.items.map((item) =>
-            item.stableId === undefined
-              ? { ...item, id: serverItemId, stableId: serverStableId }
-              : item,
+            current.items.some((row) => row.stableId === item.stableId)
+              ? item
+              : { ...item, id: serverItemId },
           ),
         });
       });
@@ -530,15 +523,19 @@ describe("Overview entry lines", () => {
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(saveDraft).toHaveBeenCalledTimes(2);
+    });
+    expect(saveDraft.mock.calls[1]?.[0]).toEqual(saveDraft.mock.calls[0]?.[0]);
 
-    await pollUntil(() => {
+    await waitFor(() => {
       expect(
         screen.getByRole("textbox", {
           name: "Add what happened — Payments, This week",
         }),
       ).toHaveValue("");
     });
-    await pollUntil(() => {
+    await waitFor(() => {
       expect(
         screen.getByRole("textbox", {
           name: "Add what happened — Payments, This week",

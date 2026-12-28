@@ -179,7 +179,7 @@ function buildArchiveCurrentItem(
     reportSectionId: sectionId,
     type: ItemType.current,
     projectId: lead.productId,
-    text: `Архив: закрыли ключевые задачи периода для команды ${lead.label}`,
+    text: `Закрыли ключевые задачи недели, команда: ${lead.label}`,
     tag: "feature",
     workflowStatus: ItemWorkflowStatus.done,
     carriedOver: false,
@@ -190,18 +190,29 @@ function buildArchiveCurrentItem(
   };
 }
 
+// Earliest first, like the published periods. Keep repeat visits to the
+// same project distinguishable when the lead opens unfinished work.
+const ARCHIVE_PLANS = [
+  "Согласовать макеты со смежной командой",
+  "Подготовить план работ",
+  "Обновить описание интерфейсов",
+  "Собрать отзывы пользователей",
+] as const;
+
 function buildArchiveNextItem(
   lead: LeadCfg,
-  { sectionId, submittedAt, createdAt }: ArchiveSectionContext,
+  { sectionId, submittedAt, createdAt, periodIdx }: ArchiveSectionContext,
   itemId: string,
 ): Prisma.ItemCreateManyInput {
+  const plan = ARCHIVE_PLANS.at(periodIdx);
+  if (!plan) throw new Error(`Missing example plan for period ${periodIdx}`);
   return {
     id: itemId,
     stableId: itemId,
     reportSectionId: sectionId,
     type: ItemType.next,
     projectId: lead.productId,
-    text: `Архив: перенесли следующий фокус команды ${lead.label} в новый период`,
+    text: `${plan}, команда: ${lead.label}`,
     tag: "ops",
     workflowStatus: ItemWorkflowStatus.planned,
     carriedOver: false,

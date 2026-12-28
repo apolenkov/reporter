@@ -207,7 +207,7 @@ describe("PrintReportTemplate render outcome", () => {
     expect(screen.getByText(/Coverage gap.*Impact: Slow response/)).toBeInTheDocument();
     expect(screen.getByText("Approve backup rotation")).toBeInTheDocument();
     expect(screen.getByText("Postponed")).toBeInTheDocument();
-    expect(screen.getByText("P2")).toBeInTheDocument();
+    expect(screen.getByText("Priority")).toBeInTheDocument();
     expect(screen.getByText("Taylor Reed")).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "Core" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Core" })).toBeInTheDocument();
@@ -232,7 +232,7 @@ describe("PrintReportTemplate render outcome", () => {
     }
     expect(screen.getByText("[Build · AL]")).toBeInTheDocument();
     expect(screen.getByText("Taylor Reed")).toBeInTheDocument();
-    expect(screen.getByText("P2")).toBeInTheDocument();
+    expect(screen.getByText("Priority")).toBeInTheDocument();
   });
 
   it("uses the configured organization name as the heading and keeps the report id out of the footer", () => {

@@ -20,6 +20,7 @@ import { ADMIN_TAB_QUERY_DEPENDENCIES, type AdminTab } from "../../model/admin-t
 import { mapAdminSnapshot } from "../../model/admin-types/admin";
 import type { MappedAdminSnapshot } from "../../model/admin-types/admin-types";
 import { SetupSteps } from "../setup/setup-steps";
+import { AdminHomeActions } from "../users-tab/admin-home-actions";
 import { AdminPanelContent } from "./admin-panel-content";
 
 interface AdminPanelProps {
@@ -177,6 +178,7 @@ function AdminPanelBody(props: AdminPanelBodyProps) {
     <div data-testid="admin-panel" className="space-y-4">
       <AdminStaleNotice queries={props.queries} reported={props.reported} />
       {props.snapshot ? <SetupSteps snapshot={props.snapshot} activeTab={props.activeTab} /> : null}
+      {props.activeTab === "users" && <AdminHomeActions />}
       <OpenSetupStepContext value={props.openStep}>
         <AdminPanelContent
           activeTab={props.activeTab}

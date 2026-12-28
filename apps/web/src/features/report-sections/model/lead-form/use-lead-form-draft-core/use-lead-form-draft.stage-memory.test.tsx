@@ -62,7 +62,8 @@ function savedSectionFor(
     ],
     items: payload.items.map((item, index) => ({
       id: `55555555-5555-4555-8555-55555555555${index}`,
-      stableId: `66666666-6666-4666-8666-66666666666${index}`,
+      // The server keeps the identity the client sent with a new row.
+      stableId: item.stableId ?? `66666666-6666-4666-8666-66666666666${index}`,
       projectId: item.projectId ?? null,
       activityId: item.activityId ?? null,
       type: item.type,

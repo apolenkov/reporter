@@ -8,12 +8,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { RecordSummary } from "../../../../shared/ui/report-shell/record-summary";
 import type { StatusOverviewUnit } from "../../model/status-overview-next-step/status-overview";
-import {
-  OverviewUnitRecords,
-  OverviewUnitSavedRecordsList,
-} from "../overview-record-context/overview-unit-records";
+import { OverviewUnitRecords } from "../overview-record-context/overview-unit-records";
 import { StatusOverviewTimelineFooter } from "./status-overview-timeline-footer";
 
 function unit(overrides: Partial<StatusOverviewUnit> = {}): StatusOverviewUnit {
@@ -109,40 +105,4 @@ it("starts contextual risk and decision records directly from the header actions
     unitKind: "product",
     unitId: "product-1",
   });
-});
-
-it("focuses the inline unit record row directly from the bottom summary", async () => {
-  const entry = {
-    id: "risk-1",
-    text: "Release delay",
-    impact: "One day",
-    productName: "Billing",
-  };
-  const billingUnit = unit({
-    records: [
-      {
-        key: "risk:risk-1",
-        kind: "risk",
-        text: entry.text,
-        details: [],
-      },
-    ],
-  });
-  render(
-    <>
-      <article>
-        <OverviewUnitRecords unit={billingUnit} onAddRecord={undefined} />
-        <OverviewUnitSavedRecordsList unit={billingUnit} />
-      </article>
-      <RecordSummary
-        kind="risk"
-        records={[entry]}
-        onEdit={undefined}
-        incompleteLabel={() => "Unfinished"}
-      />
-    </>,
-  );
-  expect(screen.getByText("1 risk")).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("link", { name: "Show in report: Release delay" }));
-  expect(document.getElementById("show-in-report:risk:risk-1")).toHaveFocus();
 });

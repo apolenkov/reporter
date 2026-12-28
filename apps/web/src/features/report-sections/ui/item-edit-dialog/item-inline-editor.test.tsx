@@ -41,7 +41,6 @@ describe("ItemInlineEditor", () => {
         onSave={vi.fn()}
         onWeekChange={onWeekChange}
         showNextStep={false}
-        showPriority={false}
       />,
     );
 
@@ -89,7 +88,6 @@ describe("ItemInlineEditor", () => {
         draftStore={draftStore}
         onSave={onSave}
         showNextStep={false}
-        showPriority={false}
       />,
     );
 
@@ -260,7 +258,7 @@ describe("ItemInlineEditor", () => {
     );
   });
 
-  it("keeps typed input on blur, details expansion and validation failure", async () => {
+  it("keeps typed input on blur and validation failure", async () => {
     const user = userEvent.setup();
     const onSave = vi.fn();
     render(
@@ -272,7 +270,7 @@ describe("ItemInlineEditor", () => {
     );
     const input = screen.getByRole("textbox", { name: /Description/ });
     await user.type(input, "Investigate retry");
-    await user.click(screen.getByText("Edit details"));
+    await user.tab();
     expect(input).toHaveValue("Investigate retry");
     expect(onSave).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Save" }));
@@ -291,12 +289,11 @@ describe("ItemInlineEditor", () => {
         <button type="button">After editor</button>
       </>,
     );
-    const details = screen.getByText("Edit details");
-    await user.click(details);
-    screen.getByLabelText(/Priority rank/).focus();
+    screen.getByRole("checkbox", { name: "Priority" }).focus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
     await user.tab();
     expect(screen.getByRole("button", { name: "Save" })).toHaveFocus();
-    await user.tab();
     await user.tab();
     expect(screen.getByRole("button", { name: "After editor" })).toHaveFocus();
     const input = screen.getByRole("textbox", { name: /Description/ });
@@ -401,11 +398,13 @@ describe("ItemInlineEditor", () => {
       "Resume after the vendor responds",
     );
     await user.click(screen.getByRole("button", { name: /Paused/ }));
-    expect(
-      screen.getByText(
-        "This plan is retained, but carry-over is suspended until you resume this item.",
-      ),
-    ).toBeVisible();
+    const nextStep = screen.getByRole("textbox", { name: /Next step/ });
+    expect(nextStep).toHaveValue("Resume after the vendor responds");
+    expect(nextStep).not.toHaveAttribute("placeholder");
+    expect(nextStep).toHaveAccessibleDescription(
+      /The next step won’t carry over while this item is paused/u,
+    );
+    expect(screen.queryByText("What should carry forward after this update?")).toBeNull();
   });
 
   it("focuses the next step when the overview opens the saved plan", () => {

@@ -27,6 +27,7 @@ import {
   ref,
   select,
   selectProductStages,
+  setPriority,
   type SlideRecord,
   value,
   waitNoModals,
@@ -44,9 +45,9 @@ async function resumeItem(): Promise<void> {
   assert.equal(await getAttr(await ref("button", "In progress"), "aria-pressed"), "true");
 }
 
-async function assertItemExtras(nextStep: string, rank: string): Promise<void> {
+async function assertItemExtras(nextStep: string, priority: boolean): Promise<void> {
   assert.equal(await value("textbox", NEXT_STEP_LABEL), nextStep);
-  assert.equal(await value("combobox", PRIORITY_LABEL), rank);
+  assert.equal(await checked(PRIORITY_LABEL), priority);
 }
 
 async function assertNoForeignStages(): Promise<void> {
@@ -64,7 +65,11 @@ async function assertSingleStageProduct(): Promise<void> {
   const data = scopeSnapshot(await snapshot(), ITEM_DIALOG.role, ITEM_DIALOG.name);
   const stage = scopeSnapshot(data, "group", "Stage");
   assert.ok(stage.snapshot.includes(LEAD_FORM_FIXTURE.singleStageName));
-  assert.equal(refsByRole(data, "checkbox", /.*/).length, 0);
+  assert.equal(scopeCount(stage, "checkbox"), 0);
+  assert.equal(scopeCount(stage, "button"), 0);
+  const priority = refsByRole(data, "checkbox", PRIORITY_LABEL);
+  assert.equal(priority.length, 1);
+  assert.deepEqual(refsByRole(data, "checkbox", /.*/), priority);
 }
 
 async function stageInvalid(): Promise<unknown> {
@@ -79,7 +84,7 @@ async function stageInvalid(): Promise<unknown> {
 async function switchToMultiStageProduct(text: string): Promise<void> {
   await select("Parent", PRODUCT.name);
   await assertModal(`Edit item — ${PRODUCT.name}`);
-  await assertItemExtras(RETAINED_NEXT_STEP, "10");
+  await assertItemExtras(RETAINED_NEXT_STEP, true);
   assert.equal(await value("textbox", DESCRIPTION_LABEL), text);
   assert.equal(await checked("Development"), false);
   assert.equal(await checked("Testing"), false);
@@ -93,16 +98,6 @@ async function switchToMultiStageProduct(text: string): Promise<void> {
   await openSlideRecord({ kind: "Item", parent: PRODUCT, text });
   assert.equal(await checked("Development"), true);
   assert.equal(await checked("Testing"), true);
-}
-
-async function assertPriorityOptions(): Promise<void> {
-  const data = scopeSnapshot(await snapshot(), "combobox", PRIORITY_LABEL);
-  assert.equal(scopeCount(data, "option", "1 (taken)"), 1);
-  assert.equal(scopeCount(data, "option", "10"), 1);
-  const lines = data.snapshot.split("\n");
-  const disabled = /\bdisabled\b/;
-  assert.ok(lines.some((line) => line.includes('option "1 (taken)"') && disabled.test(line)));
-  assert.ok(lines.some((line) => line.includes('option "10"') && !disabled.test(line)));
 }
 
 async function createEditDeleteItem(parent: ParentCase, week: Week): Promise<void> {
@@ -127,7 +122,7 @@ async function switchToSingleStageProduct(text: string): Promise<void> {
   await select("Parent", LEAD_FORM_FIXTURE.singleStageProductName);
   await waitText("Applied automatically");
   await assertSingleStageProduct();
-  await assertItemExtras(RETAINED_NEXT_STEP, "10");
+  await assertItemExtras(RETAINED_NEXT_STEP, true);
   await saveSlide("Save item");
   await persistedReload(text);
   await openSlideRecord({
@@ -144,12 +139,12 @@ async function switchBackToActivity(text: string): Promise<void> {
   await select("Parent", ACTIVITY.name);
   await assertModal(`Edit item — ${ACTIVITY.name}`);
   await assertNoItemStages();
-  await assertItemExtras(RETAINED_NEXT_STEP, "10");
+  await assertItemExtras(RETAINED_NEXT_STEP, true);
   await saveSlide("Save item");
   await persistedReload(text);
   await openSlideRecord({ kind: "Item", parent: ACTIVITY, text });
   await assertNoItemStages();
-  await assertItemExtras(RETAINED_NEXT_STEP, "10");
+  await assertItemExtras(RETAINED_NEXT_STEP, true);
   await click("Cancel");
   await waitNoModals();
 }
@@ -163,7 +158,7 @@ async function itemParentChoicesKeepOwnership(): Promise<void> {
   await openSlideRecord({ kind: "Item", parent: ACTIVITY, text });
   await resumeItem();
   await fill(NEXT_STEP_LABEL, RETAINED_NEXT_STEP);
-  await select(PRIORITY_LABEL, "10");
+  await setPriority(true);
   await switchToMultiStageProduct(text);
   await switchToSingleStageProduct(text);
   await switchBackToActivity(text);
@@ -178,11 +173,11 @@ async function assertCompletedItemRejectsNextStep(): Promise<void> {
 
 async function clearItemExtras(record: SlideRecord): Promise<void> {
   await fill(NEXT_STEP_LABEL, "");
-  await select(PRIORITY_LABEL, "");
+  await setPriority(false);
   await saveSlide("Save item");
   await persistedReload(record.text);
   await openSlideRecord(record);
-  await assertItemExtras("", "");
+  await assertItemExtras("", false);
   assert.equal(await getAttr(await ref("button", "Done"), "aria-pressed"), "true");
   await click("Cancel");
   await waitNoModals();
@@ -200,14 +195,13 @@ async function itemNextStepAndPriorityPersistAndClear(): Promise<void> {
   await openSlides();
   await openSlideRecord(record);
   await resumeItem();
-  await assertPriorityOptions();
+  assert.equal(await checked(PRIORITY_LABEL), false);
   await fill(NEXT_STEP_LABEL, "E2E next commitment");
-  await select(PRIORITY_LABEL, "10");
+  await setPriority(true);
   await saveSlide("Save item");
   await persistedReload(record.text);
   await openSlideRecord(record);
-  await assertItemExtras("E2E next commitment", "10");
-  assert.equal(scopeCount(await snapshot(), "option", "10 (taken)"), 0);
+  await assertItemExtras("E2E next commitment", true);
   await assertCompletedItemRejectsNextStep();
   await clearItemExtras(record);
 }

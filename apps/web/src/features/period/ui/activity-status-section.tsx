@@ -127,7 +127,7 @@ type ActivityStatusPillsProps = Pick<
   "card" | "readOnly" | "onStatusChange" | "onRaiseRequiresRisk"
 >;
 
-export function ActivityStatusPills({
+function ActivityStatusPills({
   card,
   readOnly,
   onStatusChange,

@@ -54,12 +54,12 @@ const complete = [
   record("d2", "decision"),
 ];
 
-function overview(records: readonly UnitRecord[]) {
+function overview(records: readonly UnitRecord[], editable = false) {
   return (
     <StatusOverview
       variant="week-page"
-      editable
-      onAddRecord={vi.fn()}
+      editable={editable}
+      onAddRecord={editable ? vi.fn() : undefined}
       model={{
         periods: model.periods,
         previousPlanSource: null,
@@ -75,17 +75,29 @@ const toggle = () => screen.getByRole("button", { name: COUNTS });
 const panel = () => document.getElementById(toggle().getAttribute("aria-controls") ?? "");
 
 describe("week-page records", () => {
-  it("offers the starts but no toggle without records", () => {
-    render(overview([]));
-    expect(screen.queryByRole("button", { name: COUNTS })).toBeNull();
+  it("offers the lead the starts without records", () => {
+    render(overview([], true));
+    expect(document.querySelector('[id$="-records"]')).toBeNull();
     expect(screen.getByRole("button", { name: "+ Risk" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "+ Decision" })).toBeEnabled();
   });
 
-  it("starts closed, stays printable and opens in place", async () => {
+  it("keeps the records of a lead in sight and only counts them in the header", () => {
+    render(overview(complete, true));
+    expect(screen.getByText("2 risks · 2 decisions")).toBeVisible();
+    expect(screen.queryByRole("button", { name: COUNTS })).toBeNull();
+    expect(screen.getByText("Record r1")).toBeVisible();
+    expect(screen.getByText("Record d2")).toBeVisible();
+  });
+
+  it("starts open, stays printable and opens in place", async () => {
     const user = userEvent.setup();
     render(overview(complete));
     expect(toggle()).toHaveTextContent("2 risks · 2 decisions");
+    expect(toggle()).not.toHaveClass("max-md:ml-auto");
+    expect(toggle()).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Record r1")).toBeVisible();
+    await user.click(toggle());
     expect(toggle()).toHaveAttribute("aria-expanded", "false");
     expect(panel()).toHaveAttribute("inert");
     expect(panel()).toHaveClass("hidden", "print:block");
@@ -107,8 +119,12 @@ describe("week-page records", () => {
     expect(toggle()).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("opens when a record is added", () => {
+  it("opens when a record is added", async () => {
+    const user = userEvent.setup();
     const view = render(overview([record("r1", "risk")]));
+    expect(toggle()).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Record r1")).toBeVisible();
+    await user.click(toggle());
     expect(toggle()).toHaveAttribute("aria-expanded", "false");
     view.rerender(overview([record("r1", "risk"), record("r2", "risk")]));
     expect(toggle()).toHaveAttribute("aria-expanded", "true");
@@ -118,6 +134,7 @@ describe("week-page records", () => {
     const user = userEvent.setup();
     render(overview(complete));
     await user.click(screen.getByRole("button", { name: "Collapse Billing" }));
+    expect(toggle()).toHaveTextContent("2 risks · 2 decisions");
     const target = document.getElementById("show-in-report:r1");
     await act(async () => {
       revealAndFocus(target, { scope: target?.closest("article") ?? null });
@@ -130,4 +147,14 @@ describe("week-page records", () => {
       "true",
     );
   });
+});
+
+it("keeps the card expanded when adding a risk", async () => {
+  const user = userEvent.setup();
+  render(overview([], true));
+  await user.click(screen.getByRole("button", { name: "+ Risk" }));
+  expect(screen.getByRole("button", { name: "Collapse Billing" })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
 });

@@ -1,4 +1,5 @@
 import {
+  activityStatusIn,
   buildEscalationsFromReadSections,
   buildPortfolioProductsFromSnapshotSections,
   type ReportSectionReadModel,
@@ -65,7 +66,7 @@ function sectionHasActivityContent(
     section.risks.some((r) => r.activityId === activityId) ||
     section.decisions.some((d) => d.activityId === activityId);
   return activities.some((a) => {
-    const alarm = a.derivedStatus ?? a.status;
+    const alarm = activityStatusIn(a);
     if (alarm === "yellow" || alarm === "red") return true;
     if (a.note != null && a.note.trim() !== "") return true;
     return ownsRecord(a.activityId);

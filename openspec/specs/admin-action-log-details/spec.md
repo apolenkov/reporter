@@ -104,7 +104,7 @@ The Action Log MUST display known procedures from the ru and en label
 dictionaries instead of raw tRPC paths. An unknown procedure MUST show a
 generic localized label. The raw procedure MUST remain available in the row
 title, details, copy output, and server search. The raw target id MUST NOT be
-shown as a second line in the main row; it stays in details and copy output.
+shown as a second line in the main row; it stays in details and copy output. For user save, delete, deactivate and activate actions, the main row and card MUST show the target user name from the already loaded directory if available, or a localized unavailable-name label only if a loaded directory has no matching name. The actor is labeled in the table heading and on each card. Report actions use the target period from the loaded snapshot, showing its localized week label and date range with year, dates alone if blank, or an unavailable message if missing. Saving or submitting a section MUST NOT interpret a section ID as a report ID. Until each source loads its target line is omitted. No other target type may be inferred from the user directory and no extra query may be issued.
 
 #### Scenario: Known procedure is displayed in Russian
 

@@ -45,7 +45,7 @@ function RecordText({ record }: { readonly record: MeetingRecord }) {
       {record.rank === null ? null : (
         <>
           <b className="rounded-[0.278em] bg-[var(--color-secondary)] px-[0.278em]">
-            {t("header.priorityBadge", { rank: record.rank })}
+            {t("header.priorityBadge")}
           </b>{" "}
         </>
       )}

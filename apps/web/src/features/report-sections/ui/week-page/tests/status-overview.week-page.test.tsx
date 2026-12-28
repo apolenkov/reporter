@@ -31,20 +31,20 @@ describe("week-page overview", () => {
     expect(screen.getByText(/^Ask an administrator to assign you/u)).toBeVisible();
   });
 
-  it("keeps the order of twenty products and titles directions beside them", () => {
+  it("keeps the order of twenty products and appends activities without a divider", () => {
     const [activity] = model.units;
     if (!activity) throw new Error("Expected one unit");
-    renderUnits([...products(20), activity]);
+    renderUnits([activity, ...products(20)]);
     expect(screen.getAllByRole("article")).toHaveLength(21);
     expect(screen.getAllByRole("article")[19]).toHaveAccessibleName(/Product 19/u);
-    expect(screen.getByRole("heading", { name: "Products" })).toHaveClass("sr-only");
-    expect(screen.getByRole("heading", { name: "Activities" })).not.toHaveClass("sr-only");
+    expect(screen.queryByRole("heading", { name: "Products" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Activities" })).toBeNull();
   });
 
-  it("puts the report-wide notes after the cards", () => {
+  it("ends with cards without report notes", () => {
     renderUnits(products(1));
-    const card = screen.getByRole("article");
-    const source = screen.getByText(/^Prior plan:/u);
-    expect(card.compareDocumentPosition(source)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.getByRole("article")).toBeVisible();
+    expect(screen.queryByText(/^Prior plan:/u)).toBeNull();
+    expect(screen.queryByText(/Stage legend/iu)).toBeNull();
   });
 });

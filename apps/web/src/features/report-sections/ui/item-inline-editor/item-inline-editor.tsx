@@ -36,7 +36,6 @@ type ItemInlineEditorProps = Omit<ItemEditDialogProps, "open" | "onDelete"> & {
   readonly draftStore?: ItemEditDraftStore | undefined;
   readonly saveDisabled?: boolean | undefined;
   readonly showNextStep?: boolean | undefined;
-  readonly showPriority?: boolean | undefined;
   readonly confirmationOnly?: boolean | undefined;
   readonly onWeekChange?: ((week: "current" | "next") => void) | undefined;
   readonly weekChangeDisabled?: boolean | undefined;
@@ -64,7 +63,6 @@ interface InlineFormViewProps {
   readonly activities: readonly ParentActivityOption[];
   readonly showNextStep: boolean;
   readonly hideNextStatus: boolean;
-  readonly showPriority: boolean;
   readonly confirmationOnly: boolean;
   readonly saveDisabled: boolean;
   readonly onWeekChange?: ((week: "current" | "next") => void) | undefined;
@@ -74,29 +72,26 @@ interface InlineFormViewProps {
 
 function InlineFormFields({ form, week, ...view }: InlineFormViewProps) {
   return (
-    <>
-      <fieldset disabled={view.confirmationOnly} className="min-w-0 space-y-3 border-0 p-0">
-        <ActiveWeekFieldset
-          week={week}
-          onWeekChange={view.onWeekChange}
-          disabled={view.weekChangeDisabled ?? false}
-        />
+    <div className="grid min-w-0 gap-x-5 gap-y-3 md:grid-cols-2">
+      <fieldset disabled={view.confirmationOnly} className="contents">
         <InlineEditPrimaryFields
           form={form}
           week={week}
           showNextStep={view.showNextStep}
           showStatus={week === "current" || !view.hideNextStatus}
           nextStepTextareaRef={view.nextStepTextareaRef}
-        />
+        >
+          <ActiveWeekFieldset
+            week={week}
+            onWeekChange={view.onWeekChange}
+            disabled={view.weekChangeDisabled ?? false}
+          />
+        </InlineEditPrimaryFields>
+        <div className="grid min-w-0 items-end gap-x-5 sm:grid-cols-[minmax(0,1fr)_auto] md:col-span-2">
+          <InlineEditDetails form={form} products={view.products} activities={view.activities} />
+        </div>
       </fieldset>
-      <InlineEditDetails
-        form={form}
-        products={view.products}
-        activities={view.activities}
-        showPriority={view.showPriority}
-        disabled={view.confirmationOnly}
-      />
-    </>
+    </div>
   );
 }
 
@@ -147,10 +142,10 @@ function InlineFormView(props: InlineFormViewProps) {
       onSubmit={(event) => {
         submitInlineForm(event, form);
       }}
-      className="min-w-0 space-y-3"
+      className="@container min-w-0 space-y-3"
     >
-      <p className="break-words text-xs font-semibold text-[var(--color-muted-foreground)]">
-        {form.parentName} · {weekLabel}
+      <p className="break-words text-sm font-semibold text-muted-foreground @max-[16rem]:pt-10 max-md:@min-[16rem]:pr-32 md:pr-24">
+        {form.parentName}
       </p>
       <FormKeysContext
         value={(event) => {
@@ -197,7 +192,6 @@ export function ItemInlineEditor({
   focusNextStep = false,
   saveDisabled = false,
   showNextStep = true,
-  showPriority = true,
   confirmationOnly = false,
   onWeekChange,
   requestCloseRef,
@@ -206,7 +200,7 @@ export function ItemInlineEditor({
 }: ItemInlineEditorProps): JSX.Element {
   const nextStepTextareaRef = useFocusNextStep(focusNextStep, props.week);
   const activities = props.activities ?? EMPTY_ACTIVITIES;
-  const flags = { showNextStep, showPriority, confirmationOnly, hideNextStatus, saveDisabled };
+  const flags = { showNextStep, confirmationOnly, hideNextStatus, saveDisabled };
   const { dialogSurfaceRef, discardDialog, unloadGuardDialog, ...form } = useInlineItemDialog(
     { ...props, activities },
     { saveDisabled, requestCloseRef },

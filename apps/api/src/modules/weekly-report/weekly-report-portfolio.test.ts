@@ -63,11 +63,13 @@ describe("buildPortfolioOverview — raw traffic-light parsing", () => {
         {
           authorId: "lead-a",
           authorName: "Lead A",
+          risks: [],
           projects: [{ projectId: PROJECT_ID, trafficLight: "red" }],
         },
         {
           authorId: "lead-b",
           authorName: "Lead B",
+          risks: [],
           projects: [{ projectId: PROJECT_ID, trafficLight: "green" }],
         },
       ],
@@ -84,6 +86,7 @@ describe("buildPortfolioOverview — raw traffic-light parsing", () => {
         {
           authorId: "lead-a",
           authorName: "Lead A",
+          risks: [],
           projects: [{ projectId: PROJECT_ID, trafficLight: "chartreuse" }],
         },
       ],
@@ -91,6 +94,31 @@ describe("buildPortfolioOverview — raw traffic-light parsing", () => {
 
     // No valid light → the worst-of fold over an empty set stays null.
     expect(overview[0]?.worstStatus).toBeNull();
+  });
+
+  it("keeps the author of an old mark that no risk explains, as the published card does", () => {
+    const sections = [
+      makeReportSectionReadModel({
+        authorId: "lead-a",
+        authorName: "Lead A",
+        projects: [
+          makeProjectReadModel({
+            projectId: PROJECT_ID,
+            projectName: "CRM Portal",
+            trafficLight: null,
+            ownedStages: [{ ...FIRST_STAGE, status: "red" }],
+            stageSet: [FIRST_STAGE],
+          }),
+        ],
+      }),
+    ];
+    const live = buildPortfolioOverview(
+      [{ id: PROJECT_ID, name: "CRM Portal", stageAssignments: [{ id: FIRST_STAGE.stageId }] }],
+      sections,
+    );
+
+    expect(live[0]).toMatchObject({ worstStatus: null, leadNames: ["Lead A"] });
+    expect(live).toEqual(buildPortfolioProductsFromSnapshotSections(sections));
   });
 
   it("matches the published portfolio stage count for the same assignments", () => {

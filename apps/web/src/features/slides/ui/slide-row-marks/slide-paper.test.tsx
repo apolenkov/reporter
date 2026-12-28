@@ -33,7 +33,7 @@ describe("SlidePaper", () => {
       const row = rows.filter((candidate) => candidate.textContent.includes(record.text));
       expect(row).toHaveLength(1);
       expect(row[0]).toHaveTextContent(record.author);
-      if (record.rank !== null) expect(row[0]).toHaveTextContent(`P${String(record.rank)}`);
+      if (record.rank !== null) expect(row[0]).toHaveTextContent("Priority");
       if (record.impact !== null) expect(row[0]).toHaveTextContent(record.impact);
     }
   });

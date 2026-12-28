@@ -21,12 +21,12 @@ Paths below are relative to the repository root. To keep the tables readable:
 `button: Name` identifies the accessibility role and exact accessible name,
 unless marked as a pattern. The node:test harness drives agent-browser CLI role
 locators and freshly observed accessibility-tree refs. Scope repeated names to the named unit `article`,
-week `group`, form or dialog. Chrome AX exposes the headings `Products` /
-`Activities` and week prefixes `PREVIOUSLY PLANNED`, `CURRENT WEEK` and
-`NEXT WEEK`; week groups include the date/period because ColumnHeading labels
-both lines. Scope by those observed prefixes, not exact bare or title-case week
-names. Forms/radios retain their actual title-case accessible labels. Report
-and Slides links are scoped to View mode because Main navigation also has a
+week `group`, form or dialog. On Last week, scope each unanswered item to
+`Unfinished items from last week` and check its checkbox and answer menu.
+On This and next, products and activities share a list. Each `article` starts
+with `Product` or `Activity` followed by its name. Use the observed group
+prefixes `THIS WEEK`, `NEXT WEEK` and `Planned last week: ` to keep duplicate
+texts in separate weeks. Report and Slides links are scoped to View mode because Main navigation also has a
 Report link. `<item>` is a short test-owned description:
 `apps/web/src/shared/lib/format/short-label.ts` flattens whitespace and truncates
 action names to 60 characters with `…`. Native `<summary>` controls without an
@@ -38,12 +38,12 @@ supported native `find role DisclosureTriangle ... --name ... --exact` command.
 Use fresh snapshot refs for referenced controls; do not invent a button alias. Named
 structural groups/forms/dialogs can have no ref; scope by their accessibility
 subtree rather than requiring a ref on every container. History is a disclosure,
-not a menu with menuitem roles. Overview item edit and move actions are direct
-row buttons; status actions live in the status button's menu.
+not a menu with menuitem roles. Each editable row offers an edit button. The item dialog contains the move
+action. Status actions live in the status button's menu.
 Item, Risk, Decision and reopen editors use `dialog`; delete, discard, submit
-and fill confirmations use `alertdialog`. Risk and Decision cards are plain
-`div` elements, not `article` roles; choose their named action buttons or unique
-Slides edit buttons and `data-record-id` rows instead of inventing semantic containers.
+and fill confirmations use `alertdialog`. Each unit has a named
+`Risks and decisions for <name>` list. Scope its controls to the relevant
+`listitem`. On Slides, use the named edit buttons and `data-record-id` rows.
 The native decision date input has no implicit ARIA role. Its `Deadline` label identifies the native field; interactions use fresh `spinbutton` refs from the scoped dialog and stable `aria-valuemin`/`aria-valuemax` ranges, without inventing locale-specific segment names. The test presses digits or Backspace, blurs through the named Impact field and reads the label-associated ISO value to assert save/clear before Save and after reload. Read-only DOM assertions do not mutate the field. Await observable conditions and save acknowledgements, never timeout sleeps.
 
 `saveDraft` and `saveChanges` await the live autosave status rather than clicking
@@ -62,7 +62,7 @@ and its persistent `Submit` button (which advances to Step 3 on Steps 1–2 and 
 `Confirm submission` on Step 3 alongside `Confirm and submit`), not by a Save button.
 Editable drafts with prior open work open on Step 1 (`Review last week`); tests
 that edit the form call `continueToWriteStep` explicitly after opening or reloading
-to click `Continue to Step 2: Write & plan` and wait for `Status overview`.
+to click `Continue to this and next week` and wait for `Status overview`.
 Fill confirmation scrolls `lead-completion-scrollport` to
 the top before clicking the Fill trigger;
 window scroll does not move this internal content area.

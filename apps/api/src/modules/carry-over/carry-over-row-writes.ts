@@ -1,5 +1,9 @@
 import type { Prisma } from "@prisma/client";
-import type { CarryOverRecord, ReportSectionReadModel } from "@weeklyreport/shared";
+import {
+  type CarryOverRecord,
+  recordIdSequence,
+  type ReportSectionReadModel,
+} from "@weeklyreport/shared";
 
 import { ReportSectionNotFoundError } from "../report-sections/index.js";
 import type { SourceDecision, SourceItem } from "./carry-over-clones";
@@ -182,12 +186,13 @@ async function selectUnwrittenDecisions(
 function carriedDecisionData(
   decision: SourceDecision,
   reportSectionId: string,
+  stableId: string,
 ): Prisma.DecisionCreateManyInput {
   return {
     ...(decision.id === undefined ? {} : { id: decision.id }),
     // Carry the source decision's durable lineage key onto the clone
     // (cloneUnresolvedDecision assigns stableId explicitly).
-    ...(decision.stableId === undefined ? {} : { stableId: decision.stableId }),
+    stableId,
     reportSectionId,
     text: decision.text,
     owner: decision.owner,
@@ -215,8 +220,11 @@ async function insertCarriedDecisions(
     throw new Error("Cannot persist a carried decision without a product or activity parent.");
   }
 
+  const nextId = recordIdSequence(targetSection);
   const result = await tx.decision.createMany({
-    data: newDecisions.map((d) => carriedDecisionData(d, targetSection.reportSectionId)),
+    data: newDecisions.map((d, index) =>
+      carriedDecisionData(d, targetSection.reportSectionId, d.stableId ?? nextId(index)),
+    ),
     skipDuplicates: true,
   });
   return result.count;

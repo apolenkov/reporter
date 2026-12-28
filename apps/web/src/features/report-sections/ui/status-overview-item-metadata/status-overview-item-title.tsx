@@ -11,19 +11,6 @@ import { StageIcon } from "../overview-record-context/overview-stages";
 import type { ActionProps } from "../status-overview-inline-item-editor/status-overview-item-actions";
 import { useStageDescription, WeekItemText } from "../week-page/week-columns";
 
-function itemPriorityLabel(
-  item: StatusOverviewItem,
-  t: AppTranslator<"leadOverview">,
-): string | undefined {
-  return item.priorityRank != null ? t("sh.pr", { rank: item.priorityRank }) : undefined;
-}
-
-// The name starts with every word the button shows, so a spoken command finds it.
-function itemVisibleText(item: StatusOverviewItem, t: AppTranslator<"leadOverview">): string {
-  const priorityLabel = itemPriorityLabel(item, t);
-  return priorityLabel === undefined ? item.text : `${item.text}, ${priorityLabel}`;
-}
-
 interface TitleContentInput {
   readonly item: StatusOverviewItem;
   readonly activity: boolean | undefined;
@@ -39,18 +26,17 @@ interface TitleContent {
 }
 
 function itemTitleContent(props: TitleContentInput): JSX.Element {
-  const priorityLabel = itemPriorityLabel(props.item, props.t);
   return (
     <>
       <span className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">
         {props.item.text}
       </span>{" "}
       {/* The space keeps the text and the badge separate words when read aloud. */}
-      {priorityLabel !== undefined ? (
+      {props.item.priorityRank != null && (
         <Badge tone="gold" className="shrink-0 rounded-full px-2 leading-none">
-          {priorityLabel}
+          {props.t("sh.pr")}
         </Badge>
-      ) : null}
+      )}
       {!props.activity && props.item.stageNames.map((name) => <StageIcon key={name} name={name} />)}
     </>
   );
@@ -61,7 +47,7 @@ const TITLE_LINE = "flex min-w-0 flex-wrap items-center gap-1";
 function useTitleContent(props: TitleContentInput): TitleContent {
   const stages = useStageDescription(props.item, props.activity);
   const content = stages.quiet ? (
-    <WeekItemText text={props.item.text} priority={itemPriorityLabel(props.item, props.t)} />
+    <WeekItemText text={props.item.text} priority={props.item.priorityRank != null} />
   ) : (
     itemTitleContent(props)
   );
@@ -146,6 +132,11 @@ interface TitleAriaLabelProps {
   readonly editable: boolean;
   readonly t: AppTranslator<"leadOverview">;
   readonly tc: AppTranslator<"common">;
+}
+
+// The name starts with every word the line shows, so speech input can match it.
+function itemVisibleText(item: StatusOverviewItem, t: AppTranslator<"leadOverview">): string {
+  return item.priorityRank == null ? item.text : `${item.text}, ${t("sh.pr")}`;
 }
 
 function titleAriaLabel(props: TitleAriaLabelProps): string {

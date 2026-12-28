@@ -64,8 +64,8 @@ describe("Overview item dialog dismissal", () => {
       </OverviewItemDialogSurface>,
     );
     await user.type(screen.getByRole("textbox", { name: /Description/ }), "Retained input");
-    const sheet = screen.getByRole("dialog", { name: "Add item" });
-    expect(sheet).toHaveClass("max-h-[calc(100dvh-2rem)]", "overflow-y-auto");
+    const modal = screen.getByRole("dialog", { name: "Add item" });
+    expect(modal).toHaveClass("max-h-[calc(100dvh-2rem)]", "overflow-y-auto");
     expect(screen.getByRole("button", { name: "Cancel" }).parentElement).toHaveClass("sticky");
     expect(closeRef.current).toEqual(expect.any(Function));
     await user.click(screen.getByRole("button", { name: "Cancel" }));
@@ -94,7 +94,7 @@ describe("Overview item dialog dismissal", () => {
       expect(dialog).toHaveAttribute("aria-modal", "true");
       if (dismissal === "Escape") await user.keyboard("{Escape}");
       else if (dismissal === "outside") {
-        const overlay = document.querySelector("[data-slot=sheet-overlay]");
+        const overlay = document.querySelector("[data-slot=dialog-overlay]");
         if (!overlay) throw new Error("Expected the modal overlay");
         await user.click(overlay);
       } else await user.click(within(dialog).getByRole("button", { name: dismissal }));

@@ -34,8 +34,9 @@ import { StatusInput } from "../status-overview-status-input/status-overview-sta
 import { VerdictRail } from "../status-overview-status-input/status-overview-verdict-controls";
 import { useOverviewStatusInput } from "../use-item-reply-composer/use-overview-status-input";
 import { PlannedMark, UnansweredMark } from "../week-page/planned-mark";
-import { RecordLineNotes } from "./status-overview-item-metadata";
+import { RecordConfirmation, RecordLineNotes } from "./status-overview-item-metadata";
 import { EditItemDetailsAction, StatusOverviewItemTitle } from "./status-overview-item-title";
+import { useFullWidthTitle } from "./use-full-width-title";
 
 const idleSubscribe = () => () => undefined;
 
@@ -125,26 +126,26 @@ function PendingVerdict({ actions: { item, onVerdict }, line }: LineProps) {
   );
 }
 
-function RecordStatus({ actions, line }: LineProps) {
+function RecordStatus({
+  actions,
+  line,
+  flow,
+}: LineProps & { readonly flow: ReturnType<typeof useOverviewStatusInput> }) {
   const { item, onSetStatus } = actions;
-  const flow = useOverviewStatusInput(item, onSetStatus);
   if (item.source === "next") return <PlannedMark />;
   if (item.source === "previous" && item.verdict === "pending") {
     return <PendingVerdict actions={actions} line={line} />;
   }
   return (
-    <>
-      <StatusControl
-        item={item}
-        onSetStatus={onSetStatus ? flow.choose : undefined}
-        onConfirmItem={actions.onConfirmItem}
-        onResolvePlan={actions.onResolvePlan}
-        onMoveItem={actions.onMoveItem}
-        moveReason={line.moveReason}
-        lockReason={flow.lockReason}
-      />
-      <StatusInput item={item} flow={flow} />
-    </>
+    <StatusControl
+      item={item}
+      onSetStatus={onSetStatus ? flow.choose : undefined}
+      onConfirmItem={actions.onConfirmItem}
+      onResolvePlan={actions.onResolvePlan}
+      onMoveItem={actions.onMoveItem}
+      moveReason={line.moveReason}
+      lockReason={flow.lockReason}
+    />
   );
 }
 
@@ -177,11 +178,28 @@ function DiscussionButton({ actions: { item }, line }: LineProps) {
   );
 }
 
-function RecordLineBody({ actions, line }: LineProps) {
+function RecordControls({ actions, line }: LineProps) {
   const { item } = actions;
   return (
     <>
-      <RecordStatus actions={actions} line={line} />
+      {line.editable && actions.onEditItem && !line.reading && (
+        <EditItemDetailsAction item={item} open={line.openRecord} />
+      )}
+      {hasDiscussion(item) && <DiscussionButton actions={actions} line={line} />}
+      <RecordConfirmation item={item} onClarify={actions.onClarify} />
+    </>
+  );
+}
+
+function RecordLineBody({ actions, line }: LineProps) {
+  const { item } = actions;
+  const flow = useOverviewStatusInput(item, actions.onSetStatus);
+  const below = useFullWidthTitle(line.trigger);
+  const controls = <RecordControls key="controls" actions={actions} line={line} />;
+  return (
+    <>
+      <RecordStatus actions={actions} line={line} flow={flow} />
+      {below && controls}
       <StatusOverviewItemTitle
         item={item}
         activity={actions.activity ?? false}
@@ -192,16 +210,9 @@ function RecordLineBody({ actions, line }: LineProps) {
         openRecord={line.openRecord}
         onEditItemText={actions.onEditItemText}
       />
-      {line.editable && actions.onEditItem && !line.reading && (
-        <EditItemDetailsAction item={item} open={line.openRecord} />
-      )}
-      {hasDiscussion(item) && <DiscussionButton actions={actions} line={line} />}
-      <RecordLineNotes
-        item={item}
-        dirty={line.dirty}
-        onRestorePlan={actions.onRestorePlan}
-        onClarify={actions.onClarify}
-      />
+      {!below && controls}
+      {item.source === "current" && <StatusInput item={item} flow={flow} />}
+      <RecordLineNotes item={item} dirty={line.dirty} onRestorePlan={actions.onRestorePlan} />
     </>
   );
 }

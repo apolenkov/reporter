@@ -16,6 +16,7 @@ import {
 } from "../../shared/lib/navigation/return-to";
 import { sanitizeNext } from "../../shared/lib/navigation/safe-next";
 import { getScalarSearchParam } from "../../shared/lib/navigation/scalar-search-param";
+import { shortRevision } from "../../shared/lib/runtime/short-revision";
 import { webEnv } from "../../shared/lib/runtime/web-env";
 import { useTRPC } from "../../shared/lib/trpc/trpc-context";
 import { WholeWords } from "../../shared/ui/layout/whole-words";
@@ -23,7 +24,7 @@ import { LastRoleCard, PrimaryCta, ReturnNotice } from "../login-page-controls";
 import { defaultRedirectFor, getSessionRole } from "./login-page-roles";
 
 const AUTH_STUB = webEnv.authStub();
-const APP_VERSION = webEnv.appVersion();
+const APP_VERSION = shortRevision(webEnv.appVersion());
 
 interface LoginPageClientProps {
   readonly initialOrg: OrganizationPublic;

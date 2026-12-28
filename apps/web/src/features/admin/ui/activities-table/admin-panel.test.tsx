@@ -20,6 +20,13 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 vi.mock("../../../../shared/lib/trpc/trpc-context", () => ({
   useTRPC: () => ({
     admin: {
+      pendingReopenCount: { queryOptions: () => ({ queryKey: ["admin.pendingReopenCount"] }) },
+      dlqCount: { queryOptions: () => ({ queryKey: ["admin.dlqCount"] }) },
+      listPeriodsByState: {
+        queryOptions: ({ bucket }: { bucket: string }) => ({
+          queryKey: ["admin.listPeriodsByState", bucket],
+        }),
+      },
       snapshot: {
         queryOptions: () => ({ queryKey: ["admin.snapshot"] }),
       },
@@ -88,6 +95,13 @@ describe("AdminPanel query gating", () => {
       expect(queryEnabled("admin.getSettings")).toBe(settings);
     },
   );
+
+  it("requests open periods before the snapshot resolves and reuses both count queries", () => {
+    render(<AdminPanel activeTab="users" />);
+    expect(useQuery).toHaveBeenCalledWith({ queryKey: ["admin.listPeriodsByState", "open"] });
+    expect(queryEnabled("admin.pendingReopenCount")).toBe(false);
+    expect(queryEnabled("admin.dlqCount")).toBe(false);
+  });
 
   it("does not report disabled parent query errors", async () => {
     vi.mocked(useQuery).mockReturnValue(

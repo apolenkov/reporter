@@ -20,6 +20,7 @@ import {
 } from "../lead-status-overview-item-editor";
 
 interface OverviewDialogSlice {
+  readonly openLatest: (() => void) | undefined;
   readonly dialog: OverviewItemDialogState | null;
   readonly recoveryReason: string | null;
   readonly close: () => void;
@@ -48,6 +49,7 @@ function OverviewNoticeBody({
     <OverviewInputRecovery
       dialog={current}
       reason={dialog.recoveryReason}
+      openLatest={dialog.openLatest}
       onCancel={dialog.close}
       requestCloseRef={dialog.requestCloseRef}
     />
@@ -95,13 +97,12 @@ function OverviewEditorNotices({
 // The dialog opens here only when no record or inline slot hosts the editor.
 function ActiveEditorNotices({ controller }: { readonly controller: OverviewControllerResult }) {
   const { dialog, itemSlot } = controller;
-  const hasHost = Boolean(itemSlot) || Boolean(controller.activeRecord);
-  const hosted = dialog.dialog?.detailsOpen !== true && hasHost;
+  const hosted = controller.activeRecord ?? (itemSlot && !dialog.dialog?.detailsOpen);
   if (hosted) return null;
   return (
     <OverviewEditorNotices
       dialog={dialog}
-      error={dialog.error}
+      error={dialog.recoveryReason ? null : dialog.error}
       itemEditor={controller.itemEditor}
     />
   );

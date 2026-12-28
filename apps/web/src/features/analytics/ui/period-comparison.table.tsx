@@ -1,6 +1,6 @@
 "use client";
 
-import type { PeriodComparisonOutput } from "@weeklyreport/shared";
+import type { AnalyticsPeriod, PeriodComparisonOutput } from "@weeklyreport/shared";
 import { trafficLightToCanonical } from "@weeklyreport/shared";
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
@@ -132,6 +132,29 @@ function ComparisonSummary({
         previous: formatPeriodRangeWithYear(periodA?.periodStart, periodA?.periodEnd, locale),
       })}
     </p>
+  );
+}
+
+const PREVIOUS_PERIOD = -2;
+
+export function ComparisonSummarySkeleton({
+  periods,
+}: {
+  readonly periods: readonly AnalyticsPeriod[];
+}): JSX.Element {
+  // Reserve the same line breaks as the loaded summary, even at enlarged text sizes.
+  return (
+    <div
+      aria-hidden="true"
+      className="relative before:absolute before:h-5 before:w-3/4 before:rounded-md before:bg-muted/50"
+    >
+      <div style={{ visibility: "hidden" }}>
+        <ComparisonSummary
+          periodA={periods.at(PREVIOUS_PERIOD) ?? null}
+          periodB={periods.at(-1) ?? null}
+        />
+      </div>
+    </div>
   );
 }
 

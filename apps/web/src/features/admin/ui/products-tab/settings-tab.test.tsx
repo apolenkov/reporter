@@ -42,6 +42,16 @@ describe("SettingsTab — Identity sub-tab", () => {
     toastError.mockReset();
   });
 
+  it("describes the four panels including the timezone rather than reminders", async () => {
+    renderSettings(buildProxy().proxy);
+    expect(
+      await screen.findByText(
+        "Organization identity, reporting defaults, timezone, and notifications.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("tabpanel")).toHaveClass("pt-4");
+  });
+
   it("ignores repeated settings sections instead of selecting the first", async () => {
     navigation.search = "tab=settings&settingsTab=periods&settingsTab=identity&tag=a&tag=b";
     renderSettings(buildProxy().proxy);

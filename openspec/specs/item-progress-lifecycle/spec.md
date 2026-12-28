@@ -75,15 +75,15 @@ Current and Next Items MUST share one stored progress vocabulary: `planned | in_
 When a lead pauses an item, the UI MUST require a non-blank reason before the
 pause takes effect, and the reason MUST be persisted with the item
 (`Item.pausedReason`) and surfaced on the item card. Both pause entry points —
-the quick "Pause" action on a current-week card and the "Paused" status choice
+the "Paused" status menu entry on a current-week card and the "Paused" status choice
 in the item edit dialog — MUST enforce the reason. This is a hard invariant at
 every write boundary: a paused item MUST have a non-blank trimmed
 `pausedReason`, and every non-paused item MUST have `pausedReason = null` (or
 omit it before persistence). Leaving the paused status clears the reason.
 
-#### Scenario: the quick pause action requires a reason
+#### Scenario: the pause menu item requires a reason
 
-- **WHEN** the lead clicks Pause on a current-week in-progress item
+- **WHEN** the lead chooses Paused from the status menu on a current-week in-progress item
 - **THEN** a reason prompt opens and the item is not paused until a non-blank
   reason is confirmed
 - **AND** the confirmed reason is persisted and shown on the card as a

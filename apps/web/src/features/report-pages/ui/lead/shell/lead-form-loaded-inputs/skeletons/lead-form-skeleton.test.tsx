@@ -113,7 +113,8 @@ describe("LeadFormSkeleton", () => {
     expect(records).toHaveAttribute("data-layout-key", "report-overview-records");
     expect(records).toHaveAttribute("data-layout-stability", "position-width");
     const rows = screen.getAllByTestId("lead-skeleton-record-row");
-    expect(rows).toHaveLength(3);
+    expect(screen.getAllByTestId("lead-skeleton-week")).toHaveLength(2);
+    expect(rows).toHaveLength(6);
     rows.forEach((row) => {
       expect(row).toHaveClass("overview-record", "min-h-[var(--touch-target-min)]");
     });

@@ -405,7 +405,7 @@ describe("LeadForm mutation wiring", () => {
     expect(within(dialog).queryByText(/not set.*marked On Track/i)).not.toBeInTheDocument();
   });
 
-  it("explicit red and yellow own stages survive submit without an unset warning", async () => {
+  it("old red and yellow marks without a risk are submitted as on track", async () => {
     const seeded = makeSection();
     const withOrphan = {
       ...seeded,
@@ -462,7 +462,7 @@ describe("LeadForm mutation wiring", () => {
     const sent = submitEntry.mutationFn.mock.calls.at(-1)?.[0] as {
       stageStatuses?: { status: string | null }[];
     };
-    expect(sent.stageStatuses?.map((stage) => stage.status)).toEqual(["red", "yellow"]);
+    expect(sent.stageStatuses?.map((stage) => stage.status)).toEqual(["green", "green"]);
   });
 
   it("byPeriod load failure: the page offers a retry and logs the request, without a toast", async () => {

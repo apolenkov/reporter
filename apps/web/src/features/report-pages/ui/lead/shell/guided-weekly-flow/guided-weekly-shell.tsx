@@ -4,10 +4,10 @@ import type { JSX } from "react";
 
 import {
   type LeadSubmitReadiness,
+  type ReportHealthPulse,
   type StatusOverviewItem,
   type StatusOverviewModel,
   UnitCollapseAll,
-  type VerdictHandler,
 } from "../../../../../report-sections";
 import { LeadWeekSteps } from "../../week-page/lead-week-steps";
 import { useProductJump } from "../guided-weekly-state/use-product-jump";
@@ -23,12 +23,12 @@ interface GuidedWeeklyShellProps {
   readonly active: boolean;
   readonly guided: GuidedWeeklyFlowHandle;
   readonly model: StatusOverviewModel;
+  readonly health: ReportHealthPulse;
   readonly readiness: LeadSubmitReadiness;
   readonly hasUnansweredPlans: boolean;
   readonly pendingInput: boolean;
   readonly canStartAction: boolean;
   readonly submitDisabled: boolean;
-  readonly onVerdict: VerdictHandler;
   readonly onOpenWork: (target: OpenWorkRegisterItem) => void;
   readonly onClarifyRecord: (target: NonNullable<StatusOverviewItem["editTarget"]>) => void;
   readonly onRequestSubmit: () => void;
@@ -39,11 +39,10 @@ interface GuidedWeeklyShellProps {
 
 interface GuidedCarryProps extends Pick<
   GuidedWeeklyShellProps,
-  "guided" | "onVerdict" | "onOpenWork"
+  "guided" | "canStartAction" | "onOpenWork"
 > {
-  readonly canStartAction: boolean;
   readonly onContinue: () => void;
-  readonly historyIncomplete: boolean;
+  readonly historyLoading: boolean;
   readonly historyFailed: boolean;
 }
 
@@ -53,53 +52,49 @@ function GuidedCarryForm({ guided, canStartAction, ...handlers }: GuidedCarryPro
       key={guided.reportId}
       candidates={guided.candidates}
       carriedItems={guided.carriedItems}
-      choices={guided.choices}
-      pauseReasons={guided.pauseReasons}
-      pauseReasonsChecked={guided.pauseReasonsChecked}
-      failureMessage={guided.applyFailureMessage}
-      tally={guided.tally}
-      pendingCount={guided.pendingCount}
+      failureMessage={guided.answerFailureMessage}
+      markedIds={guided.markedIds}
       selectedIds={guided.selectedIds}
-      selectionCount={guided.selectionCount}
       allMarkableSelected={guided.allMarkableSelected}
+      writingIds={guided.writingIds}
       busy={guided.carryBusy}
       actionsDisabled={!canStartAction}
-      onChoose={guided.choose}
-      onPauseReason={guided.setPauseReason}
       onToggleSelected={guided.toggleSelected}
       onSelectAllRows={guided.selectAllRows}
-      onChooseForSelected={guided.chooseForSelected}
-      onApply={guided.applyDestinations}
-      onKeptNext={guided.markKeptNext}
+      onAnswer={guided.answer}
+      onAnswerMarked={guided.answerMarked}
       {...handlers}
     />
   );
 }
 
+// What needs an answer comes first: a failed read above it, the closed work below it.
 function GuidedCarryPanels({
   openWork,
   ...carry
-}: Omit<GuidedCarryProps, "historyIncomplete" | "historyFailed"> & {
+}: Omit<GuidedCarryProps, "historyLoading" | "historyFailed"> & {
   readonly openWork: GuidedWeeklyShellProps["openWork"];
 }): JSX.Element {
+  const historyFailed = openWork.error !== null;
+  const register = {
+    actionsDisabled: !carry.canStartAction,
+    disabledReason: null,
+    onOpen: carry.onOpenWork,
+  };
+  const notice = { ...openWork, openItems: [], terminalItems: [] };
+  const closed = { ...openWork, openItems: [], isLoading: false, error: null, stale: undefined };
   return (
     <>
       <OpenWorkRegister
-        query={{
-          ...openWork,
-          openItems: [],
-          terminalItems: [],
-          isLoading: openWork.isLoading && Boolean(openWork.error),
-        }}
-        actionsDisabled={false}
-        disabledReason={null}
-        onOpen={carry.onOpenWork}
+        query={{ ...notice, isLoading: openWork.isLoading && historyFailed }}
+        {...register}
       />
       <GuidedCarryForm
         {...carry}
-        historyIncomplete={openWork.isLoading || openWork.error !== null}
-        historyFailed={openWork.error !== null}
+        historyLoading={openWork.isLoading}
+        historyFailed={historyFailed}
       />
+      {(!openWork.isLoading || historyFailed) && <OpenWorkRegister query={closed} {...register} />}
     </>
   );
 }
@@ -112,17 +107,20 @@ function GuidedSteps({
   guided,
   model,
   readiness,
+  openWork,
   pendingInput,
   onSelectStep,
-}: Pick<GuidedWeeklyShellProps, "guided" | "model" | "readiness" | "pendingInput"> & {
+}: Pick<GuidedWeeklyShellProps, "guided" | "model" | "readiness" | "pendingInput" | "openWork"> & {
   readonly onSelectStep: (step: GuidedWeeklyFlowHandle["step"]) => void;
 }): JSX.Element {
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-4">
+    <div className="flex min-w-0 flex-wrap items-center gap-x-4 border-[var(--color-border)] md:border-b">
       <LeadWeekSteps
         activeStep={guided.step}
-        openCarryCount={guided.pendingCarryCount}
-        carriedCount={guided.placedCarryCount}
+        openCarryCount={
+          openWork.isLoading || openWork.error !== null ? null : guided.pendingCarryCount
+        }
+        carriedCount={guided.carriedItems.length}
         currentCount={entryCount(model, "currentWeek")}
         nextCount={entryCount(model, "nextWeek")}
         blockerCount={readiness.blockingIssues.length}
@@ -142,6 +140,7 @@ function GuidedPreview(
   return (
     <GuidedPreviewStep
       model={props.model}
+      health={props.health}
       readiness={props.readiness}
       hasUnansweredPlans={props.hasUnansweredPlans}
       pendingInput={props.pendingInput}
@@ -172,7 +171,6 @@ export function GuidedWeeklyShell(props: GuidedWeeklyShellProps): JSX.Element {
           guided={guided}
           openWork={props.openWork}
           canStartAction={props.canStartAction}
-          onVerdict={props.onVerdict}
           onOpenWork={props.onOpenWork}
           onContinue={write}
         />

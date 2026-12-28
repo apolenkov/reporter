@@ -5,7 +5,7 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
-import { RetryAlert } from "../ai-provider-form-actions/ai-tab-sections";
+import { RetryAlert } from "../ai-tab/ai-tab-sections";
 import { SettingsAiFeatureDetail } from "./settings-ai-feature-detail";
 
 const sameFeatureKey = (left: unknown, right: unknown): boolean => left === right;

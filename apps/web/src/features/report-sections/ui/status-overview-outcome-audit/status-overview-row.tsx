@@ -24,22 +24,20 @@ import { CollapseUnit } from "../week-page/collapse/status-overview-collapse-uni
 import { useUnitCollapse } from "../week-page/collapse/unit-collapse-context";
 import { cardRecordIds, useFoldedArrivals } from "../week-page/collapse/week-fold-signal";
 import { useUnitRecords } from "../week-page/week-records-toggle";
-import { WeekUnitHeader } from "../week-page/week-unit-header";
+import { WeekCardIssues, type WeekIssueKey, WeekUnitHeader } from "../week-page/week-unit-header";
+import { unitTargets } from "./status-overview-props";
 import { UnitWeekSections } from "./status-overview-unit-row-parts";
 
-// The header alone is worth paper with a note, an alarm or an unexplained mark,
-// as `isQuietActivity` and `reportHasContent` count them.
+// The header alone is worth paper with a note, an alarm or an unexplained mark.
 function headerHasNews(unit: StatusOverviewUnit): boolean {
   return (
     unit.status === "blocked" ||
     unit.status === "at-risk" ||
-    Boolean(unit.unbackedMark) ||
-    Boolean(unit.activityFields?.description?.trim())
+    Boolean(unit.unbackedMark ?? unit.activityFields?.description?.trim())
   );
 }
 
-// A card with a quiet header and neither a saved record nor a record line of a
-// shown week is an empty frame on paper.
+// Without news in the header or a record of a shown week, the card is empty on paper.
 export function isEmptyOnPaper(
   unit: StatusOverviewUnit,
   rows: readonly StatusOverviewLineageRow[],
@@ -157,11 +155,11 @@ function UnitHeader(props: UnitHeaderProps): JSX.Element {
   }
   return (
     <WeekUnitHeader
+      information={props.toggle}
       {...props.summary}
       readOnly={props.readOnly}
       controls={
         <>
-          {props.toggle}
           {props.starts}
           {props.collapse}
         </>
@@ -196,30 +194,33 @@ function rowSummary(
   };
 }
 
-function unitTargets({ unit, rows }: StatusOverviewUnitRowProps): Set<string> {
-  const targets = new Set([unit.key, `add:${unit.key}`, `add:${unit.key}:next`]);
-  for (const record of unit.records ?? []) targets.add(`finish-${record.key}`);
-  for (const item of rows
-    .flatMap((row) => [row.current, row.next])
-    .filter((entry) => entry !== null)) {
-    const id = item.stableId ?? item.recordId ?? item.key;
-    targets.add(`title:${item.source}:${id}`);
-    targets.add(`edit:${item.source}:${id}`);
-    targets.add(`confirm:${item.source}:${id}`);
-  }
-  return targets;
+function issueKey(focus: string): WeekIssueKey {
+  if (focus.startsWith("add:")) return "noItems";
+  return focus.startsWith("confirm:") ? "needsStatus" : "unfinished";
 }
 
-function FoldSummary({ row }: { readonly row: StatusOverviewUnitRowProps }) {
+/** What the report still needs from this card, in words. */
+function CardIssues({ row }: { readonly row: StatusOverviewUnitRowProps }) {
   const { blockingIssues = [] } = useContext(OverviewRecordContext);
-  const t = useTranslations("leadOverview");
   const targets = unitTargets(row);
-  const count = blockingIssues.filter(({ overviewFocus }) =>
-    targets.has(overviewFocus?.split("/")[0] ?? ""),
-  ).length;
-  const label = count ? t("wp.errors", { count }) : t("wp.empty");
-  if (!count && !isEmptyOnPaper(row.unit, row.rows, row.hidePreviousColumn)) return null;
-  return <span className="text-compact text-muted-foreground">{label}</span>;
+  const keys = blockingIssues
+    .map(({ overviewFocus }) => overviewFocus?.split("/")[0] ?? "")
+    .filter((focus) => targets.has(focus))
+    .map(issueKey);
+  return <WeekCardIssues keys={keys} />;
+}
+
+function HeaderCounts({ row, records, collapsed }: Omit<UnitRowTopProps, "setCollapsed">) {
+  const t = useTranslations("leadOverview");
+  if (!row.editable && !collapsed) return records.toggle;
+  return (
+    <>
+      {records.toggle ?? (
+        <span className="text-compact text-muted-foreground">{t("wp.noRisks")}</span>
+      )}
+      <CardIssues row={row} />
+    </>
+  );
 }
 
 function UnitRowTop(props: UnitRowTopProps): JSX.Element {
@@ -229,24 +230,21 @@ function UnitRowTop(props: UnitRowTopProps): JSX.Element {
     <OverviewUnitRecords editable={row.editable} unit={row.unit} onAddRecord={row.onAddRecord} />
   );
   const collapse = (
-    <>
-      {collapsed && records.quiet ? <FoldSummary row={row} /> : null}
-      <CollapseUnit
-        collapsed={collapsed}
-        setCollapsed={setCollapsed}
-        panelId={row.panelId}
-        quiet={records.quiet}
-        name={row.unit.name}
-        arrivals={arrivals}
-      />
-    </>
+    <CollapseUnit
+      collapsed={collapsed}
+      setCollapsed={setCollapsed}
+      panelId={row.panelId}
+      quiet={records.quiet}
+      name={row.unit.name}
+      arrivals={arrivals}
+    />
   );
   return (
     <UnitHeader
       quiet={records.quiet}
       readOnly={!row.editable}
       summary={rowSummary(row)}
-      toggle={records.toggle}
+      toggle={<HeaderCounts row={row} records={records} collapsed={collapsed} />}
       starts={starts}
       collapse={collapse}
     />
@@ -293,16 +291,31 @@ export function StatusOverviewUnitRow(props: StatusOverviewUnitRowProps): JSX.El
       data-print-empty={
         isEmptyOnPaper(props.unit, props.rows, props.hidePreviousColumn) ? "true" : undefined
       }
+      data-lead-card={state.records.quiet && props.editable ? "" : undefined}
       className={state.records.quiet ? QUIET_CARD : CLASSIC_CARD}
     >
       <UnitCardContent row={props} state={state} />
-      {props.health && props.healthExpanded ? (
-        <ReportHealthDetail
-          unit={props.health}
-          panelId={props.healthPanelId}
-          onClose={props.onCloseHealth}
-        />
-      ) : null}
+      <UnitInspection row={props} state={state} />
     </article>
+  );
+}
+
+function UnitInspection({ row: props, state }: UnitCardContentProps) {
+  if (props.editable) {
+    const description = props.unit.activityFields?.description;
+    if (state.collapsed || !description) return null;
+    return (
+      <p className="border-t border-[var(--color-border-subtle)] px-4 py-2 text-sm break-words whitespace-pre-wrap">
+        {description}
+      </p>
+    );
+  }
+  if (!props.health || !props.healthExpanded) return null;
+  return (
+    <ReportHealthDetail
+      unit={props.health}
+      panelId={props.healthPanelId}
+      onClose={props.onCloseHealth}
+    />
   );
 }

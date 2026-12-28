@@ -182,7 +182,7 @@ export function UnitCollapseAll({
   if (unitKeys.length < 2) return null;
   const allCollapsed = unitKeys.every((key) => collapsed.has(key));
   return (
-    <div className="ml-auto flex min-w-0 max-w-full justify-end pb-1">
+    <div className="ml-auto flex min-w-0 max-w-full justify-end md:-mb-px">
       <Button
         type="button"
         variant="ghost"

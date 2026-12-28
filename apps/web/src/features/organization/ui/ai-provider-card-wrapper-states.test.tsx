@@ -163,6 +163,14 @@ describe("AiProviderCard wrapper states", () => {
     render(<AiProviderCard />);
 
     expect(screen.getByText("Loading AI configuration…")).toBeVisible();
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("Loading AI configuration…");
+    expect(status.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(3);
+    expect(status.querySelector("input, select, button, form")).toBeNull();
+    expect(status.querySelectorAll("ol li")).toHaveLength(3);
+    expect(status.querySelector("[data-action-placeholder],h4,section")).toBeNull();
+    expect(screen.getByTestId("ai-neutral-placeholder")).toHaveAttribute("data-slot", "skeleton");
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
   });
 
@@ -171,6 +179,8 @@ describe("AiProviderCard wrapper states", () => {
 
     const { rerender } = render(<AiProviderCard />);
     expect(screen.getByRole("alert")).toHaveTextContent("Failed to load AI configuration.");
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByTestId("ai-neutral-placeholder").parentElement).toHaveClass("invisible");
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(mocks.refetch).toHaveBeenCalledTimes(1);
 

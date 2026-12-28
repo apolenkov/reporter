@@ -166,7 +166,8 @@ describe("a mark without a risk in the totals", () => {
     expect(projectReportHealthPulse(overviewOf(own).units, own)).toMatchObject({
       blocked: 2,
       atRisk: 1,
-      missing: 2,
+      // A marked product has no status until a risk is written.
+      missing: 4,
       marked: 2,
       total: STATUS_RULE_CASES.length,
     });

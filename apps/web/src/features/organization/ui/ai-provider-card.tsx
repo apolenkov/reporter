@@ -25,6 +25,7 @@ import {
 import { AiProviderDiagnostics, AiProviderLoadError } from "./ai-provider-diagnostics";
 import { AiProviderForm, toAiProviderForm } from "./ai-provider-form-actions/ai-provider-form";
 import { selectObservedRevision } from "./ai-provider-form-actions/ai-provider-revision-selection";
+import { AiProviderSkeleton } from "./ai-provider-form-actions/ai-provider-skeleton";
 import { AiProviderStateSummary } from "./ai-provider-form-actions/ai-provider-state-summary";
 import type { AiProviderMutations } from "./ai-provider-mutations/ai-provider-mutations";
 
@@ -213,6 +214,7 @@ export function AiProviderCardContent(props: AiProviderCardContentProps): JSX.El
 }
 
 type AiProviderCardProps = Readonly<{
+  onRetryCatalog?: (() => void) | undefined;
   onRefreshDependents?: (() => Promise<unknown>) | (() => void);
   onDirtyChange?: ((dirty: boolean) => void) | undefined;
 }>;
@@ -258,18 +260,28 @@ function LoadedCard({
 }
 
 export function AiProviderCard({
+  onRetryCatalog,
   onRefreshDependents,
   onDirtyChange,
 }: AiProviderCardProps = {}): JSX.Element {
-  const t = useTranslations("adminAi");
   const card = useAiProviderCardState(onRefreshDependents);
   const { aiQ } = card;
 
-  if (aiQ.isLoading) {
-    return <p className="text-sm text-[var(--color-muted-foreground)]">{t("loading")}</p>;
-  }
   if (!aiQ.data) {
-    return <AiProviderLoadError isFetching={aiQ.isFetching} onRetry={() => void aiQ.refetch()} />;
+    if (!aiQ.isError) return <AiProviderSkeleton />;
+    return (
+      <AiProviderSkeleton
+        error={
+          <AiProviderLoadError
+            isFetching={aiQ.isFetching}
+            onRetry={() => {
+              void aiQ.refetch();
+              onRetryCatalog?.();
+            }}
+          />
+        }
+      />
+    );
   }
   return <LoadedCard card={card} data={aiQ.data} onDirtyChange={onDirtyChange} />;
 }

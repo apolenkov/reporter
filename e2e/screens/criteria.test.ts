@@ -7,15 +7,20 @@ import { mkdir } from "node:fs/promises";
 import test from "node:test";
 
 import { verifyInstalledAgentBrowser } from "../setup/environment/agent-browser-version.js";
-import { checkEmails } from "./audit/criteria-letters.js";
-import { checkEscalation, checkPdfChrome, checkReviewStates } from "./audit/criteria-records.js";
+import { EXAMPLE_PRODUCT } from "../setup/fixture-data.js";
+import { checkEmails } from "./audit/criteria/criteria-letters.js";
+import {
+  checkEscalation,
+  checkPdfChrome,
+  checkReviewStates,
+} from "./audit/criteria/criteria-records.js";
 import {
   checkAssistant,
   checkEnglishScreens,
   checkFirstRecord,
   checkGuidedSteps,
   checkSmallLabels,
-} from "./audit/criteria-screens.js";
+} from "./audit/criteria/criteria-screens.js";
 import {
   type BrowserConfig,
   createBrowserConfig,
@@ -44,7 +49,6 @@ import { SHOTS_DIR_ENV, shotsDirectory } from "./screen-catalog.js";
 const RUN_SESSIONS = ["admin", "lead", "head", "viewer"] as const;
 type RunSession = (typeof RUN_SESSIONS)[number];
 type Sessions = Record<RunSession, ShotBrowser>;
-const EXAMPLE_PRODUCT = "Платёжный конвейер безопасности"; // allow-cyrillic: the Russian product name is the test data
 const TEST_TIMEOUT_MS = 50 * 60_000;
 const VERSION_TIMEOUT_MS = 60_000;
 

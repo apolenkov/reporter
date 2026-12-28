@@ -38,13 +38,15 @@ export async function waitNotification(text: string, session?: string): Promise<
 /** What a screen says after the action name when the request never reached the server. */
 export const SERVER_UNREACHABLE = "The server is temporarily unavailable. Try again in a minute.";
 
-/** The accessible name of a record's text button; a ranked record names its priority. */
+/** The accessible name of a record's text button; it says when the record is a priority. */
 export function editTextName(
   text: string,
-  { rank, week = "This week" }: { readonly rank?: number; readonly week?: string } = {},
+  {
+    priority = false,
+    week = "This week",
+  }: { readonly priority?: boolean; readonly week?: string } = {},
 ): string {
-  const priority = rank === undefined ? "" : `, Priority ${rank}`;
-  return `${text}${priority}: Edit text, ${week}`;
+  return `${text}${priority ? ", Priority" : ""}: Edit text, ${week}`;
 }
 
 export function oneRef(data: BrowserSnapshot, role: string, name: string | RegExp): string {

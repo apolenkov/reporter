@@ -29,8 +29,11 @@ it("moves the open record with Alt+arrow and leaves the keys to the text field",
 it("does not move a record with unsaved text", async () => {
   const { move } = setup();
   await userEvent.type(screen.getByRole("textbox", { name: "Item text" }), " revised");
+  const arrow = screen.getByRole("button", { name: "Move to next week" });
+  expect(arrow).toHaveAttribute("aria-disabled", "true");
+  expect(arrow).toHaveClass("aria-disabled:bg-transparent", "aria-disabled:hover:bg-transparent");
   act(() => {
-    screen.getByRole("button", { name: "Move to next week" }).focus();
+    arrow.focus();
   });
   await userEvent.keyboard("{Alt>}{ArrowRight}{/Alt}");
   expect(move).not.toHaveBeenCalled();
@@ -102,13 +105,11 @@ it("removes the record once after the deletion is confirmed", async () => {
   expect(screen.queryByRole("alertdialog")).toBeNull();
 });
 
-it("expands only the derived step in More details", async () => {
+it("keeps the derived step in one window", () => {
   setup(true);
-  await userEvent.click(screen.getByRole("button", { name: "More details" }));
-  const details = screen.getByRole("dialog", { name: "Next step details" });
-  expect(within(details).getByRole("textbox", { name: "Step text" })).toHaveValue("Draft plan");
-  expect(within(details).queryByRole("textbox", { name: "Item text" })).toBeNull();
-  expect(within(details).queryByText("Stage")).toBeNull();
+  expect(screen.queryByRole("button", { name: "More details" })).toBeNull();
+  expect(screen.getByRole("textbox", { name: "Step text" })).toHaveValue("Draft plan");
+  expect(screen.queryByRole("textbox", { name: "Item text" })).toBeNull();
 });
 
 it("retains the draft when the pointer or viewport switches to a modal bottom sheet", async () => {
@@ -135,4 +136,15 @@ it("retains the draft when the pointer or viewport switches to a modal bottom sh
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+it("keeps an invalid completed plan local instead of dispatching a rejected save", async () => {
+  const { store, save } = setup();
+  act(() => {
+    store.setters.setStatus("completed");
+  });
+  await userEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(save).not.toHaveBeenCalled();
+  expect(screen.getByRole("alert")).toHaveTextContent("A completed item cannot have a next step");
+  expect(store.getSnapshot().nextStepText).toBe("Draft plan");
 });

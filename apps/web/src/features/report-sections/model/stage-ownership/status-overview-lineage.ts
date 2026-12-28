@@ -163,7 +163,7 @@ export function countPendingPlans(lineage: ReturnType<typeof buildStatusOverview
   return pendingRows(lineage).length;
 }
 
-export function planOutcomeId(item: StatusOverviewItem): string {
+export function planOutcomeId(item: Pick<StatusOverviewItem, "recordId" | "key">): string {
   return `plan-outcome:${item.recordId ?? item.key}`;
 }
 

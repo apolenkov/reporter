@@ -4,6 +4,7 @@ import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { expect, it, vi } from "vitest";
 
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
+import { choose } from "../tests/guided-carry.fixtures";
 import { pollUntil, PROJECT_ID, REPORT_ID, Wrapper } from "../tests/lead-status-overview.fixtures";
 
 vi.mock("next/navigation", () => ({
@@ -37,12 +38,12 @@ function saveWithIdentity() {
       ...current,
       version: draft.version + 1,
       items: draft.items.map((item) =>
-        item.stableId
+        current.items.some((row) => row.stableId === item.stableId)
           ? item
           : {
               ...item,
               id: "a0000000-0000-4000-8000-000000000021",
-              stableId: "a0000000-0000-4000-8000-000000000022",
+              stableId: item.stableId ?? "a0000000-0000-4000-8000-000000000022",
             },
       ),
     });
@@ -98,10 +99,11 @@ it("offers a This week answer for the prior plan when its only record is in Next
       <LeadForm reportId={REPORT_ID} mode="overview" />
     </Wrapper>,
   );
-  const choices = await screen.findByRole("group", {
-    name: /^How did it go\? Prior commitment/,
-  });
-  await user.click(within(choices).getByRole("button", { name: "Done" }));
+  await choose(
+    user,
+    await screen.findByRole("button", { name: /^What about it\? Prior commitment/ }),
+    "Done",
+  );
   const prompt = await screen.findByRole("alertdialog", {
     name: "Already planned in Next week",
   });
@@ -161,7 +163,7 @@ it("keeps the prior plan answered on reopening when Next has a persisted plan_ne
   const next = await screen.findByRole("button", {
     name: "Next work: Edit text, Next week",
   });
-  expect(screen.queryByRole("group", { name: /^How did it go. Prior commitment/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^What about it. Prior commitment/ })).toBeNull();
   const currentLane = next
     .closest("article")
     ?.querySelector('[data-overview-lineage-lane="current"]');
@@ -178,19 +180,19 @@ it("offers the existing Next placement again on reopening without a saved answer
       <LeadForm reportId={REPORT_ID} mode="overview" />
     </Wrapper>
   );
-  const outcome = { name: /^How did it go. Prior commitment/ };
+  const outcome = { name: /^What about it. Prior commitment/ };
   const first = render(page());
-  const choices = await screen.findByRole("group", outcome);
-  await user.click(within(choices).getByRole("button", { name: "Next week" }));
+  const choices = await screen.findByRole("button", outcome);
+  await choose(user, choices, "Move to next week");
   await pollUntil(() => {
-    expect(screen.queryByRole("group", outcome)).toBeNull();
+    expect(screen.queryByRole("button", outcome)).toBeNull();
   });
   expect(saveDraft).not.toHaveBeenCalled();
   expect(resolvePlan).not.toHaveBeenCalled();
   first.unmount();
 
   render(page());
-  expect(await screen.findByRole("group", outcome)).toBeVisible();
+  expect(await screen.findByRole("button", outcome)).toBeVisible();
 });
 
 it("withholds Delete for published lineage outside the visible predecessor", async () => {
@@ -216,49 +218,29 @@ it("withholds Delete for published lineage outside the visible predecessor", asy
   expect(saveDraft).not.toHaveBeenCalled();
 });
 
-it.each([false, true])(
-  "restores the record panel after closing More details (Sheet changed: %s)",
-  async (changed) => {
-    const user = userEvent.setup();
-    render(
-      <Wrapper>
-        <LeadForm reportId={REPORT_ID} mode="overview" />
-      </Wrapper>,
-    );
-    await user.click(
-      await screen.findByRole("button", {
-        name: "Edit details: Current work",
-      }),
-    );
-    const panel = screen.getByRole("dialog", { name: "Item" });
-    const field = within(panel).getByRole("textbox", { name: "Item text" });
-    await user.type(field, " plus draft");
-    const more = within(panel).getByRole("button", { name: "More details" });
-    await user.click(more);
-    const details = await screen.findByRole("dialog", { name: "Edit item" });
-    expect(panel).toBeInTheDocument();
-    if (changed) {
-      const description = within(details).getByRole("textbox", {
-        name: /Description/,
-      });
-      // This matches the record's saved text but differs from the pre-Sheet draft.
-      await user.clear(description);
-      await user.type(description, "Current work");
-    }
-    await user.click(within(details).getByRole("button", { name: "Close" }));
-    if (changed) {
-      const confirmation = await screen.findByRole("alertdialog", {
-        name: "Discard changes?",
-      });
-      await user.click(within(confirmation).getByRole("button", { name: "Discard" }));
-    }
-    await pollUntil(() => {
-      expect(more).toHaveFocus();
-    });
-    expect(panel).toBeInTheDocument();
-    expect(field).toHaveValue("Current work plus draft");
-  },
-);
+it("opens every field at once and closes the window when its edit is discarded", async () => {
+  const user = userEvent.setup();
+  render(
+    <Wrapper>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  await user.click(await screen.findByRole("button", { name: "Edit details: Current work" }));
+  const panel = screen.getByRole("dialog", { name: "Item" });
+  expect(within(panel).getByRole("textbox", { name: /^Next step/ })).toBeVisible();
+  expect(within(panel).getByRole("button", { name: "In progress" })).toBeVisible();
+  expect(within(panel).getByRole("radiogroup", { name: "Active week" })).toBeVisible();
+  expect(within(panel).getByLabelText("Product")).toBeVisible();
+  expect(within(panel).queryByRole("button", { name: "Details" })).toBeNull();
+  await user.type(within(panel).getByRole("textbox", { name: /^Description/ }), " plus draft");
+  await user.click(within(panel).getByRole("button", { name: "Cancel" }));
+  const confirmation = await screen.findByRole("alertdialog", { name: "Discard changes?" });
+  await user.click(within(confirmation).getByRole("button", { name: "Discard" }));
+  await pollUntil(() => {
+    expect(screen.getByRole("button", { name: "Edit details: Current work" })).toHaveFocus();
+  });
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
 
 it(
   "changes the status of a fresh result immediately after saving it from the entry line",
@@ -317,8 +299,12 @@ it(
       (item) => item.text === "Review the draft",
     );
     expect(created).toHaveLength(1);
+    const first = (saveDraft.mock.calls[0]?.[0] as DraftRequest).items.find(
+      (item) => item.text === "Review the draft",
+    );
+    expect(first?.stableId).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-7/u);
     expect(created[0]).toMatchObject({
-      stableId: "a0000000-0000-4000-8000-000000000022",
+      stableId: first?.stableId,
       workflowStatus: "in_progress",
     });
   },
@@ -366,7 +352,7 @@ it("keeps Save and add another in the detailed create Sheet for the same unit an
   });
 });
 
-it("edits a Next week record in More details while preserving its hidden status and reason", async () => {
+it("edits a Next week record while preserving its hidden status and reason", async () => {
   const user = userEvent.setup();
   const saveDraft = saveWithIdentity();
   render(
@@ -379,10 +365,9 @@ it("edits a Next week record in More details while preserving its hidden status 
       name: "Edit details: Next work",
     }),
   );
-  const record = await screen.findByRole("dialog", { name: "Item" });
   expect(screen.queryByText("Waiting for access")).toBeNull();
-  await user.click(within(record).getByRole("button", { name: "More details" }));
-  const details = await screen.findByRole("dialog", { name: "Edit item" });
+  const details = await screen.findByRole("dialog", { name: "Item" });
+  expect(screen.getAllByRole("dialog")).toHaveLength(1);
   expect(within(details).queryByRole("button", { name: "Paused" })).toBeNull();
   expect(within(details).queryByRole("textbox", { name: /Pause reason/ })).toBeNull();
   await user.type(within(details).getByRole("textbox", { name: /Description/ }), " revised");

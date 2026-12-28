@@ -97,6 +97,10 @@ describe("ReportContent — Sections heading", () => {
     );
     const sections = screen.getByRole("region", { name: "Report sections" });
     const button = screen.getByRole("button", { name: "All sections" });
+    expect(button.querySelector("[data-label]")).toHaveAttribute(
+      "data-label",
+      "Only submitted sections",
+    );
     act(() => {
       button.focus();
     });
@@ -323,6 +327,7 @@ describe("ReportContent — a reporter section on paper", () => {
           activityId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
           activityName: "Incident duty",
           status,
+          derivedStatus: status,
         },
       ],
       items: [],

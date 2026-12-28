@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The report header shows the lifecycle and deadline. The first screen keeps the stage legend collapsed. The week page uses the header and step tabs specified in `lead-week-page`.
+The report header shows the lifecycle and deadline. The week page uses the header and step tabs specified in `lead-week-page`.
 
 ## Requirements
 
@@ -65,17 +65,6 @@ already loads; when the selected week has no deadline in that data, no deadline 
 - **WHEN** the section has a pending reopen request
 - **THEN** the state line adds that a reopen was requested
 - **AND** no second reopen-requested status pill repeats it
-
-### Requirement: Lead overview legend is collapsed under a named button
-
-The stage legend above the overview weeks MUST be collapsed by default behind a button with a clear
-name. Activating it MUST reveal the legend; stage icons MUST keep their accessible stage names.
-
-#### Scenario: A lead opens the overview
-
-- **WHEN** the overview renders
-- **THEN** the stage legend is not expanded by default and its button states the expanded state
-- **AND** expanding it shows every stage icon with its name
 
 ### Requirement: Lead overview keeps the first record in the first viewport
 

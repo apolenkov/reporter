@@ -1,11 +1,15 @@
 import type { ReportHealthPulse } from "../../model/lead-submit-readiness/report-health-pulse";
-import type { buildStatusOverviewLineage } from "../../model/stage-ownership/status-overview-lineage";
+import type {
+  buildStatusOverviewLineage,
+  StatusOverviewLineageRow,
+} from "../../model/stage-ownership/status-overview-lineage";
 import type {
   StatusOverviewCreateTarget,
   StatusOverviewEditTarget,
   StatusOverviewItem,
   StatusOverviewModel,
   StatusOverviewRecordTarget,
+  StatusOverviewUnit,
 } from "../../model/status-overview-next-step/status-overview";
 import type { PasteStatus } from "../overview-record-context/overview-entry-input";
 import type { StatusOverviewActivityFieldsChange } from "../status-overview-activity-draft/status-overview-activity-editor";
@@ -74,4 +78,25 @@ export interface StatusOverviewProps {
     ((activityId: string, next: StatusOverviewActivityFieldsChange) => void) | undefined;
   readonly onActivityFieldsPendingChange?:
     ((activityId: string, pending: boolean) => void) | undefined;
+}
+
+/** Every focus target that belongs to one unit card. */
+export function unitTargets({
+  unit,
+  rows,
+}: {
+  readonly unit: StatusOverviewUnit;
+  readonly rows: readonly StatusOverviewLineageRow[];
+}): Set<string> {
+  const targets = new Set([unit.key, `add:${unit.key}`, `add:${unit.key}:next`]);
+  for (const record of unit.records ?? []) targets.add(`finish-${record.key}`);
+  for (const item of rows
+    .flatMap((row) => [row.current, row.next])
+    .filter((entry) => entry !== null)) {
+    const id = item.stableId ?? item.recordId ?? item.key;
+    targets.add(`title:${item.source}:${id}`);
+    targets.add(`edit:${item.source}:${id}`);
+    targets.add(`confirm:${item.source}:${id}`);
+  }
+  return targets;
 }

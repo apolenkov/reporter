@@ -14,12 +14,13 @@ import {
   trendsWindowRangeFromParam,
 } from "../../../../features/analytics";
 import { LeadSubmissionsTable } from "../../../../features/analytics/ui/lead-submissions.table";
-import { PeriodComparisonTable } from "../../../../features/analytics/ui/period-comparison.table";
+import {
+  ComparisonSummarySkeleton,
+  PeriodComparisonTable,
+} from "../../../../features/analytics/ui/period-comparison.table";
 import { TrafficLightHistoryTable } from "../../../../features/analytics/ui/traffic-light-history.table";
-import { TrendsChangesBlock } from "../../../../features/analytics/ui/trends/trends-changes-block";
-import { TrendsChangesSkeleton } from "../../../../features/analytics/ui/trends/trends-changes-skeleton";
 import { TrendsWindowToggle } from "../../../../features/analytics/ui/trends/trends-window-toggle";
-import { TrendsSection } from "../../../../features/analytics/ui/trends-section";
+import { TrendsSection } from "../../../../features/analytics/ui/trends-section/trends-section";
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-error-handler";
 import { useOrganizationTimeZone } from "../../../../shared/lib/auth/session-provider";
@@ -120,7 +121,6 @@ function failedToLoad(query: TrendsQueryState): boolean {
 // when the window spans several periods; the placeholders reserve both.
 const HISTORY_SKELETON = { summary: true, hintClassName: "" } as const;
 const SUBMISSIONS_SKELETON = { summary: false, hintClassName: "" } as const;
-const COMPARISON_SKELETON = { summary: true, hintClassName: "xl:hidden" } as const;
 
 function TrendsStaleNotice({ history, velocity, comparison }: TrendsQueries): JSX.Element | null {
   const queries: readonly TrendsQueryState[] = [history, velocity, comparison];
@@ -208,19 +208,19 @@ function PeriodComparisonTrendsSection({
   periodPair,
 }: Pick<TrendsQueries, "comparison" | "history" | "periodPair">) {
   const t = useTranslations("headDashboard");
+  const needPair = !history.isLoading && !failedToLoad(history) && periodPair === null;
   return (
     <TrendsSection
       headingId="trends-comparison-heading"
       title={t("trends.comparisonTitle")}
-      emptyMessage={
-        !history.isLoading && !failedToLoad(history) && periodPair === null
-          ? t("trends.comparisonNeedTwo")
-          : undefined
-      }
+      emptyMessage={needPair ? t("trends.comparisonNeedTwo") : undefined}
       isError={failedToLoad(history) || failedToLoad(comparison)}
       isLoading={history.isLoading || comparison.isLoading}
       isRetrying={history.isFetching || comparison.isFetching}
-      skeleton={COMPARISON_SKELETON}
+      skeleton={{
+        summary: <ComparisonSummarySkeleton periods={history.data?.periods ?? []} />,
+        hintClassName: "xl:hidden",
+      }}
       onRetry={() => {
         retryComparisonSources({ history, comparison });
       }}
@@ -288,8 +288,6 @@ export function TrendsPageClient(): JSX.Element {
         onRangeChange={changeRange}
       />
       <TrendsStaleNotice {...queries} />
-      {queries.historyData !== undefined && <TrendsChangesBlock history={queries.historyData} />}
-      {queries.historyData === undefined && queries.history.isLoading && <TrendsChangesSkeleton />}
       <TrafficLightTrendsSection {...queries} />
       <LeadSubmissionsTrendsSection {...queries} />
       <PeriodComparisonTrendsSection {...queries} />

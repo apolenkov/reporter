@@ -198,7 +198,11 @@ function controllerResult(parts: OverviewControllerParts): OverviewControllerRes
     ...controllerViewFields(parts),
     ...editing,
     pendingInput: editing.pendingInput || readinessSlice.hasReasonDraft,
-    activeRecord: bindings.activeRecord,
+    activeRecord: bindings.activeRecord && {
+      ...bindings.activeRecord,
+      fields: overviewEditor(view.readyEditor, editing.dialog, bindings.activeRecord.discard),
+      collapse: () => editing.dialog.requestCloseRef.current?.(),
+    },
     ...bindings.reversible,
     latestUndo: undo.latestUndo,
     guided: flow.guided,
@@ -232,6 +236,7 @@ export function useOverviewController(input: OverviewControllerInput): OverviewC
     output,
     editing,
     undo: history.undo,
+    onVerdict: history.verdict.onVerdict,
     initialStep,
   });
   return controllerResult({ view, editing, readinessSlice, history, flow });

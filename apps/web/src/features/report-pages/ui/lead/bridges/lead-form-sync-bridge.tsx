@@ -220,10 +220,13 @@ function Provider(props: LeadFormSyncBridgeProviderProps): JSX.Element {
   return <BridgeContext.Provider value={value}>{props.children}</BridgeContext.Provider>;
 }
 
-function Pipeline(): JSX.Element {
+function Pipeline({ productId }: { readonly productId?: string } = {}): JSX.Element {
   const ctx = useBridgeContext("LeadFormSyncBridge.Pipeline");
   // Re-derive coverage: products stay stable across an in-session risk add.
-  const rawWithCoverage = annotateOwnRiskCoverage(ctx.products, ctx.risks);
+  const rawWithCoverage = annotateOwnRiskCoverage(
+    productId ? ctx.products.filter((product) => product.id === productId) : ctx.products,
+    ctx.risks,
+  );
   // Apply the same render-time severity floor as mapLeadProducts so live chips
   // cannot show on-track or empty while covering risks exist, and an orphan severity
   // collapses to on-track exactly as the read model does.
@@ -242,14 +245,13 @@ function Pipeline(): JSX.Element {
   );
 }
 
-function Risks({ summaryOnly }: { readonly summaryOnly?: boolean | undefined } = {}): JSX.Element {
+function Risks(): JSX.Element {
   const ctx = useBridgeContext("LeadFormSyncBridge.Risks");
   // displayRisks (own + foreign merged) for visual render; sync hook still
   // uses ctx.risks (own-only) via handleRisksChange to avoid false mutations.
   const renderRisks = ctx.displayRisks ?? ctx.risks;
   return (
     <RisksSection
-      summaryOnly={summaryOnly}
       risks={renderRisks}
       readOnly={ctx.readOnly}
       onChange={ctx.handleRisksChange}

@@ -35,14 +35,14 @@ describe("deriveActivityStatus — characterization grid", () => {
       { derivedStatus: "red", alarmFloor: "red" },
     ],
     [
-      { derivedStatus: "yellow", alarmFloor: null },
+      { derivedStatus: null, alarmFloor: null },
       { derivedStatus: "yellow", alarmFloor: "yellow" },
       { derivedStatus: "red", alarmFloor: "red" },
       { derivedStatus: "red", alarmFloor: "red" },
     ],
     [
-      { derivedStatus: "red", alarmFloor: null },
-      { derivedStatus: "red", alarmFloor: "yellow" },
+      { derivedStatus: null, alarmFloor: null },
+      { derivedStatus: "yellow", alarmFloor: "yellow" },
       { derivedStatus: "red", alarmFloor: "red" },
       { derivedStatus: "red", alarmFloor: "red" },
     ],

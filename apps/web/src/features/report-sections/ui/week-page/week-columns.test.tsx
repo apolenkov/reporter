@@ -69,7 +69,7 @@ describe("week-page columns", () => {
   it("shows the priority as quiet text and keeps long text whole", () => {
     renderWeek([{ ...overviewItem(1), text: longText, priorityRank: 2 }, overviewItem(2)]);
     expect(screen.getByText(longText)).not.toHaveClass("truncate");
-    expect(screen.getAllByText(/^Priority /u)).toHaveLength(1);
+    expect(screen.getAllByText("Priority")).toHaveLength(1);
   });
 
   it("keeps the classic layout without a variant", () => {

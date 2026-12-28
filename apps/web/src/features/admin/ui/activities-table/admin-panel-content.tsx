@@ -176,7 +176,9 @@ export function AdminPanelContent(props: AdminPanelContentProps): JSX.Element {
     case "jobs":
       return <JobsTab timeZone={timeZone} />;
     case "actions":
-      return <ActionLogTab users={props.data?.users} timeZone={timeZone} />;
+      return (
+        <ActionLogTab periods={props.data?.periods} users={props.data?.users} timeZone={timeZone} />
+      );
     case "users":
     case "groups":
     case "activities":

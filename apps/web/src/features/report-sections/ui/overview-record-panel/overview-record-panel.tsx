@@ -11,10 +11,15 @@ import {
 } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
-import { moveUnavailableReason, PanelActions } from "../item-inline-editor/overview-record-actions";
-import type {
-  ActiveRecordEditor,
-  PanelProps,
+import {
+  moveUnavailableReason,
+  PanelActions,
+  RecordTools as Tools,
+} from "../item-inline-editor/overview-record-actions";
+import {
+  type ActiveRecordEditor,
+  NextStepTaken,
+  type PanelProps,
 } from "../overview-record-context/overview-record-context";
 import { moveOnWeekShortcut } from "../overview-record-context/overview-record-shortcut";
 import { StageToggles } from "../overview-record-context/overview-stages";
@@ -24,7 +29,6 @@ import {
   type PanelConfirmKind,
 } from "./overview-record-surface";
 import { type RecordFields, validationError } from "./overview-record-validation";
-import { OverviewStepDetails } from "./overview-step-details";
 
 function isSaveKey(event: KeyboardEvent): boolean {
   return (
@@ -35,21 +39,9 @@ function isSaveKey(event: KeyboardEvent): boolean {
   );
 }
 
-// The next-step details sheet and the button that gets focus back from it.
-function useStepDetails() {
-  const [open, setOpen] = useState(false);
-  const origin = useRef<HTMLButtonElement>(null);
-  const show = (from: HTMLButtonElement) => {
-    origin.current = from;
-    setOpen(true);
-  };
-  return { open, setOpen, origin, show };
-}
-
 interface PanelFormProps {
   readonly panel: PanelProps;
   readonly state: ReturnType<typeof usePanelFields>;
-  readonly details: ReturnType<typeof useStepDetails>;
 }
 
 function handlePanelKey(
@@ -67,33 +59,42 @@ function handlePanelKey(
   moveOnWeekShortcut(event, { source: item.source, reason, move }, t);
 }
 
-function PanelFormActions({ panel, state, details }: PanelFormProps) {
+function PanelFormActions({ panel, state }: PanelFormProps) {
   const { item, editor, openDiscussion, moveReason } = panel;
+  return <PanelActions {...state} {...{ item, editor, openDiscussion, moveReason }} />;
+}
+
+function RecordTools({ panel, state }: PanelFormProps) {
+  const { item, editor, openDiscussion, moveReason } = panel;
+  const { deletion, askDelete, dirty } = state;
   return (
-    <PanelActions
-      {...state}
-      {...{ item, editor, openDiscussion, moveReason }}
-      details={state.step ? details.show : editor.details}
-    />
+    <div className="absolute top-2 right-2 flex">
+      <Tools {...{ item, editor, openDiscussion, moveReason, deletion, askDelete, dirty }} />
+    </div>
   );
 }
 
-function PanelForm({ panel, state, details }: PanelFormProps) {
+function PanelForm({ panel, state }: PanelFormProps) {
   const t = useTranslations("leadOverview");
   const { item, editor, owned, occupied } = panel;
   const { dirty, invalid, save } = state;
   return (
     <div
       role="presentation"
-      inert={details.open || editor.detailsOpen === true}
       className="grid min-w-0 gap-3 text-sm"
       onKeyDown={(event) => {
-        handlePanelKey(event, panel, { dirty, save, t });
+        if (!editor.detailsOpen) handlePanelKey(event, panel, { dirty, save, t });
       }}
     >
-      <PanelFields {...state} {...{ item, editor, owned, occupied }} />
+      {!editor.detailsOpen && <PanelFields {...state} {...{ item, editor, owned, occupied }} />}
+      {editor.detailsOpen && (
+        <NextStepTaken.Provider value={occupied}>
+          <RecordTools panel={panel} state={state} />
+          {editor.fields}
+        </NextStepTaken.Provider>
+      )}
       {(invalid || editor.error) && <p role="alert">{invalid || editor.error}</p>}
-      <PanelFormActions panel={panel} state={state} details={details} />
+      {!editor.detailsOpen && <PanelFormActions panel={panel} state={state} />}
     </div>
   );
 }
@@ -101,29 +102,18 @@ function PanelForm({ panel, state, details }: PanelFormProps) {
 export function OverviewRecordPanel(props: PanelProps): JSX.Element {
   const { item, editor, owned, trigger, discussion, published } = props;
   const t = useTranslations("leadOverview");
-  const details = useStepDetails();
   const state = usePanelFields({ item, editor, owned, published, t });
-  const { dirty, confirm, cancel, invalid, save } = state;
+  const { dirty, confirm, cancel } = state;
   return (
     <OverviewRecordSurface
       trigger={trigger}
-      dirty={dirty || editor.pending}
-      nested={discussion || !!confirm || details.open || editor.detailsOpen === true}
+      wide={!!editor.detailsOpen}
+      dirty={dirty || editor.pending || !!editor.detailsOpen}
+      nested={discussion || !!confirm}
       close={editor.leave ?? editor.close}
-      cancel={cancel}
+      cancel={editor.detailsOpen ? (editor.collapse ?? cancel) : cancel}
     >
-      <PanelForm panel={props} state={state} details={details} />
-      {details.open && (
-        <OverviewStepDetails
-          editor={editor}
-          close={() => {
-            details.setOpen(false);
-          }}
-          restoreFocus={() => details.origin.current?.focus()}
-          save={save}
-          error={invalid}
-        />
-      )}
+      <PanelForm panel={props} state={state} />
       <PanelConfirm {...state} item={item} editor={editor} />
     </OverviewRecordSurface>
   );

@@ -25,7 +25,7 @@ function WeekRadio({ week, active, disabled, onSelect }: WeekRadioProps) {
   const onKeyDown = useFormKeys();
   return (
     <label
-      className={`inline-flex min-h-[var(--touch-target-min)] flex-1 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border px-3 text-sm font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--color-ring)] has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-(--opacity-disabled) ${active ? "border-[var(--color-toggle-active)] bg-[var(--color-toggle-active)] text-[var(--color-primary-foreground)]" : "border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)]"}`}
+      className={`inline-flex min-h-[var(--touch-target-min)] flex-1 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border px-2 text-center text-compact font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--color-ring)] has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-(--opacity-disabled) ${active ? "border-primary bg-muted text-primary" : "border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)]"}`}
     >
       <input
         type="radio"
@@ -39,7 +39,7 @@ function WeekRadio({ week, active, disabled, onSelect }: WeekRadioProps) {
         }}
         className="sr-only"
       />
-      {overviewWeekLabel(week, tc)}
+      {tc(week === "current" ? "weekTabs.current" : "weekTabs.next")}
     </label>
   );
 }
@@ -88,6 +88,7 @@ function AddAnotherButton({
     <Button
       type="button"
       variant="outline"
+      className="rounded-[var(--radius-md)]"
       size="touch"
       onClick={onClick}
       onKeyDown={onKeyDown}
@@ -134,15 +135,21 @@ export function InlineEditActions({
   const tc = useTranslations("common");
   const onKeyDown = useFormKeys();
   return (
-    // The bar reaches the edges of the padded sheet, so no field shows under or beside it.
-    <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 flex flex-wrap gap-2 border-t bg-[var(--color-popover)] px-4 pb-4 pt-3">
-      <Button type="submit" size="touch" disabled={saveBlocked} onKeyDown={onKeyDown}>
+    // The bar reaches the edges of the padded editor, so no field shows under or beside it.
+    <div className="lead-item-actions sticky -bottom-4 z-10 -mx-4 -mb-4 flex flex-wrap justify-end gap-2 border-t bg-[var(--color-popover)] px-4 pb-4 pt-3">
+      <CancelButton locked={saveBlocked} onCancel={onCancel} />
+      <Button
+        type="submit"
+        size="touch"
+        className="rounded-[var(--radius-md)]"
+        disabled={saveBlocked}
+        onKeyDown={onKeyDown}
+      >
         {tc("actions.save")}
       </Button>
       {onSaveAndAddAnother ? (
         <AddAnotherButton onClick={onSaveAndAddAnother} disabled={saveBlocked} />
       ) : null}
-      <CancelButton locked={saveBlocked} onCancel={onCancel} />
     </div>
   );
 }

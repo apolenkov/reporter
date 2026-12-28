@@ -6,6 +6,16 @@ import { useHydratedClient } from "../../../../../../shared/hooks/browser/use-hy
 const THIS_WEEK_ENTRY_SELECTOR =
   'textarea[data-overview-focus^="add:"]:not([data-overview-focus$=":next"]):not([readonly])';
 
+function fitsAboveActions(entry: HTMLTextAreaElement): boolean {
+  const bar = document.querySelector<HTMLElement>(".lead-week-actions");
+  const bottom =
+    bar && getComputedStyle(bar).position === "fixed"
+      ? Math.min(window.innerHeight, bar.getBoundingClientRect().top)
+      : window.innerHeight;
+  const rect = entry.getBoundingClientRect();
+  return rect.top >= 0 && rect.bottom <= bottom;
+}
+
 // One landing per document load: a period switch or a client navigation back
 // to the report remounts the overview but is not a landing.
 const landing = { done: false };
@@ -35,7 +45,7 @@ export function useLandingEntryFocus(ready: boolean): void {
     if (active !== null && active !== document.body) return;
     const entry = document.querySelector<HTMLTextAreaElement>(THIS_WEEK_ENTRY_SELECTOR);
     // The page opens on its title: a line below the first screen keeps the caret out.
-    if (entry && entry.getBoundingClientRect().bottom <= window.innerHeight) {
+    if (entry && fitsAboveActions(entry)) {
       entry.focus({ preventScroll: true });
       return;
     }

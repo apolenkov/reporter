@@ -22,13 +22,12 @@ import {
   cancelUpdate,
   clickRef,
   clickRole,
-  continueToCanonicalEditor,
   ITEM_LIMIT_MESSAGE,
   itemAction,
   namedRef,
   openEditor,
   openRecord,
-  RECORD_POPOVER,
+  RECORD_WINDOW,
   recordCount,
   REGISTER_NAME,
   weekBlock,
@@ -53,7 +52,7 @@ void test("Continue outcome limits preserve a result and optional next step of 5
   const previous = await historyText(OPEN_WORK_FIXTURE.archiveReportId);
   await openLeadReport();
   await continueToWriteStep();
-  await openWorkOutcome(OPEN_WORK_FIXTURE.continue, "Continue work");
+  await openWorkOutcome(OPEN_WORK_FIXTURE.completed, "Reopen in this report");
   await clickRole("button", "Continue");
   const result = await fillOutcomeBoundary("This period's update", "E2E current outcome boundary ");
   const nextStep = await fillOutcomeBoundary("Next step (optional)", "E2E optional next boundary ");
@@ -69,24 +68,23 @@ void test("Continue outcome limits preserve a result and optional next step of 5
   await command(["set", "viewport", "1280", "720"]);
   await openRecord("This week", result);
   await assertRecordSurfaceGeometry("result-720");
-  await assertRecordControlReachable("More details", "result-720");
+  await assertRecordControlReachable("Save", "result-720");
   await assertRecordControlReachable("Cancel", "result-720");
-  await clickRef(await namedRef("button", "Cancel", RECORD_POPOVER));
-  await waitClosed(RECORD_POPOVER);
+  await clickRef(await namedRef("button", "Cancel", RECORD_WINDOW));
+  await waitClosed(RECORD_WINDOW);
   await command(["set", "viewport", "1280", "600"]);
   await openRecord("This week", result);
   await assertRecordSurfaceGeometry("result-600");
-  await assertRecordControlReachable("More details", "result-600");
+  await assertRecordControlReachable("Save", "result-600");
   await assertRecordControlReachable("Cancel", "result-600");
-  await clickRef(await namedRef("button", "Cancel", RECORD_POPOVER));
-  await waitClosed(RECORD_POPOVER);
-  // The panel is about 276px tall, so at 320px it must scroll wherever the row sits.
+  await clickRef(await namedRef("button", "Cancel", RECORD_WINDOW));
+  await waitClosed(RECORD_WINDOW);
+  // The window holds every field, so at 320px it must scroll.
   await command(["set", "viewport", "1280", "320"]);
   await openRecord("This week", result);
   await assertRecordSurfaceGeometry("result-320", true);
-  await assertRecordControlReachable("More details", "result-320");
+  await assertRecordControlReachable("Save", "result-320");
   await assertRecordControlReachable("Cancel", "result-320");
-  await continueToCanonicalEditor("This week");
   assert.equal(await value("Description *"), result);
   await cancelUpdate("This week");
   await waitClosed({
@@ -101,7 +99,7 @@ void test("Plan next outcome limit preserves a commitment of 500 characters", as
   const previous = await historyText(OPEN_WORK_FIXTURE.archiveReportId);
   await openLeadReport();
   await continueToWriteStep();
-  await openWorkOutcome(OPEN_WORK_FIXTURE.planned, "Plan this work");
+  await openWorkOutcome(OPEN_WORK_FIXTURE.cancelled, "Reopen in this report");
   await clickRole("button", "Plan next");
   const commitment = await fillOutcomeBoundary(
     "Next-period commitment",
@@ -150,10 +148,10 @@ void test("historical plan item limit retains input without changing saved work"
   const previous = await historyText(OPEN_WORK_FIXTURE.archiveReportId);
   await openLeadReport();
   await continueToWriteStep();
-  await expandOpenWork();
   const savedData = await roleText("region", "Status overview");
+  await expandOpenWork();
   const savedWork = await roleText("region", REGISTER_NAME);
-  await openWorkOutcome(OPEN_WORK_FIXTURE.continue, "Continue work");
+  await openWorkOutcome(OPEN_WORK_FIXTURE.completed, "Reopen in this report");
   await clickRole("button", "Continue");
   const result = "E2E item limit keeps this historical result unsaved";
   const nextStep = "E2E item limit keeps this next commitment unsaved";
@@ -176,13 +174,15 @@ void test("historical plan item limit retains input without changing saved work"
   await clickRef(await namedRef("button", "Cancel", scope));
   await waitClosed(scope);
   await reloadOverview();
-  await expandOpenWork();
   const reloaded = await roleText("region", "Status overview");
+  await expandOpenWork();
   assert.equal(reloaded, savedData);
   assert.ok(!reloaded.includes(result));
   assert.ok(!reloaded.includes(nextStep));
   assert.equal(await roleText("region", REGISTER_NAME), savedWork);
-  assert.ok((await openWorkRow(OPEN_WORK_FIXTURE.continue)).snapshot.includes("Continue work"));
+  assert.ok(
+    (await openWorkRow(OPEN_WORK_FIXTURE.completed)).snapshot.includes("Reopen in this report"),
+  );
   assert.equal(await writeCount("leadForm.resolvePlan"), before + 2);
   assert.equal(await historyText(OPEN_WORK_FIXTURE.archiveReportId), previous);
 });

@@ -1,9 +1,11 @@
+import { QueryClient } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { LeadOpenWorkHistoryOccurrence, ReportSectionReadModel } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
+import { answerField } from "../tests/guided-carry.fixtures";
 import {
   chooseUpdateProgress,
   itemPreview,
@@ -28,6 +30,29 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("LeadForm Overview", () => {
+  it("keeps both week placeholders until the draft arrives after its summary", async () => {
+    const draft = Promise.withResolvers<undefined>();
+    const client = new QueryClient();
+    render(
+      <Wrapper client={client} waitForForm={draft.promise}>
+        <LeadForm reportId={REPORT_ID} mode="overview" />
+      </Wrapper>,
+    );
+    await waitFor(() => {
+      expect(
+        client.getQueriesData({
+          queryKey: [["leadForm", "statusOverview"]],
+          type: "active",
+        })[0]?.[1],
+      ).toBeDefined();
+    });
+    expect(screen.getAllByTestId("lead-skeleton-week")).toHaveLength(2);
+    expect(screen.queryByTestId("lead-status-overview-page")).toBeNull();
+    draft.resolve(undefined);
+    expect(await screen.findByTestId("lead-status-overview-page")).toBeVisible();
+    expect(screen.queryByTestId("lead-form-skeleton")).toBeNull();
+  });
+
   it("confirms carried work under a covering risk without changing its status or opening an editor", async () => {
     const user = userEvent.setup();
     render(
@@ -41,7 +66,7 @@ describe("LeadForm Overview", () => {
       }),
     );
     expect(screen.getByRole("menu")).toHaveAccessibleDescription(
-      "Set by risk: Access unavailable — resolve it in Risks & Blockers",
+      "Set by risk: Access unavailable — edit the risk in its card",
     );
     expect(screen.getByRole("menuitem", { name: "Done" })).toHaveAttribute("aria-disabled", "true");
     await user.click(screen.getByRole("menuitem", { name: "In progress" }));
@@ -221,17 +246,17 @@ describe("LeadForm Overview", () => {
       }),
     ).toBeNull();
     expect(within(preview).queryByRole("button", { name: /Update status/ })).toBeNull();
-    for (const verdict of ["Done", "In progress", "Next week"])
-      expect(
-        within(preview).getByRole("button", {
-          name: verdict,
-        }),
-      ).toBeVisible();
     expect(within(preview).queryByRole("button", { name: /Move .* week/ })).toBeNull();
-    // The two answers that ask for a reason sit one press away.
+    // Every answer sits in one list; two of them ask for a reason.
     const user = userEvent.setup();
-    await user.click(within(preview).getByRole("button", { name: /^More actions for / }));
-    expect(screen.getByRole("menuitem", { name: "Won’t do…" })).toBeVisible();
+    await user.click(answerField("Resolve this prior plan"));
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "Done",
+      "Continue this week",
+      "Move to next week",
+      "Paused…",
+      "Won’t do…",
+    ]);
     await user.click(screen.getByRole("menuitem", { name: "Paused…" }));
     await waitFor(() => {
       expect(within(preview).getByRole("textbox")).toHaveFocus();
@@ -261,7 +286,7 @@ describe("LeadForm Overview", () => {
         workflowStatus: "postponed",
         carriedOver: false,
         pausedReason: null,
-        stageNames: ["Development"],
+        stageNames: ["Testing"],
       },
     };
     // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
@@ -289,11 +314,8 @@ describe("LeadForm Overview", () => {
       </Wrapper>,
     );
 
-    await user.click(
-      await screen.findByRole("button", {
-        name: /^Replan deferred work: Deferred provider rollout, /,
-      }),
-    );
+    await user.click(await screen.findByRole("button", { name: /^Last week/ }));
+    await user.click(await screen.findByRole("button", { name: /^Replan deferred work: /u }));
     const composer = screen.getByRole("form", { name: "Resolve plan" });
     expect(within(composer).getByRole("button", { name: "Plan next" })).toHaveAttribute(
       "aria-pressed",
@@ -328,7 +350,7 @@ describe("LeadForm Overview", () => {
     await pollUntil(() => {
       expect(
         screen.queryByRole("button", {
-          name: /^Replan deferred work: Deferred provider rollout, /,
+          name: /^Replan deferred work: /u,
         }),
       ).not.toBeInTheDocument();
     });
@@ -354,7 +376,7 @@ describe("LeadForm Overview", () => {
         workflowStatus: "postponed",
         carriedOver: false,
         pausedReason: null,
-        stageNames: ["Development"],
+        stageNames: ["Testing"],
       },
     };
     render(
@@ -363,20 +385,14 @@ describe("LeadForm Overview", () => {
       </Wrapper>,
     );
 
-    await user.click(
-      await screen.findByRole("button", {
-        name: /^Replan deferred work: Deferred provider rollout, /,
-      }),
-    );
+    await user.click(await screen.findByRole("button", { name: /^Last week/ }));
+    await user.click(await screen.findByRole("button", { name: /^Replan deferred work: /u }));
     // An untouched composer closes without asking.
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("form", { name: "Resolve plan" })).toBeNull();
 
-    await user.click(
-      await screen.findByRole("button", {
-        name: /^Replan deferred work: Deferred provider rollout, /,
-      }),
-    );
+    await user.click(await screen.findByRole("button", { name: /^Last week/ }));
+    await user.click(await screen.findByRole("button", { name: /^Replan deferred work: /u }));
     const text = screen.getByRole("textbox", {
       name: "Next-period commitment",
     });

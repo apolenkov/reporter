@@ -1,4 +1,4 @@
-import { safeText } from "@weeklyreport/shared";
+import { recordIdSequence, safeText } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../../../i18n/config";
 import { createTranslatorFor } from "../../../../../../i18n/translate";
@@ -20,24 +20,13 @@ export function carryStepBadge(
   return t("stepper.step1.allHandled");
 }
 
-function firstOwnedStage(
-  owned: readonly string[],
-  allowFallback: boolean,
-): readonly string[] | null {
-  const first = allowFallback ? owned.at(0) : undefined;
-  return first ? [first] : null;
-}
-
 interface KanbanItemInput {
   readonly unitKind: "product" | "activity";
   readonly unitId: string;
   readonly text: string;
   readonly preferredStages: readonly string[];
-  readonly allowStageFallback: boolean;
   readonly status: KanbanItem["status"];
   readonly stableId: string;
-  readonly priorityRank?: number | null | undefined;
-  readonly pausedReason?: string | null | undefined;
 }
 
 function resolveStagesForProduct(
@@ -46,8 +35,9 @@ function resolveStagesForProduct(
 ): readonly string[] | null {
   const preferred = input.preferredStages;
   const owned = ownedStagesForProject(editor.draft.section, input.unitId);
-  if (owned.length === 0) return null;
-  if (preferred.length === 0) return firstOwnedStage(owned, input.allowStageFallback);
+  const first = owned.at(0);
+  if (first === undefined) return null;
+  if (preferred.length === 0) return [first];
   return preferred.every((stage) => owned.includes(stage)) ? [...preferred] : null;
 }
 
@@ -77,10 +67,7 @@ function activityPlacement(editor: ReadyEditor, input: KanbanItemInput) {
   };
 }
 
-export function buildKanbanItemForUnit(
-  editor: ReadyEditor,
-  input: KanbanItemInput,
-): KanbanItem | null {
+function buildKanbanItemForUnit(editor: ReadyEditor, input: KanbanItemInput): KanbanItem | null {
   const author = editor.view.viewModel.currentUser.name;
   const id = crypto.randomUUID();
   const placement =
@@ -95,8 +82,7 @@ export function buildKanbanItemForUnit(
     status: input.status,
     text: input.text,
     author,
-    ...(input.priorityRank != null ? { priorityRank: input.priorityRank } : {}),
-    pausedReason: input.status === "paused" ? (input.pausedReason ?? null) : null,
+    pausedReason: null,
     nextStepText: null,
   };
 }
@@ -130,9 +116,7 @@ function createPastedItems(
 ): readonly KanbanItem[] {
   const preferredStages = target.stageName ? [target.stageName] : [];
   const status: KanbanItem["status"] = target.source === "next" ? "planned" : "in-progress";
-  const stableIds = texts
-    .map(() => crypto.randomUUID())
-    .toSorted((left, right) => (left < right ? -1 : Number(left > right)));
+  const nextId = recordIdSequence(editor.draft.section);
   return texts
     .map((text, index) =>
       buildKanbanItemForUnit(editor, {
@@ -140,9 +124,8 @@ function createPastedItems(
         unitId: target.unitId,
         text,
         preferredStages,
-        allowStageFallback: true,
         status,
-        stableId: stableIds[index] ?? crypto.randomUUID(),
+        stableId: nextId(index),
       }),
     )
     .filter((entry): entry is KanbanItem => entry !== null);

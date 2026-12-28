@@ -145,7 +145,9 @@ describe("ItemEditDialog — editable draft stage default", () => {
       </DraftStageMemoryProvider>,
     );
 
-    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("checkbox")).toEqual([
+      screen.getByRole("checkbox", { name: "Priority" }),
+    ]);
   });
 
   it("keeps the remembered stage when the dialog remounts", () => {

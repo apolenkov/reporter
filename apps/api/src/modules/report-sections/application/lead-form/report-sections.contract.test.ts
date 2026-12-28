@@ -95,7 +95,7 @@ describe("ReportSectionsService — saveDraft happy path", () => {
     );
 
     expect(saved.projects[0]?.ownedStages[0]?.status).toBe("yellow");
-    expect(saved.projects[0]?.trafficLight).toBe("green");
+    expect(saved.projects[0]?.trafficLight).toBeNull();
   });
 
   it("updates items list", async () => {
@@ -531,7 +531,7 @@ describe("ReportSectionsService — multi-project", () => {
     ).rejects.toMatchObject({ code: "MISSING_CURRENT_ITEM" });
   });
 
-  it("submit succeeds when all projects have traffic light and current item", async () => {
+  it("submit succeeds when all projects have a mark and a current item", async () => {
     const service = new ReportSectionsService(
       createRepository(multiProjectSection),
       NOOP_REPORT_SECTIONS_TELEMETRY,
@@ -570,7 +570,7 @@ describe("ReportSectionsService — multi-project", () => {
     expect(result.status).toBe("submitted");
     expect(result.projects[0]?.trafficLight).toBe("green");
     expect(result.projects[1]?.ownedStages[0]?.status).toBe("red");
-    expect(result.projects[1]?.trafficLight).toBe("green");
+    expect(result.projects[1]?.trafficLight).toBeNull();
   });
 });
 

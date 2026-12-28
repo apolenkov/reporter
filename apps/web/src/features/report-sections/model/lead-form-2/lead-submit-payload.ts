@@ -4,6 +4,8 @@ import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
 import { type DraftSaveContent, toActivityStatusPayload } from "./lead-section-draft-payload";
 
+export const DEFAULT_SUBMIT_STATUS = "green" as const;
+
 export type LeadSubmitPayload = Omit<SubmitSectionPayload, "activityStatuses" | "stageStatuses"> & {
   readonly activityStatuses: NonNullable<SubmitSectionPayload["activityStatuses"]>;
   readonly stageStatuses: NonNullable<SubmitSectionPayload["stageStatuses"]>;
@@ -74,6 +76,12 @@ export function unfinishedDraftRecords(
   return [...risks, ...decisions];
 }
 
+// The risks alone raise a status, so every mark is submitted as on track: an old
+// red or yellow one would outlive the risk that once explained it.
+function submittedStageStatuses({ stageStatuses = [] }: DraftSaveContent) {
+  return stageStatuses.map((status) => ({ ...status, status: DEFAULT_SUBMIT_STATUS }));
+}
+
 /**
  * The submission built from a draft. Only finished risks and decisions travel:
  * callers refuse to submit while `unfinishedDraftRecords` is not empty, so
@@ -97,15 +105,12 @@ export function buildLeadSubmitPayload(
     }),
     projectStatuses: draftPayload.projectStatuses.map((status) => ({
       projectId: status.projectId,
-      status: status.status ?? "green",
+      status: status.status ?? DEFAULT_SUBMIT_STATUS,
     })),
     activityStatuses: (draftPayload.activityStatuses ?? []).map((status) =>
-      toActivityStatusPayload({ ...status, status: status.status ?? "green" }),
+      toActivityStatusPayload({ ...status, status: DEFAULT_SUBMIT_STATUS }),
     ),
-    stageStatuses: (draftPayload.stageStatuses ?? []).map((status) => ({
-      ...status,
-      status: status.status ?? "green",
-    })),
+    stageStatuses: submittedStageStatuses(draftPayload),
     confirmed: true,
   };
 }

@@ -16,6 +16,7 @@ import { useItemEditDialog } from "../status-overview/use-item-edit-dialog";
 import { StatusOverviewInlineItemForm } from "./status-overview-inline-item-form";
 
 export interface StatusOverviewInlineItemEditorProps {
+  readonly retryItem?: KanbanItem | undefined;
   readonly onDetails?: ((origin: HTMLElement) => void) | undefined;
   readonly inert?: boolean | undefined;
   readonly target: ItemTarget;
@@ -127,10 +128,22 @@ function EntryPresentation({
   );
 }
 
+// The optimistic row is already in the week. Retrying the original request
+// must not offer to add that row a second time or include later typing.
+function entryCommands(props: StatusOverviewInlineItemEditorProps, draft: EntryForm): EntryForm {
+  const previous = props.retryItem;
+  if (!previous) return draft;
+  const retry = () => {
+    props.onSave(previous);
+  };
+  return { ...draft, handleSave: retry, handleSaveAndAddAnother: retry };
+}
+
 export function StatusOverviewInlineItemEditor(
   props: StatusOverviewInlineItemEditorProps,
 ): JSX.Element {
-  const { dialogSurfaceRef, discardDialog, unloadGuardDialog, ...form } = useEntryForm(props);
+  const { dialogSurfaceRef, discardDialog, unloadGuardDialog, ...draft } = useEntryForm(props);
+  const form = entryCommands(props, draft);
   useImperativeHandle(props.requestCloseRef, () => form.requestClose, [form.requestClose]);
   return (
     <div

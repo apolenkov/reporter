@@ -6,6 +6,7 @@ import type {
   StatusOverviewItem,
   StatusOverviewModel,
   StatusOverviewUnit,
+  VerdictSubject,
 } from "../../../../../report-sections";
 import { carryStageReason } from "../guided-weekly-state/guided-carry-stage-reason";
 import {
@@ -21,17 +22,12 @@ import {
 import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register/open-work-register-model";
 
 export type GuidedWeeklyStep = "carry" | "write" | "preview";
-export type CarryDestination = "current" | "next" | "pause";
+/** Where an answered work of last week stands in this week's draft. */
+export type CarryOutcome = "current" | "next" | "pause" | "done" | "wont_do";
 
 // The open tab travels in the address as `?step=`; anything else is no tab at all.
 export function guidedStepFromParam(raw: string | null): GuidedWeeklyStep | null {
   return raw === "carry" || raw === "write" || raw === "preview" ? raw : null;
-}
-
-export interface CarryTally {
-  readonly current: number;
-  readonly next: number;
-  readonly pause: number;
 }
 
 type SectionItem = ReportSectionReadModel["items"][number];
@@ -41,11 +37,10 @@ export interface CarriedSummaryItem {
   readonly text: string;
   readonly unitName: string;
   readonly stageNames: readonly string[];
-  readonly destination: CarryDestination;
+  readonly outcome: CarryOutcome;
 }
 
 export interface CarryCandidate {
-  readonly id: string;
   readonly stableId: string;
   readonly source: "prior-plan" | "last-week" | "open-work";
   readonly unitKey: string;
@@ -53,17 +48,30 @@ export interface CarryCandidate {
   readonly unitId: string;
   readonly unitName: string;
   readonly periodLabel: string;
+  /** Start of the week the record comes from, for the order of the list. */
+  readonly weekStart: number;
   readonly text: string;
   readonly stageNames: readonly string[];
   readonly priorityRank?: number | null | undefined;
   readonly workflowStatus: StatusOverviewItem["workflowStatus"];
   readonly pausedReason: string | null;
-  readonly overviewItem?: StatusOverviewItem | undefined;
+  /** The record an answer is written for. */
+  readonly subject: VerdictSubject;
   readonly openWorkItem?: OpenWorkRegisterItem | undefined;
   readonly batchEligible: boolean;
   readonly carryDisabledReason?: string | null | undefined;
-  // `current` when automatic carry-over already placed the row in this week.
-  readonly storedDestination: "current" | null;
+  // Automatic carry-over already placed the work in this week.
+  readonly autoCarried: boolean;
+}
+
+/**
+ * How a row is answered: here, in the full form when its stage is no longer the
+ * lead's, or not at all when the form does not know the work either.
+ */
+export function carryControl(candidate: CarryCandidate): "answer" | "form" | "none" {
+  if (candidate.batchEligible) return "answer";
+  if (candidate.openWorkItem) return "form";
+  return candidate.source === "prior-plan" ? "answer" : "none";
 }
 
 function unitNeedsNextAnswer(
@@ -93,6 +101,11 @@ interface UnitRecord extends CarryContext {
   readonly unit: StatusOverviewUnit;
   readonly item: StatusOverviewItem;
   readonly periodLabel: string;
+  readonly weekStart: number;
+}
+
+function subjectOf(item: StatusOverviewItem, text: string): VerdictSubject {
+  return { key: item.key, recordId: item.recordId, stableId: item.stableId, text };
 }
 
 function unitFields(unit: StatusOverviewUnit) {
@@ -108,30 +121,30 @@ function awaitsPriorAnswer(
 }
 
 function priorPlanCandidate(record: UnitRecord): CarryCandidate | null {
-  const { unit, item, periodLabel } = record;
+  const { unit, item, periodLabel, weekStart } = record;
   if (!item.stableId || item.resolution !== null) return null;
   if (!awaitsPriorAnswer(record, item.stableId)) return null;
   const carryDisabledReason = carryStageReason(unit, item.stageNames, record);
   return {
-    id: `prior:${item.stableId}`,
     stableId: item.stableId,
     source: "prior-plan",
     ...unitFields(unit),
     periodLabel,
+    weekStart,
     text: item.text,
     stageNames: item.stageNames,
     priorityRank: item.priorityRank ?? null,
     workflowStatus: item.workflowStatus,
     pausedReason: item.pausedReason,
-    overviewItem: { ...item, verdict: "pending" },
+    subject: subjectOf(item, item.text),
     batchEligible: !unit.historical && carryDisabledReason === null,
     carryDisabledReason,
-    storedDestination: null,
+    autoCarried: false,
   };
 }
 
 function lastWeekCandidate(entry: UnitRecord): CarryCandidate | null {
-  const { unit, item, periodLabel, unconfirmed, present } = entry;
+  const { unit, item, periodLabel, weekStart, unconfirmed, present } = entry;
   if (unit.historical || !item.stableId) return null;
   const stored = unconfirmed.get(item.stableId);
   const undecided = item.resolution === null && item.workflowStatus !== "done";
@@ -139,13 +152,13 @@ function lastWeekCandidate(entry: UnitRecord): CarryCandidate | null {
   const record = recordFields(item, stored);
   const carryDisabledReason = carryStageReason(unit, record.stageNames, entry);
   return {
-    id: `last:${item.stableId}`,
     stableId: item.stableId,
     source: "last-week",
     ...unitFields(unit),
     periodLabel,
+    weekStart,
     ...record,
-    overviewItem: item,
+    subject: subjectOf(item, record.text),
     batchEligible: carryDisabledReason === null,
     carryDisabledReason,
   };
@@ -153,11 +166,18 @@ function lastWeekCandidate(entry: UnitRecord): CarryCandidate | null {
 
 function collectPredecessorCandidates(
   model: StatusOverviewModel,
+  weekStart: number,
   context: CarryContext,
 ): readonly CarryCandidate[] {
   const periodLabel = model.periods.previouslyPlanned ?? context.t("guided.lastWeekFallback");
   const raw = model.units.flatMap((unit) => {
-    const at = (item: StatusOverviewItem) => ({ ...context, unit, item, periodLabel });
+    const at = (item: StatusOverviewItem) => ({
+      ...context,
+      unit,
+      item,
+      periodLabel,
+      weekStart,
+    });
     return [
       ...unit.columns.priorCommitments.items
         .map((item) =>
@@ -178,6 +198,20 @@ interface OpenWorkContext extends CarryContext {
   readonly unitByKey: ReadonlyMap<string, StatusOverviewUnit>;
 }
 
+// The source an answer is written from: the work's own report, however old.
+function openWorkSubject(
+  { occurrence: { item, reportId } }: OpenWorkRegisterItem,
+  text: string,
+): CarryCandidate["subject"] {
+  return {
+    key: `open:${item.stableId}`,
+    recordId: item.id,
+    stableId: item.stableId,
+    text,
+    prior: { reportId, item },
+  };
+}
+
 function openWorkCandidate(entry: OpenWorkRegisterItem, context: OpenWorkContext): CarryCandidate {
   const { item, parent } = entry.occurrence;
   const { t } = context;
@@ -191,7 +225,6 @@ function openWorkCandidate(entry: OpenWorkRegisterItem, context: OpenWorkContext
   );
   const carryDisabledReason = carryStageReason(unit, record.stageNames, context);
   return {
-    id: `open:${item.stableId}`,
     stableId: item.stableId,
     source: "open-work",
     unitKey,
@@ -199,7 +232,9 @@ function openWorkCandidate(entry: OpenWorkRegisterItem, context: OpenWorkContext
     unitId: parent.id,
     unitName: parent.name ?? unit?.name ?? fallbackName,
     periodLabel: entry.periodLabel,
+    weekStart: entry.occurrence.periodStart.getTime(),
     ...record,
+    subject: openWorkSubject(entry, record.text),
     openWorkItem: entry,
     batchEligible: unit !== undefined && !unit.historical && carryDisabledReason === null,
     carryDisabledReason,
@@ -224,35 +259,38 @@ interface CarryCandidateOptions {
   readonly keptNextIds?: ReadonlySet<string>;
   readonly locale?: AppLocale;
   readonly sectionItems?: readonly SectionItem[];
-  // Placed by this step already, so they belong to its summary.
-  readonly settledIds?: ReadonlySet<string>;
+  // Start of the immediately preceding week, the newest one of the list.
+  readonly lastWeekStart?: number | undefined;
 }
 
+function carryContext(model: StatusOverviewModel, options: CarryCandidateOptions): CarryContext {
+  const { keptNextIds = new Set<string>(), locale = "en", sectionItems = [] } = options;
+  return {
+    present: new Set([...existingStableIds(model), ...sectionStableIds(sectionItems)]),
+    unconfirmed: unconfirmedCarried(sectionItems),
+    keptNextIds,
+    t: createTranslatorFor(locale, "leadPeriod"),
+    locale,
+  };
+}
+
+/** Every work of last week and earlier that still waits for the lead's answer. */
 export function collectCarryCandidates(
   model: StatusOverviewModel,
   openWorkItems: readonly OpenWorkRegisterItem[],
   options: CarryCandidateOptions = {},
-): {
-  readonly all: readonly CarryCandidate[];
-  readonly predecessorCount: number;
-} {
-  const { keptNextIds = new Set<string>(), locale = "en", sectionItems = [], settledIds } = options;
-  const context: CarryContext = {
-    present: new Set([...existingStableIds(model), ...sectionStableIds(sectionItems)]),
-    unconfirmed: unconfirmedCarried(sectionItems, settledIds),
-    keptNextIds: new Set([...keptNextIds, ...(settledIds ?? [])]),
-    t: createTranslatorFor(locale, "leadPeriod"),
-    locale,
-  };
-  const predecessor = collectPredecessorCandidates(model, context);
+): readonly CarryCandidate[] {
+  const context = carryContext(model, options);
+  const registered = new Map(openWorkItems.map((entry) => [entry.occurrence.item.stableId, entry]));
+  const predecessor = collectPredecessorCandidates(
+    model,
+    options.lastWeekStart ?? Number.POSITIVE_INFINITY,
+    context,
+  ).map((candidate) => ({ ...candidate, openWorkItem: registered.get(candidate.stableId) }));
   const seen = new Set(predecessor.map((entry) => entry.stableId));
   const unitByKey = new Map(model.units.map((unit) => [unit.key, unit]));
   const earlier = earlierCandidates(openWorkItems, seen, { ...context, unitByKey });
-
-  return {
-    all: deduplicateByStableId([...predecessor, ...earlier]),
-    predecessorCount: predecessor.length,
-  };
+  return deduplicateByStableId([...predecessor, ...earlier]);
 }
 
 export { collectCarriedItems } from "../guided-weekly-state/guided-carried-items";

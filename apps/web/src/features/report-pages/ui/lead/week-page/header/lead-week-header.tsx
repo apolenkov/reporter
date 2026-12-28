@@ -46,7 +46,7 @@ export function LeadWeekHeader({
   return (
     <header
       ref={headerRef}
-      className="lead-week-header flex min-w-0 flex-col gap-2 pb-2"
+      className="lead-week-header flex min-w-0 flex-col md:gap-2 md:pb-1"
       data-layout-key="lead-report-header"
       data-layout-stability="position-size"
     >

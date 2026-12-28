@@ -53,8 +53,9 @@ describe("projectReportHealthPulse", () => {
       section,
     );
 
+    // A blocked mark counts only with a risk behind it.
     expect(result).toMatchObject({
-      blocked: 1,
+      blocked: 0,
       atRisk: 0,
       missing: 2,
       total: 2,
@@ -175,7 +176,15 @@ describe("projectReportHealthPulse", () => {
     });
   });
 
-  it("counts an activity without stages or a selected status as missing", () => {
+  it("gives no status to an activity with an old mark and no risk", () => {
+    const pulse = projectReportHealthPulse(
+      [unit({ id: ACTIVITY, kind: "activity", name: "Old mark", unbackedMark: "red" })],
+      makeReportSectionFixture(),
+    );
+    expect(pulse.units[0]?.status).toBe("empty");
+  });
+
+  it("counts an activity without a risk as on track", () => {
     const section = makeReportSectionFixture({
       activities: [
         {
@@ -199,9 +208,9 @@ describe("projectReportHealthPulse", () => {
       section,
     );
 
-    expect(result).toMatchObject({ blocked: 0, missing: 1, total: 1 });
+    expect(result).toMatchObject({ blocked: 0, missing: 0, total: 1 });
     expect(result.units[0]).toMatchObject({
-      status: "empty",
+      status: "on-track",
       stages: [],
       missingStages: [],
     });

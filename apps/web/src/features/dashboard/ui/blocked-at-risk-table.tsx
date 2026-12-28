@@ -8,6 +8,7 @@ import { useAppLocale, useTranslations } from "../../../i18n/provider";
 import { figureScopeKey } from "../../../shared/lib/format/figure-scope";
 import { unbackedMarkText } from "../../../shared/lib/format/unbacked-mark";
 import { statusLabel } from "../../../shared/lib/status/status-presentation";
+import { ToggleLabel } from "../../../shared/ui/layout/toggle-label";
 import { WholeWords } from "../../../shared/ui/layout/whole-words";
 import type { BlockedAtRiskItem } from "../model/dashboard";
 import { keyIssues } from "../model/dashboard-escalations";
@@ -247,7 +248,11 @@ function HotHeader({ includesDrafts, total, expanded, contentId, onToggle }: Hot
           onClick={onToggle}
           className="ml-auto inline-flex min-h-[var(--touch-target-min)] items-center text-sm font-semibold text-[var(--color-brand-accent)]"
         >
-          {expanded ? t("escalations.collapse") : t("hot.showAll", { count: total })}
+          <ToggleLabel
+            active={expanded}
+            on={t("escalations.collapse")}
+            off={t("hot.showAll", { count: total })}
+          />
         </Button>
       ) : null}
     </div>

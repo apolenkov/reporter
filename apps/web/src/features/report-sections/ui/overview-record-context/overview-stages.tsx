@@ -13,6 +13,7 @@ import {
   STAGE_ORDER,
   stageColorVar,
 } from "../../../../shared/lib/format/stage/stage-presentation";
+import { useFormKeys } from "../../../../shared/lib/keyboard/form-keys";
 
 export function StageIcon({ name }: { readonly name: string }): JSX.Element {
   const t = useTranslations("leadOverview");
@@ -73,32 +74,50 @@ export function StageLegend(): JSX.Element {
     </div>
   );
 }
-export function StageToggles({
-  owned,
-  selected,
-  onChange,
-}: {
+interface StageToggleProps {
   readonly owned: readonly string[];
   readonly selected: readonly string[];
+  readonly disabled?: boolean;
+  readonly allowEmpty?: boolean;
   readonly onChange: (names: string[]) => void;
-}): JSX.Element {
+}
+
+function NamedStage({ name, eligible }: { readonly name: string; readonly eligible: boolean }) {
   const t = useTranslations("leadOverview");
   const locale = useAppLocale();
+  const onKeyDown = useFormKeys();
+  const iconOnly = eligible && Object.hasOwn(STAGE_ICONS, name);
+  const label = stageDisplayName(name, locale) + (eligible ? "" : t("rf.nl"));
+  return (
+    <IconToggle
+      value={name}
+      onKeyDown={onKeyDown}
+      label={label}
+      className={`gap-1.5 border border-border data-[state=on]:border-primary data-[state=on]:bg-muted data-[state=on]:text-primary data-[state=on]:ring-1 data-[state=on]:ring-inset data-[state=on]:ring-primary [&_svg]:shrink-0 ${iconOnly ? "size-11 [&_svg]:size-5" : "h-auto min-h-11 w-auto px-2 text-compact pointer-coarse:h-auto pointer-coarse:w-auto"}`}
+    >
+      <StageIcon name={name} />
+      {!iconOnly && <span className="text-left [overflow-wrap:anywhere]">{label}</span>}
+    </IconToggle>
+  );
+}
+
+export function StageToggles(props: StageToggleProps): JSX.Element {
+  const { owned, selected, onChange, disabled, allowEmpty } = props;
+  const t = useTranslations("leadOverview");
   return (
     <ToggleGroup
       type="multiple"
       aria-label={t("sh.st")}
-      className="flex flex-wrap"
+      disabled={disabled ?? false}
+      className="flex min-w-0 flex-wrap gap-1.5"
       value={[...selected]}
       onValueChange={(names) => {
-        if (names.length > 0) onChange(names);
+        if (allowEmpty || names.length > 0) onChange(names);
         else toast.info(t("rec.ns"));
       }}
     >
       {[...new Set([...owned, ...selected])].map((name) => (
-        <IconToggle key={name} value={name} label={stageDisplayName(name, locale)}>
-          <StageIcon name={name} />
-        </IconToggle>
+        <NamedStage key={name} name={name} eligible={owned.includes(name)} />
       ))}
     </ToggleGroup>
   );

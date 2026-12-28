@@ -46,7 +46,9 @@ it("switches the lead weekly form language without losing unsaved input", async 
     screen.getByRole("textbox", {
       name: "Add what happened — Payments, This week",
     }),
-  ).toHaveValue("Черновик этой недели");
+  ).toHaveValue("");
+  // Leaving the field saved the text once, as a record of this week.
+  expect(screen.getByText("Черновик этой недели")).toBeVisible();
   expect(document.documentElement.lang).toBe("en");
 });
 

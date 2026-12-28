@@ -9,7 +9,7 @@ import { emulateTouchProfile } from "../overview/touch-profile.js";
 
 registerE2eHooks();
 
-const recordName = editTextName(LEAD_FORM_FIXTURE.currentText, { rank: 1 });
+const recordName = editTextName(LEAD_FORM_FIXTURE.currentText, { priority: true });
 const recordSelector = `.overview-record-trigger[aria-label=${JSON.stringify(recordName)}]`;
 
 async function bounds(selector: string) {
@@ -57,8 +57,8 @@ async function assertInlineEditorPlacement(): Promise<void> {
         return {
           placed: Boolean(editor && row && rect && rowRect && rect.height >= 44 && rect.left >= rowRect.left && rect.right <= rowRect.right + 1),
           editorUnobstructed: !overlaps || detailStyle?.pointerEvents === 'none',
-          detailOpacity: detailStyle?.opacity ?? null,
-          finePointer: matchMedia('(pointer: fine) and (hover: hover)').matches,
+          detailDisplay: detailStyle?.display ?? null,
+          detailBoxes: detail?.getClientRects().length,
         };
       })()`,
   ]);
@@ -66,12 +66,14 @@ async function assertInlineEditorPlacement(): Promise<void> {
   const placementResult = placement.result as {
     placed: boolean;
     editorUnobstructed: boolean;
-    detailOpacity: string | null;
-    finePointer: boolean;
+    detailDisplay: string | null;
+    detailBoxes: number;
   };
   assert.equal(placementResult.placed, true);
   assert.equal(placementResult.editorUnobstructed, true);
-  assert.equal(placementResult.detailOpacity, placementResult.finePointer ? "0" : "1");
+  // On the week page the pencil leaves the tab order and gives its space to the editor.
+  assert.equal(placementResult.detailDisplay, "none");
+  assert.equal(placementResult.detailBoxes, 0);
 }
 
 async function assertEscapeRestoresRecord(selector: string): Promise<void> {
@@ -130,6 +132,15 @@ for (const width of [1280, 1728, 375]) {
       const selector = `[data-overview-lineage-lane="current"] ${recordSelector}`;
       await command(["scrollintoview", selector]);
       const before = await bounds(selector);
+      const pencil = await command([
+        "eval",
+        `(() => {
+          const row = document.querySelector(${JSON.stringify(selector)})?.closest('[data-overview-item-preview]');
+          const detail = row?.querySelector('[data-overview-detail-action]');
+          return detail && getComputedStyle(detail).opacity === "1" && detail.getClientRects().length === 1;
+        })()`,
+      ]);
+      assert.equal(pencil.result, true, "The edit pencil is visible before hover");
       if (width === 375) {
         const touchAction = await command([
           "eval",

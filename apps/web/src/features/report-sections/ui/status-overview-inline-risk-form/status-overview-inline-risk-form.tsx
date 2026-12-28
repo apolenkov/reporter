@@ -94,16 +94,18 @@ export function InlineRecordForm(props: InlineRecordFormProps): JSX.Element {
         event.preventDefault();
         if (view.canSubmit && !view.pending) props.onSubmit();
       }}
-      className="grid min-w-0 gap-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-3"
+      className="flex min-h-0 min-w-0 flex-col gap-3"
     >
-      <InlineRecordHeader parent={parent} view={view} />
-      {props.children}
-      <InlineRecordContextErrors parent={parent} view={view} />
-      {view.pending && (
-        <p role="status" className="text-sm">
-          {props.pendingText}
-        </p>
-      )}
+      <div className="grid min-w-0 gap-3 overflow-y-auto overscroll-contain p-1">
+        <InlineRecordHeader parent={parent} view={view} />
+        {props.children}
+        <InlineRecordContextErrors parent={parent} view={view} />
+        {view.pending && (
+          <p role="status" className="text-sm">
+            {props.pendingText}
+          </p>
+        )}
+      </div>
       <InlineRecordActions saveLabel={props.saveLabel} view={view} onCancel={props.onCancel} />
     </form>
   );
@@ -202,7 +204,7 @@ function RiskPrimaryFields({
   const t = useTranslations("leadOverview");
   const { id, value, view, onChange } = fields;
   return (
-    <div className="grid min-w-0 gap-2.5 sm:grid-cols-[minmax(0,1fr)_11rem]">
+    <div className="grid min-w-0 items-start gap-2.5 sm:grid-cols-[minmax(0,1fr)_11rem]">
       <InlineRecordTextField
         id={id}
         name="text"
@@ -258,6 +260,7 @@ function Severity({ value, view, onChange, id }: RiskPartProps) {
     <label className="grid gap-2 text-sm">
       <span className="font-medium">{t("sh.sv")}</span>
       <Select
+        className="h-11"
         name="severity"
         value={value.severity}
         required

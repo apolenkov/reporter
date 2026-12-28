@@ -167,8 +167,7 @@
     "risks": "{count, plural, one {risk} other {risks}}",
     "decisions": "{count, plural, one {decision} other {decisions}}",
     "unsetStages": "{count, plural, one {# stage not set — they will be marked On Track.} other {# stages not set — they will be marked On Track.}}",
-    "promotionsHint": "These unset statuses will be marked On Track.",
-    "setStatusesFirst": "Set statuses first"
+    "promotionsHint": "These unset statuses will be marked On Track."
   },
   "dialogs": {
     "notLoadedTitle": "The window did not load",

@@ -51,7 +51,7 @@ describe("ReportHealthPulseView", () => {
       />,
     );
     const summary = screen.getByText(
-      "1 blocked · 0 at risk · 1 missing status · 3 products and activities in total",
+      "1 blocked · 0 at risk · 1 missing status · 3 reporting units in total",
     );
     expect(summary).toBeVisible();
     expect(
@@ -65,7 +65,7 @@ describe("ReportHealthPulseView", () => {
     const row = screen.getByRole("button", { name: /^Billing .*inspect status$/ });
     expect(row).toHaveAccessibleName("Billing Blocked inspect status");
     expect(row).not.toHaveAttribute("aria-label");
-    expect(screen.getByText(/3 current reporting units ·/)).toBeVisible();
+    expect(screen.getByText(/3 current reporting units/)).toBeVisible();
   });
 
   it("states that all current units are healthy when nothing needs attention", () => {

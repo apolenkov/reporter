@@ -11,9 +11,6 @@ export function requestQuickJump(): void {
 // behind a step can show it. The detail is the id of the target.
 export const JUMP_TARGET_EVENT = "weeklyreport:jump-target";
 
-// The lead's status editor, held by the same step as the product cards.
-export const STATUS_EDITOR_TARGET = "overview-status-editor";
-
 export function requestJumpTarget(id: string): void {
   window.dispatchEvent(new CustomEvent(JUMP_TARGET_EVENT, { detail: id }));
 }

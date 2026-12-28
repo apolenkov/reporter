@@ -8,17 +8,19 @@ Trends presents status history, lead submissions and period comparison as access
 
 ### Requirement: Trends history and lead submissions are readable tables
 
-Status history and Lead submissions SHALL render as visible HTML tables
+At widths above 768px, Status history SHALL render as a visible HTML table. Lead submissions SHALL render as a visible HTML table
 (rows: projects or leads; columns: period end dates) with a `<caption>`,
 `scope="col"`/`scope="row"` headers, no legend and no per-series colours.
 Captions SHALL remain available to assistive technology without repeating the
 visible section heading. Status cells SHALL reuse the product status badge
 (label plus tone). Their words SHALL stay on one line from the `sm` breakpoint up; on a narrower screen
-a word that does not fit SHALL wrap, never be cut. Status history rows
-SHALL be ordered by the latest displayed period's status using shared canonical
-severity (Red, Yellow, Green, then No status), then by project name. A null or
-absent latest-period status SHALL remain No status for ordering; earlier
-statuses SHALL NOT override it. The table wrapper SHALL scroll
+a word that does not fit SHALL wrap, never be cut. Status history SHALL list known deteriorations first, then known improvements,
+then products with new risks, then products whose status appeared or disappeared.
+Known equal statuses without new risks SHALL fold under a keyboard-accessible
+count including blocked and at-risk counts. Products with neither a preceding
+nor current status and no new risks SHALL fold separately last. A null or absent
+endpoint SHALL NOT be a ranked severity change or known unchanged status.
+The table wrapper SHALL scroll
 horizontally, be keyboard-focusable and be named by its section heading, with
 the same visible focus indicator across all three tables. The first name
 column SHALL remain visible while scrolling, with an opaque background. The
@@ -35,16 +37,38 @@ document width SHALL NOT grow.
 #### Scenario: Narrow viewport
 
 - **WHEN** Trends renders at 375 CSS pixels
-- **THEN** the page has no horizontal overflow and the table scrolls inside its wrapper
-- **AND** project or lead names remain visible while the periods scroll
+- **THEN** the page has no horizontal overflow
+- **AND** Status history uses a compact product list with name and change, the
+  current full status and week, and the two earlier actual statuses using the
+  same screen labels as badges, a space and the localized week range for each;
+  earlier links and the All weeks control retain accessible names and touch targets
+- **AND** adjacent products have at least 8 CSS pixels of separation and All weeks
+  stays on one line, including at 360 CSS pixels with 160% text, without shrinking
+  or clipping the labels
+- **AND** collapsed products omit separate gap rows; All weeks reveals full
+  dated statuses and explicit report gaps
+- **AND** Lead submissions retains its existing scroll wrapper and sticky names
 
-#### Scenario: History rows use latest status severity and name
+#### Scenario: History prioritizes status changes
 
-- **GIVEN** projects have Red, Yellow, Green, or missing statuses in the latest displayed period
-- **WHEN** Status history renders
-- **THEN** rows follow Red, Yellow, Green, then No status order, with project names breaking equal-status ties
-- **AND** an earlier Red or Yellow does not promote a row whose latest status is Green or No status
-- **AND** a null or absent latest status stays in the No status group even when an earlier status was reported
+- **GIVEN** a worsened product, an improved product, a product with new risks,
+  an unchanged product, an appeared status and a product without either status
+- **THEN** worse and improved appear first in that order, then new risks and
+  appeared/disappeared statuses; unchanged and no-status products fold separately
+
+#### Scenario: A selected period range is loading
+
+- **GIVEN** an already displayed range at the current viewport width
+- **WHEN** the user selects a different range and its data is still loading
+- **THEN** the selected control and section positions remain stable
+- **AND** the loading skeleton reserves the measured section height without presenting previous data as current
+- **AND** the section returns to its natural content height when the replacement settles or the viewport width changes
+
+#### Scenario: The history first loads
+
+- **WHEN** the first history response is still pending
+- **THEN** its skeleton and ordinary rendered summary share responsive line-space reservation
+- **AND** content exceeding the ordinary line budget may grow naturally without clipping
 
 ### Requirement: History highlights the latest reported period
 
@@ -55,13 +79,15 @@ period column header and cells SHALL use an existing subtle muted surface.
 Only that column SHALL show a muted Recovered or Slipped marker when a known
 status improves or worsens against the preceding displayed period. Severity
 SHALL use the shared canonical status order. Equal statuses, a single period,
-or an unknown endpoint SHALL NOT produce a change marker. Marker words SHALL
-be accessible text and their arrows SHALL be decorative.
+or an unknown endpoint SHALL NOT produce a severity change marker. An appeared
+or disappeared status SHALL be labeled in words. Marker words SHALL be
+accessible text and their arrows SHALL be decorative.
 
 #### Scenario: A reader checks the latest week
 
 - **WHEN** the latest period has projects with reported or missing statuses
 - **THEN** the summary uses only that period's status counts and includes every project
+- **AND** the first nonzero status count includes a localized, declined product noun
 - **AND** the latest column has a subtle surface highlight
 
 #### Scenario: A known status changes
@@ -73,7 +99,8 @@ be accessible text and their arrows SHALL be decorative.
 #### Scenario: A status cannot be compared
 
 - **WHEN** there is no preceding period or either status is missing
-- **THEN** the latest cell retains its badge without a change marker
+- **THEN** the latest cell retains its badge without a severity change marker
+- **AND** an appeared or disappeared status is labeled explicitly
 
 ### Requirement: Lead submissions present submission state honestly
 
@@ -159,46 +186,47 @@ The header of the latest displayed period column in Status history SHALL include
 
 ### Requirement: Trends shows what changed since the previous report
 
-Above the Trends tables, a block titled "What changed since the previous report"
-SHALL compare the latest published period with the preceding published period
-and SHALL name the dates of both, because weeks can lie between them. It SHALL
-list products whose known status improved, products whose known status worsened
-and products whose status appeared or went missing, each with the product name
-and both status words. It SHALL list products with new risks, with the product
-name and the number of new risks, and the new risks that belong to no product
-as their own line. Both numbers SHALL be taken from the analytics response as
-they are; the web SHALL NOT derive them from open risk counts. When nothing of
-this happened, or when fewer than two periods exist, it SHALL show one calm
-sentence instead of empty lists. Meaning SHALL NOT rely on colour alone.
+Within Status history, one summary SHALL compare the latest actual published
+period with the preceding published period and name both dates. The duplicate
+improved/worsened list SHALL NOT render. Each product with new risks SHALL show
+its actual server-supplied count (never computed from the open risk delta); risks without a product SHALL stay visible in
+the same summary. Weeks without a report SHALL retain their gap indication and
+never create a change. Missing product status SHALL not be comparable.
+Meaning SHALL NOT rely on colour alone.
 
 #### Scenario: Statuses and risks changed
 
 - **WHEN** a product went from On track to At risk and another gained two risks
-- **THEN** the block names both products
-- **AND** the worsened product shows its previous and new status words
-- **AND** the two risks are listed as new risks
+- **THEN** the worsened product renders first and the other product shows its
+  two new risks directly on its row or mobile item
 
-#### Scenario: A status went missing
+#### Scenario: Missing status endpoint
 
-- **WHEN** a Blocked product has no status in the latest period
-- **THEN** the block names the product with Blocked and No status
-- **AND** the calm sentence is absent
+- **WHEN** the latest or preceding product status is absent
+- **THEN** one missing endpoint is labeled as appeared/disappeared; two missing
+  endpoints without new risks fold separately and are not counted as unchanged
 
 #### Scenario: One risk closed and another opened
 
-- **WHEN** a product has as many open risks as before and one of them is new
-- **THEN** the block lists one new risk for the product
+- **WHEN** the open risk total remains unchanged but the response gives a new risk
+- **THEN** the product shows one new risk
 
-#### Scenario: An activity gained risks
+#### Scenario: Risks without a product
 
-- **WHEN** the only new risks are on an activity without a product
-- **THEN** the new risks are listed as belonging to no product
+- **WHEN** only risks without a product are new
+- **THEN** that actual server-provided count remains visible in the history summary
 
 #### Scenario: Nothing changed
 
-- **WHEN** the latest two periods have the same known statuses and no risk is
-  new
-- **THEN** the block shows one calm sentence and no empty lists
+- **WHEN** the latest two known statuses match and no risk is new
+- **THEN** only the accurately counted unchanged disclosure is shown for those products
+- **AND** it names counts of blocked and at-risk products when nonzero
+
+#### Scenario: One reported period
+
+- **WHEN** fewer than two actual reports exist
+- **THEN** the user sees the existing no-comparison explanation and known statuses
+  ordered by current severity, blocked first
 
 ### Requirement: Trends links week dates and statuses to the report
 

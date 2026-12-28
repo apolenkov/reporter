@@ -72,13 +72,6 @@ describe("StatusOverview", () => {
     ).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("says in the product header that a yellow mark has no risk", () => {
-    const [unit] = model.units;
-    if (!unit) throw new Error("Expected one unit");
-    render(<StatusOverview model={{ ...model, units: [{ ...unit, unbackedMark: "yellow" }] }} />);
-    expect(screen.getByText("At-risk status without a risk")).toBeVisible();
-  });
-
   it("names only the unplanned Current item as unplanned, without a badge", () => {
     render(<StatusOverview model={model} />);
     expect(screen.queryByText("Unplanned")).toBeNull();

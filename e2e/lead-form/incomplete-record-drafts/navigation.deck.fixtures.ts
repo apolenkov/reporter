@@ -106,7 +106,7 @@ export async function addRecoveryRisk(text: string): Promise<void> {
     await scopedRef(form, "textbox", { name: "Mitigation" }),
     "E2E editing recovery mitigation",
   ]);
-  await command(["click", await scopedRef(form, "button", { name: "Save risk" })]);
+  await command(["click", await scopedRef(form, "button", { name: "Save" })]);
 }
 
 export async function focusDeck(): Promise<void> {

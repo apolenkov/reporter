@@ -348,6 +348,12 @@ describe("LeadSummaryTable action queue", () => {
     expect(screen.getByText("Showing reporters awaiting a report: 1 of 2")).toBeVisible();
     const showAll = screen.getByRole("link", { name: "Show all" });
     expect(showAll).toHaveAttribute("href", "/head/dashboard");
+    expect(showAll.previousElementSibling).toBeNull();
+    expect(showAll.nextElementSibling).toHaveTextContent("Showing reporters awaiting a report");
+    expect(showAll.querySelector("[aria-hidden=true]")).toHaveAttribute(
+      "data-label",
+      "Show awaiting reports",
+    );
     expect(showAll).toHaveAttribute("data-size", "touch");
     expect(showAll).toHaveClass("min-h-(--touch-target-min)");
     const badge = screen.getByRole("heading", { name: "Review queue" }).nextElementSibling;

@@ -59,11 +59,11 @@ describe("LeadSlidesDeckView — editing on the slide", () => {
   it("shows both authors and gives a co-owner row no rank and no control", () => {
     renderDeck({ onRowActivate: vi.fn() });
 
-    expect(rowOf(/own row/)).toHaveTextContent("P1");
+    expect(rowOf(/own row/)).toHaveTextContent("Priority");
     const foreign = rowOf(/foreign row/);
     expect(foreign).toHaveTextContent("Петров П.П.");
     expect(rowOf(/own row/)).toHaveTextContent("Ильин В.П.");
-    expect(foreign).not.toHaveTextContent("P1");
+    expect(foreign).not.toHaveTextContent("Priority");
     expect(screen.getAllByRole("button", { name: /^Edit / })).toHaveLength(1);
   });
 

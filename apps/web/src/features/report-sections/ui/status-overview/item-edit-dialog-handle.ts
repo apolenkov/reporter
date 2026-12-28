@@ -26,8 +26,7 @@ export interface ItemEditDialogHandle {
   readonly onNextStepTextChange: (v: string) => void;
   readonly priorityRank: number | null;
   readonly onPriorityRankChange: (value: SetStateAction<number | null>) => void;
-  readonly rankOptions: number[];
-  readonly takenRanks: ReadonlySet<number>;
+  readonly freeRank: number;
   readonly parent: RecordParent;
   readonly parentError: string | undefined;
   readonly onParentChange: (nextParent: RecordParent) => void;
@@ -86,8 +85,7 @@ function placementFields({ formState, derived, save }: HandleSources) {
     parentName: derived.parentName,
     priorityRank: formState.priorityRank,
     onPriorityRankChange: formState.setPriorityRank,
-    rankOptions: derived.rankOptions,
-    takenRanks: derived.takenRanks,
+    freeRank: derived.freeRank,
     parent: formState.parent,
     parentError: formState.errors.parent,
     onParentChange: save.setParentAndStages,

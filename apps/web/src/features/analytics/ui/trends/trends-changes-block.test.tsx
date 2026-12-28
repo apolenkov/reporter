@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import type { TrafficLightHistoryOutput } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
-import { TrendsChangesBlock } from "./trends-changes-block";
+import { TrafficLightHistoryTable } from "../traffic-light-history.table";
 
 const OMISSIONS = { risks: 0, decisions: 0, unknown: false };
 const REPORT_A = "10000000-0000-4000-8000-000000000001";
@@ -11,10 +12,24 @@ const periods = [
   { periodStart: "2026-08-24", periodEnd: "2026-08-30", reportId: REPORT_B, omissions: OMISSIONS },
 ] as const;
 
-describe("TrendsChangesBlock", () => {
-  it("lists improved, worsened and new risks with product names and status words", () => {
+function UnifiedHistory({
+  history,
+}: {
+  readonly history: Pick<TrafficLightHistoryOutput, "periods" | "rows" | "newRisksWithoutProduct">;
+}) {
+  return (
+    <TrafficLightHistoryTable
+      {...history}
+      headingId="history"
+      openRisks={history.periods.map(() => 0)}
+    />
+  );
+}
+
+describe("Unified status history", () => {
+  it("shows changes and risks in history instead of duplicate lists", () => {
     render(
-      <TrendsChangesBlock
+      <UnifiedHistory
         history={{
           periods,
           newRisksWithoutProduct: [null, 2],
@@ -48,23 +63,27 @@ describe("TrendsChangesBlock", () => {
     expect(
       screen.getByRole("heading", { name: "What changed since the previous report" }),
     ).toBeVisible();
-    expect(screen.getByRole("heading", { name: "Improved" })).toBeVisible();
-    expect(screen.getByText("Alpha: Blocked → At risk")).toBeVisible();
-    expect(screen.getByRole("heading", { name: "Worsened" })).toBeVisible();
-    expect(screen.getByText("Beta: On track → At risk")).toBeVisible();
-    expect(screen.getByRole("heading", { name: "New risks" })).toBeVisible();
-    expect(screen.getByText("Alpha: 2 new risks")).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Improved" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Worsened" })).toBeNull();
+    const improved = screen.getByRole("rowheader", { name: "Alpha" }).closest("tr");
+    const worsened = screen.getByRole("rowheader", { name: "Beta" }).closest("tr");
+    expect(improved).toHaveTextContent("Recovered");
+    expect(improved).toHaveTextContent("Blocked");
+    expect(improved).toHaveTextContent("At risk");
+    expect(improved).toHaveTextContent("2 new risks");
+    expect(worsened).toHaveTextContent("Slipped");
     expect(screen.getByText("No product: 2 new risks")).toBeVisible();
-    expect(screen.getByText("Aug 17–23, 2026 → Aug 24–30, 2026")).toBeVisible();
-    expect(screen.queryByText(/Gamma/)).not.toBeInTheDocument();
-    expect(
-      screen.queryByText("Statuses are the same and there are no new risks."),
-    ).not.toBeInTheDocument();
+    expect(screen.getByText("Previous report: Aug 17–23, 2026")).toBeVisible();
+    expect(screen.queryByRole("rowheader", { name: "Gamma" })).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Unchanged: 1 product, including 1 at risk" }),
+    );
+    expect(screen.getByRole("rowheader", { name: "Gamma" })).toBeVisible();
   });
 
   it("moves a product name to the next line whole instead of hyphenating it", () => {
     render(
-      <TrendsChangesBlock
+      <UnifiedHistory
         history={{
           periods,
           newRisksWithoutProduct: [null, 0],
@@ -88,14 +107,14 @@ describe("TrendsChangesBlock", () => {
       />,
     );
 
-    const line = screen.getByText("Платёжный шлюз: On track → At risk");
+    const line = screen.getByRole("rowheader", { name: "Платёжный шлюз" });
     expect(line.closest(".break-words")).not.toBeNull();
     expect(line.closest(".hyphens-auto")).toBeNull();
   });
 
-  it("shows one calm line when nothing changed", () => {
+  it("folds unchanged rows when nothing changed", () => {
     render(
-      <TrendsChangesBlock
+      <UnifiedHistory
         history={{
           periods,
           newRisksWithoutProduct: [null, 0],
@@ -112,13 +131,17 @@ describe("TrendsChangesBlock", () => {
       />,
     );
 
-    expect(screen.getByText("Statuses are the same and there are no new risks.")).toBeVisible();
+    const fold = screen.getByRole("button", { name: "Unchanged: 1 product" });
+    expect(fold).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("rowheader", { name: "Alpha" })).toBeNull();
+    fireEvent.click(fold);
+    expect(screen.getByRole("rowheader", { name: "Alpha" })).toBeVisible();
     expect(screen.queryAllByRole("list")).toHaveLength(0);
   });
 
   it("explains that two periods are needed when there is only one", () => {
     render(
-      <TrendsChangesBlock
+      <UnifiedHistory
         history={{
           periods: [periods[0]],
           newRisksWithoutProduct: [null],

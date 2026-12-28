@@ -11,7 +11,10 @@ import {
   type StatusOverviewItem,
   type StatusOverviewModel,
 } from "../../../../../report-sections";
-import { type OverviewItemDialogState } from "../lead-section-preview-auth/lead-status-overview-item-editor";
+import {
+  latestRevision,
+  type OverviewItemDialogState,
+} from "../lead-section-preview-auth/lead-status-overview-item-editor";
 import { overviewEditorRecoveryReason } from "../overview-active-record/overview-editor-recovery";
 import { useRetainedOverviewState } from "../overview-input-provider/overview-input-provider";
 import { saveOverviewItem } from "../overview-input-provider/overview-item-save";
@@ -28,6 +31,7 @@ import { useOverviewCreateOpeners, useOverviewEditOpeners } from "./use-overview
 type ReadyEditor = Extract<LeadFormEditorHandle, { status: "ready" }>;
 
 export interface OverviewItemEditorResult {
+  readonly openLatest: (() => void) | undefined;
   readonly dialog: OverviewItemDialogState | null;
   readonly requestCloseRef: RefObject<(() => void) | null>;
   readonly restoreDialog: (saved: OverviewItemDialogState) => void;
@@ -212,6 +216,7 @@ export function useOverviewItemEditor(
       setDialog((current) => current ?? saved);
     },
     ...details,
+    openLatest: latestRevision(state),
     error: state.error ?? overviewSaveFailure(editor, dialog, state.locale),
     recoveryReason: state.recoveryReason,
     ...openers,
@@ -240,6 +245,14 @@ function detailsDismissal(
   };
 }
 
+function captureDetails(dialog: OverviewItemDialogState) {
+  return {
+    week: dialog.week,
+    fields: dialog.draftStore.getSnapshot(),
+    statusChosen: dialog.draftStore.isStatusChosen(),
+  };
+}
+
 function useOverviewDetails(
   dialog: OverviewItemDialogState | null,
   setDialog: Dispatch<SetStateAction<OverviewItemDialogState | null>>,
@@ -249,17 +262,20 @@ function useOverviewDetails(
   return {
     showDetails: (origin: HTMLElement) => {
       if (!dialog || dialog.detailsOpen) return;
-      const detailsBaseline = {
-        week: dialog.week,
-        fields: dialog.draftStore.getSnapshot(),
-        statusChosen: dialog.draftStore.isStatusChosen(),
-      };
+      const detailsBaseline = captureDetails(dialog);
       detailsOrigin.current = origin;
       setDialog((current) =>
         current === dialog ? { ...current, detailsOpen: true, detailsBaseline } : current,
       );
     },
-    dismissDetails: detailsDismissal(dialog, setDialog, close),
+    dismissDetails: () => {
+      detailsDismissal(dialog, setDialog, close)();
+      if (dialog?.surface === "record") {
+        const origin = detailsOrigin.current;
+        // The discard confirmation releases its focus trap after unmount.
+        requestAnimationFrame(() => origin?.focus());
+      }
+    },
     restoreDetailsFocus: () => {
       const origin = detailsOrigin.current;
       detailsOrigin.current = null;

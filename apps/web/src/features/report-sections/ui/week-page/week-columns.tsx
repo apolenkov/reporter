@@ -52,16 +52,17 @@ export function WeekItemText({
   priority,
 }: {
   readonly text: string;
-  readonly priority: string | undefined;
+  readonly priority: boolean;
 }): JSX.Element {
+  const t = useTranslations("leadOverview");
   return (
     <>
       <span className="min-w-0 flex-[1_1_12rem] whitespace-pre-wrap [overflow-wrap:anywhere]">
         {text}
       </span>{" "}
-      {priority === undefined ? null : (
+      {priority && (
         <span className="ml-auto shrink-0 text-xs text-[var(--color-status-at-risk-fg)]">
-          {priority}
+          {t("sh.pr")}
         </span>
       )}
     </>

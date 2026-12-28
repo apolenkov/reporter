@@ -70,6 +70,7 @@ function inlineItemEditor(input: InlineEditorInput) {
         parent: { kind: unit.kind, id: unit.id, name: unit.name },
         week: dialog.week,
       }}
+      retryItem={dialog.submission?.item}
       onDetails={actions.showDetails}
       inert={dialog.detailsOpen}
       {...inlineEditorData(editor)}
@@ -171,11 +172,13 @@ export function overviewEditor(
     readonly changeWeek: (week: "current" | "next") => void;
     readonly dismissDetails: () => void;
   },
+  /** Closes a record's window and offers its discarded text back. */
+  discard?: () => void,
 ): JSX.Element | undefined {
   return buildOverviewEditor(editor, dialog.recoveryReason ? null : dialog.dialog, {
     onSave: dialog.save,
     onSaveAndAddAnother: dialog.saveAndAddAnother,
-    onCancel: dialog.dialog?.detailsOpen ? dialog.dismissDetails : dialog.close,
+    onCancel: discard ?? (dialog.dialog?.detailsOpen ? dialog.dismissDetails : dialog.close),
     onWeekChange: dialog.changeWeek,
     requestCloseRef: dialog.requestCloseRef,
   });

@@ -213,7 +213,7 @@ void test("Head Read history, Slides, draft opt-in and period changes follow URL
     session,
   );
   await waitButton(`Approve ${fixture.authorName}`, { session });
-  const filter = oneRef(await snapshot(session), "button", "Submitted only");
+  const filter = oneRef(await snapshot(session), "button", "Only submitted sections");
   await centerControl(filter, session);
   await command(["focus", filter], session);
   await command(["press", "Enter"], session);

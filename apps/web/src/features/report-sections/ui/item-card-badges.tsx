@@ -55,23 +55,19 @@ function renderStatusPill(badge: StatusBadge, displayStatus: ItemStatus, t: Card
   );
 }
 
-function PriorityBadge({ rank }: { readonly rank: number }) {
+function PriorityBadge() {
   const t = useTranslations("leadBoard");
   return (
-    <HintTooltip content={t("card.priority", { rank })}>
-      <Badge
-        tone="plain"
-        role="img"
-        className="w-fit shrink-0 px-2 py-0.5 font-bold"
-        style={{
-          background: "var(--color-brand-gold)",
-          color: "var(--color-foreground)",
-        }}
-        aria-label={t("card.priority", { rank })}
-      >
-        {t("card.priorityShort", { rank })}
-      </Badge>
-    </HintTooltip>
+    <Badge
+      tone="plain"
+      className="w-fit shrink-0 px-2 py-0.5 font-bold"
+      style={{
+        background: "var(--color-brand-gold)",
+        color: "var(--color-foreground)",
+      }}
+    >
+      {t("card.priority")}
+    </Badge>
   );
 }
 
@@ -95,7 +91,7 @@ export function ItemCardBadges({
       ) : (
         statusPill
       )}
-      {priorityRank != null && <PriorityBadge rank={priorityRank} />}
+      {priorityRank != null && <PriorityBadge />}
       {publishedLocked && <PublishedRecordMarker />}
     </div>
   );

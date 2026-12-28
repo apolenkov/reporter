@@ -1,154 +1,95 @@
 "use client";
 
-import type { TrafficLightHistoryOutput } from "@weeklyreport/shared";
-import type { JSX } from "react";
-
-import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { formatPeriodRangeWithYear } from "../../../../shared/lib/format/format-date";
-import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import {
-  summarizeTrendsChanges,
-  type TrendsChanges,
-  type TrendsRiskIncrease,
-  type TrendsStatusChange,
-} from "../../model/periods/trends-changes";
+  CANONICAL_STATUS_PRECEDENCE,
+  type CanonicalStatus,
+  type TrafficLightHistoryOutput,
+  trafficLightToCanonical,
+} from "@weeklyreport/shared";
+import { type JSX, type ReactNode, useState } from "react";
 
-function StatusChangeList({
-  changes,
-}: {
-  readonly changes: readonly TrendsStatusChange[];
-}): JSX.Element {
-  const locale = useAppLocale();
+import { useTranslations } from "../../../../i18n/provider";
+function AvailabilityChange({ appeared }: { readonly appeared: boolean }): JSX.Element {
   const t = useTranslations("headDashboard");
   return (
-    <ul className="mt-4 list-disc space-y-2 pl-5 text-sm">
-      {changes.map((change) => (
-        <li key={change.projectId}>
-          {t("trends.statusChangeLine", {
-            project: change.projectName,
-            previous: statusLabel(change.previous, "screen", locale),
-            current: statusLabel(change.current, "screen", locale),
-          })}
-        </li>
-      ))}
-    </ul>
+    <span className="text-compact text-muted-foreground">
+      {appeared ? t("trends.statusAppeared") : t("trends.statusDisappeared")}
+    </span>
   );
 }
 
-function NewRisksList({
-  risks,
-  otherNewRisks,
+export function StatusChange({
+  previous,
+  current,
 }: {
-  readonly risks: readonly TrendsRiskIncrease[];
-  readonly otherNewRisks: number;
-}): JSX.Element {
+  readonly previous: CanonicalStatus;
+  readonly current: CanonicalStatus;
+}): JSX.Element | null {
   const t = useTranslations("headDashboard");
-  return (
-    <ul className="mt-4 list-disc space-y-2 pl-5 text-sm">
-      {risks.map((risk) => (
-        <li key={risk.projectId}>
-          {t("trends.newRisksLine", {
-            project: risk.projectName,
-            risks: t("trends.newRisksCount", { count: risk.newRisks }),
-          })}
-        </li>
-      ))}
-      {otherNewRisks > 0 ? (
-        <li>
-          {t("trends.newRisksLine", {
-            project: t("trends.risksWithoutProduct"),
-            risks: t("trends.newRisksCount", { count: otherNewRisks }),
-          })}
-        </li>
-      ) : null}
-    </ul>
-  );
-}
-
-function StatusGroup({
-  title,
-  changes,
-}: {
-  readonly title: string;
-  readonly changes: readonly TrendsStatusChange[];
-}) {
-  if (changes.length === 0) return null;
-  return (
-    <div>
-      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-      <StatusChangeList changes={changes} />
-    </div>
-  );
-}
-
-function ChangesGroups({ changes }: { readonly changes: TrendsChanges }): JSX.Element {
-  const t = useTranslations("headDashboard");
-  return (
-    <div className="space-y-3 break-words">
-      <StatusGroup title={t("trends.changesImproved")} changes={changes.improved} />
-      <StatusGroup title={t("trends.changesWorsened")} changes={changes.worsened} />
-      <StatusGroup title={t("trends.changesUnknown")} changes={changes.unknown} />
-      {changes.newRisks.length > 0 || changes.otherNewRisks > 0 ? (
-        <div>
-          <h3 className="text-sm font-semibold text-foreground">{t("trends.changesNewRisks")}</h3>
-          <NewRisksList risks={changes.newRisks} otherNewRisks={changes.otherNewRisks} />
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-const COMPARED_PERIODS = 2;
-
-// The two newest reports can be weeks apart, so their dates are always named.
-function ComparedPeriods({ periods }: Pick<TrafficLightHistoryOutput, "periods">): JSX.Element {
-  const locale = useAppLocale();
-  return (
-    <p className="mb-3 text-sm text-muted-foreground">
-      {periods
-        .slice(-COMPARED_PERIODS)
-        .map((period) => formatPeriodRangeWithYear(period.periodStart, period.periodEnd, locale))
-        .join(" → ")}
-    </p>
-  );
-}
-
-function ChangesContent({
-  history,
-  changes,
-}: {
-  readonly history: Pick<TrafficLightHistoryOutput, "periods" | "rows" | "newRisksWithoutProduct">;
-  readonly changes: TrendsChanges;
-}): JSX.Element {
-  const t = useTranslations("headDashboard");
-  if (history.periods.length < COMPARED_PERIODS) {
-    return <p className="text-sm text-muted-foreground">{t("trends.changesNoComparison")}</p>;
+  if (previous === current) return null;
+  if (previous === "empty" || current === "empty") {
+    return <AvailabilityChange appeared={previous === "empty"} />;
   }
+  const recovered = CANONICAL_STATUS_PRECEDENCE[current] < CANONICAL_STATUS_PRECEDENCE[previous];
+  return (
+    <span className="text-compact text-muted-foreground">
+      <span aria-hidden="true">{recovered ? "↑" : "↓"}</span>{" "}
+      {recovered ? t("trends.recovered") : t("trends.slipped")}
+    </span>
+  );
+}
+
+interface UnchangedRowsProps {
+  readonly label: string;
+  readonly count: number;
+  readonly columnCount: number;
+  readonly children: ReactNode;
+}
+
+export function UnchangedRows({
+  label,
+  count,
+  columnCount,
+  children,
+}: UnchangedRowsProps): JSX.Element | null {
+  const [expanded, setExpanded] = useState(false);
+  if (count === 0) return null;
+  const toggle = () => {
+    setExpanded((value) => !value);
+  };
   return (
     <>
-      <ComparedPeriods periods={history.periods} />
-      {changes.hasChanges ? (
-        <ChangesGroups changes={changes} />
-      ) : (
-        <p className="text-sm">{t("trends.changesCalm")}</p>
-      )}
+      <tr>
+        <td colSpan={columnCount} className="px-3 py-1">
+          <button
+            type="button"
+            aria-expanded={expanded}
+            className="sticky left-3 min-h-11 rounded-sm text-sm font-semibold text-primary underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={toggle}
+          >
+            {label}
+          </button>
+        </td>
+      </tr>
+      {expanded && children}
     </>
   );
 }
 
-export function TrendsChangesBlock({
-  history,
-}: {
-  readonly history: Pick<TrafficLightHistoryOutput, "periods" | "rows" | "newRisksWithoutProduct">;
-}): JSX.Element {
+export function useUnchangedLabel(rows: TrafficLightHistoryOutput["rows"], index: number): string {
   const t = useTranslations("headDashboard");
-  const changes = summarizeTrendsChanges(history);
-  return (
-    <section aria-labelledby="trends-changes-heading" className="card-surface min-w-0 p-4 sm:p-6">
-      <h2 id="trends-changes-heading" className="section-title mb-3">
-        {t("trends.changesTitle")}
-      </h2>
-      <ChangesContent history={history} changes={changes} />
-    </section>
-  );
+  const blocked = rows.filter(
+    (row) => trafficLightToCanonical(row.statuses[index]) === "blocked",
+  ).length;
+  const atRisk = rows.filter(
+    (row) => trafficLightToCanonical(row.statuses[index]) === "at-risk",
+  ).length;
+  const counts = [
+    blocked > 0 ? t("trends.foldedBlocked", { count: blocked }) : "",
+    atRisk > 0 ? t("trends.foldedAtRisk", { count: atRisk }) : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const base = t("trends.unchangedProducts", { count: rows.length });
+  return counts.length > 0 ? t("trends.unchangedDetails", { base, counts }) : base;
 }

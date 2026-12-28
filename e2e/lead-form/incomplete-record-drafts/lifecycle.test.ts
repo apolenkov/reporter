@@ -146,7 +146,7 @@ void test("concurrent Lead edits recover unsaved input without overwriting the s
     // The answer prompt belongs to the answer controls, which the open
     // recovery suspends; the plan's own text must stay.
     const missing = previous.values.filter(
-      (value) => value !== "How did it go?" && !(state.priorText as string).includes(value),
+      (value) => value !== "What about it?" && !(state.priorText as string).includes(value),
     );
     assert.deepEqual(missing, [], `Prior plan text lost: ${JSON.stringify(missing)}`);
     // Answer controls may stay rendered, but none may be reachable behind
@@ -156,7 +156,7 @@ void test("concurrent Lead edits recover unsaved input without overwriting the s
       !state.priorButtons.some(
         (name: unknown) =>
           typeof name === "string" &&
-          /^(?:All statuses: |Mark done: |Choose outcome: )|^(?:Done|In progress|Next week|Paused…|Won’t do…)$/u.test(
+          /^(?:All statuses: |Mark done: |Choose outcome: )|^(?:Done|Continue this week|Move to next week|Paused…|Won’t do…)$/u.test(
             name,
           ),
       ),

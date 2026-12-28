@@ -25,9 +25,7 @@ export function ActivityItemMeta(props: ActivityItemMetaProps): JSX.Element {
         index={props.index}
         className="select-none text-xs font-semibold leading-none text-[var(--color-muted-foreground)]"
       />
-      {props.item.priorityRank != null ? (
-        <span>{t("sh.pr", { rank: props.item.priorityRank })}</span>
-      ) : null}
+      {props.item.priorityRank != null ? <span>{t("sh.pr")}</span> : null}
       <span className={props.status === "paused" ? PAUSED_PROGRESS.className : undefined}>
         {props.statusText}
       </span>

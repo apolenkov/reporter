@@ -51,7 +51,7 @@ import {
   submittedSection,
   TWO_PRODUCT_OVERVIEW,
 } from "./weekly-report-page.section-filter.fixtures";
-const markedSections = () => screen.getAllByText("Blocked status without a blocker");
+const markedSections = () => screen.getAllByText("Unknown: no risk recorded");
 
 describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) — 1", () => {
   beforeEach(() => {

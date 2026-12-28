@@ -126,7 +126,6 @@ export function UsersTabHeader({
   return (
     <TabHeader
       title={t("users.title")}
-      description={t("users.description")}
       count={<UserCount count={userCount} />}
       filters={<UsersFilters filters={filters} groupFilterOptions={groupFilterOptions} />}
       filtersActiveCount={activeUserFilterCount(filters)}

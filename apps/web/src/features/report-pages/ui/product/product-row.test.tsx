@@ -103,8 +103,7 @@ describe("ProductRow prioritized items", () => {
       />,
     );
 
-    expect(screen.getByText("Priority 1")).toHaveTextContent("1");
-    expect(screen.queryByText("Priority 2")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Priority")).toHaveLength(1);
   });
 
   it("renders a rank mark per priority (several priorities scale)", () => {
@@ -119,8 +118,7 @@ describe("ProductRow prioritized items", () => {
         })}
       />,
     );
-    expect(screen.getByText("Priority 1")).toHaveTextContent("1");
-    expect(screen.getByText("Priority 2")).toHaveTextContent("2");
+    expect(screen.getAllByText("Priority")).toHaveLength(2);
   });
 
   it("pluralizes the Current Week count: '1 item' at one, 'N items' otherwise", () => {
@@ -498,8 +496,8 @@ describe("ProductRow — browser print", () => {
 
 describe("ProductRow — a mark without a risk", () => {
   it.each([
-    ["red", "Blocked status without a blocker"],
-    ["yellow", "At-risk status without a risk"],
+    ["red", "Unknown: no risk recorded"],
+    ["yellow", "Unknown: no risk recorded"],
   ] as const)(
     "says the %s mark inside the section, not in the closed row",
     (unbackedMark, note) => {

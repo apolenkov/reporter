@@ -24,6 +24,7 @@ import {
   waitScope,
   waitSnapshot,
 } from "../../helpers.js";
+import { openWriteStep } from "../../week-page.js";
 import { assertPersistedItem, saveActivityUpdate } from "./draft-persistence.js";
 import {
   clickCompletion,
@@ -60,10 +61,10 @@ async function submitThenReopen(): Promise<void> {
   await withTallViewport(async () => {
     await openPreviewStep();
     await clickCompletion("Submit");
-    assert.match(
-      namedScope(await waitScope(CONFIRM_SUBMISSION), CONFIRM_SUBMISSION).snapshot,
-      /unset statuses.*marked On Track/s,
-    );
+    const dialog = namedScope(await waitScope(CONFIRM_SUBMISSION), CONFIRM_SUBMISSION);
+    assert.match(dialog.snapshot, /unset statuses.*marked On Track/s);
+    assert.match(dialog.snapshot, /Маркетинговый портал \/ DevOps/u);
+    assert.equal(refsByRole(dialog, "button", "Set statuses first").length, 0);
     await clickIn(CONFIRM_SUBMISSION, "Cancel");
     await waitClosed(CONFIRM_SUBMISSION);
   });
@@ -79,6 +80,7 @@ async function submitThenReopen(): Promise<void> {
 /** Checks the approved reopen: the report is editable again, entry line and Submit are back. */
 async function assertReopenedIsEditable(): Promise<void> {
   await reload();
+  await openWriteStep();
   await continueToWriteStep();
   await waitDraftSaved();
   await waitSnapshot(
@@ -131,6 +133,7 @@ async function headRequestsChanges(reason: string): Promise<void> {
 /** The Lead sees the requested changes and the reviewer's reason. */
 async function assertLeadSeesReason(reason: string): Promise<void> {
   await reload();
+  await openWriteStep();
   await continueToWriteStep();
   await waitText(reason);
   const contents = await roleText(FEEDBACK_REGION.role, FEEDBACK_REGION.name);

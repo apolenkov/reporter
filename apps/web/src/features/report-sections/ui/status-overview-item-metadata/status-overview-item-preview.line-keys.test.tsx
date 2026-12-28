@@ -14,6 +14,29 @@ function line(): HTMLElement {
 }
 
 describe("RecordLine keys and press", () => {
+  it("puts clarification before a full-width title in the keyboard order", () => {
+    const style = document.createElement("style");
+    style.textContent = ".overview-record-trigger { flex-basis: 100% }";
+    document.head.append(style);
+    try {
+      render(
+        <StatusOverviewItemPreview
+          item={{ ...item, needsConfirmation: true }}
+          onClarify={vi.fn()}
+        />,
+      );
+      expect(line()).toHaveClass("overview-record");
+      expect(line()).toHaveAttribute("tabindex", "-1");
+      const controls = [...line().querySelectorAll<HTMLElement>("[data-overview-focus]")];
+      expect(controls.map((control) => control.dataset.overviewFocus)).toEqual([
+        "clarify:current:stable-1",
+        "title:current:stable-1",
+      ]);
+    } finally {
+      style.remove();
+    }
+  });
+
   it("moves the focused line to the other week with Alt+ArrowRight", () => {
     const onMoveItem = vi.fn();
     render(<StatusOverviewItemPreview item={item} onMoveItem={onMoveItem} />);

@@ -33,9 +33,9 @@ import { assertBlockedSubmit, openReviewStep } from "../week-page.js";
 registerE2eHooks();
 
 const NAME = "E2E unfinished risk";
-const INLINE_FORM = {
-  role: "article",
-  name: `Activity ${LEAD_FORM_FIXTURE.activityName}`,
+const RISK_FORM = {
+  role: "form",
+  name: `Add risk to ${LEAD_FORM_FIXTURE.activityName}`,
 } as const;
 const PUBLISH_DIALOG = {
   role: "alertdialog",
@@ -45,8 +45,7 @@ const PUBLISH_DIALOG = {
 async function saveUnfinishedRisk(): Promise<void> {
   await openLeadReport();
   await continueToWriteStep();
-  // The inline form under the Activity unit's "+ Risk" opens in place with the
-  // unit as parent.
+  // The dialog opened from the activity must retain that activity as its parent.
   await command([
     "click",
     await scopedRef(
@@ -55,9 +54,10 @@ async function saveUnfinishedRisk(): Promise<void> {
       { name: "+ Risk" },
     ),
   ]);
-  await command(["fill", await scopedRef(INLINE_FORM, "textbox", { name: "Risk" }), NAME]);
-  // Impact and mitigation stay collapsed: only the name is needed to save.
-  await findRole("button", "Save risk", { action: "click" });
+  await waitScope({ role: "dialog", name: "New risk" });
+  await command(["fill", await scopedRef(RISK_FORM, "textbox", { name: "Risk" }), NAME]);
+  // Impact and mitigation stay empty: only the name is needed to save.
+  await findRole("button", "Save", { action: "click" });
   // Autosave acknowledges the write; the card then marks the saved record.
   await waitText("All changes saved");
   await waitText("Saved, unfinished");

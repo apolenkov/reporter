@@ -170,7 +170,9 @@ describe("ItemEditDialog — stage-ownership scoping", () => {
     const lockedPill = screen.getByText("Applied automatically").parentElement;
     expect(lockedPill).toHaveTextContent("Development");
     // Locked: no checkbox exists, so the single stage cannot be deselected.
-    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("checkbox")).toEqual([
+      screen.getByRole("checkbox", { name: "Priority" }),
+    ]);
     expect(screen.getByRole("button", { name: /Save item/i })).not.toBeDisabled();
   });
 

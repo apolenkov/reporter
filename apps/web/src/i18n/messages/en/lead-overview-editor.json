@@ -25,7 +25,6 @@
     "r": "Item",
     "rt": "Item text",
     "st": "Step text",
-    "nd": "Next step details",
     "nw": "Next week already has this item",
     "dp": "Published in last week’s report. It can’t be deleted",
     "cd": "This item cannot be deleted.",
@@ -71,7 +70,7 @@
     "wc": "current",
     "wn": "next",
     "aa": "Add item for {name}, {week} week",
-    "rh": "Add at least one item for this week to {name} before submitting."
+    "rh": "Add at least one entry to “{name}” for this week."
   },
   "ii": {
     "aw": "Active week",
@@ -79,24 +78,17 @@
     "hn": "No changes are made until you save.",
     "ha": "Ctrl/⌘ + Enter to save · Ctrl/⌘ + Shift + Enter to save and add another",
     "hs": "Ctrl/⌘ + Enter to save",
-    "ed": "Edit details",
     "da": "No stages assigned on {name}. Contact your administrator."
   },
   "fd": {
     "pc": "What was done or in progress…",
     "pn": "What is planned for next week…",
-    "pr": "Priority rank",
-    "ph": "(optional — leave blank if not a priority)",
-    "no": "— none —",
-    "tk": " (taken)",
     "cl": "Classification",
     "da": "No stages assigned on {name} — contact admin.",
     "nso": "Next step (optional)",
-    "nsp": "Describe the next concrete step…",
-    "nsh": "What should carry forward after this update?",
-    "pc2": "This plan is retained, but carry-over is suspended until you resume this item.",
+    "pc2": "The next step won’t carry over while this item is paused.",
     "pp": "Why is this paused? (e.g. waiting on a dependency)",
-    "sl": "Status is set by the covering risk/blocker — resolve it in Risks & Blockers to change."
+    "sl": "Status is set by the covering risk/blocker — edit the risk in its card."
   },
   "ed": {
     "ai": "Add item",

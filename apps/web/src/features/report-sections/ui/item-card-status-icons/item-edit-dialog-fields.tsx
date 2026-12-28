@@ -1,7 +1,7 @@
 "use client";
 
 import { SAFE_TEXT_MAX_LENGTH } from "@weeklyreport/shared";
-import { Select } from "@weeklyreport/ui/components/ui/forms/controls";
+import { Checkbox } from "@weeklyreport/ui/components/ui/forms/controls";
 import type { RefObject } from "react";
 import type { JSX } from "react";
 
@@ -31,8 +31,7 @@ export interface ItemEditDialogFieldsProps {
   readonly nextStepTextareaRef?: RefObject<HTMLTextAreaElement | null> | undefined;
   readonly priorityRank: number | null;
   readonly onPriorityRankChange: (next: number | null) => void;
-  readonly rankOptions: readonly number[];
-  readonly takenRanks: ReadonlySet<number>;
+  readonly freeRank: number;
   readonly week: "current" | "next";
   readonly parent: RecordParent;
   readonly parentError: string | undefined;
@@ -65,9 +64,9 @@ type ItemNextStepProps = Pick<
   "nextStepText" | "nextStepTextError" | "onNextStepTextChange" | "nextStepTextareaRef" | "status"
 >;
 
-type ItemPriorityRankProps = Pick<
+type ItemPriorityProps = Pick<
   ItemEditDialogFieldsProps,
-  "priorityRank" | "onPriorityRankChange" | "rankOptions" | "takenRanks"
+  "priorityRank" | "onPriorityRankChange" | "freeRank"
 >;
 
 type ItemClassificationProps = ItemParentStageProps & ItemStatusProps;
@@ -113,58 +112,21 @@ export function ItemNextStepField({
   );
 }
 
-// Only a whole-string integer is a rank; partial parses such as "2foo" are not.
-function parsePriorityRank(raw: string): number | null {
-  return /^-?\d+$/.test(raw) ? Number(raw) : null;
-}
-
-function RankOption({ rank, taken }: { readonly rank: number; readonly taken: boolean }) {
-  const t = useTranslations("leadOverview");
-  return (
-    <option value={rank} disabled={taken}>
-      {rank}
-      {taken ? t("fd.tk") : ""}
-    </option>
-  );
-}
-
-function PriorityRankSelect({
-  priorityRank,
-  onPriorityRankChange,
-  rankOptions,
-  takenRanks,
-}: ItemPriorityRankProps) {
+/** A checked record is a priority; the number behind it is storage only. */
+export function ItemPriorityField(props: ItemPriorityProps): JSX.Element {
   const t = useTranslations("leadOverview");
   const onKeyDown = useFormKeys();
   return (
-    <Select
-      id="item-priority-rank"
-      value={priorityRank ?? ""}
-      onKeyDown={onKeyDown}
-      onChange={(e) => {
-        onPriorityRankChange(parsePriorityRank(e.target.value));
-      }}
-    >
-      <option value="">{t("fd.no")}</option>
-      {rankOptions.map((r) => (
-        <RankOption key={r} rank={r} taken={takenRanks.has(r)} />
-      ))}
-    </Select>
-  );
-}
-
-export function ItemPriorityRankField(props: ItemPriorityRankProps): JSX.Element {
-  const t = useTranslations("leadOverview");
-  return (
-    <div>
-      <label
-        className="mb-2 block text-compact font-semibold text-[var(--color-muted-foreground)]"
-        htmlFor="item-priority-rank"
-      >
-        {t("fd.pr")} <span className="font-normal">{t("fd.ph")}</span>
-      </label>
-      <PriorityRankSelect {...props} />
-    </div>
+    <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm font-semibold">
+      <Checkbox
+        checked={props.priorityRank !== null}
+        onKeyDown={onKeyDown}
+        onChange={(event) => {
+          props.onPriorityRankChange(event.target.checked ? props.freeRank : null);
+        }}
+      />
+      {t("sh.pr")}
+    </label>
   );
 }
 
@@ -292,7 +254,7 @@ export function ItemEditDialogFields(props: ItemEditDialogFieldsProps): JSX.Elem
       <div className="flex flex-1 flex-col gap-4">
         <ItemDescriptionField {...props} />
         {props.week === "current" ? <ItemNextStepField {...props} /> : null}
-        <ItemPriorityRankField {...props} />
+        <ItemPriorityField {...props} />
       </div>
       <ItemClassificationColumn {...props} />
     </div>

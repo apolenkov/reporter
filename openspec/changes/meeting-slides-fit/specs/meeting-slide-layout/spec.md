@@ -89,7 +89,7 @@ blocked or at risk MUST follow the risks as lines with their name, status and no
 ### Requirement: Slide records show state, rank and author
 
 Current work MUST show the state by icon and hidden text. A ranked record MUST show
-its rank as P1, P2 and so on, and ranked records MUST come first. The author MUST
+the word `Priority` without a number, and ranked records MUST come first in rank order. The author MUST
 follow the text. The slide MUST NOT show priority tiles, stages, legends, empty
 columns or dashes; the remaining columns MUST take the free width.
 

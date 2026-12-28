@@ -92,7 +92,7 @@ describe("report-section status read projection", () => {
     expect(forward.projects).toMatchObject([
       {
         projectId: id(4),
-        trafficLight: "green",
+        trafficLight: null,
         ownedStages: [{ status: "red" }],
       },
       {

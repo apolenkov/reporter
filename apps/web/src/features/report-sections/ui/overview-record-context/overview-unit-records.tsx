@@ -1,13 +1,15 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { type Dispatch, type JSX, type SetStateAction, useContext, useState } from "react";
+import { CircleAlert, MessageSquare, OctagonAlert, Pencil } from "lucide-react";
+import { type JSX, useContext } from "react";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
-import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
+import { reviewRecordAnchor } from "../../../../shared/ui/feedback/review-record-focus";
 import type { StatusOverviewUnit } from "../../model/status-overview-next-step/status-overview";
 import type { ItemHandlers } from "../status-overview-inline-item-editor/status-overview-item-handlers";
 import { useOverviewLayout } from "../week-page/overview-layout-context";
+import { DeleteRecordButton } from "./delete-record-button";
 import { OverviewRecordContext } from "./overview-record-context";
 
 type UnitRecord = NonNullable<StatusOverviewUnit["records"]>[number];
@@ -145,10 +147,15 @@ interface RecordBadgeProps {
 function RecordBadge(props: RecordBadgeProps): JSX.Element {
   const t = useTranslations("leadOverview");
   const locale = useAppLocale();
+  const blocked =
+    detailValue(props.record, t("sh.sv")) === statusLabel("blocked", "screen", locale);
+  const RiskIcon = blocked ? OctagonAlert : CircleAlert;
+  const Icon = props.record.kind === "decision" ? MessageSquare : RiskIcon;
   return (
     <span
-      className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs font-semibold ${recordBadgeTone(props.record, t, locale)}`}
+      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold ${recordBadgeTone(props.record, t, locale)}`}
     >
+      <Icon aria-hidden="true" className="size-4" />
       {recordBadgeLabel(props.record, t)}
     </span>
   );
@@ -201,104 +208,40 @@ function recordField(record: UnitRecord, t: LeadOverviewT): string {
 
 function SavedRecordActions({ record, editable }: SavedRecordProps): JSX.Element | null {
   const t = useTranslations("leadOverview");
-  const tc = useTranslations("common");
   const { deleteRecord, editRecord } = useContext(OverviewRecordContext);
   const stableId = record.stableId;
   if (editable === false || !stableId || (!editRecord && !deleteRecord)) return null;
   return (
-    <div className="flex shrink-0 items-center gap-2">
-      {editRecord ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          data-overview-focus={`finish-${record.key}`}
-          data-record-field={recordField(record, t)}
-          aria-label={t("sv.er", { kind: kindLabel(record, t), text: record.text })}
-          onClick={editRecord.bind(undefined, record.kind, stableId)}
-        >
-          {tc("actions.edit")}
-        </Button>
-      ) : null}
+    <div className="flex shrink-0 items-center md:pr-1">
       {deleteRecord ? (
         <DeleteRecordButton
-          record={record}
+          kind={kindLabel(record, t)}
+          text={record.text}
           onConfirm={deleteRecord.bind(undefined, record.kind, stableId)}
         />
       ) : null}
+      {editRecord && (
+        <EditRecordButton
+          record={record}
+          onEdit={() => {
+            editRecord(record.kind, stableId);
+          }}
+        />
+      )}
     </div>
   );
 }
 
 function SavedRecordRow({ record, editable }: SavedRecordProps): JSX.Element {
-  const t = useTranslations("leadOverview");
-  const { summary, incomplete } = recordInlineDetails(record, t);
   return (
-    <li className="flex min-w-0 flex-wrap items-start justify-between gap-2 border-t border-[var(--color-border-subtle)] px-4 py-2 text-sm first:border-t-0">
-      <div
-        id={`show-in-report:${record.key}`}
-        tabIndex={-1}
-        className="min-w-0 flex-1 space-y-0.5 focus-visible:outline-2 focus-visible:outline-[var(--color-ring)]"
-      >
-        <div className="flex flex-wrap items-center gap-2">
-          <RecordBadge record={record} />
-          <span className="font-medium break-words text-[var(--color-foreground)]">
-            {record.text}
-          </span>
-          {incomplete ? (
-            <span className="rounded bg-[var(--color-status-at-risk-bg)] px-1.5 py-0.5 text-xs font-medium text-[var(--color-status-at-risk-fg)]">
-              {t("sv.in")}
-            </span>
-          ) : null}
-        </div>
-        {summary ? (
-          <p className="break-words text-compact text-[var(--color-muted-foreground)]">{summary}</p>
-        ) : null}
-      </div>
+    <li
+      id={record.recordId ? reviewRecordAnchor(record.kind, record.recordId) : undefined}
+      tabIndex={-1}
+      className="flex min-h-[calc(var(--touch-target-min)+1.0625rem)] min-w-0 flex-wrap items-start justify-between gap-2 border-t border-[var(--color-border-subtle)] px-4 py-2 text-sm"
+    >
+      <SavedRecordText record={record} />
       <SavedRecordActions record={record} editable={editable} />
     </li>
-  );
-}
-
-interface DeleteRecordButtonProps {
-  readonly record: UnitRecord;
-  readonly onConfirm: () => void;
-}
-
-function askingSetter(setAsking: Dispatch<SetStateAction<boolean>>, asking: boolean): () => void {
-  return () => {
-    setAsking(asking);
-  };
-}
-
-function DeleteRecordButton({ record, onConfirm }: DeleteRecordButtonProps): JSX.Element {
-  const t = useTranslations("leadOverview");
-  const tc = useTranslations("common");
-  const kind = kindLabel(record, t);
-  const [asking, setAsking] = useState(false);
-  return (
-    <>
-      <Button
-        type="button"
-        variant="destructive-outline"
-        size="sm"
-        aria-haspopup="dialog"
-        aria-label={t("sv.dr", { kind, text: record.text })}
-        onClick={askingSetter(setAsking, true)}
-      >
-        {tc("actions.delete")}
-      </Button>
-      <ConfirmDeleteDialog
-        open={asking}
-        title={t("sv.dt", { kind })}
-        preview={record.text}
-        onConfirm={() => {
-          setAsking(false);
-          onConfirm();
-        }}
-        onCancel={askingSetter(setAsking, false)}
-      />
-    </>
   );
 }
 
@@ -314,13 +257,62 @@ export function OverviewUnitSavedRecordsList(
   const records = props.unit.records ?? [];
   if (records.length === 0) return null;
   return (
-    <ul
-      aria-label={t("sv.ll", { name: props.unit.name })}
-      className="border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-muted)]/25"
-    >
+    <ul aria-label={t("sv.ll", { name: props.unit.name })} className="min-w-0">
       {records.map((record) => (
         <SavedRecordRow key={record.key} record={record} editable={props.editable} />
       ))}
     </ul>
+  );
+}
+
+function SavedRecordText({ record }: SavedRecordProps) {
+  const t = useTranslations("leadOverview");
+  const { summary, incomplete } = recordInlineDetails(record, t);
+  return (
+    <div
+      id={`show-in-report:${record.key}`}
+      tabIndex={-1}
+      className="min-w-0 flex-1 space-y-0.5 focus-visible:outline-2 focus-visible:outline-[var(--color-ring)]"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <RecordBadge record={record} />
+        <span className="font-medium break-words text-[var(--color-foreground)]">
+          {record.text}
+        </span>
+        {record.authorName && <span className="text-muted-foreground">{record.authorName}</span>}
+        {incomplete ? (
+          <span className="rounded bg-[var(--color-status-at-risk-bg)] px-1.5 py-0.5 text-xs font-medium text-[var(--color-status-at-risk-fg)]">
+            {record.unfinishedLabel ?? t("sv.in")}
+          </span>
+        ) : null}
+      </div>
+      {summary ? (
+        <p className="break-words text-compact text-[var(--color-muted-foreground)]">{summary}</p>
+      ) : null}
+    </div>
+  );
+}
+
+function EditRecordButton({
+  record,
+  onEdit,
+}: {
+  readonly record: UnitRecord;
+  readonly onEdit: () => void;
+}) {
+  const t = useTranslations("leadOverview");
+  return (
+    <Button
+      type="button"
+      variant="bare"
+      className="size-11 text-muted-foreground"
+      size="sm"
+      data-overview-focus={`finish-${record.key}`}
+      data-record-field={recordField(record, t)}
+      aria-label={t("sv.er", { kind: kindLabel(record, t), text: record.text })}
+      onClick={onEdit}
+    >
+      <Pencil aria-hidden="true" className="size-4" />
+    </Button>
   );
 }

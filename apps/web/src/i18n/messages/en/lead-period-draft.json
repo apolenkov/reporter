@@ -67,14 +67,6 @@
     "fillSuccess": "Section filled from the selected period"
   },
   "guided": {
-    "carryApplied": "Saved {count, plural, one {# destination} other {# destinations}}.",
-    "carryNothing": "Nothing changed to save.",
-    "carryFailed": "Not saved: {items}. Your choices are kept. Check the connection and save again.",
-    "applyFailures": "Not applied: {details}.",
-    "applyFailureRow": "{text} — {reason}",
-    "applyFailureExists": "already exists in this section",
-    "applyFailureStage": "no matching stage or product",
-    "applyFailureMove": "this record cannot be moved",
     "pasteSaveFailed": "Could not save pasted items. The text is still in the field.",
     "pasteDuplicates": "Added {count}, {duplicates} already existed",
     "removedDuplicates": "Removed {count, plural, one {# duplicate entry} other {# duplicate entries}}",

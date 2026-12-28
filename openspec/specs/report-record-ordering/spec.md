@@ -10,9 +10,13 @@ order across reads, saves, and equivalent canonical seed rebuilds.
 ### Requirement: Report record reads expose a deterministic identity order
 
 The report-section repository methods and their tRPC consumers MUST return each
-section's `items`, `risks`, and `decisions` in ascending durable `stableId`
-order. The result MUST NOT depend on database insertion, heap, or relation
-retrieval order.
+section's `items`, `risks`, and `decisions` in one durable order.
+Explicit item priorities come first in ascending rank.
+Within each rank and among unranked records, legacy identities (all versions
+except UUIDv7) MUST keep their ascending stableId order before UUIDv7 records.
+New records MUST follow in entry order, newest last, by ascending UUIDv7.
+The same order MUST apply within each priority and existing presentation
+group in the form, report, slides and PDF, independent of physical row order.
 
 #### Scenario: Physical row order differs
 
@@ -39,7 +43,22 @@ identity.
 #### Scenario: A new record is created
 
 - **WHEN** a lead adds a genuinely new item, risk, or decision
-- **THEN** the record receives a unique durable identity that participates in the same total order
+- **THEN** the record receives a UUIDv7 greater than every UUIDv7 in that section, even with a slow clock or after a reload
+
+#### Scenario: Several entries in one millisecond
+
+- **WHEN** ten lines are pasted at once or a client omits new identities
+- **THEN** the writer assigns strictly increasing UUIDv7 identities in input order
+
+#### Scenario: A mixed collection continues
+
+- **WHEN** records are carried to another week or a deletion is undone
+- **THEN** continuing records retain their identities and return to their positions within the same priority
+
+#### Scenario: Filling from a previous week
+
+- **WHEN** a lead fills a section from a week containing both legacy identities and UUIDv7 records
+- **THEN** eligible items, risks and decisions are copied in source display order before receiving fresh identities
 
 ### Requirement: Canonical seed rebuilds reproduce record identity
 

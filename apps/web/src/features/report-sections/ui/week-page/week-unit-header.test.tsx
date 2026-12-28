@@ -44,6 +44,15 @@ function renderHeader(value: StatusOverviewUnit) {
 
 describe("week-page unit header", () => {
   it.each([
+    ["product", "Product"],
+    ["activity", "Activity"],
+  ] as const)("identifies a %s without changing its heading", (kind, name) => {
+    renderHeader(unit({ kind }));
+    expect(screen.getByRole("img", { name })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Billing" })).toBeVisible();
+  });
+
+  it.each([
     ["blocked", "Blocked"],
     ["at-risk", "At risk"],
     ["on-track", "On track"],
@@ -51,21 +60,6 @@ describe("week-page unit header", () => {
   ] as const)("says the %s status in words", (status, word) => {
     render(<WeekStatusMark status={status} />);
     expect(screen.getByText(word)).toBeInTheDocument();
-  });
-
-  it("shows a mark without a risk that is worse than the counted status", () => {
-    render(<WeekStatusMark status="on-track" unbackedMark="yellow" />);
-    expect(screen.getByText("At risk, no risk given")).not.toHaveClass("sr-only");
-    expect(screen.queryByText("On track")).toBeNull();
-  });
-
-  it.each([
-    ["at-risk", "At risk"],
-    ["blocked", "Blocked"],
-  ] as const)("keeps the %s status and only reads out a mark that is no worse", (status, word) => {
-    render(<WeekStatusMark status={status} unbackedMark="yellow" />);
-    expect(screen.getByText(word)).toBeInTheDocument();
-    expect(screen.getByText("At risk, no risk given")).toHaveClass("sr-only");
   });
 
   it("names the word of a stage only when it is off its schedule", () => {
@@ -81,7 +75,7 @@ describe("week-page unit header", () => {
     expect(within(screen.getByText(/^Testing/u)).getByText(/Blocked/u)).not.toHaveClass("sr-only");
   });
 
-  it("keeps the description in sight while the other facts are folded", () => {
+  it("keeps the description in the health details instead of above the columns", () => {
     render(
       <WeekUnitHeader
         unit={unit({
@@ -109,24 +103,30 @@ describe("week-page unit header", () => {
         controls={null}
       />,
     );
-    expect(screen.getByText("Move the archive")).toBeInTheDocument();
+    expect(screen.queryByText("Move the archive")).toBeNull();
   });
 
-  it("puts a reader's count beside the status on a phone, not beside the name", () => {
-    render(
-      <WeekUnitHeader
-        unit={unit()}
-        healthExpanded={false}
-        healthPanelId="health"
-        onInspect={vi.fn()}
-        readOnly
-        controls={<button type="button">2 decisions</button>}
-      />,
-    );
-    expect(screen.getByRole("button", { name: "2 decisions" }).parentElement).toHaveClass(
-      "max-md:contents",
-    );
-  });
+  it.each([{ readOnly: false }, { readOnly: true }])(
+    "keeps the status and the counts on the line under the name: %o",
+    ({ readOnly }) => {
+      render(
+        <WeekUnitHeader
+          unit={unit()}
+          healthExpanded={false}
+          healthPanelId="health"
+          onInspect={vi.fn()}
+          readOnly={readOnly}
+          information={<button type="button">2 decisions</button>}
+          controls={null}
+        />,
+      );
+      const line = screen.getByRole("button", { name: "2 decisions" }).parentElement;
+      const name = screen.getByRole("heading", { name: "Billing" });
+      expect(line).toHaveTextContent("On track");
+      expect(line).not.toContainElement(name);
+      expect(line?.previousElementSibling).toContainElement(name);
+    },
+  );
 
   it("keeps an archived mark and linked products in reach", () => {
     renderHeader(unit({ historical: true, linkedProducts: ["Payments"] }));

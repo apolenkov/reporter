@@ -2,6 +2,8 @@ import type { FocusEvent, JSX, ReactNode } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
 import { WholeWords } from "../../../shared/ui/layout/whole-words";
+import { HistorySummaryFrame } from "./traffic-light-history-summary";
+import { useTableOverflow } from "./trends/use-table-overflow";
 
 // A status badge is an atomic pill: its word never wraps and never breaks, so
 // on a phone the data column grows to fit it instead. `9rem` holds the longest
@@ -27,7 +29,7 @@ const TABLE_CLASS = [
   // would lose their width. Keep these in step with `MIN_STATUS_COL_REM`.
   "[--analytics-data-col:9rem] sm:[--analytics-data-col:9rem] lg:[--analytics-data-col:9.5rem]",
   // History adds a change label beside the latest badge from sm onwards.
-  "sm:[--analytics-change-col:16rem]",
+  "sm:[--analytics-change-col:18rem]",
   "[--analytics-gap-col:1.25rem] sm:[--analytics-gap-col:4.5rem]",
   "[&_tr]:border-b [&_tr]:border-[var(--color-border)]",
   "[&_tbody_tr:last-child]:border-b-0",
@@ -47,7 +49,7 @@ const MAX_COLUMNS_FITTING_AT_MD = 3;
 const MAX_COLUMNS_FITTING_AT_XL = 6;
 
 function scrollHintVisibility(columns: readonly AnalyticsColumnKind[]): string {
-  // At md and xl the 16rem change column takes more than one data slot.
+  // At md and xl the 18rem change column takes more than one data slot.
   // With it, two weeks fit at md and five at xl.
   const slots = columns.length + (columns.includes("change") ? 1 : 0);
   if (slots <= MAX_COLUMNS_FITTING_AT_MD) return "md:hidden";
@@ -122,10 +124,12 @@ function SkeletonRows() {
 
 function SummarySkeleton(): JSX.Element {
   return (
-    <div className="mb-3" aria-hidden="true">
-      <span className="block h-5 w-3/4 max-w-full rounded-md bg-muted/50" />
-      <span className="block h-5 w-1/2 max-w-full rounded-md bg-muted/50 sm:hidden" />
-    </div>
+    <HistorySummaryFrame>
+      <span aria-hidden="true" className="block h-5 w-3/4 max-w-full rounded-md bg-muted/50" />
+      <span aria-hidden="true" className="block h-5 w-1/2 max-w-full rounded-md bg-muted/50" />
+      <span aria-hidden="true" className="block h-5 w-2/3 max-w-full rounded-md bg-muted/50" />
+      <span aria-hidden="true" className="block h-5 w-full rounded-md bg-muted/50" />
+    </HistorySummaryFrame>
   );
 }
 
@@ -144,7 +148,7 @@ export function AnalyticsTableSkeleton({
   hintClassName,
 }: {
   readonly label: string;
-  readonly summary?: boolean | undefined;
+  readonly summary?: boolean | JSX.Element | undefined;
   readonly hintClassName?: string | undefined;
 }): JSX.Element {
   return (
@@ -153,7 +157,7 @@ export function AnalyticsTableSkeleton({
       className="w-full min-w-0 max-w-full animate-pulse overflow-hidden rounded-md bg-[var(--color-background)] @container motion-reduce:animate-none"
       role="status"
     >
-      {summary ? <SummarySkeleton /> : null}
+      {summary === true ? <SummarySkeleton /> : summary}
       <table
         aria-hidden="true"
         className={TABLE_CLASS}
@@ -187,16 +191,16 @@ function TableColumns({ columns }: { readonly columns: readonly AnalyticsColumnK
 
 function ScrollHint({
   headingId,
-  columns,
+  visibility,
 }: {
   readonly headingId: string;
-  readonly columns: readonly AnalyticsColumnKind[];
+  readonly visibility: string;
 }) {
   const t = useTranslations("headDashboard");
   return (
     <p
       id={`${headingId}-scroll-hint`}
-      className={`mt-2 flex items-center gap-1 text-xs text-muted-foreground ${scrollHintVisibility(columns)}`}
+      className={`mt-2 flex items-center gap-1 text-xs text-muted-foreground ${visibility}`}
     >
       <span aria-hidden="true">↔</span> {t("trends.scrollHint")}
     </p>
@@ -229,22 +233,21 @@ interface AnalyticsTableProps {
   readonly showScrollHint: boolean;
 }
 
-export function AnalyticsTable({
-  headingId,
-  caption,
-  columns,
-  children,
-  showScrollHint,
-}: AnalyticsTableProps): JSX.Element {
+export function AnalyticsTable(props: AnalyticsTableProps): JSX.Element {
+  const { headingId, caption, columns, children, showScrollHint } = props;
+  const { ref, overflow } = useTableOverflow();
+  const hint = showScrollHint && overflow !== false;
+  const visibility = overflow ? "" : scrollHintVisibility(columns);
   return (
     <>
       <div
         className="relative w-full min-w-0 max-w-full overflow-x-auto rounded-md bg-[var(--color-background)] @container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1"
+        ref={ref}
         tabIndex={0}
         onFocus={keepFocusedLinkVisible}
         role="region"
         aria-labelledby={headingId}
-        aria-describedby={showScrollHint ? `${headingId}-scroll-hint` : undefined}
+        aria-describedby={hint ? `${headingId}-scroll-hint` : undefined}
       >
         <table className={TABLE_CLASS} style={{ minWidth: columnMinWidth(columns) }}>
           <caption className="sr-only">{caption}</caption>
@@ -252,7 +255,7 @@ export function AnalyticsTable({
           {children}
         </table>
       </div>
-      {showScrollHint ? <ScrollHint headingId={headingId} columns={columns} /> : null}
+      {hint && <ScrollHint headingId={headingId} visibility={visibility} />}
     </>
   );
 }

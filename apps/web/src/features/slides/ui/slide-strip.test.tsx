@@ -5,9 +5,11 @@ import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { I18nProvider } from "../../../i18n/provider";
 import { expectDefined } from "../../../test-utils/expect-defined";
 import { PLATFORM, portalProduct, productsOf } from "../model/product-scope/meeting-slide.fixtures";
 import { layoutMeetingSlides } from "../model/product-scope/meeting-slide-layout";
+import { MeetingSlideHeader } from "./slide-row-marks/meeting-slide-header";
 import { SlideStrip } from "./slide-strip";
 
 // Both sets of the picture use one product id: give the first its own key.
@@ -34,6 +36,26 @@ describe("SlideStrip", () => {
     expect(onSelect).toHaveBeenCalledExactlyOnceWith(2);
     expect(errorSpy).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["directions", "en", "Including activities"],
+    ["risks", "en", "Status by risks"],
+    ["risks", "ru", "Статус по рискам"],
+  ] as const)(
+    "names the %s scope in %s beside both status labels",
+    (statusScope, locale, label) => {
+      const first = expectDefined(slides[0]);
+      const slide = { ...first, product: { ...first.product, statusScope } };
+      render(
+        <I18nProvider initialLocale={locale}>
+          <SlideStrip slides={[slide]} selectedIndex={0} onSelect={vi.fn()} />
+          <MeetingSlideHeader slide={slide} />
+        </I18nProvider>,
+      );
+      expect(screen.getAllByText(label)).toHaveLength(2);
+      expect(card(0)).toHaveTextContent(label);
+    },
+  );
 
   it("keeps a long unbroken title inside its card", () => {
     const title = "InternalBusinessIntelligencePlatform";

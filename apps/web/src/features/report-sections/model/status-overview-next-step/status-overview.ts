@@ -67,6 +67,7 @@ export interface StatusOverviewCreateTarget {
 
 /** A risk or decision started from one reporting unit of the Overview. */
 export interface StatusOverviewRecordTarget {
+  readonly severity?: "at-risk" | "blocked";
   readonly kind: "risk" | "decision";
   readonly unitKind: "product" | "activity";
   readonly unitId: string;
@@ -131,6 +132,9 @@ export interface StatusOverviewUnit {
   readonly stages: readonly StatusOverviewStage[];
   readonly linkedProducts: readonly string[];
   readonly records?: readonly {
+    recordId?: string | undefined;
+    authorName?: string | undefined;
+    unfinishedLabel?: string | undefined;
     key: string;
     kind: "risk" | "decision";
     text: string;

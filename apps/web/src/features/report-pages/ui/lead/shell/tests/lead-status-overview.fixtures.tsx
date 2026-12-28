@@ -72,7 +72,7 @@ export function Wrapper({
   const section = buildOverviewSection(options);
   const sectionStore = createSectionStore(section);
   const { proxy, captured } = createMockTRPC(overviewRoutes(options, section, sectionStore));
-  installMutations(captured, sectionStore, { options, section });
+  installMutations(captured, sectionStore, options);
   const queryClient =
     client ??
     new QueryClient({
@@ -193,8 +193,7 @@ export async function openItemEditor(user: UserEvent, text: string): Promise<voi
       name: `Edit details: ${text}`,
     }),
   );
-  const record = await screen.findByRole("dialog", { name: "Item" });
-  await user.click(within(record).getByRole("button", { name: "More details" }));
+  await screen.findByRole("dialog", { name: "Item" });
 }
 
 export async function chooseUpdateProgress(user: UserEvent, text: string): Promise<void> {

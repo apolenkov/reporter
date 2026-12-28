@@ -105,6 +105,7 @@
     "row": {
       "toggleAria": "Reminder active: {timing}",
       "nextSend": "Next send: {date}, then every period",
+      "noScheduledSend": "Next send date not available yet",
       "noUpcoming": "No upcoming sends",
       "editAria": "Edit reminder: {timing}"
     },

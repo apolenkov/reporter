@@ -34,7 +34,6 @@ export {
   buildMoveItemPatch,
   buildNextWeekPlanAcknowledgementPatch,
   isSavedNextWeekPlan,
-  pauseItemPatch,
   promoteContinuationPatch,
 } from "./model/lead-actions/lead-item-actions";
 export {
@@ -86,7 +85,11 @@ export type {
 } from "./model/lead-submit-readiness/record-parent";
 export { resolveRecordParent } from "./model/lead-submit-readiness/record-parent";
 export { reportHasContent } from "./model/lead-submit-readiness/report-content";
-export { projectReportHealthPulse } from "./model/lead-submit-readiness/report-health-pulse";
+export {
+  previewHealth,
+  projectReportHealthPulse,
+  type ReportHealthPulse,
+} from "./model/lead-submit-readiness/report-health-pulse";
 export { toNavigationPeriod } from "./model/lead-submit-readiness/report-period";
 export {
   STAGE_CHIP_BOX_HEIGHT,
@@ -113,7 +116,10 @@ export type {
 } from "./model/status-overview-next-step/status-overview";
 export { projectStatusOverview } from "./model/status-overview-next-step/status-overview";
 export type { PlanVerdict } from "./model/status-overview-next-step/status-overview-verdict";
-export { planVerdictWrite } from "./model/status-overview-next-step/status-overview-verdict";
+export {
+  planVerdictWrite,
+  recordedVerdict,
+} from "./model/status-overview-next-step/status-overview-verdict";
 export { trafficToStageStatus } from "./model/status-overview-next-step/traffic-light";
 export type {
   DecisionEntry,
@@ -192,7 +198,11 @@ export {
   ItemRecordContent,
   RiskRecordContent,
 } from "./ui/records/report-record-rows";
-export { StatusOverview, StatusOverviewColumnHeadings } from "./ui/status-overview/status-overview";
+export {
+  StatusOverview,
+  StatusOverviewColumnHeadings,
+  useHealthInspection,
+} from "./ui/status-overview/status-overview";
 export { unfinishedRecordLabel } from "./ui/status-overview/unfinished-record-label";
 export type {
   StatusOverviewEditorSlot,
@@ -202,10 +212,14 @@ export { StatusOverviewInlineItemEditor } from "./ui/status-overview-inline-item
 export type {
   SetStatusOptions,
   VerdictHandler,
+  VerdictSubject,
 } from "./ui/status-overview-inline-item-editor/status-overview-item-handlers";
 export { RowOrderNumber } from "./ui/status-overview-item-metadata/status-overview-lineage-row/status-overview-lineage-row";
 export { StatusOverviewUnitRow } from "./ui/status-overview-outcome-audit/status-overview-row";
-export { VerdictRail } from "./ui/status-overview-status-input/status-overview-verdict-controls";
+export {
+  useVerdictOptions,
+  VerdictRail,
+} from "./ui/status-overview-status-input/status-overview-verdict-controls";
 export { UnsavedEditsPanel } from "./ui/unsaved-edits/unsaved-edits-panel";
 export { UnsavedEditsScopeProvider } from "./ui/unsaved-edits/unsaved-edits-scope-provider";
 export { UnitCollapseAll } from "./ui/week-page/collapse/unit-collapse-context";

@@ -337,6 +337,24 @@ describe("PeriodNavigator (lead)", () => {
 
   describe("swipe navigation", () => {
     it.each([
+      { delta: 100, target: "/reporter/report/2026-W15" },
+      { delta: -100, target: "/reporter/report/2026-W17" },
+    ])("moves one week from the open split picker to $target", ({ delta, target }) => {
+      navigationState.pathname = "/reporter/report/2026-W16";
+      render(
+        <>
+          <PeriodNavigator parts="arrows" periods={PERIODS} />
+          <PeriodNavigator parts="picker" periods={PERIODS} />
+        </>,
+      );
+      fireEvent.click(getTrigger());
+      const panel = screen.getByRole("listbox");
+      fireEvent.touchStart(panel, { touches: [{ clientX: 150, clientY: 100 }] });
+      fireEvent.touchEnd(panel, { changedTouches: [{ clientX: 150 + delta, clientY: 100 }] });
+      expect(push).toHaveBeenCalledExactlyOnceWith(target);
+    });
+
+    it.each([
       { deltaX: -50, deltaY: 0, target: "/reporter/report/2026-W17" },
       { deltaX: 50, deltaY: 10, target: "/reporter/report/2026-W15" },
       { deltaX: -49, deltaY: 0, target: null },

@@ -14,61 +14,55 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
-const WARNING = /Last week's report stays unchanged/i;
+const HINT = /Each answer is saved at once/;
+const EMPTY = /No unfinished items remain from last week/;
 
-function renderEmptyStep(busy: boolean, historyIncomplete = false, historyFailed = false) {
+function renderEmptyStep(history: { readonly loading?: boolean; readonly failed?: boolean } = {}) {
   return render(
     <GuidedCarryStep
       candidates={[]}
       carriedItems={[]}
-      choices={{}}
-      pauseReasons={{}}
-      pauseReasonsChecked={false}
-      tally={{ current: 0, next: 0, pause: 0 }}
-      pendingCount={0}
+      markedIds={[]}
       selectedIds={new Set<string>()}
-      selectionCount={0}
       allMarkableSelected={false}
-      busy={busy}
-      historyIncomplete={historyIncomplete}
-      historyFailed={historyFailed}
+      writingIds={new Set<string>()}
+      busy={false}
+      historyLoading={history.loading ?? false}
+      historyFailed={history.failed ?? false}
       actionsDisabled={false}
-      onChoose={vi.fn()}
-      onPauseReason={vi.fn()}
       onToggleSelected={vi.fn()}
       onSelectAllRows={vi.fn()}
-      onChooseForSelected={vi.fn()}
-      onApply={vi.fn()}
-      onVerdict={vi.fn()}
-      onKeptNext={vi.fn()}
+      onAnswer={vi.fn()}
+      onAnswerMarked={vi.fn()}
       onOpenWork={vi.fn()}
       onContinue={vi.fn()}
     />,
   );
 }
 
-it("keeps the carry warning on screen until the write of the last rows ends", () => {
-  const { unmount } = renderEmptyStep(true);
-  expect(screen.getAllByText(WARNING)).toHaveLength(1);
-  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  unmount();
-
-  renderEmptyStep(false);
-  expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
-});
-
-it("does not claim that no work remains while the earlier work read is incomplete", () => {
-  renderEmptyStep(false, true);
-  expect(screen.getByRole("status")).toHaveTextContent("Earlier work is not fully loaded yet");
-  expect(screen.queryByText(/No unfinished items remain from last week/)).not.toBeInTheDocument();
+it("holds the place of the rows and says once that earlier work is being read", () => {
+  renderEmptyStep({ loading: true });
+  expect(screen.getAllByTestId("guided-carry-loading-row").length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/Checking earlier work/u)).toHaveLength(1);
+  expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  expect(screen.queryByText(EMPTY)).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: /this and next week/i })).toHaveAttribute(
     "data-variant",
     "outline",
   );
 });
 
+it("says that nothing remains only after the read has ended", () => {
+  renderEmptyStep();
+  expect(screen.getByText(EMPTY)).toBeVisible();
+  expect(screen.queryByTestId("guided-carry-loading-row")).not.toBeInTheDocument();
+  expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+});
+
 it("claims neither that nothing remains nor that a check is running after a failure", () => {
-  renderEmptyStep(false, false, true);
+  renderEmptyStep({ loading: true, failed: true });
+  expect(screen.queryByTestId("guided-carry-loading-row")).not.toBeInTheDocument();
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
   expect(screen.queryByText(/No unfinished items remain from last week/)).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: /this and next week/i })).toHaveAttribute(
@@ -83,17 +77,12 @@ const CARRY_STEP = {
   setStep: vi.fn(),
   candidates: [],
   selectedIds: new Set<string>(),
-  selectionCount: 0,
+  markedIds: [],
   allMarkableSelected: false,
   carriedItems: [],
-  choices: {},
-  pauseReasons: {},
-  pauseReasonsChecked: false,
-  applyFailureMessage: null,
-  tally: { current: 0, next: 0, pause: 0 },
-  pendingCount: 0,
+  writingIds: new Set<string>(),
+  answerFailureMessage: null,
   pendingCarryCount: 0,
-  placedCarryCount: 0,
   carryBusy: false,
 } as unknown as GuidedWeeklyFlowHandle;
 
@@ -104,12 +93,12 @@ it("shows the failed history read with a retry instead of asking to come back", 
       active
       guided={CARRY_STEP}
       model={{ units: [] } as never}
+      health={{ units: [], blocked: 0, atRisk: 0, missing: 0, marked: 0, total: 0 }}
       readiness={{ blockingIssues: [] } as never}
       hasUnansweredPlans={false}
       pendingInput={false}
       canStartAction
       submitDisabled={false}
-      onVerdict={vi.fn()}
       onOpenWork={vi.fn()}
       onClarifyRecord={vi.fn()}
       onRequestSubmit={vi.fn()}
@@ -129,7 +118,6 @@ it("shows the failed history read with a retry instead of asking to come back", 
   button.focus();
   fireEvent.click(button);
   expect(retry).toHaveBeenCalledOnce();
-  expect(screen.queryByText(/Earlier work is not fully loaded yet/)).toBeNull();
   expect(screen.queryByText(/No unfinished items remain from last week/)).toBeNull();
   rerender(step(true));
   expect(screen.getByText(/Checking earlier work/u)).toBeVisible();
@@ -137,11 +125,4 @@ it("shows the failed history read with a retry instead of asking to come back", 
   expect(button).toHaveFocus();
   rerender(step(false));
   expect(screen.queryByText(/Checking earlier work/u)).toBeNull();
-});
-
-it("keeps the carry controls above the transient history notice", () => {
-  renderEmptyStep(true, true);
-  const warning = screen.getByText(WARNING);
-  const notice = screen.getByText(/Earlier work is not fully loaded yet/);
-  expect(warning.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });

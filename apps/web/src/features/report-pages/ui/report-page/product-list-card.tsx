@@ -14,6 +14,7 @@ import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { useHydratedClient } from "../../../../shared/hooks/browser/use-hydrated-client";
 import { figureScopeText } from "../../../../shared/lib/format/figure-scope";
 import { FoldedGroup } from "../../../../shared/ui/layout/folded-group";
+import { ToggleLabel } from "../../../../shared/ui/layout/toggle-label";
 import { WholeWords } from "../../../../shared/ui/layout/whole-words";
 import type { WeeklyProductReport } from "../../../report-sections";
 import type { AccordionReviewContext, SubmissionFilter } from "../../../review";
@@ -34,12 +35,13 @@ const FILTERS = [
 ] as const;
 
 function FilterTrigger({
-  label,
+  value,
   disabled,
 }: {
-  readonly label: string;
+  readonly value: SubmissionFilter;
   readonly disabled: boolean;
 }) {
+  const t = useTranslations("headReports");
   return (
     <DropdownMenuTrigger asChild>
       <Button
@@ -50,7 +52,11 @@ function FilterTrigger({
         data-print-hide="true"
         className="ml-auto text-compact font-semibold text-[var(--color-brand-accent)]"
       >
-        {label}
+        <ToggleLabel
+          active={value === "all"}
+          on={t("page.filterAll")}
+          off={t("page.filterSubmitted")}
+        />
         <ChevronDown aria-hidden="true" className="size-4" />
       </Button>
     </DropdownMenuTrigger>
@@ -91,10 +97,9 @@ export function SubmissionFilterMenu({
 }): JSX.Element {
   const t = useTranslations("headReports");
   const hydrated = useHydratedClient();
-  const current = value === "all" ? t("page.filterAll") : t("page.filterSubmitted");
   return (
     <DropdownMenu>
-      <FilterTrigger label={current} disabled={!hydrated} />
+      <FilterTrigger value={value} disabled={!hydrated} />
       <DropdownMenuContent align="end" aria-label={t("page.filterAria")}>
         {FILTERS.map((filter) => (
           <FilterItem

@@ -7,6 +7,7 @@ import { SessionContext } from "../../../../../../shared/lib/auth/session-provid
 import { TRPCProxyContext } from "../../../../../../shared/lib/trpc/trpc-context";
 import { expectDefined } from "../../../../../../test-utils/expect-defined.js";
 import { createMockTRPC } from "../../../../../../test-utils/mock-trpc";
+import { model } from "../../../../../report-sections/ui/status-overview-status-input/status-overview.fixtures";
 import { LeadReportAssistantStore } from "../../../lead-report-assistant-store";
 import { LeadForm } from "./lead-form";
 import {
@@ -26,6 +27,7 @@ import {
   SECTION_ID,
   STATUS_ONLY_ROW,
 } from "./lead-form-visibility.fixtures.js";
+import { visibleUnitRecords } from "./visible-unit-records";
 
 vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn() },
@@ -470,4 +472,43 @@ describe("LeadForm — Record visibility: purge on toggle/identity/report", () =
       expect(removeSpy.mock.calls.length).toBeGreaterThan(callsBefore);
     });
   });
+});
+
+it("shows foreign records in their unit without exposing edit targets or changing the draft", () => {
+  const unit = { ...expectDefined(model.units[0]), kind: "product" as const };
+  const common = {
+    productId: unit.id,
+    productName: unit.name,
+    stageNames: [],
+    impact: "Delay",
+    foreign: true,
+  };
+  const visible = visibleUnitRecords(
+    { ...model, units: [unit] },
+    {
+      risks: [
+        {
+          ...common,
+          id: "foreign:r",
+          text: FOREIGN_RISK_TEXT,
+          severity: "blocked",
+          mitigation: "Retry",
+        },
+      ],
+      decisions: [
+        {
+          ...common,
+          id: "foreign:d",
+          text: FOREIGN_DECISION_TEXT,
+          owner: CO_OWNER_NAME,
+          deadline: null,
+        },
+      ],
+    },
+    "en",
+  );
+  const records = expectDefined(visible.units[0]?.records);
+  expect(records.map((record) => record.text)).toEqual([FOREIGN_RISK_TEXT, FOREIGN_DECISION_TEXT]);
+  expect(records.every((record) => record.stableId === undefined)).toBe(true);
+  expect(unit.records ?? []).toEqual([]);
 });

@@ -8,7 +8,7 @@ import type {
   AdminReminderView,
 } from "../../../model/admin-types/admin-types";
 import { PolicyForm } from "../policy-form";
-import { ReminderExecutionList } from "../reminder-execution-list";
+import { ReminderExecutionList } from "../reminder-history/reminder-execution-list";
 import { RemindersDeleteDialog } from "../reminders-delete-dialog";
 import { RemindersPolicyList } from "../reminders-policy-list";
 import { RemindersTabHeader } from "../reminders-tab-header";

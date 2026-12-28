@@ -21,6 +21,7 @@ export interface RouteOptions extends SectionOptions {
   readonly failOverview?: (() => boolean) | undefined;
   readonly failForm?: (() => boolean) | undefined;
   readonly failOpenWork?: (() => boolean) | undefined;
+  readonly waitForForm?: Promise<void>;
   readonly waitForOpenWork?: Promise<void>;
   readonly resolvePlan?:
     ((input: unknown, section: ReportSectionReadModel) => Promise<unknown>) | undefined;
@@ -122,12 +123,13 @@ function openWorkRoute({ openWork = [], failOpenWork, waitForOpenWork }: RouteOp
 }
 
 function byPeriodRoute(
-  { failForm, submitted = false, publishedItemStableIds = [] }: RouteOptions,
+  { failForm, waitForForm, submitted = false, publishedItemStableIds = [] }: RouteOptions,
   store: SectionStore,
 ): Route {
   return {
     path: ["leadForm", "byPeriod"],
-    queryByInput: () => {
+    queryByInput: async () => {
+      if (waitForForm) await waitForForm;
       if (failForm?.()) throw new Error("Form read failed");
       return {
         section: store.read(),
@@ -193,13 +195,17 @@ export function overviewRoutes(
   ];
 }
 
+function lostResponse(store: SectionStore, error: unknown): never {
+  const serverSection = (error as { serverSection?: unknown }).serverSection;
+  if (serverSection) store.write(serverSection as AuthorReportSectionReadModel);
+  throw error;
+}
+
 async function saveThrough(store: SectionStore, saveDraft: SaveDraft, input: unknown) {
   try {
     return store.write(await saveDraft(input, formSectionOf(store.read())));
   } catch (error) {
-    const serverSection = (error as { serverSection?: unknown }).serverSection;
-    if (serverSection) store.write(serverSection as AuthorReportSectionReadModel);
-    throw error;
+    return lostResponse(store, error);
   }
 }
 
@@ -218,18 +224,21 @@ function echoIntoStore(store: SectionStore, input: unknown) {
 export function installMutations(
   captured: Captured,
   store: SectionStore,
-  {
-    options: { saveDraft, resolvePlan, promotePlan },
-    section,
-  }: { readonly options: RouteOptions; readonly section: ReportSectionReadModel },
+  { saveDraft, resolvePlan, promotePlan }: RouteOptions,
 ): void {
   captured["reports.saveDraft"]?.mutationFn.mockImplementation(async (input: unknown) =>
     saveDraft ? saveThrough(store, saveDraft, input) : echoIntoStore(store, input),
   );
   if (resolvePlan)
-    captured["leadForm.resolvePlan"]?.mutationFn.mockImplementation((input) =>
-      resolvePlan(input, section),
-    );
+    captured["leadForm.resolvePlan"]?.mutationFn.mockImplementation(async (input) => {
+      const result = await resolvePlan(input, formSectionOf(store.read())).catch((error: unknown) =>
+        lostResponse(store, error),
+      );
+      const saved = (result as { readonly section?: AuthorReportSectionReadModel } | undefined)
+        ?.section;
+      if (saved) store.write(saved);
+      return result;
+    });
   if (promotePlan)
     captured["leadForm.promotePlan"]?.mutationFn.mockImplementation(async (input) => {
       const result = await promotePlan(input, formSectionOf(store.read()));

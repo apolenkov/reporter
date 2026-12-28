@@ -78,6 +78,9 @@ function createRecoveryStore(publish: PublishRecovery): RecoveryStore {
         expectedVersion: original.version,
         phase,
         pendingTransports: pending,
+        ...(provenUnapplied(state, original.persistedAttempt.token)
+          ? { versionConflict: true }
+          : {}),
       });
     },
     publish,

@@ -15,7 +15,11 @@ import { OverviewWeekGrid } from "../overview-week-grid/overview-week-grid";
 import { ReportHealthPulseView } from "../overview-week-grid/report-health-pulse";
 import { STATUS_OVERVIEW_COLUMN_HEADER_IDS } from "../status-overview-item-metadata/status-overview-layout";
 import type { StatusOverviewProps as OverviewContentProps } from "../status-overview-outcome-audit/status-overview-props";
-import { UNIT_GROUPS, UnitGroup } from "../status-overview-status-input/status-overview-unit-group";
+import {
+  UNIT_GROUPS,
+  UnitGroup,
+  WeekList,
+} from "../status-overview-status-input/status-overview-unit-group";
 import { UnitCollapseAll, UnitCollapseProvider } from "../week-page/collapse/unit-collapse-context";
 import { type OverviewLayout, OverviewLayoutContext } from "../week-page/overview-layout-context";
 import { ColumnHeading, StepsList, UnitsEmptyState } from "./overview-static-blocks";
@@ -25,11 +29,18 @@ export type StatusOverviewProps = OverviewContentProps & {
   readonly variant?: OverviewLayout | undefined;
 };
 
-function useHealthInspection(idPrefix: string) {
-  const [inspection, setInspection] = useState<{
-    key: string;
-    opener: HTMLButtonElement;
-  } | null>(null);
+interface HealthInspection {
+  readonly healthPanelId: string;
+  readonly inspection: { readonly key: string; readonly opener: HTMLButtonElement } | null;
+  readonly closeInspection: () => void;
+  readonly openInspection: (key: string, opener: HTMLButtonElement) => void;
+}
+
+export function useHealthInspection(idPrefix: string): HealthInspection {
+  const [inspection, setInspection] = useState<HealthInspection["inspection"]>(null);
+  const openInspection = (key: string, opener: HTMLButtonElement): void => {
+    setInspection({ key, opener });
+  };
   const healthPanelId = `${idPrefix}-health-detail`;
   useEffect(() => {
     if (inspection) document.getElementById(healthPanelId)?.focus();
@@ -40,7 +51,7 @@ function useHealthInspection(idPrefix: string) {
     if (opener?.isConnected) opener.focus();
     else document.getElementById(`${idPrefix}-heading`)?.focus();
   };
-  return { closeInspection, healthPanelId, inspection, setInspection };
+  return { closeInspection, healthPanelId, inspection, openInspection };
 }
 
 function DetailsLink({ href }: { readonly href: string }) {
@@ -147,27 +158,26 @@ interface UnitGroupCardsProps extends UnitCardsProps {
 }
 
 function UnitGroupCards({ quiet, idPrefix, overview, lineage, health }: UnitGroupCardsProps) {
+  const cards = {
+    idPrefix,
+    overview,
+    lineage,
+    inspectionKey: health.inspection?.key,
+    healthPanelId: health.healthPanelId,
+    onInspect: health.openInspection,
+    onCloseHealth: health.closeInspection,
+  };
   return (
     <div
       className={
         quiet ? "space-y-3" : "space-y-4 rounded-lg bg-[var(--color-surface-muted)] p-2 md:p-3"
       }
     >
-      {UNIT_GROUPS.map((group) => (
-        <UnitGroup
-          key={group.kind}
-          group={group}
-          idPrefix={idPrefix}
-          overview={overview}
-          lineage={lineage}
-          inspectionKey={health.inspection?.key}
-          healthPanelId={health.healthPanelId}
-          onInspect={(key, opener) => {
-            health.setInspection({ key, opener });
-          }}
-          onCloseHealth={health.closeInspection}
-        />
-      ))}
+      {quiet && overview.editable ? (
+        <WeekList {...cards} />
+      ) : (
+        UNIT_GROUPS.map((group) => <UnitGroup key={group.kind} group={group} {...cards} />)
+      )}
     </div>
   );
 }
@@ -198,34 +208,20 @@ interface HealthPulseProps {
 
 function HealthPulse({ health, inspecting }: HealthPulseProps) {
   if (!health) return null;
-  return (
-    <ReportHealthPulseView
-      health={health}
-      onInspect={(key, opener) => {
-        inspecting.setInspection({ key, opener });
-      }}
-    />
-  );
+  return <ReportHealthPulseView health={health} onInspect={inspecting.openInspection} />;
 }
 
-interface ReportNotesProps extends HealthPulseProps {
+interface ReadOnlyNotesProps extends HealthPulseProps {
   readonly overview: StatusOverviewProps;
-  readonly grid: ReturnType<typeof weekGridProps>;
-  readonly showProgress: boolean;
 }
 
-// The week page puts the cards first; the report-wide notes follow them.
-function ReportNotes({ overview, grid, showProgress, health, inspecting }: ReportNotesProps) {
+// A submitted report keeps its inspection tools.
+function ReadOnlyNotes({ overview, health, inspecting }: ReadOnlyNotesProps) {
   return (
     <div className="mt-4">
       <HealthPulse health={health} inspecting={inspecting} />
       <StageLegend />
       <StatusOverviewMeta overview={overview} />
-      {showProgress && grid.planCount > 0 ? (
-        <OverviewWeekGrid {...grid} showProgress>
-          {null}
-        </OverviewWeekGrid>
-      ) : null}
     </div>
   );
 }
@@ -239,7 +235,9 @@ function OverviewHeading({ id }: { readonly id: string }) {
   );
 }
 
-interface OverviewBodyProps extends ReportNotesProps {
+interface OverviewBodyProps extends ReadOnlyNotesProps {
+  readonly grid: ReturnType<typeof weekGridProps>;
+  readonly showProgress: boolean;
   readonly idPrefix: string;
   readonly lineage: Lineage;
 }
@@ -260,14 +258,8 @@ function OverviewBody(props: OverviewBodyProps) {
         />
         <UnitCards idPrefix={idPrefix} overview={overview} lineage={lineage} health={inspecting} />
       </OverviewWeekGrid>
-      {quiet ? (
-        <ReportNotes
-          overview={overview}
-          grid={grid}
-          showProgress={showProgress}
-          health={health}
-          inspecting={inspecting}
-        />
+      {quiet && !overview.editable ? (
+        <ReadOnlyNotes overview={overview} health={health} inspecting={inspecting} />
       ) : null}
     </>
   );

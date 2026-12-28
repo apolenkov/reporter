@@ -20,13 +20,7 @@ interface WeekRecordsToggleProps {
 }
 
 /** "2 risks · 2 decisions": opens the saved records of a card in place. */
-function WeekRecordsToggle({
-  counts,
-  panelId,
-  open,
-  onToggle,
-  readOnly,
-}: WeekRecordsToggleProps): JSX.Element {
+function RecordsButton({ counts, panelId, open, onToggle }: WeekRecordsToggleProps): JSX.Element {
   return (
     <Button
       variant="bare"
@@ -39,9 +33,7 @@ function WeekRecordsToggle({
           event.currentTarget.focus();
         onToggle();
       }}
-      className={`min-h-11 rounded-[var(--radius-sm)] px-2 text-compact text-muted-foreground underline-offset-4 hover:underline ${
-        readOnly ? "max-md:order-1 max-md:ml-auto" : ""
-      }`}
+      className="min-h-11 min-w-11 rounded-[var(--radius-sm)] text-left text-compact text-muted-foreground underline-offset-4 hover:underline"
     >
       {counts}
     </Button>
@@ -52,19 +44,13 @@ interface RecordsPanelInput {
   readonly keys: readonly string[];
   readonly incomplete: boolean;
   readonly editing: boolean;
-  /** A reader comes for the risks and decisions: they start open. */
-  readonly readOnly?: boolean | undefined;
 }
 
-/**
- * Closed until something needs the records: an incomplete one, a new one or an
- * open editor. Once opened that way the panel stays until the lead closes it.
- */
-function useWeekRecordsPanel({ keys, incomplete, editing, readOnly = false }: RecordsPanelInput): {
+function useWeekRecordsPanel({ keys, incomplete, editing }: RecordsPanelInput): {
   readonly open: boolean;
   readonly setOpen: (open: boolean) => void;
 } {
-  const [open, setOpen] = useState(incomplete || editing || readOnly);
+  const [open, setOpen] = useState(true);
   const [seen, setSeen] = useState({ keys, incomplete, editing });
   const added = keys.some((key) => !seen.keys.includes(key));
   if (
@@ -146,7 +132,6 @@ export function useUnitRecords(props: UnitRecordsArgs): UnitRecordsResult {
     keys: records.map((record) => record.key),
     incomplete: hasIncompleteRecord(records, t),
     editing,
-    readOnly,
   });
   const id = `${panelId}-records`;
   const toggle =
@@ -159,5 +144,11 @@ export function useUnitRecords(props: UnitRecordsArgs): UnitRecordsResult {
         readOnly={readOnly}
       />
     ) : null;
-  return { quiet, toggle, panel: quiet ? { id, open } : undefined };
+  return { quiet, toggle, panel: quiet && records.length > 0 ? { id, open } : undefined };
+}
+
+/** The lead always sees the records below; only a reader folds them behind the count. */
+function WeekRecordsToggle(props: WeekRecordsToggleProps) {
+  if (props.readOnly) return <RecordsButton {...props} />;
+  return <span className="text-compact text-muted-foreground">{props.counts}</span>;
 }

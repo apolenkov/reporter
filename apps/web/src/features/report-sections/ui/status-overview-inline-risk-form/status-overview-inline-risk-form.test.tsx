@@ -27,7 +27,7 @@ it("emits risk edits and respects eligibility and save state", async () => {
       stageNames: ["Old"],
     },
     view: {
-      eligibleStages: ["New"],
+      eligibleStages: ["New", "Design"],
       authorName: "Lead",
       errors: { stageNames: "Select an eligible stage" },
       message: "Save failed",
@@ -42,9 +42,12 @@ it("emits risk edits and respects eligibility and save state", async () => {
   const { rerender } = render(<StatusOverviewInlineRiskForm {...props} />);
   expect(screen.getByText("Product A")).toBeInTheDocument();
   expect(screen.getByText("Save failed")).toHaveAttribute("role", "alert");
-  expect(screen.getByText("Select an eligible stage")).toBeInTheDocument();
-  expect(screen.getByRole("checkbox", { name: /Old/ })).toBeChecked();
-  await user.click(screen.getByRole("checkbox", { name: "New" }));
+  expect(screen.getByText("Select an eligible stage")).toHaveClass("text-destructive");
+  expect(screen.getByRole("button", { name: /Old/ })).toHaveAttribute("aria-pressed", "true");
+  const design = screen.getByRole("button", { name: "Design" });
+  expect(design).toHaveAttribute("title", "Design");
+  expect(design.querySelector("span")).toBeNull();
+  await user.click(screen.getByRole("button", { name: "New" }));
   expect(onChange).toHaveBeenCalledWith({
     ...props.value,
     stageNames: ["Old", "New"],
@@ -60,7 +63,7 @@ it("emits risk edits and respects eligibility and save state", async () => {
       view={{ ...props.view, pending: true }}
     />,
   );
-  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { pressed: true })).not.toBeInTheDocument();
   expect(screen.getByRole("status")).toHaveTextContent(/saving/i);
 });
 
@@ -96,7 +99,10 @@ it("explains when eligibility disappears without removing the selected stage", (
     <StatusOverviewInlineRiskForm {...props} view={{ ...props.view, eligibleStages: [] }} />,
   );
   expect(screen.getByText("No eligible owned stages available.")).toBeInTheDocument();
-  expect(screen.getByRole("checkbox", { name: /Old.*no longer eligible/ })).toBeChecked();
+  expect(screen.getByRole("button", { name: /Old.*no longer eligible/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   expect(onChange).not.toHaveBeenCalled();
 });
 
@@ -136,7 +142,7 @@ it("exposes required errors, keyboard actions, and pending state", async () => {
   expect(text).toHaveAccessibleDescription("Required text");
   expect(screen.getByLabelText("Impact")).toHaveAccessibleDescription("Required impact");
   expect(screen.getByRole("alert")).toHaveTextContent("Try again");
-  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { pressed: true })).not.toBeInTheDocument();
   await user.type(text, "x");
   expect(onChange).toHaveBeenCalledWith({
     ...props.value,

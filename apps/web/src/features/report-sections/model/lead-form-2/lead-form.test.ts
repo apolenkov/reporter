@@ -163,7 +163,7 @@ describe("mapLeadProducts", () => {
     expect(stages.get("DevOps")).toBe("empty");
   });
 
-  it("collapses a persisted at-risk/blocked stage with no covering risk to on-track", () => {
+  it("drops a persisted at-risk/blocked stage status with no covering risk", () => {
     // A stale persisted severity that no risk backs cannot survive: status
     // always derives from the current covering risk, never from what was
     // last saved.
@@ -187,7 +187,7 @@ describe("mapLeadProducts", () => {
 
     const product = mapLeadProducts(section).at(0);
     const stages = new Map(product?.stages.map((s) => [s.stageName, s.status]));
-    expect(stages.get("Testing")).toBe("on-track");
+    expect(stages.get("Testing")).toBe("empty");
   });
 
   it("returns empty array when the section has no projects", () => {

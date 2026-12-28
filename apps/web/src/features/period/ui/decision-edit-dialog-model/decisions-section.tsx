@@ -3,17 +3,14 @@
 import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import { Fragment, type JSX } from "react";
 
-import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { useTranslations } from "../../../../i18n/provider";
 import { useEditableListDialog } from "../../../../shared/hooks/dialogs/use-editable-list-dialog";
 import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
-import { RecordSummary } from "../../../../shared/ui/report-shell/record-summary";
 import type { DecisionEntry, ParentActivityOption, Product } from "../../../report-sections";
-import { unfinishedRecordLabel } from "../../../report-sections";
 import { DecisionCard } from "../decision-card";
 import { DecisionEditDialog } from "./decision-edit-dialog";
 
 interface DecisionsSectionProps {
-  readonly summaryOnly?: boolean | undefined;
   readonly decisions: readonly DecisionEntry[];
   readonly readOnly?: boolean | undefined;
   readonly onChange?: ((decisions: DecisionEntry[]) => void) | undefined;
@@ -181,28 +178,14 @@ interface DecisionPartProps {
 }
 
 function DecisionRecords({ section, editing }: DecisionPartProps) {
-  const locale = useAppLocale();
-  const { summaryOnly, decisions } = section;
   return (
-    <>
-      {summaryOnly && (
-        <RecordSummary
-          records={decisions.filter((record) => !record.foreign)}
-          incompleteLabel={(record) => unfinishedRecordLabel(record.draftSaveState, locale)}
-          kind="decision"
-          onEdit={section.readOnly ? undefined : editing.openEdit}
-        />
-      )}
-      {(!summaryOnly || decisions.some((record) => record.foreign)) && (
-        <DecisionsList
-          decisions={summaryOnly ? decisions.filter((record) => record.foreign) : decisions}
-          readOnly={section.readOnly ?? false}
-          publishedLockedIds={section.publishedLockedIds}
-          onEdit={editing.openEdit}
-          onDelete={editing.requestDeleteById}
-        />
-      )}
-    </>
+    <DecisionsList
+      decisions={section.decisions}
+      readOnly={section.readOnly ?? false}
+      publishedLockedIds={section.publishedLockedIds}
+      onEdit={editing.openEdit}
+      onDelete={editing.requestDeleteById}
+    />
   );
 }
 

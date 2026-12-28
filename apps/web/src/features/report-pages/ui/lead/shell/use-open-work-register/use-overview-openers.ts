@@ -125,6 +125,19 @@ interface OpenEditOptions {
   focusKey?: string | undefined;
 }
 
+// A record's window opens with every field; a next step alone has only its text.
+function recordWindow(
+  state: OverviewItemDialogState,
+  target: StatusOverviewEditTarget,
+): OverviewItemDialogState {
+  return {
+    ...state,
+    surface: "record",
+    detailsOpen: !target.focusNextStep,
+    openedWith: { week: state.week, fields: state.draftStore.getSnapshot() },
+  };
+}
+
 function editItemOpener({
   editor,
   dialog,
@@ -145,10 +158,8 @@ function editItemOpener({
     rememberFocus(options.focusKey);
     resetAttempt();
     const dialogItem = visibleItem ?? item;
-    setDialog({
-      ...editDialogState(editor, { target, week, item, dialogItem, promotionTarget }),
-      ...(record ? { surface: "record" as const } : {}),
-    });
+    const state = editDialogState(editor, { target, week, item, dialogItem, promotionTarget });
+    setDialog(record ? recordWindow(state, target) : state);
   };
 }
 
@@ -189,7 +200,7 @@ function draftOpeners(context: DraftOpenerContext) {
   };
   return {
     editItem: (target: StatusOverviewEditTarget) => {
-      openEditItem(target, target.source);
+      openEditItem(target, target.source, { record: true });
     },
     editRecord: (target: StatusOverviewEditTarget) => {
       openEditItem(target, target.source, { record: true });

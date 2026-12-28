@@ -1,4 +1,4 @@
-import { trafficLightToCanonical } from "@weeklyreport/shared";
+import { activityStatusIn, trafficLightToCanonical } from "@weeklyreport/shared";
 
 import {
   assertProjectableScope,
@@ -146,7 +146,7 @@ const projectActivityStatuses = (
       },
       stageIds: [],
     }),
-    status: trafficLightToCanonical(activity.derivedStatus ?? activity.status),
+    status: trafficLightToCanonical(activityStatusIn(activity)),
     note: activity.note ?? null,
   }));
 

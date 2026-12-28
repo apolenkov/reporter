@@ -43,8 +43,8 @@ describe("StatusOverviewItemPreview at rest", () => {
     render(<StatusOverviewItemPreview item={{ ...item, priorityRank: 2 }} onEditItem={vi.fn()} />);
 
     expect(
-      screen.getByRole("button", { name: "Original text, Priority 2: Edit text, This week" }),
-    ).toHaveTextContent("Priority 2");
+      screen.getByRole("button", { name: "Original text, Priority: Edit text, This week" }),
+    ).toHaveTextContent("Priority");
   });
 
   it("names the status icon with the full update text, like Edit item", () => {
@@ -112,6 +112,19 @@ describe("StatusOverviewItemPreview at rest", () => {
 
     expect(screen.queryByText("Unplanned")).not.toBeInTheDocument();
     expect(screen.getByRole("img", { name: /· Unplanned$/ })).toBeInTheDocument();
+  });
+
+  it("preserves the unplanned description when the icon becomes a quick action", () => {
+    render(
+      <StatusOverviewItemPreview
+        item={{ ...item, continuity: "unplanned" }}
+        onSetStatus={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: QUICK_ICON })).toHaveAccessibleDescription(
+      "In progress · Unplanned",
+    );
+    expect(screen.queryByText("Unplanned")).not.toBeInTheDocument();
   });
 
   it("wraps a long update and opens its full text", async () => {

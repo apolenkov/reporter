@@ -1,3 +1,4 @@
+import { recordIdSequence } from "@weeklyreport/shared";
 import type { Dispatch, SetStateAction } from "react";
 
 import type {
@@ -36,6 +37,8 @@ export interface OverviewRecordSubmission {
 }
 
 interface RecordStateContext {
+  readonly riskFields?: Pick<RiskInput, "severity" | "mitigation">;
+  readonly decisionDeadline?: string;
   readonly parent: Parent;
   readonly identity: { readonly id: string; readonly stableId: string };
   readonly generation: LeadFormGeneration;
@@ -70,7 +73,15 @@ export function updateRecordAttempt(
 }
 
 export function isRecordInputEdited(state: OverviewRecordState): boolean {
-  return state.submission !== null || JSON.stringify(state.value) !== JSON.stringify(state.initial);
+  const hidden =
+    state.kind === "risk"
+      ? Boolean(state.decisionDeadline)
+      : Boolean(state.riskFields?.mitigation) || state.riskFields?.severity === "blocked";
+  return (
+    hidden ||
+    state.submission !== null ||
+    JSON.stringify(state.value) !== JSON.stringify(state.initial)
+  );
 }
 
 type ParentUnit = StatusOverviewModel["units"][number];
@@ -78,7 +89,7 @@ type ParentUnit = StatusOverviewModel["units"][number];
 function newRecordCommon(editor: ReadyEditor, unit: ParentUnit, generation: LeadFormGeneration) {
   return {
     parent: { kind: unit.kind, id: unit.id, name: unit.name },
-    identity: { id: crypto.randomUUID(), stableId: crypto.randomUUID() },
+    identity: { id: crypto.randomUUID(), stableId: recordIdSequence(editor.draft.section)(0) },
     generation,
     reportSectionId: editor.draft.section.reportSectionId,
     receiptScope: editor.draft.receiptScope,
@@ -121,7 +132,7 @@ export function createOverviewRecordState(
     const value: RiskInput = {
       ...input,
       mitigation: null,
-      severity: "at-risk",
+      severity: target.severity ?? "at-risk",
     };
     return { ...common, kind: "risk", value, initial: value };
   }

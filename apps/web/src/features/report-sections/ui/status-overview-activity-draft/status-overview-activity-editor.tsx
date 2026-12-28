@@ -30,10 +30,7 @@ function ActivityFieldsNotice({
       {t("dr.s")}
     </p>
   ) : (
-    <p
-      key="weekly-fields-caption"
-      className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--color-muted-foreground)]"
-    >
+    <p key="weekly-fields-caption" className="text-sm font-semibold text-muted-foreground">
       {t("dr.c")}
     </p>
   );

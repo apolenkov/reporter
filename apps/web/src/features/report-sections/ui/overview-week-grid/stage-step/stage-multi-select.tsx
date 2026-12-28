@@ -98,18 +98,19 @@ function useStageSelection({ value, stages, onChange, previewSeverity }: StageMu
 export function StageMultiSelect(props: StageMultiSelectProps): JSX.Element {
   const { id, stages, error } = props;
   const { t, unavailable, isSelected, toggle, remove, bannerText } = useStageSelection(props);
-  const helperId = `${id}-hint`;
+  const helperId = stages.length > 1 ? `${id}-hint` : undefined;
   const errorId = `${id}-error`;
 
   return (
     <fieldset
-      aria-describedby={error ? `${helperId} ${errorId}` : helperId}
+      className="min-w-0"
+      aria-describedby={error ? [helperId, errorId].filter(Boolean).join(" ") : helperId}
       aria-invalid={error ? "true" : "false"}
     >
       <legend className="mb-2 block text-compact font-semibold text-[var(--color-muted-foreground)]">
         {t("sh.st")}
       </legend>
-      <StageHelperText id={helperId} t={t} />
+      {helperId && <StageHelperText id={helperId} t={t} />}
       {bannerText && <StageScopeBanner text={bannerText} />}
       <StageChoices stages={stages} isSelected={isSelected} onToggle={toggle} />
       {unavailable.length > 0 && <UnassignedStageChips stages={unavailable} onRemove={remove} />}
@@ -212,9 +213,9 @@ function SoleStage({ stage }: { readonly stage: string }) {
   const t = useTranslations("leadOverview");
   const locale = useAppLocale();
   return (
-    <div className="inline-flex min-h-8.5 items-center rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-surface-empty)] px-3 py-1 text-compact font-semibold text-[var(--color-muted-foreground)]">
+    <div className="inline-flex min-h-8.5 max-w-full flex-wrap items-center gap-x-2 rounded-[1.0625rem] [overflow-wrap:anywhere] border border-[var(--color-border)] bg-[var(--color-surface-empty)] px-3 py-1 text-compact font-semibold text-[var(--color-muted-foreground)]">
       {stageDisplayName(stage, locale)}
-      <span className="ml-2 text-compact font-medium">{t("ss.aa")}</span>
+      <span className="text-compact font-medium">{t("ss.aa")}</span>
     </div>
   );
 }

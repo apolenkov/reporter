@@ -53,7 +53,6 @@ describe("LeadForm Overview", () => {
     expect(screen.queryByText(/Cancel, then choose/)).toBeNull();
     await user.click(within(editor).getByRole("button", { name: "Cancel" }));
     await user.click(screen.getByRole("button", { name: "Discard" }));
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
 
     const settled = await itemPreview("Current work");
     await user.click(
@@ -101,7 +100,7 @@ describe("LeadForm Overview", () => {
         workflowStatus: "postponed",
         carriedOver: false,
         pausedReason: null,
-        stageNames: ["Development"],
+        stageNames: ["Testing"],
       },
     };
     const resolvePlan = vi
@@ -112,11 +111,8 @@ describe("LeadForm Overview", () => {
         <LeadForm reportId={REPORT_ID} mode="overview" />
       </Wrapper>,
     );
-    await user.click(
-      await screen.findByRole("button", {
-        name: /^Replan deferred work: Deferred provider rollout, /,
-      }),
-    );
+    await user.click(await screen.findByRole("button", { name: /^Last week/ }));
+    await user.click(await screen.findByRole("button", { name: /^Replan deferred work: /u }));
     const form = screen.getByRole("form", { name: "Resolve plan" });
     await user.click(within(form).getByRole("button", { name: "Won't do" }));
     const reason = within(form).getByRole("textbox");
@@ -218,7 +214,7 @@ describe("LeadForm Overview", () => {
       expect(recovery.getByRole("textbox", { name: /Description/ })).toHaveValue(
         "My unsaved result",
       );
-      expect(recovery.queryByRole("textbox", { name: /Next step/ })).toBeNull();
+      expect(recovery.getByRole("textbox", { name: /Next step/ })).toBeVisible();
       expect(recovery.getByRole("button", { name: "Save" })).toBeDisabled();
       fireEvent.keyDown(recovery.getByRole("textbox", { name: /Description/ }), {
         key: "Enter",

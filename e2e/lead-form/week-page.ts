@@ -42,6 +42,11 @@ async function openTab(selector: string, session?: string): Promise<void> {
   await command(["click", selector], session);
 }
 
+/** Opens unfinished work and the closed history below it. */
+export async function openCarryStep(session?: string): Promise<void> {
+  await openTab('[data-guided-step="carry"]', session);
+}
+
 /** Opens the Review tab of the week page. */
 export async function openReviewStep(session?: string): Promise<void> {
   await openTab(REVIEW_STEP, session);

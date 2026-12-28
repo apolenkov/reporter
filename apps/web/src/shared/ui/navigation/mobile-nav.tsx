@@ -17,6 +17,7 @@ import { ThemeGroup } from "../../../theme/theme-switcher";
 import { useHydratedClient } from "../../hooks/browser/use-hydrated-client";
 import { requestQuickJump } from "../../lib/keyboard/keyboard-events";
 import { HintTooltip } from "../../ui/report-shell/reason-tooltip";
+import { MenuBuild } from "./menu-build";
 import { MobileNavLinks } from "./mobile-nav-links";
 import type { ActiveNavLink } from "./nav-links/nav-links";
 import { NavLogoutButton } from "./nav-links/nav-logout-button";
@@ -151,6 +152,7 @@ function MenuFooter() {
       <ThemeGroup />
       <LocaleSwitcher />
       <NavLogoutButton />
+      <MenuBuild />
     </div>
   );
 }

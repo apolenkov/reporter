@@ -32,6 +32,7 @@ interface StoredRows {
   readonly decisions?: readonly object[];
   readonly updateCount?: number;
   readonly source?: {
+    readonly items?: readonly object[];
     readonly risks: readonly object[];
     readonly decisions: readonly object[];
   };
@@ -54,6 +55,7 @@ function setup(stored: StoredRows) {
       findMany: vi.fn().mockResolvedValue([]),
       findFirst: vi.fn().mockResolvedValue(null),
       deleteMany,
+      createMany,
     },
     risk: { findMany: riskFindMany, deleteMany, createMany },
     decision: {
@@ -203,4 +205,45 @@ describe("fillFromSection — stored incomplete target records", () => {
       expect.objectContaining({ where: { id: "target", version: 1 } }),
     );
   });
+});
+
+it("fills items, risks and decisions in source order across legacy and time-ordered identities", async () => {
+  const ids = [
+    "00000000-0000-4000-8000-000000000001",
+    "ffffffff-ffff-4fff-bfff-ffffffffffff",
+    "01900000-0000-7000-8000-000000000001",
+    "01900000-0000-7001-8000-000000000002",
+  ];
+  const databaseOrder = ids.toSorted();
+  const source = {
+    items: databaseOrder.map((stableId) => ({
+      stableId,
+      projectId: COMPLETE_SOURCE_RISK.projectId,
+      activityId: null,
+      text: stableId,
+      tag: "delivery",
+      workflowStatus: "planned",
+      resolution: null,
+      pausedReason: null,
+      stageNames: ["Development"],
+    })),
+    risks: databaseOrder.map((stableId) => ({ ...COMPLETE_SOURCE_RISK, stableId, risk: stableId })),
+    decisions: databaseOrder.map((stableId) => ({
+      stableId,
+      productId: COMPLETE_SOURCE_RISK.projectId,
+      activityId: null,
+      text: stableId,
+      impact: "Scope moves",
+      owner: "Lead",
+      resolvedAt: null,
+      deadline: null,
+      stageNames: ["Development"],
+    })),
+  };
+  const before = structuredClone(source);
+  const { createMany, repo } = setup({ source });
+  await expect(repo.fillFromSection("target", "source", { expectedVersion: 1 })).resolves.toBe(12);
+  const copied = createMany.mock.calls.map(([{ data }]) => data.map((row) => row.text ?? row.risk));
+  expect(copied).toEqual([ids, ids, ids]);
+  expect(source).toEqual(before);
 });

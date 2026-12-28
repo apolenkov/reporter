@@ -13,14 +13,20 @@ import {
   RiskRecordContent,
   RowOrderNumber,
 } from "../../../report-sections";
-import { Gutter, Rail, RankMark, STATUS_ALIGNMENT, StatusBadge } from "./accordion-row-primitives";
+import {
+  Gutter,
+  PriorityMark,
+  Rail,
+  STATUS_ALIGNMENT,
+  StatusBadge,
+} from "./accordion-row-primitives";
 import { CSS, itemRailTone, ROW_GRID, severityRailTone } from "./accordion-tokens";
 
 function RankedItemContent({ item }: { readonly item: WeeklyReportItem }): JSX.Element {
   if (item.priorityRank == null) return <ItemRecordContent item={item} />;
   return (
     <div className="flex min-w-0 flex-wrap items-start gap-2">
-      <RankMark rank={item.priorityRank} />
+      <PriorityMark />
       {/* The text drops under the badge before it gets narrower than 12rem. */}
       <div className="min-w-0 grow basis-48">
         <ItemRecordContent item={item} />

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReportSectionReadModel } from "@weeklyreport/shared";
+import { recordIdSequence, type ReportSectionReadModel } from "@weeklyreport/shared";
 import { useCallback, useContext, useState } from "react";
 
 import {
@@ -30,6 +30,48 @@ export function useLeadFormStageMemory(generation: LeadFormGeneration | null): D
   return scope === null ? state.memory : scope.read(generation);
 }
 
+// Allocate before React applies the patch: a replay must keep the original IDs.
+function identifyNewRows<T extends { readonly id: string; readonly stableId?: string | undefined }>(
+  rows: readonly T[],
+  existing: readonly { readonly id?: string | undefined }[],
+  next: (id: string) => string,
+): T[] {
+  const known = new Set(existing.map((row) => row.id));
+  return rows.map((row) =>
+    row.stableId || known.has(row.id) ? row : { ...row, stableId: next(row.id) },
+  );
+}
+
+function identifyPatch(
+  section: ReportSectionReadModel,
+  patch: DraftPatch,
+  next: (id: string) => string,
+): DraftPatch {
+  if (patch.kind === "week-items")
+    return { ...patch, items: identifyNewRows(patch.items, section.items, next) };
+  if (patch.kind === "decisions")
+    return { ...patch, decisions: identifyNewRows(patch.decisions, section.decisions, next) };
+  if (patch.kind === "risks")
+    return { ...patch, risks: identifyNewRows(patch.risks, section.risks, next) };
+  if (patch.kind === "patch-sequence")
+    return {
+      ...patch,
+      patches: patch.patches.map((child) => identifyPatch(section, child, next)),
+    };
+  return patch;
+}
+
+// A compound patch can refer to one new row more than once.
+function newRowIds(section: ReportSectionReadModel) {
+  const assigned = new Map<string, string>();
+  const at = recordIdSequence(section);
+  return (id: string) => {
+    const stableId = assigned.get(id) ?? at(assigned.size);
+    assigned.set(id, stableId);
+    return stableId;
+  };
+}
+
 // Every record save enters the draft as a patch; remembering the changed stage
 // selections at this single seam covers Item, Risk and Decision saves from any
 // surface and keeps Cancel out of the memory.
@@ -41,10 +83,13 @@ export function useStageMemoryApply(args: {
   const { apply, draftSection, stageMemory } = args;
   return useCallback(
     (patch: DraftPatch) => {
-      if (draftSection !== null) {
-        stageMemory.stageChangedSelections(changedStageSelections(draftSection, patch));
+      if (!draftSection) {
+        apply(patch);
+        return;
       }
-      apply(patch);
+      const identified = identifyPatch(draftSection, patch, newRowIds(draftSection));
+      stageMemory.stageChangedSelections(changedStageSelections(draftSection, identified));
+      apply(identified);
     },
     [apply, draftSection, stageMemory],
   );

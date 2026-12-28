@@ -3,6 +3,20 @@ import { describe, expect, it } from "vitest";
 import { sortByPriorityRank } from "./priority-sort";
 
 describe("sortByPriorityRank", () => {
+  it("restores a deleted row between its neighbours after legacy rows and below priorities", () => {
+    const expected = [
+      "00000000-0000-4000-8000-000000000001",
+      "ffffffff-ffff-4fff-bfff-ffffffffffff",
+      "01900000-0000-7000-8000-000000000001",
+      "01900000-0000-7001-8000-000000000002",
+    ];
+    const [first, last, deleted, newest] = expected.map((stableId) => ({ stableId }));
+    if (!first || !last || !deleted || !newest) throw new Error("Missing record");
+    const priority = { stableId: "01910000-0000-7000-8000-000000000000", priorityRank: 1 };
+    const restored = sortByPriorityRank([newest, last, priority, first, deleted]);
+    expect(restored.map((row) => row.stableId)).toEqual([priority.stableId, ...expected]);
+  });
+
   it("floats ranked rows to the top in ascending rank", () => {
     const rows = [
       { id: "a", priorityRank: 3 },

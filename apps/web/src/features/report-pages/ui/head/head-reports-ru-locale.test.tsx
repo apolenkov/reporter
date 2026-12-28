@@ -86,7 +86,7 @@ describe("Report pages Russian locale", () => {
     expect(screen.getAllByText("Сводный отчёт").length).toBeGreaterThan(0);
     expect(screen.getByText("Текущая неделя")).toBeInTheDocument();
     expect(screen.getByText("1 позиция")).toBeInTheDocument();
-    expect(screen.getByText("Приоритет 1")).toBeInTheDocument();
+    expect(screen.getByText("Приоритет")).toBeInTheDocument();
     expect(screen.getByText("В работе")).toBeInTheDocument();
     expect(screen.getByText("Решения")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Архивировать этот отчёт" })).toBeInTheDocument();

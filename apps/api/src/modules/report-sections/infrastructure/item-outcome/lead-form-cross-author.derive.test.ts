@@ -136,7 +136,8 @@ describe("published stage statuses of a co-author", () => {
   });
 
   it("follow the rule in a snapshot stored before the publication kept them", () => {
-    expect(shownStages({ status: "red" })).toEqual(["green", "green"]);
+    expect(shownStages({ status: "green" })).toEqual(["green", "green"]);
+    expect(shownStages({ status: "red" })).toEqual([null, null]);
     expect(shownStages({ status: null })).toEqual([null, null]);
   });
 
@@ -343,10 +344,10 @@ describe("buildCrossAuthorStatusRows", () => {
     ];
     const rows = buildCrossAuthorStatusRows(others, statusMap, risksByAuthor);
 
-    // Development: no covering risk, persisted yellow -> green.
+    // Development: no covering risk, persisted yellow -> no status.
     // Testing: covering blocked risk -> red.
     expect(rows[0]?.stages).toEqual([
-      { stageName: "Development", status: "green" },
+      { stageName: "Development", status: null },
       { stageName: "Testing", status: "red" },
     ]);
   });
@@ -569,7 +570,7 @@ describe("buildCrossAuthorContentRows", () => {
     ).toThrow();
   });
 
-  it("uses persisted status as the empty/non-empty base when no risk covers", () => {
+  it("drops a persisted red status when no risk covers the stage", () => {
     const rows = buildCrossAuthorContentRows(
       [
         {
@@ -582,9 +583,8 @@ describe("buildCrossAuthorContentRows", () => {
       ],
       authorEntries,
     );
-    // Persisted red with no backing risk collapses to green.
     expect(rows[0]?.stages).toEqual([
-      { projectId: PROJECT_1, stageName: "Development", status: "green" },
+      { projectId: PROJECT_1, stageName: "Development", status: null },
     ]);
   });
 });

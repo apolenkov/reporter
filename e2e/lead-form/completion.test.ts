@@ -54,13 +54,14 @@ import {
   waitScope,
   waitSnapshot,
 } from "./helpers.js";
+import { checked } from "./tests/sections/form-controls.js";
 import { editNames, recordRow } from "./tests/slide-deck.js";
 import { assertBlockedSubmit, openReviewStep, openWeekMore, openWriteStep } from "./week-page.js";
 
 registerE2eHooks();
 
 async function assertReviewCount() {
-  // Only the direct blocker panel has this list. Promotion groups nest inside details.
+  // Count only the direct blocker list. Status changes appear at confirmation.
   const { result } = await command([
     "eval",
     `document.querySelectorAll('[data-testid="lead-submit-readiness"] > div > h3 ~ ul > li').length`,
@@ -104,33 +105,16 @@ void test("completion guidance jumps to missing work", async () => {
   await focusMissingCurrent();
   await openReviewStep();
   const data = await snapshot();
-  const promotionRole = "DisclosureTriangle";
-  const promotionName = /^When you submit:/u;
-  assert.equal(
-    scopeCount(data, promotionRole, promotionName),
-    1,
-    "Seed-owned unset stages must produce the disclosure",
-  );
-  const promotion = scopeSnapshot(data, promotionRole, promotionName);
-  const quotedName = /- DisclosureTriangle ("(?:\\.|[^"\\])*")/u.exec(promotion.snapshot)?.[1];
-  assert(quotedName);
-  const name: unknown = JSON.parse(quotedName);
-  assert(typeof name === "string");
-  assert.match(await roleText(promotionRole, name), /unset statuses? will be marked On Track/u);
+  // Only the confirmation lists promoted stages. A blocked review cannot promote them.
+  assert.equal(scopeCount(data, "DisclosureTriangle", /^When you submit:/u), 0);
   assert.doesNotMatch(data.snapshot, /heading "Stages \(/u);
-  await findRole(promotionRole, name, { action: "click" });
-  assert.match((await snapshot()).snapshot, /Маркетинговый портал \/ DevOps/u);
-  // The Risks & decisions jump link is gone: risks/decisions render inline
-  // below the overview when the editor is ready, so assert them directly.
   await openWriteStep();
-  const expandRisks = oneRef(await snapshot(), "button", /^Risks & Blockers \( \d+ \)$/u);
-  await centerControl(expandRisks);
-  await command(["click", expandRisks]);
-  const expandDecisions = oneRef(await snapshot(), "button", /^Decisions \( \d+ \)$/u);
-  await centerControl(expandDecisions);
-  await command(["click", expandDecisions]);
-  await findRole("region", "Risks & Blockers", { action: "text" });
-  await findRole("region", "Decisions", { action: "text" });
+  const records = await roleText(
+    "list",
+    `Risks and decisions for ${LEAD_FORM_FIXTURE.productName}`,
+  );
+  assert.match(records, /Риск: внешний API контрагента нестабилен/u);
+  assert.match(records, /Переезд на новый IdP/u);
   await openReviewStep();
   await waitScope({ role: "region", name: "Section preview before submission" });
   const submit = oneRef(await snapshot(), "button", SUBMIT_BLOCKED);
@@ -213,10 +197,7 @@ void test("Fill from previous handles cancel and persists canonical replacement"
   assert.match(name, /^Edit Done: /u);
   await findRole("button", name, { action: "click" });
   await waitScope({ role: "dialog", name: /^Edit item — /u });
-  assert.equal(
-    await valueOf("combobox", "Priority rank (optional — leave blank if not a priority)"),
-    "",
-  );
+  assert.equal(await checked("Priority"), false);
   assert.equal(await valueOf("textbox", "Next step (optional)"), "");
   await findRole("button", "Cancel", { action: "click" });
 });
@@ -446,7 +427,7 @@ void test("past-report picker searches and restores focus without changing the d
   await waitScope({ role: "region", name: "Past reports" });
   assert.equal(await valueOf("textbox", "Search reports"), "");
   await command(["press", "Escape"]);
-  await findRole("button", editTextName(LEAD_FORM_FIXTURE.carriedText, { rank: 3 }), {
+  await findRole("button", editTextName(LEAD_FORM_FIXTURE.carriedText, { priority: true }), {
     action: "text",
   });
   await assertNoReportWrites();

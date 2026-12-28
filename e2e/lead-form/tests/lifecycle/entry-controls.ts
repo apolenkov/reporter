@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { type BrowserSnapshot, command, findRole, refsByRole, snapshot } from "../../browser.js";
+import { type BrowserSnapshot, command, refsByRole, snapshot } from "../../browser.js";
 import { centerControl } from "../../focus.js";
 import {
   entryLabel,
@@ -128,11 +128,11 @@ export function statusName(text: string): RegExp {
 
 // The accessible name carries a priority suffix, so the page strips it before matching.
 function detailsTargetScript(titleName: string): string {
-  return String.raw`(() => {
+  return `(() => {
       const titles = [...document.querySelectorAll('.overview-record-trigger')]
         .filter(
           (element) =>
-            element.getAttribute('aria-label')?.replace(/, Priority \d+(?=: Edit text, )/u, '') === ${JSON.stringify(titleName)},
+            element.getAttribute('aria-label')?.replace(/, Priority(?=: Edit text, )/u, '') === ${JSON.stringify(titleName)},
         );
       const title = titles[0];
       const preview = title?.closest('[data-overview-item-preview]');
@@ -191,7 +191,6 @@ export async function openItemEditor(
   const target = assertDetailsTarget(context.result, titleName);
   await clickDetailsAction(target.focus, session);
   await waitScope({ role: "dialog", name: "Item" }, session);
-  await findRole("button", "More details", { action: "click", session });
   const parent = target.parent.replace(/^(?:Activity|Product) /u, "");
   await waitScope({ role: "form", name: `${week} update for ${parent}` }, session);
 }

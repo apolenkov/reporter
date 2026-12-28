@@ -30,9 +30,10 @@ import {
   waitModal,
   waitNoModals,
 } from "./form-controls.js";
-import { expandSupport, fillIn, openRecordForm, type RecordKind } from "./risk-decision-forms.js";
+import { fillIn, openRecordForm, type RecordKind } from "./risk-decision-forms.js";
 import { createItem, openSlideRecord } from "./slide-records.js";
 
+const KEEP_EDITING = "Keep editing";
 const DISCARD_DIALOG_NAME = "Discard changes?";
 
 async function firstInvalidLabel(): Promise<unknown> {
@@ -53,12 +54,12 @@ async function discardDirtyDialog(
   await click("Cancel");
   await waitModal(DISCARD_DIALOG_NAME, "alertdialog");
   assert.equal(scopeCount(await snapshot(), "alertdialog", DISCARD_DIALOG_NAME), 1);
-  await scopedClick({ role: "alertdialog", name: DISCARD_DIALOG_NAME }, "Keep editing");
+  await scopedClick({ role: "alertdialog", name: DISCARD_DIALOG_NAME }, KEEP_EDITING);
   assert.equal(await value("textbox", field), unsaved);
   await clickBackdrop(modalName);
   await waitModal(DISCARD_DIALOG_NAME, "alertdialog");
   assert.equal(scopeCount(await snapshot(), "alertdialog", DISCARD_DIALOG_NAME), 1);
-  await scopedClick({ role: "alertdialog", name: DISCARD_DIALOG_NAME }, "Keep editing");
+  await scopedClick({ role: "alertdialog", name: DISCARD_DIALOG_NAME }, KEEP_EDITING);
   assert.equal(await value("textbox", field), unsaved);
   await command(["press", "Escape"]);
   await waitModal(DISCARD_DIALOG_NAME, "alertdialog");
@@ -69,7 +70,7 @@ async function discardDirtyDialog(
 // Native required validation blocks an empty submit and keeps the form open.
 async function assertEmptySubmitBlocked(form: Scope, kind: RecordKind): Promise<void> {
   await assertFocused(kind);
-  await scopedClick(form, `Save ${kind.toLowerCase()}`);
+  await scopedClick(form, "Save");
   await assertFocused(kind);
   assert.equal(
     (await command(["eval", "document.activeElement?.validity?.valueMissing === true"])).result,
@@ -90,14 +91,19 @@ async function assertEmptySubmitBlocked(form: Scope, kind: RecordKind): Promise<
     );
 }
 
-// The inline form has no discard prompt: Cancel closes it, drops the typed
-// text and returns focus to the unit's "+ Risk" / "+ Decision" button.
+// A dirty dialog must confirm before dropping input. A clean one closes directly.
 async function validateSupportingForm(kind: RecordKind): Promise<void> {
   const startLabel = kind === "Risk" ? "+ Risk" : "+ Decision";
   let form = await openRecordForm(ACTIVITY, kind);
   await assertEmptySubmitBlocked(form, kind);
   await fillIn(form, kind, `E2E unsaved ${kind.toLowerCase()}`);
   await scopedClick(form, "Cancel");
+  await waitModal(DISCARD_DIALOG_NAME, "alertdialog");
+  await scopedClick({ role: "alertdialog", name: DISCARD_DIALOG_NAME }, KEEP_EDITING);
+  assert.equal(await value("textbox", kind), `E2E unsaved ${kind.toLowerCase()}`);
+  await scopedClick(form, "Cancel");
+  await waitModal(DISCARD_DIALOG_NAME, "alertdialog");
+  await scopedClick({ role: "alertdialog", name: DISCARD_DIALOG_NAME }, "Discard");
   await waitClosed(form);
   await assertFocused(startLabel);
   form = await openRecordForm(ACTIVITY, kind);
@@ -137,15 +143,13 @@ async function checkItemDialogValidation(): Promise<void> {
 }
 
 async function checkSupportingFormDiscard(kind: RecordKind): Promise<void> {
-  const support = kind === "Risk" ? "Risks & Blockers" : "Decisions";
+  const support = `Activity ${ACTIVITY.name}`;
   await openLeadReport();
   await continueToWriteStep();
-  await expandSupport(support);
-  const baseline = await roleText("region", support);
+  const baseline = await roleText("article", support);
   await validateSupportingForm(kind);
   await persistedOverviewReload(LEAD_FORM_FIXTURE.currentText);
-  await expandSupport(support);
-  assert.equal(await roleText("region", support), baseline);
+  assert.equal(await roleText("article", support), baseline);
   assert.equal((await snapshot()).snapshot.includes(`E2E unsaved ${kind.toLowerCase()}`), false);
 }
 

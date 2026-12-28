@@ -1,6 +1,6 @@
 "use client";
 
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import { createContext } from "react";
 
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
@@ -8,6 +8,8 @@ import type { ItemEditDraftStore } from "../item-edit-dialog/item-edit-draft-sto
 
 export const OverviewUnitCollapsed = createContext(false);
 export const OverviewVisibleWeek = createContext<string | null>(null);
+/** The next week already holds this record's step: it is edited there. */
+export const NextStepTaken = createContext(false);
 
 /**
  * Entry texts of the Overview already on screen, keyed by
@@ -27,6 +29,8 @@ export interface ActiveRecordEditor {
   readonly failed?: boolean;
   readonly published?: boolean;
   readonly detailsOpen?: boolean;
+  readonly fields?: ReactNode;
+  readonly collapse?: () => void;
   readonly pending: boolean;
   readonly error: string | null;
   readonly close: () => void;

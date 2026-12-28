@@ -40,11 +40,7 @@ async function startPlan(fail = false) {
     const saved = await echo(input, current);
     return {
       ...saved,
-      items: saved.items.map((item) =>
-        item.stableId === undefined
-          ? { ...item, id: crypto.randomUUID(), stableId: crypto.randomUUID() }
-          : item,
-      ),
+      items: saved.items.map((item) => ({ ...item, id: crypto.randomUUID() })),
     };
   });
   const field = await pasteList(save);

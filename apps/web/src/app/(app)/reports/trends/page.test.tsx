@@ -84,7 +84,10 @@ vi.mock("../../../../features/analytics/ui/lead-submissions.table", async (impor
     ),
   };
 });
-vi.mock("../../../../features/analytics/ui/period-comparison.table", () => ({
+vi.mock("../../../../features/analytics/ui/period-comparison.table", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../../../../features/analytics/ui/period-comparison.table")
+  >()),
   PeriodComparisonTable: () => <div data-testid="period-comparison-table" />,
 }));
 
@@ -302,6 +305,18 @@ describe("TrendsPage — three-section analytics shell", () => {
     expect(navigation.replace).toHaveBeenLastCalledWith("/reports/trends", { scroll: false });
   });
 
+  it("reserves the actual comparison text while its query is pending", () => {
+    comparisonState.mockReturnValue(makeQueryState({ data: undefined, isLoading: true }));
+    render(<TrendsPage />);
+    const loading = screen.getByRole("status", { name: "Loading data" });
+    const summary = within(loading).getByText(
+      /Latest period Sep 7–13, 2026 compared with previous period/u,
+    );
+    expect(summary).toHaveClass("mb-3", "text-sm");
+    expect(summary.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(summary).not.toBeVisible();
+  });
+
   it("shows a skeleton per section while the queries load", () => {
     historyState.mockReturnValue(makeQueryState({ data: undefined, isLoading: true }));
     velocityState.mockReturnValue(makeQueryState({ data: undefined, isLoading: true }));
@@ -310,17 +325,14 @@ describe("TrendsPage — three-section analytics shell", () => {
     render(<TrendsPage />);
 
     expect(screen.getAllByRole("status", { name: "Loading data" })).toHaveLength(3);
-    const changes = screen.getByRole("status", { name: "Loading changes" });
-    const historySection = screen
-      .getByRole("heading", { name: "Status history" })
-      .closest("section");
-    expect(changes).toBeInTheDocument();
-    expect(historySection).not.toBeNull();
-    if (historySection) {
-      expect(changes.compareDocumentPosition(historySection)).toBe(
-        Node.DOCUMENT_POSITION_FOLLOWING,
-      );
-    }
+    expect(screen.queryByRole("status", { name: "Loading changes" })).toBeNull();
+    const [history, submissions, comparison] = screen.getAllByRole("status", {
+      name: "Loading data",
+    });
+    expect(history?.querySelector(".mb-3")?.firstElementChild).toHaveClass("min-h-[5.75rem]");
+    expect(submissions?.querySelector(".mb-3")).toBeNull();
+    expect(comparison?.querySelector(".mb-3")).toHaveClass("text-sm");
+    expect(comparison?.querySelector(".mb-3")?.querySelectorAll("span")).toHaveLength(0);
   });
 
   it("keeps every loaded table when a refresh fails and repeats only the failed loads", () => {

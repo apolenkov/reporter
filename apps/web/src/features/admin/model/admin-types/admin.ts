@@ -120,6 +120,7 @@ export function mapAdminSnapshot(
 ): MappedAdminSnapshot {
   const noOwningGroup = createTranslatorFor(locale, "adminCore")("users.noOwningGroup");
   return {
+    periods: api.periods,
     groups: api.groups.map(mapGroup),
     users: api.users.map((user) => mapUser(user, noOwningGroup)),
     products: api.projects.map(mapProject),

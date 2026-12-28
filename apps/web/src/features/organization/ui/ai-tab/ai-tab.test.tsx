@@ -1,13 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import {
-  AI_PROVIDER_PROFILE_CAPABILITIES,
-  type AiPromptBundleRead,
-  type AiPromptContents,
-  type AiPromptFeatureRead,
-  type AiProviderConfigurationRead,
-  type AiProviderControlRead,
+import type {
+  AiPromptBundleRead,
+  AiPromptContents,
+  AiPromptFeatureRead,
+  AiProviderControlRead,
 } from "@weeklyreport/shared";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,6 +14,7 @@ import { SessionContext, type SessionState } from "../../../../shared/lib/auth/s
 import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../../test-utils/mock-trpc";
 import { AiTab } from "./ai-tab";
+import { providerControl } from "./ai-tab-provider.fixtures";
 
 const toastSuccess = vi.fn();
 const toastError = vi.fn();
@@ -39,7 +38,6 @@ vi.mock("next/navigation", () => ({
 
 const ACTIVE_ID = "11111111-1111-4111-8111-111111111111";
 const CANDIDATE_ID = "22222222-2222-4222-8222-222222222222";
-const PROVIDER_ID = "33333333-3333-4333-8333-333333333333";
 const HASH_A = "a".repeat(64);
 const HASH_B = "b".repeat(64);
 const SLOT_KEYS = ["planner", "planner-repair", "grounded-answer", "citation-repair"] as const;
@@ -87,52 +85,6 @@ const makeBundle = (
     activatedAt: input.lifecycle === "active" ? new Date("2026-08-10T00:00:00.000Z") : null,
     supersededAt: input.lifecycle === "superseded" ? new Date("2026-08-11T00:00:00.000Z") : null,
   };
-};
-
-const provider: AiProviderConfigurationRead = {
-  id: PROVIDER_ID,
-  lifecycle: "active",
-  generation: {
-    profile: "mistral",
-    baseUrl: "https://api.mistral.ai/v1",
-    plannerModel: "planner",
-    answerModel: "answer",
-    reasoningMode: "provider_default",
-    reasoningCustomValue: null,
-    credentialConfigured: true,
-    credentialMaskedSuffix: "••••abcd",
-  },
-  embeddings: {
-    mode: "reuse_generation",
-    model: "embed",
-    dimensions: 1024,
-  },
-  generationCompatibilityIdentity: "generation-identity",
-  semanticInputVersion: "report-assistant/v1",
-  testResult: null,
-  progress: {
-    completed: 0,
-    total: 0,
-    failed: 0,
-    elapsedMs: 0,
-    finishedAt: null,
-  },
-  createdAt: new Date("2026-08-10T00:00:00.000Z"),
-  updatedAt: new Date("2026-08-10T00:00:00.000Z"),
-  activatedAt: new Date("2026-08-10T00:00:00.000Z"),
-};
-
-const providerControl: AiProviderControlRead = {
-  enabled: true,
-  availability: "available",
-  runtimeFailure: null,
-  activeRevisionId: provider.id,
-  profileCapabilities: AI_PROVIDER_PROFILE_CAPABILITIES.map(({ profile, roles }) => ({
-    profile,
-    roles: [...roles],
-  })),
-  active: provider,
-  revisions: [provider],
 };
 
 const makeFeature = (
@@ -301,6 +253,33 @@ describe("AiTab", () => {
     expect(screen.getByRole("tab", { name: "Provider" })).toHaveAttribute("aria-selected", "true");
   });
 
+  it("retries both initial reads from one alert", async () => {
+    const feature = makeFeature(
+      makeBundle({ id: CANDIDATE_ID, revision: 2, lifecycle: "draft", hash: HASH_B }),
+    );
+    let failed = true;
+    const read = <T,>(value: T) => {
+      if (failed) throw new Error("Read failed");
+      return value;
+    };
+    const { reads } = renderWorkspace(feature, [], {
+      provider: () => read(providerControl),
+      catalog: () => read({ features: [feature] }),
+    });
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Failed to load AI configuration.");
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    const before = { ...reads };
+    failed = false;
+    await userEvent.click(within(alert).getByRole("button", { name: "Retry" }));
+    await waitFor(() => {
+      expect(screen.getByRole("status", { name: "AI readiness" })).toHaveTextContent("1/1 ready");
+    });
+    expect(reads.provider).toBe(before.provider + 1);
+    expect(reads.list).toBe(before.list + 1);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("shows provider and feature readiness outside the tab menu", async () => {
     renderWorkspace(
       makeFeature(
@@ -313,6 +292,10 @@ describe("AiTab", () => {
       ),
     );
 
+    expect(screen.queryByText(/0\/0 ready|Setup required/u)).toBeNull();
+    expect(screen.getByText("Loading AI configuration…")).toBeInTheDocument();
+    const live = screen.getByRole("status", { name: "AI readiness" });
+    expect(live).toHaveAttribute("aria-live", "off");
     const providerTab = await screen.findByRole("tab", { name: "Provider" });
     const featuresTab = screen.getByRole("tab", { name: "Features" });
     expect(screen.getByRole("tablist")).toHaveClass(
@@ -321,10 +304,12 @@ describe("AiTab", () => {
       "grid-cols-[repeat(auto-fit,minmax(min(100%,7.5rem),1fr))]",
     );
     // R58: readiness is a status strip, never part of a tab's name or text.
-    const readiness = screen.getByRole("status", { name: "AI readiness" });
+    const readiness = await screen.findByRole("status", { name: "AI readiness" });
     await waitFor(() => {
       expect(readiness).toHaveTextContent("Provider Ready");
     });
+    expect(readiness).toBe(live);
+    expect(readiness).toHaveAttribute("aria-live", "polite");
     expect(readiness).toHaveTextContent("Features 1/1 ready");
     expect(providerTab).toHaveTextContent(/^Provider$/);
     expect(featuresTab).toHaveTextContent(/^Features$/);
@@ -368,7 +353,7 @@ describe("AiTab", () => {
     });
     const user = userEvent.setup();
     await screen.findByRole("tab", { name: "Provider" });
-    const readiness = screen.getByRole("status", { name: "AI readiness" });
+    const readiness = await screen.findByRole("status", { name: "AI readiness" });
     await waitFor(() => {
       expect(readiness).toHaveTextContent("Provider Ready");
     });
@@ -411,7 +396,7 @@ describe("AiTab", () => {
         }),
       },
     );
-    const readiness = screen.getByRole("status", { name: "AI readiness" });
+    const readiness = await screen.findByRole("status", { name: "AI readiness" });
     await waitFor(() => {
       expect(readiness).toHaveTextContent("Provider Failing");
     });

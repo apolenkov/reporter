@@ -24,6 +24,38 @@ import {
 } from "../tests/report-sections-prisma-harness";
 
 describe("reportSectionFullInclude", () => {
+  it("keeps legacy rows ahead of entries from the new week for each record kind", () => {
+    const expected = [
+      "00000000-0000-4000-8000-000000000001",
+      "ffffffff-ffff-4fff-bfff-ffffffffffff",
+      "01900000-0000-7000-8000-000000000001",
+      "01900000-0000-7001-8000-000000000002",
+    ];
+    const ids = expected.toSorted();
+    const parent = { name: "Product" };
+    const section = mapRow(
+      baseRow({
+        items: ids.map((id) =>
+          fullItem({ id, projectId: OWNED_PROJECT, project: parent, stageNames: ["Development"] }),
+        ),
+        risks: ids.map((id) =>
+          fullRisk({ id, projectId: OWNED_PROJECT, project: parent, stageNames: ["Development"] }),
+        ),
+        decisions: ids.map((id) =>
+          fullDecision({
+            id,
+            productId: OWNED_PROJECT,
+            project: parent,
+            stageNames: ["Development"],
+          }),
+        ),
+      }),
+    );
+    for (const rows of [section.items, section.risks, section.decisions]) {
+      expect(rows.map((row) => row.stableId)).toEqual(expected);
+    }
+  });
+
   it("orders child records by their unique durable identity", () => {
     expect(reportSectionFullInclude.items.orderBy).toEqual({ stableId: "asc" });
     expect(reportSectionFullInclude.risks.orderBy).toEqual({ stableId: "asc" });

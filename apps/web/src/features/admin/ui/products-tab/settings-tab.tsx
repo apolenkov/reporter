@@ -178,16 +178,16 @@ function SectionContents({
 }: SettingsTabProps & { readonly onDirtyChange: (dirty: boolean) => void }) {
   return (
     <>
-      <TabsContent value="identity" className="pt-6">
+      <TabsContent value="identity" className="pt-4">
         <IdentitySubTab onDirtyChange={onDirtyChange} />
       </TabsContent>
-      <TabsContent value="periods" className="pt-6">
+      <TabsContent value="periods" className="pt-4">
         <PeriodsSubTab serverSettings={settings} onDirtyChange={onDirtyChange} />
       </TabsContent>
-      <TabsContent value="reminders" className="pt-6">
+      <TabsContent value="reminders" className="pt-4">
         <RemindersSubTab serverSettings={settings} onDirtyChange={onDirtyChange} />
       </TabsContent>
-      <TabsContent value="notifications" className="pt-6">
+      <TabsContent value="notifications" className="pt-4">
         <NotificationsSubTab serverSettings={settings} onDirtyChange={onDirtyChange} />
       </TabsContent>
     </>

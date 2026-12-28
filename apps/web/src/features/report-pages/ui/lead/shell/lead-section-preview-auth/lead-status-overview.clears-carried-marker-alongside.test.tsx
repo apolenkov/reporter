@@ -157,8 +157,6 @@ describe("LeadForm Overview", () => {
 
     await openItemEditor(user, "Current work");
     await user.click(screen.getByRole("button", { name: "Cancel" }));
-
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(saveDraft).not.toHaveBeenCalled();
     // The marker is untouched, so the carried copy and confirm anchor remain.
     expect(
@@ -188,8 +186,8 @@ describe("LeadForm Overview", () => {
       }),
     );
     expect(screen.getByRole("textbox", { name: "Step text" })).toHaveValue("Legacy next-week plan");
-    await user.click(screen.getByRole("button", { name: "More details" }));
-    expect(screen.getByRole("dialog", { name: /step/i })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Details" })).toBeNull();
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
     expect(saveDraft).not.toHaveBeenCalled();
   });
 
@@ -410,7 +408,7 @@ it.each(["pending", "failed"] as const)(
         workflowStatus: "postponed",
         carriedOver: false,
         pausedReason: null,
-        stageNames: ["Development"],
+        stageNames: ["Testing"],
       },
     };
     const warm = render(
@@ -440,11 +438,8 @@ it.each(["pending", "failed"] as const)(
       );
     }
     const rendered = render(<RenderReport reportId={REPORT_ID} />);
-    await user.click(
-      await screen.findByRole("button", {
-        name: /^Replan deferred work: Report scoped deferred work, /,
-      }),
-    );
+    await user.click(await screen.findByRole("button", { name: /^Last week/ }));
+    await user.click(await screen.findByRole("button", { name: /^Replan deferred work: /u }));
     const form = screen.getByRole("form", { name: "Resolve plan" });
     await user.click(within(form).getByRole("button", { name: "Save outcome" }));
     await pollUntil(() => {
@@ -456,8 +451,9 @@ it.each(["pending", "failed"] as const)(
       name: "Add what happened — Payments, This week",
     });
     expect(screen.queryByText("Could not save. Try again.")).not.toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: /^Last week/ }));
     const bAction = screen.getByRole("button", {
-      name: /^Replan deferred work: Report scoped deferred work, /,
+      name: /^Replan deferred work: /u,
     });
     expect(screen.getByTestId("overview-save-state")).not.toHaveTextContent("Saving plan outcome…");
     if (phase === "pending") {

@@ -5,6 +5,7 @@ import { shortItemLabel } from "../../../apps/web/src/shared/lib/format/short-la
 import { openLeadReport } from "../access.js";
 import { command, fill, findRole, getAttr, refsByRole, snapshot, waitText } from "../browser.js";
 import { registerE2eHooks } from "../fixtures.js";
+import { centerControl } from "../focus.js";
 import {
   continueToWriteStep,
   LEAD_FORM_FIXTURE,
@@ -18,44 +19,48 @@ import {
 } from "../helpers.js";
 import {
   addInProgress,
-  assertDecided,
   assertNotInRegister,
   CARRIED_MARKER,
   CARRIED_STATUS,
-  fillVerdictReason,
   historyText,
   openWorkOutcome,
-  openWorkRow,
   RECOVERY_CASES,
   reloadOverview,
   saveUpdate,
   selectedParent,
   stageChecked,
   value,
-  verdictControl,
-  waitOpenWork,
   waitPlanFailure,
-  waitVerdictReason,
   writeCount,
 } from "../incomplete-record-drafts/overview.editing.fixtures.js";
+import {
+  assertDecided,
+  chooseVerdict,
+  fillVerdictReason,
+  pendingRow,
+  question,
+  saveReason,
+  waitVerdictReason,
+} from "../tests/sections/last-week.js";
 import {
   assertStatus,
   cancelUpdate,
   clickRef,
   clickRole,
-  closeRecordPopover,
+  closeRecordWindow,
   itemAction,
   namedBlock,
   namedRef,
-  OPEN_ITEMS_SUMMARY,
   openEditor,
   openRecord,
   PREVIOUS_TEXT,
   PRODUCT,
-  RECORD_POPOVER,
+  RECORD_WINDOW,
   recordCount,
   REGISTER_NAME,
   statusButtonCount,
+  statusButtonName,
+  TERMINAL_SUMMARY,
   weekBlock,
   weekControl,
   weekGroup,
@@ -70,10 +75,10 @@ void test("Previously planned Paused verdict needs a reason and writes the selec
   await openLeadReport();
   await continueToWriteStep();
   const reason = "E2E verdict pause reason";
-  await clickRef(await verdictControl("button", "Paused…"));
+  await chooseVerdict(PREVIOUS_TEXT, "Paused…");
   await waitVerdictReason("Paused…");
   const before = await writeCount("leadForm.resolvePlan");
-  await clickRef(await verdictControl("button", "Save"));
+  await saveReason();
   await waitText("Write a reason, at least one line.");
   assert.equal(await writeCount("leadForm.resolvePlan"), before);
   await fillVerdictReason("Paused…", reason);
@@ -99,7 +104,7 @@ void test("Previously planned Won't do verdict keeps its reason and leaves the p
   await openLeadReport();
   await continueToWriteStep();
   const reason = "E2E verdict won't do reason";
-  await clickRef(await verdictControl("button", "Won’t do…"));
+  await chooseVerdict(PREVIOUS_TEXT, "Won’t do…");
   await fillVerdictReason("Won’t do…", reason);
   await assertDecided("This week");
   await reloadOverview();
@@ -108,17 +113,19 @@ void test("Previously planned Won't do verdict keeps its reason and leaves the p
   assert.equal(await historyText(LEAD_FORM_FIXTURE.previousReportId), previous);
 });
 
-void test("earlier open work is one collapsed line that expands to its items", async () => {
+void test("earlier open work shares the plan list, only closed work is collapsed", async () => {
   await openLeadReport();
-  await continueToWriteStep();
-  await waitOpenWork();
-  const collapsed = scopeSnapshot(await snapshot(), "region", REGISTER_NAME);
-  assert.equal(scopeCount(collapsed, "DisclosureTriangle", OPEN_ITEMS_SUMMARY), 1);
+  for (const [text] of RECOVERY_CASES) {
+    const row = await pendingRow(text);
+    assert.equal(refsByRole(row, "button", question(text)).length, 1, text);
+  }
+  const observed = await snapshot();
+  assert.equal(scopeCount(observed, "list", "Unfinished items from last week"), 1);
+  const collapsed = scopeSnapshot(observed, "region", REGISTER_NAME);
+  assert.equal(scopeCount(collapsed, "DisclosureTriangle", TERMINAL_SUMMARY), 1);
   assert.equal(scopeCount(collapsed, "listitem"), 0);
-  assert.equal(scopeCount(await snapshot(), "heading", REGISTER_NAME), 0);
+  assert.equal(scopeCount(observed, "heading", REGISTER_NAME), 0);
   for (const [text] of RECOVERY_CASES) assert.ok(!collapsed.snapshot.includes(text), text);
-  for (const [text, action] of RECOVERY_CASES)
-    assert.ok((await openWorkRow(text)).snapshot.includes(action), text);
 });
 
 void test("Previous verdict then an explicit edit replans active work without changing its plan", async () => {
@@ -129,7 +136,7 @@ void test("Previous verdict then an explicit edit replans active work without ch
   const text = LEAD_FORM_FIXTURE.previousText;
   // The verdict rail replaced the replan icon: Continue creates the active
   // occurrence, which the lead then rewrites through the canonical editor.
-  await clickRef(await verdictControl("button", "In progress"));
+  await chooseVerdict(PREVIOUS_TEXT, "Continue this week");
   await assertDecided("This week");
   await openEditor("This week", text, PRODUCT);
   await fill("Description *", "E2E explicitly replanned prior work");
@@ -175,7 +182,8 @@ void test("carried work confirms through the status icon without duplicate conti
   );
   await saveDraft();
   await reloadOverview();
-  await assertStatus({ column: "This week", text, parent }, "In progress");
+  // The seed marks this work as carried over without a stable match in the prior plan.
+  await assertStatus({ column: "This week", text, parent, unplanned: true }, "In progress");
   assert.ok(!(await weekBlock("This week", text, parent)).includes(CARRIED_MARKER));
   assert.equal(await statusButtonCount(text), 1);
   await assertStatus(
@@ -208,18 +216,21 @@ void test("a saved next step confirms in place and only the derived next step re
   await openEditor("This week", LEAD_FORM_FIXTURE.carriedText, parent);
   await saveUpdate("This week", parent);
   await openRecord("This week", LEAD_FORM_FIXTURE.carriedText, parent);
-  const confirmMove = await namedRef("button", "Move to next week", RECORD_POPOVER);
+  const confirmMove = await namedRef("button", "Move to next week", RECORD_WINDOW);
   assert.notEqual(await getAttr(confirmMove, "aria-disabled"), "true");
-  await clickRef(confirmMove);
+  await centerControl(confirmMove);
+  await command(["click", confirmMove]);
   await waitText("Already planned for next week");
-  await closeRecordPopover();
+  await closeRecordWindow();
   await saveDraft();
   await openRecord("Next week", LEAD_FORM_FIXTURE.explicitNextText, parent);
-  const move = await namedRef("button", "Move to this week", RECORD_POPOVER);
+  const move = await namedRef("button", "Move to this week", RECORD_WINDOW);
   assert.equal(await getAttr(move, "aria-disabled"), "true");
-  await clickRef(move);
+  // Wait for the previous notification to leave the real pointer target.
+  await centerControl(move);
+  await command(["click", move]);
   await waitText("A next step stays with its item.");
-  await closeRecordPopover();
+  await closeRecordWindow();
   await reloadOverview();
   await weekBlock("This week", LEAD_FORM_FIXTURE.carriedText, parent);
   await weekBlock("Next week", LEAD_FORM_FIXTURE.explicitNextText, parent);
@@ -254,9 +265,8 @@ void test("Parent and stages retains pending outcome details and saves the chose
   const previous = await historyText(OPEN_WORK_FIXTURE.archiveReportId);
   await openLeadReport();
   await continueToWriteStep();
-  await waitOpenWork();
   const before = await writeCount();
-  await openWorkOutcome(OPEN_WORK_FIXTURE.continue, "Continue work");
+  await openWorkOutcome(OPEN_WORK_FIXTURE.completed, "Reopen in this report");
   await clickRole("button", "Continue");
   await waitText("Parent and stages");
   const initial = scopeSnapshot(await snapshot(), "form", "Resolve plan");
@@ -295,14 +305,14 @@ void test("Parent and stages retains pending outcome details and saves the chose
   await assertStatus({ column: "Next week", text: nextStep, parent: PRODUCT }, "Planned");
   assert.equal(await recordCount(nextStep), 1);
   await openEditor("This week", result, PRODUCT);
-  assert.equal(await stageChecked("Development"), true);
+  assert.equal(await getAttr(await namedRef("button", "Development"), "aria-pressed"), "true");
   assert.equal(await value("Description *"), result);
   await cancelUpdate("This week", PRODUCT);
   await waitClosed({
     role: "form",
     name: `This week update for ${PRODUCT}`,
   });
-  await assertNotInRegister(OPEN_WORK_FIXTURE.continue);
+  await assertNotInRegister(OPEN_WORK_FIXTURE.completed);
   assert.equal(await historyText(OPEN_WORK_FIXTURE.archiveReportId), previous);
 });
 
@@ -331,7 +341,14 @@ void test("outcome and restore failures retain inputs and retry with audit", asy
     );
     assert.equal(previews.length, 1);
     const unresolved = previews[0]?.snapshot ?? "";
-    await assertStatus({ column: "This week", text }, "In progress");
+    // While the failed request is open, the item's status stays visible but locked.
+    assert.equal(
+      scopeCount(lane, "image", `Choose outcome: ${text}. Status: In progress · Unplanned`),
+      1,
+      unresolved,
+    );
+    assert.equal(refsByRole(lane, "button", statusButtonName(text)).length, 0);
+    assert.equal(refsByRole(lane, "button", `Mark done: ${text}`).length, 0);
     assert.ok(!unresolved.includes("Won't do"));
     assert.doesNotMatch(unresolved, /DisclosureTriangle "History/u);
   } finally {
@@ -364,6 +381,6 @@ void test("outcome and restore failures retain inputs and retry with audit", asy
   assert.ok(restored.includes(`Marked Won't do by ${LEAD_FORM_FIXTURE.leadName}`));
   assert.ok(restored.includes(reason));
   assert.ok(restored.includes(`Restored plan by ${LEAD_FORM_FIXTURE.leadName}`));
-  await assertStatus({ column: "This week", text }, "In progress");
+  await assertStatus({ column: "This week", text, unplanned: true }, "In progress");
   assert.equal(await historyText(LEAD_FORM_FIXTURE.previousReportId), previous);
 });

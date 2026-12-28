@@ -5,6 +5,7 @@ import Link from "next/link";
 import { type JSX, useEffect, useRef } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { ToggleLabel } from "../../../../shared/ui/layout/toggle-label";
 
 function OrgCount({
   orgCount,
@@ -59,15 +60,16 @@ interface QueueFilterNoticeProps {
   readonly listed: number;
   readonly total: number;
   readonly clearHref: string | undefined;
+  readonly onFilter?: (() => void) | undefined;
 }
 
-function QueueFilterLink({ awaitingOnly, clearHref }: QueueFilterNoticeProps) {
+function QueueFilterLink({ awaitingOnly, clearHref, onFilter }: QueueFilterNoticeProps) {
   const t = useTranslations("headDashboard");
   if (!clearHref) return null;
   return (
     <Button asChild variant="outline" size="touch">
-      <Link href={clearHref} scroll={false}>
-        {t(awaitingOnly ? "queue.showAll" : "queue.showPending")}
+      <Link href={clearHref} scroll={false} onNavigate={() => onFilter?.()}>
+        <ToggleLabel active={awaitingOnly} on={t("queue.showAll")} off={t("queue.showPending")} />
       </Link>
     </Button>
   );
@@ -93,9 +95,9 @@ function QueueFilterLabel({ loaded, listed, total }: QueueFilterNoticeProps) {
 export function QueueFilterNotice(props: QueueFilterNoticeProps): JSX.Element | null {
   if (filterNoticeHidden(props)) return null;
   return (
-    <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2 text-compact text-[var(--color-muted-foreground)]">
-      {props.awaitingOnly ? <QueueFilterLabel {...props} /> : null}
+    <div className="mt-2 flex min-w-0 flex-wrap items-start gap-x-2 gap-y-2 text-compact text-[var(--color-muted-foreground)]">
       <QueueFilterLink {...props} />
+      {props.awaitingOnly ? <QueueFilterLabel {...props} /> : null}
     </div>
   );
 }

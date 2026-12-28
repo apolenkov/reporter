@@ -139,6 +139,15 @@ by an actionable reason. The surface MUST show loading, async test progress,
 preparation progress, and operation errors in accessible regions without
 inventing a new lifecycle state or changing server semantics.
 
+#### Scenario: Initial configuration load and retry
+
+- **WHEN** the initial provider or feature read is pending
+- **THEN** the corresponding readiness value is withheld until known
+- **AND** the placeholder reserves the status heading and three step positions for unconfigured, draft and active providers, followed by one neutral block with no speculative form or buttons
+- **AND** the readiness status stays mounted and silent until both reads succeed, without exposing placeholder controls
+- **WHEN** the provider read fails without cached data
+- **THEN** a single alert offers retry in the same space, including a failed catalog read in the retry
+
 #### Scenario: Administrator scans an active provider
 
 - **WHEN** an administrator opens `/admin?tab=ai` with an active revision

@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import type { JSX } from "react";
 
 import { KeyboardCommandsProvider } from "../../features/keyboard-commands";
@@ -9,8 +10,12 @@ import { SessionProvider, useSession } from "../../shared/lib/auth/session-provi
 import { useTRPC } from "../../shared/lib/trpc/trpc-context";
 import { PageState } from "../../shared/ui/feedback/page-state/page-state";
 import { CURRENT_REPORT_ROUTE } from "../../shared/ui/feedback/page-state/report-states";
-import { NavBar } from "../../shared/ui/navigation/nav-bar/nav-bar";
 import { REPORTS_ROUTE } from "../../shared/ui/navigation/nav-links/nav-links";
+
+// The root not-found boundary is also sent to guests on the sign-in page.
+const NavBar = dynamic(() =>
+  import("../../shared/ui/navigation/nav-bar/nav-bar").then((module) => module.NavBar),
+);
 
 export function GuestMessage(): JSX.Element {
   const t = useTranslations("site");

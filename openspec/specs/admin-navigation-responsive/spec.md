@@ -6,6 +6,28 @@ Defines Admin tab and primary navigation, Settings secondary navigation and the 
 
 ## Requirements
 
+### Requirement: Admin Home Shows Existing Operational Actions
+
+On the Users landing section, the admin MUST see a compact action summary above
+the existing people list. It MUST reuse the tab counts and request the open
+period bucket alongside the initial snapshot. Only incomplete weeks with known
+submission counts need attention. Below the desktop strip, existing navigation
+links replace duplicate counts. On phones the week is omitted to keep the
+first person in view.
+
+#### Scenario: First visit to the people list
+
+- **WHEN** counts are pending
+- **THEN** space is reserved without announcing an error
+- **AND** failed reads alone cause a partial data notice
+- **AND** an incomplete open week links to Periods with its submitted and total counts
+
+#### Scenario: Confirmed empty actions
+
+- **WHEN** both counts are zero and no open week needs submissions
+- **THEN** the desktop summary is a single calm line
+- **AND** missing counts do not become confirmed zeroes
+
 ### Requirement: Admin Tab Strip Navigates Client-Side
 
 The desktop admin tab strip MUST navigate between tabs client-side (via

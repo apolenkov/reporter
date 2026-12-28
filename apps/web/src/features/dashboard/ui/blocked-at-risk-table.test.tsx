@@ -165,9 +165,9 @@ describe("BlockedAtRiskTable — preview and grouping by product", () => {
     const flagged = { ...risk, unbackedMark: "red" as const };
     const { rerender } = render(<BlockedAtRiskTable items={[flagged, blocked]} expanded />);
     expect(screen.getByText("Vendor patch pending")).toBeVisible();
-    expect(screen.queryByText("Blocked status without a blocker")).toBeNull();
+    expect(screen.queryByText("Unknown: no risk recorded")).toBeNull();
     rerender(<BlockedAtRiskTable items={[flagged, { ...blocked, description: "  " }]} expanded />);
-    expect(screen.getByText("Blocked status without a blocker")).toBeVisible();
+    expect(screen.getByText("Unknown: no risk recorded")).toBeVisible();
   });
 
   it("groups only the expanded issues by product identity and keeps every risk link", () => {
@@ -256,11 +256,11 @@ describe("BlockedAtRiskTable — preview and grouping by product", () => {
     const items = [{ ...item, severity: "at-risk" as const, unbackedMark: "red" as const }];
     const { rerender } = render(<BlockedAtRiskTable items={items} expanded={false} />);
 
-    expect(screen.queryByText("Blocked status without a blocker")).toBeNull();
+    expect(screen.queryByText("Unknown: no risk recorded")).toBeNull();
     rerender(<BlockedAtRiskTable items={items} expanded />);
-    const note = screen.getByText("Blocked status without a blocker");
+    const note = screen.getByText("Unknown: no risk recorded");
     expect(note).toBeVisible();
-    expect(note.parentElement).toHaveTextContent("BillingBlocked status without a blocker");
+    expect(note.parentElement).toHaveTextContent("BillingUnknown: no risk recorded");
     expect(screen.queryByText("Blocked")).toBeNull();
   });
 });
@@ -286,6 +286,10 @@ describe("BlockedAtRiskTable — preview and show more", () => {
     expect(collapse).toHaveAttribute("aria-expanded", "true");
     expect(collapse).toHaveAttribute("aria-controls", contentId);
 
+    expect(collapse.querySelector("[aria-hidden=true]")).toHaveAttribute(
+      "data-label",
+      "All 4 issues",
+    );
     collapse.focus();
     fireEvent.click(collapse);
     expect(screen.queryByText("Reason 3")).not.toBeInTheDocument();

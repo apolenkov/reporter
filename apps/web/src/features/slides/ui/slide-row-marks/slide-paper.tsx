@@ -38,7 +38,7 @@ function PaperRecord({ record }: { readonly record: MeetingRecord }) {
   return (
     <li data-record-id={record.id} className="break-inside-avoid break-words">
       <p>
-        {record.rank === null ? null : <b>{t("header.priorityBadge", { rank: record.rank })} </b>}
+        {record.rank === null ? null : <b>{t("header.priorityBadge")} </b>}
         {record.text} <span className={MUTED}>{`· ${byline.filter(Boolean).join(" · ")}`}</span>
       </p>
       {facts.map((fact) => (

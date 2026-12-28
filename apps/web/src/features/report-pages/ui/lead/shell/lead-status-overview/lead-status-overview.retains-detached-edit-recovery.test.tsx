@@ -125,11 +125,10 @@ describe("LeadForm Overview", () => {
       </Wrapper>,
     );
     await openItemEditor(user, "Current work");
-    // "Edit details" is also the row's menu label; scope to the editor form.
     const editor = screen.getByRole("form", {
       name: "This week update for Payments",
     });
-    await user.click(within(editor).getByText("Edit details"));
+    expect(within(editor).getByLabelText("Product")).toBeVisible();
     await user.selectOptions(screen.getByLabelText("Product"), `product:${SECOND_PROJECT_ID}`);
     await user.click(screen.getByRole("button", { name: "Save" }));
 
@@ -175,7 +174,7 @@ describe("LeadForm Overview", () => {
     const editor = screen.getByRole("form", {
       name: "This week update for Payments",
     });
-    await user.click(within(editor).getByText("Edit details"));
+    expect(within(editor).getByLabelText("Product")).toBeVisible();
     await user.selectOptions(screen.getByLabelText("Product"), `product:${SECOND_PROJECT_ID}`);
     await user.click(screen.getByRole("button", { name: "Save" }));
 
@@ -361,7 +360,7 @@ describe("LeadForm Overview", () => {
     });
   });
 
-  it("returns focus to More details when dismissing the unchanged Sheet", async () => {
+  it("returns focus to the pencil when dismissing unchanged fields", async () => {
     const user = userEvent.setup();
     const saveDraft = vi.fn();
     const resolvePlan = vi.fn(() => Promise.resolve({}));
@@ -376,11 +375,8 @@ describe("LeadForm Overview", () => {
 
     expect(saveDraft).not.toHaveBeenCalled();
     expect(resolvePlan).not.toHaveBeenCalled();
-    const moreDetails = await screen.findByRole("button", {
-      name: "More details",
-    });
     await pollUntil(() => {
-      expect(moreDetails).toHaveFocus();
+      expect(screen.getByRole("button", { name: "Edit details: Next work" })).toHaveFocus();
     });
   });
 

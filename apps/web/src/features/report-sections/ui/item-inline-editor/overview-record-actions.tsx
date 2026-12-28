@@ -1,13 +1,6 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { TooltipProvider } from "@weeklyreport/ui/components/ui/sheet/tooltip";
-import {
-  ArrowLeft,
-  ArrowRight,
-  type LucideIcon,
-  Maximize2,
-  MessageSquare,
-  Trash2,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, type LucideIcon, MessageSquare, Trash2 } from "lucide-react";
 import type { JSX } from "react";
 import { toast } from "sonner";
 
@@ -19,6 +12,7 @@ import {
   type ShortcutId,
 } from "../../../../shared/lib/keyboard/shortcut-registry";
 import { ReasonTooltip } from "../../../../shared/ui/report-shell/reason-tooltip";
+import { UNAVAILABLE_ARROW_CLASS } from "../../../../shared/ui/report-shell/unavailable-arrow";
 import type { PanelProps } from "../overview-record-context/overview-record-context";
 
 export function moveUnavailableReason(
@@ -38,6 +32,7 @@ export function moveUnavailableReason(
 interface RecordActionProps {
   readonly label: string;
   readonly Icon: LucideIcon;
+  readonly className?: string;
   readonly reason?: string | undefined;
   readonly act: (origin: HTMLButtonElement) => void;
   readonly shortcutId?: ShortcutId | undefined;
@@ -45,7 +40,7 @@ interface RecordActionProps {
 
 // A function, not a component: the tooltip hands its trigger props to the button itself.
 function renderActionButton(
-  { label, Icon, reason, act, shortcutId }: RecordActionProps,
+  { label, Icon, reason, act, shortcutId, className }: RecordActionProps,
   keys: string | null,
 ) {
   return (
@@ -53,6 +48,7 @@ function renderActionButton(
       type="button"
       size="icon-sm"
       variant="ghost"
+      className={className}
       aria-label={label}
       title={reason || keys ? undefined : label}
       aria-keyshortcuts={shortcutId ? ariaKeyshortcuts(shortcutId) : undefined}
@@ -86,7 +82,6 @@ type PanelActionsProps = Pick<PanelProps, "item" | "editor" | "openDiscussion" |
   cancel: () => void;
   save: () => void;
   askDelete: () => void;
-  details: (origin: HTMLButtonElement) => void;
 };
 
 function MoveAction({
@@ -101,6 +96,7 @@ function MoveAction({
     <RecordAction
       label={next ? t("sh.mt") : t("sh.mn")}
       Icon={next ? ArrowLeft : ArrowRight}
+      className={UNAVAILABLE_ARROW_CLASS}
       reason={moveUnavailableReason(t, { moveReason, dirty, canMove: editor.move != null })}
       act={() => editor.move?.()}
       shortcutId={next ? "movePrev" : "moveNext"}
@@ -127,25 +123,38 @@ function SubmitActions({
   );
 }
 
-export function PanelActions(props: PanelActionsProps): JSX.Element {
-  const { item, editor, openDiscussion, deletion, askDelete, details } = props;
+type RecordToolsProps = Pick<
+  PanelActionsProps,
+  "item" | "editor" | "openDiscussion" | "moveReason" | "deletion" | "askDelete" | "dirty"
+>;
+
+/** The comments, the move in one press and Delete. */
+export function RecordTools(props: Readonly<RecordToolsProps>): JSX.Element {
+  const { item, editor, openDiscussion, deletion, askDelete } = props;
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <>
       <RecordAction
         label={t("sh.dc2", { count: item.comments.length })}
         Icon={MessageSquare}
         act={openDiscussion}
       />
       <MoveAction {...props} />
-      <RecordAction label={t("sh.md")} Icon={Maximize2} act={details} />
       <RecordAction
         label={tc("actions.delete")}
         Icon={Trash2}
         act={askDelete}
         reason={editor.pending ? t("rec.ss") : deletion}
       />
+    </>
+  );
+}
+
+export function PanelActions(props: PanelActionsProps): JSX.Element {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <RecordTools {...props} />
       <SubmitActions {...props} />
     </div>
   );

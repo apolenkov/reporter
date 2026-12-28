@@ -1,11 +1,8 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { TrafficLightHistoryOutput, TrafficLightStatus } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
-import enCommon from "../../../i18n/messages/en/common.json";
-import ruCommon from "../../../i18n/messages/ru/common.json";
 import { expectDefined } from "../../../test-utils/expect-defined.js";
-import { MIN_STATUS_COL_REM } from "./analytics-table";
 import { LeadSubmissionsTable } from "./lead-submissions.table";
 import { PeriodComparisonTable } from "./period-comparison.table";
 import { TrafficLightHistoryTable } from "./traffic-light-history.table";
@@ -37,14 +34,18 @@ function transitionRow(previous: Status | undefined, latest: Status | undefined)
 
 function expectMarker(cell: HTMLElement, word: string | null): void {
   if (word === null) {
-    expect(cell).not.toHaveTextContent(/Recovered|Slipped/);
+    expect(cell).not.toHaveTextContent(/Recovered|Slipped|Status appeared|Status went missing/);
     return;
   }
   const marker = within(cell).getByText(word);
   expect(marker).toHaveClass("text-muted-foreground");
-  expect(marker.querySelector('[aria-hidden="true"]')).toHaveTextContent(
-    word === "Recovered" ? "↑" : "↓",
-  );
+  expect(marker.parentElement).toHaveClass("flex", "items-center", "gap-x-2");
+  expect(marker).not.toHaveClass("ml-2");
+  if (word === "Recovered" || word === "Slipped") {
+    expect(marker.querySelector('[aria-hidden="true"]')).toHaveTextContent(
+      word === "Recovered" ? "↑" : "↓",
+    );
+  }
   expect(screen.getAllByText(word)).toHaveLength(1);
 }
 
@@ -178,7 +179,7 @@ describe("History latest period", () => {
     const summary = screen.getByText(/Period/);
     expect(summary.closest('[role="region"]')).toBeNull();
     expect(summary.textContent).toBe(
-      "Period Aug 24\u201330, 2026: 1 product blocked, 1 at risk, 1 on track, 2 no status",
+      "Period Aug 24\u201330, 2026: 1 product blocked, 1 product at risk, 1 product on track, 2 products without status",
     );
     const latest = screen.getByRole("columnheader", {
       name: "Aug 24\u201330, 2026 Latest",
@@ -237,11 +238,11 @@ describe("History latest period", () => {
     ["red", "red", null],
     ["yellow", "yellow", null],
     ["green", "green", null],
-    [null, "red", null],
-    ["green", null, null],
+    [null, "red", "Status appeared"],
+    ["green", null, "Status went missing"],
     [null, null, null],
-    [undefined, "red", null],
-    ["green", undefined, null],
+    [undefined, "red", "Status appeared"],
+    ["green", undefined, "Status went missing"],
     [undefined, undefined, null],
   ];
   it.each(transitions)("marks %s → %s as %s only in the latest cell", (previous, latest, word) => {
@@ -253,9 +254,11 @@ describe("History latest period", () => {
         openRisks={noRisks}
       />,
     );
+    const fold = screen.queryByRole("button", { name: /Unchanged: 1 product|No status: 1/ });
+    if (fold) fireEvent.click(fold);
     const projectRow = expectDefined(screen.getByRole("rowheader", { name: "A" }).closest("tr"));
     const cells = within(projectRow).getAllByRole("cell");
-    expect(cells[1]).not.toHaveTextContent(/Recovered|Slipped/);
+    expect(cells[1]).not.toHaveTextContent(/Recovered|Slipped|Status appeared|Status went missing/);
     expectMarker(expectDefined(cells[0]), word);
   });
 
@@ -277,7 +280,9 @@ describe("History latest period", () => {
       />,
     );
     const projectRow = expectDefined(screen.getByRole("rowheader", { name: "A" }).closest("tr"));
-    expect(within(projectRow).getByRole("cell")).not.toHaveTextContent(/Recovered|Slipped/);
+    expect(within(projectRow).getByRole("cell")).not.toHaveTextContent(
+      /Recovered|Slipped|Status appeared|Status went missing/,
+    );
     expect(screen.getByRole("columnheader", { name: "Aug 17\u201323, 2026 Latest" })).toBeVisible();
     expect(screen.queryByText(/Scroll horizontally/)).toBeNull();
   });
@@ -451,138 +456,5 @@ describe("Trends real frozen ranges", () => {
         `Latest period — compared with previous period ${label}. Risk change is latest minus previous.`,
       ),
     ).toBeVisible();
-  });
-});
-
-describe("Trends table layout", () => {
-  const periodPair = {
-    periodA: {
-      periodStart: "2026-08-17",
-      periodEnd: "2026-08-23",
-      reportId: REPORT_A,
-      omissions: OMISSIONS,
-    },
-    periodB: {
-      periodStart: "2026-08-24",
-      periodEnd: "2026-08-30",
-      reportId: REPORT_B,
-      omissions: OMISSIONS,
-    },
-  };
-  type Light = "green" | "red" | null;
-  const row = (
-    projectName: string,
-    [statusA, statusB]: readonly [Light, Light],
-    riskDelta = 0,
-  ) => ({
-    projectId: projectName,
-    projectName,
-    statusA,
-    statusB,
-    riskCountA: 0,
-    riskCountB: 0,
-    riskDelta,
-  });
-
-  it("shares one fixed grid, a light row border and right-aligned numbers", () => {
-    render(
-      <PeriodComparisonTable
-        headingId="comparison-heading"
-        {...periodPair}
-        rows={[row("Alpha", ["green", "red"], 1)]}
-      />,
-    );
-    const table = screen.getByRole("table");
-    expect(table).toHaveClass("table-fixed", "[&_td]:tabular-nums");
-    expect(table.className).toContain("[&_tr]:border-[var(--color-border)]");
-    expect(table.querySelectorAll("col")).toHaveLength(6);
-    expect(screen.getByRole("columnheader", { name: "Risk change" })).toHaveClass("text-right");
-    expect(screen.getByText("+1")).toHaveClass("text-right");
-  });
-
-  it("keeps hyphenated project names whole instead of wrapping at the hyphen", () => {
-    render(
-      <PeriodComparisonTable
-        headingId="comparison-heading"
-        {...periodPair}
-        rows={[row("Platform e-commerce", ["green", "red"])]}
-      />,
-    );
-    expect(screen.getByText("e-commerce")).toHaveClass("whole-word");
-  });
-
-  it("orders comparison rows by latest status severity, then name", () => {
-    render(
-      <PeriodComparisonTable
-        headingId="comparison-heading"
-        {...periodPair}
-        rows={[
-          row("Beta", ["green", "green"], 0),
-          row("Zulu", ["green", "red"], 2),
-          row("Alpha", ["red", "green"], -1),
-        ]}
-      />,
-    );
-    expect(screen.getAllByRole("rowheader").map((header) => header.textContent)).toEqual([
-      "Zulu",
-      "Alpha",
-      "Beta",
-    ]);
-  });
-
-  it("folds an unchanged comparison behind a disclosure", () => {
-    const { container } = render(
-      <PeriodComparisonTable
-        headingId="comparison-heading"
-        {...periodPair}
-        rows={[row("Alpha", ["green", "green"]), row("Beta", [null, null])]}
-      />,
-    );
-    const details = container.querySelector("details");
-    expect(details).not.toBeNull();
-    expect(details).not.toHaveAttribute("open");
-    expect(details?.querySelector("summary")).toHaveTextContent(
-      "No status or risk changes between these periods.",
-    );
-  });
-
-  it("leaves a comparison with changes unfolded", () => {
-    const { container } = render(
-      <PeriodComparisonTable
-        headingId="comparison-heading"
-        {...periodPair}
-        rows={[row("Alpha", ["green", "red"], 1)]}
-      />,
-    );
-    expect(container.querySelector("details")).toBeNull();
-  });
-
-  it("keeps the phone data column wide enough for the widest status badge", () => {
-    render(
-      <PeriodComparisonTable
-        headingId="comparison-heading"
-        {...periodPair}
-        rows={[row("Alpha", ["green", "red"])]}
-      />,
-    );
-    const table = screen.getByRole("table");
-    const phoneColumn = /\[--analytics-data-col:(\d+(?:\.\d+)?)rem\]/.exec(table.className);
-    // Below `sm` every data column fits the whole badge — the thirteen-letter
-    // Russian "Blocked" is the widest label — so the pill scrolls inside the
-    // region instead of overlapping the neighbouring cell.
-    expect(Number(phoneColumn?.[1])).toBeGreaterThanOrEqual(MIN_STATUS_COL_REM);
-    // The badge stays one unbroken pill from `sm` on, so `sm` keeps the same
-    // minimum; only `lg` widens the column further.
-    expect(table.className).toContain("sm:[--analytics-data-col:9rem]");
-    expect(table.className).toContain("lg:[--analytics-data-col:9.5rem]");
-  });
-
-  it("keeps every screen status label short enough to fit the phone column", () => {
-    const screenLabels = [enCommon, ruCommon].flatMap((messages) =>
-      Object.values(messages.statusLabels).map((labels) => labels.screen),
-    );
-    // Fourteen text-xs characters plus glyph, gap and badge padding still fit
-    // inside the phone column of MIN_STATUS_COL_REM.
-    expect(Math.max(...screenLabels.map((label) => label.length))).toBeLessThanOrEqual(14);
   });
 });

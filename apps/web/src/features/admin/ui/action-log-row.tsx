@@ -42,13 +42,23 @@ function UserCell({
   );
 }
 
-function ProcedureCell({ row }: { readonly row: AdminActionLogEvent }) {
+function ActionTarget({ targetLabel }: { readonly targetLabel?: string | undefined }) {
+  if (targetLabel === undefined) return null;
+  return (
+    <span className="block break-words text-compact text-[var(--color-muted-foreground)]">
+      {targetLabel}
+    </span>
+  );
+}
+
+function ProcedureCell({ row, targetLabel }: Pick<ActionLogEntryProps, "row" | "targetLabel">) {
   const locale = useAppLocale();
   return (
     <TableCell>
       <div className="text-compact font-semibold text-[var(--color-foreground)]">
         {procedureLabel(row.procedure, locale)}
       </div>
+      <ActionTarget targetLabel={targetLabel} />
     </TableCell>
   );
 }
@@ -80,6 +90,7 @@ function StatusCell({ row }: { readonly row: AdminActionLogEvent }) {
 interface ActionLogEntryProps {
   readonly row: AdminActionLogEvent;
   readonly userName?: string | null | undefined;
+  readonly targetLabel?: string | undefined;
   readonly timeZone: string;
 }
 
@@ -129,7 +140,12 @@ function RowDetailsRow({
   );
 }
 
-export function ActionLogRow({ row, userName, timeZone }: ActionLogEntryProps): JSX.Element {
+export function ActionLogRow({
+  row,
+  userName,
+  targetLabel,
+  timeZone,
+}: ActionLogEntryProps): JSX.Element {
   const locale = useAppLocale();
   const [expanded, setExpanded] = useState(false);
   const detailId = useId();
@@ -144,7 +160,7 @@ export function ActionLogRow({ row, userName, timeZone }: ActionLogEntryProps): 
           {formatTimestamp(row.createdAt, locale, timeZone)}
         </TableCell>
         <UserCell row={row} userName={userName} />
-        <ProcedureCell row={row} />
+        <ProcedureCell row={row} targetLabel={targetLabel} />
         <StatusCell row={row} />
         <TableCell className="text-right" stickyEnd>
           <RowToggleButton expanded={expanded} detailId={detailId} onToggle={toggle} />
@@ -156,6 +172,7 @@ export function ActionLogRow({ row, userName, timeZone }: ActionLogEntryProps): 
 }
 
 function CardActor({ row, userName }: Pick<ActionLogEntryProps, "row" | "userName">) {
+  const t = useTranslations("adminOps");
   const common = useTranslations("common");
   const locale = useAppLocale();
   return (
@@ -163,7 +180,7 @@ function CardActor({ row, userName }: Pick<ActionLogEntryProps, "row" | "userNam
       <span
         className={`break-words text-compact text-[var(--color-foreground)]${userName ? " font-medium" : ""}`}
       >
-        {actorLabel(row.userId, userName, locale)}
+        {t("actionLog.actor", { name: actorLabel(row.userId, userName, locale) })}
       </span>
       <span className="text-xs text-[var(--color-muted-foreground)]">
         {row.role ? common(`roles.${row.role}`) : "-"}
@@ -175,6 +192,7 @@ function CardActor({ row, userName }: Pick<ActionLogEntryProps, "row" | "userNam
 function CardSummary({
   row,
   userName,
+  targetLabel,
   timeZone,
   expanded,
 }: ActionLogEntryProps & { readonly expanded: boolean }) {
@@ -191,6 +209,7 @@ function CardSummary({
       <span className="text-sm font-semibold text-[var(--color-foreground)]">
         {procedureLabel(row.procedure, locale)}
       </span>
+      <ActionTarget targetLabel={targetLabel} />
       <CardActor row={row} userName={userName} />
       <span className="inline-flex items-center gap-1 text-compact font-semibold text-[var(--color-foreground)]">
         {t("actionLog.detailsButton")}
@@ -218,7 +237,8 @@ function CardDetails({
   );
 }
 
-export function ActionLogCard({ row, userName, timeZone }: ActionLogEntryProps): JSX.Element {
+export function ActionLogCard(props: ActionLogEntryProps): JSX.Element {
+  const { row, timeZone } = props;
   const [expanded, setExpanded] = useState(false);
   const detailId = useId();
 
@@ -235,7 +255,7 @@ export function ActionLogCard({ row, userName, timeZone }: ActionLogEntryProps):
           setExpanded((current) => !current);
         }}
       >
-        <CardSummary row={row} userName={userName} timeZone={timeZone} expanded={expanded} />
+        <CardSummary {...props} expanded={expanded} />
       </Button>
       {expanded ? <CardDetails row={row} timeZone={timeZone} detailId={detailId} /> : null}
     </li>

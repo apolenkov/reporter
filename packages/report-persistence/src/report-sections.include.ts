@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 
-// One include policy preserves the three record collections' durable identity
-// order and their existing comment projection.
+// SQL gives a deterministic input. The mapper applies compareReportRecords
+// for priority and legacy IDs before UUIDv7 across all three collections.
 const recordWithCommentsInclude = {
   orderBy: { stableId: "asc" },
   include: {

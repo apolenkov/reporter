@@ -26,8 +26,8 @@
     "blocked": "Blocked",
     "atRisk": "At risk",
     "onTrack": "On track",
-    "markedRed": "Blocked status without a blocker",
-    "markedYellow": "At-risk status without a risk",
+    "markedRed": "Unknown: no risk recorded",
+    "markedYellow": "Unknown: no risk recorded",
     "markedCount": "Products with a status but without a risk or blocker: {count}"
   },
   "progress": {

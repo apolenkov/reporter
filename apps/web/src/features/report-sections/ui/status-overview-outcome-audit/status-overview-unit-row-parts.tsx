@@ -1,4 +1,4 @@
-import { type JSX } from "react";
+import { type JSX, type ReactNode } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import type { StatusOverviewLineageRow } from "../../model/stage-ownership/status-overview-lineage";
@@ -16,7 +16,7 @@ function previousUnavailableNoticeText(
   t: AppTranslator<"leadOverview">,
 ): string | null {
   if (column.items.length > 0) return null;
-  return column.availability === "unavailable" ? t("ln.pu") : t("ln.np");
+  return column.availability === "unavailable" ? column.reason : t("ln.np");
 }
 
 function previousColumnNotice(
@@ -74,13 +74,10 @@ interface UnitRecordSlotProps {
   readonly recordSlot: ItemHandlers["recordSlot"];
 }
 
-function UnitRecordSlot(props: UnitRecordSlotProps): JSX.Element | null {
+/** The form opens in a dialog, so it takes no room in the card. */
+function UnitRecordSlot(props: UnitRecordSlotProps): ReactNode {
   if (props.recordSlot?.unitKey !== props.unit.key) return null;
-  return (
-    <div className="min-w-0 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-muted)]/35 px-4 py-3">
-      {props.recordSlot.content}
-    </div>
-  );
+  return props.recordSlot.content;
 }
 
 interface UnitWeekSectionsProps {
@@ -110,7 +107,7 @@ export function UnitWeekSections(props: UnitWeekSectionsProps): JSX.Element {
   return (
     <>
       <UnitRecordSlot unit={unit} recordSlot={recordSlot} />
-      <SavedRecords unit={unit} editable={editable} panel={recordsPanel} />
+      {!recordsPanel && <SavedRecords unit={unit} editable={editable} panel={undefined} />}
       <LineageRowList
         readOnly={!editable}
         rows={rows}
@@ -121,6 +118,7 @@ export function UnitWeekSections(props: UnitWeekSectionsProps): JSX.Element {
         renderEntryFooter={footer}
         handlers={handlers}
       />
+      {recordsPanel && <SavedRecords unit={unit} editable={editable} panel={recordsPanel} />}
     </>
   );
 }

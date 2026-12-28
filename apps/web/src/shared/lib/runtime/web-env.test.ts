@@ -7,6 +7,10 @@ afterEach(() => {
 });
 
 describe("webEnvSchema", () => {
+  it("excludes signed-in build metadata from the runtime imported on sign-in", () => {
+    expect(webEnv).not.toHaveProperty("build");
+  });
+
   it("rejects a malformed toggle instead of coercing it to off", () => {
     const result = webEnvSchema.safeParse({
       NEXT_PUBLIC_DEV_ROLE_SWITCHER: "ture",

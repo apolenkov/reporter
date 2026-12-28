@@ -8,7 +8,7 @@ import { StickyWeekTabsProvider } from "../../../../../../../shared/ui/report-sh
 import { countPendingPlans, type projectStatusOverview } from "../../../../../../report-sections";
 import { LeadFormDialogsLazy } from "../../../chrome/lazy/lead-form-dialogs-lazy";
 import { LeadCompletionLayout } from "../../../chrome/lead-completion-layout";
-import { LeadOverviewDetails } from "../../lead-form-unfinished-save/lead-overview-details";
+import { LeadOverviewReviewFeedback } from "../../../chrome/lead-form-toolbar-layout/lead-overview-review-feedback";
 import { OverviewPlacementConfirmation } from "../../overview-placement-confirmation/overview-placement-confirmation";
 export { buildStatusOverviewDetailsHref } from "./lead-status-overview-content-helpers";
 import { guidedStepFromParam } from "../../guided-weekly-flow/guided-weekly-model";
@@ -91,8 +91,10 @@ function OverviewWriteBody({
   readonly guidedActive: boolean;
   readonly detailsHref: string | undefined;
 }) {
+  const section = controller.readyEditor?.view.data.byPeriodData?.section;
   return (
     <>
+      {section && <LeadOverviewReviewFeedback section={section} placement="support" />}
       <OverviewGrid
         {...controller}
         hidePreviousColumn={guidedActive}
@@ -101,8 +103,7 @@ function OverviewWriteBody({
         keptNextStableIds={controller.guided.keptNextStableIds}
         detailsHref={detailsHref}
       />
-      <OverviewOpenWork controller={controller} />
-      <LeadOverviewDetails editor={controller.readyEditor} pendingInput={controller.pendingInput} />
+      {!guidedActive && <OverviewOpenWork controller={controller} />}
     </>
   );
 }
@@ -143,18 +144,18 @@ interface OverviewGuidedProps {
 
 function OverviewGuided(props: OverviewGuidedProps) {
   const { controller, detailsHref, hasUnansweredPlans } = props;
-  const { model, plan, verdict, guided, canEdit: guidedActive } = controller;
+  const { model, plan, guided, canEdit: guidedActive } = controller;
   return (
     <GuidedWeeklyShell
       active={guidedActive}
       guided={guided}
+      health={controller.health}
       model={model}
       readiness={controller.readiness}
       hasUnansweredPlans={hasUnansweredPlans}
       pendingInput={controller.pendingInput}
       canStartAction={controller.canStartAction}
       submitDisabled={!controller.readiness.canOpenConfirmation}
-      onVerdict={verdict.onVerdict}
       onOpenWork={plan.openWork}
       onClarifyRecord={controller.dialog.editRecord}
       onRequestSubmit={controller.completion.completionActions.onSubmit}
@@ -204,7 +205,7 @@ function OverviewPage(props: OverviewPageProps) {
     );
   return (
     <div
-      className="min-w-0 space-y-4 pb-6 md:pb-0"
+      className="min-w-0 space-y-2 pb-6 md:space-y-4 md:pb-0"
       data-testid="lead-status-overview-page"
       data-layout-key="report-page"
       data-layout-stability="position-width"

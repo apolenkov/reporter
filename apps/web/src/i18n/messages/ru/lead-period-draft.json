@@ -67,14 +67,6 @@
     "fillSuccess": "Раздел заполнен из выбранного периода"
   },
   "guided": {
-    "carryApplied": "Сохранено назначений: {count}.",
-    "carryNothing": "Выбор не изменился — сохранять нечего.",
-    "carryFailed": "Не сохранено: {items}. Выбор не сброшен. Проверьте связь и повторите сохранение.",
-    "applyFailures": "Не удалось применить: {details}.",
-    "applyFailureRow": "{text} — {reason}",
-    "applyFailureExists": "уже есть в разделе",
-    "applyFailureStage": "не найден подходящий этап или продукт",
-    "applyFailureMove": "позицию нельзя перенести",
     "pasteSaveFailed": "Не удалось сохранить записи. Текст остался в поле.",
     "pasteDuplicates": "Добавлено {count}, уже было {duplicates}",
     "removedDuplicates": "Удалено повторов — {count}",

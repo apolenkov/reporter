@@ -10,6 +10,7 @@ import { type BrowserSnapshot, command, refsByRole, snapshot } from "../../lead-
 import { scopeSnapshot, waitClosed, waitScope } from "../../lead-form/helpers.js";
 import { waitSnapshot } from "../../lead-form/overview/wait-snapshot.js";
 import { RU } from "../../lead-form/tests/circle/ru-labels.js";
+import { createInput, type DayInput } from "./day-input.js";
 import { entryForm, entryLine, type EntryWeek } from "./lead-day-labels.js";
 import {
   type Anchors,
@@ -47,13 +48,11 @@ interface DayRunOptions {
   readonly width: number;
 }
 
-export interface DayRun {
+export interface DayRun extends DayInput {
+  readonly directory: string;
   readonly width: number;
   readonly rows: number;
   findRef: (role: string, name?: string | RegExp, inside?: Scope) => Promise<string>;
-  tap: (ref: string) => Promise<void>;
-  pressKey: (key: string) => Promise<void>;
-  fill: (ref: string, text: string) => Promise<void>;
   clickRole: (
     role: string,
     name: string,
@@ -182,22 +181,6 @@ const createCounter = (): Counter => {
   };
 };
 
-/** Pointer work; every press passes here, so a step can count its presses. */
-const createInput = (counter: Counter): Pick<DayRun, "tap" | "pressKey" | "fill"> => ({
-  tap: async (ref) => {
-    counter.add();
-    await command(["click", ref]);
-  },
-  pressKey: async (key) => {
-    counter.add();
-    await command(["press", key]);
-  },
-  fill: async (ref, text) => {
-    counter.add();
-    await command(["fill", ref, text]);
-  },
-});
-
 /** Role-and-name lookups on the latest snapshot, page-wide or inside a scope. */
 const createFinder = (): Pick<DayRun, "findRef" | "showsField"> => ({
   findRef: async (role, name, inside) => {
@@ -324,6 +307,7 @@ export function createDayRun(options: DayRunOptions): DayRun {
   const ledger: Ledger = { options, counter, written };
   return {
     width: options.width,
+    directory: options.directory,
     get rows() {
       return written.value;
     },

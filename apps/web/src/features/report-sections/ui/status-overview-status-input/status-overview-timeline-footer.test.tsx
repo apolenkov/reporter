@@ -87,9 +87,7 @@ describe("unit creation controls", () => {
       />,
     );
     expect(screen.getAllByRole("textbox")).toHaveLength(2);
-    const hint = screen.getByText(
-      "Add at least one item for this week to Incident duty before submitting.",
-    );
+    const hint = screen.getByText("Add at least one entry to “Incident duty” for this week.");
     expect(hint).toBeVisible();
     expect(screen.getAllByRole("textbox")[0]).toHaveAttribute("aria-describedby", hint.id);
     expect(screen.queryByRole("button", { name: /Planning/ })).toBeNull();

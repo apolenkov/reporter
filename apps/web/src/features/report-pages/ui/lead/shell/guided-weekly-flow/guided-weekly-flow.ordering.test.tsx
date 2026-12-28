@@ -1,6 +1,10 @@
 import { fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { LeadOpenWorkHistoryOccurrence, ReportSectionReadModel } from "@weeklyreport/shared";
+import type {
+  LeadOpenWorkHistoryOccurrence,
+  ReportSectionReadModel,
+  ResolvePlanInput,
+} from "@weeklyreport/shared";
 import { afterEach, expect, it, vi } from "vitest";
 import { z } from "zod";
 
@@ -8,7 +12,15 @@ import { makeReportSectionFixture } from "../../../../../../test-utils/report-se
 import { projectStatusOverview } from "../../../../../report-sections";
 import { WON_T_DO_RESOLUTION } from "../../../../../report-sections/model/status-overview-next-step/status-overview.fixtures";
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
-import { CARRY_ITEM, carryRow, serverSortedSaveDraft } from "../tests/guided-carry.fixtures";
+import {
+  answerField,
+  CARRY_ITEM,
+  choose,
+  markedField,
+  planServer,
+  queryAnswerFields,
+  serverSortedSaveDraft,
+} from "../tests/guided-carry.fixtures";
 import { PROJECT_ID, REPORT_ID, Wrapper } from "../tests/lead-status-overview.fixtures";
 import { useGuidedWeeklyFlow } from "./use-guided-weekly-flow";
 
@@ -23,36 +35,17 @@ afterEach(() => {
 });
 
 function visibleOrderOf(texts: readonly string[], container: HTMLElement): string[] {
+  for (const text of texts) expect(within(container).getAllByText(text).length).toBeGreaterThan(0);
   const html = container.innerHTML;
   return [...texts].toSorted((a, b) => html.indexOf(a) - html.indexOf(b));
 }
 
-const CARRY_SECOND: ReportSectionReadModel["items"][number] = {
-  ...CARRY_ITEM,
-  id: "a0000000-0000-4000-8000-000000000073",
-  stableId: "a0000000-0000-4000-8000-000000000074",
-  text: "Review gateway telemetry",
-};
-
-it("preserves exact paste order for three lines on Step 2, Step 3 preview, and after reopening", async () => {
-  const descendingUuids = [
-    "f0000000-0000-4000-8000-000000000009",
-    "e0000000-0000-4000-8000-000000000008",
-    "d0000000-0000-4000-8000-000000000007",
-    "c0000000-0000-4000-8000-000000000006",
-    "b0000000-0000-4000-8000-000000000005",
-    "90000000-0000-4000-8000-000000000004",
-    "80000000-0000-4000-8000-000000000003",
-    "70000000-0000-4000-8000-000000000002",
-    "60000000-0000-4000-8000-000000000001",
-  ] as const;
-  let uuidIndex = 0;
+it("preserves exact paste order for ten lines in one millisecond on Step 2, Step 3 preview, and after reopening", async () => {
+  vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 0, 1));
+  let serial = 1000;
   vi.spyOn(crypto, "randomUUID").mockImplementation(
-    () =>
-      descendingUuids[uuidIndex++ % descendingUuids.length] ??
-      "50000000-0000-4000-8000-000000000000",
+    () => `f0000000-0000-4000-8000-${String(--serial).padStart(12, "0")}`,
   );
-
   const user = userEvent.setup();
   let lastSavedSection: ReportSectionReadModel | null = null;
   const { container, unmount } = render(
@@ -68,13 +61,19 @@ it("preserves exact paste order for three lines on Step 2, Step 3 preview, and a
   const input = await screen.findByRole("textbox", {
     name: "Add what happened — Payments, This week",
   });
+  const expected = [
+    "Alpha billing task",
+    "Beta retry policy",
+    "Gamma metrics dashboard",
+    ...Array.from({ length: 7 }, (_, i) => `Line ${String(i + 4)}.`),
+  ];
   fireEvent.paste(input, {
     clipboardData: {
-      getData: () => "Alpha billing task\nBeta retry policy\nGamma metrics dashboard",
+      getData: () => expected.join("\n"),
     },
   });
 
-  const expected = ["Alpha billing task", "Beta retry policy", "Gamma metrics dashboard"];
+  expect(new Set(expected).size).toBe(10);
   expect(await screen.findByText("Alpha billing task")).toBeVisible();
   expect(screen.getByText("Beta retry policy")).toBeVisible();
   expect(screen.getByText("Gamma metrics dashboard")).toBeVisible();
@@ -88,6 +87,7 @@ it("preserves exact paste order for three lines on Step 2, Step 3 preview, and a
   expect(pastedSaved.map((item) => item.text)).toEqual(expected);
   for (const item of pastedSaved) {
     expect(z.uuid().safeParse(item.stableId).success).toBe(true);
+    expect(item.stableId?.[14]).toBe("7");
   }
 
   // Step 3 preview: items must keep exact paste order.
@@ -164,7 +164,7 @@ it("keeps carried items from Step 1 in deterministic durable identity order acro
       parent: { kind: "product", id: PROJECT_ID, name: "Payments" },
       item: {
         id: "a0000000-0000-4000-8000-000000000091",
-        stableId: "a0000000-0000-4000-8000-000000000092",
+        stableId: "01900000-0000-7000-8000-000000000092",
         projectId: PROJECT_ID,
         activityId: null,
         type: "current",
@@ -178,15 +178,12 @@ it("keeps carried items from Step 1 in deterministic durable identity order acro
     },
   ];
 
-  let savedSection: ReportSectionReadModel | null = null;
+  const resolvePlan = planServer([
+    priorItem,
+    ...openWork.map(({ item }) => item as typeof priorItem),
+  ]);
   const { container } = render(
-    <Wrapper
-      predecessorItem={priorItem}
-      openWork={openWork}
-      saveDraft={serverSortedSaveDraft((saved) => {
-        savedSection = saved;
-      })}
-    >
+    <Wrapper predecessorItem={priorItem} openWork={openWork} resolvePlan={resolvePlan}>
       <LeadForm reportId={REPORT_ID} mode="overview" />
     </Wrapper>,
   );
@@ -194,24 +191,15 @@ it("keeps carried items from Step 1 in deterministic durable identity order acro
   const carryStep = await screen.findByTestId("guided-carry-step");
   expect(await within(carryStep).findByText("Third carried paused item")).toBeVisible();
   await user.click(within(carryStep).getByRole("checkbox", { name: "Select all" }));
-  await user.click(
-    within(
-      within(carryStep).getByRole("group", { name: "One decision for the marked rows" }),
-    ).getByRole("button", { name: "This week" }),
-  );
-  await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
+  await choose(user, markedField(), "Continue this week");
   await waitFor(() => {
-    expect(within(carryStep).getByTestId("guided-carried-summary")).toBeVisible();
+    expect(queryAnswerFields()).toHaveLength(0);
   });
 
   const expected = ["First carried plan", "Second carried open item", "Third carried paused item"];
-  const savedCarried = ((savedSection as ReportSectionReadModel | null)?.items ?? []).filter((i) =>
-    expected.includes(i.text),
-  );
-  expect(savedCarried.map((i) => i.stableId)).toEqual([
-    priorItem.stableId,
-    ...openWork.map((entry) => entry.item.stableId),
-  ]);
+  expect(
+    resolvePlan.mock.calls.map(([input]) => (input as ResolvePlanInput).source.recordId),
+  ).toEqual([priorItem.id, ...openWork.map((entry) => entry.item.id)]);
 
   await user.click(screen.getByRole("button", { name: "Continue to this and next week" }));
   expect(await screen.findByText("Third carried paused item")).toBeVisible();
@@ -222,7 +210,7 @@ it("keeps carried items from Step 1 in deterministic durable identity order acro
   expect(visibleOrderOf(expected, preview)).toEqual(expected);
 });
 
-it("does not offer a predecessor whose stableId is already resolved in this week's section", async () => {
+it("lists a work already closed in this week's section as decided, not as a question", async () => {
   const resolved: ReportSectionReadModel["items"][number] = {
     id: "a0000000-0000-4000-8000-000000000075",
     stableId: CARRY_ITEM.stableId,
@@ -245,136 +233,9 @@ it("does not offer a predecessor whose stableId is already resolved in this week
   await screen.findByRole("navigation", { name: "Weekly report steps" });
   await user.click(screen.getByRole("button", { name: /^Last week/ }));
   const carryStep = await screen.findByTestId("guided-carry-step");
-  expect(within(carryStep).queryByText(CARRY_ITEM.text)).toBeNull();
-  expect(within(carryStep).queryByRole("button", { name: "Apply" })).toBeNull();
-});
-
-it("marks and clears a paused row with Select all and keeps its paused status and reason", async () => {
-  const user = userEvent.setup();
-  const saved: { current: ReportSectionReadModel | null } = { current: null };
-  const paused: ReportSectionReadModel["items"][number] = {
-    ...CARRY_ITEM,
-    id: "a0000000-0000-4000-8000-000000000077",
-    stableId: "a0000000-0000-4000-8000-000000000078",
-    text: "Waiting migration",
-    workflowStatus: "paused",
-    pausedReason: "Waiting on vendor",
-  };
-  render(
-    <Wrapper
-      predecessorItems={[paused, CARRY_SECOND]}
-      saveDraft={serverSortedSaveDraft((next) => {
-        saved.current = next;
-      })}
-    >
-      <LeadForm reportId={REPORT_ID} mode="overview" />
-    </Wrapper>,
-  );
-  const carryStep = await screen.findByTestId("guided-carry-step");
-  const pausedRow = carryRow(carryStep, "Waiting migration");
-  const pausedGroup = within(pausedRow).getByRole("group", {
-    name: "Destination: Waiting migration",
-  });
-  await user.click(within(carryStep).getByRole("checkbox", { name: "Select all" }));
-  const box = within(pausedRow).getByRole("checkbox", { name: "Mark: Waiting migration" });
-  expect(box).toBeChecked();
-  expect(within(carryStep).getByTestId("guided-marked-count")).toHaveTextContent("2 marked");
-  await user.click(within(carryStep).getByRole("checkbox", { name: "Select all" }));
-  expect(box).not.toBeChecked();
-  await user.click(within(carryStep).getByRole("checkbox", { name: "Select all" }));
-  await user.click(box);
-  expect(within(carryStep).getByTestId("guided-marked-count")).toHaveTextContent("1 marked");
-  await user.click(
-    within(
-      within(carryStep).getByRole("group", { name: "One decision for the marked rows" }),
-    ).getByRole("button", { name: "This week" }),
-  );
-  expect(within(pausedGroup).getByRole("button", { name: "This week" })).toHaveAttribute(
-    "aria-pressed",
-    "false",
-  );
-  expect(within(carryStep).getByTestId("guided-carry-tally")).toHaveTextContent(
-    "This week 1 · Next 0 · Pause 0",
-  );
-  await user.click(within(pausedGroup).getByRole("button", { name: "This week" }));
-  await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
-  await waitFor(() => {
-    expect(saved.current?.items.find((item) => item.stableId === paused.stableId)).toMatchObject({
-      type: "current",
-      workflowStatus: "paused",
-      pausedReason: "Waiting on vendor",
-    });
-  });
-});
-
-it("applies the shared decision only to the marked rows, keeping other choices", async () => {
-  const user = userEvent.setup();
-  render(
-    <Wrapper predecessorItems={[CARRY_ITEM, CARRY_SECOND]}>
-      <LeadForm reportId={REPORT_ID} mode="overview" />
-    </Wrapper>,
-  );
-  const carryStep = await screen.findByTestId("guided-carry-step");
-  const firstRow = carryRow(carryStep, CARRY_ITEM.text);
-  const firstGroup = within(firstRow).getByRole("group", {
-    name: `Destination: ${CARRY_ITEM.text}`,
-  });
-  await user.click(within(firstGroup).getByRole("button", { name: "Next week" }));
-  await user.click(
-    within(carryRow(carryStep, CARRY_SECOND.text)).getByRole("checkbox", {
-      name: `Mark: ${CARRY_SECOND.text}`,
-    }),
-  );
-  await user.click(
-    within(
-      within(carryStep).getByRole("group", { name: "One decision for the marked rows" }),
-    ).getByRole("button", { name: "This week" }),
-  );
-  expect(within(firstGroup).getByRole("button", { name: "Next week" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  expect(within(firstGroup).getByRole("button", { name: "This week" })).toHaveAttribute(
-    "aria-pressed",
-    "false",
-  );
-  expect(within(carryStep).getByTestId("guided-carry-tally")).toHaveTextContent(
-    "This week 1 · Next 1 · Pause 0",
-  );
-});
-
-it("validates a pause reason at the field for length and invisible text", async () => {
-  const user = userEvent.setup();
-  const saved: { current: ReportSectionReadModel | null } = { current: null };
-  render(
-    <Wrapper
-      predecessorItem={CARRY_ITEM}
-      saveDraft={serverSortedSaveDraft((next) => {
-        saved.current = next;
-      })}
-    >
-      <LeadForm reportId={REPORT_ID} mode="overview" />
-    </Wrapper>,
-  );
-  const carryStep = await screen.findByTestId("guided-carry-step");
-  const group = within(carryRow(carryStep, CARRY_ITEM.text)).getByRole("group", {
-    name: `Destination: ${CARRY_ITEM.text}`,
-  });
-  await user.click(within(group).getByRole("button", { name: "Pause" }));
-  const field = within(carryStep).getByRole("textbox", {
-    name: `Pause reason: ${CARRY_ITEM.text}`,
-  });
-  fireEvent.change(field, { target: { value: "A".repeat(501) } });
-  expect(within(carryStep).getByRole("alert")).toHaveTextContent(
-    "Pause reason must be 500 characters or fewer.",
-  );
-  fireEvent.change(field, { target: { value: "\u200B" } });
-  expect(within(carryStep).getByRole("alert")).toHaveTextContent(
-    "Text must contain visible characters",
-  );
-  await user.click(within(carryStep).getByRole("button", { name: "Apply" }));
-  expect(saved.current).toBeNull();
-  expect(field).toHaveAttribute("aria-invalid", "true");
+  expect(queryAnswerFields()).toHaveLength(0);
+  const summary = within(carryStep).getByTestId("guided-carried-summary");
+  expect(within(summary).getByText(CARRY_ITEM.text).closest("li")).toHaveTextContent("Won't do");
 });
 
 const lastPlan: ReportSectionReadModel["items"][number] = {
@@ -430,32 +291,18 @@ const currentStep = () =>
 
 it("stays on Step 1 after the answer to the last plan of the previous week", async () => {
   const user = userEvent.setup();
-  // Mock mirrors the real call signature; the unused parameter keeps the rest in position.
-  const resolvePlan = vi.fn((_input: unknown, section: ReportSectionReadModel) =>
-    Promise.resolve({
-      stableId: CARRY_ITEM.stableId,
-      section: {
-        ...section,
-        version: section.version + 1,
-        items: [
-          ...section.items,
-          { ...CARRY_ITEM, id: "a0000000-0000-4000-8000-000000000076", carriedOver: true },
-        ],
-      },
-    }),
-  );
+  const resolvePlan = planServer([lastPlan]);
   render(
     <Wrapper predecessorItem={lastPlan} resolvePlan={resolvePlan}>
       <LeadForm reportId={REPORT_ID} mode="overview" />
     </Wrapper>,
   );
 
-  const question = { name: `How did it go? ${CARRY_ITEM.text}` };
-  const choices = await screen.findByRole("group", question);
-  await user.click(within(choices).getByRole("button", { name: "In progress" }));
+  await screen.findByText(CARRY_ITEM.text);
+  await choose(user, answerField(CARRY_ITEM.text), "Continue this week");
 
   await waitFor(() => {
-    expect(screen.queryByRole("group", question)).toBeNull();
+    expect(queryAnswerFields()).toHaveLength(0);
   });
   expect(currentStep()).toEqual(["carry"]);
 });
@@ -476,7 +323,7 @@ it("stays on Step 2 when a refresh brings a plan that still needs an answer", ()
         pendingInput: false,
         writeFormOpen: false,
         writeWithUndo: () => Promise.resolve(true),
-        commitBatch: () => Promise.resolve(true),
+        onVerdict: () => Promise.resolve(null),
       }),
     { initialProps: { plans: noPlans } },
   );
