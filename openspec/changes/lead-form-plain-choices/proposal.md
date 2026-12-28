@@ -17,6 +17,7 @@ week's work. Each is now one plain choice or no choice at all.
   immediately. A failed batch stops on the affected row and keeps the remaining marks.
 - A finished save does not move the cursor from another field.
 - The unit header keeps status and counts under the name and says what is missing in words.
+- The signed-in menu identifies the build without growing the header or fetching metadata.
 
 ## Non-goals
 

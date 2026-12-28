@@ -16,6 +16,9 @@
     "pdfExports": "Неудачные выгрузки PDF и повторная попытка"
   },
   "menu": {
+    "build": "Сборка {stamp} МСК",
+    "unknownBuild": "Сборка неизвестна",
+    "localChanges": "есть локальные изменения",
     "mobileNavigation": "Мобильная навигация",
     "mainNavigation": "Основная навигация",
     "open": "Открыть меню",

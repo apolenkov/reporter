@@ -4,7 +4,8 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
-import { assertWebEnv } from "./src/shared/lib/runtime/web-env";
+import { webBuildEnv } from "./scripts/web-build";
+import { assertWebEnv, webEnv } from "./src/shared/lib/runtime/web-env";
 import { requireApiUrl } from "./src/shared/server/transport/api-url";
 
 // Runs during `next build`, where the real NEXT_PUBLIC_* values are still in
@@ -40,6 +41,7 @@ const nextConfig: NextConfig = {
           ]),
       }
     : {}),
+  env: webBuildEnv(resolve(__dirname, "../.."), webEnv.appVersion()),
   reactStrictMode: true,
   devIndicators: false,
   // The repository owns its agent guidance; `next dev` must not create local copies.

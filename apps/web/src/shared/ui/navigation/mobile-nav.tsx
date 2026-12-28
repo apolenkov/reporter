@@ -16,6 +16,7 @@ import { useTranslations } from "../../../i18n/provider";
 import { ThemeGroup } from "../../../theme/theme-switcher";
 import { useHydratedClient } from "../../hooks/browser/use-hydrated-client";
 import { requestQuickJump } from "../../lib/keyboard/keyboard-events";
+import { webEnv } from "../../lib/runtime/web-env";
 import { HintTooltip } from "../../ui/report-shell/reason-tooltip";
 import { MobileNavLinks } from "./mobile-nav-links";
 import type { ActiveNavLink } from "./nav-links/nav-links";
@@ -145,12 +146,24 @@ function useMenuState() {
   };
 }
 
+function MenuBuild() {
+  const t = useTranslations("nav");
+  const { stamp, changed } = webEnv.build();
+  return (
+    <p className="text-xs text-[var(--color-muted-foreground)] tabular-nums">
+      {stamp ? t("menu.build", { stamp }) : t("menu.unknownBuild")}
+      {stamp && changed && <> · {t("menu.localChanges")}</>}
+    </p>
+  );
+}
+
 function MenuFooter() {
   return (
     <div className="mt-auto flex w-full flex-col items-start gap-3 border-t border-[var(--color-border)] px-4 pt-4">
       <ThemeGroup />
       <LocaleSwitcher />
       <NavLogoutButton />
+      <MenuBuild />
     </div>
   );
 }

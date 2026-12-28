@@ -16,6 +16,9 @@
     "pdfExports": "Failed PDF exports and how to retry them"
   },
   "menu": {
+    "build": "Build {stamp} MSK",
+    "unknownBuild": "Unknown build",
+    "localChanges": "local changes",
     "mobileNavigation": "Mobile navigation",
     "mainNavigation": "Main navigation",
     "open": "Open navigation menu",
