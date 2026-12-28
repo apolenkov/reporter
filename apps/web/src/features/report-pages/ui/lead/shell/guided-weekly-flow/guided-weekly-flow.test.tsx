@@ -139,10 +139,10 @@ it("splits multi-line clipboard paste into separate items and reverts cleanly un
   expect(screen.getByText("Current work")).toBeVisible();
 });
 
-it("renders read-only Head preview on Step 3, jumps from readiness links, and opens submit confirmation", async () => {
+it("renders read-only Head preview on Step 3, jumps from readiness links, and confirms automatic status changes", async () => {
   const user = userEvent.setup();
   render(
-    <Wrapper>
+    <Wrapper unsetAnalyticsStatus>
       <LeadForm reportId={REPORT_ID} mode="overview" />
     </Wrapper>,
   );
@@ -175,7 +175,10 @@ it("renders read-only Head preview on Step 3, jumps from readiness links, and op
   await user.click(screen.getByRole("button", { name: "Review" }));
   const confirmButton = await screen.findByRole("button", { name: "Confirm and submit" });
   await user.click(confirmButton);
-  expect(await screen.findByRole("alertdialog", { name: "Confirm submission" })).toBeVisible();
+  const dialog = await screen.findByRole("alertdialog", { name: "Confirm submission" });
+  expect(dialog).toBeVisible();
+  expect(within(dialog).getByText("Analytics / Analysis")).toBeVisible();
+  expect(within(dialog).getByRole("button", { name: "Submit and mark On Track" })).toBeVisible();
 });
 
 it("shows the Clarify control for an unconfirmed carried item and opens its editor on Step 2", async () => {

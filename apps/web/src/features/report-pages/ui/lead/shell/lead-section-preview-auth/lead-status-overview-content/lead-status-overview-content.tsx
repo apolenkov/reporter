@@ -36,7 +36,8 @@ function OverviewDialogs({ editor }: { readonly editor: ReadyEditor | null }) {
       viewModel={editor.view.viewModel}
       quickAdd={editor.view.draftActions}
       writeActions={editor.view.writeActions}
-      unsetOwnStageCount={0}
+      unsetOwnStageCount={editor.view.unsetOwnStageCount}
+      promotions={editor.view.submitReadiness.willAutoPromote}
       draftSection={editor.view.draftSection}
       isSlidesMode={false}
     />
