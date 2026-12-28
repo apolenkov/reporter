@@ -90,6 +90,8 @@ describe("Build information", () => {
     );
     expect(screen.queryByText(expected)).toBeNull();
     await user.click(screen.getByRole("button", { name: "Open navigation menu" }));
-    expect(await screen.findByText(expected)).toBeVisible();
+    const build = await screen.findByText(expected);
+    expect(build).toBeVisible();
+    expect(build).toHaveClass("[:root:has(agentation-toolbar)_&]:pr-14");
   });
 });

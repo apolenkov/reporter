@@ -150,7 +150,8 @@ function MenuBuild() {
   const t = useTranslations("nav");
   const { stamp, changed } = webEnv.build();
   return (
-    <p className="text-xs text-[var(--color-muted-foreground)] tabular-nums">
+    // The floating feedback launcher can cover a wrapped date at large text sizes.
+    <p className="text-xs text-[var(--color-muted-foreground)] tabular-nums [:root:has(agentation-toolbar)_&]:pr-14">
       {stamp ? t("menu.build", { stamp }) : t("menu.unknownBuild")}
       {stamp && changed && <> · {t("menu.localChanges")}</>}
     </p>
