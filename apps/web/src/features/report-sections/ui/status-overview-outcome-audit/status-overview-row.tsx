@@ -24,7 +24,7 @@ import { CollapseUnit } from "../week-page/collapse/status-overview-collapse-uni
 import { useUnitCollapse } from "../week-page/collapse/unit-collapse-context";
 import { cardRecordIds, useFoldedArrivals } from "../week-page/collapse/week-fold-signal";
 import { useUnitRecords } from "../week-page/week-records-toggle";
-import { WeekUnitHeader } from "../week-page/week-unit-header";
+import { WeekCardIssues, type WeekIssueKey, WeekUnitHeader } from "../week-page/week-unit-header";
 import { unitTargets } from "./status-overview-props";
 import { UnitWeekSections } from "./status-overview-unit-row-parts";
 
@@ -194,9 +194,7 @@ function rowSummary(
   };
 }
 
-type IssueKey = "noItems" | "needsStatus" | "unfinished";
-
-function issueKey(focus: string): IssueKey {
+function issueKey(focus: string): WeekIssueKey {
   if (focus.startsWith("add:")) return "noItems";
   return focus.startsWith("confirm:") ? "needsStatus" : "unfinished";
 }
@@ -204,18 +202,12 @@ function issueKey(focus: string): IssueKey {
 /** What the report still needs from this card, in words. */
 function CardIssues({ row }: { readonly row: StatusOverviewUnitRowProps }) {
   const { blockingIssues = [] } = useContext(OverviewRecordContext);
-  const t = useTranslations("leadOverview");
   const targets = unitTargets(row);
   const keys = blockingIssues
     .map(({ overviewFocus }) => overviewFocus?.split("/")[0] ?? "")
     .filter((focus) => targets.has(focus))
     .map(issueKey);
-  if (keys.length === 0) return null;
-  return (
-    <span className="text-compact font-bold text-destructive">
-      {[...new Set(keys)].map((key) => t(`wp.${key}`)).join(" · ")}
-    </span>
-  );
+  return <WeekCardIssues keys={keys} />;
 }
 
 function HeaderCounts({ row, records, collapsed }: Omit<UnitRowTopProps, "setCollapsed">) {

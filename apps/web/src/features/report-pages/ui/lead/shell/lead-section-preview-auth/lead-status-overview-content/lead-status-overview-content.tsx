@@ -205,7 +205,7 @@ function OverviewPage(props: OverviewPageProps) {
     );
   return (
     <div
-      className="min-w-0 space-y-4 pb-6 md:pb-0"
+      className="min-w-0 space-y-2 pb-6 md:space-y-4 md:pb-0"
       data-testid="lead-status-overview-page"
       data-layout-key="report-page"
       data-layout-stability="position-width"

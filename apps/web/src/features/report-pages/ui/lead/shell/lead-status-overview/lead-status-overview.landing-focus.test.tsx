@@ -56,6 +56,34 @@ it("keeps the page at its top when the first entry line is below the screen", as
   rect.mockRestore();
 });
 
+it("keeps focus on the heading when the pinned phone bar covers part of the first entry", async () => {
+  const style = document.createElement("style");
+  style.textContent = ".lead-week-actions { position: fixed; }";
+  document.head.append(style);
+  const barTop = window.innerHeight - 60;
+  const rect = vi
+    .spyOn(HTMLTextAreaElement.prototype, "getBoundingClientRect")
+    .mockReturnValue(new DOMRect(0, barTop - 10, 300, 44));
+  const bar = vi
+    .spyOn(HTMLDivElement.prototype, "getBoundingClientRect")
+    .mockReturnValue(new DOMRect(0, barTop, 360, 60));
+  try {
+    render(
+      <Wrapper>
+        <LeadForm reportId={REPORT_ID} mode="overview" />
+      </Wrapper>,
+    );
+    await screen.findAllByRole("textbox", { name: THIS_WEEK_ENTRY });
+    await pollUntil(() => {
+      expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+    });
+  } finally {
+    rect.mockRestore();
+    bar.mockRestore();
+    style.remove();
+  }
+});
+
 it("keeps focus on the page heading and the read-only reason available without a visible duplicate in a submitted report", async () => {
   render(
     <Wrapper submitted>

@@ -1,5 +1,5 @@
 import { Compass, Package } from "lucide-react";
-import type { JSX, MouseEvent, ReactNode } from "react";
+import { type JSX, type MouseEvent, type ReactNode, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import type { ReportHealthUnit } from "../../model/lead-submit-readiness/report-health-pulse";
@@ -20,6 +20,33 @@ interface WeekUnitHeaderProps {
   /** The records count, the record starts and the collapse control. */
   readonly information?: ReactNode;
   readonly controls: ReactNode;
+}
+
+export type WeekIssueKey = "noItems" | "needsStatus" | "unfinished";
+
+export function WeekCardIssues({
+  keys,
+}: {
+  readonly keys: readonly WeekIssueKey[];
+}): JSX.Element | null {
+  const t = useTranslations("leadOverview");
+  // Keep the first entry at the same height when its warning wrapped on a phone.
+  const [startedEmpty] = useState(keys.includes("noItems"));
+  if (keys.length === 0) {
+    if (!startedEmpty) return null;
+    return (
+      <span
+        aria-hidden="true"
+        data-reserve={t("wp.noItems")}
+        className="invisible text-compact font-bold before:content-[attr(data-reserve)] print:hidden"
+      />
+    );
+  }
+  return (
+    <span className="text-compact font-bold text-destructive">
+      {[...new Set(keys)].map((key) => t(`wp.${key}`)).join(" · ")}
+    </span>
+  );
 }
 
 function UnitKind({ kind }: { readonly kind: StatusOverviewUnit["kind"] }) {
