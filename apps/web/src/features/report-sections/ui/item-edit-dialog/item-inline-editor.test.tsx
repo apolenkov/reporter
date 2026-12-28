@@ -398,11 +398,13 @@ describe("ItemInlineEditor", () => {
       "Resume after the vendor responds",
     );
     await user.click(screen.getByRole("button", { name: /Paused/ }));
-    expect(
-      screen.getByText(
-        "This plan is retained, but carry-over is suspended until you resume this item.",
-      ),
-    ).toBeVisible();
+    const nextStep = screen.getByRole("textbox", { name: /Next step/ });
+    expect(nextStep).toHaveValue("Resume after the vendor responds");
+    expect(nextStep).not.toHaveAttribute("placeholder");
+    expect(nextStep).toHaveAccessibleDescription(
+      /The next step won’t carry over while this item is paused/u,
+    );
+    expect(screen.queryByText("What should carry forward after this update?")).toBeNull();
   });
 
   it("focuses the next step when the overview opens the saved plan", () => {

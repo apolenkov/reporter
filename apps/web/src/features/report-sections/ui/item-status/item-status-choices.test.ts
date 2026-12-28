@@ -19,6 +19,16 @@ describe("ITEM_STATUS_CHOICES", () => {
 });
 
 describe("choicesForWeek", () => {
+  it("shows every selected status in the same colors as the week selector", () => {
+    for (const choice of choicesForWeek("current")) {
+      expect(choice).toMatchObject({
+        bg: "var(--color-muted)",
+        color: "var(--color-primary)",
+        border: "var(--color-primary)",
+      });
+    }
+  });
+
   it("labels planned as Not started for the current week only", () => {
     const label = (week: "current" | "next") =>
       choicesForWeek(week).find((c) => c.value === "planned")?.label;

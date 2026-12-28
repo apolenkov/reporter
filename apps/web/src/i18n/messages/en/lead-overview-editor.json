@@ -70,7 +70,7 @@
     "wc": "current",
     "wn": "next",
     "aa": "Add item for {name}, {week} week",
-    "rh": "Add at least one item for this week to {name} before submitting."
+    "rh": "Add at least one entry to “{name}” for this week."
   },
   "ii": {
     "aw": "Active week",
@@ -86,9 +86,7 @@
     "cl": "Classification",
     "da": "No stages assigned on {name} — contact admin.",
     "nso": "Next step (optional)",
-    "nsp": "Describe the next concrete step…",
-    "nsh": "What should carry forward after this update?",
-    "pc2": "This plan is retained, but carry-over is suspended until you resume this item.",
+    "pc2": "The next step won’t carry over while this item is paused.",
     "pp": "Why is this paused? (e.g. waiting on a dependency)",
     "sl": "Status is set by the covering risk/blocker — edit the risk in its card."
   },

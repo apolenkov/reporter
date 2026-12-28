@@ -76,3 +76,10 @@ selector, and the Status/Severity control.
 **Reason**: The rank is no longer selected; a record is a priority or it is not.
 
 **Migration**: The stored `priorityRank` is unchanged; the form assigns it.
+
+#### Scenario: The lead pauses a record
+
+- **WHEN** the lead selects a status
+- **THEN** its active choice uses the stage and week selection colors even for a pause
+- **AND** the required pause reason is separated from the status choices by one field gap
+- **AND** the optional next step has a label and only one pause explanation, without a repeated question or placeholder

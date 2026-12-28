@@ -93,7 +93,7 @@ function InlineStatusFields({
 }) {
   const locale = useAppLocale();
   return (
-    <div>
+    <div className="grid min-w-0 gap-4">
       <ItemStatusFields {...form} choices={choicesForWeek(week, locale)} />
     </div>
   );

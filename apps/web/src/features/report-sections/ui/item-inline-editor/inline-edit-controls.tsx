@@ -88,6 +88,7 @@ function AddAnotherButton({
     <Button
       type="button"
       variant="outline"
+      className="rounded-[var(--radius-md)]"
       size="touch"
       onClick={onClick}
       onKeyDown={onKeyDown}
@@ -137,7 +138,13 @@ export function InlineEditActions({
     // The bar reaches the edges of the padded editor, so no field shows under or beside it.
     <div className="lead-item-actions sticky -bottom-4 z-10 -mx-4 -mb-4 flex flex-wrap justify-end gap-2 border-t bg-[var(--color-popover)] px-4 pb-4 pt-3">
       <CancelButton locked={saveBlocked} onCancel={onCancel} />
-      <Button type="submit" size="touch" disabled={saveBlocked} onKeyDown={onKeyDown}>
+      <Button
+        type="submit"
+        size="touch"
+        className="rounded-[var(--radius-md)]"
+        disabled={saveBlocked}
+        onKeyDown={onKeyDown}
+      >
         {tc("actions.save")}
       </Button>
       {onSaveAndAddAnother ? (

@@ -228,7 +228,12 @@ export function InlineRecordActions({
       <Button type="button" variant="ghost" size="touch" onClick={onCancel}>
         {view.cancelLabel ?? tc("actions.cancel")}
       </Button>
-      <Button type="submit" size="touch" disabled={!view.canSubmit || view.pending}>
+      <Button
+        type="submit"
+        size="touch"
+        className="rounded-[var(--radius-md)]"
+        disabled={!view.canSubmit || view.pending}
+      >
         {view.compactContext ? tc("actions.save") : saveLabel}
       </Button>
     </div>

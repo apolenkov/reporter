@@ -18,21 +18,12 @@ interface NextStepFieldProps {
 
 const PAUSED_NOTICE_ID = "item-next-step-paused-notice";
 
-function NextStepHint({ isPaused }: { readonly isPaused: boolean }): JSX.Element {
+function PausedNotice(): JSX.Element {
   const t = useTranslations("leadOverview");
   return (
-    <>
-      <p className="mb-2 text-compact text-[var(--color-muted-foreground)]">{t("fd.nsh")}</p>
-      {isPaused ? (
-        <p
-          id={PAUSED_NOTICE_ID}
-          role="status"
-          className="mb-2 text-compact text-[var(--color-muted-foreground)]"
-        >
-          {t("fd.pc2")}
-        </p>
-      ) : null}
-    </>
+    <p id={PAUSED_NOTICE_ID} role="status" className="mb-2 text-compact text-muted-foreground">
+      {t("fd.pc2")}
+    </p>
   );
 }
 
@@ -54,13 +45,12 @@ export function NextStepField({
       value={value}
       onChange={onChange}
       error={error}
-      placeholder={t("fd.nsp")}
       minHeightPx={52}
       textareaRef={textareaRef}
       characterLimit={SAFE_TEXT_MAX_LENGTH}
       describedBy={isPaused ? PAUSED_NOTICE_ID : undefined}
       fill={false}
-      hint={<NextStepHint isPaused={isPaused} />}
+      hint={isPaused ? <PausedNotice /> : null}
     />
   );
 }
