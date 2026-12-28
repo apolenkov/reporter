@@ -9,6 +9,7 @@ import {
   headSession,
   openAsNewVisitor,
   refsByRole,
+  snapshot,
   waitText,
 } from "../../browser.js";
 import {
@@ -126,7 +127,10 @@ async function pollToggles(
   for (;;) {
     const toggles = await readToggles(session);
     if (settled(toggles)) return toggles;
-    assert(performance.now() < deadline, description);
+    if (performance.now() >= deadline) {
+      const page = await snapshot(session);
+      assert.fail(`${description}\n${JSON.stringify(toggles)}\n${page.snapshot}`);
+    }
     await new Promise((resolve) => setTimeout(resolve, READ_POLL_MS));
   }
 }

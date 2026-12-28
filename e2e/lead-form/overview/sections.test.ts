@@ -51,12 +51,12 @@ async function createPublishedLineageDraft(decisionText: string): Promise<void> 
   await createItem(PRODUCT, "Next", { text: nextText, profile: "minimal" });
   const form = await openRecordForm(PRODUCT, "Decision");
   assert.ok(
-    (await roleText("article", `Product ${PRODUCT.name}`)).includes("Planning"),
+    (await roleText("dialog", "New decision")).includes("Planning"),
     "Decision form shows the product's single owned stage",
   );
   await fillIn(form, "Decision", decisionText);
   await fillIn(form, "Impact", "E2E original published impact");
-  await scopedClick(form, "Save decision");
+  await scopedClick(form, "Save");
   await waitClosed(form);
   await saveChanges();
   await openReviewStep();
@@ -98,8 +98,7 @@ async function publishAndReopenPeriod(): Promise<void> {
   assert.equal(scopeCount(await snapshot(), "textbox", entryLabel(PRODUCT.name, "current")), 1);
 }
 
-// Overview lists own decisions as read-only rows (Decisions region is a
-// summary), so the published decision is edited and delete-probed in Slides.
+// Slides must allow a published decision to be revised and block deletion.
 async function editPublishedDecision(decisionText: string): Promise<void> {
   const record: SlideRecord = {
     kind: "Decision",

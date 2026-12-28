@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { command, getAttr, refsByRole, snapshot, waitText } from "../../browser.js";
+import { command, getAttr, snapshot, waitText } from "../../browser.js";
 import {
   saveChanges,
   saveDraft,
@@ -12,7 +12,6 @@ import {
   waitScope,
 } from "../../helpers.js";
 import {
-  click,
   DEADLINE_SEGMENTS,
   type ParentCase,
   RISK_DIALOG,
@@ -20,13 +19,12 @@ import {
   unitScope,
 } from "./form-controls.js";
 
+const PRESSED = "aria-pressed";
+
 export async function selectRiskSeverity(name: "At risk" | "Blocked"): Promise<void> {
   await command(["scrollintoview", await scopedRef(RISK_DIALOG, "button", { name })]);
   await scopedClick(RISK_DIALOG, name);
-  assert.equal(
-    await getAttr(await scopedRef(RISK_DIALOG, "button", { name }), "aria-pressed"),
-    "true",
-  );
+  assert.equal(await getAttr(await scopedRef(RISK_DIALOG, "button", { name }), PRESSED), "true");
 }
 
 const DEADLINE_SEGMENT_COUNT = 3;
@@ -40,12 +38,16 @@ function recordForm(parent: ParentCase, kind: RecordKind): Scope {
   };
 }
 
-// "+ Risk" and "+ Decision" inside the unit open their inline forms directly.
+// "+ Risk" and "+ Decision" inside the unit open the dialog for that unit.
 export async function openRecordForm(parent: ParentCase, kind: RecordKind): Promise<Scope> {
   await waitText(parent.name);
   await scopedClick(unitScope(parent), kind === "Risk" ? "+ Risk" : "+ Decision");
   const form = recordForm(parent, kind);
-  await waitScope(form);
+  const dialog = { role: "dialog", name: `New ${kind.toLowerCase()}` };
+  const data = await waitScope(dialog);
+  const composer = scopeSnapshot(data, dialog.role, dialog.name);
+  assert.equal(scopeCount(composer, "form", form.name), 1);
+  assert.equal(scopeCount(composer, "StaticText", parent.name), 1);
   return form;
 }
 
@@ -58,8 +60,11 @@ async function chooseOwnedStages(parent: ParentCase, form: Scope): Promise<void>
     assert.equal(scopeCount(await snapshot(), "group", "Stage"), 0);
     return;
   }
-  for (const name of ["Development", "Testing"])
-    await command(["check", await scopedRef(form, "checkbox", { name })]);
+  for (const name of ["Development", "Testing"]) {
+    const stage = await scopedRef(form, "button", { name });
+    if ((await getAttr(stage, PRESSED)) !== "true") await scopedClick(form, name);
+    assert.equal(await getAttr(await scopedRef(form, "button", { name }), PRESSED), "true");
+  }
 }
 
 export async function createRisk(parent: ParentCase, text: string): Promise<void> {
@@ -68,15 +73,9 @@ export async function createRisk(parent: ParentCase, text: string): Promise<void
   await chooseOwnedStages(parent, form);
   await fillIn(form, "Impact", `${text} impact`);
   await fillIn(form, "Mitigation", `${text} mitigation`);
-  await scopedClick(form, "Save risk");
+  await scopedClick(form, "Save");
   await waitClosed(form);
   await saveDraft();
-}
-
-export async function expandSupport(name: "Risks & Blockers" | "Decisions"): Promise<void> {
-  const data = await snapshot();
-  if (refsByRole(data, "button", `Expand ${name}`).length === 1) await click(`Expand ${name}`);
-  assert.equal(scopeCount(await snapshot(), "region", name), 1);
 }
 
 export async function deadlineValue(): Promise<unknown> {
@@ -138,7 +137,7 @@ export async function createDecision(parent: ParentCase, text: string): Promise<
   await chooseOwnedStages(parent, form);
   await fillIn(form, "Impact", `${text} impact`);
   await setDeadline(form, "2000-01-01", "Impact");
-  await scopedClick(form, "Save decision");
+  await scopedClick(form, "Save");
   await waitClosed(form);
   await saveChanges();
 }

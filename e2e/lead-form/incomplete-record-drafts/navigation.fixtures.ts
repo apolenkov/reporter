@@ -14,6 +14,7 @@ import {
   scopeCount,
   scopedRef,
   scopeSnapshot,
+  scopeSnapshots,
   waitScope,
   waitSnapshot,
 } from "../helpers.js";
@@ -59,7 +60,6 @@ export type Snapshot = Awaited<ReturnType<typeof snapshot>>;
 // Every write control an editable Overview exposes: report actions, the item
 // status icon and title, direct item actions, and the
 // Activity weekly-fields edit control.
-export const EARLIER_OPEN_WORK_LINE = /^\d+ earlier open items?$/;
 
 export const OVERVIEW_WRITE_CONTROL =
   /^(?:Save draft now|Retry saving draft|What to fix$|Submit|All statuses: |Mark done: |Choose outcome: |.+: Edit text, .+ week$|Edit details: |\+ (?:Risk|Decision)|Move to .+ week$|Restore$|Edit weekly fields for )/;
@@ -221,7 +221,8 @@ export async function waitEntryLine(): Promise<void> {
 
 export async function openPeriodPicker(): Promise<void> {
   await openWeekMore();
-  await command(["click", await roleRef("combobox", SELECT_REPORTING_PERIOD)]);
+  const picker = await roleRef("combobox", SELECT_REPORTING_PERIOD);
+  await command(["click", picker]);
   await waitScope({ role: "listbox", name: "Reporting period" });
   await assertAttribute("combobox", SELECT_REPORTING_PERIOD, EXPANDED);
 }
@@ -269,34 +270,16 @@ export async function assertReadOnlySlide(): Promise<void> {
   assert.equal(namedRefs(opened, "button", (name) => name.startsWith("Edit ")).length, 0);
 }
 
-// Each support section is a heading button named "<title> ( <count> )".
-async function supportToggle(title: string): Promise<string> {
-  const refs = namedRefs(await snapshot(), "button", (name) => name.startsWith(`${title} (`));
-  assert.equal(refs.length, 1, `${title} must have one toggle`);
-  const toggle = refs.at(0);
-  assert.ok(toggle);
-  return toggle.ref;
-}
-
-export async function openSupportingSections(): Promise<void> {
-  for (const title of ["Risks & Blockers", "Decisions"]) {
-    const toggle = await supportToggle(title);
-    if ((await getAttr(toggle, ARIA_EXPANDED)) !== "true") await command(["click", toggle]);
-    await waitSnapshot(
-      (data) =>
-        namedRefs(data, "button", (name) => name.startsWith(`${title} (`)).length === 1 &&
-        scopeCount(data, "region", title) === 1,
-      `Expected the ${title} panel`,
-    );
-    assert.equal(await getAttr(await supportToggle(title), ARIA_EXPANDED), "true");
-    const panelId = await getAttr(await supportToggle(title), "aria-controls");
-    assert.ok(panelId, `${title} must identify its controlled panel`);
-    await command([
-      "wait",
-      "--fn",
-      `document.getElementById(${JSON.stringify(panelId)})?.getAnimations().every(animation => animation.playState !== "running") === true`,
-    ]);
-  }
+// Owned records now appear in their card below the two columns.
+export async function waitForSupportingRecords(): Promise<void> {
+  const list = { role: "list", name: `Risks and decisions for ${LEAD_FORM_FIXTURE.productName}` };
+  const records = scopeSnapshot(await waitScope(list), list.role, list.name);
+  assert.ok(refsByRole(records, "button", /^Edit risk: /u).length > 0);
+  assert.ok(refsByRole(records, "button", /^Edit decision: /u).length > 0);
+  assert.equal(
+    scopeCount(records, "button", /^Edit /u),
+    scopeCount(records, "button", /^Delete /u),
+  );
 }
 
 export function supportEditingNames(data: Snapshot): string[] {
@@ -313,15 +296,18 @@ export async function assertForeignSupport(ownEditing: readonly string[]): Promi
   await waitText(FOREIGN_SUPPORT.risk);
   await waitText(FOREIGN_SUPPORT.decision);
   const data = await snapshot();
-  assert.ok(
-    scopeSnapshot(data, "region", "Risks & Blockers").snapshot.includes(FOREIGN_SUPPORT.risk),
-  );
-  assert.ok(scopeSnapshot(data, "region", "Decisions").snapshot.includes(FOREIGN_SUPPORT.decision));
-  for (const owner of [
-    shortNameFromName(LEAD_FORM_FIXTURE.foreignLeadName),
-    LEAD_FORM_FIXTURE.foreignLeadName,
-  ]) {
-    assert.ok(scopeCount(data, "image", `Read-only — responsible: ${owner}`) > 0);
+  const lists = scopeSnapshots(data, "list", /^Risks and decisions for /u);
+  const records = lists.flatMap((list) => scopeSnapshots(list, "listitem"));
+  for (const [text, author] of [
+    [FOREIGN_SUPPORT.risk, shortNameFromName(LEAD_FORM_FIXTURE.foreignLeadName)],
+    [FOREIGN_SUPPORT.decision, LEAD_FORM_FIXTURE.foreignLeadName],
+  ] as const) {
+    const matching = records.filter((row) => row.snapshot.includes(text));
+    assert.equal(matching.length, 1, text);
+    const record = matching[0];
+    assert.ok(record);
+    assert.ok(record.snapshot.includes(author), `Expected the owner ${author} on ${text}`);
+    assert.equal(scopeCount(record, "button"), 0, `Foreign record must be read-only: ${text}`);
   }
   assert.deepEqual(supportEditingNames(data), ownEditing);
 }

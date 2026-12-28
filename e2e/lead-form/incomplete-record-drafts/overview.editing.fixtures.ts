@@ -26,8 +26,8 @@ import {
   SERVER_UNREACHABLE,
   waitClosed,
   waitScope,
-  waitSnapshot,
 } from "../helpers.js";
+import { chooseVerdict, lastWeek, question, waitAnswer } from "../overview/last-week.js";
 import {
   ACTIVITY,
   assertStatus,
@@ -35,13 +35,9 @@ import {
   clickRef,
   clickRole,
   escapePattern,
-  HEALTH,
-  HEALTH_SUMMARY,
   namedBlock,
   namedRef,
-  OPEN_ITEMS_SUMMARY,
-  PREVIOUS_TEXT,
-  PRODUCT,
+  openEditor,
   REGISTER,
   REGISTER_NAME,
   roleNames,
@@ -49,15 +45,12 @@ import {
   waitStatus,
   type Week,
   weekBlock,
-  weekControl,
-  weekGroups,
 } from "../overview/overview.fixtures.js";
 import type { BrowserSnapshot } from "../overview/snapshot-scope.js";
 import { WEEK_HEADING } from "../week-page.js";
 
 const IN_PROGRESS = "In progress";
 const STATUS_OVERVIEW = "Status overview";
-const PRIOR_ITEM = { column: "Planned last week", text: PREVIOUS_TEXT, parent: PRODUCT } as const;
 
 export async function saveUpdate(week: Week, parent: string = ACTIVITY): Promise<void> {
   await clickRole("button", "Save");
@@ -101,7 +94,7 @@ export async function addActivity(
 export async function addInProgress(text: string, week: Week = "This week"): Promise<void> {
   await addActivity(text, week);
   await chooseStatus({ column: "This week", text }, IN_PROGRESS);
-  await waitStatus({ column: "This week", text }, IN_PROGRESS);
+  await waitStatus({ column: "This week", text, unplanned: true }, IN_PROGRESS);
   await saveDraft();
 }
 
@@ -226,24 +219,15 @@ async function expandDisclosure(scope: string, pattern: RegExp): Promise<boolean
   return true;
 }
 
-export async function expandHealth(): Promise<void> {
-  assert.ok(await expandDisclosure(HEALTH, HEALTH_SUMMARY), "Report status summary");
-}
-
-// The register stays out of the tree until the registry finishes loading.
-export async function waitOpenWork(): Promise<void> {
+// Only closed work keeps a disclosure. Pending work is listed directly above it.
+export async function expandOpenWork(): Promise<void> {
+  await lastWeek();
   await command([
     "wait",
     "--fn",
     `document.querySelector(${JSON.stringify(REGISTER)})?.getAttribute('aria-busy') === 'false'`,
   ]);
-}
-
-// Open work is one collapsed line; its rows exist only once it is expanded.
-export async function expandOpenWork(): Promise<void> {
-  await waitOpenWork();
-  await expandDisclosure(REGISTER, OPEN_ITEMS_SUMMARY);
-  await expandDisclosure(REGISTER, TERMINAL_SUMMARY);
+  assert.ok(await expandDisclosure(REGISTER, TERMINAL_SUMMARY), "Completed and cancelled work");
 }
 
 export async function openWorkRow(text: string): Promise<BrowserSnapshot> {
@@ -259,6 +243,8 @@ export async function openWorkRow(text: string): Promise<BrowserSnapshot> {
 export async function assertNotInRegister(text: string): Promise<void> {
   await expandOpenWork();
   assert.ok(!(await namedBlock("region", REGISTER_NAME)).includes(text));
+  assert.equal(refsByRole(await snapshot(), "button", question(text)).length, 0);
+  await continueToWriteStep();
 }
 
 // The register suffixes each action name with the occurrence's period range,
@@ -278,68 +264,55 @@ export async function openWorkOutcome(text: string, action: string): Promise<voi
   await waitText("Resolve plan");
 }
 
+async function reopenHistoricalWork(
+  text: string,
+  recovered: string,
+  outcome: "Continue" | "Plan next",
+): Promise<void> {
+  await openWorkOutcome(text, "Reopen in this report");
+  await clickRole("button", outcome);
+  await fill(outcome === "Continue" ? "This period's update" : "Next-period commitment", recovered);
+  await clickRole("button", "Save outcome");
+  await waitClosed({ role: "form", name: "Resolve plan" });
+}
+
 export async function recoverWork(
   text: string,
   action: string,
   outcome: "Continue" | "Plan next",
 ): Promise<void> {
-  await openWorkOutcome(text, action);
-  await clickRole("button", outcome);
+  const week: Week = outcome === "Continue" ? "This week" : "Next week";
+  // These historical records predate the immediately preceding plan.
+  const item = { column: week, text, unplanned: week === "This week" };
+  const status = outcome === "Continue" ? IN_PROGRESS : "Planned";
   const recovered = `${text} recovered`;
-  await fill(outcome === "Continue" ? "This period's update" : "Next-period commitment", recovered);
-  await clickRole("button", "Save outcome");
-  await waitClosed({ role: "form", name: "Resolve plan" });
+  if (action === "Reopen in this report") {
+    await reopenHistoricalWork(text, recovered, outcome);
+  } else {
+    await chooseVerdict(text, action);
+    await waitAnswer(text);
+    await continueToWriteStep();
+    await assertStatus(item, status);
+    await openEditor(week, text);
+    await fill("Description *", recovered);
+    await saveUpdate(week);
+  }
   await reloadOverview();
   await assertNotInRegister(text);
-  const active = await weekBlock(outcome === "Continue" ? "This week" : "Next week", recovered);
+  const active = await weekBlock(week, recovered);
   assert.ok(active.includes(recovered));
-  await assertStatus(
-    { column: outcome === "Continue" ? "This week" : "Next week", text: recovered },
-    outcome === "Continue" ? IN_PROGRESS : "Planned",
-  );
+  await assertStatus({ ...item, text: recovered }, status);
 }
+
+const CONTINUE_THIS_WEEK = "Continue this week";
 
 export const RECOVERY_CASES = [
-  [OPEN_WORK_FIXTURE.paused, "Resume paused work", "Continue"],
-  [OPEN_WORK_FIXTURE.automaticPaused, "Resume paused work", "Continue"],
-  [OPEN_WORK_FIXTURE.continue, "Continue work", "Continue"],
-  [OPEN_WORK_FIXTURE.deferred, "Replan deferred work", "Plan next"],
-  [OPEN_WORK_FIXTURE.planned, "Plan this work", "Plan next"],
+  [OPEN_WORK_FIXTURE.paused, CONTINUE_THIS_WEEK, "Continue"],
+  [OPEN_WORK_FIXTURE.automaticPaused, CONTINUE_THIS_WEEK, "Continue"],
+  [OPEN_WORK_FIXTURE.continue, CONTINUE_THIS_WEEK, "Continue"],
+  [OPEN_WORK_FIXTURE.deferred, "Move to next week", "Plan next"],
+  [OPEN_WORK_FIXTURE.planned, "Move to next week", "Plan next"],
 ] as const;
-
-export async function verdictControl(role: string, name: string): Promise<string> {
-  return weekControl(PRIOR_ITEM, role, name);
-}
-
-// A verdict removes the awaiting row: the answer becomes the work item's own
-// occurrence in the selected week, with the prior commitment kept in History.
-export async function assertDecided(column: Week): Promise<void> {
-  await waitSnapshot(
-    (data) =>
-      weekGroups(data, PRIOR_ITEM).length === 0 &&
-      weekGroups(data, { column, text: PREVIOUS_TEXT, parent: PRODUCT }).length === 1,
-    `Expected the verdict answer in ${column}: ${PREVIOUS_TEXT}`,
-  );
-}
-
-export async function waitVerdictReason(label: string): Promise<void> {
-  const name = `${label} reason — ${PREVIOUS_TEXT}`;
-  await waitSnapshot(
-    (data) =>
-      weekGroups(data, PRIOR_ITEM).some((group) => refsByRole(group, "textbox", name).length === 1),
-    `Expected the ${label} reason field`,
-  );
-}
-
-export async function fillVerdictReason(label: string, reason: string): Promise<void> {
-  await waitVerdictReason(label);
-  await command([
-    "fill",
-    await verdictControl("textbox", `${label} reason — ${PREVIOUS_TEXT}`),
-    reason,
-  ]);
-  await clickRef(await verdictControl("button", "Save"));
-}
 
 // A carried item rests as "Status not set" with a "Needs status" cue until the
 // lead picks a status from its menu.

@@ -6,6 +6,7 @@ import { LOCALE_COOKIE } from "@weeklyreport/shared";
 import header from "../../../apps/web/src/i18n/messages/ru/lead-header.json" with { type: "json" };
 import week from "../../../apps/web/src/i18n/messages/ru/lead-header-week.json" with { type: "json" };
 import { E2E_BASE_URL } from "../../setup/environment/base-url.js";
+import { prepareE2eData } from "../../setup/lane/reset.js";
 import { loginAsHead, openLeadReport } from "../access.js";
 import {
   command,
@@ -22,6 +23,7 @@ import {
   entryLabel,
   LEAD_FORM_FIXTURE,
   openEntry,
+  scopeCount,
   setOffline,
   waitAutosaveStatus,
   waitClosed,
@@ -103,8 +105,11 @@ for (const [width, height, limit] of [
   [1440, 900, 380],
   [360, 800, 430],
 ] as const) {
-  void test(`the first field starts no lower than ${limit}px at ${width}px`, async () => {
+  void test(`the first field starts no lower than ${limit}px at ${width}px`, async (context) => {
+    // The height budget applies to a banner-free draft. The demo overlay adds a reviewer note.
+    await prepareE2eData("minimal", context.signal);
     await openDraft(width, height);
+    assert.equal(scopeCount(await snapshot(), "region", "Reviewer feedback"), 0);
     const top = await evaluate(FIRST_FIELD_TOP);
     assert.ok(
       typeof top === "number" && top >= 0 && top <= limit,
@@ -255,7 +260,10 @@ async function phoneLayout(): Promise<{ top: number; height: number }> {
 async function assertPhoneLayout(initial: { top: number; height: number }): Promise<void> {
   const current = await phoneLayout();
   assert.ok(Math.abs(current.height - initial.height) <= 1, "The status line changed height");
-  assert.ok(Math.abs(current.top - initial.top) <= 1, "The entry field moved");
+  assert.ok(
+    Math.abs(current.top - initial.top) <= 1,
+    `The entry field moved from ${initial.top} to ${current.top}`,
+  );
 }
 
 void test("Russian phone keeps the field in place with the edit hint and Undo at 160%", async () => {
@@ -263,6 +271,7 @@ void test("Russian phone keeps the field in place with the edit hint and Undo at
   await command(["cookies", "set", LOCALE_COOKIE, "ru", "--url", E2E_BASE_URL]);
   await signInAsLead(POINTER);
   await continueToWrite(POINTER);
+  assert.equal(await evaluate(FOCUS_CLEARS_BAR), true);
   await evaluate("document.documentElement.style.fontSize='160%'; true");
   const name = entryForm(RECORD_PRODUCT);
   const form = { role: "form", name, css: `form[aria-label=${JSON.stringify(name)}]` };

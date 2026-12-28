@@ -74,7 +74,7 @@ async function fillToTextLimits(
   for (const [index, label] of fields.entries()) {
     const boundary = await checkRecordLimit(dialog, label, {
       prefix: `E2E ${kind} ${label} `,
-      saveLabel: `Save ${kind}`,
+      saveLabel: "Save",
       validation: "on-save",
     });
     assert.equal(boundary, boundaries[index]);
@@ -82,34 +82,33 @@ async function fillToTextLimits(
   return boundaries;
 }
 
-async function expandSupportList(kind: SupportKind, editName: string): Promise<Scope> {
-  const heading = kind === "risk" ? "Risks & Blockers" : "Decisions";
-  const count = kind === "risk" ? RISK_RECORD_COUNT : DECISION_RECORD_COUNT;
-  const section = { role: "region", name: heading };
-  await waitButton(`${heading} ( ${count} )`);
-  await findRole("button", `${heading} ( ${count} )`, { action: "click" });
-  await waitSnapshot(
-    (data) =>
-      scopeSnapshots(data, section.role, section.name).some(
-        (region) => refsByRole(region, "button", editName).length === 1,
+async function supportList(kind: SupportKind, editName: string): Promise<Scope> {
+  const list = { role: "list", name: `Risks and decisions for ${LEAD_FORM_FIXTURE.activityName}` };
+  const data = await waitSnapshot(
+    (observed) =>
+      scopeSnapshots(observed, list.role, list.name).some(
+        (records) => refsByRole(records, "button", editName).length === 1,
       ),
-    `Expected ${editName} in ${heading}`,
+    `Expected ${editName} in ${list.name}`,
   );
-  return section;
+  const names = new RegExp(`^Edit ${kind}: `, "u");
+  const count = kind === "risk" ? RISK_RECORD_COUNT : DECISION_RECORD_COUNT;
+  assert.equal(refsByRole(data, "button", names).length, count);
+  return list;
 }
 
 async function openSavedRecord(kind: SupportKind, text: string): Promise<Scope> {
   // The overview renders before the saved record hydrates; wait for it.
   await command(["wait", "--fn", `document.body.textContent.includes(${JSON.stringify(text)})`]);
-  // Saved records are edited from their section list.
-  const editName = `${text}: edit ${kind}`;
-  const section = await expandSupportList(kind, editName);
+  // Each unit keeps its own risks and decisions together.
+  const editName = `Edit ${kind}: ${text}`;
+  const section = await supportList(kind, editName);
   const editRef = await scopedRef(section, "button", { name: editName });
   await command(["scrollintoview", editRef]);
   await command(["click", editRef]);
   const edited = {
     role: "dialog",
-    name: kind === "risk" ? `Edit risk — ${LEAD_FORM_FIXTURE.activityName}` : "Edit decision",
+    name: `Edit ${kind}`,
   };
   await waitScope(edited);
   return edited;
@@ -120,18 +119,15 @@ async function checkSupportTextLimits(kind: SupportKind): Promise<void> {
   const fields = kind === "risk" ? ["Risk", "Impact", "Mitigation"] : ["Decision", "Impact"];
   const dialog = await openSupportAddForm(kind);
   const boundaries = await fillToTextLimits(dialog, kind, fields);
-  await clickIn(dialog, `Save ${kind}`);
+  await clickIn(dialog, "Save");
   await waitClosed(dialog);
   await saveDraftAndReload();
   const text = boundaries.at(0);
   assert(text);
   const edited = await openSavedRecord(kind, text);
-  // Saved complete, the record's details are required again.
+  // Reopening the same editor must preserve every detail at its limit.
   for (const [index, label] of fields.entries())
-    assert.equal(
-      await inputValue(edited, label.endsWith(" *") ? label : `${label} *`),
-      boundaries[index],
-    );
+    assert.equal(await inputValue(edited, label), boundaries[index]);
   await clickIn(edited, "Cancel");
   await waitClosed(edited);
 }

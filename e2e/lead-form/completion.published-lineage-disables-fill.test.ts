@@ -63,17 +63,21 @@ registerE2eHooks();
 
 void test("published lineage disables Fill from without a write", async () => {
   await openLeadReport();
-  await continueToWriteStep();
-  // Continue is now the "In progress" outcome of the prior-plan question.
-  const question = {
-    role: "group",
-    name: `How did it go? ${LEAD_FORM_FIXTURE.previousText}`,
-  };
-  await clickScoped(question, "button", "In progress");
+  const carry = { role: "region", name: "Review last week" };
+  const text = LEAD_FORM_FIXTURE.previousText;
+  await waitScope(carry);
+  const question = `What about it? ${text}: What about it?`;
+  await clickScoped(carry, "button", question);
+  await findRole("menuitem", "Continue this week", { action: "click" });
   await waitSnapshot(
-    (data) => scopeCount(data, "group", question.name) === 0,
-    "Expected the outcome question to close after In progress",
+    (data) =>
+      refsByRole(data, "button", question).length === 0 &&
+      scopeCount(data, "list", "Decided works in current draft") === 1 &&
+      scopeSnapshot(data, "list", "Decided works in current draft").snapshot.includes(text),
+    "Expected the answer to move the prior plan into the draft",
   );
+  await continueToWriteStep();
+  await waitText(text);
   await saveDraft();
   await reload();
   await continueToWriteStep();

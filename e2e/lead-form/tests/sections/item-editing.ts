@@ -65,7 +65,11 @@ async function assertSingleStageProduct(): Promise<void> {
   const data = scopeSnapshot(await snapshot(), ITEM_DIALOG.role, ITEM_DIALOG.name);
   const stage = scopeSnapshot(data, "group", "Stage");
   assert.ok(stage.snapshot.includes(LEAD_FORM_FIXTURE.singleStageName));
-  assert.equal(refsByRole(data, "checkbox", /.*/).length, 0);
+  assert.equal(scopeCount(stage, "checkbox"), 0);
+  assert.equal(scopeCount(stage, "button"), 0);
+  const priority = refsByRole(data, "checkbox", PRIORITY_LABEL);
+  assert.equal(priority.length, 1);
+  assert.deepEqual(refsByRole(data, "checkbox", /.*/), priority);
 }
 
 async function stageInvalid(): Promise<unknown> {

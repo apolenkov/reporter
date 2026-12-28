@@ -103,7 +103,7 @@ for (const kind of ["risk", "decision"] as const) {
       "History, context selection and prefill must not write",
     );
     await command(["network", "route", SAVE_ROUTE, "--abort"]);
-    await findRole("button", `Save ${kind}`, { action: "click" });
+    await findRole("button", "Save", { action: "click" });
     await waitText("The save is not confirmed.");
     assert.deepEqual(
       await readRetainedCopyState(),
@@ -111,7 +111,7 @@ for (const kind of ["risk", "decision"] as const) {
       "Aborted request must not be reported saved",
     );
     await command(["network", "unroute", SAVE_ROUTE]);
-    await findRole("button", `Save ${kind}`, { action: "click" });
+    await findRole("button", "Save", { action: "click" });
     await waitClosed({
       role: "form",
       name: `Add ${kind} to ${LEAD_FORM_FIXTURE.activityName}`,

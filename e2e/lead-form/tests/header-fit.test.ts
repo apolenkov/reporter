@@ -143,9 +143,9 @@ void test("the filters of return requests wrap on the narrowest phone", async ()
   await openHome("admin", "ru");
   await command(["set", "viewport", "320", "800"]);
   await openAsNewVisitor("/admin?tab=reopen");
-  // A phone keeps the filters behind one button; they must fit once shown.
-  await waitScope({ role: "button", name: "Фильтры (0)" });
-  await findRole("button", "Фильтры (0)", { action: "click" });
+  // The pending filter is active by default. All filters must fit when expanded.
+  await waitScope({ role: "button", name: "Фильтры (1)" });
+  await findRole("button", "Фильтры (1)", { action: "click" });
   await waitText("Отклонены");
   await expectHeaderFits("return requests, 320px");
 });

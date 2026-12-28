@@ -46,20 +46,19 @@ void test("three-step guided flow carries, adds an entry, previews, and submits"
     ),
   );
 
-  // A prior plan takes its verdict at once: In progress carries it into This
-  // week. Verify the carried summary.
+  // Continuing the plan puts it in the draft and the answered list.
   // The answers sit in the list that the row's one field opens.
   await command([
     "click",
     await scopedRef(CARRY_STEP, "button", {
-      name: `How did it go? ${LEAD_FORM_FIXTURE.previousText}: How did it go?`,
+      name: `What about it? ${LEAD_FORM_FIXTURE.previousText}: What about it?`,
     }),
   ]);
-  await findRole("menuitem", "In progress", { action: "click" });
+  await findRole("menuitem", "Continue this week", { action: "click" });
   await waitSnapshot(
     (data) =>
-      scopeCount(data, "list", "Carried items in current draft") === 1 &&
-      scopeSnapshot(data, "list", "Carried items in current draft").snapshot.includes(
+      scopeCount(data, "list", "Decided works in current draft") === 1 &&
+      scopeSnapshot(data, "list", "Decided works in current draft").snapshot.includes(
         LEAD_FORM_FIXTURE.previousText,
       ),
     "Expected carried item in Step 1 carried summary",

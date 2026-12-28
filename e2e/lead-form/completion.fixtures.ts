@@ -24,7 +24,9 @@ import {
   entryLabel,
   LEAD_FORM_FIXTURE,
   oneRef,
+  OPEN_WORK_FIXTURE,
   openEntry,
+  roleText,
   saveDraft,
   scopeCount,
   scopedRef,
@@ -35,7 +37,7 @@ import {
   waitScope,
   waitSnapshot,
 } from "./helpers.js";
-import { openWeekMore } from "./week-page.js";
+import { openCarryStep, openWeekMore } from "./week-page.js";
 
 const RETRY_REPORT_CHAT_AVAILABILITY_CHECK = "Retry report chat availability check";
 const RETRY_OPEN_WORK = "Retry open work";
@@ -71,9 +73,6 @@ export const SOURCE_PRODUCT_COUNT =
       (assignment) => assignment.userId === LEAD_FORM_FIXTURE.leadId,
     ).map((assignment) => assignment.projectId),
   ).size + 1;
-
-// The earlier-open-work register rests as one collapsed disclosure line.
-const EARLIER_OPEN_WORK = /^\d+ earlier open items?$/u;
 
 export const SUBMIT_BLOCKED = /^What to fix$/u;
 
@@ -142,18 +141,6 @@ export async function assertStatusFocused(text: string): Promise<void> {
     "--fn",
     `(() => { const active = document.activeElement; return active?.getAttribute('aria-label') === 'Status not set' && (active.closest("[data-overview-item-preview]")?.textContent ?? '').includes(${expected}); })()`,
   ]);
-}
-
-async function openEarlierWork(): Promise<void> {
-  // <summary> exposes no snapshot ref, so the summary is found by role and name.
-  const data = await waitSnapshot(
-    (observed) => scopeCount(observed, "DisclosureTriangle", EARLIER_OPEN_WORK) === 1,
-    "Expected the collapsed earlier open work disclosure",
-  );
-  const name = /DisclosureTriangle "(\d+ earlier open items?)"/u.exec(data.snapshot)?.[1];
-  assert(name, "Missing earlier open work summary name");
-  await findRole("DisclosureTriangle", name, { action: "click" });
-  await waitText("E2E paused work");
 }
 
 export async function valueOf(role: string, name: string | RegExp): Promise<string> {
@@ -231,7 +218,7 @@ export async function revealAndWaitButton(name: string): Promise<void> {
   }, `Expected button ${name} in the more menu`);
 }
 
-export async function availabilityFailed(): Promise<void> {
+async function openWithFailedAvailability(): Promise<void> {
   await openLeadReport();
   await requests();
   await command(["network", "route", ASSISTANT_ROUTE, "--abort"]);
@@ -243,7 +230,12 @@ export async function availabilityFailed(): Promise<void> {
   // Reload the settled report once with the read faults installed. Its login
   // redirect can otherwise replace the document while the recovery UI is open.
   await reload();
-  await continueToWriteStep();
+  await waitScope({ role: "navigation", name: "Weekly report steps" });
+  await openCarryStep();
+}
+
+export async function availabilityFailed(): Promise<void> {
+  await openWithFailedAvailability();
   await revealAndWaitButton(RETRY_REPORT_CHAT_AVAILABILITY_CHECK);
   await waitButton(RETRY_OPEN_WORK);
   await findRole("button", RETRY_REPORT_CHAT_AVAILABILITY_CHECK, { action: "text" });
@@ -252,10 +244,13 @@ export async function availabilityFailed(): Promise<void> {
   await refFor("button", RETRY_OPEN_WORK);
   await command(["network", "unroute", AVAILABILITY_ROUTE]);
   await command(["network", "unroute", OPEN_WORK_ROUTE]);
-  // Recover the open-work register through its own UI retry; no fake report
+  // Retry the Last week list through its own control; no fake report
   // response is used by the chat stub.
   await findRole("button", RETRY_OPEN_WORK, { action: "click" });
-  await openEarlierWork();
+  await waitText(OPEN_WORK_FIXTURE.paused);
+  const list = await roleText("list", "Unfinished items from last week");
+  assert.ok(list.includes(OPEN_WORK_FIXTURE.paused));
+  await continueToWriteStep();
   await waitText(LEAD_FORM_FIXTURE.currentText);
   // Work on the page closes the more menu that holds the chat controls.
   await openWeekMore();
@@ -413,7 +408,7 @@ export async function assertUnsavedStatusRetained(): Promise<void> {
   const text = LEAD_FORM_FIXTURE.carriedText;
   assert.equal(refsByRole(data, "button", `All statuses: ${text}`).length, 1);
   const quick = oneRef(data, "button", `Mark done: ${text}`);
-  assert.equal(await getAttr(quick, "aria-description"), "In progress");
+  assert.equal(await getAttr(quick, "aria-description"), "In progress · Unplanned");
 }
 
 export async function requestOverwrite(): Promise<void> {

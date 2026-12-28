@@ -30,6 +30,7 @@ export interface WorkItem<C extends Column = Column> {
   readonly text: string;
   /** The Activity or Product owning the item; defaults to ACTIVITY. */
   readonly parent?: string;
+  readonly unplanned?: boolean;
 }
 
 export const ACTIVITY = LEAD_FORM_FIXTURE.activityName;
@@ -39,8 +40,8 @@ export const PRODUCT = LEAD_FORM_FIXTURE.productName;
 export const PREVIOUS_TEXT = LEAD_FORM_FIXTURE.previousText;
 export const VERDICT_BUTTONS: readonly string[] = [
   "Done",
-  "In progress",
-  "Next week",
+  "Continue this week",
+  "Move to next week",
   "Paused…",
   "Won’t do…",
 ];
@@ -62,14 +63,7 @@ export const REGISTER_NAME = "Open work from earlier periods";
 
 export const REGISTER = `section[aria-label="${REGISTER_NAME}"]`;
 
-export const OPEN_ITEMS_SUMMARY = /^\d+ earlier open items?$/u;
-
 export const TERMINAL_SUMMARY = /^Completed and cancelled work \(\d+\)$/u;
-
-export const HEALTH = 'section[aria-label="Report status"]';
-
-export const HEALTH_SUMMARY =
-  /^Report status · \d+ blocked · \d+ at risk · \d+ missing status · \d+ (?:product or activity|products and activities) in total(?: · Products with a status but without a risk or blocker: \d+)?$/u;
 
 export async function namedBlock(role: string, name: string): Promise<string> {
   return scopeSnapshot(await snapshot(), role, name).snapshot;
@@ -240,6 +234,10 @@ function statusLabelPattern(text: string, status: string): RegExp {
   );
 }
 
+function quickStatus(item: WorkItem, status: string): string {
+  return item.unplanned ? `${status} · Unplanned` : status;
+}
+
 export async function assertStatus(item: WorkItem, status: string): Promise<void> {
   const { column, text, parent = ACTIVITY } = item;
   // A Next week plan has no status control: it is only ever Planned there, and
@@ -258,19 +256,35 @@ export async function assertStatus(item: WorkItem, status: string): Promise<void
     return;
   }
   const group = await weekGroup(column, text, parent);
+  if (status === "Won't do") {
+    // A cancelled item exposes its status as a static icon until restored.
+    assert.equal(refsByRole(group, "button", statusButtonName(text)).length, 0);
+    assert.equal(refsByRole(group, "button", `Mark done: ${text}`).length, 0);
+    assert.match(group.snapshot, statusLabelPattern(text, status));
+    return;
+  }
   assert.equal(refsByRole(group, "button", statusButtonName(text)).length, 1);
+  await assertQuickStatus(item, status, group);
+}
+
+async function assertQuickStatus(
+  item: WorkItem,
+  status: string,
+  group: Awaited<ReturnType<typeof weekGroup>>,
+): Promise<void> {
+  const { text } = item;
   const quick = refsByRole(group, "button", `Mark done: ${text}`);
   if (quick.length === 0) assert.match(group.snapshot, statusLabelPattern(text, status));
   else {
     assert.equal(quick.length, 1);
     const ref = quick.at(0);
     assert(ref);
-    assert.equal(await getAttr(ref, "aria-description"), status);
+    assert.equal(await getAttr(ref, "aria-description"), quickStatus(item, status));
   }
 }
 
 export async function waitStatus(item: WorkItem<Week>, status: string): Promise<void> {
-  const { column, text, parent = ACTIVITY } = item;
+  const { text } = item;
   const quickLabel = JSON.stringify(`Mark done: ${text}`);
   const menuLabel = statusLabelPattern(text, status).toString();
   await command([
@@ -278,11 +292,11 @@ export async function waitStatus(item: WorkItem<Week>, status: string): Promise<
     "--fn",
     `Array.from(document.querySelectorAll("button")).some(button => {
        const label = button.getAttribute("aria-label");
-       if (label === ${quickLabel}) return button.getAttribute("aria-description") === ${JSON.stringify(status)};
+       if (label === ${quickLabel}) return button.getAttribute("aria-description") === ${JSON.stringify(quickStatus(item, status))};
        return ${menuLabel}.test(JSON.stringify(label));
     })`,
   ]);
-  await assertStatus({ column, text, parent }, status);
+  await assertStatus(item, status);
 }
 
 // Every record is one "<text>: Edit text, <week>" line, in either week; a ranked

@@ -29,7 +29,7 @@ for (const kind of ["risk", "decision"] as const) {
     },
     { unit: "Activity", parent: LEAD_FORM_FIXTURE.activityName, width: 375 },
   ]) {
-    void test(`inline ${kind} for ${context.parent} saves a private unfinished draft at ${context.width}px`, async () => {
+    void test(`modal ${kind} for ${context.parent} saves a private unfinished draft at ${context.width}px`, async () => {
       await command(["set", "viewport", String(context.width), "900"]);
       await openLeadReport();
       await continueToWriteStep();
@@ -41,20 +41,23 @@ for (const kind of ["risk", "decision"] as const) {
       const start = kind === "risk" ? "+ Risk" : "+ Decision";
       await command(["click", await scopedRef(unit, "button", { name: start })]);
       const form = { role: "form", name };
-      await waitScope(form);
+      const opened = await waitScope({ role: "dialog", name: `New ${kind}` });
+      const dialog = scopeSnapshot(opened, "dialog", `New ${kind}`);
+      assert.equal(scopeCount(dialog, "form", name), 1);
+      assert.equal(scopeCount(dialog, "StaticText", context.parent), 1);
       await command([
         "eval",
         `(() => {
         if (document.activeElement?.getAttribute('name') !== 'text') throw new Error('Primary field must receive focus');
         const form = document.querySelector('form[aria-label=${JSON.stringify(name)}]');
-        if (form?.closest('article')?.getAttribute('aria-label') !== ${JSON.stringify(unit.name)} || form.closest('[data-overview-create-lane]')) throw new Error('Record form must belong to the unit, without an item week lane');
+        if (!form?.closest('[role="dialog"]') || form.closest('[data-overview-create-lane]')) throw new Error('Record form must open as a dialog outside the week lanes');
         if (document.documentElement.scrollWidth > window.innerWidth) throw new Error('Document overflow');
         return true;
       })()`,
       ]);
       const text = `E2E inline unfinished ${kind} ${context.width}`;
       await fill(kind === "risk" ? "Risk" : "Decision", text);
-      await findRole("button", `Save ${kind}`, { action: "click" });
+      await findRole("button", "Save", { action: "click" });
       await waitClosed(form);
       await waitText("Saved draft — needs details");
       await assertFocused(start);
@@ -70,7 +73,7 @@ for (const kind of ["risk", "decision"] as const) {
       assert.equal(matches.length, 1, "Expected one persisted record in its unit");
       const [record] = matches;
       assert.ok(record);
-      assert.match(record.snapshot, /Incomplete/u);
+      assert.match(record.snapshot, /Saved, unfinished/u);
       await openReviewStep();
       await waitScope({ role: "region", name: "Section preview before submission" });
       const blocker = oneRef(
@@ -82,7 +85,7 @@ for (const kind of ["risk", "decision"] as const) {
       await command([
         "wait",
         "--fn",
-        "document.activeElement?.matches('[role=dialog] textarea[id$=impact]')",
+        "document.activeElement?.matches('[role=dialog] textarea[name=impact]')",
       ]);
       await findRole("button", "Cancel", { action: "click" });
       await openReviewStep();

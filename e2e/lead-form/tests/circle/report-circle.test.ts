@@ -5,6 +5,7 @@ import { CIRCLE_TEXTS } from "../../../setup/fixture-data.js";
 import { close, headSession, reload } from "../../browser.js";
 import { registerE2eHooks } from "../../fixtures.js";
 import { roleText, waitScope } from "../../helpers.js";
+import { openWriteStep } from "../../week-page.js";
 import {
   headPublishes,
   headReadsRecord,
@@ -24,6 +25,7 @@ const REASON = CIRCLE_TEXTS.reason;
 
 async function leadFixesAndResubmits(): Promise<void> {
   await reload();
+  await openWriteStep();
   await continueToWrite(POINTER);
   await waitScope({ role: "region", name: RU.feedback });
   assert((await roleText("region", RU.feedback)).includes(REASON));

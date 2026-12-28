@@ -35,6 +35,7 @@ import {
   recordRow,
   selectSlide,
 } from "../tests/slide-deck.js";
+import { openCarryStep } from "../week-page.js";
 import {
   assertFullscreenPreservesPage,
   checkExplicitEdit,
@@ -45,7 +46,6 @@ import {
   assertNoReportWrites,
   assertScope,
   clickViewMode,
-  EARLIER_OPEN_WORK_LINE,
   namedRefs,
   openReadOnlyReport,
   roleRef,
@@ -123,7 +123,7 @@ void test("open-work read failure on Step 1 recovers through Retry open work", a
   const recovered = await waitSnapshot(
     (data) =>
       refsByRole(data, "button", RETRY_OPEN_WORK).length === 0 &&
-      scopeCount(data, OPEN_WORK_REGION.role, OPEN_WORK_REGION.name) === 0 &&
+      scopeCount(data, "list", "Unfinished items from last week") === 1 &&
       scopeCount(data, CARRY_STEP.role, CARRY_STEP.name) === 1 &&
       scopeSnapshot(data, CARRY_STEP.role, CARRY_STEP.name).snapshot.includes(
         OPEN_WORK_FIXTURE.paused,
@@ -138,46 +138,40 @@ void test("open-work read failure on Step 1 recovers through Retry open work", a
   await assertNoReportWrites();
 });
 
-void test("open-work read failure recovers through Retry open work", async () => {
+void test("an earlier read failure stays on Last week while This and next remains usable", async () => {
   await openReadOnlyReport("slides");
   await command(["network", "route", OPEN_WORK_ROUTE, "--abort"]);
   try {
     const beforeFailure = (await openWorkReads()).length;
     await clickViewMode("Report");
-    // Step 1 also shows Retry open work; advance to Step 2 to cover disclosure recovery there.
-    await continueToWriteStep();
     await waitText(RETRY_OPEN_WORK);
+    await continueToWriteStep();
     await assertScope("region", "Status overview");
     const failed = await snapshot();
     assert.ok(failed.snapshot.includes(LEAD_FORM_FIXTURE.currentText));
     await assertActiveStep(failed, 2);
+    assert.equal(scopeCount(failed, "button", RETRY_OPEN_WORK), 0);
+    assert.equal(scopeCount(failed, OPEN_WORK_REGION.role, OPEN_WORK_REGION.name), 0);
+    await openCarryStep();
+    await waitText(RETRY_OPEN_WORK);
     await assertFailedRead(beforeFailure);
   } finally {
     await command(["network", "unroute", OPEN_WORK_ROUTE]);
   }
   const beforeRetry = (await openWorkReads()).length;
   await findRole("button", RETRY_OPEN_WORK, { action: "click" });
-  await waitScope(OPEN_WORK_REGION);
-  // Earlier open work rests as one collapsed disclosure line with its count.
-  // <summary> exposes no snapshot ref, so it is found by role and name.
-  const register = scopeSnapshot(
-    await waitSnapshot(
-      (data) => scopeCount(data, "DisclosureTriangle", EARLIER_OPEN_WORK_LINE) === 1,
-      "Expected the collapsed earlier open work disclosure",
-    ),
-    "region",
-    "Open work from earlier periods",
-  );
-  const summaryName = /DisclosureTriangle "(\d+ earlier open items?)"/u.exec(
-    register.snapshot,
-  )?.[1];
-  assert.ok(summaryName, "Missing earlier open work summary name");
-  assert.ok(!register.snapshot.includes(OPEN_WORK_FIXTURE.paused));
-  await findRole("DisclosureTriangle", summaryName, { action: "click" });
   await waitText(OPEN_WORK_FIXTURE.paused);
   const recovered = await snapshot();
   assert.equal(refsByRole(recovered, "button", RETRY_OPEN_WORK).length, 0);
-  await assertActiveStep(recovered, 2);
+  await assertActiveStep(recovered, 1);
+  const pending = scopeSnapshot(recovered, "list", "Unfinished items from last week");
+  assert.ok(pending.snapshot.includes(OPEN_WORK_FIXTURE.paused));
+  assert.ok(pending.snapshot.includes(LEAD_FORM_FIXTURE.previousText));
+  await continueToWriteStep();
+  const write = await snapshot();
+  await assertActiveStep(write, 2);
+  assert.equal(scopeCount(write, "list", "Unfinished items from last week"), 0);
+  assert.ok(write.snapshot.includes(LEAD_FORM_FIXTURE.currentText));
   await assertSuccessfulRetry(beforeRetry);
   await assertNoReportWrites();
 });

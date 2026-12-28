@@ -56,7 +56,6 @@ import {
   namedRefs,
   openPeriodPicker,
   openReadOnlyReport,
-  openSupportingSections,
   OVERVIEW_WRITE_CONTROL,
   PREVIOUS_PERIOD_DATE_RANGE,
   roleRef,
@@ -68,6 +67,7 @@ import {
   trackedRequests,
   waitCompletionActions,
   waitEntryLine,
+  waitForSupportingRecords,
 } from "./navigation.fixtures.js";
 
 registerE2eHooks();
@@ -120,12 +120,16 @@ void test("Report and Slides preserve the selected period and record visibility"
   await waitText("Status overview");
   await assertVisibility("Mine only");
   await findRole("button", "Previous period", { action: "click" });
-  await command(["wait", "--url", `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}`]);
+  await command([
+    "wait",
+    "--url",
+    `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}?step=write`,
+  ]);
   await waitText("Published");
   const history = await snapshot();
   assert.equal(namedRefs(history, "button", (name) => OVERVIEW_WRITE_CONTROL.test(name)).length, 0);
   // The verdict rail is a write control of the selected week only.
-  assert.equal(scopeCount(history, "group", /^How did it go\? /u), 0);
+  assert.equal(scopeCount(history, "button", /^What about it\? /u), 0);
   await clickViewMode("Slides");
   await waitText("Viewing past period. This section is read-only.");
   assert.equal(
@@ -143,7 +147,7 @@ void test("repeated archive toggles never raise a React update-depth error", asy
   await command([
     "wait",
     "--url",
-    `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}?mode=overview`,
+    `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}?mode=overview&step=write`,
   ]);
   await waitText("Published");
   await command([
@@ -276,6 +280,11 @@ void test("period listbox touch swipes move between Current and read-only histor
     attribute: "aria-expanded",
     value: "false",
   });
+  // The lone menu moves back to the header. It must open downwards before
+  // the extra spacing used to align the CLI's fixed swipe origin.
+  const picker = await roleRef("combobox", SELECT_REPORTING_PERIOD);
+  const { y, height } = await command(["get", "box", picker]);
+  assert.ok(typeof y === "number" && typeof height === "number" && y >= 0 && y + height <= 800);
   // The read-only status line and the two-option listbox sit higher than the Current
   // listbox, so push the page further down for the second swipe origin.
   await command(["eval", "document.body.style.paddingTop = '110px'"]);
@@ -325,7 +334,7 @@ void test("Everyone saves only the Lead records and preserves foreign content", 
   await openReadOnlyReport();
   await waitCompletionActions();
   await waitEntryLine();
-  await openSupportingSections();
+  await waitForSupportingRecords();
   const ownEditing = supportEditingNames(await snapshot());
   assert.ok(ownEditing.length > 0);
   await chooseVisibility("Everyone");
@@ -357,7 +366,7 @@ void test("Everyone saves only the Lead records and preserves foreign content", 
   await continueToWriteStep();
   await waitText(marker);
   await assertVisibility("Everyone");
-  await openSupportingSections();
+  await waitForSupportingRecords();
   await assertForeignSupport(ownEditing);
   await clickViewMode("Slides");
   await assertForeignSlides();

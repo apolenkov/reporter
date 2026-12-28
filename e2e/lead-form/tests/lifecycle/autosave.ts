@@ -15,6 +15,7 @@ import {
   setOffline,
   waitAutosaveStatus,
   waitClosed,
+  waitScope,
 } from "../../helpers.js";
 import { scopeSnapshots } from "../../overview/snapshot-scope.js";
 import {
@@ -41,11 +42,13 @@ import {
   RETRY_SAVE,
   SAVE_ROUTE,
   startActivityUpdate,
+  statusName,
   WEEKLY_EDIT,
   WEEKLY_FORM,
 } from "./entry-controls.js";
 
 const PERSISTED_DRAFT_ITEM = "E2E persisted draft item";
+const COMPETING_ENTRY = "E2E competing entry";
 const SAVE_DRAFT_ROUTE = "reports.saveDraft";
 
 async function draftChangesPersistAfterReload(): Promise<void> {
@@ -168,7 +171,7 @@ async function assertOneEditorWhileSaveWaits(text: string): Promise<void> {
   assertPendingSubmissionActions(pending);
   const other = oneRef(pending, "textbox", entryLabel(LEAD_FORM_FIXTURE.productName));
   await command(["scrollintoview", other]);
-  await command(["fill", other, "E2E competing entry"]);
+  await command(["fill", other, COMPETING_ENTRY]);
   const afterOther = await snapshot();
   assert.equal(
     scopeSnapshots(afterOther, "form", /^(?:Add item for |.* week update for )/u).length,
@@ -198,9 +201,22 @@ async function assertPendingSaveSettles(text: string): Promise<void> {
     0,
     "The settled pending save leaves no discard dialog behind",
   );
+  // A write in flight blocks another submission, but keeps the text typed
+  // elsewhere. When the first write settles the waiting entry takes focus.
+  const product = LEAD_FORM_FIXTURE.productName;
+  const form = { role: "form", name: `Add item for ${product}, current week` };
+  await waitScope(form);
+  await assertFocused(entryLabel(product));
+  assert.equal(await inputValue(form, ENTRY_TEXT), COMPETING_ENTRY);
+  await assertSavePost();
+  assert.equal(await postCount(SAVE_DRAFT_ROUTE), 1);
+  await clickIn(form, "Save");
+  await waitClosed(form);
   await saveDraft();
   await assertSavePost();
+  assert.equal(await postCount(SAVE_DRAFT_ROUTE), 2);
   await assertPersistedItem(text);
+  assert.equal(refsByRole(await snapshot(), "button", statusName(COMPETING_ENTRY)).length, 1);
 }
 
 async function pendingSaveLocksWriteActions(): Promise<void> {

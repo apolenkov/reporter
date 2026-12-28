@@ -2,7 +2,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { openLeadReport } from "../access.js";
-import { command, fill, findRole, getAttr, refsByRole, snapshot, waitText } from "../browser.js";
+import {
+  command,
+  fill,
+  findRole,
+  getAttr,
+  refsByRole,
+  reload,
+  snapshot,
+  waitText,
+} from "../browser.js";
 import { registerE2eHooks } from "../fixtures.js";
 import { centerControl } from "../focus.js";
 import {
@@ -16,6 +25,13 @@ import {
   waitScope,
   waitSnapshot,
 } from "../helpers.js";
+import {
+  answerMenu,
+  assertDecided,
+  chooseVerdict,
+  pendingRow,
+  question,
+} from "../overview/last-week.js";
 import {
   ACTIVITY,
   assertStatus,
@@ -50,18 +66,14 @@ import { openReviewStep } from "../week-page.js";
 import {
   addActivity,
   addInProgress,
-  assertDecided,
   expandOpenWork,
   historyText,
   openWorkOutcome,
-  openWorkRow,
   recoverWork,
   RECOVERY_CASES,
   reloadOverview,
   saveUpdate,
   value,
-  verdictControl,
-  waitOpenWork,
   writeCount,
 } from "./overview.editing.fixtures.js";
 
@@ -85,7 +97,7 @@ for (const week of ["This week"] as const) {
       }
       await saveUpdate(week);
       await reloadOverview();
-      await assertStatus({ column: week, text }, status);
+      await assertStatus({ column: week, text, unplanned: true }, status);
       await openEditor(week, text);
       assert.equal(await getAttr(await namedRef("button", status), "aria-pressed"), "true");
       if (status === "Paused")
@@ -113,7 +125,7 @@ void test("the status icon menu changes status in place and Paused asks for a re
   await assertStatus({ column: "This week", text }, "Done");
   for (const status of ["Not started", "Postponed", "In progress", "Done"]) {
     await chooseStatus({ column: "This week", text }, status);
-    await waitStatus({ column: "This week", text }, status);
+    await waitStatus({ column: "This week", text, unplanned: true }, status);
   }
   await saveDraft();
   await reloadOverview();
@@ -167,7 +179,7 @@ void test("covering risk locks canonical item status", async () => {
   const form = scopeSnapshot(data, "form", `This week update for ${PRODUCT}`);
   assert.ok(
     form.snapshot.includes(
-      "Status is set by the covering risk/blocker — resolve it in Risks & Blockers to change.",
+      "Status is set by the covering risk/blocker — edit the risk in its card.",
     ),
   );
   assert.equal(scopeCount(form, "group", "Status"), 0);
@@ -329,8 +341,11 @@ void test("open work Done records the changed result and readable prior text", a
   await openLeadReport();
   const previous = await historyText(OPEN_WORK_FIXTURE.archiveReportId);
   await openLeadReport();
-  await continueToWriteStep();
-  await openWorkOutcome(OPEN_WORK_FIXTURE.continue, "Continue work");
+  // Reopening history still uses the full outcome editor. The one-click
+  // answers on pending rows intentionally keep the original description.
+  const source = OPEN_WORK_FIXTURE.cancelled;
+  await openWorkOutcome(source, "Reopen in this report");
+  await clickRole("button", "Continue");
   await fill("This period's update", "E2E finished recovered historical work");
   await clickRef(await namedRef("button", "Done", RESOLVE_PLAN_FORM));
   await waitClosed({ role: "form", name: "Resolve plan" });
@@ -341,8 +356,8 @@ void test("open work Done records the changed result and readable prior text", a
   );
   await findRole("DisclosureTriangle", "History · 1", { action: "click" });
   const current = await weekBlock("This week", "E2E finished recovered historical work");
-  assert.ok(current.includes(`Previous: ${OPEN_WORK_FIXTURE.continue}`));
   assert.ok(current.includes(`Completed by ${LEAD_FORM_FIXTURE.leadName}`));
+  assert.ok(current.includes(`Previous: ${source}`));
   assert.equal(await historyText(OPEN_WORK_FIXTURE.archiveReportId), previous);
 });
 
@@ -351,9 +366,7 @@ for (const [text, action, outcome] of RECOVERY_CASES) {
     await openLeadReport();
     const previous = await historyText(OPEN_WORK_FIXTURE.archiveReportId);
     await openLeadReport();
-    await continueToWriteStep();
-    await waitOpenWork();
-    assert.ok((await openWorkRow(text)).snapshot.includes(action));
+    assert.equal(refsByRole(await pendingRow(text), "button", question(text)).length, 1);
     await recoverWork(text, action, outcome);
     assert.equal(await historyText(OPEN_WORK_FIXTURE.archiveReportId), previous);
   });
@@ -381,7 +394,9 @@ void test("Previous remains read-only", async () => {
   await openLeadReport();
   await continueToWriteStep();
   const before = await writeCount();
-  const previous = await weekBlock("Planned last week", PREVIOUS_TEXT, PRODUCT);
+  const planned = await weekGroup("Planned last week", PREVIOUS_TEXT, PRODUCT);
+  assert.deepEqual(buttonNames(planned.snapshot), VERDICT_BUTTONS);
+  const previous = (await pendingRow(PREVIOUS_TEXT)).snapshot;
   assert.ok(previous.includes(PREVIOUS_TEXT));
   // No control edits, moves or sets the status of the prior-week occurrence:
   // only the verdict rail acts, and it writes the selected week.
@@ -390,7 +405,7 @@ void test("Previous remains read-only", async () => {
     /(?:button|menuitem) "(?:[^"]*: (?:Edit|View) text, |All statuses: |Mark done: |Choose outcome: |Move to (?:this|next) week|Restore")/u,
   );
   assert.equal(
-    buttonNames(previous).filter((name) => !VERDICT_BUTTONS.includes(name)).length,
+    buttonNames(previous).filter((name) => name !== question(PREVIOUS_TEXT)).length,
     0,
     `Previous buttons: ${buttonNames(previous).join(" | ")}`,
   );
@@ -400,32 +415,32 @@ void test("Previous remains read-only", async () => {
   const lastWeek = columnBlocks(await namedBlock("article", `Product ${PRODUCT}`), "Last week");
   assert.ok(lastWeek.length > 0);
   for (const cell of lastWeek) assert.equal(buttonNames(cell).length, 0, cell);
-  await reloadOverview();
-  assert.ok((await weekBlock("Planned last week", PREVIOUS_TEXT, PRODUCT)).includes(PREVIOUS_TEXT));
+  await reload();
+  await waitScope({ role: "region", name: "Section preview before submission" });
+  assert.ok((await pendingRow(PREVIOUS_TEXT)).snapshot.includes(PREVIOUS_TEXT));
   assert.equal(await writeCount(), before);
 });
 
 void test("Previously planned offers every verdict on the row", async () => {
   await openLeadReport();
   await continueToWriteStep();
-  const previous = await weekGroup("Planned last week", PREVIOUS_TEXT, PRODUCT);
-  const rail = scopeSnapshot(previous, "group", `How did it go? ${PREVIOUS_TEXT}`);
-  for (const verdict of VERDICT_BUTTONS) assert.equal(scopeCount(rail, "button", verdict), 1);
+  const prior = await weekGroup("Planned last week", PREVIOUS_TEXT, PRODUCT);
+  const rail = scopeSnapshot(prior, "group", `What about it? ${PREVIOUS_TEXT}`);
+  for (const name of VERDICT_BUTTONS) assert.equal(scopeCount(rail, "button", name), 1);
+  const menu = await answerMenu(PREVIOUS_TEXT);
+  assert.equal(scopeCount(menu, "menuitem"), VERDICT_BUTTONS.length);
 });
 
 for (const [verdict, column, status] of [
   ["Done", "This week", "Done"],
-  ["Continue", "This week", "In progress"],
-  ["Next week", "Next week", "Planned"],
+  ["Continue this week", "This week", "In progress"],
+  ["Move to next week", "Next week", "Planned"],
 ] as const) {
   void test(`Previously planned ${verdict} verdict writes ${column} ${status} and leaves the prior week unchanged`, async () => {
     await openLeadReport();
     const previous = await historyText(LEAD_FORM_FIXTURE.previousReportId);
     await openLeadReport();
-    await continueToWriteStep();
-    await clickRef(
-      await verdictControl("button", verdict === "Continue" ? "In progress" : verdict),
-    );
+    await chooseVerdict(PREVIOUS_TEXT, verdict);
     await assertDecided(column);
     await assertStatus({ column, text: PREVIOUS_TEXT, parent: PRODUCT }, status);
     await reloadOverview();
