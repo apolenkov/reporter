@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 
-import { fill, getAttr, refsByRole, snapshot } from "../browser.js";
-import { saveDraft, waitClosed } from "../helpers.js";
+import { fill, getAttr, refsByRole, snapshot } from "../../browser.js";
+import { saveDraft, waitClosed } from "../../helpers.js";
 import {
   addActivity,
   pressSaveShortcut,
   reloadOverview,
   value,
-} from "../incomplete-record-drafts/overview.editing.fixtures.js";
+} from "../../incomplete-record-drafts/overview.editing.fixtures.js";
 import {
   ACTIVITY,
   assertStatus,
@@ -18,7 +18,7 @@ import {
   type Week,
   weekBlock,
   weekGroup,
-} from "./overview.fixtures.js";
+} from "../../overview/overview.fixtures.js";
 
 const DESCRIPTION = "Description *";
 const IN_PROGRESS = "In progress";

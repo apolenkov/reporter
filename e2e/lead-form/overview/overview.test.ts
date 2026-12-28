@@ -30,8 +30,8 @@ import {
   value,
   writeCount,
 } from "../incomplete-record-drafts/overview.editing.fixtures.js";
+import { saveCanonicalFormEdit } from "../tests/sections/canonical-edit.js";
 import { openCarryStep, openReviewStep } from "../week-page.js";
-import { saveCanonicalFormEdit } from "./canonical-edit.js";
 import {
   ACTIVITY,
   assertPlacement,

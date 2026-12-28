@@ -34,7 +34,6 @@ export {
   buildMoveItemPatch,
   buildNextWeekPlanAcknowledgementPatch,
   isSavedNextWeekPlan,
-  pauseItemPatch,
   promoteContinuationPatch,
 } from "./model/lead-actions/lead-item-actions";
 export {

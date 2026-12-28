@@ -41,7 +41,7 @@ import {
   question,
   saveReason,
   waitVerdictReason,
-} from "./last-week.js";
+} from "../tests/sections/last-week.js";
 import {
   assertStatus,
   cancelUpdate,

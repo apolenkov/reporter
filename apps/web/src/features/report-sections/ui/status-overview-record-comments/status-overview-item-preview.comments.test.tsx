@@ -7,7 +7,7 @@ import { expect, it, vi } from "vitest";
 
 import { focusReviewRecord } from "../../../../shared/ui/feedback/review-record-focus";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
-import { StatusOverviewItemPreview } from "./status-overview-item-preview";
+import { StatusOverviewItemPreview } from "../status-overview-item-metadata/status-overview-item-preview";
 
 const item: StatusOverviewItem = {
   key: "current:one",

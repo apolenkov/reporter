@@ -3,7 +3,7 @@ import { SAFE_TEXT_MAX_LENGTH, safeText } from "@weeklyreport/shared";
 import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { RecordTextareaField } from "./record-textarea-field";
+import { RecordTextareaField } from "../record-textarea-field";
 
 describe("RecordTextareaField", () => {
   it("renders the label with a required-marker suffix and the placeholder", () => {

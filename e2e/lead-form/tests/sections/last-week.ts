@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
 
-import { command, refsByRole, snapshot } from "../browser.js";
+import { command, refsByRole, snapshot } from "../../browser.js";
 import {
   continueToWriteStep,
   scopeCount,
   scopeSnapshots,
   waitScope,
   waitSnapshot,
-} from "../helpers.js";
-import { openCarryStep } from "../week-page.js";
+} from "../../helpers.js";
 import {
   clickRef,
   namedRef,
@@ -17,8 +16,9 @@ import {
   VERDICT_BUTTONS,
   type Week,
   weekGroups,
-} from "./overview.fixtures.js";
-import type { BrowserSnapshot } from "./snapshot-scope.js";
+} from "../../overview/overview.fixtures.js";
+import type { BrowserSnapshot } from "../../overview/snapshot-scope.js";
+import { openCarryStep } from "../../week-page.js";
 
 const PENDING = "Unfinished items from last week";
 const DECIDED = "Decided works in current draft";

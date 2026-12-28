@@ -2,7 +2,7 @@ import { command } from "../browser.js";
 
 // The page script runs in the browser. Its px/rem conversion mirrors
 // apps/web/src/features/report-sections/ui/css-length.ts.
-export const STICKY_OFFSET_PX_SCRIPT = `(() => {
+const STICKY_OFFSET_PX_SCRIPT = `(() => {
   const root = getComputedStyle(document.documentElement);
   const value = root.getPropertyValue('--sticky-toolbar-offset').trim().toLowerCase();
   if (!value) return 0;

@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 import { SessionContext } from "../../../../../../shared/lib/auth/session-provider";
 import { TRPCProxyContext } from "../../../../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../../../../test-utils/mock-trpc";
-import { LeadStatusOverview } from "../lead-status-overview-2/lead-status-overview";
+import { LeadStatusOverview } from "./lead-status-overview";
 
 vi.mock("../use-lead-form-data/use-lead-form-editor", () => ({
   useLeadFormEditor: () => ({ status: "loading", mode: "overview" }),

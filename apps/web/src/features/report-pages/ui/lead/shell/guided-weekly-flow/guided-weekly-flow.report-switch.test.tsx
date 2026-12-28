@@ -5,11 +5,11 @@ import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { useTRPC } from "../../../../../../../shared/lib/trpc/trpc-context";
-import { LeadStatusOverviewContent } from "../../lead-section-preview-auth/lead-status-overview-content/lead-status-overview-content";
-import { answerField, choose } from "../../tests/guided-carry.fixtures";
-import { PROJECT_ID, REPORT_ID, Wrapper } from "../../tests/lead-status-overview.fixtures";
-import { useLeadFormEditor } from "../../use-lead-form-data/use-lead-form-editor";
+import { useTRPC } from "../../../../../../shared/lib/trpc/trpc-context";
+import { LeadStatusOverviewContent } from "../lead-section-preview-auth/lead-status-overview-content/lead-status-overview-content";
+import { answerField, choose } from "../tests/guided-carry.fixtures";
+import { PROJECT_ID, REPORT_ID, Wrapper } from "../tests/lead-status-overview.fixtures";
+import { useLeadFormEditor } from "../use-lead-form-data/use-lead-form-editor";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => `/reporter/report/${REPORT_ID}`,

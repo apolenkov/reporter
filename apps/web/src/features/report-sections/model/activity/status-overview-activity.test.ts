@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { makeReportSectionFixture } from "../../../../test-utils/report-section-fixtures";
-import { projectStatusOverview } from "./status-overview";
-import { CURRENT_ACTIVITY } from "./status-overview.fixtures";
+import { projectStatusOverview } from "../status-overview-next-step/status-overview";
+import { CURRENT_ACTIVITY } from "../status-overview-next-step/status-overview.fixtures";
 
 describe("live activity status", () => {
   it.each(["red", "yellow"] as const)(

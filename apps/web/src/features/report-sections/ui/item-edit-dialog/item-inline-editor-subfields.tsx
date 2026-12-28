@@ -18,7 +18,7 @@ import { StageStep } from "../overview-week-grid/stage-step/stage-step";
 import type { useItemEditDialog } from "../status-overview/use-item-edit-dialog";
 import type { ItemEditDialogProps } from "./item-edit-dialog";
 
-export type InlineForm = Omit<
+type InlineForm = Omit<
   ReturnType<typeof useItemEditDialog>,
   | "dialogSurfaceRef"
   | "handleKeyDown"

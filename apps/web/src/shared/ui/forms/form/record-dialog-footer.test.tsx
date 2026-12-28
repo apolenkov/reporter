@@ -4,7 +4,7 @@ import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { RecordDialogFooter } from "./record-dialog-footer";
+import { RecordDialogFooter } from "../record-dialog-footer";
 
 describe("RecordDialogFooter", () => {
   it("communicates and blocks a pending save", () => {
