@@ -57,7 +57,8 @@ describe("lead-week.css", () => {
     const local = rules().find((rule) => rule.selector.includes("agentation-toolbar"));
     expect(local?.selector).toContain(".lead-week-actions:not([data-menu-only])");
     expect(local?.selector).toContain(".lead-item-actions");
-    expect(local?.toString()).toContain("padding-right: 4.5rem");
+    // The launcher is 44px wide even when text grows. Only its edge inset scales.
+    expect(local?.toString()).toContain("padding-right: calc(52px + 1.25rem)");
     expect(local && atRuleParams(local)).toContain("width < 48rem");
   });
 
@@ -145,4 +146,15 @@ it("excludes the sticky action itself from the scroll clearance for content", ()
   expect(action?.toString()).toContain(
     "scroll-margin-top: calc(0px - var(--sticky-toolbar-offset))",
   );
+});
+
+it("leaves a full line for the title and its note beside a narrow review correction", () => {
+  const narrow = rules().filter((rule) =>
+    rule.selector.includes('data-overview-focus^="clarify:"]'),
+  );
+  const title = narrow.find((rule) => rule.selector.endsWith(".overview-record-trigger"));
+  const note = narrow.find((rule) => rule.selector.endsWith("> p"));
+  expect(title?.toString()).toContain("flex: 0 0 100%");
+  expect(title && atRuleParams(title)).toBe("overview (width < 24rem)");
+  expect(note?.toString()).toContain("padding-inline: 0");
 });

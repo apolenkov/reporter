@@ -54,3 +54,4 @@ The editable week MUST use the same header and columns for every reporting unit.
 - **AND** an unavailable week arrow is muted and unfilled, with its explanation still accessible
 - **AND** preview counts remain next to their status and a pause reason starts under its title
 - **AND** the carry list uses the same surface, disclosure arrow and primary action corners as the rest of the week
+- **AND** at large text sizes on a phone, the review title has room below a missing status and its correction button

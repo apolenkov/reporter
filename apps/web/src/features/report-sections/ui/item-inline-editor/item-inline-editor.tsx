@@ -142,9 +142,9 @@ function InlineFormView(props: InlineFormViewProps) {
       onSubmit={(event) => {
         submitInlineForm(event, form);
       }}
-      className="min-w-0 space-y-3"
+      className="@container min-w-0 space-y-3"
     >
-      <p className="break-words pr-24 text-sm font-semibold text-muted-foreground max-md:pr-32">
+      <p className="break-words text-sm font-semibold text-muted-foreground @max-[16rem]:pt-10 max-md:@min-[16rem]:pr-32 md:pr-24">
         {form.parentName}
       </p>
       <FormKeysContext

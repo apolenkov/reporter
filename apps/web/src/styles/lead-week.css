@@ -62,6 +62,22 @@
   }
 }
 
+/* A missing status and its correction button can squeeze the review
+   title to a few letters. Keep it and its note together below the controls. */
+@container overview (width < 24rem) {
+  [data-overview-variant="week-page"]
+    .overview-record:has([data-overview-focus^="clarify:"])
+    .overview-record-trigger {
+    order: 1;
+    flex: 0 0 100%;
+  }
+
+  [data-overview-variant="week-page"] .overview-record:has([data-overview-focus^="clarify:"]) > p {
+    order: 2;
+    padding-inline: 0;
+  }
+}
+
 /* A large reading size leaves too little room beside the two controls. */
 @container overview (width < 16rem) {
   [data-overview-variant="week-page"] .overview-record:has(.overview-record-detail-action) {
@@ -178,10 +194,10 @@
     background-color: var(--color-card);
   }
 
-  /* The local feedback launcher occupies the lower right corner on phones. */
+  /* The launcher keeps its 44px width and an 8px gap. Only its inset scales. */
   :root:has(agentation-toolbar) .lead-week-actions:not([data-menu-only]),
   :root:has(agentation-toolbar) .lead-item-actions {
-    padding-right: 4.5rem;
+    padding-right: calc(52px + 1.25rem);
   }
 
   .lead-completion-scrollport:has(.lead-week-actions:not([data-menu-only])) {
