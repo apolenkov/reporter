@@ -26,13 +26,6 @@ import {
   waitSnapshot,
 } from "../helpers.js";
 import {
-  answerMenu,
-  assertDecided,
-  chooseVerdict,
-  pendingRow,
-  question,
-} from "../overview/last-week.js";
-import {
   ACTIVITY,
   assertStatus,
   buttonNames,
@@ -62,6 +55,13 @@ import {
   weekGroup,
   weekGroups,
 } from "../overview/overview.fixtures.js";
+import {
+  answerMenu,
+  assertDecided,
+  chooseVerdict,
+  pendingRow,
+  question,
+} from "../tests/sections/last-week.js";
 import { openReviewStep } from "../week-page.js";
 import {
   addActivity,

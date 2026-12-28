@@ -27,7 +27,6 @@ import {
   waitClosed,
   waitScope,
 } from "../helpers.js";
-import { chooseVerdict, lastWeek, question, waitAnswer } from "../overview/last-week.js";
 import {
   ACTIVITY,
   assertStatus,
@@ -47,6 +46,7 @@ import {
   weekBlock,
 } from "../overview/overview.fixtures.js";
 import type { BrowserSnapshot } from "../overview/snapshot-scope.js";
+import { chooseVerdict, lastWeek, question, waitAnswer } from "../tests/sections/last-week.js";
 import { WEEK_HEADING } from "../week-page.js";
 
 const IN_PROGRESS = "In progress";
