@@ -114,6 +114,19 @@ describe("StatusOverviewItemPreview at rest", () => {
     expect(screen.getByRole("img", { name: /· Unplanned$/ })).toBeInTheDocument();
   });
 
+  it("preserves the unplanned description when the icon becomes a quick action", () => {
+    render(
+      <StatusOverviewItemPreview
+        item={{ ...item, continuity: "unplanned" }}
+        onSetStatus={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: QUICK_ICON })).toHaveAccessibleDescription(
+      "In progress · Unplanned",
+    );
+    expect(screen.queryByText("Unplanned")).not.toBeInTheDocument();
+  });
+
   it("wraps a long update and opens its full text", async () => {
     const user = userEvent.setup();
     const text = "Long update ".repeat(12).trim();

@@ -175,16 +175,16 @@ function NavigatorControls({ view, parts, explainLatest, fallbackLabel }: Naviga
 export function PeriodNavigator(props: PeriodNavigatorProps): JSX.Element {
   const { explainLatest = false, fallbackLabel, parts = "all" } = props;
   const t = useTranslations("leadPeriod");
-  const arrows = parts !== "picker";
   const view = useDisplayedPeriod(props);
+  // The portaled listbox bubbles touches through the picker, not the arrows.
+  const listenForSwipe = parts !== "picker" || view.listbox.open;
   const { handleTouchStart, handleTouchEnd } = view.listbox;
 
   return (
     <div
       className={NAVIGATOR_CLASS[parts]}
-      // One swipe moves one week: the list-only instance does not listen.
-      onTouchStart={arrows ? handleTouchStart : undefined}
-      onTouchEnd={arrows ? handleTouchEnd : undefined}
+      onTouchStart={listenForSwipe ? handleTouchStart : undefined}
+      onTouchEnd={listenForSwipe ? handleTouchEnd : undefined}
       role="group"
       aria-label={t("nav.navigationGroup")}
     >

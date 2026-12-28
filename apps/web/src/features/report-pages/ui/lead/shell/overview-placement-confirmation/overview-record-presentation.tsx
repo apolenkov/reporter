@@ -141,7 +141,10 @@ function DiscardRecord({
 
 function focusPrimary(event: Event) {
   event.preventDefault();
-  if (event.target instanceof HTMLElement) event.target.querySelector("textarea")?.focus();
+  const dialog = event.target;
+  if (dialog instanceof HTMLElement && !dialog.contains(document.activeElement)) {
+    dialog.querySelector("textarea")?.focus();
+  }
 }
 
 function useRecordDismissal({ record, state, view }: ComposerParts) {
@@ -179,6 +182,7 @@ function RecordComposer(props: ComposerParts) {
         aria-describedby={undefined}
         showCloseButton={false}
         className="gap-3 p-4 sm:max-w-2xl max-sm:max-w-full max-sm:max-h-dvh"
+        data-record-composer={`finish-${state.kind}:${state.identity.stableId}`}
         onOpenAutoFocus={focusPrimary}
       >
         <div className="flex flex-wrap items-start justify-between gap-2 text-xs max-sm:flex-col">

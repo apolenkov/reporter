@@ -440,3 +440,44 @@ it.each(["impact", "mitigation", "deadline"])(
     expect(screen.getByText("Edit").closest("[inert]")).toBeNull();
   },
 );
+
+it.each(["impact", "mitigation", "deadline"])(
+  "focuses %s in the record dialog outside the article, leaving other forms alone",
+  (field) => {
+    render(
+      <>
+        <article>
+          <button
+            data-overview-focus="finish-risk:one"
+            data-record-field="impact"
+            onClick={() => document.getElementById("composer")?.removeAttribute("hidden")}
+          >
+            Edit
+          </button>
+          <form>
+            <textarea name={field} aria-label="Other row" />
+          </form>
+        </article>
+        <div
+          id="composer"
+          role="dialog"
+          aria-label="Edit risk"
+          data-record-composer="finish-risk:one"
+          hidden
+        >
+          <form>
+            <textarea name="text" aria-label="Risk" />
+            <textarea name="impact" aria-label="Impact" />
+            <textarea name="mitigation" aria-label="Mitigation" />
+            <input name="deadline" aria-label="Deadline" />
+          </form>
+        </div>
+      </>,
+    );
+    act(() => {
+      focusCompletionIssue(`finish-risk:one/${field}`);
+    });
+    const dialog = screen.getByRole("dialog", { name: "Edit risk" });
+    expect(within(dialog).getByLabelText(new RegExp(field, "iu"))).toHaveFocus();
+  },
+);

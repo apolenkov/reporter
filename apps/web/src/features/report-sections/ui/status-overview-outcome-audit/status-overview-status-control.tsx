@@ -29,14 +29,23 @@ import {
   WeekMoveOption,
 } from "./status-overview-status-menu";
 
+function unplannedSuffix(item: StatusOverviewItem, locale: AppLocale): string {
+  return item.continuity === "unplanned"
+    ? createTranslatorFor(locale, "leadOverview")("ctl.un")
+    : "";
+}
+
+function quickDescription(item: StatusOverviewItem, locale: AppLocale): string {
+  return statusOverviewProgressLabel(item, locale) + unplannedSuffix(item, locale);
+}
+
 function statusLabelOf(item: StatusOverviewItem, locale: AppLocale): string {
   const t = createTranslatorFor(locale, "leadOverview");
   if (item.needsConfirmation) return t("ctl.ns");
-  const unplanned = item.continuity === "unplanned" ? t("ctl.un") : "";
   return t("ctl.co", {
     text: item.text,
     status: statusOverviewProgressLabel(item, locale),
-    unplanned,
+    unplanned: unplannedSuffix(item, locale),
   });
 }
 
@@ -194,7 +203,7 @@ function StatusIconButton({
       id={actions.item.needsConfirmation === true ? actions.focusKey : undefined}
       type="button"
       data-print-content="true"
-      aria-description={quick ? statusOverviewProgressLabel(actions.item, locale) : undefined}
+      aria-description={quick ? quickDescription(actions.item, locale) : undefined}
       aria-label={label}
       title={label}
       data-overview-focus={actions.focusKey}

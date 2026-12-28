@@ -69,7 +69,7 @@ function revealParent(panel: Element): void {
     });
 }
 
-function openInlineField(target: HTMLElement, name: string): void {
+function openRecordField(target: HTMLElement, name: string): void {
   const article = target.closest("article");
   if (!article) return;
   const panels = Array.from(article.querySelectorAll("[inert]"));
@@ -79,14 +79,19 @@ function openInlineField(target: HTMLElement, name: string): void {
   flushSync(() => {
     target.click();
   });
-  const details = article.querySelector<HTMLButtonElement>(
+  // The composer is portalled outside the card. Other forms may still be open.
+  const scope =
+    Array.from(document.querySelectorAll<HTMLElement>("[data-record-composer]")).find(
+      (dialog) => dialog.dataset.recordComposer === target.dataset.overviewFocus,
+    ) ?? article;
+  const details = scope.querySelector<HTMLButtonElement>(
     'form button[aria-controls$="-details"][aria-expanded="false"]',
   );
   if (details)
     flushSync(() => {
       details.click();
     });
-  const fields = article.querySelectorAll<HTMLElement>("form [name]");
+  const fields = scope.querySelectorAll<HTMLElement>("form [name]");
   const field = Array.from(fields).find((node) => node.getAttribute("name") === name);
   field?.focus();
 }
@@ -98,7 +103,7 @@ function focusRecord(focus: string): boolean {
     (node) => node.dataset.overviewFocus === key,
   );
   if (!target?.dataset.recordField) return false;
-  openInlineField(target, name ?? target.dataset.recordField);
+  openRecordField(target, name ?? target.dataset.recordField);
   return true;
 }
 

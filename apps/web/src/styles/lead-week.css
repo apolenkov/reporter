@@ -210,6 +210,18 @@
     padding-bottom: 5rem;
   }
 
+  /* Only the pinned bar opens upwards. A closed week anchors its menu
+     below the header, where there is room for the period picker. */
+  .lead-week-actions:not([data-menu-only]) .lead-week-more-panel {
+    top: auto;
+    bottom: 100%;
+    margin-bottom: 0.75rem;
+  }
+
+  .lead-week-header:has(.lead-week-actions[data-menu-only]) {
+    position: relative;
+  }
+
   /* Closed weeks leave only the menu in the bar: the bar is hidden, the menu
      stays reachable in the header line where it sits on a wide screen. */
   .lead-week-actions[data-menu-only] {
@@ -239,7 +251,7 @@
 @media (width < 48rem) {
   [data-overview-variant="week-page"]
     .overview-record:has(.overview-status-buttons)
-    .overview-record-trigger[data-editable="true"] {
+    :is(.overview-record-trigger[data-editable="true"], [data-overview-inline-editor]) {
     flex: 0 0 100%;
   }
 }
