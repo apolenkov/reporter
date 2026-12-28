@@ -100,13 +100,16 @@ function stoppedMessage(
   candidates: readonly CarryCandidate[],
   t: AppTranslator<"guided">,
 ): string | null {
-  if (differentAnswer) return t("carry.differentAnswer", { text: shortItemLabel(differentAnswer) });
+  const warning = differentAnswer
+    ? t("carry.differentAnswer", { text: shortItemLabel(differentAnswer) })
+    : null;
   if (!stoppedBatch || !candidates.some(({ stableId }) => stableId === stoppedBatch.stableId))
-    return null;
-  return t("carry.stopped", {
+    return warning;
+  const failure = t("carry.stopped", {
     text: shortItemLabel(stoppedBatch.text),
     reason: stoppedBatch.reason,
   });
+  return warning ? `${failure} ${warning}` : failure;
 }
 
 interface UseGuidedWeeklyFlowArgs {

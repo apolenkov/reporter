@@ -101,6 +101,19 @@ Only the lead's own editable section MAY change. The system MUST use the existin
 - **THEN** the work moves to the decided summary and leaves the pending count without another write
 - **AND** a refresh without that outcome leaves the unresolved work and its reason available for retry
 
+#### Scenario: An unrelated retry is acknowledged
+
+- **GIVEN** another work receives a save receipt after an answer failed
+- **WHEN** an automatic carry is still untouched or a pause has only created the current occurrence
+- **THEN** the untouched carry is not reported as a conflicting answer
+- **AND** the partial pause stays open with its reason until the pause is saved
+
+#### Scenario: A shared answer encounters an already answered row
+
+- **GIVEN** an earlier write closed a marked row with a different answer
+- **WHEN** the shared answer skips that row and saves the remaining works
+- **THEN** the warning naming the conflict remains visible through the end of the shared action
+
 #### Scenario: A published item is retained
 
 - **WHEN** a lead continues work from a published report and reloads the draft

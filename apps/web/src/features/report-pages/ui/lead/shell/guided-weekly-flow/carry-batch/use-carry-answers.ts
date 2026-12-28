@@ -44,10 +44,14 @@ export interface CarryAnswers {
 }
 
 // Answers are written one after another, whichever control they come from.
-function useAnswerQueue() {
+function useAnswerQueue({ reportId, update }: CarryAnswersArgs) {
   const last = useRef<Promise<unknown>>(Promise.resolve());
   return <T>(job: () => Promise<T>): Promise<T> => {
-    const run = last.current.then(job);
+    const run = last.current.then(() => {
+      // Clear feedback once per user action, not between rows of a shared answer.
+      update(reportId, () => ({ differentAnswer: null, stoppedBatch: null }));
+      return job();
+    });
     last.current = run.catch(() => undefined);
     return run;
   };
@@ -142,7 +146,7 @@ async function writeInTurn({ rows, verdict, write }: MarkedAnswer) {
 
 export function useCarryAnswers(args: CarryAnswersArgs): CarryAnswers {
   const { reportId, candidates, active, update } = args;
-  const inTurn = useAnswerQueue();
+  const inTurn = useAnswerQueue(args);
   const write = useAnswerWriter(args);
   const [runningReport, setRunningReport] = useState<string | null>(null);
   const answerMarked = async (verdict: PlanVerdict) => {

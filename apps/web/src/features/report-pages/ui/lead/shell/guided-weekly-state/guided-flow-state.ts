@@ -78,8 +78,6 @@ export function answerStarted(candidate: CarryCandidate): StatePatch {
       candidate,
       refusedAt: null,
     }),
-    differentAnswer: null,
-    stoppedBatch: null,
   });
 }
 
@@ -113,9 +111,6 @@ export function answerSignature(editor: ReadyEditor | null, stableId: string): s
 // A command can commit without returning a reply or producing a draft receipt.
 // Only a clean read of this work can supersede the refusal in that case.
 function confirmed(editor: ReadyEditor, stableId: string, refusal: Refusal): boolean {
-  if (receiptSequence(editor) !== refusal.sequence) return true;
-  const { dirty, saveRecovery, autosave } = editor.draft;
-  if (dirty || saveRecovery || autosave.isInFlight || editor.outcomes.pending) return false;
   // Pausing a prior plan creates a current item before saving its reason.
   // A lost first reply must not turn that intermediate row into a completed answer.
   if (
@@ -129,6 +124,9 @@ function confirmed(editor: ReadyEditor, stableId: string, refusal: Refusal): boo
     )
   )
     return false;
+  if (receiptSequence(editor) !== refusal.sequence) return true;
+  const { dirty, saveRecovery, autosave } = editor.draft;
+  if (dirty || saveRecovery || autosave.isInFlight || editor.outcomes.pending) return false;
   return refusal.before !== null && refusal.before !== answerSignature(editor, stableId);
 }
 
@@ -137,7 +135,9 @@ export function differentAnswer(
   candidate: CarryCandidate,
   verdict: PlanVerdict,
 ): string | null {
-  const linked = editor?.draft.section.items.filter((row) => row.stableId === candidate.stableId);
+  const linked = editor?.draft.section.items.filter(
+    (row) => row.stableId === candidate.stableId && !(row.type === "current" && row.carriedOver),
+  );
   return linked?.length && !linked.some((row) => recordedVerdict(row) === verdict)
     ? candidate.text
     : null;
