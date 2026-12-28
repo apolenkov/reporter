@@ -44,11 +44,11 @@
 
 /* A note under a record starts where its text starts, past the status icon. */
 [data-overview-variant="week-page"] .overview-record > p {
-  padding-inline: calc(var(--touch-target-min) + 0.25rem) 0.75rem;
+  padding-inline: calc(var(--touch-target-min) + 0.5rem) 0.75rem;
 }
 
 @media (width >= 48rem) {
-  [data-overview-variant="week-page"] ol .overview-record > p {
+  [data-overview-variant="week-page"] .overview-record:has(.overview-status-buttons) > p {
     padding-inline-start: calc(2 * var(--touch-target-min) + 0.5rem);
   }
 }
@@ -280,7 +280,7 @@
 
 /* A phone card reads name first: the fold stays beside it, the starts follow. */
 @media (width < 48rem) {
-  .overview-record:has(.overview-status-buttons) > p {
+  [data-overview-variant="week-page"] .overview-record:has(.overview-status-buttons) > p {
     order: 2;
     padding-inline: 0;
   }

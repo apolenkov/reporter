@@ -138,7 +138,7 @@ export function LeadWeekSteps(props: LeadWeekStepsProps): JSX.Element {
     <nav aria-label={t("stepper.navLabel")} className="min-w-0 flex-auto">
       <ol
         aria-label={t("stepper.listLabel")}
-        className="flex min-w-0 flex-wrap gap-x-2 border-b border-[var(--color-border)] md:gap-x-5"
+        className="flex min-w-0 flex-wrap gap-x-2 border-[var(--color-border)] max-md:border-b md:gap-x-5"
       >
         {buildSteps(t, props).map((step) => (
           <StepTab

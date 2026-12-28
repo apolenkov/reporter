@@ -1,4 +1,5 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
+import { ChevronDown } from "lucide-react";
 import { type JSX, useContext } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../../../../i18n/provider";
@@ -89,8 +90,18 @@ function OpenWorkList({
   );
 }
 
-const SUMMARY =
-  "min-h-[var(--touch-target-min)] cursor-pointer rounded-[var(--radius-sm)] py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]";
+const FOLD = "[&[open]>summary>span>svg]:rotate-0";
+
+function WorkSummary({ label }: { readonly label: string }) {
+  return (
+    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-[var(--radius-sm)] py-2 text-sm font-semibold text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+      {label}
+      <span className="inline-flex w-11 shrink-0 justify-center text-muted-foreground">
+        <ChevronDown aria-hidden="true" className="-rotate-90" />
+      </span>
+    </summary>
+  );
+}
 
 function TerminalWorkBody({
   items,
@@ -124,10 +135,8 @@ function TerminalWorkHistory({
   const t = useTranslations("leadRecords");
   if (items.length === 0) return null;
   return (
-    <details className="border-t border-[var(--color-border-subtle)] pt-2">
-      <summary className={`${SUMMARY} text-[var(--color-primary)]`}>
-        {t("overview.openWork.completedAndCancelled", { count: items.length })}
-      </summary>
+    <details className={`${FOLD} border-t border-[var(--color-border-subtle)] pt-2`}>
+      <WorkSummary label={t("overview.openWork.completedAndCancelled", { count: items.length })} />
       <TerminalWorkBody items={items} disabled={disabled} onOpen={onOpen} />
     </details>
   );
@@ -241,8 +250,8 @@ interface OpenWorkDetailsProps {
 
 function OpenWorkDetails(props: OpenWorkDetailsProps) {
   return (
-    <details>
-      <summary className={`${SUMMARY} text-[var(--color-foreground)]`}>{props.summary}</summary>
+    <details className={FOLD}>
+      <WorkSummary label={props.summary} />
       <div className="space-y-3 pb-4">
         <RegisterBody query={props.query} disabled={props.disabled} onOpen={props.onOpen} />
       </div>
@@ -299,7 +308,7 @@ export function OpenWorkRegister(props: OpenWorkRegisterProps): JSX.Element | nu
     <section
       aria-label={t("overview.openWork.sectionLabel")}
       aria-busy={props.query.isLoading}
-      className="card-surface px-4"
+      className="rounded-lg border border-[var(--color-border-subtle)] bg-card px-4"
     >
       <OpenWorkStatus query={props.query} quiet={quiet} />
       {hasItems ? (

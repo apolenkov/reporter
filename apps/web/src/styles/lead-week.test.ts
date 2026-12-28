@@ -98,7 +98,7 @@ describe("lead-week.css", () => {
 
     expect(note?.selector).toContain('[data-overview-variant="week-page"]');
     expect(note?.toString()).toContain(
-      "padding-inline: calc(var(--touch-target-min) + 0.25rem) 0.75rem",
+      "padding-inline: calc(var(--touch-target-min) + 0.5rem) 0.75rem",
     );
   });
 });
@@ -123,8 +123,13 @@ it("keeps slide editing controls above the pinned phone actions", () => {
   expect(atRuleParams(root)).toBe("screen and (width < 48rem) and (height >= 32rem)");
 });
 
-it("aligns notes with the shared status column on wide screens", () => {
-  const note = rules().find((rule) => rule.selector.endsWith("ol .overview-record > p"));
+it("reserves two status controls only for rows that have both controls", () => {
+  const note = rules().find(
+    (rule) =>
+      rule.selector.endsWith(".overview-record:has(.overview-status-buttons) > p") &&
+      atRuleParams(rule) === "(width >= 48rem)",
+  );
+  expect(rules().some((rule) => rule.selector.endsWith("ol .overview-record > p"))).toBe(false);
   if (!note) throw new Error("Missing note alignment");
   expect(atRuleParams(note)).toBe("(width >= 48rem)");
   expect(note.toString()).toContain("2 * var(--touch-target-min");

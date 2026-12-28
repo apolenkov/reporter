@@ -20,13 +20,7 @@ interface WeekRecordsToggleProps {
 }
 
 /** "2 risks · 2 decisions": opens the saved records of a card in place. */
-function RecordsButton({
-  counts,
-  panelId,
-  open,
-  onToggle,
-  readOnly,
-}: WeekRecordsToggleProps): JSX.Element {
+function RecordsButton({ counts, panelId, open, onToggle }: WeekRecordsToggleProps): JSX.Element {
   return (
     <Button
       variant="bare"
@@ -39,9 +33,7 @@ function RecordsButton({
           event.currentTarget.focus();
         onToggle();
       }}
-      className={`min-h-11 rounded-[var(--radius-sm)] px-2 text-compact text-muted-foreground underline-offset-4 hover:underline ${
-        readOnly ? "max-md:order-1 max-md:ml-auto" : ""
-      }`}
+      className="min-h-11 min-w-11 rounded-[var(--radius-sm)] text-left text-compact text-muted-foreground underline-offset-4 hover:underline"
     >
       {counts}
     </Button>

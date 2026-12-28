@@ -56,9 +56,9 @@ export function CarriedItemsList({
     <div
       tabIndex={-1}
       data-testid="guided-carried-summary"
-      className="border-t border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 px-4 py-3"
+      className="border-t border-[var(--color-border-subtle)] px-4 py-3"
     >
-      <h3 className="text-xs font-bold uppercase tracking-[0.06em] text-[var(--color-muted-foreground)]">
+      <h3 className="text-sm font-semibold text-foreground">
         {t("carry.carriedTitle", { count: items.length })}
       </h3>
       <ul aria-label={t("carry.carriedListLabel")} className="mt-2 space-y-2">

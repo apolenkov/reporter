@@ -75,7 +75,13 @@ interface PeriodNavArrowButtonProps {
 }
 
 function arrowLook(direction: "prev" | "next", compact: boolean) {
-  if (compact) return { variant: "ghost", size: "icon-touch" } as const;
+  if (compact)
+    return {
+      variant: "ghost",
+      size: "icon-touch",
+      className:
+        "disabled:bg-transparent disabled:text-muted-foreground aria-disabled:bg-transparent aria-disabled:text-muted-foreground aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted-foreground",
+    } as const;
   return { variant: "outline", size: "sm", className: ARROW_GRID_CLASS[direction] } as const;
 }
 

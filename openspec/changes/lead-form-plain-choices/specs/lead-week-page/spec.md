@@ -46,3 +46,11 @@ The editable week MUST use the same header and columns for every reporting unit.
 - **WHEN** a lead changes the status of an editable item
 - **THEN** one status icon and one menu arrow remain, with the current choice checked in the menu
 - **AND** the text starts at the same position and a reason prompt opens below it without narrowing it
+
+#### Scenario: The lead changes tabs and checks a pause
+
+- **WHEN** the lead moves between the three tabs
+- **THEN** the tab baseline stays aligned to both card edges and the fold-all action does not move it
+- **AND** an unavailable week arrow is muted and unfilled, with its explanation still accessible
+- **AND** preview counts remain next to their status and a pause reason starts under its title
+- **AND** the carry list uses the same surface, disclosure arrow and primary action corners as the rest of the week

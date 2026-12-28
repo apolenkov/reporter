@@ -64,6 +64,7 @@ function CarryStepFooter({
         type="button"
         variant={primary ? "default" : "outline"}
         size="sm"
+        className="rounded-[var(--radius-md)]"
         onClick={onContinue}
       >
         {t("carry.continue")}
@@ -132,7 +133,7 @@ export function GuidedCarryStep(props: GuidedCarryStepProps): JSX.Element {
       tabIndex={-1}
       aria-label={t("carry.sectionLabel")}
       data-testid="guided-carry-step"
-      className="card-surface overflow-hidden rounded-[var(--radius)] border border-[var(--color-border-subtle)] bg-[var(--color-card)]"
+      className="overflow-hidden rounded-lg border border-[var(--color-border-subtle)] bg-card"
     >
       <h2 className="sr-only">{t("carry.title")}</h2>
       <CarryFailures message={props.failureMessage} />

@@ -94,6 +94,7 @@ describe("week-page records", () => {
     const user = userEvent.setup();
     render(overview(complete));
     expect(toggle()).toHaveTextContent("2 risks · 2 decisions");
+    expect(toggle()).not.toHaveClass("max-md:ml-auto");
     expect(toggle()).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("Record r1")).toBeVisible();
     await user.click(toggle());

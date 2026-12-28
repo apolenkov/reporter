@@ -114,7 +114,7 @@ function GuidedSteps({
   readonly onSelectStep: (step: GuidedWeeklyFlowHandle["step"]) => void;
 }): JSX.Element {
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-4">
+    <div className="flex min-w-0 flex-wrap items-center gap-x-4 border-[var(--color-border)] md:border-b">
       <LeadWeekSteps
         activeStep={guided.step}
         openCarryCount={
