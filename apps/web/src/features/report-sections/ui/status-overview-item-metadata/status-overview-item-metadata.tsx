@@ -114,20 +114,28 @@ function PausedReason({ item }: { readonly item: StatusOverviewItem }) {
   );
 }
 
+export function RecordConfirmation({
+  item,
+  onClarify,
+}: Pick<ActionProps, "item" | "onClarify">): JSX.Element | null {
+  const t = useTranslations("leadOverview");
+  if (!item.needsConfirmation) return null;
+  return (
+    <>
+      <span>{t("mt.ns2")}</span>
+      {onClarify && <ClarifyButton item={item} onClarify={onClarify} />}
+    </>
+  );
+}
+
 interface RecordLineNotesProps {
   readonly item: StatusOverviewItem;
   readonly dirty: boolean;
   readonly onRestorePlan: ActionProps["onRestorePlan"];
-  readonly onClarify: ActionProps["onClarify"];
 }
 
 /** Everything a record row says after its title and controls. */
-export function RecordLineNotes({
-  item,
-  dirty,
-  onRestorePlan,
-  onClarify,
-}: RecordLineNotesProps): JSX.Element {
+export function RecordLineNotes({ item, dirty, onRestorePlan }: RecordLineNotesProps): JSX.Element {
   const t = useTranslations("leadOverview");
   return (
     <>
@@ -136,8 +144,6 @@ export function RecordLineNotes({
       ) : null}
       {dirty && <span className="text-compact text-muted-foreground">{t("mt.ns")}</span>}
       <PausedReason item={item} />
-      {item.needsConfirmation && <span>{t("mt.ns2")}</span>}
-      {item.needsConfirmation && onClarify && <ClarifyButton item={item} onClarify={onClarify} />}
       {item.source !== "next" && (
         <>
           <ResolutionNote item={item} />

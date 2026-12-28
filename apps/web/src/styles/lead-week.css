@@ -2,16 +2,6 @@
   isolation: isolate;
 }
 
-/* Reorder the title only when keyboard navigation can follow the flex layout.
-   Other browsers keep both the title and the controls in source order. */
-@supports (reading-flow: flex-visual) {
-  [data-overview-variant="week-page"] .overview-record {
-    --week-title-order: 1;
-
-    reading-flow: flex-visual;
-  }
-}
-
 /* A plan waiting for its answer has no status icon: its text starts at the edge. */
 [data-overview-variant="week-page"] .overview-record[data-overview-answers="true"] {
   margin-inline-start: 0;
@@ -78,12 +68,10 @@
   [data-overview-variant="week-page"]
     .overview-record:has([data-overview-focus^="clarify:"])
     .overview-record-trigger {
-    order: var(--week-title-order, 0);
     flex: 0 0 100%;
   }
 
   [data-overview-variant="week-page"] .overview-record:has([data-overview-focus^="clarify:"]) > p {
-    order: 2;
     padding-inline: 0;
   }
 }
@@ -97,7 +85,6 @@
   [data-overview-variant="week-page"]
     .overview-record:has(.overview-record-detail-action)
     .overview-record-trigger[data-editable="true"] {
-    order: var(--week-title-order, 0);
     flex: 0 0 100%;
     display: block;
   }
@@ -109,10 +96,6 @@
 
   .overview-record:has(.overview-record-detail-action) .overview-edit-cue {
     display: none;
-  }
-
-  .overview-record > p {
-    order: 2;
   }
 }
 
@@ -243,7 +226,6 @@
 
 .overview-record
   > :is([data-testid="overview-status-reason"], [data-testid="overview-status-next-step"]) {
-  order: 2;
   flex: 0 0 100%;
 }
 
@@ -258,7 +240,6 @@
   [data-overview-variant="week-page"]
     .overview-record:has(.overview-status-buttons)
     .overview-record-trigger[data-editable="true"] {
-    order: var(--week-title-order, 0);
     flex: 0 0 100%;
   }
 }
@@ -307,7 +288,6 @@
 /* A phone card reads name first: the fold stays beside it, the starts follow. */
 @media (width < 48rem) {
   [data-overview-variant="week-page"] .overview-record:has(.overview-status-buttons) > p {
-    order: 2;
     padding-inline: 0;
   }
 

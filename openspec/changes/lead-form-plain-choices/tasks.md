@@ -2,7 +2,7 @@
 
 - [x] Spec deltas for the changed behavior.
 - [x] Browser scenario expectations follow the new controls and names.
-- [ ] Run the browser scenarios in the full run before the merge.
+- [ ] Run all `e2e/lead-form` browser scenarios separately before the merge. `check:full` does not run them.
 
 ## 2. Build identity
 

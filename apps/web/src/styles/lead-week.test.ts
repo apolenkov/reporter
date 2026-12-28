@@ -27,7 +27,7 @@ describe("lead-week.css", () => {
         atRuleParams(rule) === "overview (width < 16rem)",
     );
     expect(row?.toString()).toContain("flex: 0 0 100%");
-    expect(row?.toString()).toContain("order: var(--week-title-order, 0)");
+    expect(row?.toString()).not.toContain("order:");
   });
 
   it("is imported by app.css", () => {
@@ -155,11 +155,8 @@ it("leaves a full line for the title and its note beside a narrow review correct
   const title = narrow.find((rule) => rule.selector.endsWith(".overview-record-trigger"));
   const note = narrow.find((rule) => rule.selector.endsWith("> p"));
   expect(title?.toString()).toContain("flex: 0 0 100%");
-  expect(title?.toString()).toContain("order: var(--week-title-order, 0)");
-  const flow = rules().find((rule) => rule.toString().includes("reading-flow: flex-visual"));
-  expect(flow?.selector).toBe('[data-overview-variant="week-page"] .overview-record');
-  expect(flow && atRuleParams(flow)).toBe("(reading-flow: flex-visual)");
-  expect(flow?.toString()).toContain("--week-title-order: 1");
+  expect(title?.toString()).not.toContain("order:");
+  expect(css).not.toContain("reading-flow");
   expect(title && atRuleParams(title)).toBe("overview (width < 24rem)");
   expect(note?.toString()).toContain("padding-inline: 0");
 });

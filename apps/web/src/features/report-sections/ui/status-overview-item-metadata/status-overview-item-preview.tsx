@@ -34,8 +34,9 @@ import { StatusInput } from "../status-overview-status-input/status-overview-sta
 import { VerdictRail } from "../status-overview-status-input/status-overview-verdict-controls";
 import { useOverviewStatusInput } from "../use-item-reply-composer/use-overview-status-input";
 import { PlannedMark, UnansweredMark } from "../week-page/planned-mark";
-import { RecordLineNotes } from "./status-overview-item-metadata";
+import { RecordConfirmation, RecordLineNotes } from "./status-overview-item-metadata";
 import { EditItemDetailsAction, StatusOverviewItemTitle } from "./status-overview-item-title";
+import { useFullWidthTitle } from "./use-full-width-title";
 
 const idleSubscribe = () => () => undefined;
 
@@ -125,26 +126,26 @@ function PendingVerdict({ actions: { item, onVerdict }, line }: LineProps) {
   );
 }
 
-function RecordStatus({ actions, line }: LineProps) {
+function RecordStatus({
+  actions,
+  line,
+  flow,
+}: LineProps & { readonly flow: ReturnType<typeof useOverviewStatusInput> }) {
   const { item, onSetStatus } = actions;
-  const flow = useOverviewStatusInput(item, onSetStatus);
   if (item.source === "next") return <PlannedMark />;
   if (item.source === "previous" && item.verdict === "pending") {
     return <PendingVerdict actions={actions} line={line} />;
   }
   return (
-    <>
-      <StatusControl
-        item={item}
-        onSetStatus={onSetStatus ? flow.choose : undefined}
-        onConfirmItem={actions.onConfirmItem}
-        onResolvePlan={actions.onResolvePlan}
-        onMoveItem={actions.onMoveItem}
-        moveReason={line.moveReason}
-        lockReason={flow.lockReason}
-      />
-      <StatusInput item={item} flow={flow} />
-    </>
+    <StatusControl
+      item={item}
+      onSetStatus={onSetStatus ? flow.choose : undefined}
+      onConfirmItem={actions.onConfirmItem}
+      onResolvePlan={actions.onResolvePlan}
+      onMoveItem={actions.onMoveItem}
+      moveReason={line.moveReason}
+      lockReason={flow.lockReason}
+    />
   );
 }
 
@@ -177,11 +178,28 @@ function DiscussionButton({ actions: { item }, line }: LineProps) {
   );
 }
 
-function RecordLineBody({ actions, line }: LineProps) {
+function RecordControls({ actions, line }: LineProps) {
   const { item } = actions;
   return (
     <>
-      <RecordStatus actions={actions} line={line} />
+      {line.editable && actions.onEditItem && !line.reading && (
+        <EditItemDetailsAction item={item} open={line.openRecord} />
+      )}
+      {hasDiscussion(item) && <DiscussionButton actions={actions} line={line} />}
+      <RecordConfirmation item={item} onClarify={actions.onClarify} />
+    </>
+  );
+}
+
+function RecordLineBody({ actions, line }: LineProps) {
+  const { item } = actions;
+  const flow = useOverviewStatusInput(item, actions.onSetStatus);
+  const below = useFullWidthTitle(line.trigger);
+  const controls = <RecordControls key="controls" actions={actions} line={line} />;
+  return (
+    <>
+      <RecordStatus actions={actions} line={line} flow={flow} />
+      {below && controls}
       <StatusOverviewItemTitle
         item={item}
         activity={actions.activity ?? false}
@@ -192,35 +210,15 @@ function RecordLineBody({ actions, line }: LineProps) {
         openRecord={line.openRecord}
         onEditItemText={actions.onEditItemText}
       />
-      {line.editable && actions.onEditItem && !line.reading && (
-        <EditItemDetailsAction item={item} open={line.openRecord} />
-      )}
-      {hasDiscussion(item) && <DiscussionButton actions={actions} line={line} />}
-      <RecordLineNotes
-        item={item}
-        dirty={line.dirty}
-        onRestorePlan={actions.onRestorePlan}
-        onClarify={actions.onClarify}
-      />
+      {!below && controls}
+      {item.source === "current" && <StatusInput item={item} flow={flow} />}
+      <RecordLineNotes item={item} dirty={line.dirty} onRestorePlan={actions.onRestorePlan} />
     </>
   );
 }
 
 const RECORD_LINE_CLASS =
   "overview-record relative flex min-h-[var(--touch-target-min)] min-w-0 flex-wrap items-center gap-2 rounded-md text-sm data-[open=true]:ring-1 data-[open=true]:ring-ring";
-
-// A negative tabindex on a reading-flow container skips all its controls in Chromium.
-function RecordLineLayout({ actions, line, pending }: LineProps & { readonly pending: boolean }) {
-  return (
-    <div
-      data-open={!!line.editor || line.reading}
-      data-overview-answers={pending && !!actions.onVerdict}
-      className={RECORD_LINE_CLASS}
-    >
-      <RecordLineBody actions={actions} line={line} />
-    </div>
-  );
-}
 
 function RecordLine({ actions, line }: LineProps) {
   const t = useTranslations("leadOverview");
@@ -232,20 +230,19 @@ function RecordLine({ actions, line }: LineProps) {
         role="group"
         tabIndex={-1}
         data-overview-item-preview=""
+        data-open={!!line.editor || line.reading}
+        data-overview-answers={pending && !!actions.onVerdict}
         aria-label={pending ? t("mt.pl", { text: item.text }) : undefined}
         id={discussionAnchor(item)}
-        className="min-w-0"
+        className={RECORD_LINE_CLASS}
         onPointerUp={(event) => {
-          const { currentTarget, target } = event;
-          if (!line.editable || !(target instanceof Element)) return;
-          if (target === currentTarget || target.parentElement === currentTarget)
-            line.trigger.current?.click();
+          if (event.target === event.currentTarget && line.editable) line.trigger.current?.click();
         }}
         onKeyDown={(event) => {
           moveShortcut({ ...actions, line }, event, t);
         }}
       >
-        <RecordLineLayout actions={actions} line={line} pending={pending} />
+        <RecordLineBody actions={actions} line={line} />
       </div>
     </PopoverAnchor>
   );

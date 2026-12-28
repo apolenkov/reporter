@@ -15,7 +15,7 @@
     "pg": "Progress",
     "pl": "Plan",
     "pn": "No previous reporting period",
-    "ps": "No accepted report for last week.",
+    "ps": "There is no accepted report for last week or you do not have access to it.",
     "pi": "Last week’s published report could not be read.",
     "hp": "Historical product",
     "ha": "Historical activity",

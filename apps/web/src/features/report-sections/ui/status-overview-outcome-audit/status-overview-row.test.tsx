@@ -31,7 +31,7 @@ const unit: StatusOverviewUnit = {
 
 it.each([
   ["no_predecessor", "Предыдущего отчётного периода нет."],
-  ["section_unavailable", "Принятого отчёта за прошлую неделю нет."],
+  ["section_unavailable", "Принятого отчёта за прошлую неделю нет или он вам недоступен."],
   ["invalid_published_snapshot", "Не удалось прочитать опубликованный отчёт за прошлую неделю."],
 ] as const)("explains the empty week using its projected reason: %s", (reason, message) => {
   const section = makeReportSectionFixture({ projects: [makeProjectFixture()] });

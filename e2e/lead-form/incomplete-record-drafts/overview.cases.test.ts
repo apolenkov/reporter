@@ -241,8 +241,8 @@ for (const week of ["This week"] as const) {
     const titleSelector = `.overview-record-trigger[aria-label=${JSON.stringify(
       `${text}: Edit text, ${week}`,
     )}]`;
-    const historySelector = `[data-overview-item-preview]:has(> ${titleSelector}) details > summary`;
-    const historyDetails = `[data-overview-item-preview]:has(> ${titleSelector}) details`;
+    const historySelector = `[data-overview-item-preview]:has(${titleSelector}) details > summary`;
+    const historyDetails = `[data-overview-item-preview]:has(${titleSelector}) details`;
     const geometry = await command([
       "eval",
       `(() => {
