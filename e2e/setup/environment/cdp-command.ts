@@ -5,7 +5,13 @@ interface CdpSocket {
 
 type Result = Record<string, unknown>;
 type CdpSender = (method: string, params: object, sessionId?: string) => Promise<Result>;
-type PendingCommands = Map<number, (error: string | undefined, result?: Result) => void>;
+interface PendingCommand {
+  readonly method: string;
+  readonly resolve: (result: Result) => void;
+  readonly reject: (error: Error) => void;
+}
+
+type PendingCommands = Map<number, PendingCommand>;
 
 interface CdpReply {
   readonly id: number;
@@ -47,8 +53,17 @@ function parseReply(data: unknown): CdpReply | null {
   };
 }
 
+function completeCommand(
+  command: PendingCommand,
+  error: string | undefined,
+  result?: Result,
+): void {
+  if (error === undefined) command.resolve(result ?? {});
+  else command.reject(new Error(`${command.method}: ${error}`));
+}
+
 function failPending(waiting: PendingCommands, reason: string): void {
-  for (const complete of waiting.values()) complete(reason);
+  for (const command of waiting.values()) completeCommand(command, reason);
   waiting.clear();
 }
 
@@ -60,11 +75,11 @@ function receiveReply(waiting: PendingCommands, data: unknown): void {
     failPending(waiting, "Malformed CDP reply");
     return;
   }
-  if (reply === null) return;
-  const complete = waiting.get(reply.id);
-  if (complete === undefined) return;
+  if (reply === null || !waiting.has(reply.id)) return;
+  const command = waiting.get(reply.id);
+  if (command === undefined) return;
   waiting.delete(reply.id);
-  complete(reply.error, reply.result);
+  completeCommand(command, reply.error, reply.result);
 }
 
 /** Pairs each CDP command with one validated reply that carries the same id. */
@@ -107,10 +122,7 @@ function sendCommand(
 ): Promise<Result> {
   const { id, method } = command;
   return new Promise<Result>((resolve, reject) => {
-    waiting.set(id, (error, result) => {
-      if (error === undefined) resolve(result ?? {});
-      else reject(new Error(`${method}: ${error}`));
-    });
+    waiting.set(id, { method, resolve, reject });
     try {
       socket.send(JSON.stringify(command));
     } catch (error) {

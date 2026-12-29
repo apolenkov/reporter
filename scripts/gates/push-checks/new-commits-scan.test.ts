@@ -103,6 +103,76 @@ describe("the secret scan of new commits", () => {
     },
   );
 
+  test.each([
+    ["exact", "secrets found in Git history"],
+    ["other path", "secrets found in the published tree"],
+    ["archive conversion", "secrets found in the published tree"],
+  ] as const)(
+    "the fixture exception covers only the exact archived bytes at the exact path: %s",
+    { timeout: SCAN_TIMEOUT_MS },
+    (scenario, message) => {
+      const name = "apps/api/src/modules/auth/fixtures/saml/idp-key.pem";
+      const target = join(fixtureRoot(), name);
+      mkdirSync(dirname(target), { recursive: true });
+      // The repository fixture is reviewed, public and synthetic.
+      copyFileSync(resolve(name), target);
+      if (scenario === "other path") {
+        const other = join(fixtureRoot(), "other", name);
+        mkdirSync(dirname(other), { recursive: true });
+        copyFileSync(target, other);
+      }
+      if (scenario === "archive conversion") {
+        writeFileSync(join(fixtureRoot(), ".gitattributes"), "*.pem text eol=crlf\n");
+      }
+      git("add", "-A");
+      git("commit", "-q", "-m", "test: archived fixture");
+      const result = spawnSync(process.execPath, [SCANNER], {
+        cwd: fixtureRoot(),
+        env: { ...process.env, CI_COMMIT_SHA: "HEAD" },
+        encoding: "utf8",
+      });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain(message);
+    },
+  );
+
+  test(
+    "a fixture replaced just before the quarantine move cannot pass the tree check",
+    { timeout: SCAN_TIMEOUT_MS },
+    () => {
+      const name = "apps/api/src/modules/auth/fixtures/saml/idp-key.pem";
+      const target = join(fixtureRoot(), name);
+      mkdirSync(dirname(target), { recursive: true });
+      copyFileSync(resolve(name), target);
+      git("add", "-A");
+      git("commit", "-q", "-m", "test: exact fixture");
+      const preload = join(fixtureRoot(), "replace-fixture.mjs");
+      // Simulate a replacement at the exact operation, without a sleep or a real secret.
+      writeFileSync(
+        preload,
+        `
+import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
+const rename = fs.renameSync;
+fs.renameSync = (source, destination) => {
+  if (typeof source === "string" && source.endsWith("/published-tree/" + ${JSON.stringify(name)})) {
+    fs.writeFileSync(source, process.env.SYNTHETIC_TEST_DATA);
+  }
+  return rename(source, destination);
+};
+syncBuiltinESMExports();
+`,
+      );
+      const result = spawnSync(process.execPath, ["--import", preload, SCANNER], {
+        cwd: fixtureRoot(),
+        env: { ...process.env, CI_COMMIT_SHA: "HEAD", SYNTHETIC_TEST_DATA: PLANTED },
+        encoding: "utf8",
+      });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("secret-scan: cannot verify the published tree fixture");
+    },
+  );
+
   test("stops when the same push switches the rules off", { timeout: SCAN_TIMEOUT_MS }, () => {
     commitFile(CONFIG, ALLOW_EVERYTHING);
     commitFile("leak.txt", PLANTED);
