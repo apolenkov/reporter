@@ -42,6 +42,7 @@ Kubernetes. Текущий контекст `kubectl` должен быть `orb
 
 ```bash
 kubectl config use-context orbstack
+kubectl config current-context # должен вывести orbstack
 pnpm install
 cp .env.example .env
 pnpm deps:up
