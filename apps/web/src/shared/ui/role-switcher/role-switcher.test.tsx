@@ -309,19 +309,28 @@ describe("DevRoleSwitcher — logout honesty", () => {
 
     render(<DevRoleSwitcher />);
     const trigger = screen.getByTestId("dev-role-switcher-trigger");
+    fetchMock.mockResolvedValueOnce({ ok: false });
+    await user.click(trigger);
+    await user.click(screen.getByTestId("dev-role-switcher-logout"));
+    await waitFor(() => {
+      expect(trigger).toHaveFocus();
+    });
+    const focus = vi.spyOn(trigger, "focus");
     await user.click(trigger);
     await user.click(screen.getByTestId("dev-role-switcher-reseed-demo"));
     await user.click(screen.getByRole("button", { name: /wipe \+ reseed/i }));
 
     expect(trigger).toBeDisabled();
-    trigger.blur();
+    focus.mockClear();
     act(() => {
       expectDefined(reseedFailure.onError)(new Error("server detail"));
     });
     const dialog = screen.getByRole("alertdialog");
     expect(within(dialog).getByRole("alert")).toHaveTextContent("Reset failed");
     expect(dialog).not.toHaveTextContent("server detail");
-    await user.click(within(dialog).getByRole("button", { name: /wipe \+ reseed/i }));
+    expect(focus).not.toHaveBeenCalled();
+    focus.mockRestore();
+    await user.click(within(dialog).getByRole("button", { name: /retry/i }));
     expect(within(dialog).queryByRole("alert")).toBeNull();
     expect(trigger).toBeDisabled();
   });
@@ -376,6 +385,11 @@ describe("DevRoleSwitcher — logout honesty", () => {
     await waitFor(() => {
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     });
+    await user.click(trigger);
+    await user.click(screen.getByTestId("dev-role-switcher-reseed-demo"));
+    const reopened = screen.getByRole("alertdialog");
+    expect(within(reopened).queryByRole("alert")).toBeNull();
+    expect(within(reopened).getByRole("button", { name: /wipe \+ reseed/i })).toBeEnabled();
   });
 
   it("closes the reset confirmation and leaves through logout when the wipe succeeds", async () => {

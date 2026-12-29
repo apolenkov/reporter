@@ -181,41 +181,29 @@ function RoleMenu(state: DevRoleSwitcherState) {
   );
 }
 
-function ReseedDescription(state: DevRoleSwitcherState) {
+function ReseedConfirmation({ resetVariant, resetFailed, ...state }: DevRoleSwitcherState) {
   const t = useTranslations("site");
-  const { resetVariant } = state;
-  return (
-    <span className="grid">
-      <span
-        className={
-          state.resetFailed ? "invisible col-start-1 row-start-1" : "col-start-1 row-start-1"
-        }
-      >
-        {t("roleSwitcher.resetDescription", {
-          variant: resetVariant ?? t("roleSwitcher.selectedDataset"),
-        })}
-      </span>
-      <span
-        role={state.resetFailed ? "alert" : undefined}
-        className={`col-start-1 row-start-1 text-destructive ${state.resetFailed ? "" : "invisible"}`}
-      >
-        {t("roleSwitcher.reseedFailed")}
-      </span>
-    </span>
-  );
-}
-
-function ReseedConfirmation(state: DevRoleSwitcherState) {
-  const t = useTranslations("site");
-  const { resetVariant } = state;
+  const common = useTranslations("common");
+  const variant = resetVariant ?? t("roleSwitcher.selectedDataset");
   return (
     <ConfirmationDialog
       open={resetVariant !== null}
       onClose={state.cancelReseed}
       onConfirm={state.confirmReseed}
       title={t("roleSwitcher.resetTitle")}
-      description={<ReseedDescription {...state} />}
-      confirmLabel={t("roleSwitcher.resetConfirm")}
+      description={
+        <span className="grid">
+          <span className={resetFailed ? "invisible col-start-1 row-start-1" : undefined}>
+            {t("roleSwitcher.resetDescription", { variant })}
+          </span>
+          {resetFailed && (
+            <span role="alert" className="col-start-1 row-start-1 text-destructive">
+              {t("roleSwitcher.reseedFailed")}
+            </span>
+          )}
+        </span>
+      }
+      confirmLabel={resetFailed ? common("actions.retry") : t("roleSwitcher.resetConfirm")}
       pendingLabel={t("roleSwitcher.resetPending")}
       variant="destructive"
       isPending={state.pending}
@@ -230,8 +218,8 @@ export function DevRoleSwitcher(): JSX.Element | null {
   const { pending, focusRecoveryToken } = state;
 
   useEffect(() => {
-    if (!pending && focusRecoveryToken > 0) triggerRef.current?.focus();
-  }, [focusRecoveryToken, pending]);
+    if (focusRecoveryToken > 0) triggerRef.current?.focus();
+  }, [focusRecoveryToken]);
 
   if (!state.enabled) return null;
 

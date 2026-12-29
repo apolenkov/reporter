@@ -66,7 +66,7 @@ const FOOTER_HINT = "text-center text-sm text-[var(--color-status-at-risk-fg)]";
 function Footer({ names, disputed, busy, close, hintId }: FooterProps) {
   const t = useTranslations("adminCore");
   return (
-    <DialogFooter className="flex-col px-4">
+    <DialogFooter className="flex-col px-4 [:root:has(agentation-toolbar)_&]:pr-18">
       {disputed.length > 0 && (
         <p role="status" className={FOOTER_HINT}>
           {t("products.stages.undecided", { names: disputed.join(", ") })}

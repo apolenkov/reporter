@@ -56,6 +56,11 @@ The catalogue MUST limit collapsed titles with CSS, retain their accessible name
 - **WHEN** the viewport crosses the phone breakpoint before confirmation
 - **THEN** the selection survives, only one set of controls is available and confirmation sends at most one change
 
+#### Scenario: A feedback launcher shares the phone screen with the stage editor
+
+- **WHEN** an administrator opens the stage editor with the feedback launcher visible
+- **THEN** the entire Done button remains clear of the launcher
+
 ### Requirement: Sign-in fits a narrow screen
 
 Sign-in choices and failure messages MUST remain readable at 360px with text enlarged to 160%.

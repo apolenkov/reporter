@@ -2,20 +2,23 @@
 
 ### Requirement: A shared confirmation reports the outcome of its action
 
-This contract covers the confirmations that publish or reopen a period, archive a
-period, revoke one submission, revoke all submissions, revoke from the lead form,
-deactivate a user, archive a group, a product or an activity, and activate, restore
-or discard an assistant prompt version. Every other host of the shared dialogs keeps its current
-closing and error behavior, including the users delete confirmation governed by
-`admin-dialog-focus-management`. A covered confirmation MUST stay open from the
-confirmation until the server answers. While the request is in flight it MUST
-show a pending label, reject every dismissal path and accept no second
-confirmation. On success it MUST close. On failure it MUST stay open, show the
-reason in an alert inside the dialog, rename the confirm action to Retry and make
-Cancel available; the same failure MUST NOT also appear as a toast. When the
-request is paused because the browser is offline, the dialog MUST say in a polite
-status that there is no connection, that the action will run when it returns and
-that it can no longer be cancelled in the dialog.
+A covered confirmation MUST stay open and show a pending label until the server
+answers. It MUST reject dismissal and duplicate confirmation while pending. It
+MUST close on success. On failure it MUST stay open, show an alert with the
+reason, offer Retry and Cancel and suppress the duplicate toast. Offline it MUST
+announce the queued request in a polite status.
+
+#### Scenario: The confirmation is covered
+
+- **WHEN** a user publishes, reopens or archives a period, revokes one or all submissions or revokes from the lead form
+- **OR** an administrator deactivates a user, archives a group, product or activity, or activates, restores or discards an assistant prompt version
+- **OR** a developer resets training data
+- **THEN** the shared confirmation reports the outcome as specified here
+
+#### Scenario: Other confirmations
+
+- **WHEN** a different action uses the shared dialog
+- **THEN** its current closing and error behavior stays unchanged, including user deletion governed by `admin-dialog-focus-management`
 
 #### Scenario: The request succeeds
 
