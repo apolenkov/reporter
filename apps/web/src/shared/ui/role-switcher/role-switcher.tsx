@@ -181,6 +181,30 @@ function RoleMenu(state: DevRoleSwitcherState) {
   );
 }
 
+function ReseedDescription(state: DevRoleSwitcherState) {
+  const t = useTranslations("site");
+  const { resetVariant } = state;
+  return (
+    <span className="grid">
+      <span
+        className={
+          state.resetFailed ? "invisible col-start-1 row-start-1" : "col-start-1 row-start-1"
+        }
+      >
+        {t("roleSwitcher.resetDescription", {
+          variant: resetVariant ?? t("roleSwitcher.selectedDataset"),
+        })}
+      </span>
+      <span
+        role={state.resetFailed ? "alert" : undefined}
+        className={`col-start-1 row-start-1 text-destructive ${state.resetFailed ? "" : "invisible"}`}
+      >
+        {t("roleSwitcher.reseedFailed")}
+      </span>
+    </span>
+  );
+}
+
 function ReseedConfirmation(state: DevRoleSwitcherState) {
   const t = useTranslations("site");
   const { resetVariant } = state;
@@ -190,10 +214,9 @@ function ReseedConfirmation(state: DevRoleSwitcherState) {
       onClose={state.cancelReseed}
       onConfirm={state.confirmReseed}
       title={t("roleSwitcher.resetTitle")}
-      description={t("roleSwitcher.resetDescription", {
-        variant: resetVariant ?? t("roleSwitcher.selectedDataset"),
-      })}
+      description={<ReseedDescription {...state} />}
       confirmLabel={t("roleSwitcher.resetConfirm")}
+      pendingLabel={t("roleSwitcher.resetPending")}
       variant="destructive"
       isPending={state.pending}
       testId="dev-role-switcher-reset-confirm"

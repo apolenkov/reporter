@@ -39,6 +39,12 @@ const TABLES = [
   "reportingGroup",
   "appSettings",
   "organization",
+  "semanticEmbedding",
+  "semanticSourceState",
+  "aiFeaturePromptControl",
+  "aiPromptBundleRevision",
+  "aiProviderControl",
+  "aiProviderConfiguration",
 ] as const;
 
 describe("wipeSeedData", () => {

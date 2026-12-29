@@ -64,8 +64,11 @@ function useLogoutFlow() {
 
 // The confirmation stays mounted and locked until the wipe settles, so the
 // destructive in-flight state is visible instead of only the disabled trigger.
-function useWipeAndReseed(flow: ReturnType<typeof useLogoutFlow>, settle: () => void) {
-  const t = useTranslations("site");
+function useWipeAndReseed(
+  flow: ReturnType<typeof useLogoutFlow>,
+  settle: () => void,
+  fail: () => void,
+) {
   const trpc = useTRPC();
   return useMutation(
     trpc.dev.wipeAndReseed.mutationOptions({
@@ -73,16 +76,16 @@ function useWipeAndReseed(flow: ReturnType<typeof useLogoutFlow>, settle: () => 
         settle();
         flow.logoutThen("/");
       },
-      onError: (error) => {
-        settle();
-        flow.recoverFromFailure();
-        toast.error(t("roleSwitcher.reseedFailed", { message: error.message }));
+      onError: () => {
+        flow.setPending(false);
+        fail();
       },
     }),
   );
 }
 
 interface ReseedControls {
+  readonly resetFailed: boolean;
   readonly resetVariant: ReseedVariant | null;
   readonly requestReseed: (variant: ReseedVariant) => void;
   readonly cancelReseed: () => void;
@@ -91,12 +94,21 @@ interface ReseedControls {
 
 function useReseed(flow: ReturnType<typeof useLogoutFlow>): ReseedControls {
   const [resetVariant, setResetVariant] = useState<ReseedVariant | null>(null);
-  const wipeAndReseedMut = useWipeAndReseed(flow, () => {
-    setResetVariant(null);
-  });
+  const [resetFailed, setResetFailed] = useState(false);
+  const wipeAndReseedMut = useWipeAndReseed(
+    flow,
+    () => {
+      setResetVariant(null);
+    },
+    () => {
+      setResetFailed(true);
+    },
+  );
   return {
     resetVariant,
+    resetFailed,
     requestReseed: (variant: ReseedVariant) => {
+      setResetFailed(false);
       setResetVariant(variant);
     },
     cancelReseed: () => {
@@ -105,6 +117,7 @@ function useReseed(flow: ReturnType<typeof useLogoutFlow>): ReseedControls {
     confirmReseed: () => {
       if (resetVariant === null) return;
       flow.setPending(true);
+      setResetFailed(false);
       wipeAndReseedMut.mutate({ variant: resetVariant });
     },
   };

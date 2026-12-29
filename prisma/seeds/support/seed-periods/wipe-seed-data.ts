@@ -63,4 +63,11 @@ export async function wipeSeedData(prisma: PrismaClient): Promise<void> {
   await deleteSectionGraph(prisma);
   await deleteReportGraph(prisma);
   await deleteCatalogAndAccounts(prisma);
+  // Clear derived data after the last source trigger. Provider tests cascade.
+  await prisma.semanticEmbedding.deleteMany({});
+  await prisma.semanticSourceState.deleteMany({});
+  await prisma.aiFeaturePromptControl.deleteMany({});
+  await prisma.aiPromptBundleRevision.deleteMany({});
+  await prisma.aiProviderControl.deleteMany({});
+  await prisma.aiProviderConfiguration.deleteMany({});
 }

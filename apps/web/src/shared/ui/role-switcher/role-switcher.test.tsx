@@ -132,7 +132,9 @@ describe("DevRoleSwitcher — data-reset controls for every dev role", () => {
     await user.click(screen.getByTestId("dev-role-switcher-trigger"));
 
     expect(screen.getByTestId("dev-role-switcher-reseed-minimal")).toBeInTheDocument();
-    expect(screen.getByTestId("dev-role-switcher-reseed-stress")).toBeInTheDocument();
+    expect(screen.getByTestId("dev-role-switcher-reseed-demo")).toBeInTheDocument();
+    expect(screen.queryByTestId("dev-role-switcher-reseed-full")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("dev-role-switcher-reseed-stress")).not.toBeInTheDocument();
     expect(screen.getByRole("menu")).toHaveClass("w-72", "max-w-[calc(100vw-1rem)]");
   });
 
@@ -144,15 +146,15 @@ describe("DevRoleSwitcher — data-reset controls for every dev role", () => {
     await user.click(screen.getByTestId("dev-role-switcher-trigger"));
 
     expect(screen.getByTestId("dev-role-switcher-reseed-minimal")).toBeInTheDocument();
-    expect(screen.getByTestId("dev-role-switcher-reseed-stress")).toBeInTheDocument();
+    expect(screen.getByTestId("dev-role-switcher-reseed-demo")).toBeInTheDocument();
+    expect(screen.queryByTestId("dev-role-switcher-reseed-full")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("dev-role-switcher-reseed-stress")).not.toBeInTheDocument();
     expect(screen.getByTestId("dev-role-switcher-logout")).toBeInTheDocument();
 
     for (const testId of [
       "dev-role-switcher-admin-admin@weeklyreport.local",
       "dev-role-switcher-reseed-minimal",
       "dev-role-switcher-reseed-demo",
-      "dev-role-switcher-reseed-full",
-      "dev-role-switcher-reseed-stress",
       "dev-role-switcher-logout",
     ]) {
       expect(screen.getByTestId(testId)).toHaveClass("max-md:min-h-[var(--touch-target-min)]");
@@ -294,7 +296,7 @@ describe("DevRoleSwitcher — logout honesty", () => {
     });
   });
 
-  it("re-enables and restores trigger focus after reseed fails", async () => {
+  it("keeps a localized failure inside the dialog and clears it on retry", async () => {
     const reseedFailure = {
       onError: undefined as ((error: Error) => void) | undefined,
     };
@@ -313,12 +315,15 @@ describe("DevRoleSwitcher — logout honesty", () => {
 
     expect(trigger).toBeDisabled();
     trigger.blur();
-    expectDefined(reseedFailure.onError)(new Error("reseed failed"));
-
-    await waitFor(() => {
-      expect(trigger).not.toBeDisabled();
-      expect(trigger).toHaveFocus();
+    act(() => {
+      expectDefined(reseedFailure.onError)(new Error("server detail"));
     });
+    const dialog = screen.getByRole("alertdialog");
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("Reset failed");
+    expect(dialog).not.toHaveTextContent("server detail");
+    await user.click(within(dialog).getByRole("button", { name: /wipe \+ reseed/i }));
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+    expect(trigger).toBeDisabled();
   });
 
   it("keeps the reset confirmation open and locked while the wipe is pending", async () => {
@@ -343,7 +348,7 @@ describe("DevRoleSwitcher — logout honesty", () => {
     const dialog = screen.getByRole("alertdialog");
     expect(dialog).toHaveTextContent("Wipe and reseed the demo dataset");
     const confirm = within(dialog).getByRole("button", {
-      name: /wipe \+ reseed/i,
+      name: "Resetting…",
     });
     const cancel = within(dialog).getByRole("button", { name: /^cancel$/i });
     await waitFor(() => {
@@ -365,6 +370,9 @@ describe("DevRoleSwitcher — logout honesty", () => {
       expectDefined(reseed.onError)(new Error("reseed failed"));
     });
 
+    expect(screen.getByRole("alertdialog")).toBe(dialog);
+    expect(cancel).toBeEnabled();
+    await user.click(cancel);
     await waitFor(() => {
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     });
