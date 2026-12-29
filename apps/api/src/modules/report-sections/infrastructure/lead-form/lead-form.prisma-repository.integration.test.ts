@@ -36,6 +36,16 @@ describe("LeadFormPrismaRepository (integration)", () => {
   });
 
   it("fills from a source section", async () => {
+    for (const name of ["Dev", "Testing"]) {
+      await prisma.stage.create({
+        data: {
+          name,
+          stageAssignments: {
+            create: { projectId: testData.project.id, userId: testData.lead.id },
+          },
+        },
+      });
+    }
     const sourceReport = await prisma.report.create({
       data: {
         periodStart: new Date("2026-03-31T00:00:00.000Z"),
@@ -102,7 +112,7 @@ describe("LeadFormPrismaRepository (integration)", () => {
     await prisma.decision.create({
       data: {
         reportSectionId: sourceSection.id,
-        productId: testData.project.id,
+        projectId: testData.project.id,
         text: "Source decision",
         owner: "Lead",
         impact: "High",
@@ -135,7 +145,7 @@ describe("LeadFormPrismaRepository (integration)", () => {
     await prisma.decision.create({
       data: {
         reportSectionId: testData.section.id,
-        productId: testData.project.id,
+        projectId: testData.project.id,
         text: "Target stale decision",
         owner: "Lead",
         impact: "Old",

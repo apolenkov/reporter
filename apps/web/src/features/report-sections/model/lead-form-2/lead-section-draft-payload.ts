@@ -6,6 +6,8 @@ import {
   type TrafficLightStatus,
 } from "@weeklyreport/shared";
 
+import { isUnstagedProject } from "../stage-ownership/stage-ownership";
+
 // The draft producer owns content without optimistic-lock metadata; writers
 // inject the current version only when they issue a mutation, and the
 // transport names the stored unfinished records the content leaves out.
@@ -86,10 +88,17 @@ export function sectionToDraftPayload(section: ReportSectionReadModel): DraftSav
   return {
     reportSectionId: section.reportSectionId,
     status: "draft",
-    projectStatuses: section.projects.map((p) => ({
-      projectId: p.projectId,
-      status: productStatusIn(section, p).status ?? undefined,
-    })),
+    projectStatuses: section.projects.map((project) => {
+      const { projectId, titleOverride, note } = project;
+      if (!isUnstagedProject(section.projects, projectId))
+        return { projectId, status: productStatusIn(section, project).status ?? undefined };
+      // Omit the mark so the server keeps the author's answer even when a risk raises the signal.
+      return {
+        projectId,
+        ...(titleOverride === undefined ? {} : { titleOverride }),
+        ...(note === undefined ? {} : { note }),
+      };
+    }),
     stageStatuses: section.projects.flatMap((p) =>
       p.ownedStages.map((stage) => ({
         projectId: p.projectId,

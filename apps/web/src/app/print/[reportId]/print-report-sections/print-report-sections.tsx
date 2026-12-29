@@ -1,6 +1,9 @@
 import type { JSX } from "react";
 
-import type { MapWeeklyReportResult } from "../../../../features/report-sections";
+import type {
+  MapWeeklyReportResult,
+  WeeklyProductReport,
+} from "../../../../features/report-sections";
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
 import { figureScopeText } from "../../../../shared/lib/format/figure-scope";
@@ -72,61 +75,40 @@ interface PrintViewSectionProps {
   readonly locale?: AppLocale;
 }
 
-export function PrintProductReports({
-  view,
-  locale = "en",
-}: PrintViewSectionProps): JSX.Element | null {
-  if (view.products.length === 0) return null;
-  const t = createTranslatorFor(locale, "sitePrint");
-  return (
-    <>
-      <div className="page-break-before" />
-      <section>
-        <h2
-          className="print-section-heading"
-          style={{
-            margin: "0 0 12px",
-            fontSize: "15px",
-            fontWeight: 600,
-            color: printStatusColor("on-track"),
-          }}
-        >
-          {t("productReports")}
-        </h2>
-        {view.products.map((report) => (
-          <PrintProductSection key={report.id} report={report} locale={locale} />
-        ))}
-      </section>
-    </>
-  );
-}
+export type PrintObjectReport = WeeklyProductReport | PrintActivityReport;
 
-export function PrintActivityReports({
+const OBJECT_HEADING_STYLE = {
+  margin: "0 0 12px",
+  fontSize: "15px",
+  fontWeight: 600,
+  color: printStatusColor("on-track"),
+};
+
+export function PrintObjectReports({
   reports,
   locale = "en",
 }: {
-  readonly reports: readonly PrintActivityReport[];
+  readonly reports: readonly PrintObjectReport[];
   readonly locale?: AppLocale;
 }): JSX.Element | null {
   if (reports.length === 0) return null;
   const t = createTranslatorFor(locale, "sitePrint");
   return (
-    <section>
-      <h2
-        className="print-section-heading"
-        style={{
-          margin: "0 0 12px",
-          fontSize: "15px",
-          fontWeight: 600,
-          color: printStatusColor("on-track"),
-        }}
-      >
-        {t("activityReports")}
-      </h2>
-      {reports.map((report) => (
-        <PrintActivitySection key={report.id} report={report} locale={locale} />
-      ))}
-    </section>
+    <>
+      {reports.some((report) => "authorIds" in report) && <div className="page-break-before" />}
+      <section>
+        <h2 className="print-section-heading" style={OBJECT_HEADING_STYLE}>
+          {t("objectReports")}
+        </h2>
+        {reports.map((report) =>
+          "authorIds" in report ? (
+            <PrintProductSection key={`project-${report.id}`} report={report} locale={locale} />
+          ) : (
+            <PrintActivitySection key={`activity-${report.id}`} report={report} locale={locale} />
+          ),
+        )}
+      </section>
+    </>
   );
 }
 

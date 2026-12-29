@@ -20,7 +20,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-it("keeps weekly fields mounted when Submit is pressed", async () => {
+it("retains weekly fields on review", async () => {
   const user = userEvent.setup();
   render(
     <Wrapper withActivity>
@@ -49,7 +49,11 @@ it("opens a folded card when clarifying a record", async () => {
   await user.click(screen.getByRole("button", { name: "Collapse Payments" }));
   await user.click(screen.getByRole("button", { name: "Review" }));
   const preview = await screen.findByTestId("guided-preview-step");
-  await user.click(within(preview).getByRole("button", { name: "Clarify: Current work" }));
+  await user.click(
+    within(preview).getByRole("button", {
+      name: "Review status of carried-over work “Current work” in the editor",
+    }),
+  );
   expect(screen.getByRole("button", { name: "Collapse Payments", hidden: true })).toHaveAttribute(
     "aria-expanded",
     "true",
@@ -107,7 +111,7 @@ it("adds repeats in one save, preserves focus and undoes just this paste", async
   expect(screen.getByText("Current work")).toBeVisible();
   expect(save).toHaveBeenCalledTimes(2);
 });
-it("removes just the new matching identities and can undo removal", async () => {
+it("removes only new matches without header Undo", async () => {
   const save = echoSaveDraft();
   const user = showWeek(save);
   paste(await screen.findByRole("textbox", { name: fieldName }), `${block}\nmore WORK`);
@@ -115,15 +119,17 @@ it("removes just the new matching identities and can undo removal", async () => 
   await waitFor(() => {
     expect(save).toHaveBeenCalledTimes(2);
   });
+  await waitFor(() => {
+    expect(screen.queryByText("more WORK")).toBeNull();
+  });
   expect(screen.getByText("More work")).toBeVisible();
-  expect(screen.queryByText("more WORK")).toBeNull();
   const originals = save.mock.calls[0]?.[1].items;
   const written = save.mock.calls[1]?.[0] as { items: { stableId: string }[] };
   for (const row of originals ?? [])
     expect(written.items.some((item) => item.stableId === row.stableId)).toBe(true);
-  await user.click(await screen.findByTestId("overview-undo-btn"));
-  expect(await screen.findByText("more WORK")).toBeVisible();
-  expect(screen.getAllByText("Current work")).toHaveLength(2);
+  expect(written.items).toHaveLength((originals ?? []).length + 1);
+  expect(screen.queryByTestId("overview-undo-btn")).toBeNull();
+  expect(screen.getAllByText("Current work")).toHaveLength(1);
 });
 it.each(["pencil", "weekly fields", "other draft"])(
   "keeps a pasted list through %s",
@@ -211,7 +217,7 @@ it("keeps text available for copying after refresh removes the product", async (
   await act(async () => {
     await client.refetchQueries();
   });
-  await screen.findByText("No products are assigned to you yet");
+  await screen.findByText("No report objects are assigned to you yet");
   expect(screen.getByRole("textbox")).toHaveValue(invalid);
   expect(unloadBlocked()).toBe(true);
 });

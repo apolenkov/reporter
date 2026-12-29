@@ -7,7 +7,11 @@ import { type JSX, useId, useState } from "react";
 import { toast } from "sonner";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { stageDisplayName } from "../../../../shared/lib/format/stage/stage-label";
+import { usePhone } from "../../../../shared/hooks/viewport/use-phone";
+import {
+  stageDisplayList,
+  stageDisplayName,
+} from "../../../../shared/lib/format/stage/stage-label";
 import {
   STAGE_ICONS,
   STAGE_ORDER,
@@ -32,7 +36,7 @@ export function StageIcon({ name }: { readonly name: string }): JSX.Element {
     </Icon>
   );
 }
-function LegendStages({ id }: { readonly id: string }) {
+export function LegendStages({ id }: { readonly id?: string }): JSX.Element {
   const t = useTranslations("leadOverview");
   const locale = useAppLocale();
   return (
@@ -56,7 +60,8 @@ export function StageLegend(): JSX.Element {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   return (
-    <div className="mb-2">
+    // The rows of a phone carry no stage icons, so there is nothing to explain.
+    <div className="mb-2 max-md:hidden">
       <Button
         type="button"
         variant="bare"
@@ -74,6 +79,21 @@ export function StageLegend(): JSX.Element {
     </div>
   );
 }
+export function StageSelectionLabel({
+  selected,
+}: {
+  readonly selected: readonly string[];
+}): JSX.Element {
+  const t = useTranslations("leadOverview");
+  const locale = useAppLocale();
+  const name = stageDisplayList(selected, locale);
+  return (
+    <legend className="mb-2 max-w-full text-compact font-semibold wrap-anywhere text-muted-foreground">
+      {name ? t("sh.sl", { name }) : t("sh.st")}
+    </legend>
+  );
+}
+
 interface StageToggleProps {
   readonly owned: readonly string[];
   readonly selected: readonly string[];
@@ -86,7 +106,9 @@ function NamedStage({ name, eligible }: { readonly name: string; readonly eligib
   const t = useTranslations("leadOverview");
   const locale = useAppLocale();
   const onKeyDown = useFormKeys();
-  const iconOnly = eligible && Object.hasOwn(STAGE_ICONS, name);
+  // Without a pointer there is no hint over an icon, so a phone names the stage.
+  const phone = usePhone();
+  const iconOnly = eligible && Object.hasOwn(STAGE_ICONS, name) && !phone;
   const label = stageDisplayName(name, locale) + (eligible ? "" : t("rf.nl"));
   return (
     <IconToggle
@@ -109,7 +131,7 @@ export function StageToggles(props: StageToggleProps): JSX.Element {
       type="multiple"
       aria-label={t("sh.st")}
       disabled={disabled ?? false}
-      className="flex min-w-0 flex-wrap gap-1.5"
+      className="flex min-w-0 flex-wrap gap-2"
       value={[...selected]}
       onValueChange={(names) => {
         if (allowEmpty || names.length > 0) onChange(names);

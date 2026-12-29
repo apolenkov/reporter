@@ -87,6 +87,7 @@ export function InlineRecordForm(props: InlineRecordFormProps): JSX.Element {
   const { parent, view } = props;
   return (
     <form
+      noValidate
       autoComplete="off"
       aria-label={props.label}
       aria-busy={view.pending}
@@ -94,9 +95,9 @@ export function InlineRecordForm(props: InlineRecordFormProps): JSX.Element {
         event.preventDefault();
         if (view.canSubmit && !view.pending) props.onSubmit();
       }}
-      className="flex min-h-0 min-w-0 flex-col gap-3"
+      className="flex min-h-0 min-w-0 flex-col gap-4"
     >
-      <div className="grid min-w-0 gap-3 overflow-y-auto overscroll-contain p-1">
+      <div className="-m-1 grid min-w-0 gap-4 overflow-y-auto overscroll-contain p-1">
         <InlineRecordHeader parent={parent} view={view} />
         {props.children}
         <InlineRecordContextErrors parent={parent} view={view} />
@@ -117,15 +118,25 @@ export function InlineRecordProductStages({
   view,
   id,
   onStagesChange,
+  children,
 }: {
+  readonly children: JSX.Element | null;
   readonly parent: Parent;
   readonly stageNames: readonly string[];
   readonly view: SharedView;
   readonly id: string;
   readonly onStagesChange: (next: readonly string[]) => void;
 }): JSX.Element | null {
-  if (parent.kind !== "product" || shouldHideSingleRecordStage(view, stageNames)) return null;
-  return <InlineRecordOwnedStages {...{ stageNames, view, id, onStagesChange }} />;
+  const showStages = parent.kind === "product" && !shouldHideSingleRecordStage(view, stageNames);
+  if (!showStages) return children;
+  const stages = <InlineRecordOwnedStages {...{ stageNames, view, id, onStagesChange }} />;
+  if (!children) return stages;
+  return (
+    <div className="grid min-w-0 items-start gap-4 md:grid-cols-2">
+      {stages}
+      {children}
+    </div>
+  );
 }
 
 type RiskPartProps = Pick<RiskComposerProps, "value" | "view" | "onChange"> & {
@@ -184,7 +195,7 @@ function RiskDetailsSection({
         />
       )}
       {expanded && (
-        <div id={`${id}-details`} className="grid min-w-0 gap-2.5 sm:grid-cols-2">
+        <div id={`${id}-details`} className="grid min-w-0 items-start gap-4 md:grid-cols-2">
           <RiskDetailField {...fields} name="impact" label={t("sh.i")} compact={alwaysOpen} />
           <RiskDetailField {...fields} name="mitigation" label={t("sh.m")} compact={alwaysOpen} />
         </div>
@@ -204,23 +215,20 @@ function RiskPrimaryFields({
   const t = useTranslations("leadOverview");
   const { id, value, view, onChange } = fields;
   return (
-    <div className="grid min-w-0 items-start gap-2.5 sm:grid-cols-[minmax(0,1fr)_11rem]">
-      <InlineRecordTextField
-        id={id}
-        name="text"
-        label={t("sh.r")}
-        required
-        compact={compact}
-        value={value.text}
-        error={view.errors.text}
-        pending={view.pending}
-        inputRef={inputRef}
-        onTextChange={(text) => {
-          onChange({ ...value, text });
-        }}
-      />
-      <Severity {...fields} />
-    </div>
+    <InlineRecordTextField
+      id={id}
+      name="text"
+      label={t("sh.r")}
+      required
+      compact={compact}
+      value={value.text}
+      error={view.errors.text}
+      pending={view.pending}
+      inputRef={inputRef}
+      onTextChange={(text) => {
+        onChange({ ...value, text });
+      }}
+    />
   );
 }
 
@@ -247,7 +255,9 @@ export function StatusOverviewInlineRiskForm(props: RiskComposerProps): JSX.Elem
         onStagesChange={(stageNames) => {
           onChange({ ...value, stageNames });
         }}
-      />
+      >
+        <Severity {...fields} />
+      </InlineRecordProductStages>
       <RiskDetailsSection {...fields} {...details} />
     </InlineRecordForm>
   );
@@ -257,8 +267,8 @@ function Severity({ value, view, onChange, id }: RiskPartProps) {
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
   return (
-    <label className="grid gap-2 text-sm">
-      <span className="font-medium">{t("sh.sv")}</span>
+    <label className="grid min-w-0 gap-2 text-sm">
+      <span className="text-compact font-semibold text-muted-foreground">{t("sh.sv")}</span>
       <Select
         className="h-11"
         name="severity"
@@ -274,7 +284,11 @@ function Severity({ value, view, onChange, id }: RiskPartProps) {
         <option value="at-risk">{tc("statuses.atRisk")}</option>
         <option value="blocked">{tc("statuses.blocked")}</option>
       </Select>
-      {view.errors.severity && <span id={`${id}-severity`}>{view.errors.severity}</span>}
+      {view.errors.severity && (
+        <span id={`${id}-severity`} className="text-compact text-destructive">
+          {view.errors.severity}
+        </span>
+      )}
     </label>
   );
 }

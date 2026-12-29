@@ -38,23 +38,18 @@ function hasMockCalls(value: unknown): value is { mock: { calls: unknown[][] } }
 }
 
 interface AssignmentGraph {
-  readonly edges?: unknown[];
   readonly projects?: unknown[];
   readonly headed?: unknown[];
   readonly users?: unknown[];
 }
 
 function fakeTx({
-  edges = [],
   projects = [],
   headed = [],
   users = [{ id: USER_ID }],
 }: AssignmentGraph = {}): Prisma.TransactionClient {
   return {
     $queryRaw: vi.fn().mockResolvedValue(users),
-    projectActivityLead: {
-      findMany: vi.fn().mockResolvedValue(edges),
-    },
     project: {
       findMany: vi.fn().mockResolvedValue(projects),
     },
@@ -81,7 +76,7 @@ describe("user assignment integrity", () => {
 
   it("rejects a role change for an attached activity", async () => {
     const tx = fakeTx({
-      edges: [{ activityId: ACTIVITY_ID, activity: { groupId: GROUP_A } }],
+      projects: [{ id: ACTIVITY_ID, groupId: GROUP_A }],
     });
 
     await expect(
@@ -95,7 +90,7 @@ describe("user assignment integrity", () => {
 
   it("rejects a group change for an attached activity", async () => {
     const tx = fakeTx({
-      edges: [{ activityId: ACTIVITY_ID, activity: { groupId: GROUP_A } }],
+      projects: [{ id: ACTIVITY_ID, groupId: GROUP_A }],
     });
 
     await expect(
@@ -109,7 +104,7 @@ describe("user assignment integrity", () => {
 
   it("rejects a role change for an owned project", async () => {
     const tx = fakeTx({
-      projects: [{ id: PROJECT_ID, groupProducts: [{ groupId: GROUP_A }] }],
+      projects: [{ id: PROJECT_ID, groupId: GROUP_A }],
     });
 
     await expect(
@@ -143,15 +138,16 @@ describe("user assignment integrity", () => {
         reportingGroupId: GROUP_A,
       }),
     ).resolves.toBe(false);
-    expect(tx.projectActivityLead.findMany).not.toHaveBeenCalled();
     expect(tx.project.findMany).not.toHaveBeenCalled();
     expect(tx.reportingGroup.findMany).not.toHaveBeenCalled();
   });
 
   it("allows a compatible lead assignment", async () => {
     const tx = fakeTx({
-      edges: [{ activityId: ACTIVITY_ID, activity: { groupId: GROUP_A } }],
-      projects: [{ id: PROJECT_ID, groupProducts: [{ groupId: GROUP_A }] }],
+      projects: [
+        { id: ACTIVITY_ID, groupId: GROUP_A },
+        { id: PROJECT_ID, groupId: GROUP_A },
+      ],
     });
 
     await expect(
@@ -297,8 +293,8 @@ describe("project desired-lead activity admission", () => {
       currentLeadId === null
         ? null
         : {
-            leadId: currentLeadId,
-            lead: { role: "lead", reportingGroupId: GROUP_A },
+            leads: [{ leadId: currentLeadId }],
+            groupId: GROUP_A,
           };
     const projectRead = vi.fn().mockResolvedValue(project);
     const tx = {
@@ -308,7 +304,6 @@ describe("project desired-lead activity admission", () => {
       user: {
         findUnique: vi.fn().mockResolvedValue({ ...inactiveLead, isActive }),
       },
-      groupProduct: { findUnique: vi.fn().mockResolvedValue(null) },
     } as unknown as Prisma.TransactionClient;
     return { tx, projectRead };
   }
@@ -332,10 +327,8 @@ describe("project desired-lead activity admission", () => {
       lockAndValidateProjectOwnership(tx, {
         projectId: PROJECT_ID,
         desiredLeadId: USER_ID,
-        expectedGroupId: GROUP_A,
-        requireDesiredLeadCurrent: true,
       }),
-    ).resolves.toMatchObject({ project: { leadId: USER_ID }, ownership: null });
+    ).resolves.toBe(USER_ID);
   });
 
   it.each([USER_ID, null])(
@@ -347,13 +340,24 @@ describe("project desired-lead activity admission", () => {
           projectId: PROJECT_ID,
           desiredLeadId: DESIRED_LEAD_ID,
         }),
-      ).resolves.toMatchObject({ ownership: null });
+      ).resolves.toBe(currentLeadId);
     },
   );
 
+  it("does not collapse two existing leads into one", async () => {
+    const { tx, projectRead } = ownershipTx(USER_ID, true);
+    projectRead.mockResolvedValue({
+      leads: [{ leadId: USER_ID }, { leadId: DESIRED_LEAD_ID }],
+      groupId: GROUP_A,
+    });
+    await expect(
+      lockAndValidateProjectOwnership(tx, { projectId: PROJECT_ID, desiredLeadId: USER_ID }),
+    ).rejects.toThrow(/multiple leads/);
+  });
+
   it("preserves concurrent-ownership conflict precedence over inactive desired lead", async () => {
     const { tx, projectRead } = ownershipTx(DESIRED_LEAD_ID, false);
-    projectRead.mockResolvedValueOnce({ leadId: USER_ID });
+    projectRead.mockResolvedValueOnce({ leads: [{ leadId: USER_ID }], groupId: GROUP_A });
     await expect(
       lockAndValidateProjectOwnership(tx, {
         projectId: PROJECT_ID,

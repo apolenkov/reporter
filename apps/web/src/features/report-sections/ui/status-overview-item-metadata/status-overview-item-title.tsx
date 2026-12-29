@@ -4,6 +4,7 @@ import { Pencil } from "lucide-react";
 import { type JSX, type RefObject, useEffect, useRef, useState } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
+import { HintTooltip } from "../../../../shared/ui/report-shell/reason-tooltip";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import { InlineDescriptionEditor } from "../item-inline-editor/inline-description-editor";
 import type { ActiveRecordEditor } from "../overview-record-context/overview-record-context";
@@ -139,7 +140,7 @@ function itemVisibleText(item: StatusOverviewItem, t: AppTranslator<"leadOvervie
   return item.priorityRank == null ? item.text : `${item.text}, ${t("sh.pr")}`;
 }
 
-function titleAriaLabel(props: TitleAriaLabelProps): string {
+export function titleAriaLabel(props: TitleAriaLabelProps): string {
   return props.t("mt.ta", {
     action: props.editable ? props.t("mt.et") : props.t("mt.vt"),
     text: itemVisibleText(props.item, props.t),
@@ -194,7 +195,7 @@ interface PreviousSourceTitleProps {
 
 function PreviousSourceTitle({ title }: PreviousSourceTitleProps): JSX.Element {
   return (
-    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+    <span className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-1">
       {title.content}
       {title.stages.node}
     </span>
@@ -234,17 +235,19 @@ export function EditItemDetailsAction({
 }): JSX.Element {
   const t = useTranslations("leadOverview");
   return (
-    <Button
-      variant="bare"
-      type="button"
-      aria-label={t("mt.edt", { text: item.text })}
-      aria-haspopup="dialog"
-      data-overview-focus={`details:${item.source}:${item.stableId ?? item.key}`}
-      data-overview-detail-action=""
-      onClick={open}
-      className="overview-record-detail-action"
-    >
-      <Pencil className="size-4" aria-hidden="true" />
-    </Button>
+    <HintTooltip content={t("ctl.details")} openOnClick={false}>
+      <Button
+        variant="bare"
+        type="button"
+        aria-label={t("mt.edt", { text: item.text })}
+        aria-haspopup="dialog"
+        data-overview-focus={`details:${item.source}:${item.stableId ?? item.key}`}
+        data-overview-detail-action=""
+        onClick={open}
+        className="overview-record-detail-action"
+      >
+        <Pencil className="size-4" aria-hidden="true" />
+      </Button>
+    </HintTooltip>
   );
 }

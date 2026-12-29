@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { reportDate } from "../primitives/report-primitives.schema.js";
-import { publishedItemReadModelSchema } from "./published-section-record.schema.js";
+import { recordsInPublication } from "./published-section-record.schema.js";
 
 const DEFAULT_OPEN_WORK_REPORT_LIMIT = 10;
 const MAX_OPEN_WORK_REPORT_LIMIT = 25;
@@ -37,7 +37,8 @@ export const leadOpenWorkHistoryOccurrenceSchema = z
     periodStart: reportDate(),
     periodEnd: reportDate(),
     parent: leadOpenWorkHistoryParentSchema,
-    item: publishedItemReadModelSchema,
+    // The source section validates stage requirements before flattening.
+    item: recordsInPublication.item,
   })
   .readonly();
 

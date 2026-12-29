@@ -9,8 +9,6 @@ import {
   seedTestData,
   TEST_IDS,
 } from "../../../../test-utils/prisma-test-helper/prisma-test-helper";
-import { ProjectActivityConflictError } from "../../../project-activity/project-activity.errors";
-import { ProjectActivityPrismaRepository } from "../../../project-activity/project-activity.prisma-repository";
 import { AdminPrismaRepository } from "../../admin/admin.prisma-repository";
 import { AdminRecordChangedError } from "../../admin-errors";
 
@@ -29,7 +27,6 @@ function settledKinds(results: readonly PromiseSettledResult<unknown>[]): {
 describe("AdminPrismaRepository (integration) — stale admin edits", () => {
   const prisma = createTestPrisma();
   const repo = new AdminPrismaRepository(prisma as never);
-  const activityRepo = new ProjectActivityPrismaRepository(prisma as never);
   let testData: Awaited<ReturnType<typeof seedTestData>>;
 
   beforeEach(async () => {
@@ -120,7 +117,7 @@ describe("AdminPrismaRepository (integration) — stale admin edits", () => {
       id: before.id,
       name,
       archived: false,
-      leadId: before.leadId,
+      leadId: testData.lead.id,
       leadName: testData.lead.name,
       expectedUpdatedAt: before.updatedAt,
     });
@@ -148,37 +145,39 @@ describe("AdminPrismaRepository (integration) — stale admin edits", () => {
 
   it("lets one of two concurrent activity edits win and rejects the stale one", async () => {
     const activityId = "55555555-5555-4555-8555-555555555555";
-    const before = await prisma.projectActivity.create({
-      data: { id: activityId, name: "Activity", groupId: TEST_IDS.group, jiraAccounts: [] },
+    // The former activity object is a Project now: same group, own lead edge.
+    const before = await prisma.project.create({
+      data: {
+        id: activityId,
+        name: "Activity",
+        groupId: TEST_IDS.group,
+        leads: { create: { leadId: testData.lead.id } },
+      },
     });
     const input = (name: string) => ({
       id: activityId,
       name,
-      groupId: before.groupId,
-      linkedProductIds: [],
-      jiraAccounts: [],
+      archived: false,
+      leadId: testData.lead.id,
+      leadName: testData.lead.name,
       expectedUpdatedAt: before.updatedAt,
     });
 
     const results = await Promise.allSettled([
-      activityRepo.update(input("Alpha")),
-      activityRepo.update(input("Beta")),
+      repo.upsertProject(input("Alpha")),
+      repo.upsertProject(input("Beta")),
     ]);
     const outcome = settledKinds(results);
     expect(outcome.fulfilled).toBe(1);
-    expect(outcome.rejected[0]).toBeInstanceOf(ProjectActivityConflictError);
+    expect(outcome.rejected[0]).toBeInstanceOf(AdminRecordChangedError);
     expect((outcome.rejected[0] as Error).message).toBe(ADMIN_RECORD_CHANGED_MESSAGE);
 
     const winner = results[0].status === "fulfilled" ? "Alpha" : "Beta";
-    const stored = expectDefined(
-      await prisma.projectActivity.findUnique({ where: { id: activityId } }),
-    );
+    const stored = expectDefined(await prisma.project.findUnique({ where: { id: activityId } }));
     expect(stored.name).toBe(winner);
 
-    await activityRepo.update({ ...input("Fresh"), expectedUpdatedAt: stored.updatedAt });
-    const fresh = expectDefined(
-      await prisma.projectActivity.findUnique({ where: { id: activityId } }),
-    );
+    await repo.upsertProject({ ...input("Fresh"), expectedUpdatedAt: stored.updatedAt });
+    const fresh = expectDefined(await prisma.project.findUnique({ where: { id: activityId } }));
     expect(fresh.name).toBe("Fresh");
   });
 });

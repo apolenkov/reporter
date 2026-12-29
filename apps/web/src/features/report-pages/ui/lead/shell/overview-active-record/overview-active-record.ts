@@ -1,12 +1,14 @@
 import type { AppLocale } from "../../../../../../i18n/config";
 import { createTranslatorFor } from "../../../../../../i18n/translate";
-import type {
-  ActiveRecordEditor,
-  KanbanItem,
-  StatusOverviewItem,
-  StatusOverviewModel,
+import {
+  type ActiveRecordEditor,
+  isUnstagedProject,
+  type KanbanItem,
+  type StatusOverviewItem,
+  type StatusOverviewModel,
 } from "../../../../../report-sections";
 import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-status-overview-item-editor";
+import { findOverviewDraftItem } from "../overview-editor-recovery/overview-editor-recovery";
 import {
   announceAlreadyPlanned,
   itemChange,
@@ -14,6 +16,7 @@ import {
 import { workSignature } from "../overview-record-state/overview-undo";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
 import type { OverviewUndoWrite, UndoOffer } from "../use-overview-record-editor/use-overview-undo";
+
 interface PanelActions {
   dialog: OverviewItemDialogState | null;
   recoveryReason: string | null;
@@ -120,18 +123,16 @@ function recordActions(context: RecordContext) {
   };
 }
 
-export function recordPanel({
-  editor,
-  actions,
-  model,
-  undo,
-  locale = "en",
-}: RecordPanelInput): ActiveRecordEditor | null {
+export function recordPanel(input: RecordPanelInput): ActiveRecordEditor | null {
+  const { editor, actions, model, undo, locale = "en" } = input;
   const dialog = actions.dialog;
   if (!editor || dialog?.mode !== "edit" || dialog.surface !== "record" || actions.recoveryReason)
     return null;
   const source = dialog.target.focusNextStep === true ? "next" : dialog.target.source;
-  const occurrence = findOccurrence(model, source, dialog.target.recordId);
+  // Autosave can replace the row ID while the lead is editing. Resolve it
+  // just as saving and recovery do, keeping the original week and draft.
+  const recordId = findOverviewDraftItem(editor, dialog)?.id ?? dialog.target.recordId;
+  const occurrence = findOccurrence(model, source, recordId);
   if (!occurrence?.editTarget || !occurrence.recordId) return null;
   const published = isLockedOrPublished(editor, model, {
     occurrence,
@@ -144,6 +145,7 @@ export function recordPanel({
     stableId: dialog.stableId,
     source,
     store: dialog.draftStore,
+    isUnstaged: (id) => isUnstagedProject(editor.draft.section.projects, id),
     published,
     detailsOpen: dialog.detailsOpen === true,
     ...recordActions(context),

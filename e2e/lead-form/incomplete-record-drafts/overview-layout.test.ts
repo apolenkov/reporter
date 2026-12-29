@@ -17,7 +17,9 @@ async function bounds(selector: string) {
     "eval",
     `(() => {
     const rect = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
-    return [rect.x,rect.y,rect.width,rect.height];
+    const row = document.querySelector(${JSON.stringify(selector)}).closest('[data-overview-item-preview]');
+    const status = row.querySelector('[data-overview-status-action]').getBoundingClientRect();
+    return [rect.x, rect.y, rect.width, rect.height, status.x, status.y, status.width, status.height];
   })()`,
   ]);
   assert.ok(
@@ -25,6 +27,38 @@ async function bounds(selector: string) {
       measurement.result.every((value) => typeof value === "number"),
   );
   return measurement.result;
+}
+
+async function checkRecordActions(selector: string, visible: boolean): Promise<void> {
+  const controls = await command([
+    "eval",
+    `(() => {
+      const row = document.querySelector(${JSON.stringify(selector)})?.closest('[data-overview-item-preview]');
+      const exposed = element => Boolean(element && element.getClientRects().length === 1 &&
+        getComputedStyle(element).opacity === '1' && getComputedStyle(element).visibility === 'visible');
+      const menu = row?.querySelector('.overview-status-buttons [aria-haspopup=menu]');
+      const pencil = row?.querySelector('[data-overview-detail-action]');
+      const mark = row?.querySelector('[data-overview-status-action]');
+      const right = element => element.getBoundingClientRect().right;
+      return {
+        status: exposed(mark),
+        statusLast: Boolean(mark && menu && pencil &&
+          menu === mark && row.querySelectorAll('.overview-status-buttons [aria-haspopup=menu]').length === 1 &&
+          right(pencil) <= mark.getBoundingClientRect().left &&
+          Math.abs(right(row) - right(mark)) <= 1),
+        present: Boolean(pencil && menu),
+        pencil: exposed(pencil),
+        menu: exposed(menu),
+      };
+    })()`,
+  ]);
+  assert.deepEqual(controls.result, {
+    status: true,
+    statusLast: true,
+    present: true,
+    pencil: visible,
+    menu: true,
+  });
 }
 
 async function assertCoarsePointer(): Promise<void> {
@@ -57,7 +91,8 @@ async function assertInlineEditorPlacement(): Promise<void> {
         return {
           placed: Boolean(editor && row && rect && rowRect && rect.height >= 44 && rect.left >= rowRect.left && rect.right <= rowRect.right + 1),
           editorUnobstructed: !overlaps || detailStyle?.pointerEvents === 'none',
-          detailDisplay: detailStyle?.display ?? null,
+          detailVisibility: detailStyle?.visibility ?? null,
+          detailHitTest: detailStyle?.pointerEvents ?? null,
           detailBoxes: detail?.getClientRects().length,
         };
       })()`,
@@ -66,14 +101,16 @@ async function assertInlineEditorPlacement(): Promise<void> {
   const placementResult = placement.result as {
     placed: boolean;
     editorUnobstructed: boolean;
-    detailDisplay: string | null;
+    detailVisibility: string | null;
+    detailHitTest: string | null;
     detailBoxes: number;
   };
   assert.equal(placementResult.placed, true);
   assert.equal(placementResult.editorUnobstructed, true);
-  // On the week page the pencil leaves the tab order and gives its space to the editor.
-  assert.equal(placementResult.detailDisplay, "none");
-  assert.equal(placementResult.detailBoxes, 0);
+  // A hidden pencil keeps the status in its column without taking input.
+  assert.equal(placementResult.detailVisibility, "hidden");
+  assert.equal(placementResult.detailHitTest, "none");
+  assert.equal(placementResult.detailBoxes, 1);
 }
 
 async function assertEscapeRestoresRecord(selector: string): Promise<void> {
@@ -86,6 +123,52 @@ async function assertEscapeRestoresRecord(selector: string): Promise<void> {
   assert.equal(restored.result, true);
   const restoredBounds = await bounds(selector);
   assert.ok(typeof restoredBounds[0] === "number" && restoredBounds[0] >= 0);
+}
+
+async function checkInputs(
+  width: number,
+  selector: string,
+  before: Awaited<ReturnType<typeof bounds>>,
+) {
+  if (width === 375) {
+    const touchAction = await command([
+      "eval",
+      `(() => {
+      const row = document.querySelector(${JSON.stringify(selector)})?.closest('[data-overview-item-preview]');
+      const detail = row?.querySelector('[data-overview-detail-action]');
+      const title = row?.querySelector('.overview-record-trigger');
+      const discussion = row?.querySelector('[data-review-discussion]');
+      const restore = row?.querySelector('[data-overview-focus^="restore:"]');
+      if (!detail || !title || !discussion) return { visible: false };
+      const overlaps = (a, b) => {
+        const x = a.getBoundingClientRect(); const y = b.getBoundingClientRect();
+        return x.left < y.right && x.right > y.left && x.top < y.bottom && x.bottom > y.top;
+      };
+      return {
+        visible: getComputedStyle(detail).opacity === '1',
+        titleUnobstructed: !overlaps(detail, title),
+        textKeepsLine: title.firstElementChild.getBoundingClientRect().width >= row.getBoundingClientRect().width * 0.6,
+        discussionUnobstructed: !overlaps(detail, discussion),
+        restoreOnThisEditableRow: Boolean(restore),
+      };
+    })()`,
+    ]);
+    assert.deepEqual(touchAction.result, {
+      visible: true,
+      titleUnobstructed: true,
+      textKeepsLine: true,
+      discussionUnobstructed: true,
+      restoreOnThisEditableRow: false,
+    });
+  } else {
+    await command(["focus", selector]);
+    await checkRecordActions(selector, true);
+    assert.deepEqual(await bounds(selector), before);
+    await command(["press", "Shift+Tab"]);
+    await command(["hover", selector]);
+    await checkRecordActions(selector, true);
+    assert.deepEqual(await bounds(selector), before);
+  }
 }
 
 for (const width of [1280, 1728, 375]) {
@@ -113,6 +196,10 @@ for (const width of [1280, 1728, 375]) {
         const current = article.querySelector('[data-overview-lineage-lane="current"]');
         const next = article.querySelector('[data-overview-lineage-lane="next"]');
         if (!current || !next) return false;
+        if (article.hasAttribute('data-lead-card')) {
+          const shades = [current, next].map(lane => getComputedStyle(lane).backgroundColor);
+          if (shades.includes("rgba(0, 0, 0, 0)") || shades[0] === shades[1]) return false;
+        }
         const a = article.getBoundingClientRect();
         const c = current.getBoundingClientRect();
         const n = next.getBoundingClientRect();
@@ -126,56 +213,13 @@ for (const width of [1280, 1728, 375]) {
       ]);
       // The week page puts this and next week side by side; a phone stacks them.
       assert.equal(layout.result, "arranged", String(layout.result));
-      if (width === 375) {
-        await assertCoarsePointer();
-      }
       const selector = `[data-overview-lineage-lane="current"] ${recordSelector}`;
+      if (width === 375) await assertCoarsePointer();
+      else await command(["mouse", "move", "1", "1"]);
       await command(["scrollintoview", selector]);
       const before = await bounds(selector);
-      const pencil = await command([
-        "eval",
-        `(() => {
-          const row = document.querySelector(${JSON.stringify(selector)})?.closest('[data-overview-item-preview]');
-          const detail = row?.querySelector('[data-overview-detail-action]');
-          return detail && getComputedStyle(detail).opacity === "1" && detail.getClientRects().length === 1;
-        })()`,
-      ]);
-      assert.equal(pencil.result, true, "The edit pencil is visible before hover");
-      if (width === 375) {
-        const touchAction = await command([
-          "eval",
-          `(() => {
-          const row = document.querySelector(${JSON.stringify(selector)})?.closest('[data-overview-item-preview]');
-          const detail = row?.querySelector('[data-overview-detail-action]');
-          const title = row?.querySelector('.overview-record-trigger');
-          const discussion = row?.querySelector('[data-review-discussion]');
-          const restore = row?.querySelector('[data-overview-focus^="restore:"]');
-          if (!detail || !title || !discussion) return { visible: false };
-          const overlaps = (a, b) => {
-            const x = a.getBoundingClientRect(); const y = b.getBoundingClientRect();
-            return x.left < y.right && x.right > y.left && x.top < y.bottom && x.bottom > y.top;
-          };
-          return {
-            visible: getComputedStyle(detail).opacity === '1',
-            titleUnobstructed: !overlaps(detail, title),
-            textKeepsLine: title.firstElementChild.getBoundingClientRect().width >= row.getBoundingClientRect().width * 0.6,
-            discussionUnobstructed: !overlaps(detail, discussion),
-            restoreOnThisEditableRow: Boolean(restore),
-          };
-        })()`,
-        ]);
-        assert.deepEqual(touchAction.result, {
-          visible: true,
-          titleUnobstructed: true,
-          textKeepsLine: true,
-          discussionUnobstructed: true,
-          restoreOnThisEditableRow: false,
-        });
-      }
-      if (width > 760) {
-        await command(["hover", selector]);
-        assert.deepEqual(await bounds(selector), before);
-      }
+      await checkRecordActions(selector, width === 375);
+      await checkInputs(width, selector, before);
       await command(["click", selector]);
       await command([
         "wait",
@@ -189,19 +233,22 @@ for (const width of [1280, 1728, 375]) {
         "eval",
         `(() => {
         const editor = document.querySelector('[data-overview-inline-editor]');
-        const lane = editor.closest('[data-overview-lineage-lane]');
         const preview = editor.closest('[data-overview-item-preview]');
-        const laneStyle = getComputedStyle(lane);
-        const laneRect = lane.getBoundingClientRect();
-        const contentRight = laneRect.right - parseFloat(laneStyle.borderRightWidth) - parseFloat(laneStyle.paddingRight);
-        const previewRect = preview.getBoundingClientRect();
+        const cell = preview.querySelector('.week-record-row > div > div:first-child').getBoundingClientRect();
+        const status = preview.querySelector('[data-overview-status-action]').getBoundingClientRect();
         const rect = editor.getBoundingClientRect();
-        return { reachesCellEdge: Math.abs(rect.right - contentRight) <= 2, wide: rect.width >= previewRect.width * 0.75, unclipped: editor.scrollHeight <= editor.clientHeight + 1 };
+        return {
+          reachesCellEdge: Math.abs(rect.right - cell.right) <= 2 && Math.abs(rect.left - cell.left) <= 2,
+          wide: rect.width >= ${String(before[2])} - 2,
+          statusStayed: Math.abs(status.x - ${String(before[4])}) <= 1 && status.width === ${String(before[6])},
+          unclipped: editor.scrollHeight <= editor.clientHeight + 1 && editor.scrollWidth <= editor.clientWidth + 1,
+        };
       })()`,
       ]);
       assert.deepEqual(fit.result, {
         reachesCellEdge: true,
         wide: true,
+        statusStayed: true,
         unclipped: true,
       });
       await assertEscapeRestoresRecord(selector);

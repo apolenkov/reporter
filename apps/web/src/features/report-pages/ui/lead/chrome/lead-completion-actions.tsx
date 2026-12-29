@@ -7,6 +7,9 @@ import { useTranslations } from "../../../../../i18n/provider";
 import { SaveNowButton } from "../../../../../shared/ui/report-shell/report-breadcrumb/save-now-button";
 import type { AutosaveSnapshot } from "../../../../report-sections/client";
 
+export const LEAD_SUBMIT_CLASS =
+  "min-h-[var(--touch-target-min)] max-w-full rounded-[var(--radius-md)] whitespace-normal";
+
 export interface LeadCompletionActionContract {
   readonly autosave: AutosaveSnapshot;
   readonly onSubmit: () => void;
@@ -91,6 +94,8 @@ function SubmitWithReason({
         onClick={onSubmit}
         disabled={submitDisabled}
         data-testid="lead-completion-submit"
+        className={LEAD_SUBMIT_CLASS}
+        reserveLabels={[t("header.whatToFix"), t("header.submit")]}
         aria-describedby={reason ? reasonId : undefined}
       >
         {t("header.submit")}
@@ -126,7 +131,7 @@ export function LeadCompletionActions({
       tabIndex={-1}
       role="group"
       aria-label={label}
-      className="flex flex-wrap items-center justify-end gap-2 [&_button]:min-h-10 max-md:[&_button]:min-h-[var(--touch-target-min)] max-md:[&_button]:min-w-[var(--touch-target-min)]"
+      className="flex flex-wrap items-center justify-end gap-2 [&_button]:min-h-[var(--touch-target-min)] max-md:[&_button]:min-w-[var(--touch-target-min)]"
     >
       <SaveNowButton
         autosave={autosave}

@@ -1,16 +1,17 @@
 "use client";
 
-import { STAGE_NAMES } from "@weeklyreport/shared";
-import { Badge } from "@weeklyreport/ui/components/ui/badge";
+import { shortName, shortNameFromName } from "@weeklyreport/shared";
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
+import { usePhone } from "../../../shared/hooks/viewport/use-phone";
 import { WholeWords } from "../../../shared/ui/layout/whole-words";
 import { RotatingChevron } from "../../../shared/ui/report-shell/report-breadcrumb/rotating-chevron";
 import { RowActions } from "../../../shared/ui/row-actions/row-actions";
 import type { AdminProductView, AdminUserView } from "../model/admin-types/admin-types";
 import { ProductGroupChips, type ProductGroupsView } from "./jobs-tab/product-group-chips";
+import { PhoneObject } from "./products-tab/products-tab-parts/catalog-phone";
 import { StageAssignmentEditor } from "./stage-assignments/stage-assignment-editor";
 
 const PRODUCT_ROW_TOUCH_TARGET_CLASS =
@@ -32,15 +33,21 @@ interface ActiveProductRowProps {
 }
 
 export function ActiveProductRow(props: ActiveProductRowProps): JSX.Element {
+  const phone = usePhone();
   const toggleId = `admin-product-${props.product.id}-stage-assignments-toggle`;
   const panelId = `admin-product-${props.product.id}-stage-assignments-panel`;
 
   return (
     <div className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] transition-shadow hover:shadow-sm">
-      <div className="flex flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:justify-between">
-        <ProductSummary {...props} toggleId={toggleId} panelId={panelId} />
-        <ProductRowActions {...props} />
-      </div>
+      {phone ? (
+        <ProductPhoneRow {...props} toggleId={toggleId} panelId={panelId} />
+      ) : (
+        <div className="flex flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:justify-between">
+          <ProductSummary {...props} toggleId={toggleId} panelId={panelId} />
+          <StageNotice {...props} />
+          <ProductRowActions {...props} />
+        </div>
+      )}
 
       <StageAssignmentDrawer {...props} id={panelId} labelledBy={toggleId} />
     </div>
@@ -56,18 +63,15 @@ function StageNotice({
 }: StageCounts): JSX.Element | null {
   const t = useTranslations("adminCore");
   if (countsLoading) return null;
-  const unassigned = Math.max(0, STAGE_NAMES.length - assignedCount);
-  if (countsError || unassigned === 0) {
-    return (
-      <span className="text-xs text-[var(--color-muted-foreground)]">
-        {countsError ? t("products.stagesUnavailable") : t("products.stagesAllAssigned")}
-      </span>
-    );
-  }
   return (
-    <Badge tone="atRisk" className="w-fit px-2" data-testid="product-stages-unassigned">
-      {t("products.stagesUnassigned", { count: unassigned })}
-    </Badge>
+    <span
+      data-testid={countsError ? undefined : "product-stage-count"}
+      className="text-xs text-[var(--color-muted-foreground)]"
+    >
+      {countsError
+        ? t("products.stagesUnavailable")
+        : t("products.requiredCount", { count: assignedCount })}
+    </span>
   );
 }
 
@@ -109,13 +113,22 @@ function ExpandStagesButton({
   );
 }
 
-type ProductSummaryProps = StagesDisclosureProps &
-  StageCounts &
-  Pick<ActiveProductRowProps, "owner" | "groups">;
+type ProductSummaryProps = StagesDisclosureProps & Pick<ActiveProductRowProps, "owner" | "groups">;
+
+function useOwnerName(product: AdminProductView, owner: AdminUserView | undefined): string {
+  const t = useTranslations("adminCore");
+  if (product.assignedLeads?.length) {
+    const names = product.assignedLeads
+      .map((lead) => shortNameFromName(lead.name) || t("products.ownerUnknown"))
+      .join(", ");
+    return t("products.assignedReporters", { names });
+  }
+  return owner ? shortName(owner) : t("products.ownerUnknown");
+}
 
 function ProductSummary(props: ProductSummaryProps) {
-  const t = useTranslations("adminCore");
   const { product, owner, groups } = props;
+  const ownerName = useOwnerName(product, owner);
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-2">
       <ExpandStagesButton {...props} />
@@ -124,17 +137,12 @@ function ProductSummary(props: ProductSummaryProps) {
           <div className="break-words text-sm font-semibold text-[var(--color-foreground)]">
             <WholeWords text={product.name} />
           </div>
-          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-            <span className="min-w-0 break-words text-xs text-[var(--color-muted-foreground)]">
-              {t("products.ownerLabel", { name: owner?.name ?? t("products.ownerUnknown") })}
-            </span>
-            <StageNotice {...props} />
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-1 text-xs text-muted-foreground">
+            <ProductGroupChips {...groups} />
+            <span aria-hidden="true">·</span>
+            <span>{ownerName}</span>
           </div>
         </div>
-        {/* read-only Groups chips showing which
-            ReportingGroups own this product via the explicit
-            GroupProduct edge. Editing lives in the Groups tab. */}
-        <ProductGroupChips {...groups} />
       </div>
     </div>
   );
@@ -155,6 +163,50 @@ function archiveItem({ product, onArchive, isArchiving }: ProductActionsProps, l
       onArchive(product, trigger);
     },
   };
+}
+
+function PhoneStages(props: StageCounts & { readonly expanded: boolean }) {
+  const t = useTranslations("adminCore");
+  if (props.countsError) return <span>{t("products.stagesUnavailable")}</span>;
+  if (props.countsLoading) return null;
+  return (
+    <span data-testid="product-stage-count">
+      {t(props.expanded ? "products.requiredCount" : "products.phoneCount", {
+        count: props.assignedCount,
+      })}
+    </span>
+  );
+}
+
+function ProductPhoneRow(
+  props: ActiveProductRowProps & Pick<StagesDisclosureProps, "toggleId" | "panelId">,
+) {
+  const t = useTranslations("common");
+  const { groups, owner, product, panelId, toggleId, isExpanded, onEdit, onToggleExpand } = props;
+  const ownerName = useOwnerName(product, owner);
+  const missingOwner = !owner && !product.assignedLeads?.length;
+  return (
+    <PhoneObject
+      {...{ panelId, toggleId }}
+      title={product.name}
+      details={
+        <>
+          <ProductGroupChips {...groups} inline /> ·{" "}
+          <span className="inline-block max-w-full">{ownerName}</span>
+        </>
+      }
+      showDetails={groups.isError || groups.isLoading || missingOwner || props.countsLoading}
+      notice={<PhoneStages {...props} expanded={isExpanded} />}
+      expanded={isExpanded}
+      toggle={() => {
+        onToggleExpand(product.id);
+      }}
+      edit={() => {
+        onEdit(product);
+      }}
+      archive={archiveItem(props, t("actions.archive"))}
+    />
+  );
 }
 
 function ProductRowActions(props: ProductActionsProps) {
@@ -194,7 +246,7 @@ function StageAssignmentDrawer({ product, leads, isExpanded, id, labelledBy }: S
       style={{ gridTemplateRows: isExpanded ? "1fr" : "0fr" }}
     >
       <div className="min-h-0 overflow-hidden">
-        <div className="border-t border-[var(--color-border)] px-4 pb-4">
+        <div className="border-t border-[var(--color-border)] px-3 pb-4 md:px-4">
           {isExpanded && (
             <StageAssignmentEditor
               projectId={product.id}

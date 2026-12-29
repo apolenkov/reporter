@@ -42,6 +42,7 @@ interface GuidedCarryProps extends Pick<
   "guided" | "canStartAction" | "onOpenWork"
 > {
   readonly onContinue: () => void;
+  readonly previousPlanNotice?: string | undefined;
   readonly historyLoading: boolean;
   readonly historyFailed: boolean;
 }
@@ -103,6 +104,18 @@ function entryCount(model: StatusOverviewModel, week: "currentWeek" | "nextWeek"
   return model.units.reduce((sum, unit) => sum + unit.columns[week].items.length, 0);
 }
 
+function carryCount(
+  openWork: OpenWorkRegisterQuery,
+  model: StatusOverviewModel,
+  guided: GuidedWeeklyFlowHandle,
+): number | null {
+  if (openWork.isLoading || openWork.error !== null) return null;
+  // A completed carry is still known even if the previous plan is unavailable.
+  const { pendingCarryCount, carriedItems } = guided;
+  if (model.previousPlanNotice && pendingCarryCount === 0 && carriedItems.length === 0) return null;
+  return pendingCarryCount;
+}
+
 function GuidedSteps({
   guided,
   model,
@@ -117,9 +130,7 @@ function GuidedSteps({
     <div className="flex min-w-0 flex-wrap items-center gap-x-4 border-[var(--color-border)] md:border-b">
       <LeadWeekSteps
         activeStep={guided.step}
-        openCarryCount={
-          openWork.isLoading || openWork.error !== null ? null : guided.pendingCarryCount
-        }
+        openCarryCount={carryCount(openWork, model, guided)}
         carriedCount={guided.carriedItems.length}
         currentCount={entryCount(model, "currentWeek")}
         nextCount={entryCount(model, "nextWeek")}
@@ -169,6 +180,7 @@ export function GuidedWeeklyShell(props: GuidedWeeklyShellProps): JSX.Element {
       {guided.step === "carry" && (
         <GuidedCarryPanels
           guided={guided}
+          previousPlanNotice={props.model.previousPlanNotice}
           openWork={props.openWork}
           canStartAction={props.canStartAction}
           onOpenWork={props.onOpenWork}

@@ -4,15 +4,13 @@ import { Select } from "@weeklyreport/ui/components/ui/forms/controls";
 import { Field } from "@weeklyreport/ui/components/ui/forms/field";
 import type { JSX } from "react";
 
-import { useTranslations } from "../../../../i18n/provider";
+import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { useFormKeys } from "../../../../shared/lib/keyboard/form-keys";
 import type {
   ParentActivityOption,
   RecordParent,
 } from "../../model/lead-submit-readiness/record-parent";
 import type { Product } from "../../model/status-overview-next-step/types";
-
-type ResolvedRecordParentKind = Exclude<RecordParent["kind"], "unresolved">;
 
 interface ParentPickerProps {
   readonly id: string;
@@ -58,26 +56,14 @@ function decodeParent(raw: string, options: ParentOptions): RecordParent {
   return listedParent(raw.slice(0, sep), raw.slice(sep + 1), options);
 }
 
-// Option values carry the parent kind so the XOR survives the round trip
-// through the DOM's string-only value.
-function ParentOptionGroup({
-  label,
-  kind,
-  options,
-}: {
-  readonly label: string;
-  readonly kind: ResolvedRecordParentKind;
-  readonly options: readonly { readonly id: string; readonly name: string }[];
-}) {
-  return (
-    <optgroup label={label}>
-      {options.map((option) => (
-        <option key={option.id} value={encodeParent({ kind, id: option.id })}>
-          {option.name}
-        </option>
-      ))}
-    </optgroup>
-  );
+function duplicateNames(choices: readonly { readonly name: string }[]) {
+  const names = new Set<string>();
+  const duplicates = new Set<string>();
+  for (const { name } of choices) {
+    if (names.has(name)) duplicates.add(name);
+    names.add(name);
+  }
+  return duplicates;
 }
 
 function ParentChoices({
@@ -86,6 +72,13 @@ function ParentChoices({
   activities,
 }: ParentOptions & { readonly isUnresolved: boolean }) {
   const t = useTranslations("leadOverview");
+  const locale = useAppLocale();
+  // The editor has one list. Only the transport needs the original parent kind.
+  const choices = [
+    ...products.map(({ id, name }) => ({ name, value: encodeParent({ kind: "product", id }) })),
+    ...activities.map(({ id, name }) => ({ name, value: encodeParent({ kind: "activity", id }) })),
+  ].sort((a, b) => a.name.localeCompare(b.name, locale));
+  const duplicates = duplicateNames(choices);
   return (
     <>
       {isUnresolved && (
@@ -93,12 +86,13 @@ function ParentChoices({
           {t("pk.sp")}
         </option>
       )}
-      {products.length > 0 && (
-        <ParentOptionGroup label={t("sh.ps")} kind="product" options={products} />
-      )}
-      {activities.length > 0 && (
-        <ParentOptionGroup label={t("sh.as")} kind="activity" options={activities} />
-      )}
+      {choices.map(({ name, value }) => (
+        <option key={value} value={value}>
+          {name}
+          {duplicates.has(name) &&
+            (value.startsWith("activity:") ? t("pk.weekly") : t("pk.staged"))}
+        </option>
+      ))}
     </>
   );
 }
@@ -145,7 +139,7 @@ export function ParentPicker({
   onChange,
 }: ParentPickerProps): JSX.Element {
   const t = useTranslations("leadOverview");
-  const label = activities.length > 0 ? t("pk.p") : t("sh.p");
+  const label = t("pk.p");
   return (
     <Field id={id} label={label} error={error}>
       <ParentSelect {...{ id, value, error, products, activities, onChange }} />

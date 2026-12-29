@@ -63,7 +63,7 @@ function createRecord(prisma: TestPrisma, kind: RecordKind, data: SeedData) {
     : prisma.decision.create({
         data: {
           ...common,
-          productId: data.project.id,
+          projectId: data.project.id,
           text: "Choose vendor",
           owner: "Lead",
         },

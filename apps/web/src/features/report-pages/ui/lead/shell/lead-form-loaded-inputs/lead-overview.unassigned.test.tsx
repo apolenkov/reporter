@@ -20,25 +20,25 @@ describe("LeadForm Overview without assignments", () => {
   const cases = [
     [
       "en",
-      "No products are assigned to you yet",
+      "No report objects are assigned to you yet",
       {
-        hint: "Copy the request and send it to your administrator. Once a product or activity is assigned, you can fill in the report.",
+        hint: "Copy the request and send it to your administrator. Once a report object is assigned, you can fill in the report.",
         history: "Report history",
         copy: "Copy request to administrator",
         copied: "Request copied",
-        request: "Hello! Please assign me a product or activity for my weekly report. Thank you.",
+        request: "Hello! Please assign me an object for my weekly report. Thank you.",
       },
     ],
     [
       "ru",
-      "Вам пока не назначены продукты",
+      "Вам пока не назначены объекты отчёта",
       {
-        hint: "Скопируйте просьбу и отправьте её администратору. Когда вам назначат продукт или направление, можно будет заполнить отчёт.",
+        hint: "Скопируйте просьбу и отправьте её администратору. Когда вам назначат объект отчёта, можно будет заполнить отчёт.",
         history: "История отчётов",
         copy: "Скопировать просьбу администратору",
         copied: "Просьба скопирована",
         request:
-          "Здравствуйте! Назначьте мне, пожалуйста, продукт или направление для еженедельного отчёта. Спасибо.",
+          "Здравствуйте! Назначьте мне, пожалуйста, объект для еженедельного отчёта. Спасибо.",
       },
     ],
   ] as const;
@@ -93,7 +93,7 @@ describe("LeadForm Overview without assignments", () => {
     await user.click(await screen.findByRole("button", { name: "Copy request to administrator" }));
     expect(
       await screen.findByText(
-        "Could not copy. Copy the text manually: Hello! Please assign me a product or activity for my weekly report. Thank you.",
+        "Could not copy. Copy the text manually: Hello! Please assign me an object for my weekly report. Thank you.",
       ),
     ).toBeVisible();
   });
@@ -119,7 +119,7 @@ describe("LeadForm Overview without assignments", () => {
       await queryClient.refetchQueries();
     });
 
-    await screen.findByText("No products are assigned to you yet");
+    await screen.findByText("No report objects are assigned to you yet");
     expect(
       await screen.findByText(
         "This reporting unit is no longer available. Your unsaved input is kept below.",
@@ -140,7 +140,7 @@ describe("LeadForm Overview without assignments", () => {
     );
     await screen.findByRole("heading", {
       level: 1,
-      name: "No products are assigned to you yet",
+      name: "No report objects are assigned to you yet",
     });
 
     failing = true;

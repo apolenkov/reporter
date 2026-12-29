@@ -78,7 +78,7 @@ it("keeps lost-ACK discard recovery after a real CAS conflict and never compensa
   expect(within(recovery).getByRole("textbox", { name: /Description/ })).toHaveValue(
     "Committed but unacknowledged",
   );
-  expect(screen.getByRole("button", { name: "What to fix", hidden: true })).toHaveAttribute(
+  expect(screen.getByRole("button", { name: "Next → Review", hidden: true })).toHaveAttribute(
     "aria-disabled",
     "true",
   );

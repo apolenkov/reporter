@@ -41,6 +41,15 @@ Only the lead's own editable section MAY change. The system MUST use the existin
 - **THEN** the lead can retry and still sees known rows
 - **AND** neither a loading placeholder nor a claim that all work is handled replaces the error
 
+#### Scenario: The preceding report was returned or cannot be read
+
+- **WHEN** the previous plan is unavailable and the history read finishes
+- **THEN** the lead sees one explanation for the unavailable source
+- **AND** the list keeps any eligible older rows and does not claim all work was answered
+- **AND** when no answers remain, the tab still announces the number of known transfers if there are any
+- **AND** the first tab does not announce that all work is handled when the count is unknown
+- **AND** a returned draft stays private and does not supply candidates
+
 #### Scenario: One identity has one place
 
 - **GIVEN** the same work appears in the preceding report and older history

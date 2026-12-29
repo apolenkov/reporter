@@ -55,6 +55,7 @@ function openWork(): OpenWorkRegisterItem {
 }
 
 function editor(resolve: Resolve, items: ReportSectionReadModel["items"] = []): ReadyEditor {
+  const stage = { stageId: "development", stageName: "Development", sortOrder: 0 };
   return {
     status: "ready",
     generation: `${REPORT_ID}:target-section`,
@@ -67,7 +68,7 @@ function editor(resolve: Resolve, items: ReportSectionReadModel["items"] = []): 
     },
     draft: {
       section: {
-        projects: [{ projectId: PROJECT_ID }],
+        projects: [{ projectId: PROJECT_ID, stageSet: [stage], ownedStages: [stage] }],
         activities: [],
         items,
       } as unknown as ReportSectionReadModel,

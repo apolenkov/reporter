@@ -1,23 +1,25 @@
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { usePhone } from "../../../../shared/hooks/viewport/use-phone";
 import type { buildStatusOverviewLineage } from "../../model/stage-ownership/status-overview-lineage";
 import type {
   StatusOverviewUnit,
   StatusOverviewUnitKind,
 } from "../../model/status-overview-next-step/status-overview";
 import type { OpenHealthDetail } from "../overview-week-grid/report-health-pulse";
+import { PhoneQuestionSheet } from "../phone/phone-question-sheet";
 import { StatusOverviewActivityEditor } from "../status-overview-activity-draft/status-overview-activity-editor";
 import {
   type ActivityFieldsDisclosure,
   ActivityFieldsEditButton,
   useActivityFieldsDisclosure,
 } from "../status-overview-activity-draft/status-overview-activity-fields";
-import type { StatusOverviewProps } from "../status-overview-outcome-audit/status-overview-props";
 import {
   isEmptyOnPaper,
-  StatusOverviewUnitRow,
-} from "../status-overview-outcome-audit/status-overview-row";
+  type StatusOverviewProps,
+} from "../status-overview-outcome-audit/status-overview-props";
+import { StatusOverviewUnitRow } from "../status-overview-outcome-audit/status-overview-row";
 import { useOverviewLayout } from "../week-page/overview-layout-context";
 
 export const UNIT_GROUPS: readonly {
@@ -51,7 +53,7 @@ function stageActions(unit: StatusOverviewUnit, overview: StatusOverviewProps) {
 
 function canEditActivityFields(overview: StatusOverviewProps, unit: StatusOverviewUnit): boolean {
   return (
-    unit.kind === "activity" &&
+    (unit.kind === "activity" || unit.unstaged === true) &&
     overview.activityFieldsEditable === true &&
     !unit.historical &&
     overview.onActivityFieldsChange !== undefined &&
@@ -59,15 +61,13 @@ function canEditActivityFields(overview: StatusOverviewProps, unit: StatusOvervi
   );
 }
 
-function ActivityFieldsForm({
-  overview,
-  unit,
-  disclosure,
-}: {
+interface FieldsFormProps {
   readonly overview: StatusOverviewProps;
   readonly unit: StatusOverviewUnit;
   readonly disclosure: ActivityFieldsDisclosure;
-}) {
+}
+
+function ActivityFieldsForm({ overview, unit, disclosure }: FieldsFormProps) {
   if (
     !canEditActivityFields(overview, unit) ||
     !disclosure.isOpen(unit.id) ||
@@ -87,6 +87,16 @@ function ActivityFieldsForm({
       }}
     />
   );
+}
+
+/** The week page shows the weekly fields inside the card, a phone over the page. */
+function WeeklyFields(props: FieldsFormProps) {
+  const { overview, unit, disclosure } = props;
+  const phone = usePhone();
+  const form = <ActivityFieldsForm {...props} />;
+  if (!phone) return form;
+  if (!canEditActivityFields(overview, unit) || !disclosure.isOpen(unit.id)) return null;
+  return <PhoneQuestionSheet title={unit.name}>{form}</PhoneQuestionSheet>;
 }
 
 interface UnitGroupHeaderProps {
@@ -156,8 +166,17 @@ function fieldsAction({ overview, unit, disclosure }: UnitEntryProps) {
   return <ActivityFieldsEditButton activityId={unit.id} name={unit.name} disclosure={disclosure} />;
 }
 
+function fieldsOpener({ overview, unit, disclosure }: UnitEntryProps) {
+  if (!canEditActivityFields(overview, unit)) return undefined;
+  return (opener: HTMLButtonElement | null) => {
+    disclosure.buttonRef(unit.id)(opener);
+    disclosure.setOpen(unit.id, true);
+  };
+}
+
 function UnitEntry(props: UnitEntryProps) {
-  const { unit, overview, lineage } = props;
+  const { unit, overview, lineage, onInspect, onCloseHealth, panelId } = props;
+  const weekly = useOverviewLayout() === "week-page";
   return (
     <div className="min-w-0">
       <StatusOverviewUnitRow
@@ -167,10 +186,8 @@ function UnitEntry(props: UnitEntryProps) {
         health={overview.health?.units.find((entry) => entry.key === unit.key)}
         healthPanelId={props.healthPanelId}
         healthExpanded={props.inspectionKey === unit.key}
-        onInspect={props.onInspect}
-        onCloseHealth={props.onCloseHealth}
+        {...{ onInspect, onCloseHealth, panelId }}
         rows={lineage.get(unit.key) ?? []}
-        panelId={props.panelId}
         pasteStatusByKey={overview.pasteStatusByKey}
         keptNextStableIds={overview.keptNextStableIds}
         hidePreviousColumn={overview.hidePreviousColumn}
@@ -179,8 +196,10 @@ function UnitEntry(props: UnitEntryProps) {
         {...stageActions(unit, overview)}
         {...unitEditors(unit, overview)}
         headerAction={fieldsAction(props)}
+        onEditFields={fieldsOpener(props)}
+        weeklyFields={weekly && <WeeklyFields {...props} />}
       />
-      <ActivityFieldsForm overview={overview} unit={unit} disclosure={props.disclosure} />
+      {!weekly && <ActivityFieldsForm {...props} />}
     </div>
   );
 }

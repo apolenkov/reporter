@@ -29,7 +29,7 @@ describe("FillFromDropdownPanel counts", () => {
         onSelect={vi.fn()}
       />,
     );
-    expect(screen.getByText(/1 product · 0 items · 1 risk/)).toBeInTheDocument();
+    expect(screen.getByText(/1 object · 0 items · 1 risk/)).toBeInTheDocument();
   });
 
   it("applies vertical bounding styles to the panel container", () => {

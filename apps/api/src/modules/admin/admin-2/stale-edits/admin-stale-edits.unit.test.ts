@@ -51,7 +51,6 @@ const USER_BASE = {
 function userTransaction(count: number) {
   const tx = {
     $queryRaw: vi.fn().mockResolvedValue([{ id: "another-admin" }, { id: USER_ID }]),
-    projectActivityLead: { findMany: vi.fn().mockResolvedValue([]) },
     project: { findMany: vi.fn().mockResolvedValue([]) },
     reportingGroup: { findMany: vi.fn().mockResolvedValue([]) },
     user: {
@@ -282,13 +281,7 @@ function projectTransaction(count: number) {
     $queryRaw: vi.fn().mockResolvedValue([{ id: LEAD_ID }]),
     report: { findMany: vi.fn().mockResolvedValue([]) },
     project: {
-      findUnique: vi
-        .fn()
-        .mockResolvedValueOnce({ leadId: LEAD_ID })
-        .mockResolvedValueOnce({
-          leadId: LEAD_ID,
-          lead: { role: "lead", reportingGroupId: GROUP_ID },
-        }),
+      findUnique: vi.fn().mockResolvedValue({ groupId: GROUP_ID, leads: [{ leadId: LEAD_ID }] }),
       updateMany: vi.fn().mockResolvedValue({ count }),
       upsert: vi.fn().mockResolvedValue({}),
     },
@@ -299,7 +292,7 @@ function projectTransaction(count: number) {
         isActive: true,
       }),
     },
-    groupProduct: { findUnique: vi.fn().mockResolvedValue(null) },
+    projectLead: { create: vi.fn(), delete: vi.fn() },
   };
   return { prisma: transactionPrisma(tx), tx };
 }
@@ -313,6 +306,30 @@ const PROJECT_BASE = {
 };
 
 describe("upsertProject — expectedUpdatedAt", () => {
+  it.each([0, 1])(
+    "keeps all assignments during a versioned rename (%i matching rows)",
+    async (count) => {
+      const { prisma, tx } = projectTransaction(count);
+      const edit = upsertProject(prisma, {
+        id: PROJECT_ID,
+        name: "New title",
+        archived: false,
+        keepLeads: true,
+        expectedUpdatedAt: EXPECTED,
+      });
+      if (count === 0) await expect(edit).rejects.toBeInstanceOf(AdminRecordChangedError);
+      else await expect(edit).resolves.toBeUndefined();
+      expect(tx.project.updateMany).toHaveBeenCalledWith({
+        where: { id: PROJECT_ID, updatedAt: EXPECTED },
+        data: { name: "New title", archived: false, updatedAt: expect.any(Date) as unknown },
+      });
+      expect(tx.project.upsert).not.toHaveBeenCalled();
+      expect(tx.projectLead.create).not.toHaveBeenCalled();
+      expect(tx.projectLead.delete).not.toHaveBeenCalled();
+      expect(tx.report.findMany).not.toHaveBeenCalled();
+    },
+  );
+
   it("refuses a stale product edit and writes nothing", async () => {
     const { prisma, tx } = projectTransaction(0);
 
@@ -328,6 +345,18 @@ describe("upsertProject — expectedUpdatedAt", () => {
     expect(call.data).not.toHaveProperty("leadName");
     expectNewerUpdatedAt(call.data.updatedAt);
     expect(tx.project.upsert).not.toHaveBeenCalled();
+    expect(tx.projectLead.create).not.toHaveBeenCalled();
+    expect(tx.projectLead.delete).not.toHaveBeenCalled();
+  });
+
+  it("changes just the previous lead after the version matches", async () => {
+    const { prisma, tx } = projectTransaction(1);
+    const leadId = crypto.randomUUID();
+    await upsertProject(prisma, { ...PROJECT_BASE, leadId, expectedUpdatedAt: EXPECTED });
+    expect(tx.projectLead.delete).toHaveBeenCalledWith({
+      where: { projectId_leadId: { projectId: PROJECT_ID, leadId: LEAD_ID } },
+    });
+    expect(tx.projectLead.create).toHaveBeenCalledWith({ data: { projectId: PROJECT_ID, leadId } });
   });
 
   it("writes the product on a matching updatedAt", async () => {
@@ -337,6 +366,8 @@ describe("upsertProject — expectedUpdatedAt", () => {
 
     expect(tx.project.updateMany).toHaveBeenCalledOnce();
     expect(tx.project.upsert).not.toHaveBeenCalled();
+    expect(tx.projectLead.create).not.toHaveBeenCalled();
+    expect(tx.projectLead.delete).not.toHaveBeenCalled();
   });
 });
 

@@ -170,25 +170,26 @@ it("submits from the header with two presses of the same button", async () => {
   );
   await screen.findByTestId("overview-save-state");
   const submit = screen.getByTestId("lead-completion-submit");
-  expect(submit).toHaveAccessibleName("Submit");
+  expect(submit).toHaveAccessibleName("Next → Review");
   expect(submit.querySelector('[data-reserve-label="What to fix"]')).toBeInTheDocument();
   submit.focus();
   await user.keyboard("{Enter}");
   expect(screen.queryByRole("alertdialog")).toBeNull();
   expect(submit).toHaveFocus();
+  expect(submit).toHaveAccessibleName("Submit");
   await user.keyboard("{Enter}");
   expect(await screen.findByRole("alertdialog", { name: "Confirm submission" })).toBeVisible();
 }, 30_000);
 
-function expectStableSubmit() {
+function expectStableSubmit(name: "Next → Review" | "Submit") {
   const submit = screen.getByTestId("lead-completion-submit");
-  expect(submit).toHaveAccessibleName("Submit");
+  expect(submit).toHaveAccessibleName(name);
   expect(submit).toHaveClass("bg-brand-accent");
   expect(screen.getByRole("button", { name: "Review" })).toHaveAccessibleDescription(/Ready$/u);
   return submit;
 }
 
-it("keeps Submit and the Review count stable from the first letter", async () => {
+it("keeps Next and the Review count stable from the first letter", async () => {
   const user = userEvent.setup();
   render(
     <Wrapper inputProvider additionalItems={[readyItem()]}>
@@ -198,9 +199,9 @@ it("keeps Submit and the Review count stable from the first letter", async () =>
   const entry = await screen.findByRole("textbox", {
     name: "Add what happened — Payments, This week",
   });
-  expectStableSubmit();
+  expectStableSubmit("Next → Review");
   await user.type(entry, "A");
-  expect(expectStableSubmit()).toHaveAttribute("aria-disabled", "true");
+  expect(expectStableSubmit("Next → Review")).toHaveAttribute("aria-disabled", "true");
 }, 30_000);
 
 async function changeReadyWeek(saveDraft: ReturnType<typeof saveWithIdentity>) {
@@ -211,9 +212,11 @@ async function changeReadyWeek(saveDraft: ReturnType<typeof saveWithIdentity>) {
     </Wrapper>,
   );
   await screen.findByTestId("overview-save-state");
-  const done = screen.getByRole("button", { name: "Mark done: Current work" });
-  expectStableSubmit();
-  await user.click(done);
+  const menu = screen.getByRole("button", { name: "All statuses: Current work" });
+  expectStableSubmit("Next → Review");
+  await user.click(menu);
+  expect(saveDraft).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("menuitem", { name: "Done" }));
   await waitFor(() => {
     expect(saveDraft).toHaveBeenCalledOnce();
   });
@@ -230,8 +233,8 @@ it("keeps the ready action stable through a slow save and holds confirmation unt
   const user = await changeReadyWeek(save);
   try {
     expect(screen.getByTestId("overview-save-state")).toHaveTextContent("Saving…");
-    await user.click(expectStableSubmit());
-    expect(expectStableSubmit()).toHaveAttribute("aria-disabled", "true");
+    await user.click(expectStableSubmit("Next → Review"));
+    expect(expectStableSubmit("Submit")).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByTestId("lead-submit-readiness")).not.toHaveTextContent(/to review/u);
     expect(screen.getByTestId("lead-submit-readiness")).toHaveTextContent("Saving changes…");
     expect(screen.getByTestId("lead-submit-readiness")).not.toHaveTextContent("ready to submit");
@@ -240,7 +243,7 @@ it("keeps the ready action stable through a slow save and holds confirmation unt
     pending.resolve(undefined);
   }
   await pollUntil(() => {
-    expect(expectStableSubmit()).toHaveAttribute("aria-disabled", "false");
+    expect(expectStableSubmit("Submit")).toHaveAttribute("aria-disabled", "false");
     expect(screen.getByTestId("lead-submit-readiness")).toHaveTextContent("ready to submit");
   });
   expect(screen.getByRole("button", { name: "Confirm and submit" })).toBeEnabled();
@@ -256,9 +259,9 @@ it("counts a failed save as one fix and focuses it", async () => {
     );
   });
   expect(screen.getByRole("button", { name: "Review" })).toHaveAccessibleDescription(/1 to fix$/u);
-  await user.click(screen.getByRole("button", { name: "What to fix" }));
+  await user.click(screen.getByRole("button", { name: "Next → Review" }));
   const summary = screen.getByTestId("lead-submit-readiness");
-  expect(summary).toHaveTextContent("1 to review");
+  expect(summary.querySelectorAll("[data-blocking-issues] > li")).toHaveLength(1);
   expect(summary.querySelector("[data-blocking-issues] > li")).toHaveFocus();
   expect(summary.querySelector("[data-blocking-issues] > li")).toHaveTextContent(
     "Draft save failed",

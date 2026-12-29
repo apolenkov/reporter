@@ -97,7 +97,9 @@ describe("demo record stage ownership", () => {
       projects,
       items: demo.items.filter((row) => row.reportSectionId === source.id),
       risks: demo.risks.filter((row) => row.reportSectionId === source.id),
-      decisions: demo.decisions.filter((row) => row.reportSectionId === source.id),
+      decisions: demo.decisions
+        .filter((row) => row.reportSectionId === source.id)
+        .map(({ projectId, ...row }) => ({ ...row, productId: projectId })),
     });
     const input = draftSaveSchema.parse({
       reportSectionId: section.reportSectionId,
@@ -168,7 +170,7 @@ describe("demo record stage ownership", () => {
       demo.decisions.find((row) => row.id === "a0000000-0000-4000-8000-000000007005"),
     ).toMatchObject({
       reportSectionId: section?.id,
-      productId: PROD_MOBILE,
+      projectId: PROD_MOBILE,
       stageNames: ["Planning"],
     });
   });

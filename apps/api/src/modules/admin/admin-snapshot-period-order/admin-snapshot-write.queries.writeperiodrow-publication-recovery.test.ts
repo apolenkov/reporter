@@ -77,115 +77,125 @@ describe("writePeriodRow — publication recovery", () => {
 });
 
 describe("saveSnapshot — lifecycle ordering", () => {
-  it("restores period lifecycle before reconciling project assignments", async () => {
-    const events: string[] = [];
-    const snapshot = {
-      users: [
-        {
-          id: USER_ID,
-          email: "lead@example.test",
-          name: "Lead Example",
-          lastName: "Lead",
-          firstName: "Example",
-          middleName: null,
-          position: null,
-          role: "lead",
-          reportingGroupId: GROUP_ID,
-          reportingGroupName: "Recovery Group",
-          isActive: true,
+  const secondId = "c53fa220-7098-4927-862b-abd7c124082b";
+  it.each([
+    { owners: { leadId: USER_ID, leadName: "Lead Example" }, ids: [USER_ID] },
+    { owners: { leadIds: [] }, ids: [] },
+    { owners: { leadIds: [USER_ID, secondId] }, ids: [USER_ID, secondId] },
+  ])(
+    "restores period lifecycle before reconciling project assignments $ids",
+    async ({ owners, ids }) => {
+      const events: string[] = [];
+      const lead = {
+        name: "Lead Example",
+        lastName: "Lead",
+        firstName: "Example",
+        middleName: null,
+        position: null,
+        role: "lead",
+        reportingGroupId: GROUP_ID,
+        reportingGroupName: "Recovery Group",
+        isActive: true,
+      };
+      const snapshot = {
+        users: [
+          { ...lead, id: USER_ID, email: "lead@example.test" },
+          { ...lead, id: secondId, email: "second@example.test" },
+        ],
+        groups: [
+          {
+            id: GROUP_ID,
+            name: "Recovery Group",
+            description: null,
+            archived: false,
+            headUserId: null,
+          },
+        ],
+        projects: [
+          {
+            id: PROJECT_ID,
+            name: "Recovered Project",
+            archived: false,
+            ...owners,
+          },
+        ],
+        periods: [
+          {
+            id: REPORT_ID,
+            periodStart: new Date("2026-04-13T00:00:00.000Z"),
+            periodEnd: new Date("2026-04-19T23:59:59.000Z"),
+            deadline: null,
+            weekLabel: null,
+            status: "draft",
+            periodState: "open",
+            periodStatus: "open",
+            archived: false,
+            autoPublished: false,
+            autoArchived: false,
+            publishedAt: null,
+            publishedById: null,
+            reopenedAt: null,
+            publishedSnapshot: null,
+          },
+        ],
+        reminderRules: [],
+        reminderExecutions: [],
+        policies: [],
+      };
+      const tx = {
+        $executeRaw: vi.fn().mockResolvedValue(0),
+        $queryRaw: vi.fn().mockResolvedValue([]),
+        user: {
+          findMany: vi.fn().mockResolvedValue([]),
+          count: vi.fn().mockResolvedValue(0),
+          create: vi.fn().mockResolvedValue(undefined),
         },
-      ],
-      groups: [
-        {
-          id: GROUP_ID,
-          name: "Recovery Group",
-          description: null,
-          archived: false,
-          headUserId: null,
+        reportingGroup: {
+          findMany: vi.fn().mockResolvedValue([]),
+          create: vi.fn().mockResolvedValue(undefined),
+          update: vi.fn().mockResolvedValue(undefined),
         },
-      ],
-      projects: [
-        {
-          id: PROJECT_ID,
-          name: "Recovered Project",
-          archived: false,
-          leadId: USER_ID,
-          leadName: "Lead Example",
+        project: {
+          findMany: vi.fn().mockResolvedValue([]),
+          upsert: vi.fn().mockResolvedValue(undefined),
         },
-      ],
-      periods: [
-        {
-          id: REPORT_ID,
-          periodStart: new Date("2026-04-13T00:00:00.000Z"),
-          periodEnd: new Date("2026-04-19T23:59:59.000Z"),
-          deadline: null,
-          weekLabel: null,
-          status: "draft",
-          periodState: "open",
-          periodStatus: "open",
-          archived: false,
-          autoPublished: false,
-          autoArchived: false,
-          publishedAt: null,
-          publishedById: null,
-          reopenedAt: null,
-          publishedSnapshot: null,
+        projectLead: { create: vi.fn().mockResolvedValue(undefined) },
+        report: {
+          findMany: vi.fn((query?: { where?: { OR?: unknown } }) => {
+            if (query?.where?.OR !== undefined) events.push("project-assignment-reconciliation");
+            return [];
+          }),
+          findUnique: vi.fn().mockResolvedValue({ id: REPORT_ID }),
+          update: vi.fn().mockImplementation(() => {
+            events.push("period-lifecycle-restored");
+          }),
         },
-      ],
-      reminderRules: [],
-      reminderExecutions: [],
-      policies: [],
-    };
-    const tx = {
-      $executeRaw: vi.fn().mockResolvedValue(0),
-      $queryRaw: vi.fn().mockResolvedValue([]),
-      user: {
-        findMany: vi.fn().mockResolvedValue([]),
-        count: vi.fn().mockResolvedValue(0),
-        create: vi.fn().mockResolvedValue(undefined),
-      },
-      reportingGroup: {
-        findMany: vi.fn().mockResolvedValue([]),
-        create: vi.fn().mockResolvedValue(undefined),
-        update: vi.fn().mockResolvedValue(undefined),
-      },
-      project: {
-        findMany: vi.fn().mockResolvedValue([]),
-        upsert: vi.fn().mockResolvedValue(undefined),
-      },
-      projectActivityLead: { findMany: vi.fn().mockResolvedValue([]) },
-      report: {
-        findMany: vi.fn((query?: { where?: { OR?: unknown } }) => {
-          if (query?.where?.OR !== undefined) events.push("project-assignment-reconciliation");
-          return [];
-        }),
-        findUnique: vi.fn().mockResolvedValue({ id: REPORT_ID }),
-        update: vi.fn().mockImplementation(() => {
-          events.push("period-lifecycle-restored");
-        }),
-      },
-      reminderRule: { findMany: vi.fn().mockResolvedValue([]) },
-      publishedSearchDocument: {
-        deleteMany: vi.fn().mockResolvedValue(undefined),
-      },
-      publishedSectionScope: {
-        deleteMany: vi.fn().mockResolvedValue(undefined),
-      },
-    };
-    const transaction = vi
-      .fn()
-      .mockImplementationOnce(async (callback: (client: unknown) => Promise<unknown>) =>
-        callback(tx),
-      )
-      .mockResolvedValueOnce(snapshot);
+        reminderRule: { findMany: vi.fn().mockResolvedValue([]) },
+        publishedSearchDocument: {
+          deleteMany: vi.fn().mockResolvedValue(undefined),
+        },
+        publishedSectionScope: {
+          deleteMany: vi.fn().mockResolvedValue(undefined),
+        },
+      };
+      const transaction = vi
+        .fn()
+        .mockImplementationOnce(async (callback: (client: unknown) => Promise<unknown>) =>
+          callback(tx),
+        )
+        .mockResolvedValueOnce(snapshot);
 
-    await saveSnapshot(
-      { $transaction: transaction } as unknown as PrismaService,
-      snapshot as never,
-    );
+      await saveSnapshot(
+        { $transaction: transaction } as unknown as PrismaService,
+        snapshot as never,
+      );
 
-    expect(events).toEqual(["period-lifecycle-restored", "project-assignment-reconciliation"]);
-  });
+      expect(events).toEqual(["period-lifecycle-restored", "project-assignment-reconciliation"]);
+      expect(tx.projectLead.create.mock.calls).toEqual(
+        ids.map((leadId) => [{ data: { projectId: PROJECT_ID, leadId } }]),
+      );
+    },
+  );
 });
 
 describe("mandatory recovery dates before restore", () => {

@@ -24,7 +24,7 @@ interface LoadDemoFactsResult {
       validUntil: Date | null;
     };
   }[];
-  assignments: { userId: string; project: { leadId: string } }[];
+  assignments: { userId: string; project: { leads: { leadId: string }[] } }[];
   reopen: {
     id: string;
     reportSection: {
@@ -102,7 +102,7 @@ function findActiveReminderRules(prisma: PrismaClient, scope: DemoScope) {
 function findStageOwners(prisma: PrismaClient, scope: DemoScope) {
   return prisma.stageAssignment.findMany({
     where: { projectId: { in: [...scope.projectIds] } },
-    select: { userId: true, project: { select: { leadId: true } } },
+    select: { userId: true, project: { select: { leads: { select: { leadId: true } } } } },
   });
 }
 

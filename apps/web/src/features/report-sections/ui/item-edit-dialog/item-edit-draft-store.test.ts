@@ -235,9 +235,9 @@ describe("create item draft store — editable draft stage default", () => {
     const store = createItemEditDraftStore(seed);
     expect(store.isStatusChosen()).toBe(false);
 
-    store.setters.setStartingStatus("planned");
-    expect(store.getSnapshot().status).toBe("planned");
-    expect(store.isStatusChosen()).toBe(false);
+    const next = createItemEditDraftStore({ ...seed, week: "next" });
+    expect(next.getSnapshot().status).toBe("planned");
+    expect(next.isStatusChosen()).toBe(false);
 
     store.setters.setStatus("in-progress");
     expect(store.isStatusChosen()).toBe(true);

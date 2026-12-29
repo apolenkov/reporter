@@ -15,6 +15,7 @@ export { DecisionsSection } from "./ui/decision-edit-dialog-model/decisions-sect
 export { ArchivePeriodDialog } from "./ui/dialogs/archive-period-dialog";
 export { FillFromButton } from "./ui/fill-from-button/fill-from-button";
 export { HeadPublishLockAction } from "./ui/fill-from-button/head-publish-lock-action";
+export { PeriodWeekList } from "./ui/history/period-week-list";
 export { PeriodNavigator } from "./ui/lead-history-skeleton/period-navigator";
 export { PeriodsTab } from "./ui/periods-tab/periods-tab";
 export { PublishLockButton } from "./ui/periods-tab/publish-lock-button";

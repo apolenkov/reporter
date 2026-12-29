@@ -38,7 +38,7 @@ export const WEEKLY_FORM = {
   name: `Weekly fields for ${LEAD_FORM_FIXTURE.activityName}`,
 };
 
-export const ACTIVITY_ARTICLE = `Activity ${LEAD_FORM_FIXTURE.activityName}`;
+export const ACTIVITY_ARTICLE = `Product ${LEAD_FORM_FIXTURE.activityName}`;
 
 export const WEEKLY_EDIT = `Edit weekly fields for ${LEAD_FORM_FIXTURE.activityName}`;
 
@@ -163,8 +163,8 @@ function assertDetailsTarget(result: unknown, titleName: string): DetailsTarget 
     `Expected a stable details focus key for ${titleName}`,
   );
   assert(
-    typeof target.parent === "string" && /^(Activity|Product) /u.test(target.parent),
-    `Expected an Activity or Product owner for ${titleName}`,
+    typeof target.parent === "string" && target.parent.startsWith("Product "),
+    `Expected a Product owner for ${titleName}`,
   );
   return { focus: target.focus, parent: target.parent };
 }
@@ -191,7 +191,7 @@ export async function openItemEditor(
   const target = assertDetailsTarget(context.result, titleName);
   await clickDetailsAction(target.focus, session);
   await waitScope({ role: "dialog", name: "Item" }, session);
-  const parent = target.parent.replace(/^(?:Activity|Product) /u, "");
+  const parent = target.parent.slice("Product ".length);
   await waitScope({ role: "form", name: `${week} update for ${parent}` }, session);
 }
 

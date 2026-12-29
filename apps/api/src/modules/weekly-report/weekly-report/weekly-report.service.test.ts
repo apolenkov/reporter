@@ -47,6 +47,7 @@ function historySnapshot() {
     sections: [
       makeReportSectionReadModel({
         reportSectionId: historySectionId,
+        statusesFrozen: true,
         reportId,
         authorId: userId,
         authorName: "Lead A",

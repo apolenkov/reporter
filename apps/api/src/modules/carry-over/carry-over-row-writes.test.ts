@@ -272,7 +272,6 @@ describe("persistCarriedRowsForSection", () => {
           stableId: "77777777-7777-4777-8777-777777777777",
           reportSectionId: SECTION_ID,
           projectId: PROJECT_ID,
-          activityId: null,
           type: "current",
           text: "Carried item",
           tag: "feature",

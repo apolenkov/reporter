@@ -1,7 +1,24 @@
+import type { ReportSectionReadModel } from "@weeklyreport/shared";
+
 // lead-form-stage-access-integrity: the client-side dead-end helpers shared by
 // the item, risk and decision dialogs, so all three record dialogs treat a
 // zero-owned-stage product identically. The server guard
 // (`validateStageOwnership`) is the real guarantee; this is convenience UX.
+
+// Missing or foreign assignments alone never establish a weekly object.
+export function isUnstagedProject(
+  projects: ReportSectionReadModel["projects"],
+  id: string,
+): boolean {
+  const matches = projects.filter((project) => project.projectId === id);
+  return (
+    matches.length > 0 &&
+    matches.every(
+      ({ stageSet, ownedStages }) =>
+        Array.isArray(stageSet) && stageSet.length === 0 && ownedStages.length === 0,
+    )
+  );
+}
 
 // Auto-select the sole owned stage when nothing is selected; explicit choices
 // always win.

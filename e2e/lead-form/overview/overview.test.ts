@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { openLeadReport } from "../access.js";
-import { command, fill, refsByRole, snapshot, waitText } from "../browser.js";
+import { command, fill, getAttr, refsByRole, snapshot, waitText } from "../browser.js";
 import { registerE2eHooks } from "../fixtures.js";
 import { assertFocused, centerControl } from "../focus.js";
 import {
@@ -64,7 +64,7 @@ void test("Overview shows product and activity lineage in all three weeks", asyn
   await continueToWriteStep();
   const headings = await snapshot();
   assert.equal(scopeCount(headings, "article", `Product ${PRODUCT}`), 1);
-  assert.equal(scopeCount(headings, "article", `Activity ${ACTIVITY}`), 1);
+  assert.equal(scopeCount(headings, "article", `Product ${ACTIVITY}`), 1);
   assert.equal(scopeCount(headings, "heading", "Products"), 0);
   assert.equal(scopeCount(headings, "heading", "Activities"), 0);
   assert.equal(scopeCount(headings, "list", "Unfinished items from last week"), 0);
@@ -78,7 +78,7 @@ void test("Overview shows product and activity lineage in all three weeks", asyn
       LEAD_FORM_FIXTURE.nextText,
     ),
   );
-  const activityScope = scopeSnapshot(headings, "article", `Activity ${ACTIVITY}`);
+  const activityScope = scopeSnapshot(headings, "article", `Product ${ACTIVITY}`);
   assert.equal(
     refsByRole(activityScope, "button", /^.+: Edit text, (?:This|Next) week$/u).length,
     0,
@@ -91,7 +91,7 @@ void test("Overview shows product and activity lineage in all three weeks", asyn
   await clickRole("button", ACTIVITY);
   await waitText("Products:");
   assert.ok(
-    scopeSnapshot(await snapshot(), "article", `Activity ${ACTIVITY}`).snapshot.includes(
+    scopeSnapshot(await snapshot(), "article", `Product ${ACTIVITY}`).snapshot.includes(
       "Products:",
     ),
   );
@@ -109,12 +109,8 @@ void test("items rest as a status icon, text and stage badge", async () => {
   const item = matchingItems[0];
   assert.ok(item);
   const names = buttonNames(item.snapshot);
-  // Week-page actions stay visible and keyboard reachable even at rest.
+  // Actions stay in the accessibility tree even when a mouse is outside the row.
   const expectedButtons: readonly (readonly [string, (name: string) => boolean])[] = [
-    [
-      "Risk-locked status",
-      (name) => name === `Choose outcome: ${text}. Status: In progress · Unplanned`,
-    ],
     ["All statuses", (name) => name === `All statuses: ${text}`],
     ["Edit text", (name) => name === editTextName(text, { priority: true })],
     ["Edit details: ", (name) => name.startsWith("Edit details: ")],
@@ -122,7 +118,10 @@ void test("items rest as a status icon, text and stage badge", async () => {
   ];
   for (const [label, matches] of expectedButtons)
     assert.equal(names.filter(matches).length, 1, `${label}; buttons seen: ${names.join(" | ")}`);
-  assert.equal(names.length, 5, `Unexpected buttons at rest: ${names.join(" | ")}`);
+  const [trigger] = refsByRole(item, "button", `All statuses: ${text}`);
+  assert.ok(trigger);
+  assert.equal(await getAttr(trigger, "aria-description"), "In progress · Unplanned");
+  assert.equal(names.length, 4, `Unexpected buttons at rest: ${names.join(" | ")}`);
   const editAction = await command([
     "eval",
     `(() => {
@@ -130,10 +129,13 @@ void test("items rest as a status icon, text and stage badge", async () => {
       const action = row?.querySelector('[data-overview-detail-action]');
       if (!action) return 'missing';
       const opacity = getComputedStyle(action).opacity;
-      return matchMedia('(pointer: fine) and (hover: hover)').matches ? opacity : opacity === '1' && getComputedStyle(action).position === 'static' ? 'touch visible' : 'touch hidden';
+      const desktop = matchMedia('(min-width: 48rem) and (pointer: fine) and (hover: hover)').matches;
+      const resting = !row.matches(':hover, :focus-within, [data-open="true"]');
+      const quiet = desktop && !matchMedia('(any-pointer: coarse)').matches && resting;
+      return opacity === (quiet ? '0' : '1') && getComputedStyle(action).position === 'static';
     })()`,
   ]);
-  assert.ok(editAction.result === "1" || editAction.result === "touch visible");
+  assert.equal(editAction.result, true, "Detail action follows the pointer and focus state");
   assert.match(item.snapshot, /StaticText "Development(?:, |")/u);
   const stages = await command([
     "eval",
@@ -178,7 +180,7 @@ void test("expanded units show every row and long updates stay in full", async (
   await reloadOverview();
   const before = await writeCount();
   const data = await snapshot();
-  const article = scopeSnapshot(data, "article", `Activity ${ACTIVITY}`);
+  const article = scopeSnapshot(data, "article", `Product ${ACTIVITY}`);
   const refs = refsByRole(article, "button", /^\+\d+ more$/);
   assert.equal(refs.length, 0);
   for (const text of EXTRA_UPDATES) assert.ok(article.snapshot.includes(text));
@@ -451,5 +453,5 @@ void test("the record window changes the parent and persists its owned stage", a
   await reloadOverview();
   const row = await weekBlock("This week", text, LEAD_FORM_FIXTURE.singleStageProductName);
   assert.ok(row.includes(LEAD_FORM_FIXTURE.singleStageName));
-  assert.ok(!(await namedBlock("article", `Activity ${ACTIVITY}`)).includes(text));
+  assert.ok(!(await namedBlock("article", `Product ${ACTIVITY}`)).includes(text));
 });

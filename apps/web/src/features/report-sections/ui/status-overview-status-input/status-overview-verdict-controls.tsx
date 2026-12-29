@@ -1,9 +1,16 @@
 "use client";
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
-import { type JSX, useEffect, useRef, useState } from "react";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogTitle,
+} from "@weeklyreport/ui/components/ui/dialog";
+import { type JSX, useRef, useState } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
+import { usePhone } from "../../../../shared/hooks/viewport/use-phone";
 import { ChoiceMenu } from "../../../../shared/ui/forms/choice-menu";
 import { planOutcomeId } from "../../model/stage-ownership/status-overview-lineage";
 import type { PlanVerdict } from "../../model/status-overview-next-step/status-overview-verdict";
@@ -131,22 +138,6 @@ function VerdictButtons({ item, busy, rail, compact, onChoose }: VerdictButtonsP
   );
 }
 
-// Cancelling swaps the reason row back for the rail: focus returns to the
-// control that opened it instead of dropping to the page.
-function useCancelledFocus(asking: ReasonVerdict | null) {
-  const rail = useRef<HTMLDivElement>(null);
-  const cancelledRef = useRef<ReasonVerdict | null>(null);
-  useEffect(() => {
-    if (asking !== null || cancelledRef.current === null) return;
-    const index = VERDICT_ORDER.indexOf(cancelledRef.current);
-    cancelledRef.current = null;
-    // A compact rail is one field with every answer in its list.
-    const buttons = rail.current?.querySelectorAll("button") ?? [];
-    buttons[Math.min(index, buttons.length - 1)]?.focus();
-  }, [asking]);
-  return { rail, cancelledRef };
-}
-
 function useVerdictRecord(item: VerdictSubject, onVerdict: VerdictHandler, onDecided: () => void) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -163,24 +154,25 @@ function useVerdictRecord(item: VerdictSubject, onVerdict: VerdictHandler, onDec
 
 function useVerdictFlow(item: VerdictSubject, onVerdict: VerdictHandler, onDecided: () => void) {
   const [asking, setAsking] = useState<ReasonVerdict | null>(null);
-  const { busy, error, setError, record } = useVerdictRecord(item, onVerdict, onDecided);
-  const { rail, cancelledRef } = useCancelledFocus(asking);
+  const rail = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const { busy, error, setError, record } = useVerdictRecord(item, onVerdict, () => {
+    setAsking(null);
+    onDecided();
+  });
   const choose = (verdict: PlanVerdict) => {
     if (needsReason(verdict)) {
+      const buttons = rail.current?.querySelectorAll("button");
+      opener.current = buttons?.[buttons.length === 1 ? 0 : VERDICT_ORDER.indexOf(verdict)] ?? null;
       setError(null);
       setAsking(verdict);
     } else void record(verdict);
   };
-  const cancel = (value = "") => {
-    if (value.trim()) {
-      rail.current?.querySelector("input")?.focus();
-      return;
-    }
-    cancelledRef.current = asking;
+  const cancel = () => {
     setAsking(null);
     setError(null);
   };
-  return { asking, busy, error, rail, record, choose, cancel };
+  return { asking, busy, error, rail, opener, record, choose, cancel };
 }
 
 interface AskingReasonProps {
@@ -189,18 +181,62 @@ interface AskingReasonProps {
   readonly flow: ReturnType<typeof useVerdictFlow>;
 }
 
+function useReasonDismiss(flow: AskingReasonProps["flow"]) {
+  const panel = useRef<HTMLDivElement>(null);
+  const cancel = () => {
+    if (flow.busy) return;
+    const field = panel.current?.querySelector("input");
+    if (field?.value.trim()) field.focus();
+    else flow.cancel();
+  };
+  return { panel, cancel };
+}
+
+interface ReasonTitleProps {
+  readonly label: string;
+  readonly verdict: string;
+  readonly text: string;
+}
+
+function ReasonTitle({ label, verdict, text }: ReasonTitleProps) {
+  const t = useTranslations("leadOverview");
+  if (!usePhone()) return <DialogTitle className="mb-3 pr-10">{label}</DialogTitle>;
+  return (
+    <DialogTitle className="mb-3" aria-label={label}>
+      {/* Body padding (5), heading (8) and gap (1) leave one unit below the close button (2 + 11). */}
+      <span className="block min-h-8 pe-10">{t("vd.reasonTitle", { label: verdict })}</span>
+      <span className="mt-1 block text-sm leading-snug font-normal">{text}</span>
+    </DialogTitle>
+  );
+}
+
 function AskingReason({ item, asking, flow }: AskingReasonProps) {
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
+  const { panel, cancel } = useReasonDismiss(flow);
+  const verdict = verdictLabel(asking, t, tc);
+  const label = t("vd.rl", { label: verdict, text: item.text });
   return (
-    <ReasonRow
-      label={t("vd.rl", { label: verdictLabel(asking, t, tc), text: item.text })}
-      placeholder={asking === "paused" ? t("sh.pr2") : t("sh.rs")}
-      busy={flow.busy}
-      error={flow.error}
-      onSubmit={(reason) => void flow.record(asking, reason)}
-      onCancel={flow.cancel}
-    />
+    <Dialog open onOpenChange={cancel}>
+      <DialogContent
+        ref={panel}
+        pending={flow.busy}
+        restoreFocusRef={flow.opener}
+        aria-describedby={undefined}
+      >
+        <DialogBody className="py-5">
+          <ReasonTitle label={label} verdict={verdict} text={item.text} />
+          <ReasonRow
+            label={label}
+            placeholder={asking === "paused" ? t("sh.pr2") : t("sh.rs")}
+            busy={flow.busy}
+            error={flow.error}
+            onSubmit={(reason) => void flow.record(asking, reason)}
+            onCancel={cancel}
+          />
+        </DialogBody>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -219,10 +255,11 @@ interface VerdictRailProps {
  * is the item's pending work, not a secondary action.
  */
 export function VerdictRail(props: VerdictRailProps): JSX.Element {
-  const { item, onVerdict, onDecided, compact = false, disabled = false } = props;
+  const { item, onVerdict, onDecided, disabled = false } = props;
+  const phone = usePhone();
+  const compact = props.compact === true || phone;
   const flow = useVerdictFlow(item, onVerdict, onDecided);
   const { asking, busy, error } = flow;
-  if (asking !== null) return <AskingReason item={item} asking={asking} flow={flow} />;
   return (
     <div className={compact ? "min-w-0" : "order-last w-full min-w-0"}>
       <VerdictButtons
@@ -232,7 +269,8 @@ export function VerdictRail(props: VerdictRailProps): JSX.Element {
         compact={compact}
         onChoose={flow.choose}
       />
-      {error === null ? null : (
+      {asking !== null && <AskingReason item={item} asking={asking} flow={flow} />}
+      {asking !== null || error === null ? null : (
         <p role="alert" className="text-compact text-[var(--color-destructive)]">
           {error}
         </p>

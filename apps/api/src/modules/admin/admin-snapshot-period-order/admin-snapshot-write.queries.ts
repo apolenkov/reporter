@@ -75,13 +75,13 @@ async function applyGroupHeads(
 async function upsertRestoredProjects(
   tx: Prisma.TransactionClient,
   projects: AdminSnapshot["projects"],
-  previousLeadByProject: ReadonlyMap<string, string>,
+  previousLeadsByProject: ReadonlyMap<string, readonly string[]>,
 ): Promise<void> {
   for (const project of projects) {
     await reconcileRestoredProjectAssignment(
       tx,
       project,
-      previousLeadByProject.get(project.id) ?? null,
+      previousLeadsByProject.get(project.id) ?? [],
     );
   }
 }
@@ -115,8 +115,8 @@ async function lockRestoreTargets(tx: Prisma.TransactionClient, snapshot: AdminS
     reportIds,
   });
   await lockRestoredReports(tx, reportIds);
-  const previousLeadByProject = await lockAndValidateSnapshotAssignmentGraph(tx, snapshot);
-  return { currentRules, previousLeadByProject };
+  const previousLeadsByProject = await lockAndValidateSnapshotAssignmentGraph(tx, snapshot);
+  return { currentRules, previousLeadsByProject };
 }
 
 async function restorePeople(tx: Prisma.TransactionClient, snapshot: AdminSnapshot): Promise<void> {
@@ -146,10 +146,10 @@ async function restoreReminders(
 }
 
 async function restoreSnapshot(tx: Prisma.TransactionClient, snapshot: AdminSnapshot) {
-  const { currentRules, previousLeadByProject } = await lockRestoreTargets(tx, snapshot);
+  const { currentRules, previousLeadsByProject } = await lockRestoreTargets(tx, snapshot);
   await restorePeople(tx, snapshot);
   const periods = await upsertPeriods(tx, snapshot.periods);
-  await upsertRestoredProjects(tx, snapshot.projects, previousLeadByProject);
+  await upsertRestoredProjects(tx, snapshot.projects, previousLeadsByProject);
   await replaceRestoredPublishedProjections(
     tx,
     snapshot.periods.map((period) => ({

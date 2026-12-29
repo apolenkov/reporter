@@ -104,8 +104,7 @@ it("defaults to Step 2 without carry items, hides the stepper on submitted repor
   expect(screen.queryByRole("navigation", { name: "Weekly report steps" })).toBeNull();
 });
 
-it("splits multi-line clipboard paste into separate items and reverts cleanly under server sorting", async () => {
-  const user = userEvent.setup();
+it("keeps separate pasted items after server sorting without header Undo", async () => {
   const savedPayloads: unknown[] = [];
   render(
     <Wrapper saveDraft={realisticSaveDraft(savedPayloads)}>
@@ -129,13 +128,14 @@ it("splits multi-line clipboard paste into separate items and reverts cleanly un
     await screen.findByText("Pasted 4 lines -> added 3 items. Skipped 1 empty."),
   ).toBeVisible();
 
-  await user.click(screen.getByTestId("overview-undo-btn"));
-  await waitFor(() => {
-    expect(screen.queryByText("Alpha billing task")).toBeNull();
-  });
-  expect(screen.queryByText("Beta retry policy")).toBeNull();
-  expect(screen.queryByText("Gamma metrics dashboard")).toBeNull();
-  expect(screen.queryByText(/Pasted 4 lines/)).toBeNull();
+  expect(screen.queryByTestId("overview-undo-btn")).toBeNull();
+  expect(savedPayloads).toHaveLength(1);
+  for (const text of ["Alpha billing task", "Beta retry policy", "Gamma metrics dashboard"]) {
+    expect(savedPayloads[0]).toHaveProperty(
+      "items",
+      expect.arrayContaining([expect.objectContaining({ text })]),
+    );
+  }
   expect(screen.getByText("Current work")).toBeVisible();
 });
 
@@ -191,7 +191,11 @@ it("shows the Clarify control for an unconfirmed carried item and opens its edit
   await screen.findByRole("navigation", { name: "Weekly report steps" });
   await user.click(screen.getByRole("button", { name: "Review" }));
   const preview = await screen.findByTestId("guided-preview-step");
-  await user.click(within(preview).getByRole("button", { name: "Clarify: Current work" }));
+  await user.click(
+    within(preview).getByRole("button", {
+      name: "Review status of carried-over work “Current work” in the editor",
+    }),
+  );
   const record = await screen.findByRole("dialog", { name: "Item" });
   const field = within(record).getByRole("textbox", { name: /^Description/ });
   expect(field).toHaveValue("Current work");
@@ -221,10 +225,11 @@ it("shows risk text in the read-only Step 3 preview, not only a count", async ()
   expect(within(preview).getByText("Access unavailable")).toBeVisible();
 });
 
-it("routes inline item text edits through the persistent toolbar Undo control", async () => {
+it("autosaves inline text without header Undo", async () => {
   const user = userEvent.setup();
+  const savedPayloads: unknown[] = [];
   render(
-    <Wrapper saveDraft={realisticSaveDraft([])}>
+    <Wrapper saveDraft={realisticSaveDraft(savedPayloads)}>
       <LeadForm reportId={REPORT_ID} mode="overview" />
     </Wrapper>,
   );
@@ -238,10 +243,15 @@ it("routes inline item text edits through the persistent toolbar Undo control", 
   await user.type(editor, "Refined weekly milestone{Enter}");
 
   expect(await screen.findByText("Refined weekly milestone")).toBeVisible();
-  await user.click(screen.getByTestId("overview-undo-btn"));
   await waitFor(() => {
-    expect(screen.getByText("Current work")).toBeVisible();
+    expect(savedPayloads).toHaveLength(1);
   });
+  expect(savedPayloads[0]).toHaveProperty(
+    "items",
+    expect.arrayContaining([expect.objectContaining({ text: "Refined weekly milestone" })]),
+  );
+  expect(screen.queryByText("Current work")).toBeNull();
+  expect(screen.queryByTestId("overview-undo-btn")).toBeNull();
 });
 
 it("stacks This and Next week without week tabs on narrow editable Step 2", async () => {

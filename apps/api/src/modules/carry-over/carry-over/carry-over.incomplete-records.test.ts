@@ -31,11 +31,13 @@ function decisionRow(id: string, impact: string | null) {
   return {
     ...fullDecision({
       id,
-      productId: OWNED_PROJECT,
       text: `Decision ${id}`,
       project: { name: "Owned Project" },
       stageNames: ["Development"],
     }),
+    // The stored row keeps the parent only as the required unified projectId;
+    // productId exists solely in the transport read model the mapper derives.
+    projectId: OWNED_PROJECT,
     impact,
   };
 }
@@ -126,6 +128,7 @@ describe("carry-over and unfinished decisions", () => {
           expect.objectContaining({
             stableId: FINISHED,
             impact: "Blocks the release",
+            projectId: OWNED_PROJECT,
           }),
         ],
       }),

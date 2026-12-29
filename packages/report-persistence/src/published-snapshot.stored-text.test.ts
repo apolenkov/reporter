@@ -54,7 +54,7 @@ const storedRisk = {
 const storedDecision = {
   id: "10800000-0000-4000-8000-000000000038",
   stableId: "10800000-0000-4000-8000-000000000039",
-  productId,
+  projectId: productId,
   project: product,
   activityId: null,
   text: LEGACY,
@@ -104,9 +104,45 @@ const row = {
 } as unknown as Row;
 
 describe("publication snapshot over stored text the write rule now rejects", () => {
+  it("freezes the catalogue name separately from the weekly display title in v2", () => {
+    const mark = {
+      projectId: productId,
+      status: "green" as const,
+      updatedAt: row.periodEnd,
+      titleOverride: "  Weekend coverage  ",
+      note: "Backup scheduled",
+      project: {
+        name: "On call",
+        groupId,
+        jiraAccounts: [],
+        outgoingLinks: [{ target: { id: crypto.randomUUID(), name: "Support" } }],
+      },
+    };
+    const assembled = buildAssembledReportFromPrismaRow({
+      ...row,
+      sections: row.sections.map((section) => ({ ...section, projectStatuses: [mark] })),
+    });
+    const json = toPublishedSnapshotJson(assembled);
+    mark.project.name = "Renamed";
+    const snapshot = requirePublishedSnapshot(json, reportId);
+    expect(snapshot.schemaVersion).toBe(2);
+    expect(snapshot.sections[0]?.projects).toMatchObject([
+      {
+        projectId: productId,
+        projectName: "Weekend coverage",
+        catalogName: "On call",
+        titleOverride: mark.titleOverride,
+        note: mark.note,
+        linkedProducts: [{ productName: "Support" }],
+      },
+    ]);
+  });
+
   it("publishes, stores, reads back and projects the rows exactly", () => {
     const assembled = buildAssembledReportFromPrismaRow(row);
-    const snapshot = requirePublishedSnapshot(toPublishedSnapshotJson(assembled), reportId);
+    const json = toPublishedSnapshotJson(assembled);
+    expect(json).toMatchObject({ schemaVersion: 2 });
+    const snapshot = requirePublishedSnapshot(json, reportId);
 
     const [section] = snapshot.sections;
     expect(section?.items[0]).toMatchObject({

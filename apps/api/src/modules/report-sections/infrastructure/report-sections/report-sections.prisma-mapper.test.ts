@@ -17,7 +17,6 @@ import {
   mapRow,
   OWNED_PROJECT,
   OWNER_GROUP_ID,
-  SECTION_ID,
   STAGE_ID,
   TESTING_STAGE_ID,
   UNOWNED_PROJECT,
@@ -169,7 +168,7 @@ describe("mapPrismaToReportSection — referencedProjects", () => {
     expect(() =>
       mapRow(
         baseRow({
-          risks: [fullRisk({ projectId: UNOWNED_PROJECT, project: null })],
+          risks: [Object.assign(fullRisk({ projectId: UNOWNED_PROJECT }), { project: null })],
         }),
       ),
     ).toThrow(/references product .* relation was not loaded/);
@@ -192,7 +191,7 @@ describe("mapPrismaToReportSection — ownerGroupId freeze", () => {
             ...assignment,
             project: {
               ...assignment.project,
-              groupProducts: [{ groupId: "e0000000-0000-4000-a000-0000000000b2" }],
+              groupId: "e0000000-0000-4000-a000-0000000000b2",
             },
           },
         ],
@@ -215,7 +214,7 @@ describe("mapPrismaToReportSection — ownerGroupId freeze", () => {
         stageAssignments: [
           {
             ...assignment,
-            project: { ...assignment.project, groupProducts: [] },
+            project: { ...assignment.project, groupId: null },
           },
         ],
       },
@@ -224,32 +223,10 @@ describe("mapPrismaToReportSection — ownerGroupId freeze", () => {
     expect(mapRow(row).projects[0]?.ownerGroupId).toBeNull();
   });
 
-  it("fails closed when a loaded row violates the single GroupProduct owner invariant", () => {
-    const assignment = fullOwnedStageAssignment();
-    const row = baseRow({
-      author: {
-        name: "Lead 1",
-        role: "lead",
-        id: AUTHOR_ID,
-        reportingGroupId: OWNER_GROUP_ID,
-        stageAssignments: [
-          {
-            ...assignment,
-            project: {
-              ...assignment.project,
-              groupProducts: [
-                { groupId: OWNER_GROUP_ID },
-                { groupId: "e0000000-0000-4000-a000-0000000000b2" },
-              ],
-            },
-          },
-        ],
-      },
-    });
-
-    expect(() => mapRow(row)).toThrow(
-      `Project ${OWNED_PROJECT} must have at most one GroupProduct owner, found 2`,
-    );
+  it("selects one owner field without joining a second ownership graph", () => {
+    const { select } = reportSectionFullInclude.author.select.stageAssignments.select.project;
+    expect(select.groupId).toBe(true);
+    expect(select).not.toHaveProperty("groupProducts");
   });
 });
 
@@ -414,61 +391,59 @@ describe("mapPrismaToReportSection — activity derived-status floor", () => {
     baseRow({
       items: over.items ?? [],
       risks: over.risks ?? [],
-      activityStatuses: [
+      projectStatuses: [
         {
-          id: `${ACTIVITY_ID}-status`,
-          reportSectionId: SECTION_ID,
-          createdAt: FIXED_TIMESTAMP,
           updatedAt: FIXED_TIMESTAMP,
-          activityId: ACTIVITY_ID,
+          projectId: ACTIVITY_ID,
           status: over.storedStatus ?? "green",
           titleOverride: null,
           note: null,
-          activity: {
+          project: {
+            groupId: OWNER_GROUP_ID,
             name: "Jira triage duty",
             jiraAccounts: [],
-            activityProducts: [{ product: { id: LINKED_PRODUCT, name: "CRM Portal" } }],
+            outgoingLinks: [{ target: { id: LINKED_PRODUCT, name: "CRM Portal" } }],
           },
         },
       ],
     });
 
-  it("keeps an activity-parented item in the flat items array, product FK null", () => {
+  it("retains the project id of an unstaged item", () => {
     const section = mapRow(activityRow({ items: [activityItem("in_progress")] }));
     expect(section.items).toHaveLength(1);
-    expect(section.items[0]?.activityId).toBe(ACTIVITY_ID);
-    expect(section.items[0]?.projectId ?? null).toBeNull();
+    expect(section.items[0]?.activityId).toBeNull();
+    expect(section.items[0]?.projectId).toBe(ACTIVITY_ID);
   });
 
   it("joins linkedProducts (id + name) onto the activity", () => {
     const section = mapRow(activityRow({}));
-    expect(section.activities[0]?.linkedProducts).toEqual([
+    expect(section.projects.find((p) => p.projectId === ACTIVITY_ID)?.linkedProducts).toEqual([
       { productId: LINKED_PRODUCT, productName: "CRM Portal" },
     ]);
   });
 
   it("an item's progress status never floors the pill (alarms are risks)", () => {
     const section = mapRow(activityRow({ storedStatus: "green", items: [activityItem("paused")] }));
-    expect(section.activities[0]?.status).toBe("green");
-    expect(section.activities[0]?.derivedStatus).toBe("green");
+    expect(section.projects.find((p) => p.projectId === ACTIVITY_ID)?.reportedStatus).toBe("green");
+    expect(section.projects.find((p) => p.projectId === ACTIVITY_ID)?.trafficLight).toBe("green");
   });
 
   it("floors at least yellow for a covering at-risk own risk", () => {
     const section = mapRow(
       activityRow({ storedStatus: "green", risks: [activityRisk("at-risk")] }),
     );
-    expect(section.activities[0]?.derivedStatus).toBe("yellow");
+    expect(section.projects.find((p) => p.projectId === ACTIVITY_ID)?.trafficLight).toBe("yellow");
   });
 
   it("floors red for a blocked own risk on a green pill", () => {
     const section = mapRow(
       activityRow({ storedStatus: "green", risks: [activityRisk("blocked")] }),
     );
-    expect(section.activities[0]?.derivedStatus).toBe("red");
+    expect(section.projects.find((p) => p.projectId === ACTIVITY_ID)?.trafficLight).toBe("red");
   });
 
   it("passes the stored status through when no own record floors it", () => {
     const section = mapRow(activityRow({ storedStatus: "green" }));
-    expect(section.activities[0]?.derivedStatus).toBe("green");
+    expect(section.projects.find((p) => p.projectId === ACTIVITY_ID)?.trafficLight).toBe("green");
   });
 });

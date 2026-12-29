@@ -70,13 +70,12 @@ export const NAV_LINKS: readonly NavLink[] = [
     titleKey: "titles.history",
     roles: ["lead", "head", "viewer"],
   },
-  // Trends is an any-role analytics surface; without a nav entry the page is
-  // unreachable except by URL and no item lights while visiting it.
+  // Leads can still open saved Trends URLs directly.
   {
     href: REPORTS_TRENDS_ROUTE,
     labelKey: "links.trends",
     titleKey: "titles.trends",
-    roles: ["lead", "head", "admin", "viewer"],
+    roles: ["head", "admin", "viewer"],
   },
   // Slides is a mode toggle inside Status/History, not a separate nav
   // destination.

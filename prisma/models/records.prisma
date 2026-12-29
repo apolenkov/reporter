@@ -8,10 +8,7 @@ model Item {
   // across periods.
   stableId        String                   @default(uuid(7))
   reportSectionId String
-  // XOR parent: exactly one of projectId / activityId is non-null (hand-written
-  // CHECK in the init migration). An activity-parented item carries no stage.
-  projectId       String?
-  activityId      String?
+  projectId       String
   type            ItemType
   text            String
   tag             String
@@ -30,8 +27,7 @@ model Item {
   updatedAt       DateTime                 @updatedAt
   searchTsv       Unsupported("tsvector")? @default(dbgenerated("to_tsvector('russian'::regconfig, COALESCE(text, ''::text))"))
   stageNames      String[]                 @default([])
-  project         Project?                 @relation(fields: [projectId], references: [id], onDelete: Restrict)
-  activity        ProjectActivity?         @relation(fields: [activityId], references: [id], onDelete: Restrict)
+  project         Project                  @relation(fields: [projectId], references: [id], onDelete: Restrict)
   reportSection   ReportSection            @relation(fields: [reportSectionId], references: [id], onDelete: Cascade)
   // review-acknowledgement: reviewer comments anchored to this item (cascade
   // on delete; saveSection preserves them across its recreate — see the
@@ -41,7 +37,6 @@ model Item {
   @@unique([reportSectionId, stableId])
   @@index([reportSectionId])
   @@index([projectId])
-  @@index([activityId])
   @@index([reportSectionId, priorityRank])
   @@index([stableId])
   @@index([searchTsv], type: Gin)
@@ -76,10 +71,7 @@ model Risk {
   // risks today, so there is no cross-period copy path to extend yet.
   stableId        String                   @default(uuid(7))
   reportSectionId String
-  // XOR parent: exactly one of projectId / activityId is non-null (hand-written
-  // CHECK in the init migration).
-  projectId       String?
-  activityId      String?
+  projectId       String
   risk            String
   // Null marks a detail its author has not written yet: the risk is an
   // author-private draft until both are present (lead-incomplete-record-drafts).
@@ -92,8 +84,7 @@ model Risk {
   updatedAt       DateTime                 @updatedAt
   searchTsv       Unsupported("tsvector")? @default(dbgenerated("to_tsvector('russian'::regconfig, ((((COALESCE(risk, ''::text) || ' '::text) || COALESCE(impact, ''::text)) || ' '::text) || COALESCE(mitigation, ''::text)))"))
   stageNames      String[]                 @default([])
-  project         Project?                 @relation(fields: [projectId], references: [id], onDelete: Restrict)
-  activity        ProjectActivity?         @relation(fields: [activityId], references: [id], onDelete: Restrict)
+  project         Project                  @relation(fields: [projectId], references: [id], onDelete: Restrict)
   reportSection   ReportSection            @relation(fields: [reportSectionId], references: [id], onDelete: Cascade)
   // review-acknowledgement: reviewer comments anchored to this risk (cascade).
   recordComments  RecordComment[]
@@ -101,7 +92,6 @@ model Risk {
   @@unique([reportSectionId, stableId])
   @@index([reportSectionId])
   @@index([projectId])
-  @@index([activityId])
   @@index([stableId])
   @@index([searchTsv], type: Gin)
 }
@@ -113,10 +103,7 @@ model Decision {
   // one identity across periods.
   stableId        String                   @default(uuid(7))
   reportSectionId String
-  // XOR parent: exactly one of productId / activityId is non-null (hand-written
-  // CHECK in the init migration). Full parity — an activity owns decisions too.
-  productId       String?
-  activityId      String?
+  projectId       String
   text            String
   owner           String
   deadline        DateTime?
@@ -128,17 +115,13 @@ model Decision {
   searchTsv       Unsupported("tsvector")? @default(dbgenerated("to_tsvector('russian'::regconfig, COALESCE(text, ''::text))"))
   stageNames      String[]                 @default([])
   reportSection   ReportSection            @relation(fields: [reportSectionId], references: [id], onDelete: Cascade)
-  // Restrict on parent delete (matching Item/Risk/ProjectStatus): hard product
-  // or activity deletion is unsupported; retire via the `archived` flag instead.
-  project         Project?                 @relation(fields: [productId], references: [id], onDelete: Restrict)
-  activity        ProjectActivity?         @relation(fields: [activityId], references: [id], onDelete: Restrict)
+  project         Project                  @relation(fields: [projectId], references: [id], onDelete: Restrict)
   // review-acknowledgement: reviewer comments anchored to this decision (cascade).
   recordComments  RecordComment[]
 
   @@unique([reportSectionId, stableId])
   @@index([reportSectionId])
-  @@index([productId])
-  @@index([activityId])
+  @@index([projectId])
   @@index([stableId])
   @@index([searchTsv], type: Gin)
 }

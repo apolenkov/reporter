@@ -1,83 +1,67 @@
-// The record circle: PDF exports requested over the same tRPC
-// address the app uses, one row per file with the exports page shots.
+// Drive the published report's export button, then verify the downloaded bytes against the job.
 import assert from "node:assert/strict";
-import { writeFile } from "node:fs/promises";
-import { join } from "node:path";
 
-import { DEV_LOGIN_EMAIL_BY_ROLE } from "@weeklyreport/shared";
+import { pdfExportJobSchema } from "@weeklyreport/shared";
 
-import { E2E_BASE_URL } from "../setup/environment/base-url.js";
+import site from "../../apps/web/src/i18n/messages/ru/site.json" with { type: "json" };
+import {
+  completedArtifact,
+  PDF_MIN_BYTES,
+  type ReportTarget,
+  saveReport,
+} from "../pdf-export/report-file.js";
+import { pageValue } from "../setup/environment/page-value.js";
 import type { ShotBrowser } from "./browser-runner.js";
-import { bodyText } from "./criteria-measure.js";
-import { openAt, type Results, setTheme, shoot } from "./criteria-support.js";
+import {
+  evalIn,
+  openAt,
+  pageSnapshot,
+  refsWith,
+  type Results,
+  setLocale,
+  setTheme,
+  shoot,
+  waitFn,
+} from "./criteria-support.js";
 
 const EXPORT_TIMEOUT_MS = 180_000;
 const POLL_INTERVAL_MS = 1000;
 const MOBILE = 390;
 const FULL_HD = 1440;
 const LETTER_WIDTHS = [MOBILE, FULL_HD] as const;
-const PDF_MAGIC_LEN = 5;
-const PDF_MIN_BYTES = 1000;
-const HTTP_REDIRECT = 302;
-const HTTP_OK = 200;
-const DETAIL_LIMIT = 300;
 const PAGE_SHOT_COUNT = 4;
-const SESSION_COOKIE = "weeklyreport_session=";
+const EXPORT_BUTTON = 'button:enabled:has([data-testid="export-pdf-icon"])';
+const DOWNLOAD = 'a[download][href^="/pdfs/"]';
 
-interface ExportJob {
-  readonly jobId: string;
-  readonly status: string;
-  readonly artifactUrl: string | null;
-}
-
-async function trpc(cookie: string, procedure: string, input: object): Promise<ExportJob> {
-  const body = JSON.stringify({ json: input });
-  const isMutation = procedure.endsWith("request");
-  const url = isMutation
-    ? `${E2E_BASE_URL}/trpc/${procedure}`
-    : `${E2E_BASE_URL}/trpc/${procedure}?input=${encodeURIComponent(body)}`;
-  const response = await fetch(url, {
-    method: isMutation ? "POST" : "GET",
-    headers: { "content-type": "application/json", cookie },
-    ...(isMutation ? { body } : {}),
-  });
-  const payload = (await response.json()) as {
-    readonly result?: { readonly data?: { readonly json?: ExportJob } };
-  };
-  const job = payload.result?.data?.json;
-  assert.ok(
-    response.ok && job,
-    `${procedure} failed with HTTP ${String(response.status)}: ${JSON.stringify(payload)}`.slice(
-      0,
-      DETAIL_LIMIT,
-    ),
-  );
-  return job;
-}
-
-async function headCookie(): Promise<string> {
-  const response = await fetch(
-    `${E2E_BASE_URL}/auth/dev-login?role=head&email=${encodeURIComponent(DEV_LOGIN_EMAIL_BY_ROLE.head)}`,
-    { redirect: "manual" },
-  );
-  assert.equal(response.status, HTTP_REDIRECT, "dev login must redirect");
-  const cookie = response.headers
-    .getSetCookie()
-    .map((entry) => entry.split(";")[0] ?? "")
-    .find((entry) => entry.startsWith(SESSION_COOKIE));
-  assert(cookie, "dev login must set the session cookie");
-  return cookie;
-}
-
-async function waitForExport(cookie: string, jobId: string): Promise<ExportJob> {
+async function requestExport(head: ShotBrowser, job: ReportTarget & { reportId: string }) {
+  await setLocale(head, job.locale);
+  await openAt(head, `/head/report/${job.reportId}`, FULL_HD);
+  await waitFn(head, `Boolean(document.querySelector('${EXPORT_BUTTON}'))`, "PDF export button");
+  assert.equal(await evalIn(head, "document.documentElement.lang"), job.locale);
+  const link = `document.querySelector('${DOWNLOAD}')`;
+  assert.equal(await evalIn(head, `Boolean(${link})`), false, "Unexpected previous download");
+  await head.run(["click", EXPORT_BUTTON]);
   const deadline = Date.now() + EXPORT_TIMEOUT_MS;
   for (;;) {
-    const job = await trpc(cookie, "pdfExport.status", { jobId });
-    if (job.status === "completed") return job;
-    assert.notEqual(job.status, "failed", `export failed: ${JSON.stringify(job)}`);
-    assert.ok(Date.now() < deadline, `export still ${job.status} after the timeout`);
+    const path = await evalIn<string | null>(head, `${link}?.getAttribute("href") ?? null`);
+    if (path) {
+      const match = /^\/pdfs\/([\da-f-]+)\.pdf$/iu.exec(path);
+      assert.ok(match?.[1], "Unexpected PDF link");
+      return { jobId: match[1], reportId: job.reportId, generation: 1 };
+    }
+    assert.ok(Date.now() < deadline, "No PDF link after export");
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
   }
+}
+
+async function exportStatus(head: ShotBrowser, jobId: string) {
+  const input = encodeURIComponent(JSON.stringify({ json: { jobId } }));
+  const path = `/trpc/pdfExport.status?input=${input}`;
+  const data = await evalIn<unknown>(
+    head,
+    `fetch(${pageValue(path)}).then(r => r.json()).then(body => body.result?.data?.json)`,
+  );
+  return pdfExportJobSchema.parse(data);
 }
 
 interface PdfReport {
@@ -86,139 +70,130 @@ interface PdfReport {
   readonly kind: string;
   readonly bytes: number;
   readonly pages: number;
+  readonly jobId: string;
   readonly artifactName: string;
 }
 
 /** Counts page objects the way text PDFs expose them; a valid PDF has one at least. */
-function countPages(pdf: Uint8Array): number {
+export function countPages(pdf: Uint8Array): number {
   const text = new TextDecoder("latin1").decode(pdf);
-  return (text.match(/\/Type\s*\/Page[^s]/gu) ?? []).length;
+  return (text.match(/\/Type\s*\/Page(?=[\s/>])/gu) ?? []).length;
 }
 
 async function exportOne(
-  cookie: string,
-  job: { reportId: string; locale: string; kind: string; directory: string },
+  head: ShotBrowser,
+  job: ReportTarget & { reportId: string },
 ): Promise<PdfReport> {
-  const input =
-    job.locale === "ru"
-      ? { reportId: job.reportId }
-      : { reportId: job.reportId, locale: job.locale };
-  const requested = await trpc(cookie, "pdfExport.request", input);
-  const finished = await waitForExport(cookie, requested.jobId);
-  assert.ok(finished.artifactUrl, "a completed export must expose its file");
-  const download = await fetch(`${E2E_BASE_URL}${finished.artifactUrl}`, { headers: { cookie } });
-  assert.equal(download.status, HTTP_OK, "the PDF download must answer 200");
-  const pdf = new Uint8Array(await download.arrayBuffer());
-  const magic = new TextDecoder().decode(pdf.subarray(0, PDF_MAGIC_LEN));
-  assert.equal(magic, "%PDF-", "the download must be a PDF");
-  const file = `report-export-${job.kind}-${job.locale}.pdf`;
-  await writeFile(join(job.directory, file), pdf);
-  const artifactName = finished.artifactUrl.split("/").pop() ?? "";
+  const requested = await requestExport(head, job);
+  const finished = await exportStatus(head, requested.jobId);
+  const artifact = completedArtifact(requested, finished);
+  const { file, pdf } = await saveReport(job, head, artifact);
   return {
     file,
     locale: job.locale,
     kind: job.kind,
     bytes: pdf.length,
-    pages: Math.max(countPages(pdf), 1),
-    artifactName,
+    pages: countPages(pdf),
+    jobId: requested.jobId,
+    artifactName: artifact.artifactName,
   };
 }
 
 /** Short or long export in Russian and English; the caller records the rows. */
 async function exportPdfs(
-  directory: string,
-  kind: "short" | "long",
-  reportId: string,
+  head: ShotBrowser,
+  job: { directory: string; kind: "short" | "long"; reportId: string },
 ): Promise<PdfReport[]> {
-  const cookie = await headCookie();
   const reports: PdfReport[] = [];
-  for (const locale of ["ru", "en"]) {
-    reports.push(await exportOne(cookie, { reportId, locale, kind, directory }));
+  for (const locale of ["ru", "en"] as const) {
+    reports.push(await exportOne(head, { ...job, locale }));
   }
+  await setLocale(head, "ru");
   return reports;
 }
 
-function isRealPdf(report: PdfReport): boolean {
-  return report.pages >= 1 && report.bytes > PDF_MIN_BYTES;
-}
+const RECOVERY_ROWS = '[data-testid="pdf-recovery-table"] [data-testid^="pdf-recovery-row-"]';
 
-interface ExportsPage {
-  readonly files: string[];
-  readonly shown: Record<string, boolean>;
-}
-
-/** Whether each exported file name is listed on the exports page right now. */
-async function artifactsShown(
-  admin: ShotBrowser,
-  artifacts: readonly string[],
-): Promise<Record<string, boolean>> {
-  await openAt(admin, "/pdf-exports", MOBILE);
-  const text = await bodyText(admin);
-  return Object.fromEntries(artifacts.map((name) => [name, text.includes(name)]));
+/** The table appends older failures, so read the accumulated rows after the last page. */
+export async function recoveryRows(head: ShotBrowser): Promise<Set<string>> {
+  const rows = `document.querySelectorAll('${RECOVERY_ROWS}')`;
+  for (;;) {
+    const [more] = refsWith(await pageSnapshot(head), "button", site.pdf.loadMore);
+    if (!more) break;
+    const count = await evalIn<number>(head, `${rows}.length`);
+    await head.run(["click", `@${more[0]}`]);
+    await waitFn(head, `${rows}.length > ${String(count)}`, "more PDF recovery rows");
+  }
+  const ids = await evalIn<string[]>(head, `Array.from(${rows}, row => row.dataset.testid)`);
+  assert(Array.isArray(ids), "Missing PDF recovery rows");
+  return new Set(ids);
 }
 
 async function pdfPageShot(
-  admin: ShotBrowser,
+  head: ShotBrowser,
   job: { directory: string; kind: string },
   combo: { width: number; theme: "light" | "dark" },
 ): Promise<string> {
-  await setTheme(admin, combo.theme);
-  await openAt(admin, "/pdf-exports", combo.width);
+  await setTheme(head, combo.theme);
+  await openAt(head, "/pdf-exports", combo.width);
+  await waitFn(
+    head,
+    "Boolean(document.querySelector('[data-testid=pdf-recovery-empty], [data-testid=pdf-recovery-table]'))",
+    "PDF recovery list",
+  );
   return shoot(
-    admin,
+    head,
     job.directory,
     `report-export-${job.kind}-page-${combo.theme}-${String(combo.width)}`,
   );
 }
 
-async function pdfPages(
-  admin: ShotBrowser,
-  job: { directory: string; kind: string; artifacts: readonly string[] },
-): Promise<ExportsPage> {
-  const shown = await artifactsShown(admin, job.artifacts);
+async function pdfPages(head: ShotBrowser, job: { directory: string; kind: string }) {
   const files: string[] = [];
   for (const width of LETTER_WIDTHS) {
     for (const theme of ["light", "dark"] as const) {
-      files.push(await pdfPageShot(admin, job, { width, theme }));
+      files.push(await pdfPageShot(head, job, { width, theme }));
     }
   }
-  await setTheme(admin, "light");
-  return { files, shown };
+  await setTheme(head, "light");
+  return { files, recoveryRows: await recoveryRows(head) };
 }
 
-function recordPdfs(results: Results, reports: readonly PdfReport[], pages: ExportsPage): void {
+export function recordPdfs(
+  results: Results,
+  reports: readonly PdfReport[],
+  { files, recoveryRows }: Awaited<ReturnType<typeof pdfPages>>,
+): void {
   for (const entry of reports) {
+    const recoveryRow = recoveryRows.has(`pdf-recovery-row-${entry.jobId}`);
     results.row({
       area: "report-lifecycle",
       criterion: "pdf-export",
-      shots: [entry.file, ...pages.files],
+      shots: [entry.file, ...files],
       measured: {
         kind: entry.kind,
         locale: entry.locale,
         pages: entry.pages,
         bytes: entry.bytes,
         artifact: entry.artifactName,
-        rowOnExportsPage: pages.shown[entry.artifactName] === true,
+        recoveryRow,
       },
       pass:
-        isRealPdf(entry) &&
-        pages.files.length === PAGE_SHOT_COUNT &&
-        pages.shown[entry.artifactName] === true,
+        entry.pages >= 1 &&
+        entry.bytes > PDF_MIN_BYTES &&
+        !recoveryRow &&
+        files.length === PAGE_SHOT_COUNT,
     });
   }
 }
 
 /** export the PDFs of one kind and record one row per file with its page shots. */
 export async function exportAndRecordPdfs(
-  admin: ShotBrowser,
+  sessions: { head: ShotBrowser },
   results: Results,
   job: { directory: string; kind: "short" | "long"; reportId: string },
 ): Promise<void> {
-  const reports = await exportPdfs(job.directory, job.kind, job.reportId);
-  const pages = await pdfPages(admin, {
-    directory: job.directory,
-    kind: job.kind,
-    artifacts: reports.map((entry) => entry.artifactName),
-  });
+  const reports = await exportPdfs(sessions.head, job);
+  const pages = await pdfPages(sessions.head, job);
   recordPdfs(results, reports, pages);
 }

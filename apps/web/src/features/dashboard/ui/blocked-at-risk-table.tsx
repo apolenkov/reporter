@@ -24,6 +24,11 @@ import { unbrokenName } from "./week-page/unbroken-name";
 const PREVIEW_LIMIT = 3;
 const SEVERITY_ORDER = { blocked: 0, "at-risk": 1 } as const;
 
+function stageAndAssignee({ stage, assignee }: BlockedAtRiskItem): string {
+  const name = unbrokenName(assignee);
+  return stage ? `${stage} · ${name}` : name;
+}
+
 function orderBySeverity(items: readonly BlockedAtRiskItem[]): readonly BlockedAtRiskItem[] {
   return items.toSorted(
     (left, right) => SEVERITY_ORDER[left.severity] - SEVERITY_ORDER[right.severity],
@@ -89,7 +94,7 @@ function IssueRow({
           {item.description}
         </span>
         <span className="min-w-0 break-words text-compact text-[var(--color-muted-foreground)] @[52rem]:text-right">
-          {item.stage} · {unbrokenName(item.assignee)}
+          {stageAndAssignee(item)}
         </span>
       </a>
     </li>
@@ -162,7 +167,7 @@ function ExpandedIssueRow({ item }: { readonly item: BlockedAtRiskItem }) {
         <SeverityMark severity={item.severity} />
         <span className="min-w-0 basis-full break-words text-sm">{item.description}</span>
         <span className="min-w-0 break-words text-compact text-[var(--color-muted-foreground)]">
-          {item.stage} · {unbrokenName(item.assignee)}
+          {stageAndAssignee(item)}
         </span>
       </a>
     </li>

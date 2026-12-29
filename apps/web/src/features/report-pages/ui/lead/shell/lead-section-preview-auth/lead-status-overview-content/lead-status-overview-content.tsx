@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../../../../i18n/provider";
 import { SdlcTooltipProvider } from "../../../../../../../shared/ui/feedback/sdlc-tooltip";
 import { StickyWeekTabsProvider } from "../../../../../../../shared/ui/report-shell/report-breadcrumb/report-toolbar";
 import { countPendingPlans, type projectStatusOverview } from "../../../../../../report-sections";
@@ -14,8 +15,6 @@ export { buildStatusOverviewDetailsHref } from "./lead-status-overview-content-h
 import { guidedStepFromParam } from "../../guided-weekly-flow/guided-weekly-model";
 import { GuidedWeeklyShell } from "../../guided-weekly-flow/guided-weekly-shell";
 import { OverviewGrid } from "../../lead-form-unfinished-save/lead-overview-grid";
-import { OpenWorkRegister } from "../../lead-status-overview-2/open-work-register/open-work-register";
-import { openWorkOutsideTimeline } from "../../lead-status-overview-2/open-work-register/open-work-register-model";
 import { OverviewEntryDrafts } from "../../overview-week-actions/overview-entry-drafts";
 import { useLandingEntryFocus } from "../../retained-record-copy-form/use-landing-entry-focus";
 import {
@@ -65,23 +64,6 @@ function useOverviewDetailsHref(readyEditor: ReadyEditor | null, targetReportId:
   return readyEditor ? undefined : buildStatusOverviewDetailsHref(targetReportId, searchParams);
 }
 
-function OverviewOpenWork({ controller }: { readonly controller: OverviewControllerResult }) {
-  return (
-    <OpenWorkRegister
-      query={{
-        ...controller.openWork,
-        openItems: openWorkOutsideTimeline(
-          controller.openWork.openItems,
-          controller.model.units.flatMap((unit) => unit.columns.priorCommitments.items),
-        ),
-      }}
-      actionsDisabled={controller.openWorkBlocker !== null}
-      disabledReason={controller.openWorkBlocker}
-      onOpen={controller.plan.openWork}
-    />
-  );
-}
-
 function OverviewWriteBody({
   controller,
   guidedActive,
@@ -103,7 +85,6 @@ function OverviewWriteBody({
         keptNextStableIds={controller.guided.keptNextStableIds}
         detailsHref={detailsHref}
       />
-      {!guidedActive && <OverviewOpenWork controller={controller} />}
     </>
   );
 }
@@ -111,7 +92,11 @@ function OverviewWriteBody({
 // The fix list lives on the Review step only: the guided tabs must not repeat it.
 function OverviewPageHeader({ controller }: { readonly controller: OverviewControllerResult }) {
   const { readyEditor, model, guided } = controller;
-  if (!readyEditor) return null;
+  const t = useTranslations("leadHeader");
+  if (!readyEditor) {
+    const title = t("week.title", { range: model.periods.currentWeek });
+    return <h1 className="text-xl font-semibold md:text-2xl">{title}</h1>;
+  }
   return (
     <ReadyOverviewHeader
       editor={readyEditor}
@@ -126,7 +111,6 @@ function OverviewPageHeader({ controller }: { readonly controller: OverviewContr
       }}
       saveStatus={controller.saveStatus}
       blockers={controller.readiness.blockingIssues.length}
-      latestUndo={controller.latestUndo}
       fallbackPeriodLabel={model.periods.currentWeek}
       guidedStep={controller.canEdit ? guided.step : undefined}
       onOpenPreview={() => {
@@ -205,7 +189,7 @@ function OverviewPage(props: OverviewPageProps) {
     );
   return (
     <div
-      className="min-w-0 space-y-2 pb-6 md:space-y-4 md:pb-0"
+      className="min-w-0 space-y-4 pb-6 md:pb-0"
       data-testid="lead-status-overview-page"
       data-layout-key="report-page"
       data-layout-stability="position-width"

@@ -55,7 +55,7 @@ async function assertWeeklyClosed(): Promise<void> {
   assert.equal(scopeCount(data, "textbox", /^Description(?: |$)/), 0);
 }
 
-/** Opens the weekly fields from the Activity header edit control (named by the displayed title). */
+/** Opens the weekly fields from the weekly edit control (named by the displayed title). */
 async function openWeeklyFields(displayedTitle: string): Promise<void> {
   await click(editWeeklyName(displayedTitle));
   await waitScope(WEEKLY_FORM);
@@ -69,12 +69,12 @@ async function saveWeeklyFields(displayedTitle: string): Promise<void> {
   await saveDraft();
 }
 
-async function activityHeader(displayedTitle: string): Promise<string> {
-  return scopeSnapshot(await snapshot(), "article", `Activity ${displayedTitle}`).snapshot;
+async function weeklyHeader(displayedTitle: string): Promise<string> {
+  return scopeSnapshot(await snapshot(), "article", `Product ${displayedTitle}`).snapshot;
 }
 
-async function assertOnlyActivitiesAreEditable(): Promise<void> {
-  // No weekly input at rest; only Activities carry the edit control.
+async function assertOnlyUnstagedProductIsEditable(): Promise<void> {
+  // No weekly input at rest; only the unstaged product has an edit control.
   await assertWeeklyClosed();
   const rest = await snapshot();
   assert.equal(scopeCount(rest, "button", editWeeklyName(ACTIVITY.name)), 1);
@@ -90,7 +90,7 @@ async function assertCancelDiscardsEdits(): Promise<void> {
   await scopedClick(WEEKLY_FORM, "Cancel");
   await assertWeeklyClosed();
   await assertFocused(editWeeklyName(ACTIVITY.name));
-  assert.equal((await activityHeader(ACTIVITY.name)).includes("E2E cancelled"), false);
+  assert.equal((await weeklyHeader(ACTIVITY.name)).includes("E2E cancelled"), false);
   await openWeeklyFields(ACTIVITY.name);
   assert.equal(await weeklyValue(WEEKLY_TITLE_LABEL), titleBefore);
   assert.equal(await weeklyValue("Description"), descriptionBefore);
@@ -102,8 +102,8 @@ async function saveAndAssertWeeklyValues(title: string, description: string): Pr
   await saveWeeklyFields(title);
   await persistedOverviewReload(title);
   await assertWeeklyClosed();
-  // The saved values show as read-only text in the Activity header.
-  const header = await activityHeader(title);
+  // The saved values show as read-only text in the product header.
+  const header = await weeklyHeader(title);
   assert.ok(header.includes(title));
   assert.ok(header.includes(description));
   await openWeeklyFields(title);
@@ -117,7 +117,7 @@ async function assertResetToCatalogueName(description: string): Promise<void> {
   assert.equal(await weeklyValue("Description"), description);
   await saveWeeklyFields(ACTIVITY.name);
   await persistedOverviewReload(ACTIVITY.name);
-  assert.ok((await activityHeader(ACTIVITY.name)).includes(description));
+  assert.ok((await weeklyHeader(ACTIVITY.name)).includes(description));
   await openWeeklyFields(ACTIVITY.name);
   assert.equal(await weeklyValue(WEEKLY_TITLE_LABEL), "");
   assert.equal(await weeklyValue("Description"), description);
@@ -128,7 +128,7 @@ async function assertDescriptionCanBeCleared(description: string): Promise<void>
   assert.equal(await weeklyValue("Description"), "");
   await saveWeeklyFields(ACTIVITY.name);
   await persistedOverviewReload(ACTIVITY.name);
-  assert.equal((await activityHeader(ACTIVITY.name)).includes(description), false);
+  assert.equal((await weeklyHeader(ACTIVITY.name)).includes(description), false);
   await openWeeklyFields(ACTIVITY.name);
   assert.equal(await weeklyValue("Description"), "");
   assert.equal(await weeklyValue(WEEKLY_TITLE_LABEL), "");
@@ -140,7 +140,7 @@ async function weeklyFieldsSaveCancelAndReset(): Promise<void> {
   await openLeadReport();
   await continueToWriteStep();
   await waitText(ACTIVITY.name);
-  await assertOnlyActivitiesAreEditable();
+  await assertOnlyUnstagedProductIsEditable();
   await assertCancelDiscardsEdits();
   await saveAndAssertWeeklyValues(title, description);
   await assertResetToCatalogueName(description);

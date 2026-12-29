@@ -9,7 +9,7 @@ import {
 } from "@weeklyreport/ui/components/ui/dropdown-menu";
 import { TooltipProvider } from "@weeklyreport/ui/components/ui/sheet/tooltip";
 import { MoreHorizontal } from "lucide-react";
-import { type JSX, type RefObject, useId, useRef } from "react";
+import { type JSX, type RefObject, useId, useRef, useState } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
 import { ReasonTooltip } from "../report-shell/reason-tooltip";
@@ -44,6 +44,7 @@ export interface RowPrimaryAction {
 }
 
 interface RowActionsProps {
+  readonly phoneMenu?: boolean;
   readonly name: string;
   readonly edit?: RowActionEdit | undefined;
   readonly items?: readonly RowActionItem[] | undefined;
@@ -174,23 +175,28 @@ function OverflowTrigger({
   );
 }
 
-function RowOverflowMenu({
-  name,
-  items,
-  testId,
-}: {
+interface OverflowProps {
   readonly name: string;
   readonly items: readonly RowActionItem[];
   readonly testId: string | undefined;
-}): JSX.Element {
+  readonly phoneMenu?: boolean;
+}
+function RowOverflowMenu({ phoneMenu, name, items, testId }: OverflowProps): JSX.Element {
   const t = useTranslations("common");
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const [region, setRegion] = useState<HTMLElement | null>(null);
+  const onOpenChange = (open: boolean) => {
+    if (open && phoneMenu) {
+      setRegion(triggerRef.current?.closest<HTMLElement>('main, dialog, [role="dialog"]') ?? null);
+    }
+  };
   const menuLabel = t("actions.moreAria", { name });
 
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={!phoneMenu} onOpenChange={onOpenChange}>
       <OverflowTrigger label={menuLabel} testId={testId} triggerRef={triggerRef} />
       <DropdownMenuContent
+        portalContainer={phoneMenu ? region : null}
         align="end"
         aria-label={menuLabel}
         sideOffset={CLASS_SIDE_OFFSET}
@@ -218,6 +224,7 @@ export function RowActions({
   primaryAction,
   menuTestId,
   wrapBelowLg = false,
+  phoneMenu = false,
 }: RowActionsProps): JSX.Element | null {
   const hasMenu = items.length > 0;
   if (edit === undefined && !hasMenu && primaryAction === undefined) return null;
@@ -226,7 +233,9 @@ export function RowActions({
     <div className={clusterClassName(wrapBelowLg)}>
       {primaryAction ? <RowPrimaryButton action={primaryAction} /> : null}
       {edit ? <RowEditButton edit={edit} /> : null}
-      {hasMenu ? <RowOverflowMenu name={name} items={items} testId={menuTestId} /> : null}
+      {hasMenu ? (
+        <RowOverflowMenu phoneMenu={phoneMenu} name={name} items={items} testId={menuTestId} />
+      ) : null}
     </div>
   );
 }

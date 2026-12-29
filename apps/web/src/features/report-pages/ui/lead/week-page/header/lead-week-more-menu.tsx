@@ -21,6 +21,8 @@ function useCloseOnEscape(rootRef: RefObject<HTMLDetailsElement | null>): void {
       const root = rootRef.current;
       if (!root?.open || event.key !== "Escape" || event.defaultPrevented) return;
       if (!(event.target instanceof Node) || !root.contains(event.target)) return;
+      // The period picker keeps focus on its trigger while its list lives in a portal.
+      if (root.querySelector('[role="combobox"][aria-expanded="true"]')) return;
       event.preventDefault();
       root.open = false;
       root.querySelector("summary")?.focus();

@@ -19,6 +19,13 @@ import type {
 import { TIMELINE_GRID } from "../status-overview-item-metadata/status-overview-layout";
 import { useOverviewLayout } from "../week-page/overview-layout-context";
 
+export function isEntryBlockedByStages(
+  unit: StatusOverviewUnit,
+  ownedStageStarts: readonly string[] | undefined,
+): boolean {
+  return unit.kind === "product" && unit.unstaged !== true && ownedStageStarts?.length === 0;
+}
+
 interface TimelineEntryLaneProps extends EntryWriters {
   readonly unit: StatusOverviewUnit;
   readonly source: "current" | "next";
@@ -72,7 +79,7 @@ function TimelineEntryStart(props: TimelineEntryLaneProps) {
         </p>
       ) : null}
       {needsCurrentItem && (
-        <p id={requiredHintId} className="mt-2 text-compact text-muted-foreground">
+        <p id={requiredHintId} className="mt-2 text-compact text-muted-foreground max-md:sr-only">
           {t("en.rh", { name: unit.name })}
         </p>
       )}
@@ -90,7 +97,7 @@ export function TimelineEntryLane(props: TimelineEntryLaneProps): JSX.Element {
   return (
     <div
       data-overview-create-lane={source}
-      className={quiet ? "min-w-0 pb-1.5" : "min-w-0 px-4 pt-1.5 pb-3"}
+      className={quiet ? "min-w-0" : "min-w-0 px-4 pt-1.5 pb-3"}
     >
       {isEditingHere ? (
         editorSlot.content
@@ -170,7 +177,7 @@ export function StatusOverviewTimelineFooter(props: TimelineFooterProps): JSX.El
 function TimelineLanes(props: TimelineFooterProps) {
   const { unit, hidePreviousColumn, onAddItem, editorSlot } = props;
   const gridClass = hidePreviousColumn ? "overview-week-grid-two-col" : TIMELINE_GRID;
-  const ineligible = unit.kind === "product" && props.ownedStageStarts?.length === 0;
+  const ineligible = isEntryBlockedByStages(unit, props.ownedStageStarts);
   if (isReadingOnly(props, ineligible))
     return (
       <EmptyTimeline unit={unit} hidePreviousColumn={hidePreviousColumn} gridClass={gridClass} />

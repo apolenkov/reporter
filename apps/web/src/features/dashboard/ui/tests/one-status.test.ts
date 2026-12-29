@@ -150,7 +150,7 @@ describe("one product status on every screen", () => {
       expected.flatMap(({ status }) => (status === "empty" ? [] : [status])),
     );
     expect(lead?.attentionLabel).toBe(
-      "Blocked · Products with a status but without a risk or blocker: 2",
+      "Blocked · Objects with a status but without a risk or blocker: 2",
     );
   });
 });

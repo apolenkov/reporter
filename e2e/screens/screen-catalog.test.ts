@@ -29,8 +29,8 @@ import {
 const KEBAB = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u;
 const SESSIONS = new Set(["public", "lead", "head", "viewer", "admin"]);
 
-test("the catalog keeps exactly 35 distinct screens", () => {
-  assert.equal(APP_SCREENS.length, 35);
+test("the catalog keeps exactly 34 distinct screens", () => {
+  assert.equal(APP_SCREENS.length, 34);
   const ids = APP_SCREENS.map((screen) => screen.id);
   assert.equal(new Set(ids).size, ids.length, "screen ids must be unique");
   const roles = APP_SCREENS.filter((screen) => screen.session !== "public");
@@ -48,6 +48,22 @@ test("screen ids, sessions and paths are well formed", () => {
       `screen ${screen.id} needs a readiness rule`,
     );
   }
+});
+
+test("the four workflow routes select the right reports and roles", () => {
+  const routes = parseShotScreens("lead-week,head-dashboard,viewer-report,admin-home", APP_SCREENS);
+  const reshoot = parseShotPart(undefined, "1440,360");
+  assert.deepEqual(reshoot.widths, [360, 1440]);
+  assert.equal(expectedShotCount(routes, reshoot), 16);
+  assert.deepEqual(
+    routes.map(({ session, path }) => [session, path]),
+    [
+      ["lead", `/reporter/report/${LEAD_FORM_FIXTURE.reportId}`],
+      ["head", "/head/dashboard"],
+      ["viewer", `/reports/${LEAD_FORM_FIXTURE.previousReportId}`],
+      ["admin", "/admin"],
+    ],
+  );
 });
 
 test("every role gets its empty-state screen with the guide it shows", () => {
@@ -72,7 +88,7 @@ test("every role gets its empty-state screen with the guide it shows", () => {
 test("widths and themes cover the required matrix", () => {
   assert.deepEqual([...SHOT_WIDTHS], [320, 390, 768, 1440]);
   assert.deepEqual([...SHOT_THEMES], ["light", "dark"]);
-  assert.equal(expectedShotCount(APP_SCREENS), 35 * 4 * 2);
+  assert.equal(expectedShotCount(APP_SCREENS), 34 * 4 * 2);
   assert.equal(expectedShotCount(EMPTY_SCREENS), 4 * 4 * 2);
 });
 
@@ -114,15 +130,15 @@ test("a part takes listed themes and widths, and counts its own frames", () => {
   }
   const part = parseShotPart("dark", "1440,320");
   assert.deepEqual(part, { themes: ["dark"], widths: [320, 1440] });
-  assert.equal(expectedShotCount(APP_SCREENS, part), 35 * 2);
-  assert.equal(expectedShotCount(APP_SCREENS, parseShotPart("light", "390")), 35);
+  assert.equal(expectedShotCount(APP_SCREENS, part), 34 * 2);
+  assert.equal(expectedShotCount(APP_SCREENS, parseShotPart("light", "390")), 34);
 });
 
 test("a part rejects unknown, repeated and blank values", () => {
   for (const theme of ["blue", "light,light", "light,", " dark"]) {
     assert.throws(() => parseShotPart(theme, undefined), /SHOT_THEME/u);
   }
-  for (const widths of ["321", "320,320", "320,", "320 390"]) {
+  for (const widths of ["321", "360,360", "320,320", "320,", "320 390"]) {
     assert.throws(() => parseShotPart(undefined, widths), /SHOT_WIDTHS/u);
   }
 });

@@ -228,7 +228,7 @@ describe("admin user deletion retains live reviewer history (integration)", () =
       await addHistory(kind, subject.id);
       expect(await prisma.report.count({ where: { publishedById: subject.id } })).toBe(0);
       expect(await prisma.reportSection.count({ where: { authorId: subject.id } })).toBe(0);
-      expect(await prisma.project.count({ where: { leadId: subject.id } })).toBe(0);
+      expect(await prisma.projectLead.count({ where: { leadId: subject.id } })).toBe(0);
       const before = await readHistoryAndAnchors();
 
       const deletion = repo.removeUser(subject.id);

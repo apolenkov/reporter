@@ -45,7 +45,7 @@ const publishedPredecessorSchema = periodIdentitySchema
 
 const submittedAuthorSectionSchema = reportSectionReadModelSchema
   .unwrap()
-  .extend({ status: z.literal("submitted") })
+  .safeExtend({ status: z.literal("submitted") })
   .readonly();
 const submittedSharedSectionSchema = sharedReportSectionReadModelSchema
   .unwrap()

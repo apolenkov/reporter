@@ -10,8 +10,8 @@ const submissionDashboardInclude = {
   author: {
     include: {
       ledProjects: {
-        where: { archived: false },
-        select: { name: true },
+        where: { project: { archived: false } },
+        select: { project: { select: { name: true } } },
       },
     },
   },
@@ -44,7 +44,7 @@ function toDashboardRow(section: SectionWithAuthor): SubmissionDashboardRow {
     leadId: section.authorId,
     leadName: section.author.name,
     role: section.author.role,
-    projectNames: section.author.ledProjects.map((p) => p.name),
+    projectNames: section.author.ledProjects.map((led) => led.project.name),
     status: section.status,
     submittedAt: section.submittedAt,
   });

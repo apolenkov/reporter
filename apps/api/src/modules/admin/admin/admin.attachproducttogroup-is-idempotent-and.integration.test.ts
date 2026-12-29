@@ -47,13 +47,13 @@ describe("AdminPrismaRepository (integration)", () => {
     await disconnectTestPrisma();
   });
 
-  // Group<->Product baseline: the backfill already maps the seeded group to
-  // the seeded project, so these mutations run against a non-empty edge set.
+  // Group<->Product baseline: the seed already owns the seeded project with
+  // the seeded group via Project.groupId, so these mutations start non-empty.
 
   it("attachProductToGroup is idempotent and detach removes the edge", async () => {
-    // The seed test cleanDatabase wipes GroupProduct too if the helper
-    // is up to date; we explicitly cleanup edges for this scenario.
-    await prisma.groupProduct.deleteMany({});
+    // Ownership lives on Project.groupId; clear it so this scenario starts
+    // with an unattached product.
+    await prisma.project.update({ where: { id: testData.project.id }, data: { groupId: null } });
     const leadGroupId = expectDefined(testData.lead.reportingGroupId);
 
     const attached = await repo.attachProductToGroup({
@@ -92,7 +92,7 @@ describe("AdminPrismaRepository (integration)", () => {
   });
 
   it("attachProductToGroup resolves two concurrent first-attaches to one row", async () => {
-    await prisma.groupProduct.deleteMany({});
+    await prisma.project.update({ where: { id: testData.project.id }, data: { groupId: null } });
     const input = {
       groupId: expectDefined(testData.lead.reportingGroupId),
       productId: testData.project.id,
@@ -104,22 +104,22 @@ describe("AdminPrismaRepository (integration)", () => {
     ]);
 
     expect(second.id).toBe(first.id);
-    const rows = await prisma.groupProduct.findMany({
-      where: { productId: input.productId },
+    const rows = await prisma.project.findMany({
+      where: { id: input.productId, groupId: input.groupId },
     });
     expect(rows).toHaveLength(1);
     expect(expectDefined(rows[0]).id).toBe(first.id);
   });
 
   it("listProductGroupOwnership resolves owners for many products in one call", async () => {
-    await prisma.groupProduct.deleteMany({});
+    await prisma.project.update({ where: { id: testData.project.id }, data: { groupId: null } });
     const leadGroupId = expectDefined(testData.lead.reportingGroupId);
     const unownedId = randomUUID();
     await prisma.project.create({
       data: {
         id: unownedId,
         name: "Unowned integration product",
-        leadId: testData.lead.id,
+        leads: { create: { leadId: testData.lead.id } },
       },
     });
 

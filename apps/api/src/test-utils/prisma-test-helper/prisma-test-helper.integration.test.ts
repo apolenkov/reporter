@@ -94,6 +94,7 @@ describe("prisma-test-helper (integration)", () => {
       where: { reportId: report.id },
     });
     const dbProject = await prisma.project.findUniqueOrThrow({
+      include: { leads: { select: { leadId: true } } },
       where: { id: project.id },
     });
 
@@ -108,7 +109,8 @@ describe("prisma-test-helper (integration)", () => {
 
     expect(dbReport.id).toBe(report.id);
     expect(dbSection?.authorId).toBe(lead.id);
-    expect(dbProject.leadId).toBe(lead.id);
+    expect(dbProject.leads).toEqual([{ leadId: lead.id }]);
+    expect(dbProject.groupId).toBe(dbLead.reportingGroupId);
     expect(dbHead.role).toBe("head");
     expect(dbLead.role).toBe("lead");
   });

@@ -30,6 +30,9 @@ function SheetPortal({ ...props }: Readonly<React.ComponentProps<typeof SheetPri
   return <SheetPrimitive.Portal data-slot="sheet-portal" {...props} />;
 }
 
+/** Backdrop classes shared by the Radix overlay and the non-modal backdrop div. */
+const SHEET_BACKDROP_CLASS = "fixed inset-0 z-(--layer-overlay) animate-overlay-in bg-overlay";
+
 /**
  * Dimmed overlay behind sheet content.
  */
@@ -40,9 +43,17 @@ function SheetOverlay({
   return (
     <SheetPrimitive.Overlay
       data-slot="sheet-overlay"
-      className={cn("fixed inset-0 z-(--layer-overlay) animate-overlay-in bg-overlay", className)}
+      className={cn(SHEET_BACKDROP_CLASS, className)}
       {...props}
     />
+  );
+}
+
+function SheetBackdrop({ nonModal }: { readonly nonModal: boolean }) {
+  return nonModal ? (
+    <div aria-hidden="true" data-slot="sheet-overlay" className={SHEET_BACKDROP_CLASS} />
+  ) : (
+    <SheetOverlay />
   );
 }
 
@@ -57,6 +68,11 @@ const SHEET_SIDE_CLASS = {
 type SheetContentProps = React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: keyof typeof SHEET_SIDE_CLASS;
   showCloseButton?: boolean;
+  /**
+   * Paint the shared backdrop as a plain aria-hidden div instead of the Radix
+   * overlay; for sheets kept non-modal so panels above the sheet take touches.
+   */
+  nonModalBackdrop?: boolean;
 };
 
 function SheetCloseButton(): React.JSX.Element {
@@ -74,17 +90,12 @@ function SheetCloseButton(): React.JSX.Element {
 /**
  * Side panel content; side prop picks edge.
  */
-function SheetContent({
-  className,
-  children,
-  side = "right",
-  showCloseButton = true,
-  onInteractOutside,
-  ...props
-}: Readonly<SheetContentProps>): React.JSX.Element {
+function SheetContent(input: Readonly<SheetContentProps>): React.JSX.Element {
+  const { side = "right", showCloseButton = true, nonModalBackdrop = false, ...rest } = input;
+  const { className, children, onInteractOutside, ...props } = rest;
   return (
     <SheetPortal>
-      <SheetOverlay />
+      <SheetBackdrop nonModal={nonModalBackdrop} />
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(

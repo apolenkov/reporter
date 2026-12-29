@@ -13,7 +13,7 @@ import {
 import {
   type AcknowledgedOverviewItem,
   overviewAcknowledgedItem,
-} from "../overview-active-record/overview-editor-recovery";
+} from "../overview-editor-recovery/overview-editor-recovery";
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
 import type { OverviewCreatedFocus } from "../use-open-work-register/use-overview-focus-return";
 
@@ -90,15 +90,19 @@ function rememberCreatedFocus(
 type Submission = NonNullable<OverviewItemDialogState["submission"]>;
 
 // The acknowledged request becomes the edit baseline, so only the
-// unsent typing remains as the lead's own pending change.
+// unsent typing remains as the lead's own pending change. The receipt's
+// confirmed stableId keeps the dialog bound to the saved record even when
+// the row was opened before it had any persistent id.
 function withUnsentTyping(
   current: OverviewItemDialogState,
   submission: Submission,
+  stableId: string,
 ): OverviewItemDialogState {
   return current.mode === "edit"
     ? {
         ...current,
-        item: submission.item,
+        item: { ...submission.item, stableId },
+        stableId,
         target: { ...current.target, source: current.week },
         submission: null,
       }
@@ -120,15 +124,23 @@ function nextComposer(
   };
 }
 
+// The settlement is the acknowledged save whose receipt settles the dialog,
+// with the stableId already checked against that receipt.
+interface AcknowledgedSettlement {
+  readonly editor: ReadyEditor;
+  readonly submission: Submission;
+  readonly stableId: string;
+}
+
 function settledDialog(
   current: OverviewItemDialogState | null,
-  editor: ReadyEditor,
-  submission: Submission,
+  settled: AcknowledgedSettlement,
 ): OverviewItemDialogState | null {
+  const { editor, submission, stableId } = settled;
   if (current?.submission?.attempt !== submission.attempt) return current;
   // Typing after the dispatch is not covered by the acknowledged request.
   if (!shouldResetSubmittedInput(submission.inputSnapshot, current.draftStore.getSnapshot()))
-    return withUnsentTyping(current, submission);
+    return withUnsentTyping(current, submission, stableId);
   if (current.mode !== "create" || !submission.addAnother) return null;
   return nextComposer(editor, current);
 }
@@ -150,7 +162,9 @@ function finishAcknowledgedSubmission({
   if (!submission) return;
   if (shouldResetSubmittedInput(submission.inputSnapshot, dialog.draftStore.getSnapshot()))
     rememberCreatedFocus({ createdFocus }, dialog, acknowledged);
-  setDialog((current) => settledDialog(current, editor, submission));
+  setDialog((current) =>
+    settledDialog(current, { editor, submission, stableId: acknowledged.stableId }),
+  );
 }
 
 function markSubmission(

@@ -98,7 +98,14 @@ function returnFocus(from: FocusOrigin): void {
   }
   const destination =
     origin ?? document.querySelector<HTMLElement>("[data-overview-focus-heading]");
-  destination?.focus();
+  if (!destination) return;
+  // Returning from the dialog is not a new keyboard visit to the trigger.
+  destination.dataset.restoringFocus = "";
+  try {
+    destination.focus();
+  } finally {
+    delete destination.dataset.restoringFocus;
+  }
 }
 
 function readOpenerKeys(explicitOriginKey?: string): Pick<FocusOrigin, "key" | "fallback"> {

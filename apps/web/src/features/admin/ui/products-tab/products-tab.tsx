@@ -2,8 +2,10 @@
 
 import type { JSX } from "react";
 
+import { useTranslations } from "../../../../i18n/provider";
 import type { AdminProductView, AdminUserView } from "../../model/admin-types/admin-types";
 import { ProductFilterBanner } from "../jobs-tab/product-filter-banner";
+import { StageDrafts } from "../stage-assignments/stage-drafts";
 import { useProductsTabState } from "../use-products-tab-state/use-products-tab-state";
 import { ProductsTabDialogs } from "./products-tab-parts/products-tab-dialogs";
 import { ProductsTabHeader } from "./products-tab-parts/products-tab-header";
@@ -22,12 +24,26 @@ interface ProductsTabContentProps {
   readonly productFilter: string | null | undefined;
 }
 
+// A missing group means zero stages only after the grouped query has succeeded.
+function stageResultsUnavailable(state: ProductsTabState) {
+  return (
+    (state.unassignedOnly || state.sortOrder === "unassigned") &&
+    (state.countsLoading || state.countsError)
+  );
+}
+
 function ProductsTabContent({ state, productFilter }: ProductsTabContentProps) {
+  const t = useTranslations("adminCore");
+  const unavailable = stageResultsUnavailable(state);
   return (
     <div className="space-y-4">
       <ProductsTabHeaderSlot state={state} />
       {productFilter && <ProductFilterBanner filterMatched={state.filterMatched} />}
-      <ProductsTableSlot state={state} />
+      {unavailable && state.countsLoading && (
+        <p role="status">{t("products.filterUnassignedLoading")}</p>
+      )}
+      {unavailable && state.countsError && <p role="alert">{t("products.countsError")}</p>}
+      {!unavailable && <ProductsTableSlot state={state} />}
     </div>
   );
 }
@@ -39,7 +55,7 @@ interface ProductsTabSlotProps {
 function ProductsTabHeaderSlot({ state }: ProductsTabSlotProps) {
   return (
     <ProductsTabHeader
-      activeCount={state.activeProducts.length}
+      activeCount={stageResultsUnavailable(state) ? undefined : state.activeProducts.length}
       archivedCount={state.archivedProducts.length}
       localSearch={state.localSearch}
       onLocalSearchChange={state.setLocalSearch}
@@ -96,7 +112,9 @@ export function ProductsTab({ products, users, productFilter }: ProductsTabProps
   const state = useProductsTabState({ products, users, productFilter });
   return (
     <>
-      <ProductsTabContent state={state} productFilter={productFilter} />
+      <StageDrafts>
+        <ProductsTabContent state={state} productFilter={productFilter} />
+      </StageDrafts>
       <ProductsTabDialogs state={state} />
     </>
   );

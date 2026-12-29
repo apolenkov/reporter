@@ -79,7 +79,7 @@ it("keeps expanded assignment, published and history rows valid and repeatable t
     const names = Array.isArray(item.stageNames) ? item.stageNames : [];
     expect(names).toHaveLength(1);
     const stage = SEED_STAGES.find((entry) => names.includes(entry.name));
-    expect(assignments.get(`${String(item.projectId)}|${String(stage?.id)}`)?.userId).toBe(author);
+    expect(assignments.get(`${item.projectId}|${String(stage?.id)}`)?.userId).toBe(author);
     expect(item.stableId).toBe(item.id);
   }
   const repeat = await seedStageAssignments(prisma);

@@ -133,10 +133,9 @@ function carriedItemData(item: SourceItem, reportSectionId: string): Prisma.Item
     // decisions use the same durable lineage key below.
     stableId: requireStableItemId(item.stableId),
     reportSectionId,
-    // XOR parent preserved onto the clone (product FK null for an
-    // activity-parented carried item).
-    projectId: item.projectId ?? null,
-    activityId: item.activityId ?? null,
+    // The clone keeps its parent on the unified Project. The transport
+    // activityId, when present, already names that same Project row.
+    projectId: carriedProjectId(item.projectId ?? item.activityId, "item"),
     type: item.type,
     text: item.text,
     tag: item.tag,
@@ -200,9 +199,9 @@ function carriedDecisionData(
     impact: decision.impact,
     resolvedAt: decision.resolvedAt ?? null,
     stageNames: [...decision.stageNames],
-    // XOR parent preserved (product FK null for the activity case).
-    productId: decision.productId ?? null,
-    activityId: decision.activityId ?? null,
+    // The transport names the parent productId (or a legacy activityId); both
+    // address the same Project row the DB now requires on the clone.
+    projectId: carriedProjectId(decision.productId ?? decision.activityId, "decision"),
   };
 }
 
@@ -212,13 +211,6 @@ async function insertCarriedDecisions(
 ): Promise<number> {
   const newDecisions = await selectUnwrittenDecisions(tx, targetSection);
   if (newDecisions.length === 0) return 0;
-
-  // The DB CHECK guarantees exactly one parent (product XOR activity); a
-  // decision with neither cannot persist — fail loud, never drop it silently.
-  const malformedDecision = newDecisions.find((d) => d.productId == null && d.activityId == null);
-  if (malformedDecision !== undefined) {
-    throw new Error("Cannot persist a carried decision without a product or activity parent.");
-  }
 
   const nextId = recordIdSequence(targetSection);
   const result = await tx.decision.createMany({
@@ -235,4 +227,11 @@ function requireStableItemId(stableId: string | undefined): string {
     throw new Error("Cannot persist a carried item without its stable lineage id.");
   }
   return stableId;
+}
+
+function carriedProjectId(parent: string | null | undefined, what: "item" | "decision"): string {
+  if (parent == null) {
+    throw new Error(`Cannot persist a carried ${what} without a product or activity parent.`);
+  }
+  return parent;
 }

@@ -10,6 +10,8 @@ export const OverviewUnitCollapsed = createContext(false);
 export const OverviewVisibleWeek = createContext<string | null>(null);
 /** The next week already holds this record's step: it is edited there. */
 export const NextStepTaken = createContext(false);
+/** Keep the record tools in the same row as the live parent name, including long names. */
+export const RecordHeaderActions = createContext<ReactNode>(null);
 
 /**
  * Entry texts of the Overview already on screen, keyed by
@@ -22,6 +24,7 @@ export const OverviewWeekEntryTexts = createContext<ReadonlyMap<string, readonly
 );
 
 export interface ActiveRecordEditor {
+  readonly isUnstaged?: (id: string) => boolean;
   readonly id: string;
   readonly stableId?: string | null;
   readonly source: StatusOverviewItem["source"];

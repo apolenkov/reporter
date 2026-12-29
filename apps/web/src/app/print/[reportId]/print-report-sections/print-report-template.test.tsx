@@ -88,7 +88,7 @@ const DATA = {
       activities: [
         {
           activityId: "activity-1",
-          activityName: "Support rotation",
+          activityName: "Assistance rotation",
           status: "yellow",
           derivedStatus: "yellow",
         },
@@ -200,9 +200,11 @@ describe("PrintReportTemplate render outcome", () => {
     expect(container.querySelector('[data-print-state="ready"]')).not.toBeNull();
     expect(screen.getByText("Executive Summary")).toBeInTheDocument();
     expect(screen.getByText("Portfolio Overview")).toBeInTheDocument();
-    expect(screen.getByText("Product Reports")).toBeInTheDocument();
-    expect(screen.getByText("Activity Reports")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Support rotation" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Object reports" })).toBeInTheDocument();
+    expect(screen.queryByText("Product Reports")).not.toBeInTheDocument();
+    expect(screen.queryByText("Activity Reports")).not.toBeInTheDocument();
+    const names = screen.getAllByRole("heading", { name: /^(Assistance rotation|Core)$/ });
+    expect(names.map((heading) => heading.textContent)).toEqual(["Assistance rotation", "Core"]);
     expect(screen.getByText("Cover launch support")).toBeInTheDocument();
     expect(screen.getByText(/Coverage gap.*Impact: Slow response/)).toBeInTheDocument();
     expect(screen.getByText("Approve backup rotation")).toBeInTheDocument();
@@ -213,7 +215,7 @@ describe("PrintReportTemplate render outcome", () => {
     expect(screen.getByRole("heading", { name: "Core" })).toBeInTheDocument();
     expect(screen.getByText("Ship release")).toBeInTheDocument();
     expect(container.querySelector("header")).toHaveTextContent("1 of 2 reporters submitted");
-    expect(screen.getByText("At-risk products / activities").parentElement).toHaveTextContent("2");
+    expect(screen.getByText("At-risk objects").parentElement).toHaveTextContent("2");
     expect(screen.getByText("Decisions").parentElement).toHaveTextContent("2");
   });
 
@@ -332,8 +334,9 @@ describe("PrintReportTemplate record omissions", () => {
     expect(container.querySelector("header")).toHaveTextContent("Отправили отчёт: 1 из 2");
     expect(screen.getByText("Краткая сводка")).toBeInTheDocument();
     expect(screen.getByText("Обзор портфеля")).toBeInTheDocument();
-    expect(screen.getByText("Отчёты по продуктам")).toBeInTheDocument();
-    expect(screen.getByText("Отчёты по направлениям")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Отчёты по объектам" })).toBeInTheDocument();
+    expect(screen.queryByText("Отчёты по продуктам")).not.toBeInTheDocument();
+    expect(screen.queryByText("Отчёты по направлениям")).not.toBeInTheDocument();
     expect(screen.getByText("Отложено")).toBeInTheDocument();
     expect(screen.getByText(/Coverage gap.*Влияние: Slow response/)).toBeInTheDocument();
     expect(screen.getByRole("note", { name: "Записи не показаны" })).toHaveTextContent(

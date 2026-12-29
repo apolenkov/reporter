@@ -14,6 +14,7 @@ import {
   AUTHOR_ID,
   baseRow,
   FIXED_TIMESTAMP,
+  fullProjectStatus,
   mapRow,
   SECTION_ID,
 } from "../tests/report-sections-prisma-harness";
@@ -48,7 +49,7 @@ describe("ReportSectionsPrismaRepository.getReportPeriodWriteGateForSection", ()
 });
 
 describe("ReportSectionsPrismaRepository.saveSection — version compare-and-set", () => {
-  const ACTIVITY_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const UNSTAGED_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
   const CATALOGUE_NAME = "Catalogue duty";
 
   function buildRepo(updateCount: number, reReadVersion = 1, lifecycleRows?: LifecycleGateRow[]) {
@@ -60,20 +61,20 @@ describe("ReportSectionsPrismaRepository.saveSection — version compare-and-set
     return { repo, tx };
   }
 
-  function buildActivityStore(input: { sectionId: string; reportId: string; authorId: string }) {
-    interface ActivityWriteRow {
+  function buildProjectStore(input: { sectionId: string; reportId: string; authorId: string }) {
+    interface ProjectWriteRow {
       reportSectionId: string;
-      activityId: string;
+      projectId: string;
       status: "green" | "red" | null;
       titleOverride: string | null;
       note: string | null;
     }
 
     let version = 1;
-    let activityStatuses = [
-      toActivityStatusRow({
+    let projectStatuses = [
+      toProjectStatusRow({
         reportSectionId: input.sectionId,
-        activityId: ACTIVITY_ID,
+        projectId: UNSTAGED_ID,
         status: "green",
         titleOverride: null,
         note: null,
@@ -85,7 +86,8 @@ describe("ReportSectionsPrismaRepository.saveSection — version compare-and-set
         reportId: input.reportId,
         authorId: input.authorId,
         version,
-        activityStatuses,
+        author: { ...baseRow().author, stageAssignments: [] },
+        projectStatuses,
       });
     const tx = makeTx(1, null);
     tx.reportSection.updateMany.mockImplementation((...args: unknown[]) => {
@@ -96,14 +98,14 @@ describe("ReportSectionsPrismaRepository.saveSection — version compare-and-set
       version += 1;
       return Promise.resolve({ count: 1 });
     });
-    tx.activityStatus.deleteMany.mockImplementation(() => {
-      activityStatuses = [];
+    tx.projectStatus.deleteMany.mockImplementation(() => {
+      projectStatuses = [];
       return Promise.resolve({ count: 1 });
     });
-    tx.activityStatus.createMany.mockImplementation((...args: unknown[]) => {
-      const create = args[0] as { data: ActivityWriteRow[] };
-      activityStatuses = create.data.map(toActivityStatusRow);
-      return Promise.resolve({ count: activityStatuses.length });
+    tx.projectStatus.createMany.mockImplementation((...args: unknown[]) => {
+      const create = args[0] as { data: ProjectWriteRow[] };
+      projectStatuses = create.data.map(toProjectStatusRow);
+      return Promise.resolve({ count: projectStatuses.length });
     });
     tx.reportSection.findUnique.mockImplementation(() => Promise.resolve(currentRow()));
     const prisma = {
@@ -116,7 +118,7 @@ describe("ReportSectionsPrismaRepository.saveSection — version compare-and-set
     }
 
     async function save(
-      activityInput: DraftSaveInput["activityStatuses"],
+      projectInput: DraftSaveInput["projectStatuses"],
       expectedVersion = version,
     ): Promise<AuthorReportSectionReadModel> {
       const current = read();
@@ -124,9 +126,9 @@ describe("ReportSectionsPrismaRepository.saveSection — version compare-and-set
         reportSectionId: current.reportSectionId,
         version: current.version,
         status: "draft",
-        projectStatuses: [],
+
         stageStatuses: [],
-        activityStatuses: activityInput,
+        projectStatuses: projectInput,
         items: [],
         risks: [],
         decisions: [],
@@ -139,17 +141,15 @@ describe("ReportSectionsPrismaRepository.saveSection — version compare-and-set
 
     return { read, repo, save, tx };
 
-    function toActivityStatusRow(row: ActivityWriteRow): FabricatedRow["activityStatuses"][number] {
+    function toProjectStatusRow(row: ProjectWriteRow): FabricatedRow["projectStatuses"][number] {
       return {
-        id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-        createdAt: FIXED_TIMESTAMP,
-        updatedAt: FIXED_TIMESTAMP,
-        ...row,
-        activity: {
-          name: CATALOGUE_NAME,
-          jiraAccounts: [],
-          activityProducts: [],
-        },
+        ...fullProjectStatus({
+          projectId: row.projectId,
+          status: row.status,
+          project: { name: CATALOGUE_NAME },
+        }),
+        titleOverride: row.titleOverride,
+        note: row.note,
       };
     }
   }
@@ -198,12 +198,12 @@ describe("ReportSectionsPrismaRepository.saveSection — version compare-and-set
     await expect(repo.saveSection(section, 3)).rejects.toBeInstanceOf(SectionVersionConflictError);
     // Conflict aborts BEFORE any deleteMany — no child rows touched.
     expect(tx.item.deleteMany).not.toHaveBeenCalled();
-    expect(tx.activityStatus.deleteMany).not.toHaveBeenCalled();
-    expect(tx.activityStatus.createMany).not.toHaveBeenCalled();
+    expect(tx.projectStatus.deleteMany).not.toHaveBeenCalled();
+    expect(tx.projectStatus.createMany).not.toHaveBeenCalled();
   });
 
-  it("round-trips Activity presentation through merge, captured writes, and mapper reread", async () => {
-    const store = buildActivityStore({
+  it("round-trips Project presentation through merge, captured writes, and mapper reread", async () => {
+    const store = buildProjectStore({
       sectionId: SECTION_ID,
       reportId: "22222222-2222-4222-8222-222222222222",
       authorId: AUTHOR_ID,
@@ -211,72 +211,73 @@ describe("ReportSectionsPrismaRepository.saveSection — version compare-and-set
 
     let saved = await store.save([
       {
-        activityId: ACTIVITY_ID,
+        projectId: UNSTAGED_ID,
         status: "green",
         titleOverride: "  Weekly duty  ",
         note: "Weekly context",
       },
     ]);
-    expect(saved.activities[0]).toMatchObject({
-      activityName: CATALOGUE_NAME,
+    expect(saved.projects[0]).toMatchObject({
+      projectName: CATALOGUE_NAME,
       titleOverride: "Weekly duty",
       note: "Weekly context",
     });
 
-    saved = await store.save([{ activityId: ACTIVITY_ID, status: "red" }]);
-    expect(saved.activities[0]).toMatchObject({
-      status: "red",
+    saved = await store.save([{ projectId: UNSTAGED_ID, status: "red" }]);
+    expect(saved.projects[0]).toMatchObject({
+      reportedStatus: "red",
+      trafficLight: null,
       titleOverride: "Weekly duty",
       note: "Weekly context",
     });
 
-    saved = await store.save([{ activityId: ACTIVITY_ID, note: null }]);
-    expect(saved.activities[0]).toMatchObject({
+    saved = await store.save([{ projectId: UNSTAGED_ID, note: null }]);
+    expect(saved.projects[0]).toMatchObject({
       titleOverride: "Weekly duty",
       note: null,
     });
 
-    saved = await store.save([{ activityId: ACTIVITY_ID, note: "Restored context" }]);
-    expect(saved.activities[0]).toMatchObject({
+    saved = await store.save([{ projectId: UNSTAGED_ID, note: "Restored context" }]);
+    expect(saved.projects[0]).toMatchObject({
       titleOverride: "Weekly duty",
       note: "Restored context",
     });
 
-    saved = await store.save([{ activityId: ACTIVITY_ID, titleOverride: null }]);
-    expect(saved.activities[0]).toMatchObject({
+    saved = await store.save([{ projectId: UNSTAGED_ID, titleOverride: null }]);
+    expect(saved.projects[0]).toMatchObject({
       titleOverride: null,
       note: "Restored context",
     });
 
-    const writesBeforeStaleSave = store.tx.activityStatus.createMany.mock.calls.length;
+    const writesBeforeStaleSave = store.tx.projectStatus.createMany.mock.calls.length;
     await expect(store.save([], saved.version - 1)).rejects.toBeInstanceOf(
       SectionVersionConflictError,
     );
-    expect(store.tx.activityStatus.createMany).toHaveBeenCalledTimes(writesBeforeStaleSave);
+    expect(store.tx.projectStatus.createMany).toHaveBeenCalledTimes(writesBeforeStaleSave);
   });
 
-  it("persists one lead-week Activity edit without changing the other three sections", async () => {
+  it("persists one lead-week Project edit without changing the other three sections", async () => {
     const WEEK_1 = "11111111-1111-4111-8111-111111111111";
     const WEEK_2 = "22222222-2222-4222-8222-222222222222";
     const LEAD_A = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
     const LEAD_B = "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb";
     const stores = [
-      buildActivityStore({
+      buildProjectStore({
         sectionId: "10000000-0000-4000-8000-000000000001",
         reportId: WEEK_1,
         authorId: LEAD_A,
       }),
-      buildActivityStore({
+      buildProjectStore({
         sectionId: "10000000-0000-4000-8000-000000000002",
         reportId: WEEK_1,
         authorId: LEAD_B,
       }),
-      buildActivityStore({
+      buildProjectStore({
         sectionId: "10000000-0000-4000-8000-000000000003",
         reportId: WEEK_2,
         authorId: LEAD_A,
       }),
-      buildActivityStore({
+      buildProjectStore({
         sectionId: "10000000-0000-4000-8000-000000000004",
         reportId: WEEK_2,
         authorId: LEAD_B,
@@ -285,7 +286,7 @@ describe("ReportSectionsPrismaRepository.saveSection — version compare-and-set
 
     await stores[0]?.save([
       {
-        activityId: ACTIVITY_ID,
+        projectId: UNSTAGED_ID,
         titleOverride: "Lead A week one",
         note: "Only A/W1",
       },
@@ -295,14 +296,14 @@ describe("ReportSectionsPrismaRepository.saveSection — version compare-and-set
       stores.map((store) => ({
         reportId: store.read().reportId,
         authorId: store.read().authorId,
-        activity: store.read().activities[0],
+        project: store.read().projects[0],
       })),
     ).toMatchObject([
       {
         reportId: WEEK_1,
         authorId: LEAD_A,
-        activity: {
-          activityName: CATALOGUE_NAME,
+        project: {
+          projectName: CATALOGUE_NAME,
           titleOverride: "Lead A week one",
           note: "Only A/W1",
         },
@@ -310,8 +311,8 @@ describe("ReportSectionsPrismaRepository.saveSection — version compare-and-set
       {
         reportId: WEEK_1,
         authorId: LEAD_B,
-        activity: {
-          activityName: CATALOGUE_NAME,
+        project: {
+          projectName: CATALOGUE_NAME,
           titleOverride: null,
           note: null,
         },
@@ -319,8 +320,8 @@ describe("ReportSectionsPrismaRepository.saveSection — version compare-and-set
       {
         reportId: WEEK_2,
         authorId: LEAD_A,
-        activity: {
-          activityName: CATALOGUE_NAME,
+        project: {
+          projectName: CATALOGUE_NAME,
           titleOverride: null,
           note: null,
         },
@@ -328,8 +329,8 @@ describe("ReportSectionsPrismaRepository.saveSection — version compare-and-set
       {
         reportId: WEEK_2,
         authorId: LEAD_B,
-        activity: {
-          activityName: CATALOGUE_NAME,
+        project: {
+          projectName: CATALOGUE_NAME,
           titleOverride: null,
           note: null,
         },

@@ -64,7 +64,7 @@ function sectionRow(seed: {
             name: product.name,
             archived: false,
             stageAssignments: [{ stageId: STAGE_ID, stage: { name: "Development", sortOrder: 0 } }],
-            groupProducts: [{ groupId: product.ownerGroupId }],
+            groupId: product.ownerGroupId,
           },
         },
       ],
@@ -118,7 +118,7 @@ interface SectionQuery {
 }
 interface ProductQuery {
   readonly where: {
-    readonly groupProducts: { readonly some: { readonly groupId: { readonly in: string[] } } };
+    readonly groupId: { readonly in: string[] };
   };
 }
 
@@ -139,14 +139,14 @@ function scopedPrisma() {
   };
   const findProjects = vi.fn(({ where }: ProductQuery) =>
     Promise.resolve(
-      PRODUCTS.filter(({ ownerGroupId }) =>
-        where.groupProducts.some.groupId.in.includes(ownerGroupId),
-      ).map(({ id, name, ownerGroupId }) => ({
-        id,
-        name,
-        lead: { reportingGroupId: ownerGroupId },
-        stageAssignments: [],
-      })),
+      PRODUCTS.filter(({ ownerGroupId }) => where.groupId.in.includes(ownerGroupId)).map(
+        ({ id, name, ownerGroupId }) => ({
+          id,
+          name,
+          leads: [{ lead: { reportingGroupId: ownerGroupId } }],
+          stageAssignments: [],
+        }),
+      ),
     ),
   );
   const tx = {

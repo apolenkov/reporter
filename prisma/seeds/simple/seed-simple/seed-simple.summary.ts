@@ -1,9 +1,15 @@
 import type { PrismaClient } from "@prisma/client";
 
+import { PROJECT_ACTIVITY_IDS } from "../seed-simple.activities.js";
+import { ACTIVITY_ONLY_ID } from "../seed-simple.ids.js";
 import { ACTIVE_MONDAY, ACTIVE_SUNDAY } from "./seed-simple.period.js";
 
 const ISO_DATE_LENGTH = 10;
 const isoDate = (d: Date) => d.toISOString().slice(0, ISO_DATE_LENGTH);
+
+// The seeded stage-less report objects: the product seed's activities plus the
+// activity-only lead's object.
+const STAGE_LESS_OBJECT_IDS = [...PROJECT_ACTIVITY_IDS, ACTIVITY_ONLY_ID];
 
 async function countReportRows(prisma: PrismaClient) {
   return {
@@ -20,11 +26,13 @@ async function countReportRows(prisma: PrismaClient) {
 
 async function countActivityAndRecordRows(prisma: PrismaClient) {
   return {
-    activities: await prisma.projectActivity.count(),
-    activityStatuses: await prisma.activityStatus.count(),
-    activityProducts: await prisma.projectActivityProduct.count(),
+    activities: await prisma.project.count({ where: { id: { in: STAGE_LESS_OBJECT_IDS } } }),
+    activityStatuses: await prisma.projectStatus.count({
+      where: { projectId: { in: STAGE_LESS_OBJECT_IDS } },
+    }),
+    objectLinks: await prisma.reportObjectLink.count(),
     activityParentedItems: await prisma.item.count({
-      where: { activityId: { not: null } },
+      where: { projectId: { in: STAGE_LESS_OBJECT_IDS } },
     }),
     risks: await prisma.risk.count(),
     decisions: await prisma.decision.count(),

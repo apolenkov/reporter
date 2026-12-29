@@ -232,7 +232,7 @@ it("validates an unresolved requested parent and recovers through the public pic
   expect(screen.queryByText(/contact.*admin/i)).toBeNull();
   fireEvent.click(save);
   expect(onSave).not.toHaveBeenCalled();
-  const picker = screen.getByLabelText("Product");
+  const picker = screen.getByLabelText("Report object");
   expect(picker).toHaveAttribute("aria-invalid", "true");
   expect(picker).toHaveFocus();
   fireEvent.change(picker, {

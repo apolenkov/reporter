@@ -46,6 +46,7 @@ function FeedbackRecord({ record }: { readonly record: LeadReviewFeedbackRecord 
   );
 }
 
+// A phone lists the records right below, each one a link, so it hides this one.
 function ReasonNoteLink({ record }: { readonly record: LeadReviewFeedbackRecord }) {
   const t = useTranslations("leadRecords");
   const anchor = reviewRecordAnchor(record.kind, record.id);
@@ -58,7 +59,7 @@ function ReasonNoteLink({ record }: { readonly record: LeadReviewFeedbackRecord 
         event.preventDefault();
         focusReviewRecord(anchor);
       }}
-      className="inline-flex min-h-[var(--touch-target-min)] items-center self-start rounded-[var(--radius-sm)] text-sm font-semibold text-[var(--color-primary)] underline underline-offset-4 hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+      className="inline-flex min-h-[var(--touch-target-min)] items-center self-start max-md:hidden rounded-[var(--radius-sm)] text-sm font-semibold text-[var(--color-primary)] underline underline-offset-4 hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
     >
       {t("returnedNotice.goToNote")}
     </a>
@@ -84,7 +85,7 @@ function FeedbackHeader({
           still-submitted section, so the marker must not assert a
           resubmission that was never requested. */}
       {hasRecords ? (
-        <span className="text-sm text-[var(--color-muted-foreground)]">
+        <span className="text-sm text-[var(--color-muted-foreground)] max-md:hidden">
           {t("review.leadFeedback.notesOnRecords", { count: total })}
         </span>
       ) : null}
@@ -136,7 +137,7 @@ export function LeadReviewFeedback({
     <section
       aria-label={t("review.leadFeedback.sectionLabel")}
       data-testid="lead-review-feedback"
-      className="flex flex-col gap-3 rounded-[var(--radius)] border border-[var(--color-status-at-risk-border)] bg-[var(--color-status-at-risk-bg)] p-4"
+      className="flex flex-col gap-3 rounded-[var(--radius)] border border-[var(--color-status-at-risk-border)] bg-[var(--color-status-at-risk-bg)] p-4 max-md:gap-2 max-md:p-3.5"
     >
       <FeedbackHeader hasRecords={records.length > 0} total={total} />
       {reasons.map((review) => (

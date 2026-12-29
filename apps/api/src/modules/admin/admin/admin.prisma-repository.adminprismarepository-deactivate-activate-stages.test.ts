@@ -17,6 +17,7 @@ import { AdminPrismaRepository } from "./admin.prisma-repository";
 // administrators; the stub returns none, so the last-admin guard stays quiet.
 function withTransaction(base: object): PrismaService {
   const prisma = {
+    stageAssignment: { count: vi.fn(() => Promise.resolve(0)) },
     ...base,
     $queryRaw: vi.fn(() => Promise.resolve([])),
     $transaction: vi.fn((run: (tx: unknown) => Promise<unknown>) => run(prisma)),
@@ -27,15 +28,17 @@ function withTransaction(base: object): PrismaService {
 describe("AdminPrismaRepository — deactivate/activate, stages", () => {
   it("removeUser reports a published-report reference before deleting", async () => {
     const deleteMany = vi.fn();
+    const stageCount = vi.fn();
     const sectionCount = vi.fn();
-    const projectCount = vi.fn();
+    const projectLeadCount = vi.fn();
     const repo = new AdminPrismaRepository(
       withTransaction({
         report: {
           findFirst: vi.fn(() => Promise.resolve({ id: "report-1" })),
         },
+        stageAssignment: { count: stageCount },
         reportSection: { count: sectionCount },
-        project: { count: projectCount },
+        projectLead: { count: projectLeadCount },
         user: { deleteMany },
       }),
     );
@@ -43,8 +46,9 @@ describe("AdminPrismaRepository — deactivate/activate, stages", () => {
     await expect(repo.removeUser("publisher-1")).rejects.toBeInstanceOf(
       AdminUserPublishedHistoryError,
     );
+    expect(stageCount).not.toHaveBeenCalled();
     expect(sectionCount).not.toHaveBeenCalled();
-    expect(projectCount).not.toHaveBeenCalled();
+    expect(projectLeadCount).not.toHaveBeenCalled();
     expect(deleteMany).not.toHaveBeenCalled();
   });
 
@@ -57,7 +61,7 @@ describe("AdminPrismaRepository — deactivate/activate, stages", () => {
       withTransaction({
         report: { findFirst },
         reportSection: { count: vi.fn(() => Promise.resolve(0)) },
-        project: { count: vi.fn(() => Promise.resolve(0)) },
+        projectLead: { count: vi.fn(() => Promise.resolve(0)) },
         user: {
           deleteMany: vi.fn(() => rejectWith({ code: "P2003" })),
         },
@@ -72,17 +76,17 @@ describe("AdminPrismaRepository — deactivate/activate, stages", () => {
   });
 
   it.each([
-    { references: "sections", sectionCount: 1, projectCount: 0 },
-    { references: "projects", sectionCount: 0, projectCount: 1 },
+    { references: "sections", sectionCount: 1, projectLeadCount: 0 },
+    { references: "project leads", sectionCount: 0, projectLeadCount: 1 },
   ])(
     "removeUser reports a conflict when $references still reference the user",
-    async ({ sectionCount, projectCount }) => {
+    async ({ sectionCount, projectLeadCount }) => {
       const deleteMany = vi.fn();
       const repo = new AdminPrismaRepository(
         withTransaction({
           report: { findFirst: vi.fn(() => Promise.resolve(null)) },
           reportSection: { count: vi.fn(() => Promise.resolve(sectionCount)) },
-          project: { count: vi.fn(() => Promise.resolve(projectCount)) },
+          projectLead: { count: vi.fn(() => Promise.resolve(projectLeadCount)) },
           user: { deleteMany },
         }),
       );
@@ -100,7 +104,7 @@ describe("AdminPrismaRepository — deactivate/activate, stages", () => {
       withTransaction({
         report: { findFirst },
         reportSection: { count: vi.fn(() => Promise.resolve(0)) },
-        project: { count: vi.fn(() => Promise.resolve(0)) },
+        projectLead: { count: vi.fn(() => Promise.resolve(0)) },
         user: {
           deleteMany: vi.fn(() => rejectWith({ code: "P2003" })),
         },
@@ -117,7 +121,7 @@ describe("AdminPrismaRepository — deactivate/activate, stages", () => {
       withTransaction({
         report: { findFirst: vi.fn(() => Promise.resolve(null)) },
         reportSection: { count: vi.fn(() => Promise.resolve(0)) },
-        project: { count: vi.fn(() => Promise.resolve(0)) },
+        projectLead: { count: vi.fn(() => Promise.resolve(0)) },
         user: { deleteMany: vi.fn(() => Promise.reject(original)) },
       }),
     );

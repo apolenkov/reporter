@@ -67,7 +67,10 @@ describe("LeadForm Overview", () => {
     );
     const composer = await screen.findByRole("form", { name: "Resolve plan" });
     await user.click(within(composer).getByRole("button", { name: "Won't do" }));
-    await user.type(within(composer).getByRole("textbox"), "The dependency was retired");
+    const reason = within(composer).getByRole("textbox", { name: "Why won't this be done?" });
+    await user.type(reason, "The dependency was retired");
+    expect(reason).toHaveFocus();
+    expect(reason).toHaveValue("The dependency was retired");
     await user.click(within(composer).getByRole("button", { name: "Save outcome" }));
     await pollUntil(() => {
       expect(resolvePlan).toHaveBeenCalledOnce();
@@ -115,8 +118,10 @@ describe("LeadForm Overview", () => {
     await user.click(await screen.findByRole("button", { name: /^Replan deferred work: /u }));
     const form = screen.getByRole("form", { name: "Resolve plan" });
     await user.click(within(form).getByRole("button", { name: "Won't do" }));
-    const reason = within(form).getByRole("textbox");
+    const reason = within(form).getByRole("textbox", { name: "Why won't this be done?" });
     await user.type(reason, "The dependency was retired");
+    expect(reason).toHaveFocus();
+    expect(reason).toHaveValue("The dependency was retired");
     await user.click(within(form).getByRole("button", { name: "Save outcome" }));
     expect(await within(form).findByRole("alert")).toHaveTextContent("Could not save. Try again.");
     expect(reason).toHaveValue("The dependency was retired");
@@ -372,7 +377,7 @@ describe("LeadForm Overview", () => {
     expect(screen.queryByRole("link", { name: "Risks & decisions" })).toBeNull();
     expect(screen.queryByTestId("lead-report-form")).toBeNull();
     expect(documentActions).toBeVisible();
-    expect(screen.getByRole("button", { name: "What to fix" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Next → Review" })).toBeVisible();
     expect(screen.queryByTestId("report-toolbar")).toBeNull();
   });
 });

@@ -62,7 +62,7 @@ describe("LeadForm Overview", () => {
     );
     await user.click(
       await screen.findByRole("button", {
-        name: "Status not set",
+        name: "Carried status unconfirmed",
       }),
     );
     expect(screen.getByRole("menu")).toHaveAccessibleDescription(
@@ -72,13 +72,13 @@ describe("LeadForm Overview", () => {
     await user.click(screen.getByRole("menuitem", { name: "In progress" }));
     expect(
       await screen.findByRole("button", {
-        name: "Choose outcome: Current work. Status: In progress",
+        name: "All statuses: Current work",
       }),
-    ).toBeVisible();
+    ).toHaveAccessibleDescription(/^In progress/);
     expect(screen.queryByRole("textbox", { name: /Description/ })).toBeNull();
     await user.click(
       screen.getByRole("button", {
-        name: "Choose outcome: Current work. Status: In progress",
+        name: "All statuses: Current work",
       }),
     );
     expect(screen.getByRole("menuitem", { name: "In progress" })).toHaveAttribute(
@@ -108,13 +108,18 @@ describe("LeadForm Overview", () => {
     });
     expect(screen.queryByRole("textbox", { name: /Description/ })).toBeNull();
     await user.keyboard("Waiting for access{Enter}");
-    // The paused row keeps its quick icon — Done still lands in one click —
-    // so the written status is read from the menu that lists it as current.
     expect(
       await screen.findByRole("button", {
-        name: "Mark done: Current work",
+        name: "All statuses: Current work",
       }),
     ).toBeVisible();
+    await pollUntil(() => {
+      expect(
+        screen.getByRole("button", {
+          name: "All statuses: Current work",
+        }),
+      ).toHaveAccessibleDescription(/^Paused/);
+    });
     await user.click(screen.getByRole("button", { name: "All statuses: Current work" }));
     expect(screen.getByRole("menuitem", { name: "Paused…" })).toHaveAttribute(
       "aria-current",
@@ -140,9 +145,9 @@ describe("LeadForm Overview", () => {
     await user.click(screen.getByRole("button", { name: "Clear and mark done" }));
     expect(
       await screen.findByRole("button", {
-        name: "Choose outcome: Current work. Status: Done",
+        name: "All statuses: Current work",
       }),
-    ).toBeVisible();
+    ).toHaveAccessibleDescription(/^Done/);
     expect(screen.queryByText("Verify production")).toBeNull();
     expect(screen.queryByText(/Cancel, then choose/)).toBeNull();
   });
@@ -176,17 +181,14 @@ describe("LeadForm Overview", () => {
     );
     // The fix list lives on the Review step only, so the walk opens it first.
     await userEvent.click(await screen.findByRole("button", { name: "Review" }));
-    const action = await screen.findByRole("link", {
-      name: /Review "Current work"/,
+    const action = await screen.findByRole("button", {
+      name: "Review status of carried-over work “Current work” in the editor",
     });
     await userEvent.click(action);
-    // The carried row needs confirmation, so its icon keeps the plain
-    // "Status not set" name and opens the menu; the jump focuses it.
-    expect(
-      screen.getByRole("button", {
-        name: "Status not set",
-      }),
-    ).toHaveFocus();
+    const dialog = await screen.findByRole("dialog", { name: "Item" });
+    const field = within(dialog).getByRole("textbox", { name: /^Description/ });
+    expect(field).toHaveValue("Current work");
+    expect(field).toHaveFocus();
   });
   it("puts changes-requested feedback first below the header and focuses the actual record", async () => {
     const user = userEvent.setup();
@@ -259,7 +261,11 @@ describe("LeadForm Overview", () => {
     ]);
     await user.click(screen.getByRole("menuitem", { name: "Paused…" }));
     await waitFor(() => {
-      expect(within(preview).getByRole("textbox")).toHaveFocus();
+      expect(
+        within(screen.getByRole("dialog", { name: /Resolve this prior plan/ })).getByRole(
+          "textbox",
+        ),
+      ).toHaveFocus();
     });
   });
 
@@ -323,7 +329,7 @@ describe("LeadForm Overview", () => {
     );
     await user.click(within(composer).getByText("Parent and stages"));
     await user.selectOptions(
-      within(composer).getByLabelText("Product"),
+      within(composer).getByLabelText("Report object"),
       `product:${SECOND_PROJECT_ID}`,
     );
     expect(within(composer).getByText("Applied automatically")).toBeVisible();
@@ -461,8 +467,8 @@ describe("LeadForm Overview", () => {
     expect(done).toMatchObject({ type: "current", workflowStatus: "done" });
     expect(
       within(await itemPreview("Current work")).getByRole("button", {
-        name: /Status: Done/,
+        name: "All statuses: Current work",
       }),
-    ).toBeVisible();
+    ).toHaveAccessibleDescription(/^Done/);
   });
 });

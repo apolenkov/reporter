@@ -11,7 +11,11 @@ week's work. Each is now one plain choice or no choice at all.
 - Priority is one checkbox without a number; the stored rank is unchanged.
 - Only complete risks raise a status. A red or yellow mark without a risk gives no status, readers
   see "Unknown: no risk recorded", and submission sends every mark as on track.
-- A record opens as a centred dialog with every field; discarding any change asks first.
+- The column determines the week. A separate arrow moves a saved record.
+- The item, risk and decision editors share a grid, a surface and a save bar.
+  Unsaved edits remain protected when a dialog closes.
+- Lead sign-in chooses the latest eligible open period even for reports created together.
+  An unavailable previous plan is explained once on the carry tab.
 - The `Last week` tab lists all unanswered work together, newest week first. A row offers five
   answers. Marked rows share the three answers that need no individual reason. Each answer saves
   immediately. A failed batch stops on the affected row and keeps the remaining marks.
@@ -21,8 +25,8 @@ week's work. Each is now one plain choice or no choice at all.
 
 ## Non-goals
 
-No schema, API or stored-rank change; published weeks keep their frozen statuses.
+The schema, API contract and stored ranks are unchanged. Published weeks keep their frozen statuses.
 
 ## Impact
 
-Web lead form, slides, head surfaces and printed report; browser scenarios.
+Active week selection for leads, web lead form, slides, head surfaces, printed report and browser scenarios.

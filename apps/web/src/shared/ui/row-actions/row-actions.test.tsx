@@ -179,3 +179,23 @@ describe("RowActions", () => {
     ).toBeInTheDocument();
   });
 });
+
+it("returns the menu portal to the document after switching from phone to desktop", async () => {
+  const user = userEvent.setup();
+  const items = [{ key: "archive", label: "Archive", onSelect: vi.fn() }];
+  const row = (phoneMenu: boolean) => (
+    <main>
+      <RowActions name="Alice" items={items} phoneMenu={phoneMenu} />
+    </main>
+  );
+  const { rerender } = render(row(true));
+  const main = screen.getByRole("main");
+  const trigger = screen.getByRole("button", { name: "More actions for Alice" });
+  await user.click(trigger);
+  expect(main).toContainElement(screen.getByRole("menu"));
+  await user.keyboard("{Escape}");
+
+  rerender(row(false));
+  await user.click(trigger);
+  expect(main).not.toContainElement(screen.getByRole("menu"));
+});

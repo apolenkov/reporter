@@ -71,3 +71,36 @@ export async function assertBlockedSubmit(submit: string): Promise<void> {
   assert.equal(refsByRole(data, "dialog").length, 0);
   assert.equal(refsByRole(data, "alertdialog").length, 0);
 }
+
+export const TARGET_PROBLEMS = `(() => {
+  const root = document.documentElement;
+  const problems = [];
+  if (root.scrollWidth > root.clientWidth) problems.push('page scrolls sideways: ' + root.scrollWidth);
+  const controls = document.querySelectorAll(
+    '.lead-week-header button, .lead-week-header a, .lead-week-actions summary, [data-guided-step], [data-fold-all]',
+  );
+  const fold = document.querySelector('[data-fold-all]')?.getBoundingClientRect();
+  if (fold?.width) problems.push('wide fold action visible on a phone');
+  if (!document.querySelector('.phone-unit-heading [data-unit-collapse]')?.checkVisibility()) {
+    problems.push('missing phone disclosure');
+  }
+  for (const element of controls) {
+    if (!element.checkVisibility()) continue;
+    const box = element.getBoundingClientRect();
+    const name = element.getAttribute('aria-label') || element.textContent.trim();
+    if (element.hasAttribute('data-guided-step') && fold &&
+        box.left < fold.right && box.right > fold.left &&
+        box.top < fold.bottom && box.bottom > fold.top) {
+      problems.push(name + ' overlaps the fold action');
+    }
+    if (box.width < 43.5 || box.height < 43.5) problems.push(name + ' is smaller than 44px');
+    if (box.left < 0 || box.right > root.clientWidth + 1) problems.push(name + ' leaves the screen');
+  }
+  return problems.join('; ');
+})()`;
+
+export const FIRST_FIELD_TOP = `(() => {
+  const fields = [...document.querySelectorAll('[data-testid=lead-completion-scrollport] :is(textarea, input)')];
+  const field = fields.find(element => element.checkVisibility());
+  return field ? Math.round(field.getBoundingClientRect().top) : -1;
+})()`;

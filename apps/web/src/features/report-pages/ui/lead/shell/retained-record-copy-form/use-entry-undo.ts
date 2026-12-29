@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import type { DraftPatch } from "../../../../../report-sections";
 import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-status-overview-item-editor";
-import { overviewAcknowledgedItem } from "../overview-active-record/overview-editor-recovery";
+import { overviewAcknowledgedItem } from "../overview-editor-recovery/overview-editor-recovery";
 import { type UndoTarget, workSignature } from "../overview-record-state/overview-undo";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
 

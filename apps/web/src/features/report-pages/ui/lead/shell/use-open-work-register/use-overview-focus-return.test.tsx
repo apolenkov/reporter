@@ -1,6 +1,7 @@
 import { act, render, renderHook, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import { HintTooltip } from "../../../../../../shared/ui/report-shell/reason-tooltip";
 import { type OverviewCreatedFocus, useOverviewFocusReturn } from "./use-overview-focus-return";
 
 function createdMark() {
@@ -12,6 +13,43 @@ function createdMark() {
   };
   return { created, marks: { takeCreated } };
 }
+
+it("restores focus without opening a hint until the next keyboard visit", async () => {
+  render(
+    <main>
+      <HintTooltip content="Edit entry" openOnClick={false}>
+        <button data-overview-focus="details:current:item">Edit</button>
+      </HintTooltip>
+      <button>Save</button>
+    </main>,
+  );
+  const hook = renderHook(({ open }) => useOverviewFocusReturn(open), {
+    initialProps: { open: false },
+  });
+  const edit = screen.getByRole("button", { name: "Edit" });
+  const save = screen.getByRole("button", { name: "Save" });
+  const matches = edit.matches.bind(edit);
+  vi.spyOn(edit, "matches").mockImplementation((selector) =>
+    selector === ":focus-visible" ? true : matches(selector),
+  );
+  act(() => {
+    hook.result.current("details:current:item");
+  });
+  hook.rerender({ open: true });
+  save.focus();
+  hook.rerender({ open: false });
+  expect(edit).toHaveFocus();
+  expect(screen.queryByRole("tooltip")).toBeNull();
+  act(() => {
+    save.focus();
+  });
+  act(() => {
+    edit.focus();
+  });
+  const hint = await screen.findByRole("tooltip");
+  expect(hint).toHaveTextContent("Edit entry");
+  expect(screen.getByRole("main")).toContainElement(hint);
+});
 
 describe("overview created-item focus", () => {
   it("focuses the created item's visible control ahead of the opener", () => {

@@ -28,7 +28,7 @@
     "onTrack": "On track",
     "markedRed": "Unknown: no risk recorded",
     "markedYellow": "Unknown: no risk recorded",
-    "markedCount": "Products with a status but without a risk or blocker: {count}"
+    "markedCount": "Objects with a status but without a risk or blocker: {count}"
   },
   "progress": {
     "planned": "Planned",

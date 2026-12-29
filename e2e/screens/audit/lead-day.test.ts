@@ -1,14 +1,6 @@
-// The "lead day" run: one lead's working day in the Russian interface at 1440
-// and 360, measured after every action. Each step reads the top and left edge
-// of the entry field, of the button it pressed, of the first card header and
-// of the tab row before and after the action, plus what holds focus, how many
-// presses the step took, whether the page scrolled on its own, and which card
-// buttons stay hidden until hover (opacity and visibility compared around a
-// pointer move over the header). A missing entry field or a shift over one CSS pixel
-// after a save fails the step. Every selector is a
-// role and a dictionary label, so the walk fits the current cards and the
-// coming field-on-top cards alike. Output: lead-day.tsv plus one full-page
-// screenshot per step, named by its step number, in $SHOTS_DIR.
+// A lead's day in Russian at 1440 and 360. Each action writes a screenshot
+// and its anchors, focus, presses, scroll and hover changes to lead-day.tsv.
+// A missing field or a shift over one CSS pixel after saving fails the step.
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -25,6 +17,7 @@ import {
   refsByRole,
   waitText,
 } from "../../lead-form/browser.js";
+import { centerControl } from "../../lead-form/focus.js";
 import { scopeSnapshot, waitClosed, waitScope } from "../../lead-form/helpers.js";
 import { waitSnapshot } from "../../lead-form/overview/wait-snapshot.js";
 import { POINTER, signInAsLead } from "../../lead-form/tests/circle/ru-input.js";
@@ -42,10 +35,21 @@ import { prepareE2eData } from "../../setup/lane/reset.js";
 import { SHOTS_DIR_ENV, shotsDirectory } from "../screen-catalog.js";
 import { confirmProgress, fillRecordForm, waitVisibleRecord } from "./lead-day-forms.js";
 import {
+  checkPhoneRecords,
   DAY,
+  DECISION_TEXT,
   decisionForm,
+  DONE_COUNT,
+  doneText,
+  editedText,
   entryLine,
+  entryOrder,
+  entryQuestion,
   type EntryWeek,
+  PLAN_COUNT,
+  planText,
+  productText,
+  RISK_TEXT,
   riskForm,
   unitCard,
 } from "./lead-day-labels.js";
@@ -55,21 +59,19 @@ import {
   createDayRun,
   createTsv,
   type DayRun,
+  openPhoneCard,
+  PHONE,
   type Scope,
   type StepPlan,
+  togglePhoneCard,
+  waitPhoneCard,
 } from "./lead-day-support.js";
 
 const WIDE = 1440;
-const PHONE = 360;
 const VIEWPORT_HEIGHT = 900;
 const TALL_SUBMIT_HEIGHT = 1400;
 const TEST_TIMEOUT_MS = 60 * 60_000;
 const EXPECTED_STEPS = 32;
-
-const doneText = (index: number): string => `E2E lead day: completed task ${String(index)}`;
-const planText = (index: number): string => `E2E lead day: plan ${String(index)}`;
-const RISK_TEXT = "E2E lead day: contractor delay risk";
-const DECISION_TEXT = "E2E lead day: release moved to Thursday";
 
 const weekPath = (reportId: string): string => `/reporter/report/${reportId}`;
 const field = (label: string): RegExp => new RegExp(`^${label}$`, "u");
@@ -78,53 +80,83 @@ async function waitReadable(text: string): Promise<void> {
   await waitSnapshot((data) => data.snapshot.includes(text), `Expected readable text: ${text}`);
 }
 
-/** Read rendered lines inside this card, excluding hidden copies and notifications. */
-async function entryOrder(card: string, count: number): Promise<readonly string[]> {
-  const selector = `main article[aria-label=${JSON.stringify(card)}]`;
-  const data = await command([
-    "eval",
-    `document.querySelector(${JSON.stringify(selector)})?.innerText`,
-  ]);
-  assert.equal(typeof data.result, "string", "Expected a visible activity card");
-  const actual = Array.from(
-    String(data.result).matchAll(/E2E lead day: completed task (\d+)/gu),
-    (match) => Number(match[1]),
-  );
-  const expected = Array.from({ length: count }, (_, index) => index + 1);
-  assert.deepEqual(actual, expected, "Activity entries must stay in input order");
-  return ["entry-order", expected.join(","), actual.join(","), "0"];
-}
-
-/** The question the entry field asks at rest, compared with the dictionary. */
-async function entryQuestion(): Promise<readonly (readonly string[])[]> {
-  const data = await command([
-    "eval",
-    `(() => { const field = document.querySelector('main textarea');
-      const asked = field?.placeholder ?? "none";
-      const expected = ${JSON.stringify([DAY.doneQuestion, DAY.planQuestion])};
-      return ["field-question", asked, expected.join(" / "),
-        expected.includes(asked) ? "match" : "mismatch"]; })()`,
-  ]);
-  return [data.result as readonly string[]];
-}
-
 /** The minimal open draft has just one item. Delete it through the normal editor. */
 async function emptyDraft(run: DayRun): Promise<void> {
   await run.clickRole("button", DAY.stepWrite);
   await waitScope({ role: "region", name: RU.overview });
-  await run.clickRole("button", DAY.editMinimal);
-  await run.clickRole("button", DAY.delete);
+  if (run.width === PHONE) {
+    await waitPhoneCard(unitCard(LEAD_FORM_FIXTURE.productName, "product"));
+    const trigger = await run.findRef("button", editTrigger(DAY.minimal));
+    await centerControl(trigger);
+    await run.tap(trigger);
+    await waitScope(DAY.phoneRecord);
+    await run.tap(await run.findRef("button", DAY.phoneMore, DAY.phoneRecord));
+    await run.clickRole("button", DAY.delete, { inside: DAY.phoneRecord });
+  } else {
+    await run.clickRole("button", DAY.editMinimal);
+    await run.clickRole("button", DAY.delete);
+  }
   const inside = { role: "alertdialog", name: DAY.deleteTitle };
   await waitScope(inside);
   await run.clickRole("button", DAY.delete, { inside });
   await waitText(DAY.entryDeleted);
   await waitClosed(inside);
+  await waitSaved();
+}
+
+function wideFolds(run: DayRun): readonly StepPlan[] {
+  const fold = (action: string, name: string, expanded: boolean): StepPlan => ({
+    action,
+    work: async () => {
+      const all = name === DAY.collapseAll || name === DAY.expandAll;
+      const probe = `button[data-unit-collapse][aria-label=${JSON.stringify(name)}]`;
+      await run.clickRole("button", name, all ? {} : { probe });
+      const selector = all ? "[data-unit-collapse]" : "[data-lead-day-probe]";
+      await waitFn(`(() => {
+        const folds = [...document.querySelectorAll('main article ${selector}')];
+        return ${all ? "folds.length > 1" : "folds.length === 1"}
+          && folds.every(b => b.getAttribute('aria-expanded') === '${String(expanded)}');
+      })()`);
+      return [];
+    },
+  });
+  return [
+    fold("collapse card", DAY.collapse(RECORD_PRODUCT), false),
+    fold("expand card", DAY.expand(RECORD_PRODUCT), true),
+    fold("collapse all", DAY.collapseAll, false),
+    fold("expand all", DAY.expandAll, true),
+  ];
+}
+
+function phoneFolds(run: DayRun, activity: string, product: string): readonly StepPlan[] {
+  const toggle = (action: string, card: string, open: boolean): StepPlan => ({
+    action,
+    work: async () => {
+      await togglePhoneCard(run, card);
+      await waitPhoneCard(open ? card : null);
+      return [];
+    },
+  });
+  return [
+    toggle("collapse card", activity, false),
+    {
+      action: "reload folded week",
+      hover: false,
+      work: async () => {
+        await command(["reload"]);
+        await waitPhoneCard(null);
+        return [];
+      },
+    },
+    toggle("expand card", product, true),
+    toggle("switch to activity", activity, true),
+  ];
 }
 
 /** One lead day at one width: the steps of the brief, in the walked order. */
 function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
   const F = LEAD_FORM_FIXTURE;
-  const activityName = unitCard(F.activityName, "activity");
+  const activityName = unitCard(F.activityName, "product");
   const carriedName = unitCard(F.carriedProductName, "product");
   const activity: Scope = { role: "article", name: activityName };
   const carried: Scope = { role: "article", name: carriedName };
@@ -135,13 +167,16 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
   const addRecord = (unit: string, week: EntryWeek, index: number): StepPlan => {
     const product = unit !== F.activityName;
     const action =
-      week === "current" ? `record ${String(index)} of 5` : `plan ${String(index)} of 3`;
+      week === "current"
+        ? `record ${String(index)} of ${String(DONE_COUNT)}`
+        : `plan ${String(index)} of ${String(PLAN_COUNT)}`;
     const entry = week === "current" ? doneText(index) : planText(index);
     return {
       action: product ? `product update ${String(index)}` : action,
+      prepare: () => openPhoneCard(run, product ? unitCard(unit, "product") : activityName),
       fieldLabel: entryLine(unit, week),
       work: async () => {
-        const text = product ? `E2E product update ${String(index)}` : entry;
+        const text = product ? productText(index) : entry;
         await run.typeEntry(unit, week, text);
         await waitReadable(text);
         await waitSaved();
@@ -158,7 +193,11 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
         await waitScope(WEEK_HEADING);
         await run.clickRole("button", DAY.stepWrite);
         await waitScope(overviewRegion);
-        await waitFn("Boolean(document.querySelector('main textarea:enabled'))");
+        if (run.width === PHONE) await waitPhoneCard(unitCard(F.productName, "product"));
+        await waitScope({ role: "textbox", name: entryLine(F.productName, "current") });
+        await waitFn(
+          "Array.from(document.querySelectorAll('main textarea:enabled')).some(el => el.checkVisibility())",
+        );
         const rows = await command(["get", "count", "main .overview-record"]);
         assert.equal(rows.count, 0, "The open draft must have no records after reload");
         return [["records", "0", String(rows.count), "0"]];
@@ -183,14 +222,8 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
         return await entryQuestion();
       },
     },
-    addRecord(F.activityName, "current", 1),
-    addRecord(F.activityName, "current", 2),
-    addRecord(F.activityName, "current", 3),
-    addRecord(F.activityName, "current", 4),
-    addRecord(F.activityName, "current", 5),
-    addRecord(F.activityName, "next", 1),
-    addRecord(F.activityName, "next", 2),
-    addRecord(F.activityName, "next", 3),
+    ...Array.from({ length: DONE_COUNT }, (_, i) => addRecord(F.activityName, "current", i + 1)),
+    ...Array.from({ length: PLAN_COUNT }, (_, i) => addRecord(F.activityName, "next", i + 1)),
     // These products need their own updates before the week can be submitted.
     addRecord(RECORD_PRODUCT, "current", 1),
     addRecord(F.singleStageProductName, "current", 2),
@@ -205,16 +238,22 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
     {
       action: "edit record",
       work: async () => {
-        const original = doneText(5);
-        const edited = `${original}, regression checked`;
-        await run.clickRole("button", editTrigger(original), {
-          probe: `[aria-label="${editTrigger(original)}"]`,
-        });
-        // The inline editor is a labelled textbox; fill it, then leave the
-        // field, as a click elsewhere on the page does, to save.
-        await run.fill(await run.findRef("textbox", RU.textEditor), edited);
-        await run.tap(await run.findRef(WEEK_HEADING.role, WEEK_HEADING.name));
-        await waitReadable(edited);
+        await openPhoneCard(run, activityName);
+        const original = doneText(DONE_COUNT);
+        const probe = `button[aria-label=${JSON.stringify(editTrigger(original))}]`;
+        if (run.width === PHONE) await centerControl(probe);
+        await run.clickRole("button", editTrigger(original), { probe });
+        if (run.width === PHONE) {
+          const inside = DAY.phoneRecord;
+          await waitScope(inside);
+          await run.fill(await run.findRef("textbox", DAY.phoneDescription, inside), editedText);
+          await run.clickRole("button", RU.save, { inside });
+          await waitClosed(inside);
+        } else {
+          await run.fill(await run.findRef("textbox", RU.textEditor), editedText);
+          await run.tap(await run.findRef(WEEK_HEADING.role, WEEK_HEADING.name));
+        }
+        await waitScope({ role: "button", name: editTrigger(editedText) });
         await waitSaved();
         return [];
       },
@@ -222,6 +261,11 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
     {
       action: "change status",
       work: async () => {
+        if (run.width === PHONE) {
+          await openPhoneCard(run, carriedName);
+          await verifyWeekLayout(run);
+          return [];
+        }
         await run.clickRole("button", RU.unsetStatus, {
           inside: carried,
           probe: `article[aria-label=${JSON.stringify(carriedName)}] button[aria-label=${JSON.stringify(RU.unsetStatus)}]`,
@@ -241,6 +285,7 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
     {
       action: "add risk",
       work: async () => {
+        await openPhoneCard(run, activityName);
         await fillRecordForm(run, {
           addLabel: DAY.addRisk,
           formName: riskForm(F.activityName),
@@ -260,6 +305,7 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
     {
       action: "add decision",
       work: async () => {
+        await openPhoneCard(run, activityName);
         await fillRecordForm(run, {
           addLabel: DAY.addDecision,
           formName: decisionForm(F.activityName),
@@ -273,56 +319,20 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
         return [];
       },
     },
-    {
-      action: "collapse card",
-      work: async () => {
-        await run.clickRole("button", DAY.collapse(RECORD_PRODUCT), {
-          probe: `button[data-unit-collapse][aria-label=${JSON.stringify(DAY.collapse(RECORD_PRODUCT))}]`,
-        });
-        await waitFn(
-          `document.querySelector('main article [data-lead-day-probe]')?.getAttribute('aria-expanded') === 'false'`,
-        );
-        return [];
-      },
-    },
-    {
-      action: "expand card",
-      work: async () => {
-        await run.clickRole("button", DAY.expand(RECORD_PRODUCT), {
-          probe: `button[data-unit-collapse][aria-label=${JSON.stringify(DAY.expand(RECORD_PRODUCT))}]`,
-        });
-        await waitFn(
-          `document.querySelector('main article [data-lead-day-probe]')?.getAttribute('aria-expanded') === 'true'`,
-        );
-        return [];
-      },
-    },
-    {
-      action: "collapse all",
-      work: async () => {
-        await run.clickRole("button", DAY.collapseAll);
-        await waitFn(
-          `[...document.querySelectorAll('main article [data-unit-collapse]')].every((b) => b.getAttribute('aria-expanded') === 'false')`,
-        );
-        return [];
-      },
-    },
-    {
-      action: "expand all",
-      work: async () => {
-        await run.clickRole("button", DAY.expandAll);
-        await waitFn(
-          `[...document.querySelectorAll('main article [data-unit-collapse]')].every((b) => b.getAttribute('aria-expanded') === 'true')`,
-        );
-        return [];
-      },
-    },
+    ...(run.width === PHONE
+      ? phoneFolds(run, activityName, unitCard(RECORD_PRODUCT, "product"))
+      : wideFolds(run)),
     {
       action: "reload page",
       hover: false,
       work: async () => {
         await command(["reload"]);
         await waitScope(WEEK_HEADING);
+        if (run.width === PHONE) {
+          await waitPhoneCard(activityName);
+          await checkPhoneRecords();
+          return [await entryOrder(activityName, DONE_COUNT)];
+        }
         return [];
       },
     },
@@ -349,7 +359,8 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
       work: async () => {
         await run.clickRole("button", RU.toWrite);
         await waitScope(overviewRegion);
-        return [await entryOrder(activityName, 5)];
+        await openPhoneCard(run, activityName);
+        return [await entryOrder(activityName, DONE_COUNT)];
       },
     },
     {
@@ -369,7 +380,8 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
           `document.querySelectorAll('#overview-readiness a[href^="#"]').length`,
         ]);
         const count = links.result;
-        if (typeof count !== "number" || count === 0) {
+        assert.equal(typeof count, "number", "Missing readiness link count");
+        if (count === 0) {
           return [["errors", "none", "none", "0"]];
         }
         await markProbe('#overview-readiness a[href^="#"]');
@@ -418,12 +430,13 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
       hover: false,
       work: async () => {
         await waitScope({ role: "button", name: RU.requestReopen });
+        await openPhoneCard(run, activityName);
         const state = await command([
           "eval",
           `(() => { const el = document.querySelector('main');
             return ["submitted", (el?.textContent ?? "").includes(${JSON.stringify(DAY.submitted)}) ? "yes" : "no", "yes", "—"]; })()`,
         ]);
-        return [state.result as readonly string[], await entryOrder(activityName, 5)];
+        return [state.result as readonly string[], await entryOrder(activityName, DONE_COUNT)];
       },
     },
     {

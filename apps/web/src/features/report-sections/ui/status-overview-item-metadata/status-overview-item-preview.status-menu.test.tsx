@@ -25,13 +25,10 @@ const item: StatusOverviewItem = {
   continuity: "continued",
 };
 
-// The static form of the icon names the outcome to choose; a writable row is
-// quick, so its icon offers Done in one click beside the all-statuses menu.
-const QUICK_ICON = "Mark done: Original text";
 const MENU_TRIGGER = "All statuses: Original text";
 
 describe("StatusOverviewItemPreview status menu", () => {
-  it("opens a menu of every status beside the quick icon, never by cycling", async () => {
+  it("opens every status from a single icon without writing", async () => {
     const user = userEvent.setup();
     const onSetStatus = vi.fn();
     const onEditItem = vi.fn();
@@ -39,14 +36,11 @@ describe("StatusOverviewItemPreview status menu", () => {
       <StatusOverviewItemPreview item={item} onEditItem={onEditItem} onSetStatus={onSetStatus} />,
     );
 
-    // The icon is the quick Done; the whole list waits in the menu beside it,
-    // and the readiness deep link still anchors on the icon's focus key.
-    expect(screen.getByRole("button", { name: QUICK_ICON })).toHaveAttribute(
-      "data-overview-focus",
-      "edit:current:stable-1",
-    );
     const trigger = screen.getByRole("button", { name: MENU_TRIGGER });
+    expect(trigger).toHaveAttribute("data-overview-focus", "edit:current:stable-1");
+    expect(trigger).toHaveAccessibleDescription("In progress");
     await user.click(trigger);
+    expect(onSetStatus).not.toHaveBeenCalled();
     const labels = screen.getAllByRole("menuitem").map((entry) => entry.textContent);
     expect(labels).toEqual([
       "Done",
@@ -87,10 +81,6 @@ describe("StatusOverviewItemPreview status menu", () => {
     const user = userEvent.setup();
     render(<StatusOverviewItemPreview item={item} onSetStatus={vi.fn()} />);
 
-    // Tab reaches the quick icon first, then the quiet menu control; the menu
-    // opens from the keyboard and Escape returns focus exactly where it left.
-    await user.tab();
-    expect(screen.getByRole("button", { name: QUICK_ICON })).toHaveFocus();
     const trigger = screen.getByRole("button", { name: MENU_TRIGGER });
     await user.tab();
     expect(trigger).toHaveFocus();
@@ -118,7 +108,7 @@ describe("StatusOverviewItemPreview status menu", () => {
     );
 
     const trigger = screen.getByRole("button", {
-      name: "Status not set",
+      name: "Carried status unconfirmed",
     });
     expect(trigger).toHaveAttribute("id", "confirm:current:stable-1");
     expect(trigger).toHaveAttribute("data-overview-focus", "confirm:current:stable-1");
@@ -151,7 +141,7 @@ describe("StatusOverviewItemPreview status menu", () => {
 
     expect(
       screen.getByRole("button", {
-        name: "Status not set",
+        name: "Carried status unconfirmed",
       }),
     ).toBeInTheDocument();
   });
@@ -206,7 +196,7 @@ describe("StatusOverviewItemPreview status menu", () => {
 });
 
 it.each(["planned", "in_progress", "paused", "postponed", "done"] as const)(
-  "shows only the icon and menu for %s",
+  "uses the icon as the sole status trigger for %s",
   async (workflowStatus) => {
     const user = userEvent.setup();
     render(
@@ -215,7 +205,8 @@ it.each(["planned", "in_progress", "paused", "postponed", "done"] as const)(
       </OverviewLayoutContext.Provider>,
     );
     const menu = screen.getByRole("button", { name: MENU_TRIGGER });
-    expect(menu.parentElement?.querySelectorAll("button")).toHaveLength(2);
+    expect(menu.closest(".overview-status-buttons")?.querySelectorAll("button")).toHaveLength(1);
+    expect(menu).toHaveAttribute("data-overview-status-action");
     await user.click(menu);
     expect(
       screen

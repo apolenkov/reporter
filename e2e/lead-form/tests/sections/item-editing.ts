@@ -18,8 +18,8 @@ import {
   fill,
   ITEM_DIALOG,
   openSlides,
-  type ParentCase,
   PARENTS,
+  type ParentScenario,
   persistedOverviewReload,
   persistedReload,
   PRIORITY_LABEL,
@@ -82,7 +82,7 @@ async function stageInvalid(): Promise<unknown> {
 }
 
 async function switchToMultiStageProduct(text: string): Promise<void> {
-  await select("Parent", PRODUCT.name);
+  await select("Product", PRODUCT.name);
   await assertModal(`Edit item — ${PRODUCT.name}`);
   await assertItemExtras(RETAINED_NEXT_STEP, true);
   assert.equal(await value("textbox", DESCRIPTION_LABEL), text);
@@ -100,8 +100,8 @@ async function switchToMultiStageProduct(text: string): Promise<void> {
   assert.equal(await checked("Testing"), true);
 }
 
-async function createEditDeleteItem(parent: ParentCase, week: Week): Promise<void> {
-  const text = `E2E ${parent.kind} ${week.toLowerCase()} item`;
+async function createEditDeleteItem(parent: ParentScenario, week: Week): Promise<void> {
+  const text = `E2E ${parent.label} ${week.toLowerCase()} item`;
   await openLeadReport();
   await continueToWriteStep();
   await createItem(parent, week, { text });
@@ -119,7 +119,7 @@ async function createEditDeleteItem(parent: ParentCase, week: Week): Promise<voi
 }
 
 async function switchToSingleStageProduct(text: string): Promise<void> {
-  await select("Parent", LEAD_FORM_FIXTURE.singleStageProductName);
+  await select("Product", LEAD_FORM_FIXTURE.singleStageProductName);
   await waitText("Applied automatically");
   await assertSingleStageProduct();
   await assertItemExtras(RETAINED_NEXT_STEP, true);
@@ -135,8 +135,8 @@ async function switchToSingleStageProduct(text: string): Promise<void> {
   });
 }
 
-async function switchBackToActivity(text: string): Promise<void> {
-  await select("Parent", ACTIVITY.name);
+async function switchBackToUnstagedProduct(text: string): Promise<void> {
+  await select("Product", ACTIVITY.name);
   await assertModal(`Edit item — ${ACTIVITY.name}`);
   await assertNoItemStages();
   await assertItemExtras(RETAINED_NEXT_STEP, true);
@@ -161,7 +161,7 @@ async function itemParentChoicesKeepOwnership(): Promise<void> {
   await setPriority(true);
   await switchToMultiStageProduct(text);
   await switchToSingleStageProduct(text);
-  await switchBackToActivity(text);
+  await switchBackToUnstagedProduct(text);
 }
 
 async function assertCompletedItemRejectsNextStep(): Promise<void> {
@@ -209,7 +209,7 @@ async function itemNextStepAndPriorityPersistAndClear(): Promise<void> {
 export function registerItemEditingCases(): void {
   for (const parent of PARENTS) {
     for (const week of ["Current", "Next"] as const) {
-      void test(`${parent.kind} ${week} items support create, edit and delete`, () =>
+      void test(`${parent.label} ${week} items support create, edit and delete`, () =>
         createEditDeleteItem(parent, week));
     }
   }

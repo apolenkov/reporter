@@ -238,7 +238,7 @@ describe("SearchPrismaRepository — immutable published scope (integration)", (
       data: {
         id,
         reportSectionId,
-        productId: PROJECT_ID,
+        projectId: PROJECT_ID,
         text: `${Q} go decision`,
         owner: "owner",
         impact: "high",
@@ -285,10 +285,12 @@ describe("SearchPrismaRepository — immutable published scope (integration)", (
       ],
     });
     await prisma.project.create({
-      data: { id: PROJECT_ID, name: "Parity Platform", leadId: LEAD_A_ID },
-    });
-    await prisma.groupProduct.create({
-      data: { groupId: GROUP_A_ID, productId: PROJECT_ID },
+      data: {
+        id: PROJECT_ID,
+        name: "Parity Platform",
+        groupId: GROUP_A_ID,
+        leads: { create: { leadId: LEAD_A_ID } },
+      },
     });
 
     await createReport(REPORT_PUB_ID, "published", {

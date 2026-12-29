@@ -173,6 +173,52 @@ describe("week move through reports.saveDraft (integration)", () => {
     await disconnectTestPrisma();
   });
 
+  it("keeps five entries in order across draft saves, a fresh read and submission", async () => {
+    const projectId = testData.project.id;
+    const period = { reportId: testData.report.id };
+    const lead = await leadCaller();
+    const expected = [ITEM_TEXT];
+    let { section } = await lead.leadForm.byPeriod(period);
+    const draft = draftPayload(section.reportSectionId, section.version, {
+      projectId,
+      type: "current",
+    });
+    const template = expectDefined(draft.items[0]);
+
+    // The first entry was already saved in beforeEach. A new row has no stableId yet.
+    for (const text of ["Review", "Prepare", "Review", "Deliver"]) {
+      expected.push(text);
+      section = await lead.reports.saveDraft({
+        ...draft,
+        version: section.version,
+        items: [...section.items, { ...template, text, stableId: undefined }],
+      });
+      expect(section.items.map((item) => item.text)).toEqual(expected);
+    }
+
+    const ids = section.items.map((item) => item.stableId);
+    expect(new Set(ids).size).toBe(expected.length);
+    const reloaded = await leadCaller();
+    const { section: saved } = await reloaded.leadForm.byPeriod(period);
+    expect(saved.version).toBe(testData.section.version + expected.length);
+    expect(saved.items.map((item) => item.stableId)).toEqual(ids);
+    expect(saved.items.map((item) => item.text)).toEqual(expected);
+
+    await reloaded.reports.submit({
+      ...draft,
+      version: saved.version,
+      items: saved.items,
+      confirmed: true,
+      activityStatuses: [],
+      projectStatuses: [{ projectId, status: "green" }],
+      stageStatuses: [{ projectId, stageId: STAGE_ID, status: "green" }],
+    });
+    const { section: submitted } = await (await leadCaller()).leadForm.byPeriod(period);
+    expect(submitted.status).toBe("submitted");
+    expect(submitted.items.map((item) => item.stableId)).toEqual(ids);
+    expect(submitted.items.map((item) => item.text)).toEqual(expected);
+  });
+
   it("persists a current → next move with stableId, text, tag and progress unchanged", async () => {
     const lead = await leadCaller();
     const before = expectDefined(await readSection());

@@ -7,15 +7,14 @@ import { AdminSnapshotConflictError } from "../admin-errors.js";
 interface AssignmentGraph {
   user: { id: string; role: string; reportingGroupId: string | null };
   group: { id: string; headUserId: string | null };
-  project: { id: string; leadId: string; ownershipGroupId: string | null };
+  project: { id: string; leadIds: readonly string[]; ownershipGroupId: string | null };
 }
 
 interface AssignmentRows {
   users: Map<string, AssignmentGraph["user"]>;
   groups: Map<string, AssignmentGraph["group"]>;
   projects: Map<string, AssignmentGraph["project"]>;
-  activities: readonly { leadId: string; activity: { groupId: string } }[];
-  previousLeadByProject: Map<string, string>;
+  previousLeadsByProject: Map<string, readonly string[]>;
 }
 
 async function lockExistingAssignmentRows(tx: Prisma.TransactionClient): Promise<void> {
@@ -44,39 +43,34 @@ async function lockExistingAssignmentRows(tx: Prisma.TransactionClient): Promise
 
 function toProjectAssignment(project: {
   id: string;
-  leadId: string;
-  groupProducts: readonly { groupId: string }[];
+  groupId: string | null;
+  leads: readonly { leadId: string }[];
 }): AssignmentGraph["project"] {
   return {
     id: project.id,
-    leadId: project.leadId,
-    ownershipGroupId: project.groupProducts[0]?.groupId ?? null,
+    leadIds: project.leads.map((lead) => lead.leadId),
+    ownershipGroupId: project.groupId,
   };
 }
 
 async function readAssignmentRows(tx: Prisma.TransactionClient): Promise<AssignmentRows> {
-  const [currentUsers, currentGroups, currentProjects, activities] = await Promise.all([
+  const [currentUsers, currentGroups, currentProjects] = await Promise.all([
     tx.user.findMany({
       select: { id: true, role: true, reportingGroupId: true },
     }),
     tx.reportingGroup.findMany({ select: { id: true, headUserId: true } }),
     tx.project.findMany({
-      select: {
-        id: true,
-        leadId: true,
-        groupProducts: { select: { groupId: true } },
-      },
-    }),
-    tx.projectActivityLead.findMany({
-      select: { leadId: true, activity: { select: { groupId: true } } },
+      select: { id: true, groupId: true, leads: { select: { leadId: true } } },
     }),
   ]);
+  const projects = new Map(
+    currentProjects.map((project) => [project.id, toProjectAssignment(project)]),
+  );
   return {
     users: new Map(currentUsers.map((user) => [user.id, user])),
     groups: new Map(currentGroups.map((group) => [group.id, group])),
-    projects: new Map(currentProjects.map((project) => [project.id, toProjectAssignment(project)])),
-    activities,
-    previousLeadByProject: new Map(currentProjects.map((project) => [project.id, project.leadId])),
+    projects,
+    previousLeadsByProject: new Map([...projects.values()].map(({ id, leadIds }) => [id, leadIds])),
   };
 }
 
@@ -94,13 +88,22 @@ function applySnapshotAssignments(rows: AssignmentRows, snapshot: AdminSnapshot)
       headUserId: group.headUserId ?? null,
     });
   }
-  for (const project of snapshot.projects) {
-    rows.projects.set(project.id, {
-      id: project.id,
-      leadId: project.leadId,
-      ownershipGroupId: rows.projects.get(project.id)?.ownershipGroupId ?? null,
-    });
+  for (const project of snapshot.projects) applyProject(rows, project);
+}
+
+function applyProject(rows: AssignmentRows, project: AdminSnapshot["projects"][number]): void {
+  const current = rows.projects.get(project.id);
+  // A legacy row cannot describe which of several existing assignments to keep.
+  if ("leadId" in project && current !== undefined && current.leadIds.length > 1) {
+    throw new AdminSnapshotConflictError(
+      `Project ${project.id} currently has ${current.leadIds.length} leads; the snapshot format restores exactly one lead. Resolve the leads and retry.`,
+    );
   }
+  rows.projects.set(project.id, {
+    id: project.id,
+    leadIds: "leadIds" in project ? project.leadIds : [project.leadId],
+    ownershipGroupId: current?.ownershipGroupId ?? null,
+  });
 }
 
 function isEligibleHead(head: AssignmentGraph["user"] | undefined, groupId: string): boolean {
@@ -117,27 +120,25 @@ function assertGroupHeads(rows: AssignmentRows): void {
   }
 }
 
-function assertActivityLeads(rows: AssignmentRows): void {
-  for (const activity of rows.activities) {
-    const lead = rows.users.get(activity.leadId);
-    if (!(lead?.role === "lead" && lead.reportingGroupId === activity.activity.groupId)) {
-      throw new AdminSnapshotConflictError(
-        `Snapshot final graph leaves activity lead ${activity.leadId} outside its group.`,
-      );
-    }
-  }
+function isEligibleLead(
+  lead: AssignmentGraph["user"] | undefined,
+  groupId: string | null,
+): boolean {
+  return lead?.role === "lead" && (groupId === null || lead.reportingGroupId === groupId);
 }
 
+// Every lead edge of the final graph — the old activity-lead edges and the
+// single project lead merged into ProjectLead — must point at a lead user of
+// the project's owning group (an ungrouped project has no group constraint).
 function assertProjectLeads(rows: AssignmentRows): void {
   for (const project of rows.projects.values()) {
-    const lead = rows.users.get(project.leadId);
-    const validOwnership =
-      project.ownershipGroupId === null || lead?.reportingGroupId === project.ownershipGroupId;
-    if (!(lead?.role === "lead" && validOwnership)) {
+    const valid = project.leadIds.every((id) =>
+      isEligibleLead(rows.users.get(id), project.ownershipGroupId),
+    );
+    if (!valid)
       throw new AdminSnapshotConflictError(
         `Snapshot project ${project.id} has an invalid final lead ownership graph.`,
       );
-    }
   }
 }
 
@@ -145,12 +146,11 @@ function assertProjectLeads(rows: AssignmentRows): void {
 export async function lockAndValidateSnapshotAssignmentGraph(
   tx: Prisma.TransactionClient,
   snapshot: AdminSnapshot,
-): Promise<ReadonlyMap<string, string>> {
+): Promise<ReadonlyMap<string, readonly string[]>> {
   await lockExistingAssignmentRows(tx);
   const rows = await readAssignmentRows(tx);
   applySnapshotAssignments(rows, snapshot);
   assertGroupHeads(rows);
-  assertActivityLeads(rows);
   assertProjectLeads(rows);
-  return rows.previousLeadByProject;
+  return rows.previousLeadsByProject;
 }

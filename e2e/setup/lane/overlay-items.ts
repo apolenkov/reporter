@@ -21,11 +21,11 @@ import { LEAD_1, REPORT_ACTIVE } from "../../../prisma/seeds/simple/seed-simple.
 import { OPEN_WORK_FIXTURE } from "../fixture-data.js";
 import { validateE2eRuntimeTarget } from "../running-app-target/runtime-target.js";
 
-const activityId = PROJECT_ACTIVITY_IDS[0];
-if (!activityId) {
-  throw new Error("E2E overlay: missing Activity00 from seed constants");
+const projectId = PROJECT_ACTIVITY_IDS[0];
+if (!projectId) {
+  throw new Error("E2E overlay: missing first stage-less project in seed");
 }
-export const ACTIVITY_ID = activityId;
+export const ACTIVITY_ID = projectId;
 
 const E2E_CANCELLED_ITEM_ID = "e2e00000-0000-4000-8000-000000000006";
 const E2E_CANCEL_EVENT_ID = "e2e00000-0000-4000-8000-0000000000e1";
@@ -97,8 +97,7 @@ export function buildOpenWorkItemData(sectionId: string): OpenWorkItemCreateMany
     id: item.id,
     stableId: item.id,
     reportSectionId: sectionId,
-    activityId: ACTIVITY_ID,
-    projectId: null,
+    projectId: ACTIVITY_ID,
     type: item.type,
     text: item.text,
     tag: "feature",
@@ -118,8 +117,7 @@ function sectionLimitFiller(sectionId: string, ordinal: number): Prisma.ItemCrea
     id: stableId,
     stableId,
     reportSectionId: sectionId,
-    activityId: ACTIVITY_ID,
-    projectId: null,
+    projectId: ACTIVITY_ID,
     type: ItemType.current,
     text: `E2E section limit filler ${ordinal}`,
     tag: "feature",

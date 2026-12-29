@@ -258,7 +258,7 @@ describe("WeeklyReportService with Prisma (integration)", () => {
       prisma.decision.create({
         data: {
           reportSectionId: data.section.id,
-          productId: data.project.id,
+          projectId: data.project.id,
           text: "Upgrade PostgreSQL",
           owner: "Test Lead 1",
           impact: "Performance",
@@ -277,8 +277,8 @@ describe("WeeklyReportService with Prisma (integration)", () => {
     expect(section.decisions.map((decision) => decision.text)).toEqual(["Upgrade PostgreSQL"]);
   });
 
-  // an admin detach leaves the staffed product without a
-  // GroupProduct owner; the report must keep loading for every role.
+  // an admin detach leaves the staffed product with no owning group;
+  // the report must keep loading for every role.
   it("keeps loading the report after the staffed product is detached from its group", async () => {
     const data = await seedSubmittedReport();
     await new AdminPrismaRepository(prisma as never).detachProductFromGroup({
@@ -286,10 +286,10 @@ describe("WeeklyReportService with Prisma (integration)", () => {
       productId: data.project.id,
     });
     expect(
-      await prisma.groupProduct.count({
-        where: { productId: data.project.id },
+      await prisma.project.count({
+        where: { id: data.project.id, groupId: null },
       }),
-    ).toBe(0);
+    ).toBe(1);
 
     const result = await service.getWeeklyReport(data.report.id, adminSession);
 

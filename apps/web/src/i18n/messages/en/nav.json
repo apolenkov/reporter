@@ -53,8 +53,7 @@
   "adminTabs": {
     "users": "Users",
     "groups": "Groups",
-    "products": "Products",
-    "activities": "Activities",
+    "products": "Report objects",
     "periods": "Periods",
     "reminders": "Reminders",
     "reopen": "Reopen requests",

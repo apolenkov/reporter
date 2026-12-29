@@ -14,6 +14,7 @@ import { focusCompletionIssue } from "../overview-completion-focus/overview-comp
 
 interface LeadSubmitReadinessSummaryProps {
   readonly reminder?: ReactNode;
+  readonly previewIssues?: LeadSubmitReadiness["blockingIssues"];
   readonly hasUnansweredPlans?: boolean;
   readonly pendingInput?: boolean;
   readonly readiness: LeadSubmitReadiness;
@@ -179,48 +180,68 @@ function BlockingIssue({
   );
 }
 
-function BlockingIssues({
-  items,
-  pendingInput,
-}: {
+interface BlockingIssuesProps {
+  readonly compact: boolean;
   readonly items: LeadSubmitReadiness["blockingIssues"];
   readonly pendingInput: boolean;
-}) {
+}
+
+const WARNING_PANEL =
+  "mt-2 rounded-[var(--radius)] border border-[var(--color-destructive)]/35 bg-[var(--color-destructive-surface-subtle)] p-3";
+
+function BlockingIssues({ items, pendingInput, compact }: BlockingIssuesProps) {
   const t = useTranslations("leadHeader");
-  if (items.length === 0) return null;
+  // On the preview every row may already carry its correction inside the open card,
+  // so the filtered list is empty and only the open-edit warning is left to show.
+  if (items.length === 0 && !(compact && pendingInput)) return null;
   return (
-    <div className="mt-2 rounded-[var(--radius)] border border-[var(--color-destructive)]/35 bg-[var(--color-destructive-surface-subtle)] p-3">
-      <h3 className="text-sm font-semibold text-[var(--color-destructive)]">
-        {t("readiness.fixBefore")}
-      </h3>
+    <div className={compact ? "space-y-2" : WARNING_PANEL}>
+      {!compact && (
+        <h3 className="text-sm font-semibold text-[var(--color-destructive)]">
+          {t("readiness.fixBefore")}
+        </h3>
+      )}
       {pendingInput && <p>{t("readiness.saveOrCancelOpen")}</p>}
-      <ul
-        data-blocking-issues=""
-        className="mt-4 list-disc space-y-2 pl-5 text-sm text-[var(--color-foreground)]"
-      >
-        {items.map((item) => (
-          <BlockingIssue key={item.id} item={item} pendingInput={pendingInput} />
-        ))}
-      </ul>
+      {items.length > 0 && (
+        <ul
+          data-blocking-issues=""
+          className={`list-disc space-y-2 pl-5 text-sm text-[var(--color-foreground)] ${compact ? "" : "mt-4"}`}
+        >
+          {items.map((item) => (
+            <BlockingIssue key={item.id} item={item} pendingInput={pendingInput} />
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
 
+const READINESS_PANEL =
+  "rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-4 shadow-sm";
+
 export function LeadSubmitReadinessSummary(props: LeadSubmitReadinessSummaryProps): JSX.Element {
-  const { reminder, hasUnansweredPlans, pendingInput = false, readiness } = props;
+  const { reminder, hasUnansweredPlans, pendingInput = false, readiness, previewIssues } = props;
+  const previewBlocked = previewIssues !== undefined && readiness.blockingIssues.length > 0;
   const t = useTranslations("leadHeader");
   return (
     <section
-      aria-labelledby="lead-submit-readiness-title"
-      className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-3 shadow-sm"
+      aria-labelledby={previewBlocked ? undefined : "lead-submit-readiness-title"}
+      // The compact panel shows no heading, so name it with the same copy the
+      // full panel's list heading uses, without repeating that copy on screen.
+      aria-label={previewBlocked ? t("readiness.fixBefore") : undefined}
+      className={previewBlocked ? "space-y-2 empty:hidden" : READINESS_PANEL}
       data-testid="lead-submit-readiness"
     >
-      <ReadinessHeader {...props} />
+      {!previewBlocked && <ReadinessHeader {...props} />}
       {reminder}
       {hasUnansweredPlans && (
         <p className="text-sm text-muted-foreground">{t("readiness.unansweredPlans")}</p>
       )}
-      <BlockingIssues items={readiness.blockingIssues} pendingInput={pendingInput} />
+      <BlockingIssues
+        items={previewIssues ?? readiness.blockingIssues}
+        pendingInput={pendingInput}
+        compact={previewBlocked}
+      />
     </section>
   );
 }

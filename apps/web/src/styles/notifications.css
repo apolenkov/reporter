@@ -17,6 +17,35 @@
   }
 }
 
+/* In the lead editor the saved state and the latest undo are also in the
+   header. Keep success notices behind the active form, and do not let a
+   stack of recent answers grow up over the next question. Errors stay visible. */
+@media screen and (width < 48rem) {
+  :root:has(.lead-week-actions):has(
+      [role="dialog"],
+      [role="alertdialog"],
+      .overview-week-columns textarea:focus
+    )
+    [data-sonner-toast][data-type="success"],
+  :root:has(.lead-week-actions)
+    [data-sonner-toast][data-type="success"][data-front="false"]:not(:focus-within) {
+    visibility: hidden;
+  }
+}
+
+/* The bar of the phone form already says that the change is saved and offers Undo.
+   A second copy would cover the records or the bar; errors still show above it. */
+@media screen and (width < 48rem) and (height >= 32rem) {
+  :root:has(.lead-week-actions[data-phone-week-bar]) [data-sonner-toaster] {
+    margin-bottom: 6.5rem;
+  }
+
+  :root:has(.lead-week-actions[data-phone-week-bar])
+    [data-sonner-toast][data-type="success"]:not(:focus-within) {
+    visibility: hidden;
+  }
+}
+
 /* On a wide screen the notice stands beside an open dialog: in a low window the
    buttons of the dialog reach the place where it shows. 24rem is half of the
    widest dialog. On the left, because side panels open on the right. A popover

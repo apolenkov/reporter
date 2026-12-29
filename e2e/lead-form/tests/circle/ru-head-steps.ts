@@ -222,7 +222,7 @@ export async function headReadsRecord(record: string): Promise<void> {
   await readInPanel(RECORD_PRODUCT, record);
 }
 
-export async function headSendsBack(reason: string): Promise<void> {
+export async function openReviewQueue(): Promise<void> {
   const session = headSession();
   await openAsNewVisitor(ROLE_HOME_PATH.head, session);
   // The queue is readable before its controls work: they start disabled.
@@ -230,6 +230,12 @@ export async function headSendsBack(reason: string): Promise<void> {
     ["wait", "--fn", "document.querySelector('.page-controls:enabled') !== null"],
     session,
   );
+  await waitScope({ role: "region", name: RU.queue }, session);
+}
+
+export async function headSendsBack(reason: string): Promise<void> {
+  const session = headSession();
+  await openReviewQueue();
   await clickInLeadRow("button", LEAD.details);
   await clickInLeadRow("button", LEAD.requestChanges);
   const dialog = { role: "dialog", name: LEAD.requestDialog };

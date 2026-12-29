@@ -11,7 +11,7 @@ import {
   type StatusOverviewCreateTarget,
   type StatusOverviewEditTarget,
 } from "../../../../../report-sections";
-import { latestEditableRow } from "../overview-active-record/overview-editor-recovery";
+import { latestEditableRow } from "../overview-editor-recovery/overview-editor-recovery";
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
 import {
   type StageStartSave,
@@ -80,7 +80,6 @@ interface OverviewItemDialogProps {
   readonly onSave: (item: KanbanItem) => void;
   readonly onSaveAndAddAnother?: ((item: KanbanItem) => void) | undefined;
   readonly onCancel: () => void;
-  readonly onWeekChange?: ((week: "current" | "next") => void) | undefined;
   readonly saveDisabled?: boolean | undefined;
   readonly requestCloseRef: RefObject<(() => void) | null>;
 }
@@ -107,9 +106,6 @@ function itemDialogStateProps(dialog: OverviewItemDialogState, saveDisabled: boo
       dialog.submission === null ? (dialog.detailsBaseline ?? dialog.openedWith) : undefined,
     hideNextStatus: dialog.detailsOpen,
     week: dialog.week,
-    // C4929: while a submission exists the host drops every week change, so
-    // the radios stay visible but honestly disabled instead of silently inert.
-    weekChangeDisabled: dialog.submission !== null,
     confirmationOnly: (dialog.mode === "edit" && dialog.promotion != null) || saveDisabled,
   };
 }
@@ -147,7 +143,6 @@ function OverviewItemDialog(props: OverviewItemDialogProps) {
         {...createDefaults(dialog)}
         {...itemEditorDataProps(editor)}
         saveDisabled={saveDisabled}
-        onWeekChange={props.onWeekChange}
         showNextStep={dialog.surface === "record"}
         onSave={(item) => {
           save(item, onSave);

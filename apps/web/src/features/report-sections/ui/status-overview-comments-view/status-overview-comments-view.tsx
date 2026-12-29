@@ -65,7 +65,7 @@ export function StatusOverviewCommentsView({
 function CommentsHeader({ onClose }: { readonly onClose: CommentsViewProps["onClose"] }) {
   const t = useTranslations("leadOverview");
   return (
-    <div className="flex items-center justify-between gap-2">
+    <div className="flex flex-wrap items-center justify-between gap-2">
       <span className="text-xs font-bold uppercase tracking-[0.09em] text-[var(--color-muted-foreground)]">
         {t("cm.t")}
       </span>

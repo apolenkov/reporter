@@ -31,7 +31,6 @@ export const packageFolders: FolderTree = {
         organization: {},
         period: {},
         primitives: {},
-        "project-activity": {},
         report: {
           report: {},
         },

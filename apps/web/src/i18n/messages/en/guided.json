@@ -12,6 +12,7 @@
     },
     "step2": {
       "title": "This and next",
+      "short": "Write",
       "description": "This week and next week",
       "badge": "{current} this week · {next} planned"
     },
@@ -54,7 +55,7 @@
     "sectionLabel": "Section preview before submission",
     "confirmAndSubmit": "Confirm and submit",
     "finishIssues": "Finish {count, plural, one {# issue} other {# issues}} first",
-    "clarify": "Clarify",
-    "clarifyLabel": "Clarify: {text}"
+    "clarify": "Review status",
+    "clarifyLabel": "Review status of carried-over work “{text}” in the editor"
   }
 }

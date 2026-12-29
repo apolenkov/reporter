@@ -16,6 +16,7 @@ import {
 } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
+import { usePhone } from "../../../../shared/hooks/viewport/use-phone";
 import { cursorIsFree } from "../../../../shared/lib/keyboard/cursor-is-free";
 import { OverviewRecordContext } from "../overview-record-context/overview-record-context";
 
@@ -29,26 +30,20 @@ function ReasonActions(props: ReasonActionsProps) {
   const { busy, onCancel, onKeyDown } = props;
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
+  const phone = usePhone();
+  const action = { className: phone ? "w-full" : undefined, size: "touch", onKeyDown } as const;
   return (
     <>
       <Button
         type="submit"
-        variant="ghost"
-        size="touch"
+        variant={phone ? "default" : "ghost"}
+        {...action}
         busy={busy}
         pendingLabel={t("sh.sv2")}
-        onKeyDown={onKeyDown}
       >
         {tc("actions.save")}
       </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="touch"
-        disabled={busy}
-        onClick={onCancel}
-        onKeyDown={onKeyDown}
-      >
+      <Button type="button" variant="ghost" {...action} disabled={busy} onClick={onCancel}>
         {tc("actions.cancel")}
       </Button>
     </>

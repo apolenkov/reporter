@@ -11,7 +11,7 @@ import { SessionContext, type SessionState } from "../../../../shared/lib/auth/s
 import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../../test-utils/mock-trpc";
 import type { AdminTab } from "../../model/admin-tab-dependencies";
-import { AdminPanelContent } from "../activities-table/admin-panel-content";
+import { AdminPanelContent } from "../admin-panel/admin-panel-content";
 import { baseSettings } from "../products-tab/settings-tab.fixtures";
 
 vi.mock("next/navigation", () => ({
@@ -168,10 +168,5 @@ describe("phone loading layout", () => {
       "overflow-x-auto",
     );
     expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
-  });
-  it("keeps the activities grid", () => {
-    renderPanel("activities");
-    expect(screen.queryByTestId("skeleton-cards")).toBeNull();
-    expect(screen.getByTestId("skeleton-table-grid")).not.toHaveClass("max-sm:hidden");
   });
 });

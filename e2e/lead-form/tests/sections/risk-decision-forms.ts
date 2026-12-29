@@ -56,7 +56,7 @@ export async function fillIn(form: Scope, label: string, text: string): Promise<
 }
 
 async function chooseOwnedStages(parent: ParentCase, form: Scope): Promise<void> {
-  if (parent.kind === "activity") {
+  if (parent.unstaged) {
     assert.equal(scopeCount(await snapshot(), "group", "Stage"), 0);
     return;
   }

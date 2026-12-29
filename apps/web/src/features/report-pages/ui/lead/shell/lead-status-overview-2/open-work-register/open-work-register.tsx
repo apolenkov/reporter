@@ -5,6 +5,8 @@ import { type JSX, useContext } from "react";
 import { type AppTranslator, useTranslations } from "../../../../../../../i18n/provider";
 import { shortItemLabel } from "../../../../../../../shared/lib/format/short-label";
 import { PageStaleContext } from "../../../../../../../shared/ui/feedback/stale-data/page-stale";
+import { DISCLOSURE_SUMMARY_CLASS } from "../../../../../../../shared/ui/layout/disclosure-summary";
+import { WeekRecordRow } from "../../../../../../../shared/ui/layout/week-record-row";
 import type { OpenWorkRegisterQuery } from "../../use-open-work-register/use-open-work-register";
 import type { OpenWorkRegisterItem } from "./open-work-register-model";
 import { OpenWorkStatus } from "./open-work-status";
@@ -72,17 +74,15 @@ function OpenWorkReason({ item }: { readonly item: OpenWorkRegisterItem }) {
   return <p className={reason.className}>{reason.text}</p>;
 }
 
-function OpenWorkList({
-  items,
-  disabled,
-  onOpen,
-}: {
+interface OpenWorkListProps {
   readonly items: readonly OpenWorkRegisterItem[];
   readonly disabled: boolean;
   readonly onOpen: (item: OpenWorkRegisterItem) => void;
-}) {
+}
+
+function OpenWorkList({ items, disabled, onOpen }: OpenWorkListProps) {
   return (
-    <ul className="grid min-w-0 gap-3 md:grid-cols-2">
+    <ul className="min-w-0 divide-y divide-[var(--color-border-subtle)]">
       {items.map((item) => (
         <OpenWorkRow key={item.key} item={item} disabled={disabled} onOpen={onOpen} />
       ))}
@@ -94,7 +94,9 @@ const FOLD = "[&[open]>summary>span>svg]:rotate-0";
 
 function WorkSummary({ label }: { readonly label: string }) {
   return (
-    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-[var(--radius-sm)] py-2 text-sm font-semibold text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+    <summary
+      className={`${DISCLOSURE_SUMMARY_CLASS} min-h-11 gap-2 py-2 focus-visible:outline-none focus-visible:ring-ring`}
+    >
       {label}
       <span className="inline-flex w-11 shrink-0 justify-center text-muted-foreground">
         <ChevronDown aria-hidden="true" className="-rotate-90" />
@@ -103,19 +105,11 @@ function WorkSummary({ label }: { readonly label: string }) {
   );
 }
 
-function TerminalWorkBody({
-  items,
-  disabled,
-  onOpen,
-}: {
-  readonly items: readonly OpenWorkRegisterItem[];
-  readonly disabled: boolean;
-  readonly onOpen: (item: OpenWorkRegisterItem) => void;
-}) {
+function TerminalWorkBody({ items, disabled, onOpen }: OpenWorkListProps) {
   const t = useTranslations("leadRecords");
   return (
     <>
-      <p className="mb-3 text-sm text-[var(--color-muted-foreground)]">
+      <p className="mb-2 text-sm text-[var(--color-muted-foreground)]">
         {t("overview.openWork.reopeningNote")}
       </p>
       <OpenWorkList items={items} disabled={disabled} onOpen={onOpen} />
@@ -123,15 +117,7 @@ function TerminalWorkBody({
   );
 }
 
-function TerminalWorkHistory({
-  items,
-  disabled,
-  onOpen,
-}: {
-  readonly items: readonly OpenWorkRegisterItem[];
-  readonly disabled: boolean;
-  readonly onOpen: (item: OpenWorkRegisterItem) => void;
-}) {
+function TerminalWorkHistory({ items, disabled, onOpen }: OpenWorkListProps) {
   const t = useTranslations("leadRecords");
   if (items.length === 0) return null;
   return (
@@ -180,31 +166,39 @@ interface OpenWorkRowProps {
 
 // R56: identical item texts recur across periods; the period in the
 // title is the only thing that tells the occurrences apart.
+function OpenWorkAction(props: OpenWorkRowProps) {
+  const historical = props.item.occurrence.item;
+  return (
+    <Button
+      variant="bare"
+      type="button"
+      disabled={props.disabled}
+      aria-label={`${props.item.action.label}: ${shortItemLabel(historical.text)}, ${props.item.periodLabel}`}
+      data-overview-focus={`open-work:${historical.stableId}`}
+      className={ACTION_BUTTON}
+      onClick={() => {
+        props.onOpen(props.item);
+      }}
+    >
+      {props.item.action.label}
+    </Button>
+  );
+}
+
 function OpenWorkRow(props: OpenWorkRowProps) {
   const t = useTranslations("leadRecords");
   const historical = props.item.occurrence.item;
   return (
-    <li className="min-w-0 rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] p-3">
-      <OpenWorkRowHeading item={props.item} t={t} />
-      {historical.nextStepText ? (
-        <p className="break-words text-compact text-[var(--color-muted-foreground)]">
-          {t("overview.openWork.lastNextStep", { text: historical.nextStepText })}
-        </p>
-      ) : null}
-      <OpenWorkReason item={props.item} />
-      <Button
-        variant="bare"
-        type="button"
-        disabled={props.disabled}
-        aria-label={`${props.item.action.label}: ${shortItemLabel(historical.text)}, ${props.item.periodLabel}`}
-        data-overview-focus={`open-work:${historical.stableId}`}
-        className={ACTION_BUTTON}
-        onClick={() => {
-          props.onOpen(props.item);
-        }}
-      >
-        {props.item.action.label}
-      </Button>
+    <li className="min-w-0 py-2">
+      <WeekRecordRow actions={<OpenWorkAction {...props} />}>
+        <OpenWorkRowHeading item={props.item} t={t} />
+        {historical.nextStepText ? (
+          <p className="break-words text-compact text-[var(--color-muted-foreground)]">
+            {t("overview.openWork.lastNextStep", { text: historical.nextStepText })}
+          </p>
+        ) : null}
+        <OpenWorkReason item={props.item} />
+      </WeekRecordRow>
     </li>
   );
 }
@@ -252,7 +246,7 @@ function OpenWorkDetails(props: OpenWorkDetailsProps) {
   return (
     <details className={FOLD}>
       <WorkSummary label={props.summary} />
-      <div className="space-y-3 pb-4">
+      <div className="space-y-2 pb-4">
         <RegisterBody query={props.query} disabled={props.disabled} onOpen={props.onOpen} />
       </div>
     </details>

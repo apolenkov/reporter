@@ -1,8 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { I18nProvider } from "../../../../i18n/provider";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
+import { RecordConfirmation } from "./status-overview-item-metadata";
 import { StatusOverviewItemPreview } from "./status-overview-item-preview";
 
 const item: StatusOverviewItem = {
@@ -24,10 +26,7 @@ const item: StatusOverviewItem = {
   continuity: "continued",
 };
 
-// The static form of the icon names the outcome to choose; a writable row is
-// quick, so its icon offers Done in one click beside the all-statuses menu.
 const STATUS_BUTTON = "Choose outcome: Original text. Status: In progress";
-const QUICK_ICON = "Mark done: Original text";
 const MENU_TRIGGER = "All statuses: Original text";
 
 describe("StatusOverviewItemPreview at rest", () => {
@@ -36,7 +35,7 @@ describe("StatusOverviewItemPreview at rest", () => {
 
     const printed = (name: string) => screen.getByRole("button", { name }).dataset.printContent;
     expect(printed("Original text: Edit text, This week")).toBe("true");
-    expect(printed(QUICK_ICON)).toBe("true");
+    expect(printed(MENU_TRIGGER)).toBe("true");
   });
 
   it("names the title with the priority it shows", () => {
@@ -59,7 +58,7 @@ describe("StatusOverviewItemPreview at rest", () => {
 
     expect(
       screen.getByRole("button", {
-        name: `Mark done: ${text}`,
+        name: `All statuses: ${text}`,
       }),
     ).toBeVisible();
     expect(screen.getByRole("button", { name: `${text}: Edit text, This week` })).toBeVisible();
@@ -76,7 +75,7 @@ describe("StatusOverviewItemPreview at rest", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: QUICK_ICON })).toBeVisible();
+    expect(screen.getByRole("button", { name: MENU_TRIGGER })).toBeVisible();
     expect(
       screen.getByRole("button", {
         name: "Original text: Edit text, This week",
@@ -114,14 +113,14 @@ describe("StatusOverviewItemPreview at rest", () => {
     expect(screen.getByRole("img", { name: /· Unplanned$/ })).toBeInTheDocument();
   });
 
-  it("preserves the unplanned description when the icon becomes a quick action", () => {
+  it("preserves the unplanned description when the icon becomes a menu trigger", () => {
     render(
       <StatusOverviewItemPreview
         item={{ ...item, continuity: "unplanned" }}
         onSetStatus={vi.fn()}
       />,
     );
-    expect(screen.getByRole("button", { name: QUICK_ICON })).toHaveAccessibleDescription(
+    expect(screen.getByRole("button", { name: MENU_TRIGGER })).toHaveAccessibleDescription(
       "In progress · Unplanned",
     );
     expect(screen.queryByText("Unplanned")).not.toBeInTheDocument();
@@ -323,6 +322,13 @@ describe("StatusOverviewItemPreview revealed actions", () => {
     );
   });
 
+  it("describes carried work without asking the reader to confirm it", () => {
+    render(<RecordConfirmation item={{ ...item, needsConfirmation: true }} />);
+    expect(screen.getByText("Carried status unconfirmed")).toBeVisible();
+    expect(screen.queryByText(/Confirm the status/)).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("withholds the terminal outcome while a carried item is unconfirmed", async () => {
     const user = userEvent.setup();
     render(
@@ -334,7 +340,7 @@ describe("StatusOverviewItemPreview revealed actions", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: /^Status not set$/ }));
+    await user.click(screen.getByRole("button", { name: /^Carried status unconfirmed$/ }));
     expect(screen.getByRole("menuitem", { name: "Won’t do…" })).toHaveAttribute(
       "aria-disabled",
       "true",
@@ -437,4 +443,32 @@ describe("StatusOverviewItemPreview revealed actions", () => {
       }),
     ).toBeNull();
   });
+});
+
+it("opens the carried work for review even with an existing status", () => {
+  const carried = {
+    ...item,
+    text: "Собрать макет",
+    workflowStatus: "in_progress" as const,
+    needsConfirmation: true,
+  };
+  const onClarify = vi.fn();
+  render(
+    <I18nProvider initialLocale="ru">
+      <RecordConfirmation item={carried} onClarify={onClarify} compact />
+    </I18nProvider>,
+  );
+  const button = screen.getByRole("button", {
+    name: "Проверить статус перенесённой работы «Собрать макет» в редакторе",
+  });
+  expect(button).toHaveTextContent("Проверить статус");
+  fireEvent.click(button);
+  expect(onClarify).toHaveBeenCalledExactlyOnceWith(carried);
+});
+
+it("omits the prompt and action for ordinary work", () => {
+  const { container } = render(
+    <RecordConfirmation item={{ ...item, needsConfirmation: false }} onClarify={vi.fn()} />,
+  );
+  expect(container).toBeEmptyDOMElement();
 });

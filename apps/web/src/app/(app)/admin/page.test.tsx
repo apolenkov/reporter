@@ -51,8 +51,8 @@ describe("AdminPage — query parameters", () => {
     expect(panel.parentElement).toHaveClass("max-sm:[&_[data-tab-intro]]:sr-only");
   });
 
-  it("preserves a scalar product deep link", async () => {
-    const panel = await renderPage({ tab: "products", filter: "product-7" });
+  it.each(["products", "activities"])("opens the object catalog for %s", async (tab) => {
+    const panel = await renderPage({ tab, filter: "product-7" });
     expect(panel.parentElement).toHaveClass("max-sm:[&_[data-tab-intro]]:sr-only");
     expect(panel).toHaveAttribute("data-active-tab", "products");
     expect(panel).toHaveAttribute("data-product-filter", "product-7");

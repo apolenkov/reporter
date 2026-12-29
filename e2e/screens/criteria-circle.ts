@@ -16,13 +16,17 @@ import {
   refsByRole,
   reload,
 } from "../lead-form/browser.js";
-import { LEAD_FORM_FIXTURE, waitScope, waitSnapshot } from "../lead-form/helpers.js";
-import { headPublishes, signInSecondPerson } from "../lead-form/tests/circle/ru-head-steps.js";
+import { LEAD_FORM_FIXTURE, waitSnapshot } from "../lead-form/helpers.js";
+import {
+  headPublishes,
+  openReviewQueue,
+  signInSecondPerson,
+} from "../lead-form/tests/circle/ru-head-steps.js";
 import { POINTER, signInAsLead } from "../lead-form/tests/circle/ru-input.js";
 import { RU } from "../lead-form/tests/circle/ru-labels.js";
+import { submitSection } from "../lead-form/tests/circle/ru-lead-steps.js";
 import {
   clickInLeadRow,
-  confirmSubmit,
   LEAD_ROW,
   leadFixesAndResubmits,
   openProductPanel,
@@ -31,6 +35,7 @@ import {
   themeShots,
   writeRecord,
 } from "../lead-form/tests/circle/ru-shot-steps.js";
+import { openWriteStep } from "../lead-form/week-page.js";
 import { CIRCLE_TEXTS } from "../setup/fixture-data.js";
 import type { ShotBrowser } from "./browser-runner.js";
 import { exportAndRecordPdfs } from "./criteria-outbound.js";
@@ -75,13 +80,21 @@ async function reopenPeriod(admin: ShotBrowser): Promise<void> {
 
 async function growAndRepublish(): Promise<void> {
   await reload();
+  await openWriteStep();
   for (let index = 1; index <= FILLER_COUNT; index += 1) {
     await writeRecord(`${RECORD} · filling ${String(index)}`);
   }
-  await confirmSubmit();
+  await submitSection(POINTER);
   await close(headSession());
   await signInSecondPerson("head");
   await headPublishes();
+}
+
+export function reminderQueued(snapshot: string): boolean {
+  const [prefix] = LABELS.headDashboard.dispatchQueued.split("{count,");
+  assert(prefix, "Expected a reminder success prefix");
+  const start = snapshot.indexOf(prefix);
+  return start !== -1 && /^[1-9]\d*\s/u.test(snapshot.slice(start + prefix.length));
 }
 
 /** The queue's "remind" action: the reminder email for the leads that have not submitted. */
@@ -97,7 +110,7 @@ async function sendReminder(results: Results, directory: string): Promise<string
     assert(ref, "Missing the reminder button");
     await command(["click", ref], session);
     await waitSnapshot(
-      (observed) => observed.snapshot.includes(LABELS.headDashboard.dispatchQueued),
+      (observed) => reminderQueued(observed.snapshot),
       "Expected the reminder outcome",
       session,
     );
@@ -132,21 +145,10 @@ async function stageWriteAndRemind(
   await close(headSession());
 }
 
-async function findPreviewButton(): Promise<string> {
-  const data = await waitSnapshot(
-    (observed) => refsByRole(observed, "button", RU.toPreview).length === 1,
-    "Expected the submit button",
-  );
-  const [ref] = refsByRole(data, "button", RU.toPreview);
-  assert(ref, "Missing the submit button");
-  return ref;
-}
-
 async function stageSubmit(directory: string, shots: string[]): Promise<void> {
-  await command(["click", await findPreviewButton()]);
-  await waitScope({ role: "region", name: RU.preview });
-  shots.push(...(await stageShots(undefined, directory, "review-check-lead-preview")));
-  await confirmSubmit();
+  await submitSection(POINTER, async () => {
+    shots.push(...(await stageShots(undefined, directory, "review-check-lead-preview")));
+  });
   shots.push(...(await themeShots(undefined, directory, "report-notifications-sent-lead")));
 }
 
@@ -155,19 +157,20 @@ async function stageReviewAndReturn(directory: string, shots: string[]): Promise
   await clickInLeadRow("link", LEAD_ROW.review);
   await openProductPanel(headSession(), RECORD);
   shots.push(...(await stageShots(headSession(), directory, "review-check-head-review")));
+  await openReviewQueue();
   await returnSection(directory, shots, REASON);
   await close(headSession());
 }
 
 async function stageFixPublishView(directory: string, shots: string[]): Promise<void> {
   await leadFixesAndResubmits(directory, shots, { record: RECORD, addition: ADDITION });
-  await close(headSession());
   await signInSecondPerson("head");
   await headPublishes();
+  const ready = `(${PUBLISHED_HEADER_SCRIPT})(${JSON.stringify(RU.published)}, ${JSON.stringify(RU.stillChanging)})`;
+  await command(["wait", "--fn", ready], headSession());
   shots.push(...(await stageShots(headSession(), directory, "report-lifecycle-published")));
   await close(headSession());
   await signInSecondPerson("viewer");
-  const ready = `(${PUBLISHED_HEADER_SCRIPT})(${JSON.stringify(RU.published)}, ${JSON.stringify(RU.stillChanging)})`;
   await command(["wait", "--fn", ready], headSession());
   await openProductPanel(headSession(), `${RECORD}${ADDITION}`);
   shots.push(...(await stageShots(headSession(), directory, "report-lifecycle-viewer-published")));
@@ -224,16 +227,16 @@ async function stageCircleShots(results: Results, directory: string): Promise<st
 async function stagePdfs(
   results: Results,
   directory: string,
-  context: { admin: ShotBrowser; reportId: string },
+  context: { admin: ShotBrowser; head: ShotBrowser; reportId: string },
 ): Promise<void> {
-  await exportAndRecordPdfs(context.admin, results, {
+  await exportAndRecordPdfs(context, results, {
     directory,
     kind: "short",
     reportId: context.reportId,
   });
   await reopenPeriod(context.admin);
   await growAndRepublish();
-  await exportAndRecordPdfs(context.admin, results, {
+  await exportAndRecordPdfs(context, results, {
     directory,
     kind: "long",
     reportId: context.reportId,
@@ -244,7 +247,7 @@ async function stagePdfs(
 export async function runCircle(
   results: Results,
   directory: string,
-  admin: ShotBrowser,
+  { admin, head }: { admin: ShotBrowser; head: ShotBrowser },
 ): Promise<void> {
   await initializeSessions();
   beginTestSessions(AbortSignal.timeout(CIRCLE_TIMEOUT_MS));
@@ -253,7 +256,7 @@ export async function runCircle(
       stageCircleShots(results, directory),
     );
     await results.check(REPORT_LIFECYCLE, "pdf-export", async () => {
-      await stagePdfs(results, directory, { admin, reportId: LEAD_FORM_FIXTURE.reportId });
+      await stagePdfs(results, directory, { admin, head, reportId: LEAD_FORM_FIXTURE.reportId });
       return [];
     });
   } finally {

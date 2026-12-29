@@ -59,7 +59,7 @@ describe("LeadForm Overview", () => {
     });
     expect(recovery).toHaveTextContent("Never saved text");
     expect(recovery).toHaveTextContent("restoration was not confirmed");
-    expect(screen.getByRole("button", { name: "What to fix", hidden: true })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Next → Review", hidden: true })).toHaveAttribute(
       "aria-disabled",
       "true",
     );
@@ -128,8 +128,11 @@ describe("LeadForm Overview", () => {
     const editor = screen.getByRole("form", {
       name: "This week update for Payments",
     });
-    expect(within(editor).getByLabelText("Product")).toBeVisible();
-    await user.selectOptions(screen.getByLabelText("Product"), `product:${SECOND_PROJECT_ID}`);
+    expect(within(editor).getByLabelText("Report object")).toBeVisible();
+    await user.selectOptions(
+      within(editor).getByLabelText("Report object"),
+      `product:${SECOND_PROJECT_ID}`,
+    );
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     await pollUntil(() => {
@@ -174,8 +177,11 @@ describe("LeadForm Overview", () => {
     const editor = screen.getByRole("form", {
       name: "This week update for Payments",
     });
-    expect(within(editor).getByLabelText("Product")).toBeVisible();
-    await user.selectOptions(screen.getByLabelText("Product"), `product:${SECOND_PROJECT_ID}`);
+    expect(within(editor).getByLabelText("Report object")).toBeVisible();
+    await user.selectOptions(
+      within(editor).getByLabelText("Report object"),
+      `product:${SECOND_PROJECT_ID}`,
+    );
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     expect(
@@ -400,7 +406,7 @@ describe("LeadForm Overview", () => {
     );
 
     const status = await screen.findByRole("button", {
-      name: "Status not set",
+      name: "Carried status unconfirmed",
     });
     // The submit-readiness deep link still resolves to the status icon.
     expect(status).toHaveAttribute(
@@ -430,7 +436,7 @@ describe("LeadForm Overview", () => {
     await pollUntil(() => {
       expect(
         screen.queryByRole("button", {
-          name: "Status not set",
+          name: "Carried status unconfirmed",
         }),
       ).toBeNull();
     });

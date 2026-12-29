@@ -4,7 +4,7 @@ import test from "node:test";
 import { openLeadReport } from "./access.js";
 import { command, fill, findRole, getAttr, reload, snapshot, waitText } from "./browser.js";
 import { registerE2eHooks } from "./fixtures.js";
-import { assertFocused } from "./focus.js";
+import { assertFocused, centerControl } from "./focus.js";
 import {
   continueToWriteStep,
   LEAD_FORM_FIXTURE,
@@ -22,12 +22,8 @@ registerE2eHooks();
 
 for (const kind of ["risk", "decision"] as const) {
   for (const context of [
-    {
-      unit: "Product",
-      parent: LEAD_FORM_FIXTURE.singleStageProductName,
-      width: 1280,
-    },
-    { unit: "Activity", parent: LEAD_FORM_FIXTURE.activityName, width: 375 },
+    { parent: LEAD_FORM_FIXTURE.singleStageProductName, width: 1280 },
+    { parent: LEAD_FORM_FIXTURE.activityName, width: 375 },
   ]) {
     void test(`modal ${kind} for ${context.parent} saves a private unfinished draft at ${context.width}px`, async () => {
       await command(["set", "viewport", String(context.width), "900"]);
@@ -36,15 +32,18 @@ for (const kind of ["risk", "decision"] as const) {
       const name = `Add ${kind} to ${context.parent}`;
       const unit = {
         role: "article",
-        name: `${context.unit} ${context.parent}`,
+        name: `Product ${context.parent}`,
       };
       const start = kind === "risk" ? "+ Risk" : "+ Decision";
-      await command(["click", await scopedRef(unit, "button", { name: start })]);
+      const trigger = await scopedRef(unit, "button", { name: start });
+      await centerControl(trigger);
+      await command(["click", trigger]);
       const form = { role: "form", name };
       const opened = await waitScope({ role: "dialog", name: `New ${kind}` });
       const dialog = scopeSnapshot(opened, "dialog", `New ${kind}`);
       assert.equal(scopeCount(dialog, "form", name), 1);
       assert.equal(scopeCount(dialog, "StaticText", context.parent), 1);
+      assert.equal(scopeCount(dialog, "group", "Stage"), 0);
       await command([
         "eval",
         `(() => {

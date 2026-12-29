@@ -4,6 +4,7 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../../../i18n/provider";
+import { ENTRY_ACTION_CLASS } from "../../../../../../shared/ui/layout/entry-action";
 import { CarriedItemsList } from "../guided-weekly-state/guided-carried-list";
 import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register/open-work-register-model";
 import { CarryActionBar } from "./carry-batch/guided-carry-action-bar";
@@ -17,6 +18,7 @@ interface GuidedCarryStepProps {
   readonly candidates: readonly CarryCandidate[];
   readonly carriedItems: readonly CarriedSummaryItem[];
   readonly failureMessage?: string | null | undefined;
+  readonly previousPlanNotice?: string | undefined;
   /** The marked rows a shared answer takes. */
   readonly markedIds: readonly string[];
   readonly selectedIds: ReadonlySet<string>;
@@ -59,12 +61,12 @@ function CarryStepFooter({
 }): JSX.Element {
   const t = useTranslations("guided");
   return (
-    <div className="flex justify-end px-4 py-3">
+    <div className="flex justify-end p-4">
       <Button
         type="button"
         variant={primary ? "default" : "outline"}
         size="sm"
-        className="rounded-[var(--radius-md)]"
+        className={ENTRY_ACTION_CLASS}
         onClick={onContinue}
       >
         {t("carry.continue")}
@@ -96,16 +98,21 @@ function CarryRows(props: GuidedCarryStepProps): JSX.Element | null {
   );
 }
 
+function CarryNotice({ text }: { readonly text: string }) {
+  return <p className="p-4 text-sm text-muted-foreground">{text}</p>;
+}
+
 function CarryBody(props: GuidedCarryStepProps): JSX.Element | null {
   const { candidates, historyLoading = false, historyFailed = false } = props;
   const t = useTranslations("guided");
   if (historyLoading && !historyFailed) return <CarryLoadingRows />;
-  if (candidates.length === 0)
-    return historyFailed ? null : (
-      <p className="px-4 py-6 text-sm text-[var(--color-muted-foreground)]">{t("carry.empty")}</p>
-    );
+  if (candidates.length === 0) {
+    if (historyFailed) return null;
+    return <CarryNotice text={props.previousPlanNotice ?? t("carry.empty")} />;
+  }
   return (
     <>
+      {props.previousPlanNotice && <CarryNotice text={props.previousPlanNotice} />}
       <CarryActionBar
         selectionCount={props.markedIds.length}
         allMarkableSelected={props.allMarkableSelected}
@@ -133,7 +140,7 @@ export function GuidedCarryStep(props: GuidedCarryStepProps): JSX.Element {
       tabIndex={-1}
       aria-label={t("carry.sectionLabel")}
       data-testid="guided-carry-step"
-      className="overflow-hidden rounded-lg border border-[var(--color-border-subtle)] bg-card"
+      className="overflow-hidden rounded-lg border border-[var(--color-border-subtle)] bg-card shadow-sm print:shadow-none"
     >
       <h2 className="sr-only">{t("carry.title")}</h2>
       <CarryFailures message={props.failureMessage} />

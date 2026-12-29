@@ -34,7 +34,6 @@ interface SetupPanelResult {
       setText: (value: SetStateAction<string>) => void;
       setNextStepText: (value: SetStateAction<string>) => void;
       setStatus: (value: SetStateAction<ItemStatus>) => void;
-      setStartingStatus: (value: ItemStatus) => void;
       setPausedReason: (value: SetStateAction<string>) => void;
       setParent: (value: SetStateAction<RecordParent>) => void;
       setPriorityRank: (value: SetStateAction<number | null>) => void;
@@ -70,6 +69,7 @@ function seedRecordStore(stageNames: string[]) {
 interface SetupPanelOptions {
   record?: StatusOverviewItem;
   owned?: string[];
+  weeklyId?: string;
   selected?: string[];
   pending?: boolean;
   error?: string;
@@ -83,6 +83,7 @@ function renderPanel(
 ): void {
   const active = {
     id: "item-1",
+    isUnstaged: (id: string) => id === options.weeklyId,
     source: record.source,
     store,
     save,

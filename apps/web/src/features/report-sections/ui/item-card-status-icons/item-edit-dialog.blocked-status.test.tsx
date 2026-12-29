@@ -48,7 +48,7 @@ describe("ItemEditDialog blocked-status boundary", () => {
     fireEvent.change(screen.getByLabelText("Description *"), {
       target: { value: "Needs a stage" },
     });
-    fireEvent.change(screen.getByLabelText("Product"), {
+    fireEvent.change(screen.getByLabelText("Report object"), {
       target: { value: "product:p1" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Save item" }));

@@ -23,6 +23,8 @@ interface ChoiceMenuProps<T extends string> {
   readonly placeholder: string;
   readonly options: readonly ChoiceMenuOption<T>[];
   readonly value?: T | null;
+  /** The chosen answer keeps its icon in the field. */
+  readonly showIcon?: boolean;
   readonly disabled: boolean;
   readonly describedBy?: string | undefined;
   readonly trigger?: Partial<ComponentProps<"button">> & { readonly "data-plan-outcome"?: string };
@@ -34,7 +36,8 @@ function ChoiceTrigger<T extends string>({
   ...props
 }: ChoiceMenuProps<T> & { readonly fieldRef: RefObject<HTMLButtonElement | null> }): JSX.Element {
   const { options, value = null } = props;
-  const shown = options.find((option) => option.value === value)?.label ?? props.placeholder;
+  const chosen = options.find((option) => option.value === value);
+  const shown = chosen?.label ?? props.placeholder;
   return (
     <DropdownMenuTrigger asChild>
       <Button
@@ -47,7 +50,10 @@ function ChoiceTrigger<T extends string>({
         aria-describedby={props.describedBy}
         className="min-h-11 w-full justify-between gap-2 rounded-md px-3 text-sm font-medium"
       >
-        <span className="truncate">{shown}</span>
+        {props.showIcon ? chosen?.icon : null}
+        <span className={props.showIcon ? "min-w-0 flex-1 truncate text-left" : "truncate"}>
+          {shown}
+        </span>
         <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
       </Button>
     </DropdownMenuTrigger>

@@ -96,10 +96,6 @@ model ReportSection {
   // review-acknowledgement: per-section verdicts (one per reviewer).
   sectionReviews        SectionReview[]
   returnedSectionEmails ReturnedSectionEmail[]
-  // Per-period weekly statuses for the author's attached Project Activities
-  // (stage-less units beside products). Seeded at section provisioning and
-  // delete-recreated by saveSection like ProjectStatus.
-  activityStatuses      ActivityStatus[]
 
   @@unique([reportId, authorId])
   @@index([authorId])
@@ -111,6 +107,8 @@ model ProjectStatus {
   reportSectionId String
   projectId       String
   status          TrafficLightStatus?
+  titleOverride   String?
+  note            String?
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
   project         Project             @relation(fields: [projectId], references: [id])
@@ -118,28 +116,6 @@ model ProjectStatus {
 
   @@unique([reportSectionId, projectId])
   @@index([projectId])
-}
-
-// Per-period weekly status of one activity on one lead's section. Mirrors
-// ProjectStatus: a ReportSection child row, seeded default-green at section
-// provisioning and delete-recreated by saveSection under the section's
-// optimistic lock. Restrict on activity delete (retire via `archived`).
-model ActivityStatus {
-  id              String              @id @default(uuid())
-  reportSectionId String
-  activityId      String
-  status          TrafficLightStatus?
-  // Weekly override of the catalogue activity name; null means "use catalogue".
-  titleOverride   String?
-  // Weekly description; the catalogue has no description field to override.
-  note            String?
-  createdAt       DateTime            @default(now())
-  updatedAt       DateTime            @updatedAt
-  reportSection   ReportSection       @relation(fields: [reportSectionId], references: [id], onDelete: Cascade)
-  activity        ProjectActivity     @relation(fields: [activityId], references: [id])
-
-  @@unique([reportSectionId, activityId])
-  @@index([activityId])
 }
 
 model StageStatus {

@@ -1,17 +1,19 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@weeklyreport/ui/components/ui/sheet/sheet";
 import { TooltipProvider } from "@weeklyreport/ui/components/ui/sheet/tooltip";
-import { ArrowRight, MessageSquare, Trash2 } from "lucide-react";
-import type { RefObject } from "react";
-import type { JSX } from "react";
+import { ArrowLeft, ArrowRight, MessageSquare, Trash2 } from "lucide-react";
+import type { JSX, RefObject } from "react";
 import { toast } from "sonner";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
+import { usePhone } from "../../../../shared/hooks/viewport/use-phone";
 import { ReasonTooltip } from "../../../../shared/ui/report-shell/reason-tooltip";
+import { UNAVAILABLE_ARROW_CLASS } from "../../../../shared/ui/report-shell/unavailable-arrow";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import { ItemCommentsView } from "../item-card-status-icons/item-comments-view";
 import { RecordAction } from "../item-inline-editor/overview-record-actions";
 import { moveOnWeekShortcut } from "../overview-record-context/overview-record-shortcut";
+import { PhoneWindowPage } from "../phone/phone-window";
 import { OverviewRecordSurface } from "./overview-record-surface";
 function UnavailableSave({ reason }: { readonly reason: string }) {
   const tc = useTranslations("common");
@@ -32,7 +34,7 @@ function unavailableActions(
   tc: AppTranslator<"common">,
 ) {
   return [
-    [next ? t("sh.mt") : t("sh.mn"), ArrowRight, next ? "movePrev" : "moveNext"],
+    [next ? t("sh.mt") : t("sh.mn"), next ? ArrowLeft : ArrowRight, next ? "movePrev" : "moveNext"],
     [tc("actions.delete"), Trash2, undefined],
   ] as const;
 }
@@ -57,6 +59,7 @@ function UnavailableActions({ source }: { readonly source: StatusOverviewItem["s
           label={label}
           Icon={Icon}
           reason={reason}
+          className={UNAVAILABLE_ARROW_CLASS}
           act={() => undefined}
           shortcutId={shortcutId}
         />
@@ -75,32 +78,58 @@ interface ReadOnlyPanelProps {
   openDiscussion: () => void;
 }
 
-export function ReadOnlyPanel(props: Readonly<ReadOnlyPanelProps>): JSX.Element {
-  const { item, trigger, closePanel, submitted, discussion, openDiscussion } = props;
+function closeReadOnlyPanel({ closePanel, trigger }: Readonly<ReadOnlyPanelProps>) {
+  closePanel();
+  // The modal still traps focus until the close has committed.
+  queueMicrotask(() => {
+    trigger.current?.focus();
+  });
+}
+
+function ReadOnlyContent(props: Readonly<ReadOnlyPanelProps> & { readonly close: () => void }) {
+  const { item, submitted, openDiscussion, close } = props;
+  const phone = usePhone();
   const t = useTranslations("leadOverview");
   const tc = useTranslations("common");
+  const content = (
+    <>
+      <p className="min-w-0 whitespace-pre-wrap wrap-anywhere">{item.text}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <RecordAction
+          label={t("sh.dc2", { count: item.comments.length })}
+          Icon={MessageSquare}
+          act={openDiscussion}
+        />
+        {!submitted && <UnavailableActions source={item.source} />}
+        {!phone && (
+          <Button type="button" variant="ghost" size="touch" className="ms-auto" onClick={close}>
+            {tc("actions.close")}
+          </Button>
+        )}
+      </div>
+    </>
+  );
+  if (!phone) return content;
+  return (
+    <PhoneWindowPage title={t("ph.record")} onClose={close}>
+      {content}
+    </PhoneWindowPage>
+  );
+}
+
+export function ReadOnlyPanel(props: Readonly<ReadOnlyPanelProps>): JSX.Element {
   const close = () => {
-    closePanel();
-    trigger.current?.focus();
+    closeReadOnlyPanel(props);
   };
   return (
     <OverviewRecordSurface
-      trigger={trigger}
-      nested={discussion}
+      trigger={props.trigger}
+      nested={props.discussion}
       dirty={false}
-      close={closePanel}
+      close={props.closePanel}
       cancel={close}
     >
-      <p className="whitespace-pre-wrap">{item.text}</p>
-      <RecordAction
-        label={t("sh.dc2", { count: item.comments.length })}
-        Icon={MessageSquare}
-        act={openDiscussion}
-      />
-      {!submitted && <UnavailableActions source={item.source} />}
-      <Button type="button" variant="ghost" onClick={close}>
-        {tc("actions.close")}
-      </Button>
+      <ReadOnlyContent {...props} close={close} />
     </OverviewRecordSurface>
   );
 }
@@ -151,7 +180,7 @@ export function RecordDiscussion(props: Readonly<RecordDiscussionProps>): JSX.El
       <SheetContent
         aria-describedby={undefined}
         showCloseButton={false}
-        className="p-4"
+        className="bg-popover p-4 max-sm:w-full"
         onOpenAutoFocus={focusDiscussionStart}
         onEscapeKeyDown={ignoreComposingEscape}
         onCloseAutoFocus={(event) => {

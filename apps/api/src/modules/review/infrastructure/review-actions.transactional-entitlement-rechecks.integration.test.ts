@@ -354,7 +354,7 @@ describe("review-actions (integration)", () => {
         data: { reportId: testData.report.id, authorId: leadB.id },
       });
       const projectB = await prisma.project.create({
-        data: { name: "Project B", leadId: leadB.id },
+        data: { name: "Project B", groupId: groupB.id, leads: { create: { leadId: leadB.id } } },
       });
       const itemB = await prisma.item.create({
         data: {

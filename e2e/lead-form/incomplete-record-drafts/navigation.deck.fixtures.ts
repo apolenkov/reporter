@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { type DraftSaveInput, draftSaveSchema } from "@weeklyreport/shared";
 import superjson from "superjson";
 
+import { ACTIVITY_ID } from "../../setup/lane/overlay-items.js";
 import { command, findRole, isVisible, waitText } from "../browser.js";
 import { LEAD_FORM_FIXTURE, scopedRef, waitScope } from "../helpers.js";
 import { counter } from "../tests/slide-deck.js";
@@ -45,9 +46,9 @@ function assertOwnSectionPayload(payload: DraftSaveInput, marker: string): void 
       (item) =>
         item.text === marker &&
         item.type === "current" &&
-        item.activityId !== null &&
-        item.activityId !== undefined &&
-        item.projectId === null,
+        item.projectId === ACTIVITY_ID &&
+        item.activityId === null &&
+        item.stageNames?.length === 0,
     ),
   );
   assert.ok(payload.risks.length > 0 && payload.decisions.length > 0);
@@ -87,7 +88,7 @@ export async function assertOwnSavePayload(marker: string): Promise<void> {
 export async function addRecoveryRisk(text: string): Promise<void> {
   const unit = {
     role: "article",
-    name: `Activity ${LEAD_FORM_FIXTURE.activityName}`,
+    name: `Product ${LEAD_FORM_FIXTURE.activityName}`,
   };
   await command(["click", await scopedRef(unit, "button", { name: "+ Risk" })]);
   const form = {

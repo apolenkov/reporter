@@ -200,6 +200,7 @@ describe("Landing page — last-role hint", () => {
     expect(hint).toHaveClass("min-h-40");
     expect(hint).toHaveTextContent("Demo Head");
     expect(hint).toHaveTextContent("Head");
+    expect(hint.querySelector(".whitespace-nowrap")).toBeNull();
   });
 
   it("names a stored lead role Reporter in the hint", async () => {

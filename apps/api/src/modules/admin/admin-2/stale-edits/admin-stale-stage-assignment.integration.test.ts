@@ -49,6 +49,39 @@ describe("AdminPrismaRepository (integration) — stale stage assignments", () =
     expect(rows.map((row) => row.userId)).toEqual([winner]);
   });
 
+  it("restores only the object lead's draft when the final stage disappears", async () => {
+    const { head, lead, report, section, project } = testData;
+    const other = await prisma.reportSection.create({
+      data: { reportId: report.id, authorId: head.id },
+    });
+    const first = await repo.saveStageAssignment({ ...slot(), userId: lead.id });
+    const secondStage = await prisma.stage.create({ data: { name: "Remaining stage" } });
+    const last = await repo.saveStageAssignment({
+      projectId: project.id,
+      stageId: secondStage.id,
+      userId: head.id,
+    });
+
+    await repo.deleteStageAssignment(first.id, lead.id);
+    expect(await prisma.projectStatus.count({ where: { projectId: project.id } })).toBe(0);
+    await repo.deleteStageAssignment(last.id, head.id);
+
+    const drafts = await prisma.reportSection.findMany({
+      where: { reportId: report.id },
+      select: {
+        id: true,
+        version: true,
+        projectStatuses: { select: { projectId: true, status: true } },
+      },
+    });
+    expect(drafts).toContainEqual({
+      id: section.id,
+      version: section.version + 1,
+      projectStatuses: [{ projectId: project.id, status: null }],
+    });
+    expect(drafts).toContainEqual({ id: other.id, version: other.version, projectStatuses: [] });
+  });
+
   it("keeps the newer assignee when a stale removal arrives", async () => {
     const stored = await repo.saveStageAssignment({ ...slot(), userId: testData.head.id });
 

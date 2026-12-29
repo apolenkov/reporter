@@ -218,7 +218,12 @@ describe("AdminPrismaRepository (integration) — targeted writes & concurrency"
 
   it("removeProject archives only the named row", async () => {
     const second = await prisma.project.create({
-      data: { id: SECOND_PROJECT_ID, name: "Second", leadId: testData.lead.id },
+      data: {
+        id: SECOND_PROJECT_ID,
+        name: "Second",
+        groupId: testData.project.groupId,
+        leads: { create: { leadId: testData.lead.id } },
+      },
     });
 
     await repo.removeProject(testData.project.id);

@@ -427,4 +427,66 @@ describe("LeadSubmitReadinessSummary", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Submitting report…");
     expect(screen.queryByRole("button", { name: "Submit report" })).toBeNull();
   });
+
+  it("keeps the open-edit warning when the open card already corrects every row", () => {
+    const blocked: LeadSubmitReadiness = {
+      ...ready,
+      canOpenConfirmation: false,
+      blockingIssues: [
+        {
+          id: "submit-validation:UNCONFIRMED_CARRIED_ITEM:carried-item",
+          label: 'Review "Carried work".',
+          overviewFocus: "confirm:current:carried-item",
+        },
+      ],
+    };
+    const summary = (pendingInput: boolean) => (
+      <LeadSubmitReadinessSummary
+        previewIssues={[]}
+        pendingInput={pendingInput}
+        readiness={blocked}
+        onSubmit={vi.fn()}
+      />
+    );
+    const { rerender } = render(summary(true));
+    expect(
+      screen.getByText("Save or discard the open changes to edit another item."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("list")).toBeNull();
+    expect(screen.queryByText("Fix before submitting")).toBeNull();
+    expect(screen.getByRole("region", { name: "Fix before submitting" })).toBeInTheDocument();
+    rerender(summary(false));
+    expect(screen.queryByText("Save or discard the open changes to edit another item.")).toBeNull();
+    // Nothing is left to show, so the empty:hidden panel hides itself again.
+    expect(screen.getByTestId("lead-submit-readiness")).toBeEmptyDOMElement();
+  });
+
+  it("keeps a pending-validation blocker readable but unlinked until the input closes", () => {
+    const issue = {
+      id: "submit-validation:UNCONFIRMED_CARRIED_ITEM:a",
+      label: 'Review "A".',
+      overviewFocus: "confirm:current:a",
+    };
+    const summary = (pendingInput: boolean) => (
+      <LeadSubmitReadinessSummary
+        previewIssues={[issue]}
+        pendingInput={pendingInput}
+        readiness={{ ...ready, blockingIssues: [issue], canOpenConfirmation: false }}
+        onSubmit={vi.fn()}
+      />
+    );
+    const { rerender } = render(summary(true));
+    // The blocker stays readable, but no link leads focus out of the open input.
+    expect(screen.getByRole("listitem")).toHaveTextContent('Review "A".');
+    expect(screen.queryByRole("link", { name: 'Review "A".' })).toBeNull();
+    expect(
+      screen.getByText("Save or discard the open changes to edit another item."),
+    ).toBeInTheDocument();
+    // The link is suppressed only while the input is open, not dropped for good.
+    rerender(summary(false));
+    expect(screen.getByRole("link", { name: 'Review "A".' })).toHaveAttribute(
+      "href",
+      "#confirm:current:a",
+    );
+  });
 });

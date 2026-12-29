@@ -44,8 +44,8 @@ describe("WeeklyReportSkeleton", () => {
     const keys = ["weekly-report-header", "report-context-toolbar", "status-slide-deck"];
     expect(root.children).toHaveLength(keys.length);
     const tabs = screen.getByTestId("weekly-skeleton-view-tabs");
-    expect(tabs).toHaveClass("gap-y-2");
-    expect(tabs.lastElementChild).toHaveClass("gap-y-2");
+    expect(tabs).toHaveClass("gap-y-3");
+    expect(tabs.lastElementChild).toHaveClass("gap-y-3");
     for (const [index, key] of keys.entries()) {
       expect(root.children[index]).toHaveAttribute("data-layout-key", key);
     }

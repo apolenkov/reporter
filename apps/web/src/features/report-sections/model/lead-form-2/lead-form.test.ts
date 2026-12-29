@@ -6,6 +6,7 @@ import {
   makeReportSectionFixture,
   type ReportSectionFixture,
 } from "../../../../test-utils/report-section-fixtures";
+import { projectStatusOverview } from "../status-overview-next-step/status-overview";
 import { mapLeadProducts } from "./lead-form";
 
 const SECTION_ID = "11111111-1111-4111-8111-111111111111";
@@ -24,6 +25,51 @@ function baseSection(overrides: ReportSectionFixture = {}): ReportSectionReadMod
 }
 
 describe("mapLeadProducts", () => {
+  it.each([false, true])("keeps the catalogue name (frozen: %s)", (frozen) => {
+    const section = makeReportSectionFixture({
+      projects: [
+        {
+          projectId: PROJECT_A,
+          projectName: frozen ? "On call" : "Support",
+          ...(frozen && { catalogName: "Support" }),
+          trafficLight: "green",
+          titleOverride: "On call",
+          note: "Friday",
+          linkedProducts: [{ productId: PROJECT_B, productName: "Alpha" }],
+        },
+        {
+          projectId: PROJECT_B,
+          projectName: "Alpha",
+          trafficLight: null,
+          stageSet: [{ stageId: "testing", stageName: "Testing", sortOrder: 4 }],
+        },
+      ],
+    });
+    const { units } = projectStatusOverview({
+      current: {
+        reportId: section.reportId,
+        periodStart: new Date("2026-10-19"),
+        periodEnd: new Date("2026-10-25"),
+        section,
+      },
+      predecessor: { availability: "unavailable", reason: "no_predecessor" },
+    });
+    expect(units[0]).toMatchObject({
+      kind: "product",
+      id: PROJECT_A,
+      name: "On call",
+      unstaged: true,
+      activityFields: {
+        titleOverride: "On call",
+        description: "Friday",
+        catalogueName: "Support",
+      },
+      linkedProducts: ["Alpha"],
+    });
+    expect(units[1]?.unstaged).toBeUndefined();
+    expect(mapLeadProducts(section).map((row) => row.unstaged)).toEqual([true, undefined]);
+  });
+
   it("marks a stage `mine` and excludes vacant stages when no stageSet is provided", () => {
     // The lead owns the Dev stage on this project (real StageAssignment
     // data), so the chip surfaces as `mine` with the project's traffic-light

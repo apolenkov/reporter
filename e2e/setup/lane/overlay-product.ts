@@ -16,7 +16,6 @@ import {
 import { LEAD_FORM_FIXTURE } from "../fixture-data.js";
 
 const E2E_PRODUCT_ID = "e2e00000-0000-4000-8000-0000000000a1";
-const E2E_GROUP_PRODUCT_ID = "e2e00000-0000-4000-8000-0000000000a2";
 const E2E_STAGE_ASSIGNMENT_ID = "e2e00000-0000-4000-8000-0000000000a3";
 const E2E_PROJECT_STATUS_ID = "e2e00000-0000-4000-8000-0000000000a4";
 const E2E_STAGE_STATUS_ID = "e2e00000-0000-4000-8000-0000000000a5";
@@ -124,15 +123,8 @@ async function createStageProduct(prisma: PrismaClient): Promise<void> {
       id: E2E_PRODUCT_ID,
       name: LEAD_FORM_FIXTURE.singleStageProductName,
       archived: false,
-      leadId: LEAD_1,
-    },
-  });
-
-  await prisma.groupProduct.create({
-    data: {
-      id: E2E_GROUP_PRODUCT_ID,
       groupId: DEFAULT_REPORTING_GROUP_ID,
-      productId: E2E_PRODUCT_ID,
+      leads: { create: { leadId: LEAD_1 } },
     },
   });
 

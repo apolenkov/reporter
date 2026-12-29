@@ -4,24 +4,23 @@ import Link from "next/link";
 import { type JSX, type ReactNode, useId } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
-import { useSession } from "../../../../../../shared/lib/auth/session-provider";
-import { LEAD_REPORT_ROUTE } from "../../../../../../shared/ui/navigation/nav-links/nav-links";
+import { usePhone } from "../../../../../../shared/hooks/viewport/use-phone";
 import { ArchiveToggle } from "../../../../../../shared/ui/report-shell/archive-toggle";
 import { MENU_LINE_CLASS } from "../../../../../../shared/ui/report-shell/menu-line";
-import { FillFromButton, PeriodNavigator } from "../../../../../period";
-import { LeadReportAssistantLazy } from "../../chrome/lazy/lead-report-assistant-lazy";
-import { canShowLeadReportAssistant } from "../../chrome/lead-form-dialogs/lead-form-toolbar-controls";
-import { formatLeadDeadlineCopy } from "../../chrome/lead-report-header/lead-report-deadline";
-import { deriveLeadReportLifecycle } from "../../chrome/lead-report-header/lead-report-status-line";
-import { RecordVisibilityToggle } from "../../chrome/visibility/record-visibility-toggle";
-import type { LeadFormEditorHandle } from "../../shell/use-lead-form-data/use-lead-form-editor";
+import { PeriodNavigator } from "../../../../../period";
 import { formatLeadWeekRange } from "../lead-week-dates";
 import { LeadWeekStateLine, useMinuteClock } from "../lead-week-state-line";
+import { formatCompactWeekRange, PhoneWeekHeader } from "../phone/phone-week-header";
 import { LeadWeekActions } from "./lead-week-actions";
 import { LeadWeekHeader } from "./lead-week-header";
+import {
+  FillFromEntry,
+  FullDeadline,
+  type ReadyView,
+  slidesHrefOf,
+  ViewPreferences,
+} from "./lead-week-more-items";
 import { LeadWeekMoreMenu } from "./lead-week-more-menu";
-
-type ReadyView = Extract<LeadFormEditorHandle, { status: "ready" }>["view"];
 
 export interface LeadWeekPageHeaderProps {
   readonly view: ReadyView;
@@ -37,12 +36,6 @@ export interface LeadWeekPageHeaderProps {
   readonly slidesMode?: boolean | undefined;
 }
 
-function reportHref(targetReportId: string | null): string {
-  return targetReportId
-    ? `${LEAD_REPORT_ROUTE}/${encodeURIComponent(targetReportId)}`
-    : LEAD_REPORT_ROUTE;
-}
-
 function useWeekTitle(view: ReadyView, fallback: string | undefined) {
   const t = useTranslations("leadHeader");
   const locale = useAppLocale();
@@ -54,48 +47,10 @@ function useWeekTitle(view: ReadyView, fallback: string | undefined) {
   const range = period ? formatLeadWeekRange(period.periodStart, locale, now) : "";
   return {
     range,
+    compact: period ? formatCompactWeekRange(period.periodStart, locale, now) : "",
     title: range ? t("week.title", { range }) : (fallback ?? t("header.myReport")),
     hint: period?.weekLabel,
   };
-}
-
-// The full deadline with its zone; the state line carries only the short form.
-function FullDeadline({ view }: { readonly view: ReadyView }): JSX.Element | null {
-  const locale = useAppLocale();
-  const now = useMinuteClock();
-  const { reportDeadline: deadline, organizationTimeZone: timeZone } = view.viewModel;
-  const isDraft = deriveLeadReportLifecycle(view.viewModel, view.isSubmitted).kind === "draft";
-  if (!isDraft || !deadline) return null;
-  return (
-    <p className="text-sm text-[var(--color-muted-foreground)]">
-      {formatLeadDeadlineCopy({ deadline, timeZone, locale, now })}
-    </p>
-  );
-}
-
-function FillFromEntry({
-  view,
-  pendingInput,
-}: {
-  readonly view: ReadyView;
-  readonly pendingInput: boolean;
-}): JSX.Element | null {
-  const t = useTranslations("leadHeader");
-  const { viewModel, writeActions, data } = view;
-  if (viewModel.isReadOnly || data.isForeignSlidesDeck) return null;
-  return (
-    <fieldset disabled={pendingInput} className="min-w-0 border-0 p-0">
-      <legend className="sr-only">{t("header.actionsLegend")}</legend>
-      <FillFromButton
-        asMenuLines
-        periods={viewModel.visiblePeriods}
-        archivedHidden={viewModel.archivedHidden}
-        disabled={writeActions.fillFromPending}
-        lockedReason={viewModel.fillFromLocked ? t("header.fillFromLocked") : undefined}
-        onFillFrom={writeActions.handleFillFrom}
-      />
-    </fieldset>
-  );
 }
 
 function archiveToggle(view: ReadyView): JSX.Element | undefined {
@@ -129,28 +84,6 @@ function WeekPicker({
         trailingControls={archiveToggle(view)}
       />
     </div>
-  );
-}
-
-function ViewPreferences({
-  view,
-  showVisibility,
-}: {
-  readonly view: ReadyView;
-  readonly showVisibility: boolean;
-}): JSX.Element {
-  const { user } = useSession();
-  return (
-    <>
-      {showVisibility ? (
-        <RecordVisibilityToggle
-          value={view.data.toolbarVisibility}
-          onChange={view.data.onRecordVisibilityChange}
-          labels="always"
-        />
-      ) : null}
-      {canShowLeadReportAssistant(user?.role) ? <LeadReportAssistantLazy asMenuLine /> : null}
-    </>
   );
 }
 
@@ -214,7 +147,7 @@ function HeaderActions({ header }: { readonly header: LeadWeekPageHeaderProps })
   const t = useTranslations("leadHeader");
   const { view, pendingInput, saveStatus } = header;
   const slidesMode = header.slidesMode === true;
-  const slidesHref = `${reportHref(view.data.targetReportId)}?mode=slides`;
+  const slidesHref = slidesHrefOf(view);
   // Only the plain "saved" state shortens; anything else must stay readable.
   const savedShort =
     saveStatus === t("autosave.overviewAllSaved") ? t("week.savedShort") : saveStatus;
@@ -241,7 +174,18 @@ function HeaderActions({ header }: { readonly header: LeadWeekPageHeaderProps })
 
 export function LeadWeekPageHeader(header: LeadWeekPageHeaderProps): JSX.Element {
   const { view, fallbackPeriodLabel } = header;
-  const { title, hint, range } = useWeekTitle(view, fallbackPeriodLabel);
+  const { title, hint, range, compact } = useWeekTitle(view, fallbackPeriodLabel);
+  const phone = usePhone();
+  if (phone && header.slidesMode !== true)
+    return (
+      <PhoneWeekHeader
+        {...header}
+        compactRange={compact}
+        title={title}
+        range={range}
+        titleHint={hint}
+      />
+    );
   return (
     <LeadWeekHeader
       range={range}

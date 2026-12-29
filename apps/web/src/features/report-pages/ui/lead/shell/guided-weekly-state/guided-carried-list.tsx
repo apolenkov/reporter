@@ -30,15 +30,15 @@ function CarriedItemRow({ item }: { readonly item: CarriedSummaryItem }): JSX.El
   const tc = useTranslations("common");
   const locale = useAppLocale();
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-card)] px-3 py-2 text-sm">
-      <div className="min-w-0 flex-1">
+    <li className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-card)] px-3 py-2 text-sm max-md:flex-col max-md:items-start">
+      <div className="min-w-0 flex-1 max-md:w-full max-md:flex-none">
         <p className="break-words font-medium text-[var(--color-foreground)]">{item.text}</p>
         <p className="text-xs text-[var(--color-muted-foreground)]">
           {item.unitName}
           {item.stageNames.length > 0 ? ` · ${stageDisplayList(item.stageNames, locale)}` : ""}
         </p>
       </div>
-      <span className="shrink-0 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-foreground)]">
+      <span className="shrink-0 rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-foreground)] max-md:max-w-full">
         {outcomeLabel(item.outcome, t, tc)}
       </span>
     </li>

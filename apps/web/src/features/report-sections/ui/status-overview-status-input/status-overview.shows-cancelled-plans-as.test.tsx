@@ -210,7 +210,7 @@ describe("StatusOverview", () => {
     render(<StatusOverview model={model} onEditItem={vi.fn()} onSetStatus={vi.fn()} />);
 
     const status = screen.getByRole("button", {
-      name: "Mark done: Work item 1",
+      name: "All statuses: Work item 1",
     });
     expect(status).toHaveAttribute("data-overview-focus", "edit:current:item-1");
     const preview = status.closest("[data-overview-item-preview]");
@@ -372,6 +372,30 @@ describe("StatusOverview", () => {
         name: /^Add (item|current week|next week)/,
       }),
     ).not.toBeInTheDocument();
+  });
+
+  it("offers weekly editing only on a current project with no configured stages", () => {
+    const unit = model.units[0];
+    if (!unit) throw new Error("Expected one overview unit");
+    const project = {
+      ...unit,
+      kind: "product" as const,
+      activityFields: { titleOverride: null, description: null, catalogueName: unit.name },
+    };
+    const display = (unstaged: boolean, historical = false) => (
+      <StatusOverview
+        model={{ ...model, units: [{ ...project, unstaged, historical }] }}
+        activityFieldsEditable
+        onActivityFieldsChange={vi.fn()}
+      />
+    );
+    const { rerender } = render(display(true));
+    const edit = () => screen.queryByRole("button", { name: /Edit weekly fields/ });
+    expect(edit()).toBeInTheDocument();
+    rerender(display(false));
+    expect(edit()).not.toBeInTheDocument();
+    rerender(display(true, true));
+    expect(edit()).not.toBeInTheDocument();
   });
 
   it("keeps a historical Activity visible without the weekly fields editor", () => {

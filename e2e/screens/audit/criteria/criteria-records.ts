@@ -7,6 +7,7 @@ import { readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 
 import { EMAIL_COPY } from "../../../../apps/api/src/modules/email/email-copy.js";
+import { reportFile } from "../../../pdf-export/report-file.js";
 import { LEAD_FORM_FIXTURE } from "../../../setup/fixture-data.js";
 import type { ShotBrowser } from "../../browser-runner.js";
 import { bodyText } from "../../criteria-measure.js";
@@ -173,7 +174,7 @@ export async function checkPdfChrome(results: Results, directory: string): Promi
     const measured: Record<string, unknown>[] = [];
     for (const kind of ["short", "long"] as const) {
       for (const locale of ["ru", "en"] as const) {
-        measured.push(await probePdf(join(directory, `report-export-${kind}-${locale}.pdf`)));
+        measured.push(await probePdf(join(directory, reportFile({ directory, kind, locale }))));
       }
     }
     const pass = measured.every((entry) => entry.tagged && entry.structured && entry.fontOnest);

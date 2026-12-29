@@ -118,10 +118,18 @@ describe("assistant source excludes unfinished records (integration)", () => {
       },
     });
     await prisma.project.create({
-      data: { id: PROJECT, name: "Source platform", leadId: LEAD },
+      data: {
+        id: PROJECT,
+        name: "Source platform",
+        leads: { create: { leadId: LEAD } },
+      },
     });
     await prisma.project.create({
-      data: { id: PRIVATE_PROJECT, name: "PRIVATE-PROJECT-NAME", leadId: LEAD },
+      data: {
+        id: PRIVATE_PROJECT,
+        name: "PRIVATE-PROJECT-NAME",
+        leads: { create: { leadId: LEAD } },
+      },
     });
     await prisma.user.create({
       data: {
@@ -241,7 +249,7 @@ describe("assistant source excludes unfinished records (integration)", () => {
     });
     const decision = {
       reportSectionId: SECTION,
-      productId: PROJECT,
+      projectId: PROJECT,
       owner: "owner",
       stageNames: ["Development"],
     };

@@ -223,7 +223,7 @@ describe("deriveLeadSubmitReadiness", () => {
     expect(readiness.blockingIssues).toEqual([
       {
         id: `submit-validation:UNCONFIRMED_CARRIED_ITEM:${CARRIED_ITEM_ID}`,
-        label: 'Review "Implement the report".',
+        label: "Confirm the status of carried-over work “Implement the report”.",
         overviewFocus: `confirm:current:${CARRIED_ITEM_ID}`,
       },
     ]);

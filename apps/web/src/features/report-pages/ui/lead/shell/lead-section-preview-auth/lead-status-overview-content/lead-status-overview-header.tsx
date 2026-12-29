@@ -8,8 +8,12 @@ import { toast } from "sonner";
 import type { AppLocale } from "../../../../../../../i18n/config";
 import { useAppLocale, useTranslations } from "../../../../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../../../../i18n/translate";
+import { usePhone } from "../../../../../../../shared/hooks/viewport/use-phone";
 import { leadPeriodLabel } from "../../../../../../report-sections";
-import type { LeadCompletionActionContract } from "../../../chrome/lead-completion-actions";
+import {
+  LEAD_SUBMIT_CLASS,
+  type LeadCompletionActionContract,
+} from "../../../chrome/lead-completion-actions";
 import {
   SubmittedSectionAction,
   submittedSectionActionVisible,
@@ -18,12 +22,8 @@ import { LeadOverviewReviewFeedback } from "../../../chrome/lead-form-toolbar-la
 import { LeadWeekPageHeader } from "../../../week-page/header/lead-week-page-header";
 import type { GuidedWeeklyStep } from "../../guided-weekly-flow/guided-weekly-model";
 import type { LeadFormEditorHandle } from "../../use-lead-form-data/use-lead-form-editor";
-import type { LatestOverviewUndo } from "../../use-overview-record-editor/use-overview-undo";
 
 type ReadyEditor = Extract<LeadFormEditorHandle, { status: "ready" }>;
-
-const PRIMARY_CLASS =
-  "min-h-[var(--touch-target-min)] max-w-full rounded-[var(--radius-md)] whitespace-normal";
 
 interface OverviewSubmitProps {
   readonly guidedStep: GuidedWeeklyStep | undefined;
@@ -36,9 +36,30 @@ interface OverviewSubmitProps {
 const submitOpensPreview = ({ guidedStep }: OverviewSubmitProps) =>
   guidedStep !== undefined && guidedStep !== "preview";
 
-function submitClass({ blockers, pendingInput }: OverviewSubmitProps) {
-  if (blockers === 0 || pendingInput) return PRIMARY_CLASS;
-  return `${PRIMARY_CLASS} border-primary bg-card text-primary hover:bg-success`;
+function submitLabel({ guidedStep, blockers }: OverviewSubmitProps, phone: boolean) {
+  if (guidedStep === "write") return "header.nextReview";
+  if (phone) return "readiness.submitReport";
+  return blockers > 0 ? "header.whatToFix" : "header.submit";
+}
+
+function useSubmitLook(props: OverviewSubmitProps) {
+  const t = useTranslations("leadHeader");
+  const phone = usePhone();
+  const label = t(submitLabel(props, phone));
+  if (phone) return { className: LEAD_SUBMIT_CLASS, label };
+
+  const outlined = props.guidedStep !== "write" && props.blockers > 0;
+  return {
+    className: submitClass(outlined && !props.pendingInput),
+    label,
+    variant: outlined ? ("secondary" as const) : undefined,
+    reserveLabels: [t("header.nextReview"), t("header.whatToFix"), t("header.submit")],
+  };
+}
+
+function submitClass(outlined: boolean) {
+  if (!outlined) return LEAD_SUBMIT_CLASS;
+  return `${LEAD_SUBMIT_CLASS} border-primary bg-card text-primary hover:bg-success`;
 }
 
 // Mount Review before looking up its first blocking item.
@@ -49,22 +70,23 @@ function pressSubmit(props: OverviewSubmitProps) {
   else if (!open) props.completionActions.onSubmit();
 }
 
+function submitDisabled(props: OverviewSubmitProps): boolean {
+  if (props.pendingInput) return true;
+  return (
+    !submitOpensPreview(props) && props.blockers === 0 && props.completionActions.submitDisabled
+  );
+}
+
 function OverviewSubmit(props: OverviewSubmitProps) {
-  const { pendingInput, blockers, completionActions } = props;
+  const { pendingInput, completionActions } = props;
   const t = useTranslations("leadHeader");
-  const opensPreview = submitOpensPreview(props);
+  const { label, ...look } = useSubmitLook(props);
   return (
     <Button
       type="button"
-      className={submitClass(props)}
-      variant={blockers ? "secondary" : "default"}
-      reserveLabels={[t("header.whatToFix"), t("header.submit")]}
+      {...look}
       data-testid="lead-completion-submit"
-      aria-disabled={
-        opensPreview
-          ? pendingInput
-          : pendingInput || (blockers === 0 && completionActions.submitDisabled)
-      }
+      aria-disabled={submitDisabled(props)}
       onUnavailable={() => {
         if (pendingInput)
           toast.info(completionActions.submitDisabledReason ?? t("header.pendingInputHint"));
@@ -74,7 +96,7 @@ function OverviewSubmit(props: OverviewSubmitProps) {
         pressSubmit(props);
       }}
     >
-      {blockers ? t("header.whatToFix") : t("header.submit")}
+      {label}
     </Button>
   );
 }
@@ -108,28 +130,10 @@ function ReopenAction({
   );
 }
 
-function UndoAction({ latestUndo }: { readonly latestUndo: LatestOverviewUndo }) {
-  const t = useTranslations("leadHeader");
-  return (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      data-testid="overview-undo-btn"
-      title={t("header.undoTitle", { label: latestUndo.label })}
-      aria-label={t("header.undoAria", { label: latestUndo.label })}
-      onClick={latestUndo.trigger}
-    >
-      {t("header.undo")}
-    </Button>
-  );
-}
-
 interface ReadyOverviewHeaderProps {
   readonly pendingInput: boolean;
   readonly saveStatus: string | undefined;
   readonly blockers: number;
-  readonly latestUndo?: LatestOverviewUndo | null | undefined;
   readonly fallbackPeriodLabel?: string | undefined;
   readonly guidedStep?: GuidedWeeklyStep | undefined;
   readonly onOpenPreview?: (() => void) | undefined;
@@ -140,7 +144,7 @@ interface ReadyOverviewHeaderProps {
 }
 
 function submitVisible(props: ReadyOverviewHeaderProps): boolean {
-  return !props.editor.view.viewModel.isReadOnly && !props.emptySet;
+  return !props.editor.view.viewModel.isReadOnly && !props.emptySet && props.guidedStep !== "carry";
 }
 
 function reopenVisible(props: ReadyOverviewHeaderProps): boolean {
@@ -180,7 +184,7 @@ function primaryActions(props: ReadyOverviewHeaderProps) {
 }
 
 export function ReadyOverviewHeader(props: ReadyOverviewHeaderProps): JSX.Element {
-  const { editor, pendingInput, latestUndo } = props;
+  const { editor, pendingInput } = props;
   const { viewModel, data } = editor.view;
   const periodLabel = leadPeriodLabel(viewModel, data.byPeriodData?.section.reportId);
   return (
@@ -191,7 +195,7 @@ export function ReadyOverviewHeader(props: ReadyOverviewHeaderProps): JSX.Elemen
         saveStatus={props.saveStatus}
         fallbackPeriodLabel={periodLabel ?? props.fallbackPeriodLabel}
         showPasteHint={props.guidedStep === "write"}
-        undo={!viewModel.isReadOnly && latestUndo ? <UndoAction latestUndo={latestUndo} /> : null}
+        undo={null}
         retry={<RetryOverviewSave editor={editor} pendingInput={pendingInput} />}
         primary={overviewPrimaryActionsVisible(props) ? primaryActions(props) : null}
       />
@@ -262,9 +266,16 @@ function visibleBlocker(item: HTMLElement): boolean {
   );
 }
 
+function firstCorrection(panel: HTMLElement | null) {
+  const issue = panel?.querySelector<HTMLElement>("[data-blocking-issues] > li");
+  if (issue) return issue;
+  const preview = panel?.closest('[data-testid="guided-preview-step"]');
+  return preview?.querySelector<HTMLElement>('[data-overview-focus^="clarify:"]:not([inert] *)');
+}
+
 function focusBlockers() {
   const panel = document.getElementById("overview-readiness");
-  const first = panel?.querySelector<HTMLElement>("[data-blocking-issues] > li");
+  const first = firstCorrection(panel);
   if (!first) {
     panel?.focus();
     return;

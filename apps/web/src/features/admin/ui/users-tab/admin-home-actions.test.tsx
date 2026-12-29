@@ -8,9 +8,9 @@ import { describe, expect, it, vi } from "vitest";
 import { createTranslatorFor } from "../../../../i18n/translate";
 import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../../test-utils/mock-trpc";
-import { AdminPanel } from "../activities-table/admin-panel";
+import { AdminPanel } from "../admin-panel/admin-panel";
 
-vi.mock("../activities-table/admin-panel-content", () => ({
+vi.mock("../admin-panel/admin-panel-content", () => ({
   AdminPanelContent: () => <h2>People list</h2>,
 }));
 

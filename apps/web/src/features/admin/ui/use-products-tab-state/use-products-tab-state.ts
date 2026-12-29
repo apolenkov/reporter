@@ -169,7 +169,13 @@ function useLeadProductCount(
   leadId: string,
 ): number {
   return useMemo(
-    () => products.filter((p) => p.leadOwnerId === leadId && p.status === "active").length,
+    () =>
+      products.filter(
+        (p) =>
+          p.status === "active" &&
+          leadId !== "" &&
+          (p.leadOwnerId === leadId || p.assignedLeads?.some((lead) => lead.id === leadId)),
+      ).length,
     [products, leadId],
   );
 }
@@ -302,7 +308,9 @@ export function useProductsTabState(args: UseProductsTabStateArgs): ProductsTabS
     // disabled option; active-only `leads` are the replacement choices.
     retainedOwner: retainedOwnerFor(leads, getUserById, dialog.editingProduct),
     duplicateName: hasMatchingProductName(args.products, dialog),
-    // A lead owner is required on the wire.
-    canSave: dialog.form.name.trim().length > 0 && dialog.form.leadId !== "",
+    canSave:
+      dialog.form.name.trim().length > 0 &&
+      (dialog.form.leadId !== "" ||
+        Boolean(dialog.editingProduct?.assignedLeads && dialog.editingProduct.updatedAt)),
   };
 }

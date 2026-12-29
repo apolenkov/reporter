@@ -5,6 +5,7 @@ import { buildActivitySlideModel } from "../activity-slide-model";
 import { buildSectionSlideModel } from "../section-slide-model/section-slide-model";
 import { meetingColumnHeight, meetingSlideRoom } from "./meeting-column-height";
 import { PLATFORM, portalProduct, productsOf, type RecordSet } from "./meeting-slide.fixtures";
+import { draftColumns } from "./meeting-slide-columns";
 import { layoutMeetingSlides, type MeetingSlide } from "./meeting-slide-layout";
 import { type MeetingProduct, meetingProducts } from "./meeting-slide-products";
 
@@ -76,6 +77,27 @@ const SETS: readonly (readonly [string, RecordSet])[] = [
 ];
 
 describe("layoutMeetingSlides", () => {
+  it("reserves the full list gap at the narrowest side-by-side scale", () => {
+    const [product] = productsOf({
+      risks: riskRows(1, "риск", ""),
+      current: workRows(1, "дело"),
+      next: plainRows(1, "план"),
+      decisions: plainRows(1, "выбор"),
+    });
+    if (!product) throw new Error("expected a product");
+    // Two headings, two single lines and 1rem at the 64rem container breakpoint.
+    const room = 2 * (34 + 23.4) + 1440 / 64;
+    const last = (height: number) =>
+      draftColumns(product, height)
+        .at(-1)
+        ?.map(({ kind }) => kind);
+    expect(last(room - 1)).toEqual(["next"]);
+    expect(last(room)).toEqual(["next", "decisions"]);
+    const column = layoutMeetingSlides([product])[0]?.columns.at(-1);
+    if (!column) throw new Error("expected the paired column");
+    expect(meetingColumnHeight(column)).toBeCloseTo(room);
+  });
+
   it("fits the first product of the picture on one slide", () => {
     const slides = layoutMeetingSlides([portalProduct()]);
 

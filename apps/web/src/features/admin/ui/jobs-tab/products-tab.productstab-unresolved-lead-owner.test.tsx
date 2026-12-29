@@ -71,6 +71,36 @@ describe("ProductsTab — unresolved lead owner", () => {
     vi.clearAllMocks();
   });
 
+  it("renames a shared object without selecting one of its reporters", async () => {
+    const user = userEvent.setup();
+    const updatedAt = "2026-04-20T09:00:00.000Z";
+    const shared = {
+      ...mockProduct,
+      updatedAt,
+      leadOwnerId: "",
+      assignedLeads: [
+        { id: LEAD_ID, name: "Alice" },
+        { id: "u-lead-2", name: "Carol" },
+      ],
+    };
+    const { captured } = renderTab({ products: [shared], users: [mockLead] });
+    await user.click(screen.getByRole("button", { name: "Edit Test Product" }));
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByText("Reporters: Alice, Carol")).toBeInTheDocument();
+    expect(dialog.queryByRole("combobox")).not.toBeInTheDocument();
+    await user.type(dialog.getByLabelText(/object name/i), " renamed");
+    await user.click(dialog.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => {
+      expect(captured["admin.saveProject"]?.calls[0]).toEqual({
+        id: shared.id,
+        name: "Test Product renamed",
+        archived: false,
+        keepLeads: true,
+        expectedUpdatedAt: new Date(updatedAt),
+      });
+    });
+  });
+
   it("keeps a vanished lead as a disabled unavailable option until the admin reselects", async () => {
     const replacementLead: AdminUserView = {
       ...mockLead,
@@ -101,15 +131,15 @@ describe("ProductsTab — unresolved lead owner", () => {
     expect(within(select).getByRole("option", { name: "Carol L." })).toBeEnabled();
 
     // Save is still blocked instead of silently submitting Carol.
-    await user.click(screen.getByRole("button", { name: "Add product" }));
+    await user.click(screen.getByRole("button", { name: "Add object" }));
     expect(captured["admin.saveProject"]?.calls).toHaveLength(0);
     expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/reporter/i));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByLabelText(/product name/i)).toHaveValue("New Product");
+    expect(screen.getByLabelText(/object name/i)).toHaveValue("New Product");
 
     // A real user change picks Carol — the DOM value actually differs now.
     await user.selectOptions(select, replacementLead.id);
-    await user.click(screen.getByRole("button", { name: "Add product" }));
+    await user.click(screen.getByRole("button", { name: "Add object" }));
 
     await waitFor(() => {
       expect(captured["admin.saveProject"]?.calls).toHaveLength(1);
@@ -152,35 +182,35 @@ describe("ProductsTab — truthful empty states", () => {
       products: [{ ...mockProduct, status: "archived" as const }],
       filter: null,
       search: "",
-      expected: "No active products yet.",
+      expected: "No active objects yet.",
     },
     {
       name: "empty catalog without a filter",
       products: [],
       filter: null,
       search: "",
-      expected: "No active products yet.",
+      expected: "No active objects yet.",
     },
     {
       name: "unmatched search",
       products: [mockProduct],
       filter: null,
       search: "missing",
-      expected: "No products match the search.",
+      expected: "No objects match the search.",
     },
     {
       name: "empty catalog with search",
       products: [],
       filter: null,
       search: "missing",
-      expected: "No products match the search.",
+      expected: "No objects match the search.",
     },
     {
       name: "unmatched product deep link",
       products: [mockProduct],
       filter: "missing",
       search: "",
-      expected: "No products match the search.",
+      expected: "No objects match the search.",
     },
   ])("$name", async ({ products, filter, search, expected }) => {
     const user = userEvent.setup();
@@ -198,6 +228,6 @@ describe("ProductsTab — truthful empty states", () => {
         screen.getByRole("button", { name: `Restore from archive: ${mockProduct.name}` }),
       ).toBeEnabled();
     }
-    if (filter) expect(screen.getByText("Product from search not found")).toBeInTheDocument();
+    if (filter) expect(screen.getByText("Object from search not found")).toBeInTheDocument();
   });
 });

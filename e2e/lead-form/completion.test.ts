@@ -139,7 +139,7 @@ void test("confirming a suggested continuation removes one blocker from the revi
   await findRole("menuitem", "In progress", { action: "click" });
   await waitSnapshot(
     (observed) =>
-      refsByRole(observed, "button", `Mark done: ${LEAD_FORM_FIXTURE.carriedText}`).length === 1,
+      refsByRole(observed, "button", `All statuses: ${LEAD_FORM_FIXTURE.carriedText}`).length === 1,
     "Expected the carried item to accept a status before opening Review",
   );
   await openReviewStep();
@@ -354,7 +354,7 @@ void test("Fill from previous dirty overwrite retains input and recovers from fa
   await waitForFilledProduct();
   await waitButton(`${LEAD_FORM_FIXTURE.previousText}: Edit text, This week`);
   assert.equal(
-    refsByRole(await snapshot(), "button", `Mark done: ${LEAD_FORM_FIXTURE.carriedText}`).length,
+    refsByRole(await snapshot(), "button", `All statuses: ${LEAD_FORM_FIXTURE.carriedText}`).length,
     0,
     "The unsaved status must be replaced by the filled draft",
   );

@@ -7,11 +7,12 @@
     "previousSlide": "Previous slide",
     "nextSlide": "Next slide",
     "controlsAria": "Slide carousel controls",
+    "continuous": "Continuous scrolling",
     "deckAria": "Status slide deck (use arrow keys to navigate slides)",
     "loadingAria": "Loading slides"
   },
   "meeting": {
-    "directions": "Including activities",
+    "directions": "Including linked objects",
     "risks": "Status by risks",
     "headings": {
       "risks": "Blockers and risks",
@@ -53,10 +54,10 @@
     "priorityBadge": "Priority"
   },
   "subsection": {
-    "productLevel": "Product-level",
+    "productLevel": "Object-level",
     "sharedContext": "Shared context",
-    "crossProduct": "Cross-product",
-    "activityFallback": "Activity"
+    "crossProduct": "Shared context",
+    "activityFallback": "Unnamed object"
   },
   "rows": {
     "editAria": "Edit {hoverLabel}: {excerpt}",
@@ -66,7 +67,7 @@
     "itemWithWontDo": "{text} — Won't do: {reason}",
     "itemWithNext": "{text} — Next: {next}",
     "detailStages": "Stages",
-    "detailDirection": "Direction"
+    "detailDirection": "Object"
   },
   "inlineEdit": {
     "savingStatus": "Saving slide changes…",
@@ -102,7 +103,7 @@
     "decisions": "Decision context",
     "sectionExists": "Section exists",
     "sectionNotCreated": "Section not created yet",
-    "reviewProductStatuses": "Review product statuses",
+    "reviewProductStatuses": "Review object statuses",
     "waitingForSection": "Waiting for section",
     "noCurrentItemsYet": "No current items yet",
     "addNextPeriodFocus": "Add next-period focus",
@@ -110,14 +111,14 @@
     "noRisksRaised": "No risks raised",
     "noPrioritiesYet": "No priorities yet",
     "noDecisionThisPeriod": "No decision this period",
-    "noProductScope": "No product scope",
-    "everyProductHasStatus": "Every product has a status",
-    "addStatusToEveryProduct": "Add status to every product",
+    "noProductScope": "No assigned objects",
+    "everyProductHasStatus": "Every object has a status",
+    "addStatusToEveryProduct": "Add status to every object",
     "addAtLeastOneCurrentItem": "Add at least one current item",
     "explainRiskSignal": "Explain the At risk or Blocked status",
     "noActiveRiskSignal": "No active risk signal",
     "addAtLeastOnePriority": "Add at least one priority",
-    "countProduct": "{count, plural, one {# product} other {# products}}",
+    "countProduct": "{count, plural, one {# object} other {# objects}}",
     "countItem": "{count, plural, one {# item} other {# items}}",
     "countRisk": "{count, plural, one {# risk} other {# risks}}",
     "countPriority": "{count, plural, one {# priority} other {# priorities}}",

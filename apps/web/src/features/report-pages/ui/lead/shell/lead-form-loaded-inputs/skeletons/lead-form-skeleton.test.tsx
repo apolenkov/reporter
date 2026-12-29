@@ -103,7 +103,9 @@ describe("LeadFormSkeleton", () => {
       "lead-skeleton-header",
       "lead-skeleton-steps",
       "lead-skeleton-records",
+      "lead-skeleton-folded-cards",
     ]);
+    expect(screen.getByTestId("lead-skeleton-folded-cards")).toHaveClass("md:hidden");
   });
 
   it("reserves the loaded overview records section and 44px record rows", () => {

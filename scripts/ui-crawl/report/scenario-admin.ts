@@ -23,13 +23,10 @@ export function adminScenario(api: Api): void {
   records(api);
   periods(api);
   settings(api);
-  activities(api);
   aiProvider(api);
   aiPrompts(api);
 }
 
-const DEMO_GROUP = "a0000000-0000-4000-8000-000000000301";
-const DEMO_LEAD = "a0000000-0000-4000-8000-000000000011";
 const PROMPT_FEATURE = "lead-report-assistant";
 const PROMPT_BASE = "a0000000-0000-4000-8000-00000000a001";
 const PROMPT_CONTENTS = {
@@ -38,27 +35,6 @@ const PROMPT_CONTENTS = {
   "grounded-answer": "Scenario answer prompt.",
   "citation-repair": "Scenario citation prompt.",
 };
-
-function activities(api: Api): void {
-  const admin = api.as("admin");
-  const created = admin.mutate("create an activity", "projectActivity.create", {
-    input: { name: "Scenario activity", groupId: DEMO_GROUP },
-  }).data as Readonly<{ id?: string }> | undefined;
-  const id = created?.id;
-  if (!id) return;
-  admin.mutate("rename the activity", "projectActivity.update", {
-    input: { id, name: "Scenario activity renamed", groupId: DEMO_GROUP },
-  });
-  admin.mutate("attach a lead", "projectActivity.attachLead", {
-    input: { activityId: id, leadId: DEMO_LEAD },
-  });
-  admin.mutate("detach the lead", "projectActivity.detachLead", {
-    input: { activityId: id, leadId: DEMO_LEAD },
-  });
-  admin.mutate("archive the activity", "projectActivity.archive", {
-    input: { id, archived: true },
-  });
-}
 
 function saveProviderDraft(admin: RoleCalls): string | undefined {
   const saved = admin.mutate("save a provider draft", "admin.aiProvider.save", {

@@ -155,7 +155,7 @@ describe("StatusOverview", () => {
     );
 
     const status = screen.getByRole("button", {
-      name: "Status not set",
+      name: "Carried status unconfirmed",
     });
     expect(status).toHaveAttribute("id", "confirm:current:item-1");
     expect(status).toHaveAttribute("data-overview-focus", "confirm:current:item-1");

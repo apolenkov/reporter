@@ -85,7 +85,7 @@ export function EmptyWeekNote({
     return source === "current" ? t("ln.nc") : t("ln.nt");
   };
   return (
-    <p className={`${quiet ? "" : "px-4 "}py-2 text-compact text-[var(--color-muted-foreground)]`}>
+    <p className={`${quiet ? "" : "px-4 py-2 "}text-compact text-[var(--color-muted-foreground)]`}>
       {text()}
     </p>
   );

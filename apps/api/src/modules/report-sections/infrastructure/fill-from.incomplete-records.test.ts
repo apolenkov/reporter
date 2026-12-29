@@ -19,7 +19,6 @@ const COMPLETE_SOURCE_RISK = {
   id: "source-risk",
   stableId: "source-risk-stable",
   projectId: "66666666-6666-4666-8666-666666666666",
-  activityId: null,
   risk: "Vendor may slip",
   impact: "Delivery slips",
   mitigation: "Escalate",
@@ -63,7 +62,7 @@ function setup(stored: StoredRows) {
       deleteMany,
       createMany,
     },
-    activityStatus: { findMany: vi.fn().mockResolvedValue([]) },
+    project: { findMany: vi.fn().mockResolvedValue([{ id: COMPLETE_SOURCE_RISK.projectId }]) },
   };
   const prisma = {
     reportSection: {
@@ -170,8 +169,7 @@ describe("fillFromSection — stored incomplete target records", () => {
     const decision = {
       id: "source-decision",
       stableId: "source-decision-stable",
-      productId: COMPLETE_SOURCE_RISK.projectId,
-      activityId: null,
+      projectId: COMPLETE_SOURCE_RISK.projectId,
       text: "Pick a vendor",
       owner: "Lead 1",
       deadline: null,
@@ -183,8 +181,8 @@ describe("fillFromSection — stored incomplete target records", () => {
       risks: [
         COMPLETE_SOURCE_RISK,
         { ...COMPLETE_SOURCE_RISK, id: "draft-risk", mitigation: null },
-        // Complete, but its Activity is no longer attached to the target.
-        { ...COMPLETE_SOURCE_RISK, projectId: null, activityId: "removed" },
+        // Complete, but its project is no longer attached to the target.
+        { ...COMPLETE_SOURCE_RISK, projectId: "removed" },
       ],
       decisions: [decision, { ...decision, id: "draft", impact: null }],
     };
@@ -219,7 +217,6 @@ it("fills items, risks and decisions in source order across legacy and time-orde
     items: databaseOrder.map((stableId) => ({
       stableId,
       projectId: COMPLETE_SOURCE_RISK.projectId,
-      activityId: null,
       text: stableId,
       tag: "delivery",
       workflowStatus: "planned",
@@ -230,8 +227,7 @@ it("fills items, risks and decisions in source order across legacy and time-orde
     risks: databaseOrder.map((stableId) => ({ ...COMPLETE_SOURCE_RISK, stableId, risk: stableId })),
     decisions: databaseOrder.map((stableId) => ({
       stableId,
-      productId: COMPLETE_SOURCE_RISK.projectId,
-      activityId: null,
+      projectId: COMPLETE_SOURCE_RISK.projectId,
       text: stableId,
       impact: "Scope moves",
       owner: "Lead",

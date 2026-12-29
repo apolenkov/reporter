@@ -18,7 +18,6 @@ import type {
   AdminProductView,
   AdminUserView,
 } from "../../model/admin-types/admin-types";
-import { ActivitiesTab } from "../activities-tab";
 import { GroupsTab } from "../groups/groups-tab";
 import { ProductsTab } from "../products-tab/products-tab";
 import { UsersTab } from "../use-products-tab-state/users-tab";
@@ -298,14 +297,14 @@ function renderProductsTab() {
   return { save: expectDefined(captured["admin.saveProject"]) };
 }
 
-describe("Admin record version conflict — products and activities", () => {
+describe("Admin record version conflict — products and groups", () => {
   it("reloads a fresh product version and sends it on the next save", async () => {
     const user = userEvent.setup();
     const { save } = renderProductsTab();
     save.mutationFn.mockRejectedValueOnce(new Error(ADMIN_RECORD_CHANGED_MESSAGE));
 
     await user.click(screen.getByRole("button", { name: "Edit Test Product" }));
-    const name = screen.getByLabelText(/product name/i);
+    const name = screen.getByLabelText(/object name/i);
     await user.clear(name);
     await user.type(name, "Changed Product");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
@@ -320,7 +319,7 @@ describe("Admin record version conflict — products and activities", () => {
     const confirm = await screen.findByRole("alertdialog");
     await user.click(within(confirm).getByRole("button", { name: "Show latest data" }));
     await waitFor(() => {
-      expect(screen.getByLabelText(/product name/i)).toHaveValue("Fresh Product");
+      expect(screen.getByLabelText(/object name/i)).toHaveValue("Fresh Product");
     });
 
     await user.click(screen.getByRole("button", { name: "Save changes" }));
@@ -330,77 +329,6 @@ describe("Admin record version conflict — products and activities", () => {
     expect(save.calls[1]).toMatchObject({
       id: PRODUCT.id,
       name: "Fresh Product",
-      expectedUpdatedAt: NEW_VERSION,
-    });
-  });
-
-  it("reloads a fresh activity version and sends it on the next save", async () => {
-    const user = userEvent.setup();
-    const baseActivity = {
-      id: "a1",
-      name: "Old Activity",
-      groupId: "g1",
-      linkedProducts: [],
-      jiraAccounts: [],
-      archived: false,
-      leadIds: [],
-      updatedAt: new Date(OLD_VERSION),
-    };
-    const state = { activities: [baseActivity] };
-    const { proxy, captured } = createMockTRPC([
-      { path: ["projectActivity", "list"], query: () => state.activities },
-      { path: ["projectActivity", "create"], mutation: true },
-      { path: ["projectActivity", "update"], mutation: true },
-      { path: ["projectActivity", "archive"], mutation: true },
-      { path: ["projectActivity", "attachLead"], mutation: true },
-      { path: ["projectActivity", "detachLead"], mutation: true },
-    ]);
-    const qc = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-    });
-    render(
-      <QueryClientProvider client={qc}>
-        <TRPCProxyContext.Provider value={proxy}>
-          <ActivitiesTab groups={[{ ...GROUP, id: "g1" }]} users={[]} products={[]} />
-        </TRPCProxyContext.Provider>
-      </QueryClientProvider>,
-    );
-    const update = expectDefined(captured["projectActivity.update"]);
-    update.mutationFn.mockRejectedValueOnce(new Error(ADMIN_RECORD_CHANGED_MESSAGE));
-
-    await user.click(await screen.findByRole("button", { name: "Edit Old Activity" }));
-    const name = screen.getByLabelText("Activity Name");
-    await user.clear(name);
-    await user.type(name, "Changed Activity");
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
-
-    expect(
-      await screen.findByText("Another administrator changed this record"),
-    ).toBeInTheDocument();
-    expect(name).toHaveValue("Changed Activity");
-    expect(update.calls[0]).toMatchObject({ id: "a1", expectedUpdatedAt: OLD_VERSION });
-
-    state.activities = [
-      {
-        ...baseActivity,
-        name: "Fresh Activity",
-        updatedAt: new Date(NEW_VERSION),
-      },
-    ];
-    await user.click(screen.getByRole("button", { name: "Show latest data" }));
-    const confirm = await screen.findByRole("alertdialog");
-    await user.click(within(confirm).getByRole("button", { name: "Show latest data" }));
-    await waitFor(() => {
-      expect(screen.getByLabelText("Activity Name")).toHaveValue("Fresh Activity");
-    });
-
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() => {
-      expect(update.calls).toHaveLength(2);
-    });
-    expect(update.calls[1]).toMatchObject({
-      id: "a1",
-      name: "Fresh Activity",
       expectedUpdatedAt: NEW_VERSION,
     });
   });

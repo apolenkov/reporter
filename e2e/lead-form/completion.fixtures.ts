@@ -5,6 +5,7 @@ import { type ReportAssistantOutcome, ROLE_LABEL } from "@weeklyreport/shared";
 import { PROD_CRM_360 } from "../../prisma/seeds/simple/seed-simple.ids.js";
 import { DEMO_STAGE_ASSIGNMENTS } from "../../prisma/seeds/simple/seed-simple/seed-simple.stages.js";
 import { E2E_BASE_URL } from "../setup/environment/base-url.js";
+import { pageValue } from "../setup/environment/page-value.js";
 import { openLeadReport } from "./access.js";
 import {
   command,
@@ -135,7 +136,7 @@ export async function clickScoped(
 // A carried item rests as "Status not set"; the status icon is its one primary
 // control, so focus must land on that control inside the item's own week group.
 export async function assertStatusFocused(text: string): Promise<void> {
-  const expected = JSON.stringify(text);
+  const expected = pageValue(text);
   await command([
     "wait",
     "--fn",
@@ -406,9 +407,9 @@ export async function createUnsavedStatus(): Promise<void> {
 export async function assertUnsavedStatusRetained(): Promise<void> {
   const data = await snapshot();
   const text = LEAD_FORM_FIXTURE.carriedText;
-  assert.equal(refsByRole(data, "button", `All statuses: ${text}`).length, 1);
-  const quick = oneRef(data, "button", `Mark done: ${text}`);
-  assert.equal(await getAttr(quick, "aria-description"), "In progress · Unplanned");
+  assert.equal(refsByRole(data, "button", `Mark done: ${text}`).length, 0);
+  const trigger = oneRef(data, "button", `All statuses: ${text}`);
+  assert.equal(await getAttr(trigger, "aria-description"), "In progress · Unplanned");
 }
 
 export async function requestOverwrite(): Promise<void> {

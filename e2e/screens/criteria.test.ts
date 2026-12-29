@@ -113,7 +113,7 @@ async function phaseCards(sessions: Sessions, results: Results, directory: strin
 /** The record circle, review states, letters and the English screens. */
 async function phaseCircle(sessions: Sessions, results: Results, directory: string): Promise<void> {
   await checkReviewStates({ head: sessions.head, viewer: sessions.viewer }, results, directory);
-  await runCircle(results, directory, sessions.admin);
+  await runCircle(results, directory, sessions);
   await checkEmails(sessions.viewer, results, directory);
   await checkPdfChrome(results, directory);
   await checkEscalation(sessions.head, results, directory);

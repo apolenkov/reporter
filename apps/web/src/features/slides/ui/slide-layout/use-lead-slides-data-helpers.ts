@@ -16,7 +16,7 @@ import type {
 } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { LEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
-import { withSlideSections } from "../../../report-sections";
+import { leadSlidePreview, withSlideSections } from "../../../report-sections";
 import {
   buildLeadSlidePeriodOptions,
   resolveLeadSlideReportId,
@@ -192,6 +192,7 @@ export function useLeadSlideSectionQueries(
 }
 
 interface LeadDeckSourceData {
+  readonly currentUserId: string | null;
   readonly byPeriodData: { section?: ReportSectionReadModel | null } | undefined;
   readonly crossAuthors: LeadDeckModelContext["foreignHealth"] | undefined;
   readonly foreignContent: Parameters<typeof buildLeadDeckModel>[1] | undefined;
@@ -215,15 +216,16 @@ function useVisibleForeignRows({
 // The slide read models the deck renders. Foreign rows only ever reach the
 // model while "everyone" is on AND hydrated.
 export function useLeadDeckSlides(source: LeadDeckSourceData): SectionSlideModel[] {
-  const { byPeriodData, crossAuthors, isOwnDeck } = source;
+  const { byPeriodData, crossAuthors, isOwnDeck, currentUserId } = source;
   const locale = useAppLocale();
   const foreignContentRows = useVisibleForeignRows(source);
   const sectionModel = useMemo(() => {
     if (!byPeriodData?.section) return null;
-    return buildLeadDeckModel(byPeriodData.section, foreignContentRows, {
+    const section = leadSlidePreview(byPeriodData.section, isOwnDeck ? currentUserId : null);
+    return buildLeadDeckModel(section, foreignContentRows, {
       foreignHealth: isOwnDeck ? (crossAuthors ?? []) : [],
       locale,
     });
-  }, [byPeriodData, crossAuthors, foreignContentRows, isOwnDeck, locale]);
+  }, [byPeriodData, crossAuthors, foreignContentRows, isOwnDeck, currentUserId, locale]);
   return useMemo(() => (sectionModel ? [sectionModel] : []), [sectionModel]);
 }

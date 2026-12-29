@@ -18,6 +18,16 @@ describe("record omissions", () => {
     });
   });
 
+  it("counts unstaged omissions for the project but not a specific stage", () => {
+    const scope = { parentKind: "product", parentId: productId } as const;
+    const metadata = recordOmissionSchema.parse({
+      version: 1,
+      buckets: [{ ...scope, kind: "risk", stageNames: [], count: 1 }],
+    });
+    expect(summarizeRecordOmissions([metadata], scope).risks).toBe(1);
+    expect(summarizeRecordOmissions([metadata], { ...scope, stageNames: ["Build"] }).risks).toBe(0);
+  });
+
   it("counts a multi-stage bucket once across overlapping authorized scopes", () => {
     const metadata = recordOmissionSchema.parse({
       version: 1,

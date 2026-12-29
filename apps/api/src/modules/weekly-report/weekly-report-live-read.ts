@@ -127,7 +127,7 @@ function findLiveProjects(db: WeeklyReportDb, projectScope: Record<string, unkno
   return db.project.findMany({
     where: { archived: false, ...projectScope },
     include: {
-      lead: { select: { reportingGroupId: true } },
+      leads: { select: { lead: { select: { reportingGroupId: true } } } },
       stageAssignments: true,
     },
   });

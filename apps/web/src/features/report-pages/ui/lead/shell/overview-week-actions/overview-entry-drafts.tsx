@@ -13,7 +13,6 @@ import { useTranslations } from "../../../../../../i18n/provider";
 import {
   OverviewEntryContext,
   type StatusOverviewCreateTarget as Target,
-  weekEntryTextsKey,
 } from "../../../../../report-sections";
 import {
   createOverviewComposerState,
@@ -24,12 +23,9 @@ import {
   useEntryMemory,
 } from "../overview-input-provider/overview-input-provider";
 import type { OverviewControllerResult as Controller } from "../use-open-work-register/use-overview-controller";
+import { entryKey, hasField, useEntryRecovery } from "./use-entry-recovery";
 
 type Draft = Extract<OverviewItemDialogState, { mode: "create" }>;
-function entryKey(reportId: string, target: Target) {
-  return `${reportId}:entry:${weekEntryTextsKey(target.unitKind, target.unitId, target.source)}`;
-}
-
 // A quick entry is a normal item draft, scoped separately from the open composer.
 function writeEntry(
   memory: Memory,
@@ -80,7 +76,7 @@ function remainingLines(
   lines: readonly string[],
 ) {
   if (draft?.mode !== "create" || !draft.previousBatch || !ready) return lines;
-  const ids = new Set(draft.previousBatch);
+  const ids = new Set([...draft.previousBatch, ...(draft.batch ?? [])]);
   const rest = [...lines];
   const accepted = ready.section.items.filter((item) => item.stableId && ids.has(item.stableId));
   for (const item of accepted) {
@@ -181,11 +177,13 @@ function useEntryActions(controller: Controller, memory: Memory) {
   };
   const resume = (target: Target) => {
     const next = pending.current.get(entryKey(reportId, target));
-    if (!next || isHeldBack(controller) || read(target).value !== next.text) return;
-    if (!controller.dialog.addItem(target, next.text)) return;
+    const text = read(target).value;
+    if (!text || text.includes("\n") || (next && next.text !== text) || isHeldBack(controller))
+      return;
+    if (!controller.dialog.addItem(target, text)) return;
     remember(target, "");
     writeEntry(memory, controller, { target, text: "" });
-    if (next.submit) requestAnimationFrame(submit.bind(null, target));
+    if (next?.submit) requestAnimationFrame(submit.bind(null, target));
   };
   useLayoutEffect(() => {
     const next = Array.from(pending.current.values()).find(({ target }) => canResume(target));
@@ -199,15 +197,6 @@ interface EntryProps {
   readonly draft: Draft;
   readonly memory: Memory;
   readonly restored: boolean;
-}
-function hasField(controller: Controller, { unitKind, unitId }: Target) {
-  const unit = controller.model.units.find((u) => u.kind === unitKind && u.id === unitId);
-  return (
-    controller.canEdit &&
-    unit &&
-    !unit.historical &&
-    (unitKind !== "product" || controller.ownedStageStartsForProduct?.(unitId).length)
-  );
 }
 function batchSaved(draft: Draft, ready: Ready | undefined) {
   if (!draft.batch || !ready?.autosave.currentPayloadMatchesSavedBaseline) return false;
@@ -248,7 +237,8 @@ function EntryIssue({ controller, draft, memory, restored }: EntryProps) {
       onReasonDraft(id, null);
     };
   }, [clear, focus, onReasonDraft, recovering, restored, saved, t, text]);
-  if (hasField(controller, draft.target)) return null;
+  const unit = controller.model.units.find((u) => u.kind === unitKind && u.id === unitId);
+  if (unit && hasField(controller, unit)) return null;
   return <MissingField text={text} clear={clear} />;
 }
 
@@ -275,11 +265,12 @@ export function OverviewEntryDrafts({
   readonly children: ReactNode;
 }): JSX.Element {
   const memory = useEntryMemory();
+  const notes = useEntryRecovery(controller, memory);
   const entries = useSyncExternalStore(memory.subscribe, memory.snapshot, memory.snapshot);
   const [restored] = useState(() => new WeakSet(entries.values()));
   const reportId = controller.guided.reportId;
   return (
-    <OverviewEntryContext.Provider value={useEntryActions(controller, memory)}>
+    <OverviewEntryContext.Provider value={{ ...useEntryActions(controller, memory), notes }}>
       {Array.from(entries, ([key, draft]) =>
         draft.mode === "create" && key === entryKey(reportId, draft.target) ? (
           <EntryIssue

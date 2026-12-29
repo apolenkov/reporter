@@ -139,14 +139,13 @@ interface OverviewEditorActions {
   onSave: (item: KanbanItem) => void;
   onSaveAndAddAnother?: ((item: KanbanItem) => void) | undefined;
   onCancel: () => void;
-  onWeekChange: (week: "current" | "next") => void;
   requestCloseRef: RefObject<(() => void) | null>;
 }
 
 function buildOverviewEditor(
   editor: ReadyEditor | null,
   editing: OverviewItemDialogState | null,
-  { onSave, onSaveAndAddAnother, onCancel, onWeekChange, requestCloseRef }: OverviewEditorActions,
+  { onSave, onSaveAndAddAnother, onCancel, requestCloseRef }: OverviewEditorActions,
 ): JSX.Element | undefined {
   if (!editor || !editing || editor.view.viewModel.isReadOnly) return undefined;
   if (editing.generation !== editor.generation) return undefined;
@@ -160,7 +159,6 @@ function buildOverviewEditor(
       onSave={onSave}
       onSaveAndAddAnother={onSaveAndAddAnother}
       onCancel={onCancel}
-      onWeekChange={editing.mode === "create" ? undefined : onWeekChange}
       requestCloseRef={requestCloseRef}
     />
   );
@@ -169,7 +167,6 @@ function buildOverviewEditor(
 export function overviewEditor(
   editor: ReadyEditor | null,
   dialog: ItemActions & {
-    readonly changeWeek: (week: "current" | "next") => void;
     readonly dismissDetails: () => void;
   },
   /** Closes a record's window and offers its discarded text back. */
@@ -179,7 +176,6 @@ export function overviewEditor(
     onSave: dialog.save,
     onSaveAndAddAnother: dialog.saveAndAddAnother,
     onCancel: discard ?? (dialog.dialog?.detailsOpen ? dialog.dismissDetails : dialog.close),
-    onWeekChange: dialog.changeWeek,
     requestCloseRef: dialog.requestCloseRef,
   });
 }

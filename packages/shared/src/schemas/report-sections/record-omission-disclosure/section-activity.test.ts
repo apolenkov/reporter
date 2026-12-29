@@ -4,7 +4,10 @@ import { SAFE_TEXT_MAX_LENGTH } from "../../primitives/report-primitives.schema.
 import {
   draftSaveSchema,
   MAX_ACTIVITY_NAME_LENGTH,
+  publishedReportSectionReadModelSchema,
   reportSectionReadModelSchema,
+  sharedPublishedReportSectionReadModelSchema,
+  sharedReportSectionReadModelSchema,
 } from "./section.schema.js";
 import { validateActivityStatuses } from "./section-validation.schema.js";
 
@@ -43,6 +46,32 @@ const payload = (activityStatuses: readonly unknown[]) =>
   });
 
 describe("section activities read model", () => {
+  it("keeps the frozen catalogue name out of both shared project views", () => {
+    const section = publishedReportSectionReadModelSchema.parse({
+      ...makeSection([]),
+      groupId: OTHER_ACTIVITY_ID,
+      groupName: "Support",
+      projects: [
+        {
+          projectId: ACTIVITY_ID,
+          projectName: "Weekend coverage",
+          catalogName: "On call",
+          trafficLight: null,
+          stageSet: [],
+        },
+      ],
+    });
+    expect(section.projects[0]?.catalogName).toBe("On call");
+    for (const schema of [
+      sharedReportSectionReadModelSchema,
+      sharedPublishedReportSectionReadModelSchema,
+    ]) {
+      const [project] = schema.parse(section).projects;
+      expect(project?.projectName).toBe("Weekend coverage");
+      expect(project).not.toHaveProperty("catalogName");
+    }
+  });
+
   it("preserves an empty activities slice on a stored section", () => {
     expect(makeSection([]).activities).toEqual([]);
   });

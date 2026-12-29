@@ -6,6 +6,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { I18nProvider } from "../../../i18n/provider";
+import { showOnPhone } from "../../../shared/hooks/viewport/show-on-phone.test-support";
 import { expectDefined } from "../../../test-utils/expect-defined";
 import { PLATFORM, portalProduct, productsOf } from "../model/product-scope/meeting-slide.fixtures";
 import { layoutMeetingSlides } from "../model/product-scope/meeting-slide-layout";
@@ -21,6 +22,17 @@ const card = (index: number) => screen.getByTestId(`slide-card-${String(index)}`
 describe("SlideStrip", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps the phone strip to a heading and position while retaining selection", () => {
+    showOnPhone();
+    const onSelect = vi.fn();
+    render(<SlideStrip slides={slides} selectedIndex={0} onSelect={onSelect} />);
+    expect(card(1)).toHaveTextContent("2 of 3");
+    expect(screen.queryByTestId("slide-card-owner")).not.toBeInTheDocument();
+    fireEvent.click(card(1));
+    expect(onSelect).toHaveBeenCalledWith(1);
   });
 
   it("lists a card per slide, numbered out of all, and logs no duplicate key", () => {
@@ -38,7 +50,7 @@ describe("SlideStrip", () => {
   });
 
   it.each([
-    ["directions", "en", "Including activities"],
+    ["directions", "en", "Including linked objects"],
     ["risks", "en", "Status by risks"],
     ["risks", "ru", "Статус по рискам"],
   ] as const)(

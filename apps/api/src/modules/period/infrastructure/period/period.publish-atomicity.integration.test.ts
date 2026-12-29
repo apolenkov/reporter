@@ -180,10 +180,12 @@ describe("PeriodPrismaRepository publish atomicity (integration)", () => {
 
   it("atomically replaces frozen scope and search rows on republish", async () => {
     await prisma.project.create({
-      data: { id: PROJECT, name: "Projection Project", leadId: USER },
-    });
-    await prisma.groupProduct.create({
-      data: { groupId: GROUP, productId: PROJECT },
+      data: {
+        id: PROJECT,
+        name: "Projection Project",
+        groupId: GROUP,
+        leads: { create: { leadId: USER } },
+      },
     });
     const section = await prisma.reportSection.findFirstOrThrow({
       where: { reportId: REPORT, authorId: USER },

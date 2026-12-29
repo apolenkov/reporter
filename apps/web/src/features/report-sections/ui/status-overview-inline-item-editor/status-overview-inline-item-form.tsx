@@ -142,7 +142,9 @@ function AdvancedSection(props: FieldProps) {
   );
 }
 
-export function StatusOverviewInlineItemForm(props: ItemComposerProps): JSX.Element {
+export function StatusOverviewInlineItemForm(
+  props: ItemComposerProps & { readonly requiresStages?: boolean },
+): JSX.Element {
   const { target, view, onSubmit, onCancel } = props;
   const id = useId();
   const disabled = view.pending || !view.canSubmit;
@@ -150,7 +152,7 @@ export function StatusOverviewInlineItemForm(props: ItemComposerProps): JSX.Elem
     <ComposerForm {...{ target, view, onSubmit, disabled }}>
       <ComposerNotices target={target} view={view} />
       <TextFields {...props} id={id} />
-      <StageFields {...props} id={id} />
+      {props.requiresStages !== false && <StageFields {...props} id={id} />}
       <AdvancedSection {...props} id={id} />
       <ParentError message={view.errors.parent} />
       <Actions disabled={disabled} onCancel={onCancel} onSubmit={onSubmit} />

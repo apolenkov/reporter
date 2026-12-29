@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   assertPersistableDecisionParents,
-  toActivityStatusRows,
   toDecisionRows,
   toItemRows,
   toProjectStatusRows,
@@ -91,7 +90,7 @@ describe("toItemRows", () => {
     expect(rows[0]?.reportSectionId).toBe(SECTION_ID);
   });
 
-  it("XOR-nulls projectId/activityId from the read-model parent", () => {
+  it("stores an activity parent under projectId", () => {
     const rows = toItemRows(
       section({
         items: [
@@ -115,8 +114,8 @@ describe("toItemRows", () => {
       SECTION_ID,
     );
 
-    expect(rows[0]?.projectId).toBeNull();
-    expect(rows[0]?.activityId).toBe(ACTIVITY);
+    expect(rows[0]).not.toHaveProperty("activityId");
+    expect(rows[0]?.projectId).toBe(ACTIVITY);
   });
 });
 
@@ -140,9 +139,12 @@ describe("assertPersistableDecisionParents + toDecisionRows", () => {
   it("assigns missing IDs in input order after the greatest supplied UUIDv7", () => {
     const floor = "f0000000-0000-7fff-8fff-ffffffffffff";
     const fresh = Array.from({ length: 5 }, (_, index) =>
-      decision({ stableId: undefined, text: String(index) }),
+      decision({ productId: PROJECT, stableId: undefined, text: String(index) }),
     );
-    const rows = toDecisionRows([...fresh, decision({ stableId: floor })], SECTION_ID);
+    const rows = toDecisionRows(
+      [...fresh, decision({ productId: PROJECT, stableId: floor })],
+      SECTION_ID,
+    );
     const created = rows.slice(0, 5).map((row) => row.stableId);
     expect(created.every((id) => id && id > floor && id[14] === "7")).toBe(true);
     expect(new Set(created).size).toBe(5);
@@ -171,10 +173,10 @@ describe("assertPersistableDecisionParents + toDecisionRows", () => {
     }).toThrow(/exactly one parent/);
   });
 
-  it("maps XOR parent to null for the missing side", () => {
+  it("persists a decision under its unified project", () => {
     const rows = toDecisionRows([decision({ activityId: ACTIVITY, stageNames: [] })], SECTION_ID);
-    expect(rows[0]?.productId).toBeNull();
-    expect(rows[0]?.activityId).toBe(ACTIVITY);
+    expect(rows[0]).not.toHaveProperty("productId");
+    expect(rows[0]?.projectId).toBe(ACTIVITY);
     expect(rows[0]?.stageNames).toEqual([]);
   });
 });
@@ -184,7 +186,6 @@ describe("empty collections yield empty arrays", () => {
     const s = section({});
     expect(toProjectStatusRows(s, SECTION_ID)).toEqual([]);
     expect(toStageStatusRows(s, SECTION_ID)).toEqual([]);
-    expect(toActivityStatusRows(s, SECTION_ID)).toEqual([]);
     expect(toItemRows(s, SECTION_ID)).toEqual([]);
     expect(toRiskRows(s, SECTION_ID)).toEqual([]);
     expect(toDecisionRows([], SECTION_ID)).toEqual([]);
@@ -192,6 +193,33 @@ describe("empty collections yield empty arrays", () => {
 });
 
 describe("toProjectStatusRows / toStageStatusRows", () => {
+  it("does not save a computed risk as the author's status", () => {
+    const s = section({
+      projects: [
+        {
+          projectId: PROJECT,
+          projectName: "Alpha",
+          trafficLight: "red",
+          reportedStatus: null,
+          titleOverride: "Duty",
+          note: "Escalated",
+          ownedStages: [],
+          stageSet: [],
+          ownerGroupId: null,
+        },
+      ],
+    });
+    expect(toProjectStatusRows(s, SECTION_ID)).toEqual([
+      {
+        reportSectionId: SECTION_ID,
+        projectId: PROJECT,
+        status: null,
+        titleOverride: "Duty",
+        note: "Escalated",
+      },
+    ]);
+  });
+
   it("maps project status and flattens owned-stage statuses, nulling absent status", () => {
     const s = section({
       projects: [
@@ -214,7 +242,13 @@ describe("toProjectStatusRows / toStageStatusRows", () => {
     });
 
     expect(toProjectStatusRows(s, SECTION_ID)).toEqual([
-      { reportSectionId: SECTION_ID, projectId: PROJECT, status: "green" },
+      {
+        reportSectionId: SECTION_ID,
+        projectId: PROJECT,
+        status: "green",
+        titleOverride: null,
+        note: null,
+      },
     ]);
     expect(toStageStatusRows(s, SECTION_ID)).toEqual([
       {
@@ -227,7 +261,7 @@ describe("toProjectStatusRows / toStageStatusRows", () => {
   });
 });
 
-describe("toActivityStatusRows", () => {
+describe("legacy activity statuses", () => {
   it("persists the weekly title override and nulls an absent one", () => {
     const s = section({
       activities: [
@@ -254,10 +288,10 @@ describe("toActivityStatusRows", () => {
       ],
     });
 
-    const rows = toActivityStatusRows(s, SECTION_ID);
+    const rows = toProjectStatusRows(s, SECTION_ID);
     expect(rows[0]).toEqual({
       reportSectionId: SECTION_ID,
-      activityId: ACTIVITY,
+      projectId: ACTIVITY,
       status: "green",
       titleOverride: "Weekly duty",
       note: "Weekly description",

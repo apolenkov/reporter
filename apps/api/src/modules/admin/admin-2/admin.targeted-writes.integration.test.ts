@@ -67,7 +67,7 @@ describe("AdminPrismaRepository (integration) — targeted writes & concurrency"
       const readAssignment = async () => ({
         project: await prisma.project.findUnique({
           where: { id: projectId },
-          include: { groupProducts: true },
+          include: { leads: true },
         }),
         statuses: await prisma.projectStatus.findMany({
           where: { projectId },
@@ -123,11 +123,12 @@ describe("AdminPrismaRepository (integration) — targeted writes & concurrency"
       expect(
         await prisma.project.findUniqueOrThrow({
           where: { id: testData.project.id },
+          include: { leads: { select: { leadId: true } } },
         }),
       ).toMatchObject({
         name,
         archived: false,
-        leadId: testData.lead.id,
+        leads: [{ leadId: testData.lead.id }],
       });
       expect(
         await prisma.user.findUniqueOrThrow({
@@ -147,7 +148,11 @@ describe("AdminPrismaRepository (integration) — targeted writes & concurrency"
       },
     });
     const extraProject = await prisma.project.create({
-      data: { id: SECOND_PROJECT_ID, name: "Extra", leadId: testData.lead.id },
+      data: {
+        id: SECOND_PROJECT_ID,
+        name: "Extra",
+        leads: { create: { leadId: testData.lead.id } },
+      },
     });
     await prisma.reminderPolicy.create({
       data: {
@@ -272,6 +277,12 @@ describe("AdminPrismaRepository (integration) — targeted writes & concurrency"
       ),
     });
 
+    for (const section of [testData.section, editableB, publishedA, archivedA]) {
+      const changed = section.reportId === testData.report.id;
+      await expect(
+        prisma.reportSection.findUnique({ where: { id: section.id } }),
+      ).resolves.toMatchObject({ version: section.version + Number(changed) });
+    }
     await expect(
       prisma.projectStatus.findUnique({
         where: {
@@ -312,6 +323,39 @@ describe("AdminPrismaRepository (integration) — targeted writes & concurrency"
         },
       }),
     ).resolves.toMatchObject({ status: "red" });
+  });
+
+  it("preserves submitted work and does not bump an unchanged assignment twice", async () => {
+    const { section, project, lead } = testData;
+    const submitted = await prisma.reportSection.update({
+      where: { id: section.id },
+      data: { status: "submitted", submittedAt: new Date() },
+    });
+    const row = await prisma.projectStatus.create({
+      data: { reportSectionId: section.id, projectId: project.id, status: "red" },
+    });
+    const next = await prisma.user.create({
+      data: { ...jitUserData, reportingGroupId: lead.reportingGroupId },
+    });
+    const draft = await prisma.reportSection.create({
+      data: { reportId: section.reportId, authorId: next.id },
+    });
+    const assignment = {
+      id: project.id,
+      name: project.name,
+      archived: false,
+      leadId: next.id,
+      leadName: next.name,
+    };
+    await repo.upsertProject(assignment);
+    await repo.upsertProject(assignment);
+    await expect(prisma.reportSection.findUnique({ where: { id: section.id } })).resolves.toEqual(
+      submitted,
+    );
+    await expect(prisma.projectStatus.findUnique({ where: { id: row.id } })).resolves.toEqual(row);
+    await expect(
+      prisma.reportSection.findUnique({ where: { id: draft.id } }),
+    ).resolves.toMatchObject({ version: draft.version + 1 });
   });
 
   it.each(["assignment-first", "provisioning-first"] as const)(
@@ -394,9 +438,9 @@ describe("AdminPrismaRepository (integration) — targeted writes & concurrency"
       await expect(
         prisma.project.findUnique({
           where: { id: testData.project.id },
-          select: { leadId: true },
+          select: { leads: { select: { leadId: true } } },
         }),
-      ).resolves.toEqual({ leadId: leadBId });
+      ).resolves.toEqual({ leads: [{ leadId: leadBId }] });
       const newSection = await prisma.reportSection.findUniqueOrThrow({
         where: {
           reportId_authorId: {

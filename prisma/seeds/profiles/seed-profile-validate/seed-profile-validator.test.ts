@@ -38,9 +38,21 @@ describe("seed profile product-group integrity", () => {
       assertProjectGroupIntegrity(
         "full",
         [{ id: LEAD, reportingGroupId: GROUP }],
-        [{ id: PRODUCT, leadId: LEAD, groupProducts: [{ groupId: GROUP }] }],
+        [{ id: PRODUCT, leads: [{ leadId: LEAD }], groupId: GROUP }],
       );
     }).not.toThrow();
+  });
+
+  it("checks all leads, including the second lead, and rejects unassigned fixtures", () => {
+    for (const leads of [[], [{ leadId: LEAD }, { leadId: "unassigned" }]]) {
+      expect(() => {
+        assertProjectGroupIntegrity(
+          "full",
+          [{ id: LEAD, reportingGroupId: GROUP }],
+          [{ id: PRODUCT, leads, groupId: GROUP }],
+        );
+      }).toThrow(/product-group integrity failed/);
+    }
   });
 
   it("rejects a product edge assigned to another group", () => {
@@ -51,8 +63,8 @@ describe("seed profile product-group integrity", () => {
         [
           {
             id: PRODUCT,
-            leadId: LEAD,
-            groupProducts: [{ groupId: OTHER_GROUP }],
+            leads: [{ leadId: LEAD }],
+            groupId: OTHER_GROUP,
           },
         ],
       );
@@ -255,8 +267,8 @@ describe("seed profile snapshot content proof", () => {
       .map((id) => ({
         id,
         name: "Synthetic product",
-        leadId: LEAD_1_ID,
-        groupProducts: [{ groupId: GROUP }],
+        leads: [{ leadId: LEAD_1_ID }],
+        groupId: GROUP,
       }));
     const reports = scope.reportIds
       .filter((id) => missing?.dimension !== "reports" || id !== missing.id)

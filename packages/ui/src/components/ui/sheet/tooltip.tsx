@@ -35,6 +35,7 @@ function TooltipTrigger({
 type TooltipContentProps = React.ComponentProps<typeof TooltipPrimitive.Content> & {
   /** Hides the default arrow for a consumer-provided tooltip surface. */
   readonly hideArrow?: boolean;
+  readonly portalContainer?: HTMLElement | null;
 };
 
 /** Positioned tooltip panel. */
@@ -42,11 +43,12 @@ function TooltipContent({
   className,
   sideOffset = 0,
   hideArrow = false,
+  portalContainer,
   children,
   ...props
 }: Readonly<TooltipContentProps>): React.JSX.Element {
   return (
-    <TooltipPrimitive.Portal>
+    <TooltipPrimitive.Portal container={portalContainer ?? null}>
       <TooltipPrimitive.Content
         data-slot="tooltip-content"
         sideOffset={sideOffset}

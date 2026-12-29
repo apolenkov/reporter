@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 
+import { ACTIVITY_ID } from "../../../setup/lane/overlay-items.js";
 import { openLeadReport } from "../../access.js";
 import {
   command,
@@ -25,10 +26,10 @@ import { goToSlideWith, waitSlides } from "../slide-deck.js";
 
 export type Week = "Current" | "Next";
 
-export interface ParentCase {
-  readonly kind: "product" | "activity";
+export type ParentCase = {
+  readonly kind: "product";
   readonly name: string;
-}
+} & ({ readonly unstaged: true; readonly id: string } | { readonly unstaged?: false });
 
 export interface SlideRecord {
   readonly kind: "Item" | "Risk" | "Decision";
@@ -42,11 +43,19 @@ export const PRODUCT: ParentCase = {
 };
 
 export const ACTIVITY: ParentCase = {
-  kind: "activity",
+  kind: "product",
+  unstaged: true,
+  id: ACTIVITY_ID,
   name: LEAD_FORM_FIXTURE.activityName,
 };
 
-export const PARENTS: readonly ParentCase[] = [PRODUCT, ACTIVITY];
+// Keep the original scenario names and record text independent of the catalogue kind.
+export const PARENTS = [
+  { ...PRODUCT, label: "product" },
+  { ...ACTIVITY, label: "activity" },
+] as const;
+
+export type ParentScenario = (typeof PARENTS)[number];
 
 export const PRIORITY_LABEL = "Priority";
 
@@ -198,11 +207,7 @@ export async function openSlides(): Promise<void> {
 }
 
 export async function waitForOverviewParent(parent: ParentCase): Promise<void> {
-  const scope: Scope = {
-    role: "article",
-    name: `${parent.kind === "product" ? "Product" : "Activity"} ${parent.name}`,
-  };
-  await waitScope(scope);
+  await waitScope(unitScope(parent));
 }
 
 export async function persistedOverviewReload(text: string, parent?: ParentCase): Promise<void> {
@@ -227,9 +232,6 @@ export async function selectProductStages(): Promise<void> {
   assert.equal(await checked("Testing"), true);
 }
 
-export function unitScope(parent: ParentCase): Scope {
-  return {
-    role: "article",
-    name: `${parent.kind === "product" ? "Product" : "Activity"} ${parent.name}`,
-  };
+export function unitScope(parent: ParentCase): { role: "article"; name: string } {
+  return { role: "article", name: `Product ${parent.name}` };
 }

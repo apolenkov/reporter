@@ -93,7 +93,7 @@ export function InlineDescriptionEditor(props: InlineDescriptionEditorProps): JS
         aria-label={t("mt.eit")}
         data-overview-inline-editor=""
         value={text}
-        rows={2}
+        rows={1}
         className="min-h-11 min-w-0 flex-1 resize-none overflow-y-auto text-left [max-height:50dvh]"
         onChange={(event) => {
           setText(event.target.value);

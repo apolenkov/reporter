@@ -78,6 +78,22 @@ describe("GotenbergPdfRenderer", () => {
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
   });
 
+  it("returns every byte of the PDF when the renderer streams split chunks", async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(PDF_BYTES.slice(0, 3));
+        controller.enqueue(PDF_BYTES.slice(3, -3));
+        controller.enqueue(PDF_BYTES.slice(-3));
+        controller.close();
+      },
+    });
+    fetchMock.mockResolvedValue(new Response(stream, { status: 200 }));
+
+    const pdf = await new GotenbergPdfRenderer(STUB_ENV).render(renderInput);
+
+    expect(pdf).toEqual(Buffer.from(PDF_BYTES));
+  });
+
   it("localizes the page chrome in English", async () => {
     fetchMock.mockResolvedValue(okPdfResponse());
     const renderer = new GotenbergPdfRenderer(STUB_ENV);

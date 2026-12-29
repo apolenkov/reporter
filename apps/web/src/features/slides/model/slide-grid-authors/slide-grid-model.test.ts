@@ -463,7 +463,7 @@ describe("buildSlideGridModel — activity subsections", () => {
     });
     const shared = cardOf(model, SHARED_CARD_ID);
     const ghost = shared.subsections.find((s) => s.kind === "project" && s.id === "ghost-activity");
-    expect(ghost).toMatchObject({ name: "Activity", status: null });
+    expect(ghost).toMatchObject({ name: "Unnamed object", status: null });
     expect(ghost?.columns.current.map((r) => r.text)).toEqual(["orphan"]);
   });
 

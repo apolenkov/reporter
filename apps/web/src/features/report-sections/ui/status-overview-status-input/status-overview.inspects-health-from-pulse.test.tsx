@@ -432,7 +432,7 @@ describe("StatusOverview", () => {
     );
 
     const status = screen.getByRole("button", {
-      name: "Mark done: Work item 1",
+      name: "All statuses: Work item 1",
     });
     expect(status).toHaveAttribute("data-overview-focus", "edit:current:item-1");
 

@@ -185,11 +185,11 @@ describe("Russian plural forms through the i18n library", () => {
 });
 
 it.each([
-  [1, "у 1 продукта нет статуса", "1 product no status"],
-  [2, "у 2 продуктов нет статуса", "2 products no status"],
-  [5, "у 5 продуктов нет статуса", "5 products no status"],
-  [21, "у 21 продукта нет статуса", "21 products no status"],
-] as const)("says that %i products have no status", (count, ru, en) => {
+  [1, "у 1 объекта нет статуса", "1 object no status"],
+  [2, "у 2 объектов нет статуса", "2 objects no status"],
+  [5, "у 5 объектов нет статуса", "5 objects no status"],
+  [21, "у 21 объекта нет статуса", "21 objects no status"],
+] as const)("says that %i objects have no status", (count, ru, en) => {
   expect(ruTranslator("headDashboard.trends.summaryFirstNoStatus", { count })).toBe(ru);
   expect(enTranslator("headDashboard.trends.summaryFirstNoStatus", { count })).toBe(en);
 });
@@ -214,11 +214,7 @@ const OTHER_VALUES = {
 
 describe("Russian agreement with 1, 2, 5 and 21", () => {
   it.each<[string, string, Forms]>([
-    [
-      "adminCore.products.leadProductOvercap",
-      "max",
-      ["продукт", "продукта", "продуктов", "продукт"],
-    ],
+    ["adminCore.products.leadProductOvercap", "max", ["объект", "объекта", "объектов", "объект"]],
     ["adminOrg.identity.shortNameHint", "max", GENITIVE_CHARACTERS],
     ["adminOrg.identity.fullNameHint", "max", GENITIVE_CHARACTERS],
     ["headReports.viewer.showingLatest", "count", ["период", "периода", "периодов", "период"]],

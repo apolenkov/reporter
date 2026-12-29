@@ -11,11 +11,11 @@ and the theme is switched through `NEXT_THEME`.
 
 `screen-catalog.ts` is the source of truth:
 
-- `APP_SCREENS` — the 35 product screens: sign-in, auth error and the 404,
+- `APP_SCREENS` — the 34 product screens: sign-in, auth error and the 404,
   the Reporter week (overview, slides, preview, past and future weeks),
   History and Trends; the Head dashboard (plain, queue filter, risks),
   Status (entry, slides, published), History and PDF exports; the Viewer
-  status, report, history and trends; the Admin landing, all eleven tabs and
+  status, report, history and trends; the Admin landing, all ten tabs and
   PDF exports.
 - `EMPTY_SCREENS` — the guided empty state of each of the four roles on an
   installation with no group, people, products or period.
@@ -29,7 +29,7 @@ Prerequisites: the services and variables of a browser scenario run
 ([docs/operations.md](../../docs/operations.md)), with `agent-browser` on the
 path and the web app answering at `E2E_BASE_URL`.
 
-35 screens on the stand seeded with `pnpm db:seed:profile full` (published
+34 screens on the stand seeded with `pnpm db:seed:profile full` (published
 weeks, mixed product statuses, risks, blockers, decisions, submitted sections).
 `node --import tsx prisma/seeds/fixtures/ui-crawl-state.ts returned --manifest
 /absolute/path/state.json` seeds the same and returns lead1's section:
@@ -42,8 +42,8 @@ Parts and modes (all optional; an unknown value fails the run):
 
 - `SHOT_THEME` — `light`, `dark` or both as a comma list;
 - `SHOT_LOCALE` — `ru` (default) or `en` for a spot check of the English wording;
-- `SHOT_WIDTHS` — a comma list of 320, 390, 768, 1440; one theme and one width
-  give 35 frames;
+- `SHOT_WIDTHS` — a comma list of 320, 360, 390, 768, 1440. Select 360 explicitly
+  for a phone check. The default widths stay unchanged;
 - `SHOT_SCREENS` — a comma list of screen ids, to shoot only those again;
 - `SHOT_AXE=record` — write violations to `axe-*.txt` in `SHOTS_DIR` instead of
   failing, to shoot an old build. The default is `strict`.

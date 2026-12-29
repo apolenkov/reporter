@@ -91,8 +91,8 @@ function PreviousParentNote({ parent }: { readonly parent: string }) {
 }
 
 function itemRowClass(quiet: boolean, isNew: boolean): string {
-  const base = `min-w-0 border-[var(--color-border-subtle)] py-1.5 ${
-    quiet ? "border-b py-1" : "border-t px-4 first:border-t-0"
+  const base = `min-w-0 border-[var(--color-border-subtle)] ${
+    quiet ? "border-b py-2 last:border-b-0 max-md:py-1" : "border-t px-4 py-1.5 first:border-t-0"
   }`;
   return isNew ? `${base} overview-new-entry` : base;
 }

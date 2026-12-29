@@ -51,11 +51,9 @@ describe("ensureLeadSection transaction (integration)", () => {
       data: {
         id: TEST_IDS.project,
         name: "Transaction Project",
-        leadId: TEST_IDS.lead,
+        groupId: TEST_IDS.group,
+        leads: { create: { leadId: TEST_IDS.lead } },
       },
-    });
-    await prisma.groupProduct.create({
-      data: { groupId: TEST_IDS.group, productId: TEST_IDS.project },
     });
     await prisma.report.create({
       data: {
@@ -83,8 +81,6 @@ describe("ensureLeadSection transaction (integration)", () => {
       reportSection: prisma.reportSection,
       project: prisma.project,
       projectStatus: prisma.projectStatus,
-      projectActivityLead: prisma.projectActivityLead,
-      activityStatus: prisma.activityStatus,
       $transaction: (callback: (tx: LeadSectionPrisma) => Promise<unknown>) =>
         prisma.$transaction(async (tx) => {
           const seedFailure = vi

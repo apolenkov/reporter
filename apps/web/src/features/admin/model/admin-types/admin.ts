@@ -69,11 +69,16 @@ function mapGroup(api: ReportingGroup): AdminGroupView {
   };
 }
 
-function mapProject(api: AdminProject): AdminProductView {
+function mapProject(api: AdminProject, names: ReadonlyMap<string, string>): AdminProductView {
   return {
     id: api.id,
     name: api.name,
-    leadOwnerId: api.leadId,
+    ...("leadIds" in api
+      ? {
+          leadOwnerId: "",
+          assignedLeads: api.leadIds.map((id) => ({ id, name: names.get(id) ?? "" })),
+        }
+      : { leadOwnerId: api.leadId }),
     status: api.archived ? "archived" : "active",
     // Stage assignments load separately via admin.listStageAssignments;
     // surface an empty 7-stage grid here.
@@ -119,11 +124,12 @@ export function mapAdminSnapshot(
   locale: AppLocale = "en",
 ): MappedAdminSnapshot {
   const noOwningGroup = createTranslatorFor(locale, "adminCore")("users.noOwningGroup");
+  const names = new Map(api.users.map((user) => [user.id, user.name]));
   return {
     periods: api.periods,
     groups: api.groups.map(mapGroup),
     users: api.users.map((user) => mapUser(user, noOwningGroup)),
-    products: api.projects.map(mapProject),
+    products: api.projects.map((project) => mapProject(project, names)),
     reminders: api.reminderRules.map(mapReminder),
     // Policies are emitted by `admin.snapshot`.
     policies: api.policies.map(mapReminderPolicy),

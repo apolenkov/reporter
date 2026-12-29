@@ -120,6 +120,7 @@ interface DeckNavigationInput {
   readonly slide?: SlideAddress | undefined;
   readonly selectedKey: string | null;
   readonly onSelect: (key: string) => void;
+  readonly continuous?: boolean;
   readonly pageKeys?: boolean;
   readonly rootRef: RefObject<HTMLElement | null>;
   readonly surfaceRef: RefObject<HTMLElement | null>;
@@ -153,6 +154,7 @@ export function useDeckNavigation({
   slide: address,
   onSelect,
   rootRef,
+  continuous = false,
   pageKeys = false,
   surfaceRef,
 }: DeckNavigationInput): { readonly index: number; readonly go: (index: number) => void } {
@@ -166,7 +168,7 @@ export function useDeckNavigation({
     if (address) address.select(target);
     else onSelect(slide.key);
   };
-  useDeckKeys(rootRef, pageKeys, { index, total: slides.length, go });
+  useDeckKeys(rootRef, pageKeys, { index, total: continuous ? 0 : slides.length, go });
   useDeckSwipe(surfaceRef, (step) => {
     go(index + step);
   });

@@ -50,11 +50,6 @@ import {
   PeriodScopeError,
   PeriodStaleStateError,
 } from "../../../modules/period/index.js";
-import {
-  ProjectActivityConflictError,
-  ProjectActivityDomainError,
-  ProjectActivityNotFoundError,
-} from "../../../modules/project-activity/index.js";
 import { PublicationNotFoundError } from "../../../modules/publication/index.js";
 import { ReminderDomainError, ReminderScopeError } from "../../../modules/reminders/index.js";
 import {
@@ -357,21 +352,6 @@ describe("mapDomainError — exhaustive domain-error → code coverage", () => {
       name: "AdminStageAssignmentReferenceNotFoundError",
       make: () => new AdminStageAssignmentReferenceNotFoundError("m"),
       code: "NOT_FOUND",
-    },
-    {
-      name: "ProjectActivityNotFoundError",
-      make: () => new ProjectActivityNotFoundError("m"),
-      code: "NOT_FOUND",
-    },
-    {
-      name: "ProjectActivityDomainError",
-      make: () => new ProjectActivityDomainError("m"),
-      code: "BAD_REQUEST",
-    },
-    {
-      name: "ProjectActivityConflictError",
-      make: () => new ProjectActivityConflictError("m"),
-      code: "CONFLICT",
     },
     // Validated-UUID P2025 misses on catalog writes — archive of a missing
     // project or reporting group, delete of a missing reminder policy.

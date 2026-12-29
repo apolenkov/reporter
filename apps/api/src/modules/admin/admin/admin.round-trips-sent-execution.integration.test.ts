@@ -255,7 +255,7 @@ describe("AdminPrismaRepository (integration)", () => {
   });
 
   it("attachProductToGroup rejects moving a product from another group", async () => {
-    await prisma.groupProduct.deleteMany({});
+    await prisma.project.update({ where: { id: testData.project.id }, data: { groupId: null } });
     const leadGroupId = expectDefined(testData.lead.reportingGroupId);
     const otherGroup = await prisma.reportingGroup.create({
       data: {

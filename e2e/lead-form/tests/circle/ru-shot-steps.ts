@@ -7,17 +7,10 @@ import { join } from "node:path";
 import { THEME_COOKIE } from "@weeklyreport/shared";
 
 import { E2E_BASE_URL } from "../../../setup/environment/base-url.js";
-import {
-  type BrowserSnapshot,
-  command,
-  headSession,
-  refsByRole,
-  reload,
-  waitText,
-} from "../../browser.js";
+import { pageValue } from "../../../setup/environment/page-value.js";
+import { type BrowserSnapshot, command, headSession, refsByRole, reload } from "../../browser.js";
 import {
   LEAD_FORM_FIXTURE,
-  oneRef,
   scopeCount,
   scopedRef,
   scopeSnapshot,
@@ -26,11 +19,10 @@ import {
   waitScope,
   waitSnapshot,
 } from "../../helpers.js";
-import { clickIn } from "../lifecycle/entry-controls.js";
-import { withTallViewport } from "../lifecycle/submission.js";
+import { openWriteStep } from "../../week-page.js";
 import { POINTER } from "./ru-input.js";
 import { entryForm, entryLine, headNames, RU } from "./ru-labels.js";
-import { continueToWrite, extendRecord } from "./ru-lead-steps.js";
+import { continueToWrite, extendRecord, submitSection } from "./ru-lead-steps.js";
 
 const PRODUCT = LEAD_FORM_FIXTURE.productName;
 const FORM = entryForm(PRODUCT);
@@ -118,7 +110,7 @@ const TOGGLE_SCRIPT = `((product) => {
 
 /** Opens the lead's product panel on the report page and waits for the record inside. */
 export async function openProductPanel(session: string, record: string): Promise<void> {
-  const toggle = `(${TOGGLE_SCRIPT})(${JSON.stringify(PRODUCT)})`;
+  const toggle = `(${TOGGLE_SCRIPT})(${pageValue(PRODUCT)})`;
   await command(["wait", "--fn", `${toggle}?.disabled === false`], session);
   const hide = `(() => { const b = ${toggle}; if (!b || b.ariaExpanded === 'true') return '';
     b.scrollIntoView({ block: 'center' }); return b.id; })()`;
@@ -144,27 +136,6 @@ export async function writeRecord(text: string): Promise<void> {
     css: `form[aria-label=${JSON.stringify(FORM)}]`,
   });
   await waitClosed({ role: "form", name: FORM });
-}
-
-async function snapshotRef(role: string, name: string): Promise<string> {
-  const data = await waitSnapshot(
-    (observed) => refsByRole(observed, role, name).length === 1,
-    `Expected one ${role}: ${name}`,
-  );
-  return oneRef(data, role, name);
-}
-
-export async function confirmSubmit(): Promise<void> {
-  await command(["click", await snapshotRef("button", RU.toPreview)]);
-  await waitScope({ role: "region", name: RU.preview });
-  const dialog = { role: "alertdialog", name: RU.confirmTitle };
-  await withTallViewport(async () => {
-    const data = scopeSnapshot(await waitScope(dialog), dialog.role, dialog.name);
-    const name = RU.confirmButtons.find((label) => refsByRole(data, "button", label).length > 0);
-    await clickIn(dialog, name ?? RU.confirmButtons[0]);
-    await waitText(RU.submittedToast);
-    await waitClosed(dialog);
-  });
 }
 
 /** Head returns the section with a reason, after shooting queue, dialog, row. */
@@ -200,9 +171,10 @@ export async function leadFixesAndResubmits(
   fix: { record: string; addition: string },
 ): Promise<void> {
   await reload();
+  await openWriteStep();
   await continueToWrite(POINTER);
   await waitScope({ role: "region", name: RU.feedback });
   shots.push(...(await stageShots(undefined, directory, "review-returned-section")));
   await extendRecord(POINTER, fix.record, fix.addition);
-  await confirmSubmit();
+  await submitSection(POINTER);
 }

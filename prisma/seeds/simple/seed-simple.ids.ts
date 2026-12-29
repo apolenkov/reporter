@@ -20,7 +20,8 @@ export const LEAD_CLOUD_PM = "a0000000-0000-4000-8000-000000000023";
 export const LEAD_DEVOPS_PM = "a0000000-0000-4000-8000-000000000024";
 // Activity-only lead: attached to an activity but owning ZERO products, so the
 // activity-only-submit relaxation (a section with no product content) is an
-// exercised path rather than dead code. No Project.leadId ever points here.
+// exercised path rather than dead code. No ProjectLead ever names this user as
+// a product's lead.
 export const LEAD_ACTIVITY_ONLY = "a0000000-0000-4000-8000-000000000025";
 
 export const PROD_CRM = "a0000000-0000-4000-8000-000000000201";
@@ -50,11 +51,11 @@ export const FINANCE_GROUP_ID = "a0000000-0000-4000-8000-000000000302";
 export const POLICY_DEADLINE = "a0000000-0000-4000-8000-000000000a01";
 export const POLICY_ESCALATION = "a0000000-0000-4000-8000-000000000a02";
 
-// Activity-only lead anchors (own id range, distinct from the ca/cb/cc
-// product-activity rows). One activity, its lead link + product label, the
-// lead's ACTIVE section and its per-activity status.
+// Activity-only lead anchors (own id range, distinct from the ca/cc/cd
+// product-activity rows). One stage-less object, its product-label link, the
+// lead's ACTIVE section and its per-object status. The lead link itself needs
+// no id: ProjectLead is keyed by the composite (projectId, leadId).
 export const ACTIVITY_ONLY_ID = "a0000000-0000-4000-8000-00000000cae0";
-export const ACTIVITY_ONLY_LEAD_LINK_ID = "a0000000-0000-4000-8000-00000000cbe0";
 export const ACTIVITY_ONLY_STATUS_ID = "a0000000-0000-4000-8000-00000000cce0";
 export const ACTIVITY_ONLY_PRODUCT_LINK_ID = "a0000000-0000-4000-8000-00000000cde0";
 export const ACTIVITY_ONLY_SECTION_ID = "a0000000-0000-4000-8000-00000000040a";

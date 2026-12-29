@@ -5,13 +5,6 @@ import type { Escalation } from "./report/report.schema.js";
 const UNKNOWN_PRODUCT_NAME = "Unknown";
 const STAGE_NAME_SEPARATOR = ", ";
 
-function resolveStageName(stageNames: readonly string[]): string {
-  if (stageNames.length === 0) {
-    throw new Error("Escalation source must carry at least one stage name");
-  }
-  return stageNames.join(STAGE_NAME_SEPARATOR);
-}
-
 function productNamesFor(section: ReportSectionReadModel): ReadonlyMap<string, string> {
   return new Map(
     [...section.referencedProjects, ...section.projects].map(
@@ -37,7 +30,7 @@ function riskEscalations(
         type,
         productId: risk.projectId,
         productName: productNames.get(risk.projectId) ?? UNKNOWN_PRODUCT_NAME,
-        stageName: resolveStageName(risk.stageNames),
+        stageName: risk.stageNames.join(STAGE_NAME_SEPARATOR),
         authorId: section.authorId,
         leadName: section.authorName,
         description: risk.risk,

@@ -78,7 +78,7 @@ function useDialogSave({ args, formState, derived }: DialogSaveSources) {
     priorityRank: formState.priorityRank,
     parent: formState.parent,
     selectedActivity: derived.selectedActivity,
-    isActivityParent: derived.isActivityParent,
+    requiresStages: derived.requiresStages,
     isDeadEnd: derived.isDeadEnd,
     availableStages: derived.availableStages,
     effectiveStageNames: derived.effectiveStageNames,

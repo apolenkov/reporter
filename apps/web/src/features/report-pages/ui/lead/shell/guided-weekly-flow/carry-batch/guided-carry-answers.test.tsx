@@ -96,10 +96,9 @@ const listed = (step: HTMLElement): (string | undefined)[] =>
     .map((row) => row.querySelector("p")?.textContent);
 
 async function expectAnswered(step: HTMLElement, text: string, pill: string): Promise<void> {
-  await waitFor(() => {
-    expect(listed(step)).not.toContain(text);
-  });
-  const summary = within(step).getByTestId("guided-carried-summary");
+  const summary = await within(step).findByTestId("guided-carried-summary");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(listed(step)).not.toContain(text);
   const row = within(summary).getByText(text).closest("li");
   expect(row).toHaveTextContent(pill);
 }

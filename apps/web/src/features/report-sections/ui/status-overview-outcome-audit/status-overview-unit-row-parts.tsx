@@ -8,7 +8,10 @@ import type {
 } from "../../model/status-overview-next-step/status-overview";
 import type { ItemHandlers } from "../status-overview-inline-item-editor/status-overview-item-handlers";
 import { LineageRowList } from "../status-overview-item-metadata/status-overview-lineage-row/status-overview-lineage-row";
-import { TimelineEntryLane } from "../status-overview-status-input/status-overview-timeline-footer";
+import {
+  isEntryBlockedByStages,
+  TimelineEntryLane,
+} from "../status-overview-status-input/status-overview-timeline-footer";
 import { SavedRecords } from "../week-page/week-records-toggle";
 
 function previousUnavailableNoticeText(
@@ -93,14 +96,38 @@ interface UnitWeekSectionsProps {
   readonly recordsPanel: { readonly id: string; readonly open: boolean } | undefined;
 }
 
+type EntryContext = Pick<ItemHandlers, "onAddItem" | "ownedStageStarts">;
+function lacksStages(unit: StatusOverviewUnit, handlers: EntryContext): boolean {
+  return isEntryBlockedByStages(unit, handlers.ownedStageStarts);
+}
+
+function offersEntry(unit: StatusOverviewUnit, handlers: EntryContext): boolean {
+  return !!handlers.onAddItem && !lacksStages(unit, handlers);
+}
+
+export function hasInlineIssue(
+  focus: string,
+  row: EntryContext & {
+    readonly unit: StatusOverviewUnit;
+    readonly editable?: boolean | undefined;
+  },
+): boolean {
+  if (focus.startsWith("confirm:")) return true;
+  // The pencil that opens an unfinished record sits in SavedRecordActions, which
+  // renders none on a card closed for editing; only a card that still offers the
+  // edit may hide the reason from its header, so the reason never goes invisible.
+  if (focus.startsWith("finish-"))
+    return !row.unit.historical && row.editable !== false && !focus.includes("/");
+  return focus.startsWith("add:") && !row.unit.historical && offersEntry(row.unit, row);
+}
+
 export function UnitWeekSections(props: UnitWeekSectionsProps): JSX.Element {
   const { unit, rows, periods, editable, hidePreviousColumn } = props;
   const { editorSlot, recordSlot, handlers, recordsPanel } = props;
   const t = useTranslations("leadOverview");
-  const ineligible = unit.kind === "product" && handlers.ownedStageStarts?.length === 0;
+  const ineligible = lacksStages(unit, handlers);
   const canRenderEntry =
-    !unit.historical &&
-    ((Boolean(handlers.onAddItem) && !ineligible) || editorSlot?.unitKey === unit.key);
+    !unit.historical && (offersEntry(unit, handlers) || editorSlot?.unitKey === unit.key);
   const footer = canRenderEntry
     ? entryFooter({ unit, ineligible, editorSlot, handlers })
     : undefined;

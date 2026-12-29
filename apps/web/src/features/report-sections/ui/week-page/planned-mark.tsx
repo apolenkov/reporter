@@ -2,18 +2,17 @@ import { CircleDashed, CircleHelp } from "lucide-react";
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { StaticStatusIcon } from "../overview-record-context/overview-status-trigger";
 import { useOverviewLayout } from "./overview-layout-context";
 
-/** Decoration only: a planned record has no status yet, the week page shows a dashed ring. */
+/** A plan has no editable status. Its dashed ring names the plan on hover or tap. */
 export function PlannedMark(): JSX.Element | null {
+  const t = useTranslations("common");
   if (useOverviewLayout() !== "week-page") return null;
   return (
-    <span
-      aria-hidden="true"
-      className="inline-flex size-[var(--touch-target-min)] shrink-0 items-center justify-center"
-    >
-      <CircleDashed className="size-4 text-muted-foreground" />
-    </span>
+    <StaticStatusIcon label={t("progress.planned")}>
+      <CircleDashed aria-hidden="true" className="size-4 text-muted-foreground" />
+    </StaticStatusIcon>
   );
 }
 
@@ -30,14 +29,8 @@ export function UnansweredMark(): JSX.Element {
       </span>
     );
   return (
-    <>
-      <span
-        aria-hidden="true"
-        className="inline-flex size-[var(--touch-target-min)] shrink-0 items-center justify-center"
-      >
-        <CircleHelp className="size-5 text-muted-foreground" />
-      </span>
-      <span className="order-last text-compact text-muted-foreground">{t("mt.na")}</span>
-    </>
+    <StaticStatusIcon label={t("mt.na")}>
+      <CircleHelp aria-hidden="true" className="size-4 text-muted-foreground" />
+    </StaticStatusIcon>
   );
 }

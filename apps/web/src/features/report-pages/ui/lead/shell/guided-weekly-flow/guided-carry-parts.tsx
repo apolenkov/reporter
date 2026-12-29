@@ -5,13 +5,13 @@ import type { JSX } from "react";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import { shortItemLabel } from "../../../../../../shared/lib/format/short-label";
 import { stageDisplayList } from "../../../../../../shared/lib/format/stage/stage-label";
+import { WeekRecordRow } from "../../../../../../shared/ui/layout/week-record-row";
 import { RowActions } from "../../../../../../shared/ui/row-actions/row-actions";
 import { VerdictRail } from "../../../../../report-sections";
 import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register/open-work-register-model";
 import {
   CARRY_CONTROL,
   CARRY_ROW,
-  CARRY_ROW_LINE,
   CARRY_ROW_RECORD,
   RowMark,
 } from "./carry-batch/guided-carry-row-mark";
@@ -34,9 +34,11 @@ function statusDisplayLabel(
 }
 
 // A separator stays with the last word of its fact, even on a narrow line.
-function FactPart({ value }: { readonly value: string }): JSX.Element {
+// A phone names the unit and the week; the rest is in the record itself.
+function FactPart(props: { readonly value: string; readonly wide?: boolean }): JSX.Element {
+  const { value, wide = false } = props;
   return (
-    <span className="min-w-0 wrap-anywhere">
+    <span className={`min-w-0 wrap-anywhere ${wide ? "max-md:hidden" : ""}`}>
       <span>{value}</span>
       {"\u00A0·"}
     </span>
@@ -47,13 +49,13 @@ function CandidateFacts({ candidate }: { readonly candidate: CarryCandidate }): 
   const t = useTranslations("common");
   const locale = useAppLocale();
   return (
-    <p className="flex flex-wrap items-center gap-1 text-xs text-[var(--color-muted-foreground)]">
+    <p className="flex flex-wrap items-center gap-2 text-xs max-md:gap-1 text-[var(--color-muted-foreground)]">
       <FactPart value={candidate.unitName} />
-      <FactPart value={statusDisplayLabel(candidate.workflowStatus, t)} />
+      <FactPart wide value={statusDisplayLabel(candidate.workflowStatus, t)} />
       {candidate.stageNames.length > 0 && (
-        <FactPart value={stageDisplayList(candidate.stageNames, locale)} />
+        <FactPart wide value={stageDisplayList(candidate.stageNames, locale)} />
       )}
-      <span className="text-nowrap">{candidate.periodLabel}</span>
+      <span className="min-w-0">{candidate.periodLabel}</span>
     </p>
   );
 }
@@ -61,7 +63,7 @@ function CandidateFacts({ candidate }: { readonly candidate: CarryCandidate }): 
 function CandidateDetails({ candidate }: { readonly candidate: CarryCandidate }): JSX.Element {
   const tg = useTranslations("guided");
   return (
-    <div className="min-w-0 flex-1 space-y-1">
+    <div className="min-w-0 flex-1 space-y-2 max-md:space-y-0.5">
       <p className="break-words text-sm text-[var(--color-foreground)]">{candidate.text}</p>
       <CandidateFacts candidate={candidate} />
       {candidate.pausedReason ? (
@@ -133,9 +135,15 @@ function CandidateControl(props: CandidateProps): JSX.Element | null {
 
 export function CandidateRow(props: CandidateProps): JSX.Element {
   const { candidate } = props;
+  const actions =
+    carryControl(candidate) === "none" ? null : (
+      <div className={CARRY_CONTROL}>
+        <CandidateControl {...props} />
+      </div>
+    );
   return (
-    <li data-carry-row={candidate.stableId} className={CARRY_ROW}>
-      <div data-overview-item-preview="" className={CARRY_ROW_LINE}>
+    <li data-carry-row={candidate.stableId} data-overview-item-preview="" className={CARRY_ROW}>
+      <WeekRecordRow actions={actions}>
         <div className={CARRY_ROW_RECORD}>
           {candidate.batchEligible && (
             <RowMark
@@ -147,10 +155,7 @@ export function CandidateRow(props: CandidateProps): JSX.Element {
           )}
           <CandidateDetails candidate={candidate} />
         </div>
-        <div className={CARRY_CONTROL}>
-          <CandidateControl {...props} />
-        </div>
-      </div>
+      </WeekRecordRow>
     </li>
   );
 }

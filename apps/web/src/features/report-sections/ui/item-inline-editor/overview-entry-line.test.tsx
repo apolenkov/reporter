@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps, ReactNode } from "react";
 import { expect, it, vi } from "vitest";
 
+import { showOnPhone } from "../../../../shared/hooks/viewport/show-on-phone.test-support";
 import { OverviewEntryLine } from "./overview-entry-line";
 
 function renderEntry(
@@ -91,3 +92,18 @@ it.each(["focuses", "does not focus"])(
     expect(onCancel).not.toHaveBeenCalled();
   },
 );
+
+it("submits an open phone entry once with the plus button", () => {
+  showOnPhone();
+  try {
+    const onSubmit = vi.fn();
+    renderEntry({ onSubmit });
+    const add = screen.getByRole("button", { name: "Add an entry, this week" });
+    fireEvent.pointerDown(add);
+    screen.getByRole("textbox").blur();
+    fireEvent.click(add);
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith("save-and-add-another");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

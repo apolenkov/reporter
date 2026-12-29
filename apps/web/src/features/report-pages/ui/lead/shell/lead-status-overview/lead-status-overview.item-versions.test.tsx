@@ -80,7 +80,10 @@ it("accepts successive local edits to text, progress, parent stage and next step
   const form = screen.getByRole("form", { name: "This week update for Payments" });
   await user.type(within(form).getByRole("textbox", { name: /Description/ }), " revised");
   await user.click(within(form).getByRole("button", { name: "In progress" }));
-  await user.selectOptions(within(form).getByLabelText("Product"), `product:${SECOND_PROJECT_ID}`);
+  await user.selectOptions(
+    within(form).getByLabelText("Report object"),
+    `product:${SECOND_PROJECT_ID}`,
+  );
   await user.click(within(form).getByRole("button", { name: "Save" }));
   await pollUntil(() => {
     expect(screen.queryByRole("dialog")).toBeNull();

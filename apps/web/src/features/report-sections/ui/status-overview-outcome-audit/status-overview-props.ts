@@ -100,3 +100,28 @@ export function unitTargets({
   }
   return targets;
 }
+
+// The header alone is worth paper with a note, an alarm or an unexplained mark.
+function headerHasNews(unit: StatusOverviewUnit): boolean {
+  return (
+    unit.status === "blocked" ||
+    unit.status === "at-risk" ||
+    Boolean(unit.unbackedMark ?? unit.activityFields?.description?.trim())
+  );
+}
+
+// Without news in the header or a record of a shown week, the card is empty on paper.
+export function isEmptyOnPaper(
+  unit: StatusOverviewUnit,
+  rows: readonly StatusOverviewLineageRow[],
+  hidePreviousColumn?: boolean,
+): boolean {
+  if (headerHasNews(unit) || (unit.records?.length ?? 0) > 0) return false;
+  return rows.every(
+    (row) =>
+      row.current === null &&
+      row.next === null &&
+      row.answerState !== "pending" &&
+      (hidePreviousColumn === true || row.last === null),
+  );
+}

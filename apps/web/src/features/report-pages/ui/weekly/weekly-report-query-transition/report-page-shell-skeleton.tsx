@@ -120,10 +120,10 @@ export function SlidesTabsSkeleton(): JSX.Element {
       data-testid="weekly-skeleton-view-tabs"
       data-layout-key="report-context-toolbar"
       data-layout-stability="position-size"
-      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2"
+      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3"
     >
       <ScopeTabsSkeleton />
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <div className="flex gap-6" aria-hidden="true">
           <Skeleton className="h-[var(--touch-target-min)] w-12 rounded-none" />
           <Skeleton className="h-[var(--touch-target-min)] w-14 rounded-none" />

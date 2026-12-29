@@ -65,7 +65,7 @@ async function chooseStageWhenOffered(
   );
   const needsStagePicker =
     profile === "demo" &&
-    parent.kind === "product" &&
+    !parent.unstaged &&
     parent.name !== LEAD_FORM_FIXTURE.singleStageProductName;
   assert.equal(stagePickers, needsStagePicker ? 1 : 0);
   if (!needsStagePicker) return;
@@ -111,11 +111,17 @@ export async function openSlideRecord(record: SlideRecord): Promise<void> {
   await command(["focus", edit]);
   assert.equal(await activeName(), name);
   await command(["press", "Enter"]);
-  await assertModal(
+  const title =
     record.kind === "Decision"
       ? "Edit decision"
-      : `Edit ${record.kind.toLowerCase()} — ${record.parent.name}`,
-  );
+      : `Edit ${record.kind.toLowerCase()} — ${record.parent.name}`;
+  await assertModal(title);
+  const { parent } = record;
+  if (parent.unstaged) {
+    assert.equal(await value("combobox", "Product"), `${parent.kind}:${parent.id}`);
+    const dialog = scopeSnapshot(await snapshot(), "dialog", title);
+    assert.equal(scopeCount(dialog, "group", "Stage"), 0);
+  }
 }
 
 export async function saveSlide(label: string): Promise<void> {

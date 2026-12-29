@@ -12,7 +12,6 @@ describe("admin tab query dependencies", () => {
     ["users", true, false],
     ["groups", true, false],
     ["products", true, false],
-    ["activities", true, false],
     ["periods", true, true],
     ["reminders", true, true],
     ["reopen", false, false],

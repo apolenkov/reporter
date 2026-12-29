@@ -5,7 +5,7 @@ import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-
 import {
   findOverviewDraftItem,
   overviewSubmittedItemIsCurrent,
-} from "../overview-active-record/overview-editor-recovery";
+} from "../overview-editor-recovery/overview-editor-recovery";
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
 import type { OverviewUndoWrite } from "../use-overview-record-editor/use-overview-undo";
 

@@ -47,6 +47,18 @@ const headings = () =>
   screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
 
 describe("MeetingSlideView", () => {
+  it("uses the same scalable vertical space within and between stacked columns", () => {
+    render(<MeetingSlideView slide={portal()} />);
+    const columns = screen.getAllByTestId("slide-column");
+    expect(columns).toHaveLength(3);
+    const stack = columns[0]?.parentElement;
+    expect(stack).toHaveClass("@5xl:flex-row");
+    expect(stack?.style.columnGap).toBeTruthy();
+    for (const node of [stack, ...columns]) {
+      expect(node?.style.rowGap).toBe("max(1rem, 1.25em)");
+    }
+  });
+
   it("names the product once and opens with blockers and risks", () => {
     render(<MeetingSlideView slide={portal()} />);
 
@@ -126,7 +138,7 @@ describe("MeetingSlideView", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: "No records this week" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("2 products")).toBeInTheDocument();
+    expect(screen.getByText("2 objects")).toBeInTheDocument();
     expect(screen.getAllByTestId("no-records-product").map((row) => row.textContent)).toEqual([
       "– Каталог товаровNo status",
       "– Учёт ресурсовNo status",

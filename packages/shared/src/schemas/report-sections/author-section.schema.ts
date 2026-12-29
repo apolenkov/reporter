@@ -1,10 +1,8 @@
 import { z } from "zod";
 
-import {
-  draftDecisionReadModelSchema,
-  draftRiskReadModelSchema,
-} from "./incomplete-record.schema.js";
 import { reportSectionReadModelObjectSchema } from "./record-omission-disclosure/section.schema.js";
+import { sectionRecords } from "./record-omission-disclosure/section-record.schema.js";
+import { addSectionStageIssues } from "./record-omission-disclosure/section-stage-ownership.js";
 
 /**
  * A section as its own author reads it: risks and decisions may still miss
@@ -14,9 +12,10 @@ import { reportSectionReadModelObjectSchema } from "./record-omission-disclosure
  */
 export const authorReportSectionReadModelSchema = reportSectionReadModelObjectSchema
   .extend({
-    risks: z.array(draftRiskReadModelSchema).readonly(),
-    decisions: z.array(draftDecisionReadModelSchema).readonly(),
+    risks: z.array(sectionRecords.draftRisk.readonly()).readonly(),
+    decisions: z.array(sectionRecords.draftDecision.readonly()).readonly(),
   })
+  .superRefine(addSectionStageIssues)
   .readonly();
 
 /** Author-private section state; risk and decision details may be null. */

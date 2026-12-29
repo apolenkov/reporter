@@ -16,7 +16,13 @@ NOT describe a silent green status.
 
 ### Requirement: Explain submission at the point of action
 
-The secondary `What to fix` action MUST reveal the linked issues. On a phone the completion action MUST remain reachable in a bar pinned to the bottom of the screen. Confirmation MUST list each status that would be set On Track, including product and stage names, and allow the Lead to cancel or explicitly accept promotion.
+The secondary `What to fix` action MUST reveal a correction. The review tab MUST count all issues. A blocked submit button MUST say why it is unavailable. Only corrections unavailable in the open rows need a separate link. On a phone the completion action MUST remain reachable in a bar pinned to the bottom of the screen. Confirmation MUST list each status that would be set On Track, including product and stage names, and allow the Lead to cancel or explicitly accept promotion.
+
+#### Scenario: A carried record needs confirmation
+
+- **WHEN** the review shows a record with an inline correction
+- **THEN** the record has no duplicate link and `What to fix` can focus the inline correction
+- **AND** folding its card restores the link until the card opens again
 
 #### Scenario: A Lead has unset statuses
 

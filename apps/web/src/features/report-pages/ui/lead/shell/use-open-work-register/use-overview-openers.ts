@@ -4,7 +4,6 @@ import type { SetStateAction } from "react";
 import type { AppLocale } from "../../../../../../i18n/config";
 import { useAppLocale } from "../../../../../../i18n/provider";
 import {
-  defaultCreateStatus,
   type KanbanItem,
   type SetStatusOptions,
   type StatusOverviewCreateTarget,
@@ -17,13 +16,13 @@ import {
   findEditableItem,
   type OverviewItemDialogState,
 } from "../lead-section-preview-auth/lead-status-overview-item-editor";
-import { buildPriorPlanSeed } from "../overview-active-record/overview-editor-recovery";
 import {
   applyCarriedConfirmation,
   applyItemTextEdit,
   moveWithoutEditor,
   type WhenIdle,
 } from "../overview-active-record/overview-in-place-move";
+import { buildPriorPlanSeed } from "../overview-editor-recovery/overview-editor-recovery";
 import { overviewMoveEditorItem } from "../overview-input-provider/overview-item-save";
 import { useEditorSettle } from "../retained-record-copy-form/use-editor-settle";
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
@@ -52,7 +51,6 @@ interface UseOverviewEditOpenersResult {
 interface UseOverviewCreateOpenersResult {
   addItem: (target: StatusOverviewCreateTarget, text: string) => boolean;
   planItem: (item: StatusOverviewItem) => void;
-  changeWeek: (week: "current" | "next") => void;
 }
 
 type ReadyEditor = Extract<LeadFormEditorHandle, { status: "ready" }>;
@@ -275,27 +273,10 @@ function itemPlanner(args: OpenersArgs, locale: AppLocale) {
   };
 }
 
-// A new item follows the chosen week's starting progress (Next starts
-// Planned) until the lead picks a progress of their own.
-function weekChanger({ dialog, setDialog }: OpenersArgs) {
-  return (week: "current" | "next"): void => {
-    if (dialog?.mode === "create" && dialog.submission === null) {
-      const { draftStore } = dialog;
-      if (
-        !draftStore.isStatusChosen() &&
-        draftStore.getSnapshot().status === defaultCreateStatus(dialog.week)
-      )
-        draftStore.setters.setStartingStatus(defaultCreateStatus(week));
-    }
-    setDialog((current) => (current?.submission === null ? { ...current, week } : current));
-  };
-}
-
 export function useOverviewCreateOpeners(args: OpenersArgs): UseOverviewCreateOpenersResult {
   const locale = useAppLocale();
   return {
     addItem: itemAdder(args),
     planItem: itemPlanner(args, locale),
-    changeWeek: weekChanger(args),
   };
 }

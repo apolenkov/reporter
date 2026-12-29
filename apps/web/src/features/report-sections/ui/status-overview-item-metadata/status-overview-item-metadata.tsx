@@ -4,10 +4,12 @@ import type { JSX } from "react";
 import type { AppLocale } from "../../../../i18n/config";
 import { useTranslations } from "../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../i18n/translate";
+import { WeekRecordRow } from "../../../../shared/ui/layout/week-record-row";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import type { ActionProps } from "../status-overview-inline-item-editor/status-overview-item-actions";
 import { OutcomeAudit } from "../status-overview-outcome-audit/status-overview-outcome-audit";
 import { WeekChangesLine } from "../week-changes/week-changes-line";
+import { useOverviewLayout } from "../week-page/overview-layout-context";
 
 const PROGRESS_KEYS: Readonly<
   Record<
@@ -74,6 +76,7 @@ function ClarifyButton({
       variant="outline"
       size="sm"
       type="button"
+      className="h-auto min-h-11 max-w-full whitespace-normal"
       data-overview-focus={`clarify:${item.source}:${item.stableId ?? item.key}`}
       aria-label={tg("preview.clarifyLabel", { text: item.text })}
       onClick={() => {
@@ -97,6 +100,7 @@ function RestoreButton({
   return (
     <Button
       variant="bare"
+      className="min-h-11 justify-self-start text-primary"
       data-overview-focus={focusKey}
       onClick={() => {
         onRestorePlan(item, focusKey);
@@ -117,12 +121,15 @@ function PausedReason({ item }: { readonly item: StatusOverviewItem }) {
 export function RecordConfirmation({
   item,
   onClarify,
-}: Pick<ActionProps, "item" | "onClarify">): JSX.Element | null {
+  compact,
+}: Pick<ActionProps, "item" | "onClarify"> & { readonly compact?: boolean }): JSX.Element | null {
   const t = useTranslations("leadOverview");
   if (!item.needsConfirmation) return null;
   return (
     <>
-      <span>{t("mt.ns2")}</span>
+      <span className={compact ? "sr-only" : undefined}>
+        {onClarify || compact ? t("mt.ns2") : t("ctl.ns")}
+      </span>
       {onClarify && <ClarifyButton item={item} onClarify={onClarify} />}
     </>
   );
@@ -134,19 +141,47 @@ interface RecordLineNotesProps {
   readonly onRestorePlan: ActionProps["onRestorePlan"];
 }
 
+interface WeekItemRowProps {
+  readonly item: StatusOverviewItem;
+  readonly title: JSX.Element;
+  readonly controls: JSX.Element;
+  readonly notes: JSX.Element;
+}
+
+/** Keep history after the main controls in tab order, using the full column for its actions. */
+export function WeekItemRow({ item, title, controls, notes }: WeekItemRowProps): JSX.Element {
+  const history =
+    item.source === "current" && (item.resolution !== null || item.outcomeHistory.length > 0);
+  return (
+    <>
+      <WeekRecordRow actions={controls}>
+        {title}
+        {!history && notes}
+      </WeekRecordRow>
+      {history && (
+        <div className="week-record-notes flex min-w-0 basis-full flex-wrap items-center gap-x-4 wrap-anywhere">
+          {notes}
+        </div>
+      )}
+    </>
+  );
+}
+
 /** Everything a record row says after its title and controls. */
 export function RecordLineNotes({ item, dirty, onRestorePlan }: RecordLineNotesProps): JSX.Element {
   const t = useTranslations("leadOverview");
+  const weekly = useOverviewLayout() === "week-page";
+  const hasChanges = item.source === "current" && item.weekChanges && item.weekChanges.length > 0;
+  const explainFirst = weekly && hasChanges && item.resolution !== null;
   return (
     <>
-      {item.source === "current" && item.weekChanges && item.weekChanges.length > 0 ? (
-        <WeekChangesLine changes={item.weekChanges} />
-      ) : null}
+      {explainFirst && <ResolutionNote item={item} />}
+      {hasChanges ? <WeekChangesLine changes={item.weekChanges} /> : null}
       {dirty && <span className="text-compact text-muted-foreground">{t("mt.ns")}</span>}
       <PausedReason item={item} />
       {item.source !== "next" && (
         <>
-          <ResolutionNote item={item} />
+          {!explainFirst && <ResolutionNote item={item} />}
           <OutcomeAudit item={item} />
         </>
       )}

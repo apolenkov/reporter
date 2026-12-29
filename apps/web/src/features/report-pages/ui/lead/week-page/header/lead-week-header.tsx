@@ -14,6 +14,19 @@ export interface LeadWeekHeaderProps {
   readonly actions: ReactNode;
 }
 
+/** Wrap between the two dates, and inside a date only if it cannot fit on its own. */
+function WeekRange({ range }: { readonly range: string }) {
+  const [start, end] = range.split(" – ");
+  if (!start || !end) return <WholeWords text={range} />;
+  return (
+    <>
+      <span className="inline-block max-w-full">{start}</span>
+      {" – "}
+      <span className="inline-block max-w-full">{end}</span>
+    </>
+  );
+}
+
 function WeekTitle({
   title,
   titleHint,
@@ -29,7 +42,7 @@ function WeekTitle({
       className="app-page-heading text-[var(--color-foreground)] focus-visible:outline-none"
     >
       {prefix && <span className="max-md:sr-only">{prefix}</span>}
-      <WholeWords text={title.slice(prefix.length)} />
+      <WeekRange range={title.slice(prefix.length)} />
     </h1>
   );
 }
@@ -50,7 +63,7 @@ export function LeadWeekHeader({
       data-layout-key="lead-report-header"
       data-layout-stability="position-size"
     >
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         {/* On a phone a long title wraps beside the arrows and keeps the first field high. */}
         <div className="flex min-w-0 items-center gap-2 md:flex-wrap">
           <WeekTitle range={range} title={title} titleHint={titleHint} />

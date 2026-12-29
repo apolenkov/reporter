@@ -32,34 +32,27 @@ const base = {
 };
 
 describe("ItemInlineEditor", () => {
-  it("offers a simplified overview editor without legacy planning fields", async () => {
-    const user = userEvent.setup();
-    const onWeekChange = vi.fn();
-    render(
-      <ItemInlineEditor
-        {...base}
-        onSave={vi.fn()}
-        onWeekChange={onWeekChange}
-        showNextStep={false}
-      />,
-    );
-
-    expect(screen.queryByRole("textbox", { name: /Next step/ })).toBeNull();
-    expect(screen.queryByLabelText(/Priority rank/)).toBeNull();
-    expect(screen.getByRole("radiogroup", { name: "Active week" })).toBeVisible();
-
-    const nextWeek = screen.getByRole("radio", { name: "Next week" });
-    nextWeek.focus();
-    expect(nextWeek).toHaveFocus();
-    expect(nextWeek.closest("label")).toHaveClass(
-      "has-[:focus-visible]:outline-2",
-      "has-[:focus-visible]:outline-offset-2",
-      "has-[:focus-visible]:outline-[var(--color-ring)]",
-    );
-
-    await user.click(nextWeek);
-    expect(onWeekChange).toHaveBeenCalledWith("next");
-  });
+  it.each(["current", "next"] as const)(
+    "keeps the %s column fixed in the compact editor",
+    (week) => {
+      render(
+        <ItemInlineEditor
+          {...base}
+          week={week}
+          onSave={vi.fn()}
+          hideNextStatus
+          showNextStep={false}
+        />,
+      );
+      expect(screen.queryByRole("textbox", { name: /Next step/ })).toBeNull();
+      expect(screen.queryByLabelText(/Priority rank/)).toBeNull();
+      expect(screen.queryByRole("radiogroup", { name: "Active week" })).toBeNull();
+      expect(screen.queryByRole("radio", { name: /This week|Next week/ })).toBeNull();
+      const status = screen.queryByRole("button", { name: "Done" });
+      if (week === "current") expect(status).toBeVisible();
+      else expect(status).toBeNull();
+    },
+  );
 
   it("hides a legacy next-week field in the basic editor without clearing its value", async () => {
     const user = userEvent.setup();
@@ -179,6 +172,7 @@ describe("ItemInlineEditor", () => {
     rerender(<ItemInlineEditor {...props} saveDisabled confirmationOnly />);
 
     expect(text).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: "Priority" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
   });
 
@@ -291,6 +285,11 @@ describe("ItemInlineEditor", () => {
     );
     screen.getByRole("checkbox", { name: "Priority" }).focus();
     await user.tab();
+    expect(screen.getByRole("textbox", { name: /Description/ })).toHaveFocus();
+    screen.getByRole("button", { name: "After editor" }).focus();
+    await user.tab({ shift: true });
+    expect(screen.getByRole("button", { name: "Save" })).toHaveFocus();
+    await user.tab({ shift: true });
     expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
     await user.tab();
     expect(screen.getByRole("button", { name: "Save" })).toHaveFocus();
@@ -410,58 +409,6 @@ describe("ItemInlineEditor", () => {
   it("focuses the next step when the overview opens the saved plan", () => {
     render(<ItemInlineEditor {...base} focusNextStep={true} onSave={vi.fn()} />);
     expect(screen.getByRole("textbox", { name: /Next step/ })).toHaveFocus();
-  });
-  it("renders Save and add another button in create mode and calls onSaveAndAddAnother on click", async () => {
-    const user = userEvent.setup();
-    const onSave = vi.fn();
-    const onSaveAndAddAnother = vi.fn();
-    render(
-      <ItemInlineEditor
-        {...base}
-        item={null}
-        onSave={onSave}
-        onSaveAndAddAnother={onSaveAndAddAnother}
-      />,
-    );
-
-    const btn = screen.getByRole("button", { name: "Save and add another" });
-    expect(btn).toBeInTheDocument();
-    expect(btn).not.toBeDisabled();
-
-    await user.type(screen.getByRole("textbox", { name: /Description/ }), "First batch item");
-    await user.click(btn);
-
-    expect(onSaveAndAddAnother).toHaveBeenCalledTimes(1);
-    expect(onSaveAndAddAnother).toHaveBeenCalledWith(
-      expect.objectContaining({ text: "First batch item" }),
-    );
-    expect(onSave).not.toHaveBeenCalled();
-  });
-
-  it("does not render Save and add another button in edit mode", () => {
-    const onSave = vi.fn();
-    const onSaveAndAddAnother = vi.fn();
-    const existingItem: KanbanItem = {
-      id: "item-1",
-      parent: { kind: "product", id: "product" },
-      productId: "product",
-      productName: "Lead project",
-      activityId: null,
-      text: "Existing text",
-      status: "in-progress",
-      author: "Lead",
-      stageNames: ["Development"],
-    };
-    render(
-      <ItemInlineEditor
-        {...base}
-        item={existingItem}
-        onSave={onSave}
-        onSaveAndAddAnother={onSaveAndAddAnother}
-      />,
-    );
-
-    expect(screen.queryByRole("button", { name: "Save and add another" })).toBeNull();
   });
 });
 

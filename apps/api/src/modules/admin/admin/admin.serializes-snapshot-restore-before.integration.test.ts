@@ -306,8 +306,7 @@ describe("AdminPrismaRepository (integration)", () => {
 
     const proj = snapshot.projects.find((p) => p.name === "Test Project 1");
     expect(proj).toBeDefined();
-    expect(expectDefined(proj).leadId).toBe(testData.lead.id);
-    expect(expectDefined(proj).leadName).toBe("Test Lead 1");
+    expect(proj).toMatchObject({ leadId: testData.lead.id, leadName: "Test Lead 1" });
 
     const period = snapshot.periods.find((p) => p.id === testData.report.id);
     expect(period).toBeDefined();

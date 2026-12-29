@@ -1,3 +1,4 @@
+import { productStatusIn } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import { toCompleteSectionRow } from "./mappers/report-sections.complete-projection.js";
@@ -23,9 +24,8 @@ const risk = (
 ) => ({
   id: id(suffix),
   stableId: id(suffix + 100),
-  projectId: parent.projectId ?? null,
-  activityId: parent.activityId ?? null,
-  project: parent.projectName ? { name: parent.projectName } : null,
+  projectId: parent.projectId ?? parent.activityId,
+  project: { name: parent.projectName ?? "Hiring" },
   risk: `Risk ${suffix}`,
   severity: "blocked",
   stageNames: parent.projectId ? [STAGE] : [],
@@ -51,8 +51,7 @@ const decision = (
   impact,
   resolvedAt: null,
   stageNames: [STAGE],
-  productId,
-  activityId: null,
+  projectId: productId,
   project: { name: projectName },
   recordComments: [],
 });
@@ -88,7 +87,7 @@ const section = (records: {
             name: "Owned",
             archived: false,
             stageAssignments: [{ stageId: id(14), stage: { name: STAGE, sortOrder: 1 } }],
-            groupProducts: [],
+            groupId: null,
           },
         },
       ],
@@ -96,18 +95,17 @@ const section = (records: {
     items: [],
     risks: records.risks,
     decisions: records.decisions ?? [],
-    activityStatuses: [
+    projectStatuses: [
       {
-        activityId: ACTIVITY,
+        projectId: ACTIVITY,
         status: "green",
         note: null,
         titleOverride: null,
-        activity: { name: "Hiring", jiraAccounts: [], activityProducts: [] },
+        project: { name: "Hiring", groupId: null, jiraAccounts: [], outgoingLinks: [] },
       },
     ],
     sectionReviews: [],
     itemOutcomeEvents: [],
-    projectStatuses: [{ projectId: OWNED, status: "green" }],
     stageStatuses: [{ projectId: OWNED, stageId: id(14), status: "green" }],
   }) as unknown as Row;
 
@@ -134,11 +132,27 @@ describe("complete section projection", () => {
   it("does not let an incomplete blocked risk floor a Product or an Activity", () => {
     const read = mapPrismaToReportSection(MIXED);
 
-    expect(read.projects).toMatchObject([{ projectId: OWNED, trafficLight: "green" }]);
-    expect(read.activities).toMatchObject([
-      { activityId: ACTIVITY, derivedStatus: "green", alarmFloor: null },
+    expect(read.projects).toMatchObject([
+      { projectId: ACTIVITY, trafficLight: "green", alarmFloor: null, stageSet: [] },
+      { projectId: OWNED, trafficLight: "green" },
     ]);
   });
+
+  it.each(["red", "yellow"] as const)(
+    "discloses an unstaged %s mark with no complete risk in live and frozen sections",
+    (status) => {
+      const read = mapPrismaToReportSection({
+        ...MIXED,
+        projectStatuses: MIXED.projectStatuses.map((mark) => ({ ...mark, status })),
+      });
+      const project = read.projects.find((entry) => entry.projectId === ACTIVITY);
+      if (!project) throw new Error("Missing unstaged project");
+      expect(project).toMatchObject({ trafficLight: null, reportedStatus: status });
+      const expected = { status: null, unbackedMark: status };
+      expect(productStatusIn(read, project)).toEqual(expected);
+      expect(productStatusIn({ ...read, statusesFrozen: true }, project)).toEqual(expected);
+    },
+  );
 
   it("names a Product referenced by a complete record only", () => {
     const read = mapPrismaToReportSection(MIXED);
@@ -159,8 +173,10 @@ describe("complete section projection", () => {
     );
 
     expect(read.risks).toHaveLength(2);
-    expect(read.projects).toMatchObject([{ trafficLight: "red" }]);
-    expect(read.activities).toMatchObject([{ alarmFloor: "red" }]);
+    expect(read.projects).toMatchObject([
+      { trafficLight: "red", alarmFloor: "red" },
+      { trafficLight: "red" },
+    ]);
   });
 
   it("leaves the input row untouched", () => {
@@ -199,7 +215,9 @@ describe("author section read", () => {
   it("does not floor the author's own statuses with an incomplete risk", () => {
     const own = mapPrismaToAuthorReportSection(MIXED);
 
-    expect(own.projects).toMatchObject([{ trafficLight: "green" }]);
-    expect(own.activities).toMatchObject([{ derivedStatus: "green", alarmFloor: null }]);
+    expect(own.projects).toMatchObject([
+      { trafficLight: "green", alarmFloor: null },
+      { trafficLight: "green" },
+    ]);
   });
 });

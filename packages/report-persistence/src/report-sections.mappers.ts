@@ -55,26 +55,31 @@ function groupAuthorAssignmentsByProject(
   );
 }
 
+function loadedProjectName(projectId: string, project: { name: string } | null) {
+  if (!project) {
+    throw new Error(
+      `Record references product ${projectId}, but its project relation was not loaded`,
+    );
+  }
+  return project.name;
+}
+
 // Name-only for referenced-but-unowned projects (incl. archived); no extra query.
 function toReferencedProjects(row: SectionRow, owned: OwnedProjects) {
-  const referencedRows = [
-    ...row.items.map((i) => ({ projectId: i.projectId, project: i.project })),
-    ...row.risks.map((r) => ({ projectId: r.projectId, project: r.project })),
-    ...row.decisions.map((d) => ({
-      projectId: d.productId,
-      project: d.project,
-    })),
-  ];
-  const namesById = new Map<string, string>(
-    referencedRows.flatMap(({ projectId, project }) =>
-      projectId && project?.name && !owned.has(projectId)
-        ? ([[projectId, project.name]] as [string, string][])
-        : [],
-    ),
-  );
-  return [...namesById.entries()]
-    .map(([projectId, projectName]) => ({ projectId, projectName }))
-    .sort((a, b) => a.projectName.localeCompare(b.projectName, "ru"));
+  const ids = new Set([...owned.keys(), ...row.projectStatuses.map((s) => s.projectId)]);
+  const names = new Map<string, string>();
+  for (const { projectId, project } of [...row.items, ...row.risks, ...row.decisions]) {
+    const name = loadedProjectName(projectId, project);
+    if (!ids.has(projectId)) names.set(projectId, name);
+  }
+  return [...names].map(([projectId, projectName]) => ({ projectId, projectName })).sort(byName);
+}
+
+function byName(
+  a: { projectName: string; projectId: string },
+  b: { projectName: string; projectId: string },
+) {
+  return a.projectName.localeCompare(b.projectName, "ru") || a.projectId.localeCompare(b.projectId);
 }
 
 function toOwnedStages(group: AuthorProjectGroup, ctx: ProjectViewContext) {
@@ -106,20 +111,6 @@ function toStageSet(project: StageAssignmentRow["project"]) {
   return [...byStageId.values()].sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
-// An unowned product (detached by an admin, or never attached) is a legal
-// admin state: the report still loads and the owner stays null, which the
-// cross-group signal treats as "no foreign owner". More than one edge is
-// impossible under GroupProduct_productId_key and stays a hard failure.
-function resolveOwnerGroupId(project: StageAssignmentRow["project"]): string | null {
-  const ownerGroupIds = project.groupProducts.map((edge) => edge.groupId);
-  if (ownerGroupIds.length > 1) {
-    throw new Error(
-      `Project ${project.id} must have at most one GroupProduct owner, found ${ownerGroupIds.length}`,
-    );
-  }
-  return ownerGroupIds[0] ?? null;
-}
-
 function toProjectView(group: AuthorProjectGroup, ctx: ProjectViewContext) {
   const { project } = group;
   const ownedStages = toOwnedStages(group, ctx);
@@ -145,7 +136,7 @@ function toProjectView(group: AuthorProjectGroup, ctx: ProjectViewContext) {
     stageSet: toStageSet(project),
     // Freeze the explicit product owner so a published-snapshot read can
     // detect cross-group access without a live project re-query.
-    ownerGroupId: resolveOwnerGroupId(project),
+    ownerGroupId: project.groupId,
   };
 }
 
@@ -156,90 +147,49 @@ function toProjectViews(row: SectionRow, owned: OwnedProjects) {
     ),
     sectionRisks: row.risks,
   };
-  return [...owned.values()]
-    .map((group) => toProjectView(group, ctx))
-    .sort((a, b) => a.projectName.localeCompare(b.projectName, "ru"));
+  const staged = [...owned.values()].map((group) => toProjectView(group, ctx));
+  const unstaged = row.projectStatuses
+    .filter((mark) => !owned.has(mark.projectId))
+    .map((status) => toUnstagedProject(status, ctx.sectionRisks));
+  return [...staged, ...unstaged].sort(byName);
 }
 
-type ActivityProductLinks = SectionRow["activityStatuses"][number]["activity"]["activityProducts"];
+type ProjectMark = SectionRow["projectStatuses"][number];
 
-function toLinkedProducts(links: ActivityProductLinks) {
+function toLinkedProducts(links: ProjectMark["project"]["outgoingLinks"]) {
   return links
-    .map((link) => ({
-      productId: link.product.id,
-      productName: link.product.name,
-    }))
+    .map(({ target }) => ({ productId: target.id, productName: target.name }))
     .sort(
       (a, b) =>
         a.productName.localeCompare(b.productName, "ru") || a.productId.localeCompare(b.productId),
     );
 }
 
-// Keep mid-period archived activity rows listed (history); name-sorted.
-function toActivityViews(rows: SectionRow["activityStatuses"], sectionRisks: SectionRisks) {
-  return rows
-    .map((status) => ({
-      activityId: status.activityId,
-      activityName: status.activity.name,
-      status: asTraffic(status.status),
-      note: status.note,
-      titleOverride: status.titleOverride,
-      jiraAccounts: status.activity.jiraAccounts,
-      linkedProducts: toLinkedProducts(status.activity.activityProducts),
-      ...deriveActivityStatus(
-        asTraffic(status.status),
-        sectionRisks
-          .filter((risk) => risk.activityId === status.activityId)
-          .map((risk) => ({
-            severity: risk.severity as RiskSeverity,
-            impact: risk.impact,
-            mitigation: risk.mitigation,
-          })),
-      ),
-    }))
-    .sort(
-      (a, b) =>
-        a.activityName.localeCompare(b.activityName, "ru") ||
-        a.activityId.localeCompare(b.activityId),
-    );
-}
-
-// Every record that may name a product, with the relation loaded for it.
-function toProductReferences(row: SectionRow) {
-  return [
-    ...row.items.map((item) => ({
-      id: item.id,
-      parentId: item.projectId,
-      project: item.project,
-    })),
-    ...row.risks.map((risk) => ({
-      id: risk.id,
-      parentId: risk.projectId,
-      project: risk.project,
-    })),
-    ...row.decisions.map((decision) => ({
-      id: decision.id,
-      parentId: decision.productId,
-      project: decision.project,
-    })),
-  ];
-}
-
-function assertProductRelationsLoaded(row: SectionRow): void {
-  const missingRelation = toProductReferences(row).find(
-    (
-      candidate,
-    ): candidate is typeof candidate & {
-      parentId: string;
-      project: null;
-    } => candidate.parentId !== null && candidate.project === null,
-  );
-
-  if (missingRelation !== undefined) {
-    throw new Error(
-      `Report section record ${missingRelation.id} references product ${missingRelation.parentId}, but its product relation was not loaded`,
-    );
-  }
+function toUnstagedProject(mark: ProjectMark, risks: SectionRisks) {
+  const { project, projectId, status, titleOverride, note } = mark;
+  const reportedStatus = asTraffic(status);
+  const ownRisks = risks
+    .filter((r) => r.projectId === projectId)
+    .map(({ severity, impact, mitigation }) => ({
+      severity: severity as RiskSeverity,
+      impact,
+      mitigation,
+    }));
+  const { derivedStatus, alarmFloor } = deriveActivityStatus(reportedStatus, ownRisks);
+  return {
+    projectId,
+    projectName: project.name,
+    ownerGroupId: project.groupId,
+    titleOverride,
+    note,
+    trafficLight: derivedStatus,
+    reportedStatus,
+    alarmFloor,
+    ownedStages: [],
+    stageSet: [],
+    jiraAccounts: project.jiraAccounts,
+    linkedProducts: toLinkedProducts(project.outgoingLinks),
+  };
 }
 
 // `derived` feeds everything computed across records — status floors and
@@ -261,7 +211,6 @@ function toSectionFields(derived: SectionRow, visible: SectionRow) {
     items: toItemViews(visible.items.toSorted(compareReportRecords), visible.itemOutcomeEvents),
     risks: toRiskViews(visible.risks.toSorted(compareReportRecords)),
     decisions: toDecisionViews(visible.decisions.toSorted(compareReportRecords)),
-    activities: toActivityViews(visible.activityStatuses, derived.risks),
     reviews: toReviewViews(visible.sectionReviews, visible),
   };
 }
@@ -271,7 +220,6 @@ function toSectionFields(derived: SectionRow, visible: SectionRow) {
  * decisions are removed before floors, referenced Products and record views.
  */
 export function mapPrismaToReportSection(row: SectionRow): ReportSectionReadModel {
-  assertProductRelationsLoaded(row);
   const complete = toCompleteSectionRow(row);
   return reportSectionReadModelSchema.parse(toSectionFields(complete, complete));
 }
@@ -282,6 +230,5 @@ export function mapPrismaToReportSection(row: SectionRow): ReportSectionReadMode
  * risks floor a Product or Activity status. The caller proves authorship.
  */
 export function mapPrismaToAuthorReportSection(row: SectionRow): AuthorReportSectionReadModel {
-  assertProductRelationsLoaded(row);
   return authorReportSectionReadModelSchema.parse(toSectionFields(toCompleteSectionRow(row), row));
 }

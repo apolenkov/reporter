@@ -166,7 +166,6 @@ describe("submit versus manual deadline update (PostgreSQL interleaving)", () =>
       include: {
         projectStatuses: true,
         stageStatuses: true,
-        activityStatuses: true,
         items: true,
         risks: true,
         decisions: true,

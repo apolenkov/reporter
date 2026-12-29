@@ -469,7 +469,7 @@ describe("section slide utilities", () => {
     );
     expect(slide.productSlides[2]).toEqual(
       expect.objectContaining({
-        name: "Cross-product",
+        name: "Shared context",
         decisions: ["Keep one release train"],
       }),
     );

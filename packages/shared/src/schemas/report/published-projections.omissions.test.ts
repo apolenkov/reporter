@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { RecordOmission } from "../report-sections/record-omission-disclosure/record-omission.schema.js";
+import { publishedReportSectionReadModelSchema } from "../report-sections/record-omission-disclosure/section.schema.js";
 import { buildPublishedProjections } from "./published-projections.js";
 
 const REPORT_ID = "40000000-0000-4000-8000-000000000001";
@@ -55,6 +56,28 @@ function totalsFor(recordOmission?: RecordOmission) {
 }
 
 describe("buildPublishedProjections omission totals", () => {
+  it("allows empty omission stages only for an unstaged project in the publication", () => {
+    const [section] = snapshotWith({
+      version: 1,
+      buckets: [
+        { kind: "risk", parentKind: "product", parentId: PROJECT_ID, stageNames: [], count: 1 },
+      ],
+    }).sections;
+    const project = {
+      projectId: PROJECT_ID,
+      projectName: "Operations",
+      trafficLight: null,
+      stageSet: [],
+    };
+    const stage = { stageId: REPORT_ID, stageName: "Development", sortOrder: 0 };
+    const read = publishedReportSectionReadModelSchema;
+    expect(read.safeParse({ ...section, projects: [project] }).success).toBe(true);
+    expect(read.safeParse(section).success).toBe(false);
+    expect(
+      read.safeParse({ ...section, projects: [{ ...project, stageSet: [stage] }] }).success,
+    ).toBe(false);
+  });
+
   it("freezes the totals of a section whose only content was left out", () => {
     const totals = totalsFor({
       version: 1,

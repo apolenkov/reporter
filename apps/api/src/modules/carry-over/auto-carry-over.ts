@@ -152,14 +152,7 @@ async function carryOverForAuthors(
 
 type AutoCarryOverPrisma = Pick<
   PrismaClient,
-  | "$transaction"
-  | "reportSection"
-  | "project"
-  | "projectStatus"
-  | "projectActivityLead"
-  | "activityStatus"
-  | "report"
-  | "user"
+  "$transaction" | "reportSection" | "project" | "projectStatus" | "report" | "user"
 >;
 
 async function listFrozenActiveAuthorIds(

@@ -32,6 +32,12 @@ export function WeekActionScope({ children }: { readonly children: ReactNode }):
   );
 }
 
+/** On a phone the bar follows the step in the DOM and stays at the bottom of the screen. */
+export function PinnedWeekActions({ children }: { readonly children: ReactNode }): ReactNode {
+  const target = useContext(PhoneActionsTarget);
+  return target ? createPortal(children, target) : children;
+}
+
 export interface LeadWeekActionsProps {
   readonly saveStatusShort: string | undefined; // aria-hidden, phones only
   /** Absent where the slides link belongs to the tabs line instead. */

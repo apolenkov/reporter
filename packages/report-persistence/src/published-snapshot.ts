@@ -26,13 +26,94 @@ export function publishedSnapshotFailure(
 
 type StoredSnapshotValue = Prisma.JsonValue | Prisma.InputJsonValue | null | undefined;
 
-/** Parses a publication snapshot without accepting live read-model variants. */
-export function parsePublishedSnapshot(value: StoredSnapshotValue): PublishedReportSnapshot | null {
-  if (value == null) return null;
-  return publishedReportSnapshotSchema.parse(value);
+type SnapshotSection = PublishedReportSnapshot["sections"][number];
+
+function legacyCatalogName(activity: SnapshotSection["activities"][number]) {
+  if (activity.catalogName !== undefined) return activity.catalogName;
+  // Some v1 writers already replaced the label with the weekly title.
+  const title = activity.titleOverride?.trim();
+  return title && title !== activity.activityName.trim() ? activity.activityName : undefined;
 }
 
-type SnapshotSection = PublishedReportSnapshot["sections"][number];
+// In a mixed v1 snapshot the project already carries the frozen signal.
+function normalizeLegacySection(section: SnapshotSection) {
+  if (section.activities.length === 0) return section;
+  const legacy = Map.groupBy(section.activities, (activity) => activity.activityId);
+  const projects = section.projects.map((project) => {
+    const matches = legacy.get(project.projectId);
+    legacy.delete(project.projectId);
+    if (project.catalogName !== undefined || matches?.length !== 1 || !matches[0]) return project;
+    const catalogName = legacyCatalogName(matches[0]);
+    return catalogName === undefined ? project : { ...project, catalogName };
+  });
+  const converted = [...legacy.values()].map(([activity, duplicate]) => {
+    if (!activity || duplicate) {
+      throw publishedSnapshotFailure(section.reportId, "ambiguous report object");
+    }
+    return legacyProject(activity, section.groupId);
+  });
+  return {
+    ...normalizeLegacyParents(section),
+    activities: [],
+    projects: [...projects, ...converted],
+  };
+}
+
+function legacyProject(
+  activity: SnapshotSection["activities"][number],
+  ownerGroupId: SnapshotSection["groupId"],
+) {
+  const catalogName = legacyCatalogName(activity);
+  return {
+    projectId: activity.activityId,
+    ...(catalogName === undefined ? {} : { catalogName }),
+    projectName: activity.titleOverride?.trim() ? activity.titleOverride : activity.activityName,
+    titleOverride: activity.titleOverride,
+    note: activity.note,
+    trafficLight: activity.derivedStatus,
+    reportedStatus: activity.status,
+    alarmFloor: activity.alarmFloor,
+    ownerGroupId,
+    ownedStages: [],
+    stageSet: [],
+    jiraAccounts: activity.jiraAccounts,
+    linkedProducts: activity.linkedProducts,
+  };
+}
+
+function normalizeLegacyParents(section: SnapshotSection) {
+  const omission = section.recordOmission;
+  return {
+    ...section,
+    items: section.items.map((row) =>
+      row.activityId ? { ...row, projectId: row.activityId, activityId: null } : row,
+    ),
+    risks: section.risks.map((row) =>
+      row.activityId ? { ...row, projectId: row.activityId, activityId: null } : row,
+    ),
+    decisions: section.decisions.map((row) =>
+      row.activityId ? { ...row, productId: row.activityId, activityId: null } : row,
+    ),
+    recordOmission: omission && {
+      ...omission,
+      buckets: omission.buckets.map((bucket) =>
+        bucket.parentKind === "activity" ? { ...bucket, parentKind: "product" } : bucket,
+      ),
+    },
+  };
+}
+
+/** Keep a single conversion boundary for both unversioned and explicit v1 snapshots. */
+export function parsePublishedSnapshot(value: StoredSnapshotValue): PublishedReportSnapshot | null {
+  if (value == null) return null;
+  const parsed = publishedReportSnapshotSchema.parse(value);
+  if (parsed.schemaVersion === 2) return parsed;
+  return publishedReportSnapshotSchema.parse({
+    ...parsed,
+    schemaVersion: 2,
+    sections: parsed.sections.map(normalizeLegacySection),
+  });
+}
 
 // Stage owners seen so far in one snapshot, and the report named in failures.
 interface StageOwnerScan {

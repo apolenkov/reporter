@@ -13,7 +13,7 @@ import {
   VIEWER_USER_ID,
 } from "../support/seed-constants.js";
 import { HEAD_NAME } from "./seed-demo.constants.js";
-import { makeGroupProductId, makeViewerAccessId } from "./seed-demo.ids.js";
+import { makeViewerAccessId } from "./seed-demo.ids.js";
 import type { DemoLead, SeedDataset } from "./seed-demo.types.js";
 const ORGANIZATION_SHORT_NAME = "Demo";
 const ORGANIZATION_FULL_NAME = "Example Software Department";
@@ -134,19 +134,17 @@ async function seedStagesAndProducts(prisma: PrismaClient, dataset: SeedDataset)
     data: dataset.products.map((p) => ({
       id: p.id,
       name: p.name,
-      leadId: p.leadId,
+      groupId: DEFAULT_REPORTING_GROUP_ID,
       archived: false,
     })),
   });
-  await prisma.groupProduct.createMany({
-    // Explicit deterministic id (not the schema's @default(uuid())) so the
-    // "fixed constants, no run-time randomness in IDs" rule holds here too.
-    // The index is the product's position in the dataset, so identity is a
-    // pure function of dataset order.
-    data: dataset.products.map((p, productIdx) => ({
-      id: makeGroupProductId(productIdx),
-      groupId: DEFAULT_REPORTING_GROUP_ID,
-      productId: p.id,
+  // Leads live in their own link table now, keyed by the composite
+  // (projectId, leadId) taken straight from each product row, so no row id is
+  // minted and the "fixed constants, no run-time randomness in IDs" rule holds.
+  await prisma.projectLead.createMany({
+    data: dataset.products.map((p) => ({
+      projectId: p.id,
+      leadId: p.leadId,
     })),
     skipDuplicates: true,
   });

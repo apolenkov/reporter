@@ -53,8 +53,7 @@
   "adminTabs": {
     "users": "Пользователи",
     "groups": "Группы",
-    "products": "Продукты",
-    "activities": "Направления",
+    "products": "Объекты отчёта",
     "periods": "Периоды",
     "reminders": "Напоминания",
     "reopen": "Запросы на возврат",

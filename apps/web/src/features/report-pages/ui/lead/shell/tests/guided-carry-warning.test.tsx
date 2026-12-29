@@ -126,3 +126,16 @@ it("shows the failed history read with a retry instead of asking to come back", 
   rerender(step(false));
   expect(screen.queryByText(/Checking earlier work/u)).toBeNull();
 });
+
+it("hides the loading count below md just like the loaded selection count", () => {
+  const { container } = renderEmptyStep({ loading: true });
+  const count = container.querySelector('[data-reserve="888 marked"]');
+  expect(count?.parentElement).toHaveClass("max-md:hidden");
+});
+
+it("reserves a fixed answer width only from md upwards", () => {
+  const { container } = renderEmptyStep({ loading: true });
+  const answer = container.querySelector(".carry-answer");
+  expect(answer).toHaveClass("md:w-64");
+  expect(answer).not.toHaveClass("sm:w-64");
+});

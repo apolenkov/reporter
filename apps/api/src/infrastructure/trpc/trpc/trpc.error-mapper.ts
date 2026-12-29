@@ -48,11 +48,6 @@ import {
   PeriodScopeError,
   PeriodStaleStateError,
 } from "../../../modules/period/index.js";
-import {
-  ProjectActivityConflictError,
-  ProjectActivityDomainError,
-  ProjectActivityNotFoundError,
-} from "../../../modules/project-activity/index.js";
 import { PublicationNotFoundError } from "../../../modules/publication/index.js";
 import { ReminderDomainError, ReminderScopeError } from "../../../modules/reminders/index.js";
 import {
@@ -201,9 +196,6 @@ export const DOMAIN_ERROR_CODES: readonly (readonly [DomainErrorCtor, TRPCError[
   // Project Activity admin writes: a missing activity/group/product/lead is
   // NOT_FOUND; a business-rule violation (group mismatch, non-lead attach,
   // archived target) is BAD_REQUEST.
-  [ProjectActivityNotFoundError, "NOT_FOUND"],
-  [ProjectActivityDomainError, "BAD_REQUEST"],
-  [ProjectActivityConflictError, "CONFLICT"],
 ];
 
 export function mapDomainError(error: unknown): TRPCError {

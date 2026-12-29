@@ -54,7 +54,7 @@ export async function seedVictorOverlay(prisma: PrismaClient): Promise<void> {
       id: "a0000000-0000-4000-8000-000000007012",
       stableId: "a0000000-0000-4000-8000-000000007012",
       reportSectionId: SECTION_ID,
-      productId: PROD_CRM,
+      projectId: PROD_CRM,
       text: "Использовать GraphQL вместо REST для аналитического слоя",
       owner: "Липов Виктор",
       impact: "Единая точка доступа, меньше over-fetching",

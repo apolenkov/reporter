@@ -19,7 +19,6 @@ import type { AutoCarryOverOutcome } from "../../../modules/carry-over/index.js"
 import type { OrganizationService } from "../../../modules/organization/index.js";
 import type { PdfExportService } from "../../../modules/pdf-export/index.js";
 import type { PeriodService } from "../../../modules/period/index.js";
-import type { ProjectActivityService } from "../../../modules/project-activity/index.js";
 import type { PublicationService } from "../../../modules/publication/index.js";
 import type { RemindersService } from "../../../modules/reminders/index.js";
 import type { LeadFormService } from "../../../modules/report-sections/index.js";
@@ -54,10 +53,6 @@ import {
   createPeriodRouter,
   type PeriodRouterRecord,
 } from "../routers/lead-form-retained-records/period.router.js";
-import {
-  createProjectActivityRouter,
-  type ProjectActivityRouterRecord,
-} from "../routers/lead-form-retained-records/project-activity.router.js";
 import {
   createRemindersRouter,
   type RemindersRouterRecord,
@@ -115,7 +110,6 @@ export interface AppRouterDeps {
   readonly aiPromptService: AiPromptService;
   readonly activityService: ActivityService;
   // Distinct from activityService (live-status feed under activity.*).
-  readonly projectActivityService: ProjectActivityService;
   readonly jobsService: JobsService;
   // Required: missing wiring must fail loud, never fabricate a zero payload.
   readonly telemetryService: TelemetryService;
@@ -142,7 +136,6 @@ interface AppRouterRecordFields {
   analytics: AnalyticsRouterRecord;
   search: SearchRouterRecord;
   activity: ActivityRouterRecord;
-  projectActivity: ProjectActivityRouterRecord;
   telemetry: TelemetryRouterRecord;
 }
 
@@ -171,7 +164,6 @@ export function createAppRouter(deps: AppRouterDeps): AppRouter {
     analytics: createAnalyticsRouter(deps),
     search: createSearchRouter(deps),
     activity: createActivityRouter(deps),
-    projectActivity: createProjectActivityRouter(deps),
     telemetry: createTelemetryRouter(deps),
   });
 }

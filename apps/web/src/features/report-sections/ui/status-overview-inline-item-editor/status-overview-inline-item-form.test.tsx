@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { ItemComposerProps } from "../../model/contextual-entry-contract";
 import { firstInvalidControl } from "../item-card-status-icons/item-edit-dialog-helpers";
 import { StatusOverviewInlineItemForm } from "./status-overview-inline-item-form";
+import { InlineRecordTextField } from "./status-overview-inline-item-text-field";
 
 function props(): ItemComposerProps {
   return {
@@ -304,4 +305,57 @@ describe("StatusOverviewInlineItemForm", () => {
     }
     expect(p.onSubmit).toHaveBeenCalledTimes(controls.length);
   });
+});
+
+// The same field is rendered by the risk and decision composers; here the real
+// InlineRecordTextField is mounted alone, without substituting any component.
+describe("InlineRecordTextField required marker", () => {
+  const modes = [
+    { name: "compact", compact: true },
+    { name: "full", compact: false },
+  ] as const;
+
+  for (const mode of modes) {
+    it(`keeps the ${mode.name}-mode required textbox named without the asterisk and required`, () => {
+      const { container } = render(
+        <InlineRecordTextField
+          id="record-form"
+          name="text"
+          label="Risk"
+          required
+          compact={mode.compact}
+          value="Blocked on access"
+          pending={false}
+          onTextChange={vi.fn()}
+        />,
+      );
+      const textbox = screen.getByRole("textbox", { name: "Risk" });
+      expect(textbox).toHaveAccessibleName("Risk");
+      expect(screen.queryByRole("textbox", { name: "Risk *" })).not.toBeInTheDocument();
+      expect(textbox).toBeRequired();
+      const star = container.querySelector('span[aria-hidden="true"]');
+      expect(star).not.toBeNull();
+      expect(star).toHaveTextContent("*");
+      expect(container.querySelector("label")).toHaveTextContent("Risk *");
+    });
+
+    it(`leaves the ${mode.name}-mode optional textbox without the asterisk and not required`, () => {
+      const { container } = render(
+        <InlineRecordTextField
+          id="record-form"
+          name="impact"
+          label="Impact"
+          required={false}
+          compact={mode.compact}
+          value=""
+          pending={false}
+          onTextChange={vi.fn()}
+        />,
+      );
+      const textbox = screen.getByRole("textbox", { name: "Impact" });
+      expect(textbox).not.toBeRequired();
+      expect(container.querySelector('span[aria-hidden="true"]')).toBeNull();
+      expect(container).not.toHaveTextContent("*");
+    });
+  }
 });

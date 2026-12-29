@@ -15,7 +15,7 @@ import {
   latestRevision,
   type OverviewItemDialogState,
 } from "../lead-section-preview-auth/lead-status-overview-item-editor";
-import { overviewEditorRecoveryReason } from "../overview-active-record/overview-editor-recovery";
+import { overviewEditorRecoveryReason } from "../overview-editor-recovery/overview-editor-recovery";
 import { useRetainedOverviewState } from "../overview-input-provider/overview-input-provider";
 import { saveOverviewItem } from "../overview-input-provider/overview-item-save";
 import {
@@ -60,7 +60,6 @@ export interface OverviewItemEditorResult {
   ) => Promise<string | null>;
   readonly addItem: (target: StatusOverviewCreateTarget, text: string) => boolean;
   readonly planItem: (item: StatusOverviewItem) => void;
-  readonly changeWeek: (week: "current" | "next") => void;
   readonly save: (updatedItem: KanbanItem) => void;
   readonly saveAndAddAnother: ((updatedItem: KanbanItem) => void) | undefined;
   readonly leave: () => void;
@@ -151,8 +150,8 @@ function useItemOpeners(
     resetAttempt: state.resetAttempt,
   };
   const editOpeners = useOverviewEditOpeners(openers);
-  const { addItem, planItem, changeWeek } = useOverviewCreateOpeners(openers);
-  return { ...editOpeners, addItem, planItem, changeWeek };
+  const { addItem, planItem } = useOverviewCreateOpeners(openers);
+  return { ...editOpeners, addItem, planItem };
 }
 
 function itemSaveActions(state: ItemDialog) {
@@ -213,6 +212,10 @@ export function useOverviewItemEditor(
     dialog,
     requestCloseRef: state.requestCloseRef,
     restoreDialog: (saved: OverviewItemDialogState) => {
+      if (!dialog && saved.mode === "create") {
+        const { unitKind, unitId, source } = saved.target;
+        state.rememberFocus(`add:${unitKind}:${unitId}${source === "next" ? ":next" : ""}`);
+      }
       setDialog((current) => current ?? saved);
     },
     ...details,

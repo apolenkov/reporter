@@ -65,7 +65,6 @@ function persistedItem(overrides: Partial<PersistedItem> = {}): PersistedItem {
   return {
     stableId: STABLE_ID,
     projectId: PROJECT_ID,
-    activityId: null,
     type: "current",
     text: "Describe the API delivery.",
     tag: "delivery",

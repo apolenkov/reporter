@@ -8,10 +8,6 @@ const TABLES = [
   "item",
   "risk",
   "decision",
-  "activityStatus",
-  "projectActivityLead",
-  "projectActivityProduct",
-  "projectActivity",
   "stageStatus",
   "projectStatus",
   "sectionReview",
@@ -29,7 +25,8 @@ const TABLES = [
   "report",
   "stageAssignment",
   "viewerGroupAccess",
-  "groupProduct",
+  "projectLead",
+  "reportObjectLink",
   "project",
   "stage",
   "userActionLog",
@@ -62,7 +59,8 @@ describe("wipeSeedData", () => {
 
     expect(calls).toEqual(TABLES);
     expect(calls).toContain("viewerGroupAccess");
-    expect(calls).toContain("activityStatus");
+    expect(calls).toContain("projectLead");
+    expect(calls).toContain("reportObjectLink");
     for (const table of TABLES) {
       expect(prisma[table].deleteMany).toHaveBeenCalledWith({});
     }

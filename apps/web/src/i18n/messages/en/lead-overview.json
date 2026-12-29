@@ -9,8 +9,8 @@
     "s3": "Plan next week",
     "s4": "Review & submit",
     "e": "No reporting units are available for this period.",
-    "na": "No products are assigned to you yet",
-    "nh": "Ask an administrator to assign you a product or activity. You can fill in the report after that.",
+    "na": "No report objects are assigned to you yet",
+    "nh": "Ask an administrator to assign you a report object. You can fill in the report after that.",
     "hw": "How it went · read-only",
     "pg": "Progress",
     "pl": "Plan",
@@ -21,10 +21,10 @@
     "ha": "Historical activity",
     "ag": "Activities",
     "copyRequest": "Copy request to administrator",
-    "requestText": "Hello! Please assign me a product or activity for my weekly report. Thank you.",
+    "requestText": "Hello! Please assign me an object for my weekly report. Thank you.",
     "requestCopied": "Request copied",
     "requestCopyFailed": "Could not copy. Copy the text manually:",
-    "requestHint": "Copy the request and send it to your administrator. Once a product or activity is assigned, you can fill in the report."
+    "requestHint": "Copy the request and send it to your administrator. Once a report object is assigned, you can fill in the report."
   },
   "uf": {
     "l": "Not saved, unfinished",
@@ -50,7 +50,7 @@
   },
   "ln": {
     "pi": "Previously in {parent}",
-    "np": "No update last week.",
+    "np": "No open items left from last week.",
     "nc": "No update this week.",
     "nt": "Nothing planned.",
     "ni": "No items yet",
@@ -117,18 +117,19 @@
     "pl": "Planned last week: {text}",
     "dc": "{count, plural, one {# comment} other {# comments}}: {text}",
     "ns": "Not saved",
-    "ns2": "Needs status",
+    "ns2": "Carried over from last week. Confirm the status.",
     "rs": "Restore"
   },
   "ctl": {
-    "ns": "Status not set",
+    "edit": "{status} · Edit status",
+    "details": "Edit entry",
+    "ns": "Carried status unconfirmed",
     "co": "Choose outcome: {text}. Status: {status}{unplanned}",
     "un": " · Unplanned",
     "rr": "Set by risk: {text} — edit the risk in its card",
     "cc": "This item cannot be closed here.",
     "wd": "Won’t do…",
     "cm": "This item cannot be moved.",
-    "md": "Mark done: {text}",
     "am": "All statuses: {text}"
   },
   "in": {
@@ -151,20 +152,22 @@
     "i": "inspect status",
     "s": "{blocked} blocked · {atRisk} at risk · {missing} missing status · {total, plural, one {# reporting unit} other {# reporting units}} in total",
     "uc": "{count, plural, one {# current reporting unit} other {# current reporting units}}",
-    "ih": "Select a product or activity below. Change its status in the card.",
+    "ih": "Select a report object below.",
     "as": "All stages for {name}",
     "rd": "No risk details available for this unit.",
     "c": "Cause",
     "df": "Status for {name}",
     "dh": "{name} · Status",
     "cl": "Close status",
-    "hi": "Archived product or activity. Not part of the current report status.",
+    "hi": "Archived report object. Not part of the current report status.",
     "ai": "Activity health is independent of linked products.",
     "ro": "Read-only inspection. See the risks in the corresponding card."
   },
   "pk": {
-    "p": "Parent",
-    "sp": "Select parent…"
+    "weekly": " (weekly)",
+    "staged": " (by stage)",
+    "p": "Report object",
+    "sp": "Select an object…"
   },
   "ch": {
     "br": " by risk",
@@ -230,6 +233,7 @@
     "qa": "What about it? {text}",
     "co": "Continue this week",
     "mv": "Move to next week",
+    "reasonTitle": "{label} reason",
     "rl": "{label} reason — {text}",
     "p": "Explain why this plan is paused.",
     "nd": "Explain why this plan will not be done.",
@@ -251,7 +255,7 @@
     "newCount": "{count, plural, one {# new record} other {# new records}}",
     "noRisks": "No risks",
     "noItems": "Nothing for this week yet",
-    "needsStatus": "A record needs a status",
+    "needsStatus": "Confirm the status of carried-over work",
     "unfinished": "A record is unfinished"
   },
   "wc": {
@@ -268,5 +272,22 @@
     "wc": "this",
     "wn": "next",
     "removeDuplicates": "Remove duplicates"
+  },
+  "ph": {
+    "actions": "Actions: {name}",
+    "addCurrent": "Add an entry, this week",
+    "addNext": "Add an entry, next week",
+    "entries": "{count, plural, =0 {No entries} one {# entry} other {# entries}}",
+    "status": "Status: {status}",
+    "statusHint": "The status follows the risks.",
+    "reasonRisk": "Reason — {risk}",
+    "emptyRiskHint": "The status appears once a risk is complete.",
+    "statusDetails": "Status details",
+    "addRisk": "Add a risk",
+    "addDecision": "Add a decision",
+    "editFields": "Edit the description",
+    "record": "Entry",
+    "more": "More",
+    "keepStatus": "Keep: {status}"
   }
 }

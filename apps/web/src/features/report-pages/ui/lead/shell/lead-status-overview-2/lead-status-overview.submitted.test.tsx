@@ -32,9 +32,8 @@ it("shows one lifecycle line without a visible read-only duplicate and keeps the
   ).toBeNull();
   expect(screen.queryByRole("textbox", { name: /Add what happened|Plan something/ })).toBeNull();
   const grid = screen.getByTestId("status-overview");
-  const legend = within(grid).getByRole("button", { name: "Stage legend" });
-  expect(legend).toHaveAttribute("aria-expanded", "false");
-  await user.click(legend);
+  expect(within(grid).queryByRole("button", { name: "Stage legend" })).toBeNull();
+  expect(screen.queryByRole("region", { name: /Open work from earlier periods/ })).toBeNull();
   expect(within(grid).getByRole("group", { name: "Stage legend" })).toBeVisible();
   await user.click(
     within(grid).getByRole("button", {

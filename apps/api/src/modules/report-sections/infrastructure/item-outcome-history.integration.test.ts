@@ -47,7 +47,6 @@ describe("item outcome history across reporting gaps (real database)", () => {
   beforeEach(async () => {
     await cleanDatabase();
     testData = await seedTestData(prisma);
-    await assignOutcomeStage(prisma, testData);
   });
 
   afterAll(async () => {
@@ -55,9 +54,65 @@ describe("item outcome history across reporting gaps (real database)", () => {
     await disconnectTestPrisma();
   });
 
+  it("reads the published plan and its submitted carry-over without stages", async () => {
+    const { report, section, lead, project } = testData;
+    const projectId = project.id;
+    const next = await createOutcomePeriod(prisma, testData, 1);
+    await prisma.projectStatus.createMany({
+      data: [section, next.section].map(({ id }) => ({ reportSectionId: id, projectId })),
+    });
+    const plan = await prisma.item.create({
+      data: {
+        reportSectionId: section.id,
+        projectId,
+        type: "next",
+        workflowStatus: "planned",
+        tag: "delivery",
+        text: "Review the weekly figures",
+        stageNames: [],
+      },
+    });
+    await publishReportFixture(prisma, {
+      reportId: report.id,
+      sectionId: section.id,
+      authorId: lead.id,
+      groupId: expectDefined(lead.reportingGroupId),
+    });
+    await prisma.item.update({ where: { id: plan.id }, data: { text: "Live row changed" } });
+
+    const carried = await carry.executeCarryOver(report.id, next.report.id);
+    await prisma.reportSection.update({
+      where: { id: next.section.id },
+      data: { status: "submitted", submittedAt: next.report.periodEnd },
+    });
+    const target = await createOutcomePeriod(prisma, testData, 2);
+    const history = await leadForm.getOpenWork({ reportId: target.report.id }, lead.id);
+
+    const parent = { kind: "product", id: projectId, name: project.name };
+    const item = { stableId: plan.stableId, projectId, text: plan.text, stageNames: [] };
+    const { targetItemId } = expectDefined(carried.records[0]);
+    expect(history.occurrences).toMatchObject([
+      {
+        source: "submitted",
+        reportId: next.report.id,
+        reportSectionId: next.section.id,
+        parent,
+        item: { ...item, id: targetItemId, type: "current", carriedOver: true },
+      },
+      {
+        source: "published",
+        reportId: report.id,
+        reportSectionId: section.id,
+        parent,
+        item: { ...item, id: plan.id, type: "next", carriedOver: false },
+      },
+    ]);
+  });
+
   it.each(["paused", "postponed"] as const)(
     "keeps one lineage discoverable through a %s two-period gap, then resumes and completes it",
     async (gapStatus) => {
+      await assignOutcomeStage(prisma, testData);
       const snapshots = new Map<string, unknown>();
       const publish = async (period: { report: { id: string }; section: { id: string } }) => {
         const snapshot = await publishReportFixture(prisma, {

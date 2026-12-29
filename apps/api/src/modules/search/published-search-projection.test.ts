@@ -256,7 +256,7 @@ describe("published projections", () => {
         recordType: "decision",
         recordId: DECISION_ID,
         stableId: DECISION_STABLE_ID,
-        projectId: null,
+        projectId: PROJECT_ID,
       }),
     ]);
   });

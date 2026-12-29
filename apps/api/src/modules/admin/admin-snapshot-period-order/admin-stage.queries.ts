@@ -4,7 +4,10 @@ import { type StageAssignment, stageAssignmentSchema } from "@weeklyreport/share
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
 import { isForeignKeyViolation } from "../../../lib/logger/prisma-foreign-key-violation.js";
 import { isUniqueViolation } from "../../../lib/logger/prisma-unique-violation";
-import { lockAllEditableReports } from "../../../lib/logger/project-assignment.js";
+import {
+  lockAllEditableReports,
+  restoreWeeklyProjectStatuses,
+} from "../../../lib/logger/project-assignment.js";
 import { lockStatusGraph } from "../../../lib/saml-env-keys/status-graph-lock.js";
 import {
   AdminRecordChangedError,
@@ -135,7 +138,7 @@ export async function deleteStageAssignment(
   try {
     await prisma.$transaction(async (tx) => {
       await lockStatusGraph(tx);
-      await lockAllEditableReports(tx);
+      const editable = await lockAllEditableReports(tx);
       if (expectedUserId !== undefined) {
         const current = await tx.stageAssignment.findUnique({
           where: { id },
@@ -143,7 +146,8 @@ export async function deleteStageAssignment(
         });
         if (current?.userId !== expectedUserId) throw new AdminRecordChangedError();
       }
-      await tx.stageAssignment.delete({ where: { id } });
+      const removed = await tx.stageAssignment.delete({ where: { id } });
+      if (editable.length > 0) await restoreWeeklyProjectStatuses(tx, removed.projectId, editable);
     });
   } catch (error: unknown) {
     // Only a missing row (P2025) becomes a typed NOT_FOUND; any other failure

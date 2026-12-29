@@ -5,12 +5,21 @@ import type { JSX } from "react";
 
 import { useTranslations } from "../../../../../../../i18n/provider";
 
+// The same grid holds the toolbar and its skeleton before history arrives.
+export const CARRY_BAR =
+  "flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border-subtle)] bg-background p-4 max-md:py-1";
+export const CARRY_HINT =
+  "min-w-0 max-md:sr-only flex-[1_1_20rem] text-compact text-muted-foreground";
+export const CARRY_MARKS = "flex flex-wrap items-center gap-2 max-md:w-full max-md:justify-between";
+export const CARRY_ANSWER = "carry-answer min-w-0 md:w-64";
+// Reserve three wide digits without announcing an invented count.
+export const COUNT_RESERVE = 888;
+
 // One row frame for a work and for the placeholder that holds its place.
-export const CARRY_ROW = "border-b border-[var(--color-border-subtle)] px-4 py-3 last:border-b-0";
-export const CARRY_ROW_LINE =
-  "flex flex-col items-start gap-2.5 sm:flex-row sm:flex-wrap sm:justify-between sm:gap-3";
-export const CARRY_ROW_RECORD = "flex w-full min-w-0 flex-1 items-start gap-3 sm:w-auto";
-export const CARRY_CONTROL = "w-full min-w-0 sm:w-64 sm:shrink-0";
+export const CARRY_ROW =
+  "border-b border-[var(--color-border-subtle)] px-4 py-2 last:border-b-0 has-checked:bg-[var(--color-surface-muted)]";
+export const CARRY_ROW_RECORD = "flex min-w-0 items-start gap-2";
+export const CARRY_CONTROL = "carry-answer w-full min-w-0 @xl/record:w-64";
 
 /**
  * The mark box sits at the row's start: the lead sees at once which rows the

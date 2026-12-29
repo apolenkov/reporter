@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Internal aggregate scope keys contain no record identities or text. */
+/** The section checks that empty product stages belong to an unstaged project. */
 export const recordOmissionBucketSchema = z
   .strictObject({
     kind: z.enum(["risk", "decision"]),
@@ -12,7 +12,6 @@ export const recordOmissionBucketSchema = z
   .superRefine((bucket, ctx) => {
     if (
       (bucket.parentKind === "activity" && bucket.stageNames.length > 0) ||
-      (bucket.parentKind === "product" && bucket.stageNames.length === 0) ||
       bucket.stageNames.some(
         (name, index) => index > 0 && name <= (bucket.stageNames[index - 1] ?? ""),
       )

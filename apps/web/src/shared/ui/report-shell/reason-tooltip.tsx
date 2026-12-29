@@ -18,6 +18,7 @@ import {
   useCallback,
   useId,
   useLayoutEffect,
+  useRef,
   useState,
 } from "react";
 
@@ -59,7 +60,10 @@ function assignRef(ref: Ref<HTMLElement> | undefined, node: HTMLElement | null):
 }
 
 function keepKeyboardFocusOpen(event: FocusEvent<HTMLElement>): void {
-  if (!event.currentTarget.matches(":focus-visible")) event.preventDefault();
+  const trigger = event.currentTarget;
+  if (Object.hasOwn(trigger.dataset, "restoringFocus") || !trigger.matches(":focus-visible")) {
+    event.preventDefault();
+  }
 }
 
 // Radix closes every other open tooltip before it asks to open this one, so a
@@ -167,24 +171,39 @@ interface HintLayerProps {
   readonly children: ReactElement;
 }
 
+// Keep hints inside the page landmark, but never move a dialog hint behind its overlay.
+function hintLandmark(trigger: HTMLElement | null): HTMLElement | null {
+  const region = trigger?.closest<HTMLElement>(
+    'main, dialog, [role="dialog"], [role="alertdialog"]',
+  );
+  return region?.tagName === "MAIN" ? region : null;
+}
+
 function HintLayer({ content, side = "top", hint, children }: HintLayerProps) {
   const { showHint, open, setOpen } = hint;
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [region, setRegion] = useState<HTMLElement | null>(null);
   return (
     <TooltipProvider delayDuration={0}>
       <Tooltip
         open={open}
         onOpenChange={(nextOpen) => {
-          if (showHint || !nextOpen) setOpen(nextOpen);
+          if (nextOpen && !showHint) return;
+          if (nextOpen) setRegion(hintLandmark(trigger.current));
+          setOpen(nextOpen);
         }}
       >
         <TooltipTrigger
           asChild
+          ref={trigger}
           onFocus={showHint ? keepKeyboardFocusOpen : keepClosed}
           onPointerMove={showHint ? undefined : keepClosed}
         >
           {children}
         </TooltipTrigger>
-        <TooltipContent side={side}>{content}</TooltipContent>
+        <TooltipContent portalContainer={region} side={side}>
+          {content}
+        </TooltipContent>
       </Tooltip>
     </TooltipProvider>
   );

@@ -3,6 +3,8 @@
 import { useState } from "react";
 
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../../../i18n/provider";
+import { useHydratedClient } from "../../../../../../shared/hooks/browser/use-hydrated-client";
+import { usePhone } from "../../../../../../shared/hooks/viewport/use-phone";
 import { shortItemLabel } from "../../../../../../shared/lib/format/short-label";
 import type {
   PasteStatus,
@@ -126,6 +128,14 @@ interface UseGuidedWeeklyFlowArgs {
   /** Start of the immediately preceding week. */
   readonly lastWeekStart?: number | undefined;
   readonly initialStep?: GuidedWeeklyStep | undefined;
+  readonly phone: boolean;
+  /** Before it the width of the screen is unknown, so no step may be remembered. */
+  readonly hydrated: boolean;
+}
+
+// A phone opens on this week's field; the tab of the last week carries the count.
+function firstStep(phone: boolean, candidates: readonly CarryCandidate[]): GuidedWeeklyStep {
+  return !phone && candidates.some(awaitsFirstVisit) ? CARRY_STEP : "write";
 }
 
 // Picks the step to show and stores the pick when the screen must not move on its own.
@@ -135,11 +145,11 @@ function settleStep(
   candidates: readonly CarryCandidate[],
 ): GuidedWeeklyStep {
   const { reportId, editor } = args;
-  const initialCarryCount = candidates.filter(awaitsFirstVisit).length;
   const step: GuidedWeeklyStep =
-    active.chosenStep ?? args.initialStep ?? (initialCarryCount > 0 ? CARRY_STEP : "write");
+    active.chosenStep ?? args.initialStep ?? firstStep(args.phone, candidates);
   // The list picks the first step once: an answer, an undo or a refresh must not move the Lead.
   if (
+    args.hydrated &&
     active.chosenStep === null &&
     !args.initialStep &&
     editor?.view.viewModel.isReadOnly === false
@@ -187,7 +197,10 @@ function visiblePasteStatuses(active: ReportFlowState, editor: ReadyEditor | nul
   );
 }
 
-export function useGuidedWeeklyFlow(args: UseGuidedWeeklyFlowArgs): GuidedWeeklyFlowHandle {
+export function useGuidedWeeklyFlow(
+  input: Omit<UseGuidedWeeklyFlowArgs, "phone" | "hydrated">,
+): GuidedWeeklyFlowHandle {
+  const args = { ...input, phone: usePhone(), hydrated: useHydratedClient() };
   const t = useTranslations("leadPeriod");
   const tg = useTranslations("guided");
   const locale = useAppLocale();

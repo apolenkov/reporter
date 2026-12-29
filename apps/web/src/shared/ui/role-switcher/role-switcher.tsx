@@ -84,8 +84,6 @@ function RoleUserItems({
 const DATA_RESET_ACTIONS = [
   ["minimal", "reseed-minimal"],
   ["demo", "reseed-demo"],
-  ["full", "reseed-full"],
-  ["stress", "reseed-stress"],
 ] as const satisfies readonly [DataResetVariant, string][];
 
 function DataResetItems({ onReseed }: { readonly onReseed: (variant: DataResetVariant) => void }) {

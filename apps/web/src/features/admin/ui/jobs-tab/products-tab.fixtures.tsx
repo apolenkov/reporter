@@ -119,11 +119,11 @@ export function renderTab(opts?: RenderTabOptions): RenderTabResult {
 
 export function openAddAndPickLead(): void {
   const header = within(screen.getByTestId("products-tab-header"));
-  fireEvent.click(header.getByRole("button", { name: /add product/i }));
+  fireEvent.click(header.getByRole("button", { name: /add object/i }));
   fireEvent.change(screen.getByLabelText(/^reporter$/i), {
     target: { value: LEAD_ID },
   });
-  fireEvent.change(screen.getByLabelText(/product name/i), {
+  fireEvent.change(screen.getByLabelText(/object name/i), {
     target: { value: "New Product" },
   });
 }

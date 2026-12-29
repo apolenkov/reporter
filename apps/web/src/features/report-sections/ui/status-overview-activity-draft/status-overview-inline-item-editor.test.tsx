@@ -37,6 +37,47 @@ function setup() {
   };
 }
 describe("StatusOverviewInlineItemEditor", () => {
+  it("saves a quick entry without stages only for an explicitly unstaged target", async () => {
+    const user = userEvent.setup();
+    const props = { ...setup(), stagesForProduct: () => [], onDetails: vi.fn() };
+    const weekly = products.map((product) => ({ ...product, unstaged: true }));
+    const { rerender } = render(<StatusOverviewInlineItemEditor {...props} />);
+    const input = screen.getByRole("textbox");
+    await user.type(input, "Result{Enter}");
+    expect(props.onSaveAndAddAnother).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toBeVisible();
+    rerender(<StatusOverviewInlineItemEditor {...props} products={weekly} />);
+    expect(screen.queryByRole("alert")).toBeNull();
+    await user.keyboard("{Enter}");
+    expect(props.onSaveAndAddAnother).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ productId: "p", stageNames: [], text: "Result" }),
+    );
+  });
+
+  it("hides the stage picker, clears stale stages on save and rechecks assignment", async () => {
+    const user = userEvent.setup();
+    const props = setup();
+    const weekly = products.map((product) => ({ ...product, unstaged: true }));
+    const { rerender } = render(<StatusOverviewInlineItemEditor {...props} />);
+    await user.type(screen.getByLabelText("Description"), "Draft");
+    await user.click(screen.getByLabelText("Build"));
+    rerender(
+      <StatusOverviewInlineItemEditor {...props} products={weekly} stagesForProduct={() => []} />,
+    );
+    expect(screen.queryByRole("group", { name: "Stages (required)" })).toBeNull();
+    const save = screen.getByRole("button", { name: "Save" });
+    await user.click(save);
+    expect(props.onSave).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ parent: { kind: "product", id: "p" }, stageNames: [] }),
+    );
+    rerender(
+      <StatusOverviewInlineItemEditor {...props} products={[]} stagesForProduct={() => []} />,
+    );
+    await user.click(save);
+    expect(props.onSave).toHaveBeenCalledOnce();
+    expect(screen.getByText("This parent is no longer eligible.")).toBeVisible();
+  });
+
   it("restores cleared quick entry text and focus when the toast Undo is clicked", async () => {
     const user = userEvent.setup();
     render(
@@ -207,5 +248,6 @@ describe("StatusOverviewInlineItemEditor", () => {
         stageNames: [],
       }),
     );
+    expect(onSaveAndAddAnother).toHaveBeenCalledTimes(1);
   });
 });

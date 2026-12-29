@@ -63,7 +63,6 @@ export function createStubAppRouterDeps(overrides: StubAppRouterDepsOverrides = 
     analyticsService: stub(),
     searchService: stub(),
     activityService: stub(),
-    projectActivityService: stub(),
     telemetryService: stub(),
     sessionRevocationService: stub(),
     ...overrides,

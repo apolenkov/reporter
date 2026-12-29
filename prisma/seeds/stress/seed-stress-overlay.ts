@@ -76,17 +76,13 @@ async function upsertStressProduct(
   const name = `Stress product ${projectIndex}`;
   await prisma.project.upsert({
     where: { id: projectId },
-    update: { name, leadId: LEAD_1_ID },
-    create: { id: projectId, name, leadId: LEAD_1_ID },
+    update: { name, groupId: DEFAULT_REPORTING_GROUP_ID },
+    create: { id: projectId, name, groupId: DEFAULT_REPORTING_GROUP_ID },
   });
-  await prisma.groupProduct.upsert({
-    where: { productId: projectId },
-    update: { groupId: DEFAULT_REPORTING_GROUP_ID },
-    create: {
-      id: stressId(STRESS_ID_KIND.groupProduct, projectIndex),
-      groupId: DEFAULT_REPORTING_GROUP_ID,
-      productId: projectId,
-    },
+  await prisma.projectLead.upsert({
+    where: { projectId_leadId: { projectId, leadId: LEAD_1_ID } },
+    update: {},
+    create: { projectId, leadId: LEAD_1_ID },
   });
 }
 

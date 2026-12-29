@@ -48,7 +48,7 @@ describe("LeadFormPrismaRepository.fillFromSection write lock", () => {
       },
       decision: { findMany: vi.fn().mockResolvedValue([]) },
       risk: { findMany: vi.fn().mockResolvedValue([]) },
-      activityStatus: { findMany: vi.fn().mockResolvedValue([]) },
+      project: { findMany: vi.fn().mockResolvedValue([]) },
     };
     const prisma = {
       reportSection: {
@@ -125,7 +125,7 @@ describe("LeadFormPrismaRepository.fillFromSection write lock", () => {
           deleteMany,
         },
         risk: { deleteMany },
-        activityStatus: { findMany: vi.fn().mockResolvedValue([]) },
+        project: { findMany: vi.fn().mockResolvedValue([]) },
       };
       const prisma = {
         reportSection: { findUnique: vi.fn().mockResolvedValue(emptySource()) },
@@ -154,7 +154,7 @@ describe("LeadFormPrismaRepository.fillFromSection write lock", () => {
     const itemDeleteMany = vi.fn().mockResolvedValue({ count: 1 });
     const decisionDeleteMany = vi.fn().mockResolvedValue({ count: 1 });
     const riskDeleteMany = vi.fn().mockResolvedValue({ count: 0 });
-    const activityStatusFindMany = vi.fn().mockResolvedValue([]);
+    const projectFindMany = vi.fn().mockResolvedValue([]);
     const tx = {
       $queryRaw: vi.fn().mockResolvedValue([REOPENED_REPORT]),
       report: { findMany: vi.fn().mockResolvedValue([]) },
@@ -173,7 +173,7 @@ describe("LeadFormPrismaRepository.fillFromSection write lock", () => {
         findMany: vi.fn().mockResolvedValue([]),
         deleteMany: riskDeleteMany,
       },
-      activityStatus: { findMany: activityStatusFindMany },
+      project: { findMany: projectFindMany },
     };
     const prisma = {
       reportSection: { findUnique: vi.fn().mockResolvedValue(emptySource()) },
@@ -186,7 +186,7 @@ describe("LeadFormPrismaRepository.fillFromSection write lock", () => {
     expect(itemDeleteMany).toHaveBeenCalledOnce();
     expect(decisionDeleteMany).toHaveBeenCalledOnce();
     expect(tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
-      activityStatusFindMany.mock.invocationCallOrder[0] ?? Number.POSITIVE_INFINITY,
+      projectFindMany.mock.invocationCallOrder[0] ?? Number.POSITIVE_INFINITY,
     );
   });
 });

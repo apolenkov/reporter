@@ -127,7 +127,7 @@ async function checkSupportTextLimits(kind: SupportKind): Promise<void> {
   const edited = await openSavedRecord(kind, text);
   // Reopening the same editor must preserve every detail at its limit.
   for (const [index, label] of fields.entries())
-    assert.equal(await inputValue(edited, label), boundaries[index]);
+    assert.equal(await inputValue(edited, `${label} *`), boundaries[index]);
   await clickIn(edited, "Cancel");
   await waitClosed(edited);
 }

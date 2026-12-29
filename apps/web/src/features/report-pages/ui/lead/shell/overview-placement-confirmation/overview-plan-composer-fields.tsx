@@ -16,6 +16,7 @@ import {
   type OverviewPlanFields,
   type OverviewPlanState,
   type PlanOutcome,
+  planProject,
 } from "./overview-plan-command";
 
 const MAX_OUTCOME_TEXT = 500;
@@ -87,7 +88,8 @@ function ParentAndStages({
           onChange(parentPatch(editorAtOpen, parent));
         }}
       />
-      {fields.parent.kind === "product" ? (
+      {fields.parent.kind === "product" &&
+      !planProject(editorAtOpen.draft.section, fields.parent.id)?.unstaged ? (
         <PlanStageStep id={`${id}-stages`} state={state} onChange={onChange} />
       ) : null}
     </div>

@@ -25,6 +25,7 @@ export type { DraftSaveContent } from "./model/lead-form-2/lead-section-draft-pa
 export { useStatusRiskSync } from "./model/status-risk/use-status-risk";
 export type { RecordVisibility } from "./model/visibility/use-record-visibility";
 export { useRecordVisibility } from "./model/visibility/use-record-visibility";
+export { PhoneWindowHeading } from "./ui/phone/phone-window";
 export { useInlineEditUnloadGuard } from "./ui/status-overview/use-inline-edit-unload-guard";
 export { StatusOverviewInlineDecisionForm } from "./ui/status-overview-activity-draft/status-overview-inline-decision-form";
 export { StatusOverviewInlineRiskForm } from "./ui/status-overview-inline-risk-form/status-overview-inline-risk-form";

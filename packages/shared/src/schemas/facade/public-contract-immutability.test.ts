@@ -6,7 +6,6 @@ import { adminSnapshotSchema } from "../admin/report-admin/report-admin.schema.j
 import { ROLE_HOME_PATH, ROLE_LABEL } from "../auth/auth.js";
 import type { PaginatedResult } from "../history/report-history.schema.js";
 import { compiledHistoryEntrySchema } from "../history/report-history.schema.js";
-import type { ProjectActivityCreateInput } from "../project-activity/project-activity.schema.js";
 import type { WeeklyReportReadModel } from "../report/report/report.schema.js";
 import type {
   ProjectReadModel,
@@ -30,9 +29,6 @@ describe("public contract immutability", () => {
     >();
     expectTypeOf<WeeklyReportReadModel["leadSections"]>().toEqualTypeOf<
       readonly ReportSectionReadModel[]
-    >();
-    expectTypeOf<ProjectActivityCreateInput["linkedProductIds"]>().toEqualTypeOf<
-      readonly string[]
     >();
   });
 

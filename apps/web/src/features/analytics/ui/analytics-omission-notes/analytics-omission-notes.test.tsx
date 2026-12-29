@@ -96,7 +96,7 @@ describe("analytics omission notes", () => {
       />,
     );
 
-    expect(screen.getByText(/no product statuses in range/i)).toBeInTheDocument();
+    expect(screen.getByText(/no object statuses in range/i)).toBeInTheDocument();
     expect(note()).toHaveTextContent("1 unfinished risk");
   });
 

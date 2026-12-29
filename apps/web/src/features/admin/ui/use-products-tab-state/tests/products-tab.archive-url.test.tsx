@@ -156,7 +156,7 @@ describe("ProductsTab — archive scope in the page address", () => {
     renderTab({ products: [activeProduct] });
 
     expect(await screen.findByTestId("products-archived-empty")).toHaveTextContent(
-      "No archived products yet.",
+      "No archived objects yet.",
     );
   });
 });
@@ -165,6 +165,6 @@ it("keeps the creation action when all products are archived by default", () => 
   navigation.search = "tab=products";
   renderTab({ products: [archivedProduct] });
   const list = screen.getByTestId("products-table");
-  expect(list).toHaveTextContent("Add product");
+  expect(list).toHaveTextContent("Add object");
   expect(screen.queryByRole("button", { name: "Reset filters" })).toBeNull();
 });

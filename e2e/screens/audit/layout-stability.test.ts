@@ -24,6 +24,7 @@ import leadReview from "../../../apps/web/src/i18n/messages/ru/lead-records-revi
 import nav from "../../../apps/web/src/i18n/messages/ru/nav.json" with { type: "json" };
 import { verifyInstalledAgentBrowser } from "../../setup/environment/agent-browser-version.js";
 import { E2E_BASE_URL } from "../../setup/environment/base-url.js";
+import { pageValue } from "../../setup/environment/page-value.js";
 import {
   type BrowserConfig,
   createBrowserConfig,
@@ -33,6 +34,7 @@ import {
 } from "../browser-runner.js";
 import { evalIn, signIn, waitFn } from "../criteria-support.js";
 import { SHOTS_DIR_ENV, shotsDirectory, shotUrl } from "../screen-catalog.js";
+import { pressedIs } from "./layout-probe.js";
 
 const VIEWPORT_HEIGHT = 900;
 const PHONE_WIDTH = 360;
@@ -53,10 +55,13 @@ const AFTER_READY =
   ` && ![...document.querySelectorAll('button[aria-pressed]')].some((button) => button.disabled)`;
 
 /** The mobile sheet carries its own navigation with the same links. */
-const MENU_OPEN_SCRIPT = `Boolean(document.querySelector('nav[aria-label=${JSON.stringify(nav.menu.mobileNavigation)}]'))`;
+const MOBILE_NAV = `nav[aria-label=${JSON.stringify(nav.menu.mobileNavigation)}]`;
+const DESKTOP_NAV = `header nav[aria-label=${JSON.stringify(nav.menu.mainNavigation)}]`;
+const MENU_BUTTON = `header button[aria-label=${JSON.stringify(nav.menu.open)}]`;
+const MENU_OPEN_SCRIPT = `Boolean(document.querySelector(${pageValue(MOBILE_NAV)}))`;
 
-const pathIs = (path: string): string => `location.pathname === ${JSON.stringify(path)}`;
-const pathUnder = (path: string): string => `location.pathname.startsWith(${JSON.stringify(path)})`;
+const pathIs = (path: string): string => `location.pathname === ${pageValue(path)}`;
+const pathUnder = (path: string): string => `location.pathname.startsWith(${pageValue(path)})`;
 
 /** The viewer's status entry resolves to the concrete report behind it. */
 const VIEWER_REPORT =
@@ -64,23 +69,14 @@ const VIEWER_REPORT =
   ` && location.pathname !== "/reports/latest"` +
   ` && location.pathname !== "/reports/trends"`;
 
-/** The page-side test of one toggle by its visible text. */
-const PRESSED_BODY = String.raw`(button) => button.textContent?.replace(/\s+/gu, " ").trim() ===`;
-
-/** Labels keep a number and its unit together with a no-break space. */
-const plainSpaces = (label: string): string => label.replaceAll(/\s+/gu, " ");
-
-/** A toggle of the page is pressed: the same button the click must hit. */
-const pressedIs = (label: string): string =>
-  `(() => [...document.querySelectorAll('button[aria-pressed]')].some(${PRESSED_BODY} ${JSON.stringify(plainSpaces(label))} && button.getAttribute('aria-pressed') === 'true'))()`;
-
-const weekSelected = (source: string): string =>
-  `document.querySelector('[data-overview-week-tab=${JSON.stringify(source)}]')` +
-  `?.getAttribute('aria-selected') === 'true'`;
+const weekSelected = (source: string): string => {
+  const selector = `[data-overview-week-tab=${JSON.stringify(source)}]`;
+  return `document.querySelector(${pageValue(selector)})?.getAttribute('aria-selected') === 'true'`;
+};
 
 const adminTabIs = (tab: string): string =>
-  `location.pathname === ${JSON.stringify(ADMIN_ROUTE)}` +
-  ` && new URLSearchParams(location.search).get("tab") === ${JSON.stringify(tab)}`;
+  `location.pathname === ${pageValue(ADMIN_ROUTE)}` +
+  ` && new URLSearchParams(location.search).get("tab") === ${pageValue(tab)}`;
 
 /** One measured transition: what was clicked and how the page proves it moved. */
 interface Step {
@@ -122,7 +118,6 @@ const weekStep = (label: string, source: string): Step => ({
 const ADMIN_SECTION_TABS = [
   "groups",
   "products",
-  "activities",
   "periods",
   "reminders",
   "reopen",
@@ -227,10 +222,10 @@ const MEASURE_SCRIPT = `(() => {
   const box = (el) => (el instanceof Element ? el.getBoundingClientRect() : null);
   const shown = (rect) => (rect !== null && rect.width > 0 && rect.height > 0 ? rect : null);
   const header = box(document.querySelector('[data-testid="nav-bar"]'));
-  const desktopNav = box(document.querySelector('header nav[aria-label=${JSON.stringify(nav.menu.mainNavigation)}]'));
-  const menuButton = box(document.querySelector('header button[aria-label=${JSON.stringify(nav.menu.open)}]'));
+  const desktopNav = box(document.querySelector(${pageValue(DESKTOP_NAV)}));
+  const menuButton = box(document.querySelector(${pageValue(MENU_BUTTON)}));
   const menu = shown(desktopNav) ?? shown(menuButton);
-  const picker = document.querySelector('${ADMIN_TAB_PICKER}');
+  const picker = document.querySelector(${pageValue(ADMIN_TAB_PICKER)});
   const h1 = shown(box(picker)) && box(document.querySelector('h1'))?.height === 1 ? picker : document.querySelector('h1');
   const heading = box(h1);
   const main = document.querySelector('main') ?? document.body;
@@ -305,7 +300,7 @@ const measure = (browser: ShotBrowser): Promise<Snapshot> =>
 const isVisible = (browser: ShotBrowser, selector: string): Promise<boolean> =>
   evalIn<boolean>(
     browser,
-    `(() => { const el = document.querySelector(${JSON.stringify(selector)});` +
+    `(() => { const el = document.querySelector(${pageValue(selector)});` +
       ` if (el === null) return false; const rect = el.getBoundingClientRect();` +
       ` return rect.width > 0 && rect.height > 0; })()`,
   );
@@ -314,12 +309,9 @@ const isVisible = (browser: ShotBrowser, selector: string): Promise<boolean> =>
 async function clickMenuLink(run: Run, href: string): Promise<void> {
   const link = `a[href="${href}"]`;
   if (run.mobile) {
-    await run.browser.run(["click", `header button[aria-label=${JSON.stringify(nav.menu.open)}]`]);
+    await run.browser.run(["click", MENU_BUTTON]);
     await waitFn(run.browser, MENU_OPEN_SCRIPT, "mobile menu");
-    await run.browser.run([
-      "click",
-      `nav[aria-label=${JSON.stringify(nav.menu.mobileNavigation)}] ${link}`,
-    ]);
+    await run.browser.run(["click", `${MOBILE_NAV} ${link}`]);
     return;
   }
   await run.browser.run([
@@ -341,12 +333,13 @@ async function clickAdminTab(run: Run, tab: string): Promise<void> {
     return;
   }
   await run.browser.run(["click", ADMIN_TAB_PICKER]);
+  const menuLink = `[role="menu"] ${link}`;
   await waitFn(
     run.browser,
-    `Boolean(document.querySelector('[role="menu"] ${link}'))`,
+    `Boolean(document.querySelector(${pageValue(menuLink)}))`,
     "admin section menu",
   );
-  await run.browser.run(["click", `[role="menu"] ${link}`]);
+  await run.browser.run(["click", menuLink]);
 }
 
 /** The clicks that always have their control on the page. */

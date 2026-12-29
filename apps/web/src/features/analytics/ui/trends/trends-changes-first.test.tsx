@@ -87,7 +87,7 @@ describe("Changes-first history", () => {
     expect(within(table).getByRole("rowheader", { name: /D missing/u })).toBeVisible();
     expect(within(table).queryByRole("rowheader", { name: "A unchanged" })).toBeNull();
     const fold = within(table).getByRole("button", {
-      name: "Unchanged: 1 product, including 1 blocked",
+      name: "Unchanged: 1 object, including 1 blocked",
     });
     expect(fold).toHaveAttribute("aria-expanded", "false");
     fold.focus();
@@ -101,7 +101,7 @@ describe("Changes-first history", () => {
     expect(screen.queryByRole("heading", { name: "Improved" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Worsened" })).toBeNull();
     expect(screen.getByText("2 new risks")).toBeVisible();
-    expect(screen.getByText(/No product: 1 new risk/u)).toBeVisible();
+    expect(screen.getByText(/No object: 1 new risk/u)).toBeVisible();
   });
 
   it("uses the narrow product view with dated latest three and keyboard disclosure of older reports", async () => {
@@ -189,7 +189,7 @@ describe("Changes-first history", () => {
         />
       </I18nProvider>,
     );
-    expect(screen.getByText(/Под риском 1 продукт, в графике 1/u)).toBeVisible();
+    expect(screen.getByText(/Под риском 1 объект, в графике 1/u)).toBeVisible();
   });
 
   it("labels appeared and disappeared separately from never-reported statuses", async () => {
@@ -252,15 +252,15 @@ describe("Changes-first history", () => {
     );
     expect(
       screen.getByRole("button", {
-        name: "Без изменений: 9 продуктов, из них заблокирован 1, под риском 2",
+        name: "Без изменений: 9 объектов, из них заблокирован 1, под риском 2",
       }),
     ).toBeVisible();
   });
 
   it("keeps no-product risks visible when no product rows exist", () => {
     render(<TrafficLightHistoryTable {...HISTORY} rows={[]} headingId="history" />);
-    expect(screen.getByText("No product statuses in range.")).toBeVisible();
-    expect(screen.getByText("No product: 1 new risk")).toBeVisible();
+    expect(screen.getByText("No object statuses in range.")).toBeVisible();
+    expect(screen.getByText("No object: 1 new risk")).toBeVisible();
   });
 
   it("retains 50 products, an 80-character name and all 52 year periods in mobile disclosure", async () => {
@@ -339,8 +339,8 @@ describe("Changes-first history", () => {
       </I18nProvider>,
     );
     expect(
-      screen.getByText(/Заблокирован 1 продукт, под риском 2, в графике 10, без статуса 2/u),
+      screen.getByText(/Заблокирован 1 объект, под риском 2, в графике 10, без статуса 2/u),
     ).toBeVisible();
-    expect(screen.queryByText(/1 продукт: заблокировано/u)).toBeNull();
+    expect(screen.queryByText(/1 объект: заблокировано/u)).toBeNull();
   });
 });

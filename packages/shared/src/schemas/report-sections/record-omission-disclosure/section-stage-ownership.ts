@@ -1,5 +1,8 @@
+import type { z } from "zod";
+
 import type { AuthorReportSectionReadModel } from "../author-section.schema.js";
 import type { IncompleteDraftSaveInput } from "../incomplete-record.schema.js";
+import type { RecordOmission } from "./record-omission.schema.js";
 import type { SubmitSectionInput } from "./section.schema.js";
 import type { DraftSaveValidationError } from "./section-validation.types.js";
 
@@ -57,13 +60,30 @@ const stageNotOwnedMessage = (
   return `Stage "${stage}" is not one you own${productContext}. Contact an admin to change your stage assignments.`;
 };
 
+function validateEmptyStages(
+  projectId: string,
+  unstaged: ReadonlySet<string>,
+): readonly DraftSaveValidationError[] {
+  if (unstaged.has(projectId)) return [];
+  return [
+    {
+      code: "STAGE_NOT_OWNED",
+      message: "Empty stages require an unstaged project in the section.",
+    },
+  ];
+}
+
 const validateStageRows = (
   payloadRows: readonly StageOwnershipRow[],
   storedRows: readonly StageOwnershipRow[],
   section: AuthorReportSectionReadModel,
 ): readonly DraftSaveValidationError[] => {
+  const unstaged = unstagedProjects(section);
   return Object.freeze(
     payloadRows.flatMap((row) => {
+      if (row.projectId !== undefined && row.stageNames.length === 0) {
+        return validateEmptyStages(row.projectId, unstaged);
+      }
       if (keepsStoredStages(row, storedRows)) return [];
       const owned = authorOwnedStages(section, row.projectId);
       const offending = row.stageNames.find((stage) => !owned.includes(stage));
@@ -98,4 +118,67 @@ export function validateStageOwnership(
     ...validateStageRows(risks, storedRisks, section),
     ...validateStageRows(decisions, storedDecisions, section),
   ]);
+}
+
+interface ProjectRecord {
+  readonly projectId?: string | null | undefined;
+  readonly stageNames: readonly string[];
+}
+
+interface Section {
+  readonly projects: readonly {
+    readonly projectId: string;
+    readonly stageSet: readonly unknown[];
+    readonly ownedStages: readonly unknown[];
+  }[];
+  readonly items: readonly ProjectRecord[];
+  readonly risks: readonly ProjectRecord[];
+  readonly decisions: readonly {
+    readonly productId?: string | null | undefined;
+    readonly stageNames: readonly string[];
+  }[];
+  readonly recordOmission?: RecordOmission | undefined;
+}
+
+/** Projects with neither assigned nor owned stages in any contribution. */
+function unstagedProjects(section: Pick<Section, "projects">): Set<string> {
+  const groups = Map.groupBy(section.projects, (project) => project.projectId);
+  return new Set(
+    [...groups]
+      .filter(([, rows]) =>
+        rows.every((row) => row.stageSet.length === 0 && row.ownedStages.length === 0),
+      )
+      .map(([id]) => id),
+  );
+}
+
+/** An empty stage selection needs an unstaged project in this section. */
+export function addSectionStageIssues(section: Section, ctx: z.RefinementCtx): void {
+  const unstaged = unstagedProjects(section);
+  const check = (
+    parentId: string | null | undefined,
+    stages: readonly string[],
+    path: (number | string)[],
+  ) => {
+    if (parentId != null && stages.length === 0 && !unstaged.has(parentId)) {
+      ctx.addIssue({
+        code: "custom",
+        path: [...path, "stageNames"],
+        message: "Empty stages require an unstaged project in the section.",
+      });
+    }
+  };
+  for (const key of ["items", "risks"] as const) {
+    section[key].forEach((row, i) => {
+      check(row.projectId, row.stageNames, [key, i]);
+    });
+  }
+  section.decisions.forEach((row, i) => {
+    check(row.productId, row.stageNames, ["decisions", i]);
+  });
+  section.recordOmission?.buckets.forEach((bucket, i) => {
+    if (bucket.parentKind === "product") {
+      check(bucket.parentId, bucket.stageNames, ["recordOmission", "buckets", i]);
+    }
+  });
 }

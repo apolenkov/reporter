@@ -95,6 +95,19 @@ describe("mapHistoryEntries", () => {
     expect(mapHistoryEntries([], now)).toEqual([]);
   });
 
+  it("forecasts only a personal draft and preserves existing risk counts", () => {
+    const trafficLights = { green: 1, yellow: 2, red: 1, empty: 3 };
+    const draft = baseEntry({ trafficLights, markedWithoutRiskCount: 1 });
+    const submitted = baseEntry({ trafficLights, sectionStatus: "submitted", submittedAt: now });
+    const published = baseEntry({ trafficLights, reportStatus: "published" });
+    const archived = baseEntry({ trafficLights, archived: true });
+    const [current, ...past] = mapHistoryEntries([draft, submitted, published, archived], now);
+    expect(current?.trafficLights).toEqual({ green: 4, yellow: 2, red: 1, empty: 0 });
+    expect(current?.markedWithoutRiskCount).toBe(0);
+    expect(trafficLights.empty).toBe(3);
+    for (const entry of past) expect(entry.trafficLights).toEqual(trafficLights);
+  });
+
   it("maps a draft entry: status='draft' and submittedAt === null", () => {
     const result = mapHistoryEntries(
       [baseEntry({ sectionStatus: "draft", submittedAt: null })],

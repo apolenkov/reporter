@@ -30,38 +30,19 @@ interface UserAssignment {
   readonly reportingGroupId: string | null;
 }
 
-async function assertActivitiesAllowAssignment(
-  tx: Prisma.TransactionClient,
-  input: UserAssignment,
-): Promise<void> {
-  const edges = await tx.projectActivityLead.findMany({
-    where: { leadId: input.userId },
-    select: { activityId: true, activity: { select: { groupId: true } } },
-    orderBy: { activityId: "asc" },
-  });
-  const incompatibleActivity = edges.find(
-    (edge) => input.role !== "lead" || edge.activity.groupId !== input.reportingGroupId,
-  );
-  if (incompatibleActivity) {
-    throw new AdminUserActivityAssignmentConflictError(
-      `User ${input.userId} has activity assignment ${incompatibleActivity.activityId}; detach it before changing role or reporting group.`,
-    );
-  }
-}
-
 async function assertProjectsAllowAssignment(
   tx: Prisma.TransactionClient,
   input: UserAssignment,
 ): Promise<void> {
   const projects = await tx.project.findMany({
-    where: { leadId: input.userId },
-    select: { id: true, groupProducts: { select: { groupId: true } } },
+    where: { leads: { some: { leadId: input.userId } } },
+    select: { id: true, groupId: true },
     orderBy: { id: "asc" },
   });
   const incompatibleProject = projects.find(
     (project) =>
       input.role !== "lead" ||
-      project.groupProducts.some(({ groupId }) => groupId !== input.reportingGroupId),
+      (project.groupId !== null && project.groupId !== input.reportingGroupId),
   );
   if (incompatibleProject) {
     throw new AdminUserActivityAssignmentConflictError(
@@ -102,7 +83,6 @@ export async function lockUserAndAssertActivityAssignments(
   const exists = await lockUser(tx, input.userId);
   if (!exists) return false;
 
-  await assertActivitiesAllowAssignment(tx, input);
   await assertProjectsAllowAssignment(tx, input);
   await assertHeadedGroupsAllowAssignment(tx, input);
   return true;
@@ -166,65 +146,22 @@ export async function lockAndAssertGroupHead(
   assertUserCanHeadGroup(user, { headUserId, groupId });
 }
 
-/** Locks the current and desired project leads in one stable order. */
-async function lockProjectOwnershipUsers(
-  tx: Prisma.TransactionClient,
-  projectId: string,
-  desiredLeadId: string,
-): Promise<{ leadId: string } | null> {
-  const before = await tx.project.findUnique({
-    where: { id: projectId },
-    select: { leadId: true },
-  });
-  const userIds = [
-    ...new Set([before?.leadId, desiredLeadId].filter((id): id is string => id !== undefined)),
-  ].sort(compareCodeUnits);
-  for (const userId of userIds) await lockUser(tx, userId);
-  return before;
-}
-
 interface ProjectOwnershipRequest {
   readonly projectId: string;
   readonly desiredLeadId: string;
-  readonly expectedGroupId?: string;
-  readonly requireDesiredLeadCurrent?: boolean;
 }
 
-interface LockedProject {
-  leadId: string;
-  lead: { role: string; reportingGroupId: string | null };
-}
-
-interface ProductOwnership {
-  id: string;
-  productId: string;
-  groupId: string;
-  createdAt: Date;
-}
-
-interface ProjectOwnershipGraph {
-  project: LockedProject | null;
-  ownership: ProductOwnership | null;
-}
-
-async function lockAndReadProject(
-  tx: Prisma.TransactionClient,
-  { projectId, desiredLeadId }: ProjectOwnershipRequest,
-): Promise<LockedProject | null> {
-  const before = await lockProjectOwnershipUsers(tx, projectId, desiredLeadId);
+async function readOwnership(tx: Prisma.TransactionClient, id: string) {
   const project = await tx.project.findUnique({
-    where: { id: projectId },
-    select: {
-      leadId: true,
-      lead: { select: { role: true, reportingGroupId: true } },
-    },
+    where: { id },
+    select: { groupId: true, leads: { select: { leadId: true } } },
   });
-  if (project && before && project.leadId !== before.leadId) {
+  if (!project) return null;
+  if (project.leads.length > 1)
     throw new AdminGroupProductConflictError(
-      `Project ${projectId} changed ownership concurrently. Refresh and retry.`,
+      `Project ${id} has multiple leads. Reassign them explicitly.`,
     );
-  }
-  return project;
+  return { groupId: project.groupId, leadId: project.leads[0]?.leadId ?? null };
 }
 
 /** Only a new owner must be active; an inactive current owner may remain. */
@@ -245,50 +182,30 @@ async function requireDesiredLeadGroupId(
   return desiredLead.reportingGroupId;
 }
 
-function assertLeadsMatchOwnership(
-  projectId: string,
-  desiredLeadGroupId: string | null,
-  { project, ownership }: ProjectOwnershipGraph,
-): void {
-  if (
-    ownership &&
-    project &&
-    (project.lead.role !== "lead" ||
-      project.lead.reportingGroupId !== ownership.groupId ||
-      desiredLeadGroupId !== ownership.groupId)
-  ) {
-    throw new AdminGroupProductConflictError(
-      `Project ${projectId} lead and product group ownership do not match.`,
-    );
-  }
-}
-
-/**
- * Locks the users participating in a project ownership write in one stable
- * order, then reads the project and its ownership edge again. Every project
- * and GroupProduct writer uses this boundary before mutating either row.
- */
+/** Lock both ends of a single-lead change, then check the current owner again. */
 export async function lockAndValidateProjectOwnership(
   tx: Prisma.TransactionClient,
   input: ProjectOwnershipRequest,
-): Promise<ProjectOwnershipGraph> {
-  const project = await lockAndReadProject(tx, input);
-  const ownerChanged = project?.leadId !== input.desiredLeadId;
-  if (input.requireDesiredLeadCurrent && ownerChanged) {
+): Promise<string | null> {
+  const before = await readOwnership(tx, input.projectId);
+  const ids = new Set([input.desiredLeadId]);
+  if (before?.leadId) ids.add(before.leadId);
+  for (const id of [...ids].sort(compareCodeUnits)) await lockUser(tx, id);
+  const project = await readOwnership(tx, input.projectId);
+  if (project?.leadId !== before?.leadId || project?.groupId !== before?.groupId) {
     throw new AdminGroupProductConflictError(
       `Project ${input.projectId} changed ownership concurrently. Refresh and retry.`,
     );
   }
-  const desiredLeadGroupId = await requireDesiredLeadGroupId(tx, input, ownerChanged);
-  const ownership = await tx.groupProduct.findUnique({
-    where: { productId: input.projectId },
-    select: { id: true, productId: true, groupId: true, createdAt: true },
-  });
-  assertLeadsMatchOwnership(input.projectId, desiredLeadGroupId, { project, ownership });
-  if (input.expectedGroupId && !ownership && desiredLeadGroupId !== input.expectedGroupId) {
+  const desiredGroup = await requireDesiredLeadGroupId(
+    tx,
+    input,
+    project?.leadId !== input.desiredLeadId,
+  );
+  if (project?.groupId != null && project.groupId !== desiredGroup) {
     throw new AdminGroupProductConflictError(
-      `Project ${input.projectId} is owned by another reporting group.`,
+      `Project ${input.projectId} lead and product group ownership do not match.`,
     );
   }
-  return { project, ownership };
+  return project?.leadId ?? null;
 }

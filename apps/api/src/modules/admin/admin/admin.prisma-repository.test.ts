@@ -279,7 +279,7 @@ describe("AdminPrismaRepository entity writers — P2002 race handling", () => {
     productId: "a0000000-0000-4000-8000-000000000201",
   };
   const WINNING_EDGE = {
-    id: "a0000000-0000-4000-8000-000000000401",
+    id: PRODUCT_INPUT.productId,
     ...PRODUCT_INPUT,
     createdAt: new Date("2026-07-15T10:00:00.000Z"),
   };
@@ -304,59 +304,39 @@ describe("AdminPrismaRepository entity writers — P2002 race handling", () => {
     });
   }
 
-  it("attachProductToGroup returns the concurrent winner for the same group", async () => {
-    const leadId = "a0000000-0000-4000-8000-000000000101";
+  function attachRepo(winnerGroup: string, failure?: Error) {
+    const lead = { id: USER_INPUT.id, role: "lead", reportingGroupId: PRODUCT_INPUT.groupId };
+    const project = {
+      id: PRODUCT_INPUT.productId,
+      createdAt: WINNING_EDGE.createdAt,
+      groupId: null,
+      leads: [{ lead }],
+    };
     const prisma = {
       $transaction: vi.fn((run: (tx: unknown) => Promise<unknown>) => run(prisma)),
-      $queryRaw: vi.fn(() => Promise.resolve([{ id: leadId }])),
+      $queryRaw: vi.fn().mockResolvedValue([{ id: lead.id }]),
       project: {
-        findUnique: vi.fn().mockResolvedValue({ leadId }),
-        findUniqueOrThrow: vi.fn().mockResolvedValue({ leadId }),
+        findUnique: vi
+          .fn()
+          .mockResolvedValueOnce(project)
+          .mockResolvedValueOnce(project)
+          .mockResolvedValue({ ...project, groupId: winnerGroup }),
+        updateMany: failure
+          ? vi.fn().mockRejectedValue(failure)
+          : vi.fn().mockResolvedValue({ count: 0 }),
       },
-      user: {
-        findUnique: vi.fn().mockResolvedValue({
-          role: "lead",
-          reportingGroupId: PRODUCT_INPUT.groupId,
-        }),
-      },
-      groupProduct: {
-        findUnique: vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce(WINNING_EDGE),
-        create: vi.fn(() => Promise.reject(uniqueViolation("GroupProduct_productId_key"))),
-      },
+      reportingGroup: { findUnique: vi.fn().mockResolvedValue({ name: "Other Group" }) },
     } as unknown as PrismaService;
-    const repo = new AdminPrismaRepository(prisma);
+    return new AdminPrismaRepository(prisma);
+  }
 
+  it("attachProductToGroup returns the concurrent winner for the same group", async () => {
+    const repo = attachRepo(PRODUCT_INPUT.groupId);
     await expect(repo.attachProductToGroup(PRODUCT_INPUT)).resolves.toEqual(WINNING_EDGE);
   });
 
   it("attachProductToGroup reports a concurrent winner in another group", async () => {
-    const otherGroupId = "a0000000-0000-4000-8000-000000000302";
-    const prisma = {
-      $transaction: vi.fn((run: (tx: unknown) => Promise<unknown>) => run(prisma)),
-      $queryRaw: vi.fn(() => Promise.resolve([{ id: "lead-1" }])),
-      project: {
-        findUnique: vi.fn().mockResolvedValue({ leadId: "lead-1" }),
-        findUniqueOrThrow: vi.fn().mockResolvedValue({ leadId: "lead-1" }),
-      },
-      user: {
-        findUnique: vi.fn().mockResolvedValue({
-          role: "lead",
-          reportingGroupId: PRODUCT_INPUT.groupId,
-        }),
-      },
-      groupProduct: {
-        findUnique: vi
-          .fn()
-          .mockResolvedValueOnce(null)
-          .mockResolvedValueOnce({ ...WINNING_EDGE, groupId: otherGroupId }),
-        create: vi.fn(() => Promise.reject(uniqueViolation("GroupProduct_productId_key"))),
-      },
-      reportingGroup: {
-        findUnique: vi.fn(() => Promise.resolve({ name: "Other Group" })),
-      },
-    } as unknown as PrismaService;
-    const repo = new AdminPrismaRepository(prisma);
-
+    const repo = attachRepo("a0000000-0000-4000-8000-000000000302");
     await expect(repo.attachProductToGroup(PRODUCT_INPUT)).rejects.toBeInstanceOf(
       AdminGroupProductConflictError,
     );
@@ -373,7 +353,6 @@ describe("AdminPrismaRepository entity writers — P2002 race handling", () => {
           .mockResolvedValueOnce([])
           .mockResolvedValue([{ id: USER_INPUT.id }]),
         project: { findMany: vi.fn().mockResolvedValue([]) },
-        projectActivityLead: { findMany: vi.fn().mockResolvedValue([]) },
         reportingGroup: { findMany: vi.fn().mockResolvedValue([]) },
         user: {
           upsert: vi.fn(() => Promise.reject(uniqueViolation(target))),
@@ -404,28 +383,9 @@ describe("AdminPrismaRepository entity writers — P2002 race handling", () => {
     expect(prisma.reportingGroup.findFirst).not.toHaveBeenCalled();
   });
 
-  it("attachProductToGroup re-throws a non-P2002 error unchanged", async () => {
+  it("attachProductToGroup re-throws an unexpected write error unchanged", async () => {
     const original = new Error("connection reset");
-    const prisma = {
-      $transaction: vi.fn((run: (tx: unknown) => Promise<unknown>) => run(prisma)),
-      $queryRaw: vi.fn(() => Promise.resolve([{ id: "lead-1" }])),
-      project: {
-        findUnique: vi.fn().mockResolvedValue({ leadId: "lead-1" }),
-        findUniqueOrThrow: vi.fn().mockResolvedValue({ leadId: "lead-1" }),
-      },
-      user: {
-        findUnique: vi.fn().mockResolvedValue({
-          role: "lead",
-          reportingGroupId: PRODUCT_INPUT.groupId,
-        }),
-      },
-      groupProduct: {
-        findUnique: vi.fn(() => Promise.resolve(null)),
-        create: vi.fn(() => Promise.reject(original)),
-      },
-    } as unknown as PrismaService;
-    const repo = new AdminPrismaRepository(prisma);
-
+    const repo = attachRepo(PRODUCT_INPUT.groupId, original);
     await expect(repo.attachProductToGroup(PRODUCT_INPUT)).rejects.toBe(original);
   });
 });

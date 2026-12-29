@@ -7,11 +7,12 @@
     "previousSlide": "Предыдущий слайд",
     "nextSlide": "Следующий слайд",
     "controlsAria": "Управление каруселью слайдов",
+    "continuous": "Слайды с прокруткой",
     "deckAria": "Слайды статуса (переключайте слайды стрелками)",
     "loadingAria": "Загрузка слайдов"
   },
   "meeting": {
-    "directions": "С учётом направлений",
+    "directions": "С учётом связанных объектов",
     "risks": "Статус по рискам",
     "headings": {
       "risks": "Блокеры и риски",
@@ -53,10 +54,10 @@
     "priorityBadge": "Приоритет"
   },
   "subsection": {
-    "productLevel": "Уровень продукта",
+    "productLevel": "Уровень объекта",
     "sharedContext": "Общий контекст",
-    "crossProduct": "Межпродуктовое",
-    "activityFallback": "Направление"
+    "crossProduct": "Общий контекст",
+    "activityFallback": "Объект без названия"
   },
   "rows": {
     "editAria": "Изменить ({hoverLabel}): {excerpt}",
@@ -66,7 +67,7 @@
     "itemWithWontDo": "{text}. Не будем делать: {reason}",
     "itemWithNext": "{text}. Далее: {next}",
     "detailStages": "Этапы",
-    "detailDirection": "Направление"
+    "detailDirection": "Объект"
   },
   "inlineEdit": {
     "savingStatus": "Сохранение изменений слайда…",
@@ -102,7 +103,7 @@
     "decisions": "Решения",
     "sectionExists": "Раздел создан",
     "sectionNotCreated": "Раздел ещё не создан",
-    "reviewProductStatuses": "Проверьте статусы продуктов",
+    "reviewProductStatuses": "Проверьте статусы объектов",
     "waitingForSection": "Ожидаем создания раздела",
     "noCurrentItemsYet": "Пока нет текущих позиций",
     "addNextPeriodFocus": "Добавьте планы на следующий период",
@@ -110,14 +111,14 @@
     "noRisksRaised": "Риски не указаны",
     "noPrioritiesYet": "Приоритеты пока не указаны",
     "noDecisionThisPeriod": "В этом периоде решений нет",
-    "noProductScope": "Нет назначенных продуктов",
-    "everyProductHasStatus": "У каждого продукта указан статус",
-    "addStatusToEveryProduct": "Укажите статус для каждого продукта",
+    "noProductScope": "Нет назначенных объектов",
+    "everyProductHasStatus": "У каждого объекта указан статус",
+    "addStatusToEveryProduct": "Укажите статус для каждого объекта",
     "addAtLeastOneCurrentItem": "Добавьте хотя бы одну текущую позицию",
     "explainRiskSignal": "Поясните статус «Под риском» или «Заблокировано»",
     "noActiveRiskSignal": "Нет активных рисков",
     "addAtLeastOnePriority": "Укажите хотя бы один приоритет",
-    "countProduct": "{count, plural, one {# продукт} few {# продукта} many {# продуктов} other {# продуктов}}",
+    "countProduct": "{count, plural, one {# объект} few {# объекта} many {# объектов} other {# объектов}}",
     "countItem": "{count, plural, one {# позиция} few {# позиции} many {# позиций} other {# позиций}}",
     "countRisk": "{count, plural, one {# риск} few {# риска} many {# рисков} other {# рисков}}",
     "countPriority": "{count, plural, one {# приоритет} few {# приоритета} many {# приоритетов} other {# приоритетов}}",

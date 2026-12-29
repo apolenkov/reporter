@@ -14,7 +14,7 @@ import { periodLabel } from "../../model/use-lead-form-fill-from/use-period-navi
 // (position:fixed from the trigger rect; scroll/resize tracked — same pattern
 // as FillFromButton).
 
-interface PeriodOption {
+export interface PeriodOption {
   readonly id: string;
   readonly dateRange: string;
   readonly shortDateRange?: string | undefined;
@@ -63,13 +63,13 @@ function SubmittedBadge() {
   );
 }
 
-function PeriodOptionContent({
+export function PeriodOptionContent({
   option,
   isSelected,
 }: {
   readonly option: PeriodOption;
   readonly isSelected: boolean;
-}) {
+}): JSX.Element {
   const locale = useAppLocale();
   const shortLabel = periodLabel(
     { ...option, dateRange: option.shortDateRange ?? option.dateRange },

@@ -1,6 +1,5 @@
 import { Prisma } from "@prisma/client";
 import {
-  adminProjectSchema,
   adminReportPeriodSchema,
   type AdminSnapshot,
   adminSnapshotReminderExecutionSchema,
@@ -13,11 +12,12 @@ import {
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
 import { audienceFromPrisma } from "../admin-enum-mappers";
+import { toAdminProject } from "../admin-group-product.queries.js";
 
 interface SnapshotRows {
   groups: Prisma.ReportingGroupGetPayload<object>[];
   users: Prisma.UserGetPayload<{ include: { reportingGroup: true } }>[];
-  projects: Prisma.ProjectGetPayload<{ include: { lead: true } }>[];
+  projects: Prisma.ProjectGetPayload<{ include: { leads: { include: { lead: true } } } }>[];
   periods: Prisma.ReportGetPayload<object>[];
   reminderRules: Prisma.ReminderRuleGetPayload<object>[];
   reminderExecutions: Prisma.ReminderExecutionGetPayload<{
@@ -35,7 +35,7 @@ async function fetchSnapshotRows(prisma: Prisma.TransactionClient): Promise<Snap
         orderBy: { name: "asc" },
       }),
       prisma.project.findMany({
-        include: { lead: true },
+        include: { leads: { include: { lead: true } } },
         orderBy: { name: "asc" },
       }),
       prisma.report.findMany({ orderBy: { periodStart: "desc" } }),
@@ -66,17 +66,6 @@ function toAdminUser(u: SnapshotRows["users"][number]) {
     reportingGroupName: u.reportingGroup?.name ?? null,
     isActive: u.isActive,
     updatedAt: u.updatedAt,
-  });
-}
-
-function toAdminProject(p: SnapshotRows["projects"][number]) {
-  return adminProjectSchema.parse({
-    id: p.id,
-    name: p.name,
-    archived: p.archived,
-    leadId: p.leadId,
-    leadName: p.lead.name,
-    updatedAt: p.updatedAt,
   });
 }
 

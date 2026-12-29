@@ -6,7 +6,7 @@ import { ProductGroupChips } from "./product-group-chips";
 describe("ProductGroupChips", () => {
   it("renders a loading hint while the ownership query is in flight", () => {
     render(<ProductGroupChips group={undefined} isLoading isError={false} />);
-    expect(screen.getByRole("status", { name: "Loading product groups" })).toHaveAttribute(
+    expect(screen.getByRole("status", { name: "Loading object groups" })).toHaveAttribute(
       "aria-busy",
       "true",
     );
@@ -39,7 +39,7 @@ describe("ProductGroupChips", () => {
     expect(document.querySelector('[aria-busy="true"]')).toBeNull();
   });
 
-  it("paints a long group name as a flat tag, not a giant pill", () => {
+  it("keeps the full group name as wrapping text without a pill", () => {
     render(
       <ProductGroupChips
         group={{ id: "g-a", name: "Platform & Regulatory Reporting Enablement" }}
@@ -50,7 +50,8 @@ describe("ProductGroupChips", () => {
     const chip = screen.getByTestId("product-group-chips").querySelector("li");
     if (!chip) throw new Error("Group chip missing");
 
-    expect(chip).toHaveClass("rounded-[var(--radius-sm)]");
+    expect(chip).toHaveTextContent("Platform & Regulatory Reporting Enablement");
+    expect(chip).toHaveClass("break-words");
     expect(chip.className).not.toContain("rounded-pill");
     expect(chip.className).not.toContain("--radius-pill");
     expect(chip).toHaveClass("max-w-full");

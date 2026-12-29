@@ -54,13 +54,15 @@ interface AssignmentWriteUi {
   locale: ReturnType<typeof useAppLocale>;
   refusal: ReturnType<typeof useRecordChangedRefusal>;
   invalidate: () => Promise<unknown>;
+  stored: ((stageId: string) => void) | undefined;
 }
 
 function saveStageAssignmentOptions(trpc: Trpc, ui: AssignmentWriteUi) {
   return trpc.admin.saveStageAssignment.mutationOptions({
-    onSuccess: () => {
+    onSuccess: async (_result, input) => {
       toast.success(ui.t("products.stages.toastSaved"));
-      return ui.invalidate();
+      await ui.invalidate();
+      ui.stored?.(input.stageId);
     },
     onError: ui.refusal((err) => {
       toast.error(
@@ -86,7 +88,9 @@ function deleteStageAssignmentOptions(trpc: Trpc, ui: AssignmentWriteUi) {
 
 // Both writes move the same (projectId, stageId) slot, so both refresh the
 // assignment list and the per-product coverage counts.
-export function useStageAssignmentMutations(): StageAssignmentMutations {
+export function useStageAssignmentMutations(
+  stored?: (stageId: string) => void,
+): StageAssignmentMutations {
   const t = useTranslations("adminCore");
   const locale = useAppLocale();
   const trpc = useTRPC();
@@ -101,7 +105,7 @@ export function useStageAssignmentMutations(): StageAssignmentMutations {
     ]).catch(() => undefined);
   }
   const refusal = useRecordChangedRefusal(invalidateAssignments);
-  const ui = { t, locale, refusal, invalidate: invalidateAssignments };
+  const ui = { t, locale, refusal, invalidate: invalidateAssignments, stored };
   const saveMut = useMutation(saveStageAssignmentOptions(trpc, ui));
   const deleteMut = useMutation(deleteStageAssignmentOptions(trpc, ui));
   return { saveMut, deleteMut };

@@ -82,6 +82,11 @@ describe("AdminPrismaRepository — stage-assignment write serialization", () =>
         events.push(`report-lock:${reportId}`);
         return reportGate ?? Promise.resolve([editableRow(reportId)]);
       }),
+      reportSection: {
+        findMany: vi.fn().mockResolvedValue([]),
+        updateMany: vi.fn().mockResolvedValue({ count: 0 }),
+      },
+      projectStatus: { createMany: vi.fn() },
       stageAssignment,
     };
   }
@@ -203,6 +208,50 @@ describe("AdminPrismaRepository — stage-assignment write serialization", () =>
       "report-lock:report-1",
       "delete",
     ]);
+  });
+
+  it("restores missing weekly marks for explicit leads only after the last stage", async () => {
+    const tx = lockedTx([], ["editable"], {
+      stageAssignment: { delete: vi.fn().mockResolvedValue(ROW) },
+    });
+    const draft = { id: "lead-draft", version: 7 };
+    tx.reportSection.findMany.mockResolvedValue([draft]);
+    tx.reportSection.updateMany.mockResolvedValue({ count: 1 });
+    const repo = new AdminPrismaRepository(prismaForTransactions([tx]).prisma);
+
+    await repo.deleteStageAssignment(ASSIGNMENT_ID);
+
+    const projectId = INPUT.projectId;
+    const project = { archived: false, stageAssignments: { none: {} } };
+    expect(tx.reportSection.findMany).toHaveBeenCalledWith({
+      where: {
+        reportId: { in: ["editable"] },
+        status: "draft",
+        author: { ledProjects: { some: { projectId, project } } },
+        projectStatuses: { none: { projectId } },
+      },
+      select: { id: true, version: true },
+    });
+    expect(tx.reportSection.updateMany).toHaveBeenCalledWith({
+      where: { status: "draft", OR: [draft] },
+      data: { version: { increment: 1 } },
+    });
+    expect(tx.projectStatus.createMany).toHaveBeenCalledWith({
+      data: [{ reportSectionId: draft.id, projectId }],
+    });
+  });
+
+  it("aborts removal before creating marks when a lead saved or submitted meanwhile", async () => {
+    const tx = lockedTx([], ["editable"], {
+      stageAssignment: { delete: vi.fn().mockResolvedValue(ROW) },
+    });
+    tx.reportSection.findMany.mockResolvedValue([{ id: "lead-draft", version: 7 }]);
+    const repo = new AdminPrismaRepository(prismaForTransactions([tx]).prisma);
+
+    await expect(repo.deleteStageAssignment(ASSIGNMENT_ID)).rejects.toThrow(
+      "Report section changed during project assignment.",
+    );
+    expect(tx.projectStatus.createMany).not.toHaveBeenCalled();
   });
 
   it("deleteStageAssignment maps a missing row to a typed NOT_FOUND", async () => {

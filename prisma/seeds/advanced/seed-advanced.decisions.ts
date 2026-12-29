@@ -36,7 +36,7 @@ const DECISION_ROWS = [
     stableId: decisionId(DECISION_SEQ.oauthQuota),
     reportSectionId: sectionId(ACTIVE_SUFFIX, LEAD_SLOT_PRIMARY),
     authorId: LEAD_1_ID,
-    productId: PRODUCT_MARKETING_PORTAL,
+    projectId: PRODUCT_MARKETING_PORTAL,
     text: "Согласовать расширение OAuth2 квоты у партнёра (нужен sign-off head)",
     owner: "Василий И.",
     deadline: activeOffset(NEXT_TUESDAY, AFTERNOON_UTC),
@@ -48,7 +48,7 @@ const DECISION_ROWS = [
     stableId: decisionId(DECISION_SEQ.pgBouncerWindow),
     reportSectionId: sectionId(ACTIVE_SUFFIX, LEAD_SLOT_IGOR),
     authorId: LEAD_IGOR_ID,
-    productId: PRODUCT_INTERNAL_BI,
+    projectId: PRODUCT_INTERNAL_BI,
     text: "Утвердить maintenance-window для миграции PgBouncer (Сб 02:00 МСК)",
     owner: "Игорь В.",
     deadline: activeOffset(NEXT_WEDNESDAY, EVENING_UTC),
@@ -60,7 +60,7 @@ const DECISION_ROWS = [
     stableId: decisionId(DECISION_SEQ.wafRollout),
     reportSectionId: sectionId(ACTIVE_SUFFIX, LEAD_SLOT_DMITRY),
     authorId: LEAD_DMITRY_ID,
-    productId: PRODUCT_DEVOPS_TOOLS,
+    projectId: PRODUCT_DEVOPS_TOOLS,
     text: "Дать зелёный свет фазовой раскатке WAF в shadow-mode",
     owner: "Дмитрий С.",
     deadline: activeOffset(NEXT_THURSDAY, MIDDAY_UTC),
@@ -76,7 +76,7 @@ export async function seedDecisions(
 ): Promise<number> {
   for (const { id, authorId, stageName, ...fields } of DECISION_ROWS) {
     const stageNames = [
-      ownedStageName(authorId, fields.productId, { preferred: stageName, ownership }),
+      ownedStageName(authorId, fields.projectId, { preferred: stageName, ownership }),
     ];
     await prisma.decision.upsert({
       where: { id },

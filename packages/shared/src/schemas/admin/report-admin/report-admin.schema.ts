@@ -62,29 +62,51 @@ export const reportingGroupSaveInputSchema = z
   })
   .readonly();
 
-const adminProjectFields = {
+const projectFields = {
   id: z.uuid(),
   name: z.string().min(1),
   archived: z.boolean(),
+};
+
+const adminProjectFields = {
+  ...projectFields,
   leadId: z.uuid(),
   leadName: z.string().min(1),
 };
 
-/** Validates the compact product row shown in admin management. */
+// Existing snapshots name a single owner. Never pick an arbitrary owner for
+// an unassigned or shared object, or accept two conflicting representations.
+const updatedAt = z.coerce.date().optional();
+/** Read assignments without collapsing several reporters into one. */
 export const adminProjectSchema = z
-  .object({
-    ...adminProjectFields,
-    // Row version marker returned by reads; optional for legacy snapshots.
-    updatedAt: z.coerce.date().optional(),
-  })
+  .union([
+    z.strictObject({ ...adminProjectFields, updatedAt }),
+    z.strictObject({
+      ...projectFields,
+      updatedAt,
+      leadIds: z
+        .array(z.uuid())
+        .refine((ids) => new Set(ids).size === ids.length)
+        .readonly(),
+    }),
+  ])
   .readonly();
 
-/** Save input for one product with the optimistic-lock token. */
+/** A metadata-only edit is never a create and cannot replace any assignments. */
 export const adminProjectSaveInputSchema = z
-  .object({
-    ...adminProjectFields,
-    expectedUpdatedAt: z.coerce.date().optional(),
-  })
+  .union([
+    z.object({
+      ...adminProjectFields,
+      expectedUpdatedAt: z.coerce.date().optional(),
+      keepLeads: z.never().optional(),
+      leadIds: z.never().optional(),
+    }),
+    z.strictObject({
+      ...projectFields,
+      keepLeads: z.literal(true),
+      expectedUpdatedAt: z.coerce.date(),
+    }),
+  ])
   .readonly();
 
 /**

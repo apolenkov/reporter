@@ -1,6 +1,7 @@
 "use client";
 
-import { type JSX, type ReactNode, type RefObject, useEffect, useRef } from "react";
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { type JSX, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { useFullscreen } from "../../../../shared/hooks/browser/use-fullscreen";
@@ -17,6 +18,7 @@ import { SlideStrip } from "../slide-strip";
 import { useDeckNavigation } from "./use-deck-navigation";
 
 interface MeetingSlideDeckProps {
+  readonly allowContinuous?: boolean;
   readonly pageKeys?: boolean;
   readonly slide?: SlideAddress | undefined;
   readonly slides: readonly MeetingSlide[];
@@ -167,32 +169,84 @@ function DeckScene({
   );
 }
 
-export function MeetingSlideDeck(props: MeetingSlideDeckProps): JSX.Element {
+function ReadingScene({ slides }: Pick<MeetingSlideDeckProps, "slides">) {
+  return (
+    <div className="space-y-4 print:hidden">
+      {slides.map((slide) => (
+        <div key={slide.key} className={PAGE_CLASS.surface}>
+          <MeetingSlideView slide={slide} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function useReadingMode(props: MeetingSlideDeckProps, fullscreen: boolean) {
   const t = useTranslations("siteSlides");
+  const [reading, setReading] = useState(false);
+  if (!props.allowContinuous || fullscreen || props.slides.length === 0) {
+    return { continuous: false, toggle: null };
+  }
+  const toggle = (
+    <Button
+      type="button"
+      variant="bare"
+      aria-pressed={reading}
+      className="rounded-[var(--radius)] border px-3 py-2 text-sm aria-pressed:border-[var(--color-primary)] aria-pressed:font-bold print:hidden"
+      onClick={() => {
+        setReading(!reading);
+      }}
+    >
+      {t("carousel.continuous")}
+    </Button>
+  );
+  return { continuous: reading, toggle };
+}
+
+function useDeckView(props: MeetingSlideDeckProps) {
   const fullscreen = useDeckFullscreen(props);
   const { rootRef } = fullscreen;
   const surfaceRef = useRef<HTMLDivElement>(null);
-  const { index, go } = useDeckNavigation({ ...props, rootRef, surfaceRef });
+  const { continuous, toggle } = useReadingMode(props, fullscreen.isFullscreen);
+  const { index, go } = useDeckNavigation({
+    ...props,
+    rootRef,
+    surfaceRef,
+    continuous,
+  });
   useShowFocus(fullscreen);
   const { slides } = props;
   const part: DeckPartProps = { slides, slide: slides[index], index, go, fullscreen };
   const look = fullscreen.isFullscreen ? SHOW_CLASS : PAGE_CLASS;
+  return { part, look, rootRef, surfaceRef, continuous, toggle };
+}
+
+export function MeetingSlideDeck(props: MeetingSlideDeckProps): JSX.Element {
+  const t = useTranslations("siteSlides");
+  const { part, look, rootRef, surfaceRef, continuous, toggle } = useDeckView(props);
   return (
     <div
       ref={rootRef}
       role="group"
       tabIndex={0}
-      aria-label={t("carousel.deckAria")}
+      aria-label={continuous ? t("carousel.continuous") : t("carousel.deckAria")}
       data-testid="slides-deck"
       data-layout-key="status-slide-deck"
       data-layout-stability="position-width"
       className={look.root}
     >
-      <DeckTop {...part} />
-      <DeckScene slide={part.slide} look={look} surfaceRef={surfaceRef} />
+      {toggle}
+      <DeckTop {...part} slide={continuous ? undefined : part.slide} />
+      {continuous ? (
+        <ReadingScene slides={part.slides} />
+      ) : (
+        <DeckScene slide={part.slide} look={look} surfaceRef={surfaceRef} />
+      )}
       <DeckBar {...part} />
-      <SlideAnnouncer slide={part.slide} index={index} total={slides.length} />
-      <DeckPaper slides={slides} />
+      {continuous ? null : (
+        <SlideAnnouncer slide={part.slide} index={part.index} total={part.slides.length} />
+      )}
+      <DeckPaper slides={part.slides} />
       {props.children}
     </div>
   );

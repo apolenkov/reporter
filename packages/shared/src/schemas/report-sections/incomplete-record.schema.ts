@@ -38,35 +38,48 @@ interface ParentedRecord {
   readonly stageNames?: readonly string[] | undefined;
 }
 
-const addParentIssues = (
-  value: ParentedRecord,
-  { productId, productPath }: ProductParent,
-  ctx: z.RefinementCtx,
-): void => {
-  const parents = { productId, activityId: value.activityId };
-  if (!addParentXorIssue(parents, productPath, ctx)) {
-    return;
-  }
-  addParentStageIssues(parents, value.stageNames?.length ?? 0, ctx);
-};
+const parentValidator =
+  (sectionWrite = false) =>
+  (
+    value: ParentedRecord,
+    { productId, productPath }: ProductParent,
+    ctx: z.RefinementCtx,
+  ): void => {
+    const parents = { productId, activityId: value.activityId };
+    if (!addParentXorIssue(parents, productPath, ctx)) {
+      return;
+    }
+    if (sectionWrite && productId != null && value.stageNames?.length === 0) return;
+    addParentStageIssues(parents, value.stageNames?.length ?? 0, ctx);
+  };
 
 /** Validates a risk draft write whose impact and mitigation may be missing. */
-export const draftRiskWriteSchema = riskInputSchema
-  .unwrap()
-  .extend({ impact: draftDetailField, mitigation: draftDetailField })
-  .superRefine((value, ctx) => {
-    addParentIssues(value, { productId: value.projectId, productPath: "projectId" }, ctx);
-  })
-  .readonly();
+function draftWrites(sectionWrite: boolean) {
+  const validate = parentValidator(sectionWrite);
+  const draftRiskWriteSchema = riskInputSchema
+    .unwrap()
+    .extend({ impact: draftDetailField, mitigation: draftDetailField })
+    .superRefine((value, ctx) => {
+      validate(value, { productId: value.projectId, productPath: "projectId" }, ctx);
+    })
+    .readonly();
 
-/** Validates a decision draft write whose impact may be missing. */
-export const draftDecisionWriteSchema = decisionInputSchema
-  .unwrap()
-  .extend({ impact: draftDetailField })
-  .superRefine((value, ctx) => {
-    addParentIssues(value, { productId: value.productId, productPath: "productId" }, ctx);
-  })
-  .readonly();
+  /** Validates a decision draft write whose impact may be missing. */
+  const draftDecisionWriteSchema = decisionInputSchema
+    .unwrap()
+    .extend({ impact: draftDetailField })
+    .superRefine((value, ctx) => {
+      validate(value, { productId: value.productId, productPath: "productId" }, ctx);
+    })
+    .readonly();
+
+  return { draftRiskWriteSchema, draftDecisionWriteSchema };
+}
+
+/** Incomplete records with no section context keep the standalone stage rule. */
+export const { draftRiskWriteSchema, draftDecisionWriteSchema } = draftWrites(false);
+const sectionDraft = draftWrites(true);
+const addParentIssues = parentValidator();
 
 /** Describes a risk on its author's form, including an incomplete draft. */
 export const draftRiskReadModelSchema = z
@@ -97,8 +110,11 @@ export const draftDecisionReadModelSchema = z
  */
 export const incompleteDraftSaveSchema = draftSaveObjectSchema
   .extend({
-    risks: z.array(draftRiskWriteSchema).max(MAX_RECORDS_PER_SECTION_SAVE).readonly(),
-    decisions: z.array(draftDecisionWriteSchema).max(MAX_RECORDS_PER_SECTION_SAVE).readonly(),
+    risks: z.array(sectionDraft.draftRiskWriteSchema).max(MAX_RECORDS_PER_SECTION_SAVE).readonly(),
+    decisions: z
+      .array(sectionDraft.draftDecisionWriteSchema)
+      .max(MAX_RECORDS_PER_SECTION_SAVE)
+      .readonly(),
   })
   .superRefine(addDeletionIntentIssues)
   .readonly();

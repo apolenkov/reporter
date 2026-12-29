@@ -36,19 +36,19 @@ async function findOpenReport(prisma: PrismaClient) {
 async function submitWithActivity(
   prisma: PrismaClient,
   section: Pick<ReportSection, "id" | "authorId">,
-  activityId: string,
+  projectId: string,
 ): Promise<void> {
   await prisma.reportSection.update({
     where: { id: section.id },
     data: { status: "submitted", submittedAt: new Date() },
   });
-  await prisma.projectActivityLead.create({
-    data: { activityId, leadId: section.authorId },
+  await prisma.projectLead.create({
+    data: { projectId, leadId: section.authorId },
   });
-  await prisma.activityStatus.create({
+  await prisma.projectStatus.create({
     data: {
       reportSectionId: section.id,
-      activityId,
+      projectId,
       status: "yellow",
     },
   });
@@ -57,20 +57,17 @@ async function submitWithActivity(
 async function moveSectionToActivity(
   prisma: PrismaClient,
   reportSectionId: string,
-  activityId: string,
+  projectId: string,
 ): Promise<void> {
   await prisma.stageStatus.deleteMany({ where: { reportSectionId } });
   await prisma.projectStatus.deleteMany({ where: { reportSectionId } });
   const reparent = {
     where: { reportSectionId },
-    data: { projectId: null, activityId, stageNames: [] },
+    data: { projectId, stageNames: [] },
   };
   await prisma.item.updateMany(reparent);
   await prisma.risk.updateMany(reparent);
-  await prisma.decision.updateMany({
-    where: { reportSectionId },
-    data: { productId: null, activityId, stageNames: [] },
-  });
+  await prisma.decision.updateMany(reparent);
 }
 
 interface ClarityActivities {
@@ -95,14 +92,14 @@ async function createSubmittedRisks(
 async function createDraftRisk(
   prisma: PrismaClient,
   sectionId: string,
-  activityId: string,
+  projectId: string,
 ): Promise<void> {
   await prisma.reportSection.update({
     where: { id: sectionId },
     data: { status: "draft", submittedAt: null },
   });
   await prisma.risk.create({
-    data: riskData(sectionId, activityId, HEAD_CLARITY.draftRisk),
+    data: riskData(sectionId, projectId, HEAD_CLARITY.draftRisk),
   });
 }
 
@@ -143,23 +140,23 @@ export async function prepareHeadClarity(): Promise<PrepareHeadClarityResult> {
 
 async function createActivities(prisma: PrismaClient) {
   const group = await prisma.reportingGroup.findFirstOrThrow();
-  const activity = await prisma.projectActivity.create({
+  const activity = await prisma.project.create({
     data: {
       name: HEAD_CLARITY.activityName,
       groupId: group.id,
       jiraAccounts: [],
     },
   });
-  const detached = await prisma.projectActivity.create({
+  const detached = await prisma.project.create({
     data: { name: "E2E detached parent", groupId: group.id, jiraAccounts: [] },
   });
   return { activity, detached };
 }
 
-function riskData(reportSectionId: string, activityId: string, risk: string) {
+function riskData(reportSectionId: string, projectId: string, risk: string) {
   return {
     reportSectionId,
-    activityId,
+    projectId,
     risk,
     impact: "Release delayed",
     mitigation: "Escalate",

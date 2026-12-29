@@ -112,20 +112,29 @@ async function runMinimalJourney(
   requireTrue((section?.items.length ?? 0) > 0, message("draft has an item"));
 }
 
+function isForeignStage({
+  userId,
+  project,
+}: Awaited<ReturnType<typeof loadDemoFacts>>["assignments"][number]): boolean {
+  return project.leads.length > 0 && project.leads.every(({ leadId }) => leadId !== userId);
+}
+
 async function runDemoJourney(
   prisma: PrismaClient,
   draftLeadId: string = LEAD_1_ID,
   profileLabel = "demo",
 ): Promise<void> {
   await runMinimalJourney(prisma, draftLeadId, profileLabel);
-  const scope = SEED_PROFILE_SCOPES.demo;
   const { roles, health, sections, published, reminders, assignments, reopen } =
-    await loadDemoFacts(prisma, scope);
-  const roleSet = new Set(roles.map(({ role }) => role));
+    await loadDemoFacts(prisma, SEED_PROFILE_SCOPES.demo);
+
   const healthSet = new Set(health.map(({ status }) => String(status)));
   const sectionSet = new Set(sections.map(({ status }) => status));
 
-  requireTrue(roleSet.size === CANONICAL_ROLE_COUNT, "demo exposes all four roles");
+  requireTrue(
+    new Set(roles.map(({ role }) => role)).size === CANONICAL_ROLE_COUNT,
+    "demo exposes all four roles",
+  );
   requireTrue(
     ["green", "yellow", "red"].every((status) => healthSet.has(status)),
     "demo exposes all three health states",
@@ -137,10 +146,7 @@ async function runDemoJourney(
   requireTrue(published?.periodState === "published", "demo includes a published period");
   assertActiveReminderRuleIntegrity(reminders);
   assertPendingReopenRequestIntegrity(reopen);
-  requireTrue(
-    assignments.some(({ userId, project }) => userId !== project.leadId),
-    "demo includes foreign stage ownership",
-  );
+  requireTrue(assignments.some(isForeignStage), "demo includes foreign stage ownership");
 }
 
 function loadFullFacts(prisma: PrismaClient) {
@@ -153,7 +159,7 @@ function loadFullFacts(prisma: PrismaClient) {
         periodState: "archived",
       },
     }),
-    prisma.projectActivity.count({
+    prisma.project.count({
       where: { id: { in: [...PROJECT_ACTIVITY_IDS] } },
     }),
     prisma.reopenRequest.count({

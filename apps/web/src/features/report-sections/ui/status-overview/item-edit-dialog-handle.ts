@@ -30,7 +30,7 @@ export interface ItemEditDialogHandle {
   readonly parent: RecordParent;
   readonly parentError: string | undefined;
   readonly onParentChange: (nextParent: RecordParent) => void;
-  readonly isActivityParent: boolean;
+  readonly requiresStages: boolean;
   readonly stageNames: string[];
   readonly availableStages: readonly string[];
   readonly isDeadEnd: boolean;
@@ -89,11 +89,11 @@ function placementFields({ formState, derived, save }: HandleSources) {
     parent: formState.parent,
     parentError: formState.errors.parent,
     onParentChange: save.setParentAndStages,
-    isActivityParent: derived.isActivityParent,
-    stageNames: formState.stageNames,
+    requiresStages: derived.requiresStages,
+    stageNames: derived.requiresStages ? formState.stageNames : [],
     availableStages: derived.availableStages,
     isDeadEnd: derived.isDeadEnd,
-    stageError: formState.errors.stageNames,
+    stageError: derived.requiresStages ? formState.errors.stageNames : undefined,
     onStageChange: (nextStages: string[]) => {
       formState.setStageNames(nextStages);
       formState.setErrors((prev) => ({ ...prev, stageNames: undefined }));

@@ -48,7 +48,7 @@ function ActivityFieldsPair({
   readonly errors: ActivityFieldErrors;
 }) {
   return (
-    <div className="mt-2 grid gap-2 md:grid-cols-2">
+    <div className="grid min-w-0 items-start gap-4 md:grid-cols-2">
       <ActivityTitleField
         activityId={activityId}
         value={draft.title}
@@ -129,7 +129,7 @@ function ActivityFieldsForm({
     <form
       ref={formRef}
       tabIndex={-1}
-      className="min-w-0 border-t border-[var(--color-border-subtle)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] bg-[color-mix(in_srgb,var(--color-card)_88%,transparent)] px-4 py-3"
+      className="grid min-w-0 gap-4 border-y border-[var(--color-border-subtle)] bg-[var(--color-surface-muted)] p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] print:hidden"
       aria-label={t("dr.fn", { name: values.catalogueName })}
       onSubmit={(event) => {
         event.preventDefault();

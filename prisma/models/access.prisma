@@ -27,7 +27,7 @@ model User {
   // source for the isActive state.
   isActive                 Boolean                   @default(true)
   reportingGroup           ReportingGroup?           @relation(fields: [reportingGroupId], references: [id])
-  ledProjects              Project[]
+  ledProjects              ProjectLead[]
   reopenRequestsRequested  ReopenRequest[]           @relation("ReopenRequester")
   reopenRequestsReviewed   ReopenRequest[]           @relation("ReopenReviewer")
   publishedReports         Report[]                  @relation("PublishedBy")
@@ -41,8 +41,6 @@ model User {
   reviewAcknowledgements   ReviewAcknowledgement[]   @relation("ReviewAckUser")
   sectionReviews           SectionReview[]           @relation("SectionReviewReviewer")
   recordComments           RecordComment[]           @relation("RecordCommentReviewer")
-  // Project Activities this lead is attached to (M:M via the join below).
-  projectActivityLeads     ProjectActivityLead[]     @relation("ProjectActivityLeadUser")
   productFeedback          ProductFeedback[]         @relation("ProductFeedbackAuthor")
   agentationSessions       AgentationSession[]
   agentationAnnotations    AgentationAnnotation[]    @relation("AgentationAnnotationAuthor")
@@ -70,11 +68,7 @@ model ReportingGroup {
   viewerAccess           ViewerGroupAccess[]
   // review-acknowledgement: group-level seen receipts for this group's report.
   reviewAcknowledgements ReviewAcknowledgement[]
-  // Explicit M:M edge to Project (products owned by
-  // this group). Inverse of GroupProduct.group. See `GroupProduct` model.
-  groupProducts          GroupProduct[]
-  // Project Activities owned by this group (authoritative `groupId`).
-  projectActivities      ProjectActivity[]
+  projects               Project[]
 
   @@index([archived])
   @@index([headUserId])

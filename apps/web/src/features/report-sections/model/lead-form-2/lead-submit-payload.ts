@@ -104,7 +104,7 @@ export function buildLeadSubmitPayload(
       return impact === null ? [] : [{ ...decision, impact }];
     }),
     projectStatuses: draftPayload.projectStatuses.map((status) => ({
-      projectId: status.projectId,
+      ...status,
       status: status.status ?? DEFAULT_SUBMIT_STATUS,
     })),
     activityStatuses: (draftPayload.activityStatuses ?? []).map((status) =>

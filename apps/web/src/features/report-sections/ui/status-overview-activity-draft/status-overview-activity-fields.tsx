@@ -12,6 +12,7 @@ import { type ReactElement, useEffect, useRef, useState } from "react";
 import type { AppLocale } from "../../../../i18n/config";
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../i18n/translate";
+import { ENTRY_ACTION_CLASS } from "../../../../shared/ui/layout/entry-action";
 import { FieldError } from "./status-overview-additional-updates";
 
 export interface StatusOverviewActivityFieldsValue {
@@ -85,10 +86,11 @@ export function ActivityTitleField({
 }: ActivityInputProps & { readonly placeholder: string }): ReactElement | null {
   const t = useTranslations("leadOverview");
   return (
-    <label className="block text-compact font-medium text-[var(--color-muted-foreground)]">
+    <label className="grid min-w-0 gap-2 text-compact font-semibold text-muted-foreground">
       {t("dr.wt")}
       <Input
         type="text"
+        className="min-h-11 font-normal"
         name={`activity-title-${activityId}`}
         autoComplete="off"
         value={value}
@@ -114,14 +116,14 @@ export function ActivityDescriptionField({
   const t = useTranslations("leadOverview");
   const errorId = `activity-description-error-${activityId}`;
   return (
-    <label className="block text-compact font-medium text-[var(--color-muted-foreground)]">
+    <label className="grid min-w-0 gap-2 text-compact font-semibold text-muted-foreground">
       {t("sh.d")}
       <Textarea
         name={`activity-description-${activityId}`}
         autoComplete="off"
         value={value}
         rows={2}
-        className="min-h-11 resize-none"
+        className="min-h-11 resize-none font-normal"
         onChange={(event) => {
           onChange(event.target.value);
         }}
@@ -133,6 +135,8 @@ export function ActivityDescriptionField({
     </label>
   );
 }
+
+const WEEKLY_ACTION_SIZE = "max-md:grow max-md:basis-28";
 
 interface DiscardActionsProps {
   readonly activityId: string;
@@ -147,21 +151,22 @@ function DiscardActions({ activityId, onCancel, onReset }: DiscardActionsProps) 
     <>
       <Button
         type="button"
-        variant="ghost"
-        size="sm"
-        onClick={onCancel}
-        data-testid={`activity-fields-cancel-${activityId}`}
-      >
-        {tc("actions.cancel")}
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
+        variant="bare"
+        className="me-auto max-md:basis-full min-h-11 text-left text-compact text-primary underline-offset-4 hover:underline"
         onClick={onReset}
         data-testid={`activity-fields-reset-${activityId}`}
       >
         {t("dr.rs")}
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        className={WEEKLY_ACTION_SIZE}
+        size="touch"
+        onClick={onCancel}
+        data-testid={`activity-fields-cancel-${activityId}`}
+      >
+        {tc("actions.cancel")}
       </Button>
     </>
   );
@@ -181,18 +186,18 @@ export function ActivityFieldActions({
 }): ReactElement | null {
   const t = useTranslations("leadOverview");
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <DiscardActions activityId={activityId} onCancel={onCancel} onReset={onReset} />
       <Button
         type="submit"
-        variant="ghost"
-        size="sm"
+        className={`${ENTRY_ACTION_CLASS} ${WEEKLY_ACTION_SIZE}`}
+        size="touch"
         disabled={!dirty || invalid}
         aria-describedby={descriptionId}
         data-testid={`activity-fields-save-${activityId}`}
       >
         {t("dr.sv")}
       </Button>
-      <DiscardActions activityId={activityId} onCancel={onCancel} onReset={onReset} />
     </div>
   );
 }
@@ -241,7 +246,8 @@ export function ActivityFieldsEditButton({
   readonly disclosure: ActivityFieldsDisclosure;
 }): ReactElement | null {
   const t = useTranslations("leadOverview");
-  if (disclosure.isOpen(activityId)) return null;
+  if (disclosure.isOpen(activityId))
+    return <span aria-hidden="true" className="size-11 shrink-0" />;
   return (
     <Button
       variant="ghost"

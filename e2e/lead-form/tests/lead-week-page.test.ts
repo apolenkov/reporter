@@ -5,6 +5,7 @@ import { LOCALE_COOKIE } from "@weeklyreport/shared";
 
 import header from "../../../apps/web/src/i18n/messages/ru/lead-header.json" with { type: "json" };
 import week from "../../../apps/web/src/i18n/messages/ru/lead-header-week.json" with { type: "json" };
+import overview from "../../../apps/web/src/i18n/messages/ru/lead-overview.json" with { type: "json" };
 import { E2E_BASE_URL } from "../../setup/environment/base-url.js";
 import { prepareE2eData } from "../../setup/lane/reset.js";
 import { loginAsHead, openLeadReport } from "../access.js";
@@ -29,7 +30,14 @@ import {
   waitClosed,
   waitScope,
 } from "../helpers.js";
-import { closeWeekMore, openReviewStep, openWeekMore, WEEK_HEADING } from "../week-page.js";
+import {
+  closeWeekMore,
+  FIRST_FIELD_TOP,
+  openReviewStep,
+  openWeekMore,
+  TARGET_PROBLEMS,
+  WEEK_HEADING,
+} from "../week-page.js";
 import { POINTER, signInAsLead } from "./circle/ru-input.js";
 import { entryForm, entryLine } from "./circle/ru-labels.js";
 import { continueToWrite, RECORD_PRODUCT } from "./circle/ru-lead-steps.js";
@@ -37,36 +45,6 @@ import { ADD_FORM, clickIn, SAVE_ROUTE, startActivityUpdate } from "./lifecycle/
 import { prepareSubmission, submitReport } from "./lifecycle/submission.js";
 
 registerE2eHooks();
-
-const TARGET_PROBLEMS = `(() => {
-  const root = document.documentElement;
-  const problems = [];
-  if (root.scrollWidth > root.clientWidth) problems.push('page scrolls sideways: ' + root.scrollWidth);
-  const controls = document.querySelectorAll(
-    '.lead-week-header button, .lead-week-header a, .lead-week-actions summary, [data-guided-step], [data-fold-all]',
-  );
-  const fold = document.querySelector('[data-fold-all]')?.getBoundingClientRect();
-  if (!fold) problems.push('missing fold action');
-  for (const element of controls) {
-    if (!element.checkVisibility()) continue;
-    const box = element.getBoundingClientRect();
-    const name = element.getAttribute('aria-label') || element.textContent.trim();
-    if (element.hasAttribute('data-guided-step') && fold &&
-        box.left < fold.right && box.right > fold.left &&
-        box.top < fold.bottom && box.bottom > fold.top) {
-      problems.push(name + ' overlaps the fold action');
-    }
-    if (box.width < 43.5 || box.height < 43.5) problems.push(name + ' is smaller than 44px');
-    if (box.left < 0 || box.right > root.clientWidth + 1) problems.push(name + ' leaves the screen');
-  }
-  return problems.join('; ');
-})()`;
-
-const FIRST_FIELD_TOP = `(() => {
-  const fields = [...document.querySelectorAll('[data-testid=lead-completion-scrollport] :is(textarea, input)')];
-  const field = fields.find(element => element.checkVisibility());
-  return field ? Math.round(field.getBoundingClientRect().top) : -1;
-})()`;
 
 const FOCUS_CLEARS_BAR = `(() => {
   const bar = document.querySelector('.lead-week-actions');
@@ -117,6 +95,59 @@ for (const [width, height, limit] of [
     );
   });
 }
+
+void test("reviewer feedback leaves covered first entries unfocused on a phone", async () => {
+  await openDraft(360, 800);
+  await waitScope({ role: "region", name: "Reviewer feedback" });
+  assert.equal(await evaluate(BAR_POSITION), "fixed");
+  const top = await evaluate(FIRST_FIELD_TOP);
+  // Allow two pixels of rounding around the measured 730px demo layout.
+  assert.ok(typeof top === "number" && top >= 0 && top <= 732, `First field top: ${String(top)}`);
+  assert.equal(
+    await evaluate(`(() => {
+    const field = [...document.querySelectorAll('[data-testid=lead-completion-scrollport] :is(textarea, input)')]
+      .find(element => element.checkVisibility());
+    const bar = document.querySelector('.lead-week-actions').getBoundingClientRect();
+    return field.getBoundingClientRect().bottom > bar.top;
+  })()`),
+    true,
+    "The demo must place the first entry partly behind the phone bar",
+  );
+  assert.equal(
+    await evaluate("document.activeElement.matches('[data-report-heading]')"),
+    true,
+    "Focus must stay on the heading when the first entry is covered",
+  );
+  assert.equal(await evaluate(FOCUS_CLEARS_BAR), true);
+});
+
+void test("a phone reload restores the selected card and leaves wide folds alone", async () => {
+  await openDraft(1440, 900);
+  const wide = "main article [data-unit-collapse][aria-expanded=false]";
+  const folded = `[...document.querySelectorAll('${wide}')].map(b => b.closest('article').id)`;
+  const before = await evaluate(folded);
+  await command(["set", "viewport", "360", "800"]);
+  const folds = "main article .phone-unit-heading [data-unit-collapse]";
+  const openId = `document.querySelector('${folds}[aria-expanded=true]')?.closest('article')?.id`;
+  await command(["wait", "--fn", `document.querySelectorAll('${folds}').length > 1`]);
+  const selected = await evaluate(
+    `document.querySelector('${folds}[aria-expanded=false]')?.closest('article')?.id`,
+  );
+  assert.ok(typeof selected === "string" && selected);
+  await command(["click", `article[id=${JSON.stringify(selected)}] [data-unit-collapse]`]);
+  const restored = `${openId} === ${JSON.stringify(selected)}`;
+  await command(["wait", "--fn", restored]);
+  await command(["reload"]);
+  await command(["wait", "--fn", restored]);
+  assert.equal(
+    await evaluate(`document.querySelectorAll('${folds}[aria-expanded=true]').length`),
+    1,
+  );
+  await command(["set", "viewport", "1440", "900"]);
+  await command(["wait", "--fn", "document.querySelector('[data-fold-all]')?.checkVisibility()"]);
+  await command(["wait", "--fn", `!document.querySelector('${folds}')`]);
+  assert.deepEqual(await evaluate(folded), before);
+});
 
 void test("a phone with larger text keeps every week action on screen", async () => {
   await openDraft(360, 800);
@@ -223,16 +254,25 @@ void test("a published week is read-only on the same page", async () => {
   assert.equal(refsByRole(await snapshot(), "button", /^Submit/u).length, 0);
 });
 
-async function visiblePhoneText(selector: string): Promise<unknown> {
+async function openRussianPhone() {
+  await command(["set", "viewport", "360", "800"]);
+  await command(["cookies", "set", LOCALE_COOKIE, "ru", "--url", E2E_BASE_URL]);
+  await signInAsLead(POINTER);
+  await continueToWrite(POINTER);
+}
+const PHONE_STATE = "[data-phone-week-bar] [data-testid=overview-save-state]";
+
+async function visiblePhoneText(): Promise<unknown> {
   return evaluate(`(() => {
-    const el=document.querySelector(${JSON.stringify(selector)});
+    const el=document.querySelector('${PHONE_STATE} + span[aria-hidden=true]');
     if(!el?.checkVisibility()) return null;
     const box=el.getBoundingClientRect();
-    const line=el.closest('.lead-week-header').getBoundingClientRect();
+    const line=el.parentElement.getBoundingClientRect();
     const range = document.createRange();
     range.selectNodeContents(el);
     const text = range.getBoundingClientRect();
-    if(box.left<0 || box.right>innerWidth || box.top<line.top || box.bottom>line.bottom ||
+    if(line.top<0 || line.bottom>innerHeight ||
+      box.left<0 || box.right>innerWidth || box.top<line.top || box.bottom>line.bottom ||
       box.width<2 || box.height<2 || text.width<2 || text.height<2 ||
       text.left<box.left-1 || text.right>box.right+1 || text.top<line.top || text.bottom>line.bottom)
       return null;
@@ -244,8 +284,7 @@ async function phoneLayout(): Promise<{ top: number; height: number }> {
   const value = await evaluate(`(() => {
     const field=document.querySelector('main textarea[aria-label=${JSON.stringify(entryLine(RECORD_PRODUCT))}]');
     const port=document.querySelector('[data-testid=lead-completion-scrollport]');
-    const status=document.querySelector('[data-testid=overview-save-state]');
-    const line=status.parentElement.parentElement.parentElement;
+    const line=document.querySelector('${PHONE_STATE}').parentElement;
     return [field.getBoundingClientRect().top-port.getBoundingClientRect().top+port.scrollTop,
       line.getBoundingClientRect().height];
   })()`);
@@ -259,20 +298,50 @@ async function phoneLayout(): Promise<{ top: number; height: number }> {
 
 async function assertPhoneLayout(initial: { top: number; height: number }): Promise<void> {
   const current = await phoneLayout();
-  assert.ok(Math.abs(current.height - initial.height) <= 1, "The status line changed height");
+  assert.ok(
+    Math.abs(current.height - initial.height) <= 1,
+    `The status line changed height from ${initial.height} to ${current.height}`,
+  );
   assert.ok(
     Math.abs(current.top - initial.top) <= 1,
     `The entry field moved from ${initial.top} to ${current.top}`,
   );
 }
 
-void test("Russian phone keeps the field in place with the edit hint and Undo at 160%", async () => {
-  await command(["set", "viewport", "360", "800"]);
-  await command(["cookies", "set", LOCALE_COOKIE, "ru", "--url", E2E_BASE_URL]);
-  await signInAsLead(POINTER);
-  await continueToWrite(POINTER);
+void test("Russian phone shows priority below the entry at 100% and 160%", async () => {
+  await openRussianPhone();
+  await waitText(overview.sh.pr);
+  for (const percent of [100, 160]) {
+    assert.equal(
+      await evaluate(`(() => {
+        document.documentElement.style.fontSize = '${percent}%';
+        const entries = [...document.querySelectorAll('.phone-week-record button[data-priority="true"]')]
+          .filter(entry => entry.checkVisibility());
+        return entries.length > 0 && entries.every(entry => {
+          const status = entry.nextElementSibling;
+          if (!status?.matches('[data-record-status]') || !status.checkVisibility()) return false;
+          if (entry.getAttribute('aria-describedby') !== status.id) return false;
+          const [word, priority] = status.innerText.trim().split(' · ');
+          if (!word || priority !== ${JSON.stringify(overview.sh.pr)}) return false;
+          const range = document.createRange();
+          range.selectNodeContents(status);
+          const mark = range.getBoundingClientRect();
+          return mark.width > 0 && mark.height > 0 && mark.left >= 0 && mark.right <= innerWidth &&
+            mark.top >= entry.getBoundingClientRect().bottom;
+        });
+      })()`),
+      true,
+      `Priority position at ${percent}%`,
+    );
+  }
+});
+
+void test("Russian phone keeps the field and save line steady across two saves at 160%", async () => {
+  await openRussianPhone();
   assert.equal(await evaluate(FOCUS_CLEARS_BAR), true);
   await evaluate("document.documentElement.style.fontSize='160%'; true");
+  await waitAutosaveStatus(header.autosave.overviewAllSaved);
+  assert.equal(await visiblePhoneText(), week.week.savedShort);
   const name = entryForm(RECORD_PRODUCT);
   const form = { role: "form", name, css: `form[aria-label=${JSON.stringify(name)}]` };
   const initial = await phoneLayout();
@@ -280,20 +349,15 @@ void test("Russian phone keeps the field in place with the edit hint and Undo at
     await POINTER.focus({ role: "textbox", name: entryLine(RECORD_PRODUCT) });
     await command(["keyboard", "type", text]);
     await waitScope(form);
-    assert.equal(
-      await visiblePhoneText("[data-testid=week-compact-status]"),
-      week.week.pendingShort,
-    );
+    assert.equal(await evaluate(FOCUS_CLEARS_BAR), true);
+    assert.equal(await visiblePhoneText(), week.week.pendingShort);
     await assertPhoneLayout(initial);
     await POINTER.saveEntry(form);
     await waitClosed(form);
     await waitAutosaveStatus(header.autosave.overviewAllSaved);
-    await command([
-      "wait",
-      "--fn",
-      "document.querySelector('[data-testid=overview-undo-btn]')?.checkVisibility()",
-    ]);
-    assert.equal(await visiblePhoneText("[data-testid=overview-undo-btn]"), header.header.undo);
+    await waitText(text);
+    assert.equal(await visiblePhoneText(), week.week.savedShort);
+    assert.equal(refsByRole(await snapshot(), "button", header.header.undo).length, 0);
     await assertPhoneLayout(initial);
   }
 });
@@ -369,7 +433,6 @@ void test("the head at the lead address gets the quiet head report header", asyn
     ],
     session,
   );
-  // The lead address routes the head to the head report page, whose header is quiet.
   assert.deepEqual(JSON.parse(String(found.result)), {
     weekActions: false,
     accent: false,

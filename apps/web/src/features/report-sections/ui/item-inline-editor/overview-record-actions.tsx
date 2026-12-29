@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
 import { useIsMac } from "../../../../shared/hooks/browser/use-is-mac";
+import { usePhone } from "../../../../shared/hooks/viewport/use-phone";
 import {
   ariaKeyshortcuts,
   formatShortcut,
@@ -63,9 +64,30 @@ function renderActionButton(
   );
 }
 
+/** A phone names the action in words. */
+function PhoneActionLine({ label, Icon, reason, act }: RecordActionProps) {
+  return (
+    <Button
+      type="button"
+      variant="bare"
+      aria-disabled={!!reason}
+      onUnavailable={() => toast.info(reason)}
+      onClick={(event) => {
+        act(event.currentTarget);
+      }}
+      className="flex min-h-11 w-full min-w-0 items-center gap-3 text-left text-sm"
+    >
+      <Icon aria-hidden="true" className="size-5 shrink-0" />
+      <span className="min-w-0 wrap-anywhere">{label}</span>
+    </Button>
+  );
+}
+
 export function RecordAction(props: RecordActionProps): JSX.Element {
   const { label, reason, shortcutId } = props;
+  const phone = usePhone();
   const isMac = useIsMac();
+  if (phone) return <PhoneActionLine {...props} />;
   const keys = shortcutId ? formatShortcut(shortcutId, isMac) : null;
   return (
     <TooltipProvider delayDuration={200}>
@@ -144,6 +166,7 @@ export function RecordTools(props: Readonly<RecordToolsProps>): JSX.Element {
       <RecordAction
         label={tc("actions.delete")}
         Icon={Trash2}
+        className={UNAVAILABLE_ARROW_CLASS}
         act={askDelete}
         reason={editor.pending ? t("rec.ss") : deletion}
       />

@@ -41,14 +41,14 @@ export async function saveCanonicalFormEdit(week: Week): Promise<void> {
 async function assertStoredItem(week: Week, updated: string): Promise<void> {
   const stored = await weekBlock(week, updated);
   // A Next week plan has no status icon: its status is read in the editor.
-  const quick = refsByRole(await weekGroup(week, updated), "button", `Mark done: ${updated}`);
+  const trigger = refsByRole(await weekGroup(week, updated), "button", `All statuses: ${updated}`);
   if (week === "This week") {
     await assertStatus({ column: week, text: updated, unplanned: true }, IN_PROGRESS);
-    assert.equal(quick.length, 1);
-    assert.ok(quick[0]);
-    assert.equal(await getAttr(quick[0], "aria-description"), "In progress · Unplanned");
+    assert.equal(trigger.length, 1);
+    assert.ok(trigger[0]);
+    assert.equal(await getAttr(trigger[0], "aria-description"), "In progress · Unplanned");
   } else {
-    assert.equal(quick.length, 0);
+    assert.equal(trigger.length, 0);
     assert.ok(!stored.includes("Unplanned"));
   }
   assert.equal(stored.includes(`${updated}: Edit text, ${week}`), true);

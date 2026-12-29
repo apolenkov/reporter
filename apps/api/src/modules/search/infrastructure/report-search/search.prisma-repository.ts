@@ -47,15 +47,15 @@ function buildSqlContext(params: SearchParams): SearchSqlContext {
   const sectionMineFilter =
     scope === "mine" ? Prisma.sql`AND rs."authorId" = ${userId}` : Prisma.empty;
   const projectMineFilter =
-    scope === "mine" ? Prisma.sql`AND p."leadId" = ${userId}` : Prisma.empty;
+    scope === "mine"
+      ? Prisma.sql`AND EXISTS (SELECT 1 FROM "ProjectLead" pl WHERE pl."projectId" = p."id" AND pl."leadId" = ${userId})`
+      : Prisma.empty;
   const sectionGroupFilter =
     groupIds === null
       ? Prisma.empty
       : Prisma.sql`AND rs."authorId" IN (SELECT "id" FROM "User" WHERE "reportingGroupId" IN (${Prisma.join(groupIds)}))`;
   const projectGroupFilter =
-    groupIds === null
-      ? Prisma.empty
-      : Prisma.sql`AND p."id" IN (SELECT "productId" FROM "GroupProduct" WHERE "groupId" IN (${Prisma.join(groupIds)}))`;
+    groupIds === null ? Prisma.empty : Prisma.sql`AND p."groupId" IN (${Prisma.join(groupIds)})`;
   return {
     q,
     headlineOpts: "MaxWords=12,MinWords=4,StartSel=<<,StopSel=>>",
@@ -118,7 +118,7 @@ function buildDecisionChunk(context: SearchSqlContext): Prisma.Sql {
       substring(regexp_replace(d."text", '\\s+', ' ', 'g') from 1 for ${TITLE_TRUNCATE_LENGTH}) AS "title",
       ts_headline('russian', d."text", plainto_tsquery('russian', ${q}), ${headlineOpts}) AS "snippet",
       ts_rank(d."searchTsv", plainto_tsquery('russian', ${q}))::float8 AS "rank",
-      NULL::text AS "projectId", rs."reportId"::text AS "reportId",
+      d."projectId"::text AS "projectId", rs."reportId"::text AS "reportId",
       d."reportSectionId"::text AS "reportSectionId", d."createdAt" AS "createdAt"
     FROM "Decision" d
     INNER JOIN "ReportSection" rs ON rs."id" = d."reportSectionId"

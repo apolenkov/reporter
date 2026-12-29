@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { TRPCProxyContext } from "../../../../../shared/lib/trpc/trpc-context";
 import { createMockTRPC } from "../../../../../test-utils/mock-trpc";
-import { AdminPanel } from "../../activities-table/admin-panel";
+import { AdminPanel } from "../../admin-panel/admin-panel";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
@@ -94,9 +94,7 @@ describe("Products tab keeps loaded reads across a failed refresh", () => {
     const { client, ownership, counts } = renderProductsPanel();
 
     expect(await screen.findByTestId("product-group-chips")).toHaveTextContent("Alpha");
-    expect(screen.getByTestId("product-stages-unassigned")).toHaveTextContent(
-      "Not assigned: 4 stages",
-    );
+    expect(screen.getByTestId("product-stage-count")).toHaveTextContent("3 required stages");
     expect(screen.queryByTestId("stale-data-notice")).toBeNull();
 
     await act(async () => {
@@ -111,9 +109,7 @@ describe("Products tab keeps loaded reads across a failed refresh", () => {
 
     expect(screen.getByTestId("product-group-chips")).toHaveTextContent("Alpha");
     expect(screen.queryByTestId("product-group-chips-error")).toBeNull();
-    expect(screen.getByTestId("product-stages-unassigned")).toHaveTextContent(
-      "Not assigned: 4 stages",
-    );
+    expect(screen.getByTestId("product-stage-count")).toHaveTextContent("3 required stages");
     expect(screen.queryByText("Stages unavailable")).toBeNull();
     expect(screen.queryByText("Could not load stage assignment counts")).toBeNull();
 

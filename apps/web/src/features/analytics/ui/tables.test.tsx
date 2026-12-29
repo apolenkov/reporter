@@ -175,7 +175,7 @@ describe("TrafficLightHistoryTable", () => {
         .map((header) => header.textContent)
         .filter((name) => name !== "Open risks"),
     ).toEqual(["Red A", "Yellow A", "Yellow B", "Red B"]);
-    const fold = screen.getByRole("button", { name: "Unchanged: 2 products" });
+    const fold = screen.getByRole("button", { name: "Unchanged: 2 objects" });
     expect(fold).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(fold);
     expect(fold).toHaveAttribute("aria-expanded", "true");
@@ -230,7 +230,7 @@ describe("TrafficLightHistoryTable", () => {
     render(<TrafficLightHistoryTable {...history} headingId="history-heading" />);
 
     expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
-      "Product",
+      "Object",
       "Aug 31\u2013Sep 6, 2026 Latest",
       "Aug 24\u201330, 2026",
       "Aug 17\u201323, 2026",
@@ -244,7 +244,7 @@ describe("TrafficLightHistoryTable", () => {
         .map((cell) => cell.textContent.trim()),
     ).toEqual(["On track ↑ Recovered", "Blocked", "At risk"]);
     expect(screen.getByText(/Period/)).toHaveTextContent(
-      "Period Aug 31\u2013Sep 6, 2026: 1 product on track",
+      "Period Aug 31\u2013Sep 6, 2026: 1 object on track",
     );
     expect(history).toEqual(original);
   });
@@ -578,7 +578,7 @@ describe("PeriodComparisonTable", () => {
       expect(screen.getByRole("columnheader", { name: "Latest status" })).toBeVisible();
       expect(screen.getByRole("columnheader", { name: "Risk change" })).toBeVisible();
       expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
-        "Product",
+        "Object",
         "Latest status",
         "Previous status",
         "Latest risks",

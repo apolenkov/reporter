@@ -12,6 +12,7 @@ import type {
 } from "../../domain/item-outcome-transition.js";
 import { LeadFormConstraintError } from "../../domain/lead-form-shared.js";
 import type { outcomeCandidate } from "../item-outcome/item-outcome.transaction.js";
+import { parentId } from "../retained-incomplete-records/save-section.derive.js";
 
 type WriteArgs = Readonly<{
   sectionId: string;
@@ -71,8 +72,7 @@ function wontDoResolution(
 
 function candidateColumns(candidate: WriteArgs["candidate"]) {
   return {
-    projectId: candidate.projectId,
-    activityId: candidate.activityId,
+    projectId: parentId(candidate.projectId, candidate.activityId),
     stageNames: [...candidate.stageNames],
     type: candidate.type,
     workflowStatus: candidate.workflowStatus,

@@ -6,6 +6,7 @@ import { type JSX, type MouseEvent, useId } from "react";
 import { flushSync } from "react-dom";
 
 import { useTranslations } from "../../../../../../i18n/provider";
+import { usePhone } from "../../../../../../shared/hooks/viewport/use-phone";
 import {
   buildStatusOverviewLineage,
   duplicateLineIndexes,
@@ -16,7 +17,9 @@ import {
   type StatusOverviewItem,
   type StatusOverviewModel,
   StatusOverviewUnitRow,
+  type UnitCollapseValue,
   useHealthInspection,
+  usePreviewFolds,
   WeekPageCards,
 } from "../../../../../report-sections";
 import { LeadSubmitReadinessSummary } from "../../chrome/lead-form-toolbar-layout/lead-submit-readiness-summary";
@@ -94,7 +97,25 @@ function RepeatedEntries({ model }: Pick<GuidedPreviewStepProps, "model">) {
   );
 }
 
-function PreviewReadinessPanel(props: GuidedPreviewStepProps) {
+interface FoldState {
+  readonly folds: UnitCollapseValue;
+}
+
+// Only hide a link when the same record has an inline correction in the open preview.
+function previewIssues({ model, folds, readiness }: GuidedPreviewStepProps & FoldState) {
+  const corrections = new Set(
+    model.units
+      .filter((unit) => !unit.historical && !folds.collapsed.has(unit.key))
+      .flatMap((unit) => unit.columns.currentWeek.items)
+      .filter((item) => item.needsConfirmation && item.editTarget)
+      .map((item) => `confirm:current:${item.stableId ?? item.recordId ?? item.key}`),
+  );
+  return readiness.blockingIssues.filter(
+    (issue) => !issue.overviewFocus || !corrections.has(issue.overviewFocus),
+  );
+}
+
+function PreviewReadinessPanel(props: GuidedPreviewStepProps & FoldState) {
   return (
     <div
       id="overview-readiness"
@@ -105,6 +126,7 @@ function PreviewReadinessPanel(props: GuidedPreviewStepProps) {
       }}
     >
       <LeadSubmitReadinessSummary
+        previewIssues={previewIssues(props)}
         reminder={<RepeatedEntries model={props.model} />}
         hasUnansweredPlans={props.hasUnansweredPlans}
         pendingInput={props.pendingInput}
@@ -120,7 +142,7 @@ function PreviewReadinessPanel(props: GuidedPreviewStepProps) {
 function PreviewHeading(): JSX.Element {
   const t = useTranslations("guided");
   return (
-    <div className="mb-3 flex flex-wrap items-baseline gap-x-2 text-compact text-[var(--color-muted-foreground)]">
+    <div className="mb-4 flex flex-wrap items-baseline gap-2 text-compact text-[var(--color-muted-foreground)]">
       <h2 className="font-semibold text-[var(--color-foreground)]">{t("preview.title")}</h2>
       <p>{t("preview.hint")}</p>
     </div>
@@ -143,22 +165,29 @@ function NoPreviewUnits({ unassigned }: { readonly unassigned: boolean }): JSX.E
   return <p className="text-sm text-[var(--color-muted-foreground)]">{t("preview.empty")}</p>;
 }
 
-function PreviewUnits({ model, health, onBackToEdit, onClarifyRecord }: PreviewUnitsProps) {
-  const idPrefix = useId();
-  const details = useHealthInspection(idPrefix);
+function previewRows({ model, health }: Pick<PreviewUnitsProps, "model" | "health">) {
   const activeUnits = model.units.filter((unit) => !unit.historical);
   const lineage = buildStatusOverviewLineage(activeUnits);
   const byKey = new Map(health.units.map((unit) => [unit.key, previewHealth(unit)]));
-  if (activeUnits.length === 0) return <NoPreviewUnits unassigned={model.units.length === 0} />;
+  return { activeUnits, lineage, byKey };
+}
+
+function PreviewUnits(props: PreviewUnitsProps & FoldState) {
+  const idPrefix = useId();
+  const details = useHealthInspection(idPrefix);
+  const { activeUnits, lineage, byKey } = previewRows(props);
+  if (activeUnits.length === 0)
+    return <NoPreviewUnits unassigned={props.model.units.length === 0} />;
   return (
-    <WeekPageCards>
+    <WeekPageCards folds={props.folds}>
       {activeUnits.map((unit, index) => (
         <StatusOverviewUnitRow
           key={unit.key}
           unit={unit}
           health={byKey.get(unit.key)}
           editable={false}
-          periods={model.periods}
+          hidePreviousColumn={unit.columns.lastWeek.availability === "unavailable"}
+          periods={props.model.periods}
           rows={lineage.get(unit.key) ?? []}
           panelId={`${idPrefix}-preview-${String(index)}`}
           healthPanelId={details.healthPanelId}
@@ -166,7 +195,7 @@ function PreviewUnits({ model, health, onBackToEdit, onClarifyRecord }: PreviewU
           onInspect={details.openInspection}
           onCloseHealth={details.closeInspection}
           onClarify={(item) => {
-            clarifyRecord(unit.key, item, { onBackToEdit, onClarifyRecord });
+            clarifyRecord(unit.key, item, props);
           }}
         />
       ))}
@@ -186,7 +215,7 @@ function PreviewActions({
 }): JSX.Element {
   const t = useTranslations("guided");
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-wrap items-center justify-between gap-2">
       <Button type="button" variant="outline" onClick={onBackToEdit}>
         {t("preview.backToEdit")}
       </Button>
@@ -201,8 +230,27 @@ function PreviewActions({
   );
 }
 
+function PreviewEnd(props: GuidedPreviewStepProps & FoldState): JSX.Element {
+  return (
+    <>
+      <PreviewReadinessPanel {...props} />
+
+      <PreviewActions
+        emptySet={props.model.units.length === 0}
+        blockers={props.readiness.blockingIssues.length}
+        submitDisabled={props.submitDisabled}
+        onBackToEdit={props.onReturn ?? props.onBackToEdit}
+        onRequestSubmit={props.onRequestSubmit}
+      />
+    </>
+  );
+}
+
+/** A phone says first what is missing; its tabs lead back and its pinned button submits. */
 export function GuidedPreviewStep(props: GuidedPreviewStepProps): JSX.Element {
-  const { model, readiness, onBackToEdit, onRequestSubmit } = props;
+  const { model } = props;
+  const phone = usePhone();
+  const folds = usePreviewFolds();
   const t = useTranslations("guided");
   return (
     <section
@@ -210,21 +258,14 @@ export function GuidedPreviewStep(props: GuidedPreviewStepProps): JSX.Element {
       data-testid="guided-preview-step"
       className="space-y-4"
     >
+      {phone ? <PreviewReadinessPanel {...props} folds={folds} /> : null}
       <div>
         <PreviewHeading />
         <StatusOverviewColumnHeadings periods={model.periods} />
-        <PreviewUnits {...props} />
+        <PreviewUnits {...props} folds={folds} />
       </div>
 
-      <PreviewReadinessPanel {...props} />
-
-      <PreviewActions
-        emptySet={model.units.length === 0}
-        blockers={readiness.blockingIssues.length}
-        submitDisabled={props.submitDisabled}
-        onBackToEdit={props.onReturn ?? onBackToEdit}
-        onRequestSubmit={onRequestSubmit}
-      />
+      {phone ? null : <PreviewEnd {...props} folds={folds} />}
     </section>
   );
 }

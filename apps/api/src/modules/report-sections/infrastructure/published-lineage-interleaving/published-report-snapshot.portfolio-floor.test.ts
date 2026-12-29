@@ -293,17 +293,28 @@ describe("buildEscalationsFromReadSections — a status its risk explains", () =
 describe("buildAssembledReportFromPrismaRow — portfolio totals floor (Shape B)", () => {
   const STAGE_NAME = "Development";
   const AUTHOR_GROUP_ID = "abababab-abab-4aba-8aba-abababababab";
+  const ACTIVITY_PROJECT = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
   const FIXED_TIMESTAMP = new Date("2026-01-01T00:00:00.000Z");
 
-  // Full scalar defaults for Prisma.ReportGetPayload fixtures.
-  function fullProject(name: string) {
+  // Report-object shapes exactly as `reportSectionFullInclude` selects them.
+  // The former leadId column and GroupProduct row collapsed onto the Project:
+  // `groupId` plus the author's stageAssignments carry ownership today.
+  function assignedProject(name: string) {
     return {
       id: OWNED_PRODUCT,
       name,
       archived: false,
-      leadId: AUTHOR_ID,
-      createdAt: FIXED_TIMESTAMP,
-      updatedAt: FIXED_TIMESTAMP,
+      groupId: AUTHOR_GROUP_ID,
+      stageAssignments: [{ stageId: OWNED_STAGE_ID, stage: { name: STAGE_NAME, sortOrder: 4 } }],
+    };
+  }
+
+  function markedProject(name: string) {
+    return {
+      name,
+      groupId: AUTHOR_GROUP_ID,
+      jiraAccounts: [],
+      outgoingLinks: [],
     };
   }
 
@@ -368,26 +379,13 @@ describe("buildAssembledReportFromPrismaRow — portfolio totals floor (Shape B)
             },
             stageAssignments: [
               {
-                id: `${OWNED_STAGE_ID}-assignment`,
-                userId: AUTHOR_ID,
-                stageId: OWNED_STAGE_ID,
                 projectId: OWNED_PRODUCT,
-                createdAt: FIXED_TIMESTAMP,
-                project: {
-                  ...fullProject("CRM Portal"),
-                  stageAssignments: [],
-                  groupProducts: [
-                    {
-                      groupId: AUTHOR_GROUP_ID,
-                    },
-                  ],
-                },
+                stageId: OWNED_STAGE_ID,
                 stage: {
-                  id: OWNED_STAGE_ID,
                   name: STAGE_NAME,
                   sortOrder: 4,
-                  createdAt: FIXED_TIMESTAMP,
                 },
+                project: assignedProject("CRM Portal"),
               },
             ],
           },
@@ -395,13 +393,12 @@ describe("buildAssembledReportFromPrismaRow — portfolio totals floor (Shape B)
           // submitted status), one own risk on the owned stage.
           projectStatuses: [
             {
-              id: `${OWNED_PRODUCT}-status`,
-              reportSectionId: SECTION_ID,
-              createdAt: FIXED_TIMESTAMP,
-              updatedAt: FIXED_TIMESTAMP,
               projectId: OWNED_PRODUCT,
               status: "green" as const,
-              project: fullProject("CRM Portal"),
+              updatedAt: FIXED_TIMESTAMP,
+              titleOverride: null,
+              note: null,
+              project: markedProject("CRM Portal"),
             },
           ],
           stageStatuses: [],
@@ -411,7 +408,6 @@ describe("buildAssembledReportFromPrismaRow — portfolio totals floor (Shape B)
               id: "e421b0e4-caac-4218-9f40-d062f523b86b",
               stableId: "e421b0e4-caac-4218-9f40-d062f523b86b",
               reportSectionId: SECTION_ID,
-              activityId: null,
               createdAt: FIXED_TIMESTAMP,
               updatedAt: FIXED_TIMESTAMP,
               projectId: OWNED_PRODUCT,
@@ -425,7 +421,6 @@ describe("buildAssembledReportFromPrismaRow — portfolio totals floor (Shape B)
             },
           ],
           decisions: [],
-          activityStatuses: [],
           sectionReviews: [],
           itemOutcomeEvents: [],
         },
@@ -458,19 +453,19 @@ describe("buildAssembledReportFromPrismaRow — portfolio totals floor (Shape B)
     const row = reportRow("at-risk");
     const sourceSection = row.sections[0];
     if (!sourceSection) throw new Error("missing section fixture");
-    const sourceActivity = {
-      id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa-status",
-      reportSectionId: SECTION_ID,
-      createdAt: FIXED_TIMESTAMP,
-      updatedAt: FIXED_TIMESTAMP,
-      activityId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    // The former ActivityStatus row is a ProjectStatus on a Project without
+    // stage assignments; the weekly title and note live on the contribution.
+    const sourceContribution = {
+      projectId: ACTIVITY_PROJECT,
       status: "green" as const,
+      updatedAt: FIXED_TIMESTAMP,
       titleOverride: "Weekly customer duty",
       note: "Frozen weekly context",
-      activity: {
+      project: {
         name: "Catalogue customer duty",
+        groupId: AUTHOR_GROUP_ID,
         jiraAccounts: [],
-        activityProducts: [],
+        outgoingLinks: [],
       },
     };
     const report = buildAssembledReportFromPrismaRow({
@@ -478,23 +473,36 @@ describe("buildAssembledReportFromPrismaRow — portfolio totals floor (Shape B)
       sections: [
         {
           ...sourceSection,
-          activityStatuses: [sourceActivity],
+          projectStatuses: [...sourceSection.projectStatuses, sourceContribution],
         },
       ],
     });
     const snapshot = toPublishedSnapshotJson(report);
 
-    sourceActivity.titleOverride = "Changed draft title";
-    sourceActivity.note = "Changed draft note";
-    sourceActivity.activity.name = "Renamed catalogue title";
+    sourceContribution.titleOverride = "Changed draft title";
+    sourceContribution.note = "Changed draft note";
+    sourceContribution.project.name = "Renamed catalogue title";
 
-    expect(requirePublishedSnapshot(snapshot, row.id).sections[0]?.activities).toMatchObject([
-      {
-        activityName: "Weekly customer duty",
-        titleOverride: "Weekly customer duty",
-        note: "Frozen weekly context",
-      },
-    ]);
+    const publishedSection = requirePublishedSnapshot(snapshot, row.id).sections[0];
+    // The frozen title replaced the catalogue name, the note survived, and a
+    // fresh publication stores the contribution in `projects`, not the legacy
+    // `activities` field.
+    expect(publishedSection?.activities).toEqual([]);
+    expect(publishedSection?.projects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          projectId: ACTIVITY_PROJECT,
+          projectName: "Weekly customer duty",
+          titleOverride: "Weekly customer duty",
+          note: "Frozen weekly context",
+          reportedStatus: "green",
+          trafficLight: "green",
+          alarmFloor: null,
+          jiraAccounts: [],
+          linkedProducts: [],
+        }),
+      ]),
+    );
   });
 
   it("keeps a legacy snapshot's stored Activity label without override metadata", () => {
@@ -532,12 +540,17 @@ describe("buildAssembledReportFromPrismaRow — portfolio totals floor (Shape B)
       ],
     };
 
-    expect(requirePublishedSnapshot(snapshot, REPORT_ID).sections[0]?.activities).toMatchObject([
-      {
-        activityName: "Legacy frozen title",
+    const normalized = requirePublishedSnapshot(snapshot, REPORT_ID);
+    expect(normalized.schemaVersion).toBe(2);
+    expect(normalized.sections[0]?.activities).toEqual([]);
+    expect(normalized.sections[0]?.projects).toContainEqual(
+      expect.objectContaining({
+        projectId: ACTIVITY_PROJECT,
+        projectName: "Legacy frozen title",
         note: "Legacy frozen note",
-      },
-    ]);
+        trafficLight: "green",
+      }),
+    );
   });
 
   it("refuses to build a snapshot section without an author group anchor", () => {

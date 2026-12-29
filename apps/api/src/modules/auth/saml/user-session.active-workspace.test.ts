@@ -51,7 +51,7 @@ function activeWorkspacePrisma(role: Role, candidate: InvalidCandidate) {
         : { id: `section-${invalidId}`, reportId: invalidId },
     );
   });
-  const reportFindFirst = vi.fn((args: { where: unknown }) =>
+  const reportFindFirst = vi.fn((args: { where: unknown }): Promise<{ id: string } | null> =>
     Promise.resolve(
       isDeepStrictEqual(args.where, LIVE_REPORT_PREDICATE)
         ? { id: LIVE_REPORT_ID }
@@ -106,7 +106,10 @@ describe("buildUserSession active workspace lifecycle filter", () => {
 
       expect(reportSectionFindFirst.mock.calls[0]?.[0]).toMatchObject({
         where: { authorId: USER_ID, report: LIVE_REPORT_PREDICATE },
-        orderBy: { report: { createdAt: "desc" } },
+        orderBy:
+          role === "lead"
+            ? [{ report: { periodState: "desc" } }, { report: { periodStart: "desc" } }]
+            : { report: { createdAt: "desc" } },
       });
       expect(session.activeReportId).toBe(LIVE_REPORT_ID);
 
@@ -120,6 +123,48 @@ describe("buildUserSession active workspace lifecycle filter", () => {
           orderBy: { createdAt: "desc" },
         });
       }
+    },
+  );
+});
+
+describe("lead login during a publication", () => {
+  it.each([
+    ["reopened", true, LIVE_SECTION_ID],
+    ["reopened", false, null],
+    ["published", true, null],
+  ] as const)(
+    "does not create an overlapping week (%s, owns section: %s)",
+    async (periodStatus, owns, expected) => {
+      const { prisma, reportSectionFindFirst, reportFindFirst } = activeWorkspacePrisma(
+        "lead",
+        "archived",
+      );
+      reportSectionFindFirst.mockResolvedValueOnce(null);
+      const row = {
+        id: LIVE_REPORT_ID,
+        periodStatus,
+        sections: owns ? [{ id: LIVE_SECTION_ID, reportId: LIVE_REPORT_ID }] : [],
+      };
+      reportFindFirst.mockResolvedValueOnce(row).mockResolvedValueOnce(null);
+      const session = await buildUserSession(
+        prisma,
+        {
+          samlId: "lead-saml",
+          email: "lead@weeklyreport.local",
+          displayName: "Lead",
+          role: "lead",
+        },
+        { provisionLeadWorkspace: failIfProvisioned },
+      );
+      expect(session.activeReportSectionId).toBe(expected);
+      expect(session.activeReportId).toBe(expected ? LIVE_REPORT_ID : null);
+      const lookup = reportFindFirst.mock.calls[0]?.[0];
+      expect(lookup).toMatchObject({
+        where: { archived: false, status: "published" },
+        select: { sections: { where: { authorId: USER_ID } } },
+      });
+      expect(lookup).toHaveProperty("where.periodStart.lte", expect.any(Date));
+      expect(lookup).toHaveProperty("where.periodEnd.gte", expect.any(Date));
     },
   );
 });

@@ -426,8 +426,18 @@ describe("NavBar — role-aware visibility", () => {
     expectInactiveLink(container, "/reports");
   });
 
-  it("gives /reports/trends its own nav destination for every role", () => {
-    for (const role of ["lead", "head", "admin", "viewer"] as const) {
+  it("keeps lead navigation focused on the report and history even at a saved Trends URL", () => {
+    setRole("lead");
+    setRoute("/reports/trends");
+    const { container } = render(<NavBar />);
+    expectLinkMissing(container, "/reports/trends");
+    expectLinkExists(container, "/reporter/report");
+    expectLinkExists(container, "/reports");
+    expectInactiveLink(container, "/reports");
+  });
+
+  it("keeps Trends active for head, admin and viewer", () => {
+    for (const role of ["head", "admin", "viewer"] as const) {
       setRole(role);
       setRoute("/reports/trends");
 

@@ -48,6 +48,7 @@ export interface AdminProductView {
   id: string;
   name: string;
   leadOwnerId: string;
+  assignedLeads?: readonly { id: string; name: string }[];
   stages: StageAssignment[];
   status: "active" | "archived";
   updatedAt?: string | null;

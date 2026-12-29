@@ -28,8 +28,10 @@ interface Props {
   }>;
 }
 
-const resolveTab = (tab: string | string[] | undefined): AdminTab =>
-  typeof tab === "string" && isAdminTab(tab) ? tab : "users";
+const resolveTab = (tab: string | string[] | undefined): AdminTab => {
+  if (tab === "activities") return "products";
+  return typeof tab === "string" && isAdminTab(tab) ? tab : "users";
+};
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const [{ tab }, locale] = await Promise.all([searchParams, getLocale().then(resolveLocale)]);

@@ -9,6 +9,7 @@ import type { ReportSectionReadModel, TrafficLightStatus } from "@weeklyreport/s
 export const SECTION_ID = "11111111-1111-4111-8111-111111111111";
 const REPORT_ID = "22222222-2222-4222-8222-222222222222";
 export const AUTHOR_ID = "33333333-3333-4333-8333-333333333333";
+const OWNED_PROJECT_NAME = "Owned Project";
 export const OWNED_PROJECT = "44444444-4444-4444-8444-444444444444";
 export const UNOWNED_PROJECT = "55555555-5555-4555-8555-555555555555";
 export const STAGE_ID = "66666666-6666-4666-8666-666666666666";
@@ -28,13 +29,12 @@ type FullOwnedStageAssignment = Prisma.StageAssignmentGetPayload<{
     project: {
       include: {
         stageAssignments: { include: { stage: true } };
-        groupProducts: { select: { groupId: true } };
       };
     };
   };
 }>;
 
-type FullProjectStatus = Prisma.ProjectStatusGetPayload<{ include: { project: true } }>;
+type FullProjectStatus = PrismaReportSectionWithRelations["projectStatuses"][number];
 
 type FullItemRecord = Prisma.ItemGetPayload<{
   include: {
@@ -75,7 +75,6 @@ export type FabricatedRow = Pick<
   | "items"
   | "risks"
   | "decisions"
-  | "activityStatuses"
   | "sectionReviews"
   | "itemOutcomeEvents"
 > & {
@@ -96,9 +95,10 @@ function fullProjectScalars(
 ) {
   return {
     id: overrides.id ?? OWNED_PROJECT,
-    name: overrides.name ?? "Owned Project",
+    name: overrides.name ?? OWNED_PROJECT_NAME,
     archived: overrides.archived ?? false,
-    leadId: AUTHOR_ID,
+    groupId: OWNER_GROUP_ID,
+    jiraAccounts: [],
     createdAt: FIXED_TIMESTAMP,
     updatedAt: FIXED_TIMESTAMP,
   };
@@ -138,7 +138,6 @@ export function fullOwnedStageAssignment(
     project: {
       ...fullProjectScalars(overrides.project),
       stageAssignments: overrides.crossLeadAssignments ?? [],
-      groupProducts: [{ groupId: OWNER_GROUP_ID }],
     },
     stage: fullStage(STAGE_ID, "Development", DEVELOPMENT_STAGE_SORT_ORDER),
   };
@@ -165,7 +164,6 @@ export function baseRow(overrides: Partial<FabricatedRow> = {}): FabricatedRow {
     items: [],
     risks: [],
     decisions: [],
-    activityStatuses: [],
     sectionReviews: [],
     itemOutcomeEvents: [],
     ...overrides,
@@ -182,13 +180,12 @@ export function fullProjectStatus(overrides: {
   project?: Partial<{ id: string; name: string; archived: boolean }>;
 }): FullProjectStatus {
   return {
-    id: `${overrides.projectId}-status`,
-    reportSectionId: SECTION_ID,
-    createdAt: FIXED_TIMESTAMP,
+    titleOverride: null,
+    note: null,
     updatedAt: FIXED_TIMESTAMP,
     projectId: overrides.projectId,
     status: overrides.status,
-    project: fullProjectScalars(overrides.project),
+    project: { ...fullProjectScalars(overrides.project), outgoingLinks: [] },
   };
 }
 
@@ -213,8 +210,7 @@ export function fullItem(overrides: ItemOverrides = {}): FullItemRecord {
     id: overrides.id ?? "88888888-8888-4888-8888-888888888888",
     stableId: overrides.id ?? "88888888-8888-4888-8888-888888888888",
     reportSectionId: SECTION_ID,
-    projectId: overrides.projectId ?? null,
-    activityId: overrides.activityId ?? null,
+    projectId: overrides.projectId ?? overrides.activityId ?? OWNED_PROJECT,
     type: overrides.type ?? "current",
     text: overrides.text ?? "Item",
     tag: overrides.tag ?? "feature",
@@ -227,7 +223,7 @@ export function fullItem(overrides: ItemOverrides = {}): FullItemRecord {
     createdAt: FIXED_TIMESTAMP,
     updatedAt: FIXED_TIMESTAMP,
     stageNames: overrides.stageNames ?? [],
-    project: overrides.project ?? null,
+    project: overrides.project ?? { name: OWNED_PROJECT_NAME },
     recordComments: [],
   };
 }
@@ -249,8 +245,7 @@ export function fullRisk(
     id: overrides.id ?? "77777777-7777-4777-8777-777777777777",
     stableId: overrides.id ?? "77777777-7777-4777-8777-777777777777",
     reportSectionId: SECTION_ID,
-    projectId: overrides.projectId ?? null,
-    activityId: overrides.activityId ?? null,
+    projectId: overrides.projectId ?? overrides.activityId ?? OWNED_PROJECT,
     risk: overrides.risk ?? "Risk",
     impact: overrides.impact ?? "Impact",
     mitigation: overrides.mitigation ?? "Mitigation",
@@ -258,7 +253,7 @@ export function fullRisk(
     createdAt: FIXED_TIMESTAMP,
     updatedAt: FIXED_TIMESTAMP,
     stageNames: overrides.stageNames ?? [],
-    project: overrides.project ?? null,
+    project: overrides.project ?? { name: OWNED_PROJECT_NAME },
     recordComments: [],
   };
 }
@@ -281,8 +276,7 @@ export function fullDecision(overrides: DecisionOverrides = {}): FullDecisionRec
     id: overrides.id ?? "99999999-9999-4999-8999-999999999999",
     stableId: overrides.id ?? "99999999-9999-4999-8999-999999999999",
     reportSectionId: SECTION_ID,
-    productId: overrides.productId ?? null,
-    activityId: overrides.activityId ?? null,
+    projectId: overrides.productId ?? overrides.activityId ?? OWNED_PROJECT,
     text: overrides.text ?? "Decision",
     owner: overrides.owner ?? "Owner",
     deadline: overrides.deadline ?? null,
@@ -291,7 +285,7 @@ export function fullDecision(overrides: DecisionOverrides = {}): FullDecisionRec
     createdAt: FIXED_TIMESTAMP,
     updatedAt: FIXED_TIMESTAMP,
     stageNames: overrides.stageNames ?? [],
-    project: overrides.project ?? null,
+    project: overrides.project ?? { name: OWNED_PROJECT_NAME },
     recordComments: [],
   };
 }

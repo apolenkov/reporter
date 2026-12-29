@@ -307,7 +307,7 @@ describe("LeadCompletionActions", () => {
     expect(autosave.forceSave).not.toHaveBeenCalled();
   });
 
-  it("floors every header action at the mobile touch target without changing desktop density", () => {
+  it("floors every header action at the minimum touch height and enforces width on mobile", () => {
     render(
       <LeadCompletionActions
         autosave={autosave}
@@ -321,9 +321,9 @@ describe("LeadCompletionActions", () => {
     const group = screen.getByRole("group", {
       name: "Header completion actions",
     });
-    expect(group.className).toContain("max-md:[&_button]:min-h-[var(--touch-target-min)]");
+    expect(group).toHaveClass("[&_button]:min-h-[var(--touch-target-min)]");
     expect(group.className).toContain("max-md:[&_button]:min-w-[var(--touch-target-min)]");
-    expect(group.className).toContain("[&_button]:min-h-10");
+    expect(group).not.toHaveClass("[&_button]:min-h-10");
   });
   it("counts pending review in the header presentation and blocks Submit", async () => {
     const onReviewPending = vi.fn();

@@ -121,7 +121,7 @@ function WeekHeaderSkeleton() {
       data-testid="lead-skeleton-header"
       data-layout-key="lead-report-header"
       data-layout-stability="position-size"
-      className="lead-week-header flex min-w-0 flex-col gap-2 pb-2"
+      className="lead-week-header flex min-w-0 flex-col gap-2 pb-2 max-md:hidden"
     >
       <div className="flex min-h-[var(--touch-target-min)] min-w-0 items-center justify-between gap-x-3">
         <Skeleton className="h-7 w-64 max-w-full" />
@@ -136,7 +136,7 @@ function WeekStepsSkeleton() {
   return (
     <div
       data-testid="lead-skeleton-steps"
-      className="flex min-h-[var(--touch-target-min)] items-center gap-5 border-b border-[var(--color-border)]"
+      className="flex min-h-[var(--touch-target-min)] items-center gap-5 border-b border-[var(--color-border)] max-md:justify-between"
     >
       <Skeleton className="h-4 w-24" />
       <Skeleton className="h-4 w-28" />
@@ -156,7 +156,7 @@ function WeekColumnSkeleton() {
         <div
           key={index}
           data-testid="lead-skeleton-record-row"
-          className="overview-record flex min-h-[var(--touch-target-min)] min-w-0 items-center gap-3 border-b border-border px-1.5 py-1.5"
+          className="overview-record flex min-h-[var(--touch-target-min)] min-w-0 items-center gap-3 border-b border-border px-1.5 py-1.5 max-md:hidden"
         >
           <Skeleton className="size-4 shrink-0 rounded-full" />
           <Skeleton className="h-4 min-w-0 flex-1 max-w-[18rem]" />
@@ -186,6 +186,22 @@ function OverviewRecordsSkeleton() {
         <WeekColumnSkeleton />
       </div>
     </section>
+  );
+}
+
+// On a phone one card is open and the others are folded to their names.
+function FoldedCardsSkeleton() {
+  return (
+    <div data-testid="lead-skeleton-folded-cards" className="space-y-2 md:hidden">
+      {Array.from({ length: OVERVIEW_RECORD_ROWS }, (_, index) => (
+        <div
+          key={index}
+          className="grid h-15 content-center rounded-lg border border-border bg-card px-3.5"
+        >
+          <Skeleton className="h-4 w-40" />
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -224,6 +240,7 @@ function OverviewLoadingSkeleton({ label }: { readonly label: string }) {
         <WeekHeaderSkeleton />
         <WeekStepsSkeleton />
         <OverviewRecordsSkeleton />
+        <FoldedCardsSkeleton />
       </div>
     </LeadCompletionLayout>
   );

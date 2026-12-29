@@ -243,7 +243,7 @@ function ProductsTabFilters(props: ProductsTabFiltersProps) {
 }
 
 export interface ProductsTabHeaderProps {
-  readonly activeCount: number;
+  readonly activeCount: number | undefined;
   readonly archivedCount: number;
   readonly localSearch: string;
   readonly onLocalSearchChange: (next: string) => void;
@@ -268,10 +268,13 @@ export function ProductsTabHeader(props: ProductsTabHeaderProps): JSX.Element {
   const t = useTranslations("adminCore");
   return (
     <TabHeader
+      testId="products-tab-header"
       title={t("products.title")}
       description={t("products.description")}
       count={
-        <ProductsTabCount activeCount={props.activeCount} archivedCount={props.archivedCount} />
+        props.activeCount !== undefined ? (
+          <ProductsTabCount activeCount={props.activeCount} archivedCount={props.archivedCount} />
+        ) : undefined
       }
       filters={<ProductsTabFilters {...props} />}
       filtersActiveCount={props.filtersActiveCount}

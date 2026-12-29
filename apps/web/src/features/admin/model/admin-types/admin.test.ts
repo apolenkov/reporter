@@ -241,6 +241,26 @@ describe("mapAdminSnapshot", () => {
     expect(archived?.status).toBe("archived");
   });
 
+  it("keeps unassigned and shared objects without inventing a single owner", () => {
+    const snapshot = makeSnapshot({
+      projects: [
+        { id: UUID_A, name: "Shared", archived: false, leadIds: [UUID_A, UUID_B] },
+        { id: UUID_C, name: "Unassigned", archived: false, leadIds: [] },
+      ],
+    });
+    const { products } = mapAdminSnapshot(snapshot);
+    expect(products).toMatchObject([
+      {
+        leadOwnerId: "",
+        assignedLeads: [
+          { id: UUID_A, name: "Lead Person" },
+          { id: UUID_B, name: "Head Person" },
+        ],
+      },
+      { leadOwnerId: "", assignedLeads: [] },
+    ]);
+  });
+
   it("synthesizes a 7-stage empty assignment grid for every product", () => {
     const mapped = mapAdminSnapshot(makeSnapshot());
     for (const product of mapped.products) {

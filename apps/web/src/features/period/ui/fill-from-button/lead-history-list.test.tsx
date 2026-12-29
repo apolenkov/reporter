@@ -39,11 +39,11 @@ describe("LeadHistoryList", () => {
     );
     expect(screen.getByText("Week 20, May 11-17, 2026")).toBeInTheDocument();
     // Status counts name their unit and stay readable without color vision.
-    expect(screen.getByText("2 products on track")).toBeVisible();
-    expect(screen.getByText("1 product blocked")).toBeVisible();
-    expect(screen.queryByText(/0 products/)).not.toBeInTheDocument();
+    expect(screen.getByText("2 objects on track")).toBeVisible();
+    expect(screen.getByText("1 object blocked")).toBeVisible();
+    expect(screen.queryByText(/0 objects/)).not.toBeInTheDocument();
     expect(
-      screen.getByText("3 products: 2 on track, 1 blocked · 5 items · 1 risk · 2 decisions"),
+      screen.getByText("3 objects: 2 on track, 1 blocked · 5 items · 1 risk · 2 decisions"),
     ).toBeInTheDocument();
     expect(screen.getByText("Last edit")).toBeInTheDocument();
     const lastEdit = screen.getByText("2 hours ago");
@@ -77,11 +77,11 @@ describe("LeadHistoryList", () => {
   it.each([
     [
       { green: 8, yellow: 0, red: 0, empty: 4 },
-      "12 продуктов: 8 в графике, 4 без статуса · 5 позиций · 1 риск · 2 решения",
+      "12 объектов: 8 в графике, 4 без статуса · 5 позиций · 1 риск · 2 решения",
     ],
     [
       { green: 0, yellow: 1, red: 1, empty: 0 },
-      "2 продукта: 1 под риском, 1 заблокирован · 5 позиций · 1 риск · 2 решения",
+      "2 объекта: 1 под риском, 1 заблокирован · 5 позиций · 1 риск · 2 решения",
     ],
     [{ green: 3, yellow: 0, red: 0, empty: 0 }, "Всё в графике · 5 позиций · 1 риск · 2 решения"],
     [{ green: 0, yellow: 0, red: 0, empty: 0 }, "Нет статусов · 5 позиций · 1 риск · 2 решения"],
@@ -103,7 +103,7 @@ describe("LeadHistoryList", () => {
     );
 
     expect(
-      screen.getByText(/ · Продуктов со статусом, но без риска или блокера: 2 · /),
+      screen.getByText(/ · Объектов со статусом, но без риска или блокера: 2 · /),
     ).toBeVisible();
   });
 
@@ -116,7 +116,7 @@ describe("LeadHistoryList", () => {
         entries={[{ ...entry, trafficLights: { green: 8, yellow: 0, red: 0, empty: 4 } }]}
       />,
     );
-    expect(screen.getByText("4 products without a status")).toBeVisible();
+    expect(screen.getByText("4 objects without a status")).toBeVisible();
     expect(screen.queryByText(/All on track/)).not.toBeInTheDocument();
   });
 
@@ -159,12 +159,12 @@ describe("LeadHistoryList", () => {
   });
 
   it.each([
-    [{ green: 1, yellow: 0, red: 0, empty: 0 }, "1 продукт в графике"],
-    [{ green: 3, yellow: 0, red: 0, empty: 0 }, "3 продукта в графике"],
-    [{ green: 0, yellow: 5, red: 0, empty: 0 }, "5 продуктов под риском"],
-    [{ green: 0, yellow: 0, red: 1, empty: 0 }, "1 продукт заблокирован"],
-    [{ green: 0, yellow: 0, red: 2, empty: 0 }, "2 продукта заблокировано"],
-    [{ green: 0, yellow: 0, red: 0, empty: 21 }, "21 продукт без статуса"],
+    [{ green: 1, yellow: 0, red: 0, empty: 0 }, "1 объект в графике"],
+    [{ green: 3, yellow: 0, red: 0, empty: 0 }, "3 объекта в графике"],
+    [{ green: 0, yellow: 5, red: 0, empty: 0 }, "5 объектов под риском"],
+    [{ green: 0, yellow: 0, red: 1, empty: 0 }, "1 объект заблокирован"],
+    [{ green: 0, yellow: 0, red: 2, empty: 0 }, "2 объекта заблокировано"],
+    [{ green: 0, yellow: 0, red: 0, empty: 21 }, "21 объект без статуса"],
   ])("names the unit of the chip %o in Russian", (trafficLights, chip) => {
     render(
       <I18nProvider initialLocale="ru">

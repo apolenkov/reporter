@@ -85,10 +85,12 @@ describe("ArchivePrismaRepository (integration)", () => {
       },
     });
     await prisma.project.create({
-      data: { id: projectBId, name: "Project B", leadId: leadBId },
-    });
-    await prisma.groupProduct.create({
-      data: { groupId: groupBId, productId: projectBId },
+      data: {
+        id: projectBId,
+        name: "Project B",
+        groupId: groupBId,
+        leads: { create: { leadId: leadBId } },
+      },
     });
     const sectionB = await prisma.reportSection.create({
       data: {

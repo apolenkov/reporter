@@ -120,7 +120,7 @@ describe("mergeSection stored product status", () => {
     expect(resolved.projects[0]?.trafficLight).toBe("green");
   });
 
-  it("keeps the client's status only for a product without own stages", () => {
+  it("preserves the author's unstaged mark separately from an unconfirmed signal", () => {
     const input: DraftSaveInput = {
       ...baseInput,
       projectStatuses: [{ projectId: PROJECT_ID, status: "yellow" }],
@@ -133,10 +133,10 @@ describe("mergeSection stored product status", () => {
     expect(
       mergeSection(section, input, { nextStatus: "draft", now: NOW }).projects[0]?.trafficLight,
     ).toBeNull();
-    expect(
-      mergeSection(withoutStages, input, { nextStatus: "draft", now: NOW }).projects[0]
-        ?.trafficLight,
-    ).toBe("yellow");
+    const saved = mergeSection(withoutStages, input, { nextStatus: "draft", now: NOW });
+    expect(saved.projects[0]).toMatchObject({ reportedStatus: "yellow", trafficLight: null });
+    const unchanged = mergeSection(saved, baseInput, { nextStatus: "draft", now: NOW });
+    expect(unchanged.projects[0]).toMatchObject({ reportedStatus: "yellow", trafficLight: null });
   });
 
   it("keeps the persisted stage status when an entry omits status (never clears)", () => {

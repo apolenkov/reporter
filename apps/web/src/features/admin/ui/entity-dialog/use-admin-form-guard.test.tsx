@@ -4,11 +4,9 @@ import { type JSX, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { SessionContext } from "../../../../shared/lib/auth/session-provider";
-import { EMPTY_ACTIVITY_FORM } from "../../model/activity-form";
 import { EMPTY_GROUP_FORM } from "../../model/admin-types/group-form";
 import { EMPTY_PRODUCT_FORM } from "../../model/admin-types/product-form";
 import { emptyForm } from "../../model/timezone-options/user-form";
-import { ActivityEditDialog } from "../activities-table/activity-edit-dialog";
 import { GroupEditDialog } from "../groups/group-edit-dialog";
 import { ProductEditDialog } from "../jobs-tab/product-edit-dialog";
 import { UserEditDialog } from "../use-products-tab-state/user-edit-dialog";
@@ -54,21 +52,6 @@ function ProductHost({ onClose }: HostProps) {
   );
 }
 
-function ActivityHost({ onClose }: HostProps) {
-  const [form, setForm] = useState(EMPTY_ACTIVITY_FORM);
-  return (
-    <ActivityEditDialog
-      {...common}
-      editingActivity={null}
-      form={form}
-      onFormChange={setForm}
-      groups={[]}
-      products={[]}
-      onClose={onClose}
-    />
-  );
-}
-
 function GroupHost({ onClose }: HostProps) {
   const [form, setForm] = useState(EMPTY_GROUP_FORM);
   return (
@@ -88,7 +71,6 @@ function GroupHost({ onClose }: HostProps) {
 const HOSTS: readonly [string, (props: HostProps) => JSX.Element][] = [
   ["user", UserHost],
   ["product", ProductHost],
-  ["activity", ActivityHost],
   ["group", GroupHost],
 ];
 

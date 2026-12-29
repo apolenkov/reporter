@@ -1,13 +1,19 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { showOnPhone } from "../../../../shared/hooks/viewport/show-on-phone.test-support";
 import type { AdminUserView } from "../../model/admin-types/admin-types";
 import {
   useStageAssignmentData,
   useStageAssignmentMutations,
 } from "../../model/timezone-options/use-stage-assignments";
 import { StageAssignmentEditor } from "./stage-assignment-editor";
+import { StageDrafts } from "./stage-drafts";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 vi.mock("../../model/timezone-options/use-stage-assignments", () => ({
   useStageAssignmentData: vi.fn(),
@@ -58,12 +64,130 @@ function mockHooks({
     refetch: vi.fn(),
   });
   vi.mocked(useStageAssignmentMutations).mockReturnValue({
-    saveMut: { isPending: false, mutate: saveMutate },
-    deleteMut: { isPending: false, mutate: deleteMutate },
+    saveMut: { isPending: false, mutate: saveMutate, mutateAsync: saveMutate },
+    deleteMut: { isPending: false, mutate: deleteMutate, mutateAsync: deleteMutate },
   } as unknown as ReturnType<typeof useStageAssignmentMutations>);
 }
 
 describe("StageAssignmentEditor", () => {
+  it("keeps an unsaved requirement through collapse and only saves a named lead", () => {
+    const saveMutate = vi.fn();
+    mockHooks({ assignments: [], filteredLeads: [ELIGIBLE_LEAD], saveMutate });
+    const editor = <StageAssignmentEditor projectId="product-1" projectName="Example" leads={[]} />;
+    const view = render(<StageDrafts>{editor}</StageDrafts>);
+    expect(screen.queryByRole("button", { name: "Edit stages" })).toBeNull();
+    const picker = screen.getByRole("combobox");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Design" }));
+    expect(picker).toBeEnabled();
+    expect(picker).toHaveDisplayValue("Who reports?");
+    expect(screen.getByText(/Choose a reporter for Design/u)).toBeVisible();
+    expect(saveMutate).not.toHaveBeenCalled();
+    view.rerender(<StageDrafts>{null}</StageDrafts>);
+    view.rerender(<StageDrafts>{editor}</StageDrafts>);
+    expect(screen.getByRole("checkbox", { name: "Design" })).toBeChecked();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "u-eligible" } });
+    expect(saveMutate).toHaveBeenCalledWith({
+      stageId: "design",
+      projectId: "product-1",
+      userId: "u-eligible",
+      expectedUserId: null,
+    });
+  });
+
+  it("opens a separate stage list on the phone and keeps pending choices after Done", async () => {
+    showOnPhone();
+    mockHooks({ assignments: [], filteredLeads: [ELIGIBLE_LEAD] });
+    render(<StageAssignmentEditor projectId="a" projectName="Example" leads={[]} />);
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.getByText("No stages needed")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Edit stages" }));
+    const sheet = within(screen.getByRole("dialog", { name: "Stages" }));
+    expect(sheet.queryByRole("combobox")).toBeNull();
+    await userEvent.click(sheet.getByRole("checkbox", { name: "Design" }));
+    expect(sheet.getByRole("combobox")).toBeEnabled();
+    expect(sheet.getByRole("status")).toHaveTextContent("Choose a reporter for Design");
+    await userEvent.click(sheet.getByRole("button", { name: "Done" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("Who reports?", { selector: "span" })).toBeVisible();
+  });
+
+  it("discards a changed lead or removal on Close and writes only on Done", async () => {
+    showOnPhone();
+    const saveMutate = vi.fn();
+    const deleteMutate = vi.fn();
+    mockHooks({
+      assignments: [RETAINED_ASSIGNMENT],
+      filteredLeads: [ELIGIBLE_LEAD],
+      saveMutate,
+      deleteMutate,
+    });
+    const view = render(
+      <StageAssignmentEditor projectId="product-1" projectName="Example" leads={[]} />,
+    );
+    async function open() {
+      await userEvent.click(screen.getByRole("button", { name: "Edit stages" }));
+      return within(screen.getByRole("dialog"));
+    }
+    const change = await open();
+    await userEvent.selectOptions(change.getByRole("combobox"), ELIGIBLE_LEAD.id);
+    expect(change.getByRole("combobox")).toHaveDisplayValue("Petrov A.");
+    await userEvent.click(change.getByRole("button", { name: "Close" }));
+    const remove = await open();
+    expect(remove.getByRole("combobox")).toHaveDisplayValue("Smith J.M.");
+    await userEvent.click(remove.getByRole("checkbox"));
+    await userEvent.click(remove.getByRole("button", { name: "Close" }));
+    expect(saveMutate).not.toHaveBeenCalled();
+    expect(deleteMutate).not.toHaveBeenCalled();
+    const keep = await open();
+    expect(keep.getByRole("checkbox")).toBeChecked();
+    await userEvent.selectOptions(keep.getByRole("combobox"), ELIGIBLE_LEAD.id);
+    expect(keep.getByRole("combobox")).toHaveFocus();
+    vi.unstubAllGlobals();
+    view.rerender(<StageAssignmentEditor projectId="product-1" projectName="Example" leads={[]} />);
+    expect(screen.getByRole("combobox", { hidden: true })).toHaveDisplayValue("Petrov A.");
+    expect(keep.getByRole("combobox")).toHaveFocus();
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "Edit stages" })).toBeNull();
+    });
+    expect(screen.getByRole("checkbox")).toBeChecked();
+    expect(saveMutate).toHaveBeenCalledExactlyOnceWith({
+      projectId: "product-1",
+      stageId: "design",
+      expectedUserId: "u-retained",
+      userId: "u-eligible",
+    });
+  });
+
+  it("discards an Escape-closed phone choice and returns focus to the Edit stages button", async () => {
+    showOnPhone();
+    const saveMutate = vi.fn();
+    const deleteMutate = vi.fn();
+    mockHooks({ assignments: [], filteredLeads: [ELIGIBLE_LEAD], saveMutate, deleteMutate });
+    const user = userEvent.setup();
+    render(<StageAssignmentEditor projectId="product-1" projectName="Example" leads={[]} />);
+    const trigger = screen.getByRole("button", { name: "Edit stages" });
+    trigger.focus();
+    await user.keyboard("{Enter}");
+    const sheet = within(screen.getByRole("dialog", { name: "Stages" }));
+    await user.click(sheet.getByRole("checkbox", { name: "Design" }));
+    await user.selectOptions(sheet.getByRole("combobox"), ELIGIBLE_LEAD.id);
+    expect(sheet.getByRole("combobox")).toHaveValue(ELIGIBLE_LEAD.id);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => {
+      expect(trigger).toHaveFocus();
+    });
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.getByText("No stages needed")).toBeVisible();
+    await user.keyboard("{Enter}");
+    const again = within(screen.getByRole("dialog", { name: "Stages" }));
+    expect(again.getByRole("checkbox", { name: "Design" })).not.toBeChecked();
+    expect(again.queryByRole("combobox")).toBeNull();
+    expect(saveMutate).toHaveBeenCalledTimes(0);
+    expect(deleteMutate).toHaveBeenCalledTimes(0);
+  });
+
   it("shows the shared loading skeleton with a busy status", () => {
     const refetch = vi.fn();
     vi.mocked(useStageAssignmentData).mockReturnValue({
@@ -144,7 +268,7 @@ describe("StageAssignmentEditor", () => {
     expect(refetch).toHaveBeenCalledOnce();
   });
 
-  it("uses readable foreground text and keeps stage color decorative", () => {
+  it("keeps the selectors in place and disabled until the matching checkbox is checked", () => {
     vi.mocked(useStageAssignmentData).mockReturnValue({
       stages: [
         { id: "design", name: "Design", sortOrder: 1 },
@@ -170,14 +294,13 @@ describe("StageAssignmentEditor", () => {
       const label = screen.getByText(name).closest("label");
       expect(label).toHaveClass("text-[var(--color-foreground)]");
       expect(label).not.toHaveAttribute("style");
-      expect(label?.querySelector('[aria-hidden="true"]')).toHaveStyle({
-        backgroundColor:
-          name === "Design" ? "var(--color-stage-design)" : "var(--color-stage-support)",
-      });
+      expect(screen.getByRole("checkbox", { name })).not.toBeChecked();
     }
 
     expect(screen.getAllByRole("combobox")).toHaveLength(2);
     for (const stageSelect of screen.getAllByRole("combobox")) {
+      expect(stageSelect).toBeDisabled();
+      expect(stageSelect).toHaveDisplayValue("Not needed");
       expect(stageSelect).toHaveAttribute("data-interaction-effect", "mutation-required");
     }
     expect(document.querySelector('[aria-busy="true"]')).toBeNull();
@@ -205,7 +328,7 @@ describe("StageAssignmentEditor", () => {
       name: "Assign Design stage for Reference product",
     });
     expect(select).toHaveValue("u-retained");
-    expect(within(select).getAllByRole("option")).toHaveLength(3);
+    expect(within(select).getAllByRole("option")).toHaveLength(2);
     const retained = within(select).getByRole("option", {
       name: "Smith J.M.",
     });
@@ -241,7 +364,7 @@ describe("StageAssignmentEditor", () => {
       projectId: "product-1",
       expectedUserId: "u-retained",
     });
-    fireEvent.change(select, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Design" }));
     expect(deleteMutate).toHaveBeenCalledWith({ id: "a-1", expectedUserId: "u-retained" });
   });
 
@@ -259,10 +382,8 @@ describe("StageAssignmentEditor", () => {
       name: "Assign Design stage for Reference product",
     });
     expect(select).toHaveValue("u-eligible");
-    // R20: the empty option is capitalised like its siblings.
-    expect(within(select).getByRole("option", { name: "Unassigned" })).toBeInTheDocument();
     const options = within(select).getAllByRole("option");
-    expect(options).toHaveLength(2);
+    expect(options).toHaveLength(1);
     for (const option of options) {
       expect(option).not.toBeDisabled();
     }

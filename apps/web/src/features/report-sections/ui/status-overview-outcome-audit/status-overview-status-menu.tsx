@@ -1,6 +1,6 @@
 import type { ItemWorkflowStatus } from "@weeklyreport/shared";
 import { DropdownMenuItem } from "@weeklyreport/ui/components/ui/dropdown-menu";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import type { JSX } from "react";
 import { toast } from "sonner";
 
@@ -87,24 +87,6 @@ type ChooseStatusArgs = Pick<ActionProps, "onSetStatus" | "onConfirmItem"> & {
   readonly onInlineChoice: (opensInput: boolean) => void;
 };
 
-/**
- * Done is the one status the icon writes in a single click. It stays out of
- * the quick path where Done is already set (the icon then serves to change it)
- * or where no status can be written yet: a covering risk, an open input or a
- * running write (the lock), an unconfirmed carry (the menu holds its
- * confirmation), and a terminal outcome (only its menu can lift it).
- */
-export function canMarkDoneQuickly(item: StatusOverviewItem, lockReason: string | null): boolean {
-  return (
-    item.source === "current" &&
-    item.workflowStatus !== "done" &&
-    item.resolution == null &&
-    item.needsConfirmation !== true &&
-    !item.statusRiskText &&
-    lockReason === null
-  );
-}
-
 // Choosing the status a carried item already shows is the confirmation.
 export function chooseStatus({
   item,
@@ -169,6 +151,7 @@ export function WeekMoveOption({
   onMoveItem,
 }: WeekMoveProps): JSX.Element {
   const t = useTranslations("leadOverview");
+  const back = item.source === "next";
   const reason = moveReason ?? (!onMoveItem ? t("ctl.cm") : undefined);
   return (
     <DropdownMenuItem
@@ -178,11 +161,11 @@ export function WeekMoveOption({
         if (reason) {
           event.preventDefault();
           toast.info(reason);
-        } else onMoveItem?.(item, "next", focusKey);
+        } else onMoveItem?.(item, back ? "current" : "next", focusKey);
       }}
     >
-      <ArrowRight />
-      {t("sh.mn")}
+      {back ? <ArrowLeft /> : <ArrowRight />}
+      {t(back ? "sh.mt" : "sh.mn")}
     </DropdownMenuItem>
   );
 }

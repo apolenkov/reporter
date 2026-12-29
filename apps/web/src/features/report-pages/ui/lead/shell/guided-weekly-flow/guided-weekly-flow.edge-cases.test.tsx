@@ -76,7 +76,7 @@ it("refuses paste Undo when any pasted row has an unsent discussion reply", asyn
   });
   fireEvent.paste(input, {
     clipboardData: {
-      getData: () => "Alpha billing task\nBeta retry policy",
+      getData: () => "Alpha billing task\nBeta retry policy\nCurrent work",
     },
   });
 
@@ -88,7 +88,14 @@ it("refuses paste Undo when any pasted row has an unsent discussion reply", asyn
   await user.type(replyBox, "Will share details shortly");
   await user.click(screen.getByRole("button", { name: "Close comments" }));
 
-  await user.click(screen.getByTestId("overview-undo-btn"));
+  const notice = "Added 3, 1 already existed";
+  const undoPaste = () => {
+    const panel = screen.getByText(notice).closest<HTMLElement>('[role="status"]');
+    if (!panel) throw new Error("Missing paste summary");
+    return within(panel).getByRole("button", { name: "Undo" });
+  };
+  expect(screen.queryByTestId("overview-undo-btn")).toBeNull();
+  await user.click(undoPaste());
 
   expect(
     screen.getByRole("button", { name: "Alpha billing task: Edit text, This week" }),
@@ -96,13 +103,14 @@ it("refuses paste Undo when any pasted row has an unsent discussion reply", asyn
   expect(
     screen.getByRole("button", { name: "Beta retry policy: Edit text, This week" }),
   ).toBeVisible();
-  expect(screen.getByTestId("overview-undo-btn")).toBeVisible();
+  expect(undoPaste()).toBeVisible();
 
   await user.click(screen.getByRole("button", { name: "1 comment: Alpha billing task" }));
-  await user.clear(await screen.findByLabelText(/Reply to/));
+  expect(await screen.findByLabelText(/Reply to/)).toHaveValue("Will share details shortly");
+  await user.clear(screen.getByLabelText(/Reply to/));
   await user.click(screen.getByRole("button", { name: "Close comments" }));
 
-  await user.click(screen.getByTestId("overview-undo-btn"));
+  await user.click(undoPaste());
   await waitFor(() => {
     expect(
       screen.queryByRole("button", { name: "Alpha billing task: Edit text, This week" }),
@@ -111,6 +119,8 @@ it("refuses paste Undo when any pasted row has an unsent discussion reply", asyn
   expect(
     screen.queryByRole("button", { name: "Beta retry policy: Edit text, This week" }),
   ).toBeNull();
+  expect(screen.queryByText(notice)).toBeNull();
+  expect(screen.getByText("Current work")).toBeVisible();
 });
 
 it("keeps carried older open-work items visible in Step 1 carried summary after reopening the report", async () => {
@@ -172,10 +182,10 @@ it("shows the same statuses and stage details in Review and after submission", a
     const analytics = card(root, "Analytics");
     const payments = card(root, "Payments");
     return {
-      product: within(analytics).queryByText("On track")?.textContent,
+      product: within(analytics).queryByText("No status")?.textContent,
       risk: within(payments).queryByText("Blocked")?.textContent,
       showsStages: analytics.textContent.includes("Analysis"),
-      missing: analytics.textContent.includes("No status"),
+      automaticGreen: analytics.textContent.includes("On track"),
     };
   };
   const before = snapshot(preview);
@@ -188,10 +198,10 @@ it("shows the same statuses and stage details in Review and after submission", a
   await screen.findByRole("article", { name: "Product Analytics" });
   const sent = snapshot(document.body);
   expect(sent).toEqual({
-    product: "On track",
+    product: "No status",
     risk: "Blocked",
     showsStages: false,
-    missing: false,
+    automaticGreen: false,
   });
   expect(before).toEqual(sent);
 });

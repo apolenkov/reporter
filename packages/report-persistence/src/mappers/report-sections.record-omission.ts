@@ -6,8 +6,7 @@ type Bucket = RecordOmission["buckets"][number];
 
 interface OmittedRecord {
   readonly kind: Bucket["kind"];
-  readonly productId: string | null;
-  readonly activityId: string | null;
+  readonly projectId: string;
   readonly stageNames: readonly string[];
 }
 
@@ -20,23 +19,12 @@ const canonicalStages = (stageNames: readonly string[]): string[] =>
   [...new Set(stageNames)].toSorted(byCodeUnit);
 
 function toBucketScope(record: OmittedRecord): Omit<Bucket, "count"> {
-  if (record.productId !== null) {
-    return {
-      kind: record.kind,
-      parentKind: "product",
-      parentId: record.productId,
-      stageNames: canonicalStages(record.stageNames),
-    };
-  }
-  if (record.activityId !== null) {
-    return {
-      kind: record.kind,
-      parentKind: "activity",
-      parentId: record.activityId,
-      stageNames: [],
-    };
-  }
-  throw new Error("An omitted record must name a Product or an Activity");
+  return {
+    kind: record.kind,
+    parentKind: "product",
+    parentId: record.projectId,
+    stageNames: canonicalStages(record.stageNames),
+  };
 }
 
 /**
@@ -51,16 +39,14 @@ export function toRecordOmission(row: SectionRow): RecordOmission {
       .filter((risk) => !isCompleteRisk(risk))
       .map((risk) => ({
         kind: "risk" as const,
-        productId: risk.projectId,
-        activityId: risk.activityId,
+        projectId: risk.projectId,
         stageNames: risk.stageNames,
       })),
     ...row.decisions
       .filter((decision) => !isCompleteDecision(decision))
       .map((decision) => ({
         kind: "decision" as const,
-        productId: decision.productId,
-        activityId: decision.activityId,
+        projectId: decision.projectId,
         stageNames: decision.stageNames,
       })),
   ];

@@ -37,7 +37,7 @@ interface DeriveItemEditFieldsArgs {
 }
 
 interface ItemEditDerivedFields {
-  readonly isActivityParent: boolean;
+  readonly requiresStages: boolean;
   readonly selectedActivity: ParentActivityOption | undefined;
   readonly parentName: string;
   readonly headerVerb: string;
@@ -50,6 +50,7 @@ interface ItemEditDerivedFields {
 
 interface ItemParentFields {
   readonly isActivityParent: boolean;
+  readonly requiresStages: boolean;
   readonly parentId: string | undefined;
   readonly selectedActivity: ParentActivityOption | undefined;
   readonly parentName: string;
@@ -66,6 +67,7 @@ function deriveItemParentFields(args: DeriveItemEditFieldsArgs): ItemParentField
     : undefined;
   return {
     isActivityParent,
+    requiresStages: args.parent.kind === "product" && selectedProduct?.unstaged !== true,
     parentId,
     selectedActivity,
     parentName: resolveItemParentName({
@@ -81,20 +83,23 @@ function availableStagesFor(
   parent: ItemParentFields,
   stagesForProduct: DeriveItemEditFieldsArgs["stagesForProduct"],
 ): readonly string[] {
-  if (parent.isActivityParent || !parent.parentId) return [];
+  if (!parent.requiresStages || !parent.parentId) return [];
   return stagesForProduct?.(parent.parentId) ?? [];
 }
 
 function deriveItemStageFields(args: DeriveItemEditFieldsArgs, parent: ItemParentFields) {
   const availableStages = availableStagesFor(parent, args.stagesForProduct);
-  const effectiveStageNames = computeEffectiveStageNames(args.stageNames, availableStages);
+  const effectiveStageNames = parent.requiresStages
+    ? computeEffectiveStageNames(args.stageNames, availableStages)
+    : [];
   return {
+    requiresStages: parent.requiresStages,
     availableStages,
     effectiveStageNames,
+    // Only an existing record can preserve a stage the author no longer owns.
     isDeadEnd:
-      !parent.isActivityParent &&
-      parent.parentId !== undefined &&
-      isZeroOwnedStageDeadEnd(availableStages, effectiveStageNames),
+      parent.requiresStages &&
+      isZeroOwnedStageDeadEnd(availableStages, args.isCreate ? [] : effectiveStageNames),
     statusSlot: resolveStatusSlot({
       isActivityParent: parent.isActivityParent,
       productId: parent.isActivityParent ? null : parent.parentId,
@@ -112,7 +117,6 @@ export function deriveItemEditFields(args: DeriveItemEditFieldsArgs): ItemEditDe
 
   const t = createTranslatorFor(args.locale ?? "en", "leadOverview");
   return {
-    isActivityParent: parent.isActivityParent,
     selectedActivity: parent.selectedActivity,
     parentName: parent.parentName,
     headerVerb: args.isCreate ? t("ed.ai") : t("ed.ei"),

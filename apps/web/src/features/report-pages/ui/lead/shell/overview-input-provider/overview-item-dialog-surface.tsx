@@ -31,7 +31,7 @@ export function OverviewItemDialogSurface(props: OverviewItemDialogSurfaceProps)
         ref={panel}
         aria-modal="true"
         aria-describedby={undefined}
-        className="max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 sm:max-w-3xl max-sm:max-w-full"
+        className="max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto overscroll-contain p-4 sm:max-w-3xl max-sm:max-w-full max-sm:max-h-dvh"
         onOpenAutoFocus={(event) => {
           // The canonical editor focuses its description on mount and batch reset.
           event.preventDefault();
@@ -42,7 +42,7 @@ export function OverviewItemDialogSurface(props: OverviewItemDialogSurfaceProps)
           props.restoreFocus?.();
         }}
       >
-        <DialogTitle className="pr-10">{props.title}</DialogTitle>
+        <DialogTitle className="min-w-0 pr-10 text-base wrap-anywhere">{props.title}</DialogTitle>
         {props.children}
       </DialogContent>
     </Dialog>

@@ -23,9 +23,8 @@ const risk = (
 ) => ({
   id: id(suffix),
   stableId: id(suffix + 100),
-  projectId: parent.projectId ?? null,
-  activityId: parent.activityId ?? null,
-  project: parent.projectId ? { name: "Product" } : null,
+  projectId: parent.projectId ?? parent.activityId,
+  project: { name: "Product" },
   risk: `Risk ${suffix}`,
   impact: "Delivery slips",
   mitigation,
@@ -43,8 +42,7 @@ const decision = (suffix: number, impact: string | null) => ({
   impact,
   resolvedAt: null,
   stageNames: ["Development"],
-  productId: PRODUCT,
-  activityId: null,
+  projectId: PRODUCT,
   project: { name: "Product" },
   recordComments: [],
 });
@@ -71,10 +69,15 @@ const section = (
   items: [],
   risks: records.risks ?? [],
   decisions: records.decisions ?? [],
-  activityStatuses: [],
   itemOutcomeEvents: [],
   stageStatuses: [],
-  projectStatuses: [],
+  projectStatuses: [
+    {
+      projectId: ACTIVITY,
+      status: "green",
+      project: { name: "Hiring", groupId: GROUP, jiraAccounts: [], outgoingLinks: [] },
+    },
+  ],
   sectionReviews: [],
 });
 
@@ -125,15 +128,15 @@ describe("frozen omission buckets", () => {
       version: 1,
       buckets: [
         product(["Development"], "decision"),
+        product(["Development", "Testing"], "risk", 2),
+        product(["Development"], "risk"),
         {
           kind: "risk",
-          parentKind: "activity",
+          parentKind: "product",
           parentId: ACTIVITY,
           stageNames: [],
           count: 1,
         },
-        product(["Development", "Testing"], "risk", 2),
-        product(["Development"], "risk"),
       ],
     });
   });

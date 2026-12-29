@@ -57,7 +57,7 @@ describe("a mark without a risk on the dashboard", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /^Details for/ }));
     const list = screen.getByRole("list", {
-      name: `Products with a status but without a risk or blocker: ${marked.length}`,
+      name: `Objects with a status but without a risk or blocker: ${marked.length}`,
     });
     expect(
       within(list)

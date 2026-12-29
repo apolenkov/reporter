@@ -2,15 +2,17 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@weeklyreport/ui/components/ui/dropdown-menu";
-import { ChevronDown, CircleHelp } from "lucide-react";
+import { CircleHelp } from "lucide-react";
 import { type JSX, type RefObject, useId, useRef, useState } from "react";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../i18n/translate";
+import { HintTooltip } from "../../../../shared/ui/report-shell/reason-tooltip";
 import { statusOverviewItemActions } from "../../model/stage-ownership/status-overview-items";
 import { overviewStatusControlId } from "../../model/stage-ownership/status-overview-lineage";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
@@ -22,7 +24,6 @@ import {
 import { ProgressIcon } from "../status-overview-inline-item-editor/status-overview-item-icons";
 import { statusOverviewProgressLabel } from "../status-overview-item-metadata/status-overview-item-metadata";
 import {
-  canMarkDoneQuickly,
   chooseStatus,
   ResolvePlanMenuItem,
   StatusMenuItems,
@@ -35,7 +36,7 @@ function unplannedSuffix(item: StatusOverviewItem, locale: AppLocale): string {
     : "";
 }
 
-function quickDescription(item: StatusOverviewItem, locale: AppLocale): string {
+function statusDescription(item: StatusOverviewItem, locale: AppLocale): string {
   return statusOverviewProgressLabel(item, locale) + unplannedSuffix(item, locale);
 }
 
@@ -98,6 +99,7 @@ type StatusControlProps = Pick<
   ActionProps,
   "item" | "onSetStatus" | "onConfirmItem" | "onResolvePlan" | "onMoveItem"
 > & {
+  readonly weekEdit?: JSX.Element | undefined;
   /** While set, every choice is inactive and this is shown as the reason. */
   readonly moveReason?: string | undefined;
   readonly lockReason?: string | null;
@@ -135,6 +137,7 @@ function StatusChoices(props: StatusMenuContentProps) {
 }
 
 function StatusMenuContent(props: StatusMenuContentProps) {
+  const t = useTranslations("leadOverview");
   const { item, focusKey, lockReason, onMoveItem, onResolvePlan, inlineChoice } = props;
   const { riskReasonId, lockReasonId, reasonIds } = props.reasons;
   return (
@@ -147,6 +150,7 @@ function StatusMenuContent(props: StatusMenuContentProps) {
       }}
       className="max-w-[min(24rem,calc(100vw-2rem))]"
     >
+      {item.needsConfirmation && <DropdownMenuLabel>{t("mt.ns2")}</DropdownMenuLabel>}
       <RiskStatusReason id={riskReasonId} text={item.statusRiskText} />
       <StatusLockReason id={lockReasonId} text={lockReason} />
       <StatusChoices {...props} />
@@ -160,117 +164,59 @@ function StatusMenuContent(props: StatusMenuContentProps) {
   );
 }
 
-/** The icon sets Done in one click; the menu retains every choice. */
-function StatusMenuTrigger({ label }: { readonly label: string }): JSX.Element {
-  return (
-    <DropdownMenuTrigger asChild>
-      <Button
-        variant="bare"
-        type="button"
-        aria-label={label}
-        title={label}
-        className={ICON_BUTTON_CLASS}
-      >
-        <ChevronDown aria-hidden="true" className="size-4" />
-      </Button>
-    </DropdownMenuTrigger>
-  );
-}
-
-type StatusChoiceActions = Omit<Parameters<typeof chooseStatus>[0], "status">;
-
-interface StatusIconButtonProps {
-  readonly actions: StatusChoiceActions;
-  readonly quick: boolean;
-  readonly label: string;
-  readonly icon: JSX.Element;
-  readonly onMenu: () => void;
-}
-
-/** The primary button: Done in one click while it is writable, else the menu. */
-function StatusIconButton({
-  actions,
-  quick,
-  label,
-  icon,
-  onMenu,
-}: StatusIconButtonProps): JSX.Element {
-  const locale = useAppLocale();
-  return (
-    <Button
-      // The submit-readiness summary deep-links to this id and focus key.
-      variant="bare"
-      id={actions.item.needsConfirmation === true ? actions.focusKey : undefined}
-      type="button"
-      data-print-content="true"
-      aria-description={quick ? quickDescription(actions.item, locale) : undefined}
-      aria-label={label}
-      title={label}
-      data-overview-focus={actions.focusKey}
-      className={ICON_BUTTON_CLASS}
-      onClick={() => {
-        if (quick) chooseStatus({ ...actions, status: "done" });
-        else onMenu();
-      }}
-    >
-      {icon}
-    </Button>
-  );
-}
-
 interface LiveStatusControlProps extends StatusControlProps {
-  readonly label: string;
   readonly icon: JSX.Element;
 }
 
-interface StatusTriggersProps {
-  readonly actions: StatusChoiceActions;
-  readonly quick: boolean;
-  readonly label: string;
-  readonly icon: JSX.Element;
-  readonly onMenu: () => void;
-}
+type TriggerProps = Pick<LiveStatusControlProps, "item" | "icon"> & {
+  readonly menuOpen: boolean;
+  readonly focusKey: string;
+};
 
-/** The icon and the quiet all-statuses menu beside it, as one row. */
-function StatusTriggers({ actions, quick, label, icon, onMenu }: StatusTriggersProps): JSX.Element {
+function StatusTrigger({ item, icon, menuOpen, focusKey }: TriggerProps): JSX.Element {
   const t = useTranslations("leadOverview");
+  const locale = useAppLocale();
+  const description = item.needsConfirmation ? t("mt.ns2") : statusDescription(item, locale);
+  const label = item.needsConfirmation ? t("ctl.ns") : t("ctl.am", { text: item.text });
   return (
-    <span className="overview-status-buttons inline-flex min-w-0 items-center">
-      <StatusIconButton actions={actions} quick={quick} label={label} icon={icon} onMenu={onMenu} />
-      <StatusMenuTrigger label={t("ctl.am", { text: actions.item.text })} />
-    </span>
+    <HintTooltip
+      content={menuOpen ? "" : t("ctl.edit", { status: description })}
+      openOnClick={false}
+    >
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="bare"
+          type="button"
+          {...(item.needsConfirmation ? { id: focusKey } : {})}
+          data-print-content="true"
+          data-overview-status-action=""
+          data-overview-focus={focusKey}
+          aria-label={label}
+          aria-description={item.needsConfirmation ? item.text : description}
+          className={ICON_BUTTON_CLASS}
+        >
+          {icon}
+        </Button>
+      </DropdownMenuTrigger>
+    </HintTooltip>
   );
 }
 
-/**
- * The live form of the control, where a status can be written: Done — the
- * lead's most frequent choice — lands in a single click on the icon. Where Done cannot be written yet
- * (a risk, a lock, an unconfirmed carry, a terminal outcome) the icon opens
- * that same menu so the reason stays visible.
- */
-function LiveStatusControl({ label, icon, ...props }: LiveStatusControlProps): JSX.Element {
-  const { item, onSetStatus, onConfirmItem, lockReason = null } = props;
-  const t = useTranslations("leadOverview");
+function LiveStatusControl(props: LiveStatusControlProps): JSX.Element {
+  const { item, icon, weekEdit, lockReason = null } = props;
   const [menuOpen, setMenuOpen] = useState(false);
   const inlineChoice = useRef(false);
   const reasons = useStatusReasons(item, lockReason);
   const focusKey = overviewStatusControlId(item);
-  const quick = canMarkDoneQuickly(item, lockReason);
   const onInlineChoice = (opensInput: boolean) => {
     inlineChoice.current = opensInput;
   };
-  const actions = { item, focusKey, lockReason, onSetStatus, onConfirmItem, onInlineChoice };
   return (
     <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-      <StatusTriggers
-        actions={actions}
-        quick={quick}
-        label={quick ? t("ctl.md", { text: item.text }) : label}
-        icon={icon}
-        onMenu={() => {
-          setMenuOpen(true);
-        }}
-      />
+      <span className="overview-status-buttons inline-flex min-w-0 items-center">
+        {weekEdit}
+        <StatusTrigger {...{ item, icon, menuOpen, focusKey }} />
+      </span>
       <StatusMenuContent
         {...props}
         {...{ lockReason, focusKey, reasons, inlineChoice, onInlineChoice }}
@@ -286,12 +232,20 @@ function LiveStatusControl({ label, icon, ...props }: LiveStatusControlProps): J
 export function StatusControl(props: StatusControlProps): JSX.Element {
   const { item, onSetStatus } = props;
   const locale = useAppLocale();
-  const label = statusLabelOf(item, locale);
   const icon = <StatusIcon item={item} />;
   if (statusOverviewItemActions(item).primary !== "status" || onSetStatus === undefined) {
-    return <StaticStatusIcon label={label}>{icon}</StaticStatusIcon>;
+    const label = statusLabelOf(item, locale);
+    const hint = item.needsConfirmation ? label : statusDescription(item, locale);
+    return (
+      <>
+        {props.weekEdit}
+        <StaticStatusIcon label={label} hint={hint}>
+          {icon}
+        </StaticStatusIcon>
+      </>
+    );
   }
-  return <LiveStatusControl {...props} {...{ label, icon }} />;
+  return <LiveStatusControl {...props} icon={icon} />;
 }
 
 interface StatusReasons {

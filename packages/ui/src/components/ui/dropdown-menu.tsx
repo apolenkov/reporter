@@ -24,12 +24,17 @@ function DropdownMenuTrigger({
 
 /** Positioned dropdown panel with a small trigger-edge offset. */
 function DropdownMenuContent({
+  portalContainer,
   className,
   sideOffset = DROPDOWN_SIDE_OFFSET_PX,
   ...props
-}: Readonly<React.ComponentProps<typeof DropdownMenuPrimitive.Content>>): React.JSX.Element {
+}: Readonly<
+  React.ComponentProps<typeof DropdownMenuPrimitive.Content> & {
+    readonly portalContainer?: HTMLElement | null;
+  }
+>): React.JSX.Element {
   return (
-    <DropdownMenuPrimitive.Portal>
+    <DropdownMenuPrimitive.Portal container={portalContainer ?? null}>
       <DropdownMenuPrimitive.Content
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}

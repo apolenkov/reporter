@@ -1,21 +1,73 @@
+/* Reserve the active label's width on every step without a second accessible label. */
+[data-guided-step] [data-step-label]::after {
+  content: attr(data-step-label);
+  display: block;
+  visibility: hidden;
+  height: 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Zoom changes the space available in rem even on the same phone. */
+@media (width < 48rem) {
+  .lead-week-steps {
+    container: steps / inline-size;
+  }
+
+  .phone-week-title {
+    container: week-title / inline-size;
+  }
+}
+
+.lead-step-short,
+.week-range-compact {
+  display: none;
+}
+
+@container week-title (width < 13rem) {
+  .week-range-compact {
+    display: inline;
+  }
+
+  .week-range-full {
+    display: none;
+  }
+}
+
+@container steps (width < 19rem) {
+  .lead-step-short {
+    display: inline;
+  }
+
+  .lead-step-full {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Reserve the same line for a count before and after history loads. */
+  [data-guided-step] {
+    flex-direction: column;
+    gap: 0;
+    line-height: 1.15;
+  }
+
+  [data-step-count] {
+    display: inline-flex;
+    min-block-size: 1.125rem;
+    line-height: 1;
+  }
+}
+
 [data-overview-variant="week-page"] .overview-record {
   isolation: isolate;
 }
 
-/* A plan waiting for its answer has no status icon: its text starts at the edge. */
-[data-overview-variant="week-page"] .overview-record[data-overview-answers="true"] {
-  margin-inline-start: 0;
-}
-
-/* Nothing to press on the right: the priority ends at the column edge. */
-[data-overview-variant="week-page"]
-  .overview-record:not(:has(.overview-record-detail-action, [data-review-discussion])) {
-  margin-inline-end: 0;
-}
-
-/* The detail pencil rests visible and quiet here: a control found only by
-   hovering is not found. It brightens on hover and focus, as elsewhere. */
+/* Touch and hybrid devices need the controls without a hover gesture. */
 [data-overview-variant="week-page"] .overview-record-detail-action {
+  position: static;
   opacity: 1;
   pointer-events: auto;
   color: var(--color-muted-foreground);
@@ -26,80 +78,114 @@
   color: var(--color-primary);
 }
 
-/* The text field takes the whole row, up to the column edge. */
-[data-overview-variant="week-page"] .overview-record:has([data-overview-inline-editor]) {
-  margin-inline-end: 0;
-}
-
 [data-overview-variant="week-page"]
   .overview-record:has([data-overview-inline-editor])
   .overview-record-detail-action {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Keep the hit areas in the grid so text does not rewrap when actions appear.
+   A menu lives in a portal and can hold focus outside its original row. */
+@media screen and (width >= 48rem) and (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+  [data-lead-card]
+    .overview-record:not(:hover, :focus-within, [data-open="true"], :has([aria-expanded="true"]))
+    .overview-record-detail-action {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  [data-lead-card]
+    .overview-record:not(:hover, :focus-within)
+    .overview-record-trigger[data-editable="true"]
+    > span:first-child {
+    text-decoration: none;
+  }
+}
+
+/* Text and notes share the start edge. Inline status questions use the full row. */
+.week-record-row .overview-record-trigger {
+  display: block;
+}
+
+.week-record-row [data-overview-inline-editor] {
+  padding: 0.125rem 0.25rem;
+  inline-size: 100%;
+}
+
+.week-record-row [data-overview-inline-editor] + span[aria-hidden] {
   display: none;
 }
 
-/* Last week reads like the other weeks: no band of its own. */
-[data-overview-variant="week-page"] .overview-table [data-overview-lineage-lane="previous"] {
-  background-color: transparent;
+.week-header [data-unit-collapse],
+.week-record-row .week-record-buttons > button {
+  inline-size: var(--touch-target-min);
+  block-size: var(--touch-target-min);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
 }
 
-/* A note under a record starts where its text starts, past the status icon. */
-[data-overview-variant="week-page"] .overview-record > p {
-  padding-inline: calc(var(--touch-target-min) + 0.5rem) 0.75rem;
+.week-record-actions .overview-status-buttons {
+  flex-shrink: 0;
+  gap: 0.5rem;
 }
 
-@media (width >= 48rem) {
-  [data-overview-variant="week-page"] .overview-record:has(.overview-status-buttons) > p {
-    padding-inline-start: calc(2 * var(--touch-target-min) + 0.5rem);
-  }
+/* Keep the full set of answers below a pending plan, without narrowing its text. */
+[data-overview-answers="true"] .week-record-row > div {
+  grid-template-columns: minmax(0, 1fr);
 }
 
-/* The details control stays on the text line: a row of its own costs a screen. */
-@media (width < 48rem) and (pointer: coarse) {
-  [data-overview-variant="week-page"]
-    .overview-record:not(:has([data-review-discussion]))
-    .overview-record-trigger[data-editable="true"] {
-    flex: 1 1 0;
-  }
+[data-overview-answers="true"] .week-record-actions {
+  max-width: none;
 }
 
-/* A missing status and its correction button can squeeze the review
-   title to a few letters. Keep it and its note together below the controls. */
-@container overview (width < 24rem) {
-  [data-overview-variant="week-page"]
-    .overview-record:has([data-overview-focus^="clarify:"])
-    .overview-record-trigger {
-    flex: 0 0 100%;
-  }
-
-  [data-overview-variant="week-page"] .overview-record:has([data-overview-focus^="clarify:"]) > p {
-    padding-inline: 0;
+/* In the preview a lone status fits next to the title even on a phone. */
+@container record (width >= 14rem) {
+  .week-record-row > div:has(> .week-record-actions > [data-week-static-status]:only-child) {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 }
 
-/* A large reading size leaves too little room beside the two controls. */
-@container overview (width < 16rem) {
-  [data-overview-variant="week-page"] .overview-record:has(.overview-record-detail-action) {
-    margin-inline: 0;
+/* Keep the status icon and pencil on one baseline. */
+.week-record-actions:has(.overview-status-buttons):not(:has([data-review-discussion])) {
+  flex-wrap: nowrap;
+}
+
+.lead-record-form :is(label[for], [id="item-status-label"]) {
+  margin-bottom: 0.5rem;
+}
+
+@media (width < 48rem) {
+  /* Reserve nine characters for Сохранить plus the touch button's two px-4 insets.
+     Each action fills its line when the pair wraps. */
+  .lead-item-actions > button {
+    flex: 1 1 calc(9ch + 2rem);
+    min-inline-size: min-content;
+    white-space: normal;
   }
 
-  [data-overview-variant="week-page"]
-    .overview-record:has(.overview-record-detail-action)
-    .overview-record-trigger[data-editable="true"] {
-    flex: 0 0 100%;
-    display: block;
+  .lead-record-form textarea {
+    field-sizing: content;
+    max-height: 40dvh;
+    overflow-y: auto;
   }
+}
 
-  .overview-record-detail-action {
-    position: static;
-    margin-inline-start: auto;
-  }
+.lead-record-form p[id$="-limit"] {
+  margin-top: 0.5rem;
+}
 
-  .overview-record:has(.overview-record-detail-action) .overview-edit-cue {
-    display: none;
-  }
+.lead-record-form [aria-labelledby="item-status-label"] > button {
+  justify-content: center;
+  flex: 1 1 6.5rem;
+  padding-inline: 0.5rem;
+  border-radius: var(--radius-md);
 }
 
 .overview-week-columns {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
@@ -119,8 +205,47 @@
   pointer-events: none;
 }
 
-[data-overview-variant="week-page"] .overview-record:has([data-editable="true"]):hover::before {
-  background-color: var(--color-surface-hover);
+[data-overview-variant="week-page"]
+  .overview-record:has([data-editable="true"]):is(:hover, :focus-within)::before {
+  background-color: var(--color-card);
+}
+
+/* Keep the explanation and its actions together without giving up touch targets. */
+.week-record-notes {
+  overflow: clip;
+  overflow-clip-margin: 0.25rem;
+}
+
+.week-record-notes > p:not(:has(+ p)) {
+  flex-basis: auto;
+}
+
+/* Let a short change wrap alongside both actions on narrow cards. */
+.week-record-notes > p + p:has(+ details:not([open]) + button) {
+  flex: 1 1 7rem;
+  max-width: max-content;
+}
+
+.week-record-notes > details[open] {
+  flex-basis: 100%;
+}
+
+.week-record-notes > :is(details, button):not(:first-child) {
+  position: relative;
+}
+
+.week-record-notes > details + button::before,
+.week-record-notes > p + details:not([open])::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -0.5rem;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 0.1875rem;
+  height: 0.1875rem;
+  border-radius: 50%;
+  background-color: var(--color-muted-foreground);
+  pointer-events: none;
 }
 
 /* A record the lead has just added rests one second in the hover tone so the
@@ -146,19 +271,86 @@
   }
 }
 
+/* Give the existing gutters to each editable week so its background spans
+   the whole lane without reducing the line length or moving the controls. */
+@media screen {
+  [data-lead-card] .overview-week-columns {
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+  }
+
+  [data-lead-card] [data-overview-lineage-lane="current"] {
+    padding: 1rem 1rem 0.5rem;
+    background-color: color-mix(in srgb, var(--color-primary) 5%, var(--color-card));
+  }
+
+  [data-lead-card] [data-overview-lineage-lane="next"] {
+    padding: 0.5rem 1rem 1rem;
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    background-color: color-mix(in srgb, var(--color-status-in-progress-fg) 8%, var(--color-card));
+  }
+
+  [data-lead-card] .overview-record-trigger {
+    font-weight: var(--font-weight-medium);
+  }
+
+  @container overview (width >= 44rem) {
+    [data-lead-card] [data-overview-lineage-lane="current"] {
+      padding: 1rem 0.5rem 1rem 1rem;
+      border-bottom-left-radius: var(--radius-lg);
+    }
+
+    [data-lead-card] [data-overview-lineage-lane="next"] {
+      padding: 1rem 1rem 1rem 0.5rem;
+      border-bottom-left-radius: 0;
+    }
+  }
+}
+
 @container overview (width >= 44rem) {
   .overview-week-columns {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.5rem;
+    align-items: start;
+    row-gap: 0.5rem;
+  }
+
+  /* The lane owns its controls, even when the other week is empty. */
+  .overview-week-columns::after {
+    content: "";
+    position: absolute;
+    inset-block: 1rem;
+    inset-inline-start: 50%;
+    border-inline-start: 1px solid var(--color-border-subtle);
+    pointer-events: none;
   }
 }
 
 @media (width >= 48rem) {
+  /* The status spans the row. Only a pair of follow-up fields needs two columns. */
+  .lead-item-followup > :first-child,
+  .lead-item-followup > :nth-child(2):last-child {
+    grid-column: 1 / -1;
+  }
+
+  .lead-item-followup #item-paused-reason {
+    height: 4.5rem;
+  }
+
   :root:has(.lead-week-header) {
     --sticky-toolbar-offset: 6rem;
     --sticky-toolbar-height: 6rem;
 
     scroll-padding-top: var(--sticky-toolbar-offset);
+  }
+
+  /* The period name spans the year boundary. Allow the picker to use the menu width. */
+  .lead-week-more-panel > [role="group"]:has([role="combobox"]) {
+    justify-self: stretch;
+  }
+
+  .lead-week-more-panel div:has(> [role="combobox"]) {
+    flex: 1 1 auto;
   }
 
   /* The sticky action already sits above the content inset. Native reveal
@@ -201,6 +393,24 @@
     scroll-padding-bottom: 5rem;
   }
 
+  /* The bar of the form holds a line of state above its button. */
+  .lead-completion-scrollport:has(.lead-week-actions[data-phone-week-bar]) {
+    padding-bottom: 7rem;
+    scroll-padding-bottom: 7rem;
+  }
+
+  /* The scrollport already ends above the viewport edge. Avoid reserving
+     the footer twice when the entry switches between draft and empty. */
+  .lead-completion-scrollport:has(.lead-week-actions[data-phone-week-bar]):has(
+      .overview-week-columns textarea:focus
+    ) {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+
+  .overview-week-columns textarea[data-overview-focus] {
+    scroll-margin-bottom: 0;
+  }
+
   :root:has(.lead-slides-page .lead-week-actions:not([data-menu-only])) {
     scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
   }
@@ -241,71 +451,197 @@
   flex: 0 0 100%;
 }
 
-@media (width >= 48rem) {
-  .overview-record:has(.overview-status-buttons)
-    > :is([data-testid="overview-status-reason"], [data-testid="overview-status-next-step"]) {
-    padding-inline-start: calc(2 * var(--touch-target-min) + 0.5rem);
-  }
-}
-
-@media (width < 48rem) {
-  [data-overview-variant="week-page"]
-    .overview-record:has(.overview-status-buttons)
-    :is(.overview-record-trigger[data-editable="true"], [data-overview-inline-editor]) {
-    flex: 0 0 100%;
-  }
-}
-
 @media (width < 48rem) {
   .week-actions > div {
-    flex-wrap: initial;
-    gap: 0;
+    flex-wrap: wrap;
+    gap: 0.5rem;
   }
 
   .week-actions button[data-overview-focus] {
-    padding-inline: 4px;
+    padding-inline: 0;
     font-size: var(--text-sm);
   }
 
-  .week-header h4 {
-    overflow-wrap: break-word;
+  /* The question of a field stays on its one line beside the plus. */
+  [data-lead-card] textarea::placeholder {
+    font-size: var(--text-sm);
+    white-space: nowrap;
   }
 
-  .overview-record:has(.overview-status-buttons) .overview-record-detail-action {
-    margin-inline-start: auto;
-  }
-}
-
-/* An open editor removes the menu and the pencil: the text must not move. */
-@media (width >= 48rem) and (pointer: fine) and (hover: hover) {
-  [data-lead-card]
-    [data-overview-lineage-lane="current"]
-    .overview-record:not(
-      :has(.overview-status-buttons, [data-overview-inline-editor]),
-      [data-overview-answers="true"]
-    )
-    .overview-record-trigger {
-    margin-inline-start: var(--touch-target-min);
-  }
-
-  [data-lead-card]
-    .overview-record:not(
-      :has([data-overview-detail-action], [data-overview-inline-editor]),
-      [data-overview-answers="true"]
-    ) {
-    padding-right: 3rem;
-  }
-}
-
-/* A phone card reads name first: the fold stays beside it, the starts follow. */
-@media (width < 48rem) {
-  [data-overview-variant="week-page"] .overview-record:has(.overview-status-buttons) > p {
+  /* The question to an old work is a line of the row, not one more field. */
+  [data-overview-answers="true"] .week-record-actions button[aria-haspopup="menu"],
+  [data-testid="guided-carry-step"] .carry-answer button[aria-haspopup="menu"] {
+    width: auto;
+    max-width: 100%;
+    border-color: transparent;
+    background-color: transparent;
     padding-inline: 0;
+    color: var(--color-brand-accent);
+  }
+
+  [data-carry-row] .week-record-actions {
+    justify-content: start;
+    padding-inline-start: 1.5rem;
+  }
+
+  /* The box lines up with the first line of the text and still takes a finger. */
+  [data-carry-row] label {
+    position: relative;
+    min-height: 1.25rem;
+  }
+
+  [data-carry-row] label::before {
+    content: "";
+    position: absolute;
+    inset: -0.75rem -0.5rem;
+  }
+
+  /* The steps stand right under the header of the application. */
+  .lead-overview-route-frame {
+    padding-top: 0.5rem;
+  }
+
+  /* The answer to an old plan takes the whole line under its text. */
+  [data-overview-answers="true"] .week-record-actions > div {
+    flex: 1 1 100%;
+  }
+
+  /* A phone card is one white sheet: the weeks stand apart by their titles. */
+  [data-lead-card] [data-overview-lineage-lane] {
+    padding-inline: 0.875rem;
+    background-color: transparent;
+  }
+
+  [data-lead-card] [data-overview-lineage-lane="current"] {
+    padding-block: 0.25rem 0.5rem;
+  }
+
+  .week-header h4 {
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+
+  .week-unit-title {
+    padding-inline-end: calc(var(--touch-target-min) + 0.5rem);
   }
 
   .week-header [data-unit-collapse] {
     position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
+    top: 1rem;
+    right: 1rem;
+  }
+}
+
+/* At large text sizes give the name the space normally reserved for the fold. */
+@container overview (width < 18rem) {
+  .week-header .week-unit-title {
+    padding-inline-end: 0;
+  }
+
+  .week-header [data-unit-collapse] {
+    position: static;
+  }
+
+  .week-actions {
+    flex-wrap: wrap;
+  }
+}
+
+/* On the phone the first field follows the steps directly. Leave the button
+   of the unit menu a full touch target even when the type grows. */
+@container week-title (width < 13rem) {
+  .phone-week-title button {
+    font-size: var(--text-sm);
+    line-height: 1.2;
+  }
+}
+
+@media (width < 48rem) {
+  .lead-overview-route-frame:has([data-phone-week-bar]) {
+    /* The centered header button already leaves part of the gap above the steps. */
+    padding-top: max(0px, 0.5rem - (var(--app-header-h) - var(--touch-target-min)) / 2);
+  }
+
+  .lead-overview-route-frame :has(> .lead-week-steps) {
+    margin-block-end: 0.5rem;
+  }
+}
+
+@container overview (width < 18rem) {
+  /* Enlarged text needs the whole first line. Keep actions beside the status
+     on the second line, above the title's extended tap target. */
+  .phone-week-record {
+    position: relative;
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .phone-week-record > div:first-child {
+    display: contents;
+  }
+
+  .phone-week-record [data-editable] {
+    flex-basis: 100%;
+  }
+
+  .phone-week-record [data-record-status] {
+    flex: 1;
+  }
+
+  /* Editing temporarily hides the row menus above the active entry. */
+  .overview-week-columns:has(textarea[data-overview-focus])
+    .phone-week-record
+    [data-record-status] {
+    min-height: max(var(--touch-target-min), 1.75rem);
+  }
+
+  .phone-week-record > button,
+  .phone-week-record > [data-reserved-edit] {
+    position: relative;
+    width: max(var(--touch-target-min), 1.75rem);
+    height: max(var(--touch-target-min), 1.75rem);
+    margin-inline-end: 0;
+  }
+
+  .phone-unit-heading {
+    /* Take the extra menu clearance from both edges to keep the title width. */
+    padding: 0 0.375rem;
+    gap: 0.5rem;
+  }
+
+  /* Let the name use the first line. Move both icons to the status line. */
+  .phone-unit-heading [data-unit-collapse] {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 0.375rem;
+    align-items: center;
+    min-height: var(--touch-target-min);
+  }
+
+  .phone-unit-name {
+    display: contents;
+  }
+
+  .phone-unit-name > span:not([role]) {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .phone-unit-name > svg {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .phone-unit-heading > button {
+    width: max(var(--touch-target-min), 1.75rem);
+    height: max(var(--touch-target-min), 1.75rem);
+    margin-inline-end: 0;
+  }
+
+  [data-lead-card]:has(.phone-unit-heading) [data-overview-lineage-lane="current"] {
+    padding-block-start: 0;
+  }
+
+  [data-lead-card]:has(.phone-unit-heading) [data-overview-lineage-lane="current"] > .grid {
+    row-gap: 0.25rem;
   }
 }

@@ -38,7 +38,7 @@ export interface ItemEditDialogFieldsProps {
   readonly products: readonly Product[];
   readonly activities: readonly ParentActivityOption[];
   readonly onParentChange: (next: RecordParent) => void;
-  readonly isActivityParent: boolean;
+  readonly requiresStages: boolean;
   readonly stageNames: string[];
   readonly availableStages: readonly string[];
   readonly isDeadEnd: boolean;
@@ -87,7 +87,7 @@ export function ItemDescriptionField({
       onChange={onTextChange}
       error={textError}
       placeholder={week === "current" ? t("fd.pc") : t("fd.pn")}
-      minHeightPx={70}
+      minHeightPx={72}
       characterLimit={SAFE_TEXT_MAX_LENGTH}
       focusOnMount
     />
@@ -137,7 +137,7 @@ type ItemParentStageProps = Pick<
   | "products"
   | "activities"
   | "onParentChange"
-  | "isActivityParent"
+  | "requiresStages"
   | "stageNames"
   | "availableStages"
   | "isDeadEnd"
@@ -187,7 +187,7 @@ function ProductStageStep({
 }
 
 function ItemParentStageFields(props: ItemParentStageProps) {
-  const { parent, parentError, products, activities, onParentChange, isActivityParent } = props;
+  const { parent, parentError, products, activities, onParentChange, requiresStages } = props;
   return (
     <>
       <ParentPicker
@@ -199,8 +199,7 @@ function ItemParentStageFields(props: ItemParentStageProps) {
         onChange={onParentChange}
       />
 
-      {/* Stage step is product-only — activities own no SDLC stage. */}
-      {!isActivityParent && <ProductStageStep {...props} />}
+      {requiresStages && <ProductStageStep {...props} />}
     </>
   );
 }

@@ -63,14 +63,14 @@ describe("weekly report publication omission totals (integration)", () => {
     });
     await prisma.project.createMany({
       data: [
-        { id: PROJECT_A, name: "Product A", leadId: LEAD_A },
-        { id: PROJECT_B, name: "Product B", leadId: LEAD_B },
+        { id: PROJECT_A, name: "Product A", groupId: GROUP_A },
+        { id: PROJECT_B, name: "Product B", groupId: GROUP_B },
       ],
     });
-    await prisma.groupProduct.createMany({
+    await prisma.projectLead.createMany({
       data: [
-        { groupId: GROUP_A, productId: PROJECT_A },
-        { groupId: GROUP_B, productId: PROJECT_B },
+        { projectId: PROJECT_A, leadId: LEAD_A },
+        { projectId: PROJECT_B, leadId: LEAD_B },
       ],
     });
     await prisma.report.create({

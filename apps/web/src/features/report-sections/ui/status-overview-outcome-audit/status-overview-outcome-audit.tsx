@@ -85,11 +85,11 @@ export function OutcomeAudit({ item }: { readonly item: StatusOverviewItem }): J
   if (item.resolution === null && events.length === 0) return null;
   return (
     <details className="text-compact text-[var(--color-muted-foreground)]">
-      <summary className="flex min-h-[var(--touch-target-min)] cursor-pointer items-center rounded-[var(--radius-sm)] px-1 font-medium text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]">
+      <summary className="flex min-h-[var(--touch-target-min)] cursor-pointer items-center gap-1 rounded-[var(--radius-sm)] font-medium text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]">
         <span>{t("au.h")}</span>
-        {events.length > 0 ? <span>{` · ${String(events.length)}`}</span> : null}
+        {events.length > 0 ? <span>{events.length}</span> : null}
       </summary>
-      <ul className="space-y-2 px-1 pb-1">
+      <ul className="space-y-2 pb-1">
         {events.map((event) => (
           <AuditEvent key={event.id} event={event} t={t} />
         ))}
