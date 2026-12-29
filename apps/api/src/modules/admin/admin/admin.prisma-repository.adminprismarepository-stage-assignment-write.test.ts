@@ -75,12 +75,15 @@ describe("AdminPrismaRepository — stage-assignment write serialization", () =>
           return Promise.resolve(candidateIds.map((id) => ({ id })));
         }),
       },
-      // lockCurrentEditableReport reads the row FOR UPDATE via $queryRaw; the
-      // reportId parameter is the first bound value after the template.
-      $queryRaw: vi.fn((...args: unknown[]) => {
-        const reportId = String(args[1]);
-        events.push(`report-lock:${reportId}`);
-        return reportGate ?? Promise.resolve([editableRow(reportId)]);
+      $queryRaw: vi.fn((sql: TemplateStringsArray, id: string) => {
+        if (id === INPUT.userId || id === INPUT.projectId) {
+          events.push(sql.join("?").includes("FOR SHARE") ? `share:${id}` : `read:${id}`);
+          return id === INPUT.userId
+            ? Promise.resolve([{ role: "lead", isActive: true, reportingGroupId: "group" }])
+            : Promise.resolve([{ groupId: "group" }]);
+        }
+        events.push(`report-lock:${id}`);
+        return reportGate ?? Promise.resolve([editableRow(id)]);
       }),
       reportSection: {
         findMany: vi.fn().mockResolvedValue([]),
@@ -146,6 +149,8 @@ describe("AdminPrismaRepository — stage-assignment write serialization", () =>
       "status-graph-lock",
       "editable-scan",
       "report-lock:report-1",
+      `share:${INPUT.userId}`,
+      `share:${INPUT.projectId}`,
       "upsert",
     ]);
     expect(upsert).toHaveBeenCalledWith({
@@ -173,6 +178,8 @@ describe("AdminPrismaRepository — stage-assignment write serialization", () =>
       "editable-scan",
       "report-lock:report-a",
       "report-lock:report-b",
+      `share:${INPUT.userId}`,
+      `share:${INPUT.projectId}`,
       "upsert",
     ]);
   });
@@ -215,7 +222,7 @@ describe("AdminPrismaRepository — stage-assignment write serialization", () =>
       stageAssignment: { delete: vi.fn().mockResolvedValue(ROW) },
     });
     const draft = { id: "lead-draft", version: 7 };
-    tx.reportSection.findMany.mockResolvedValue([draft]);
+    tx.reportSection.findMany.mockResolvedValue([{ ...draft, projectStatuses: [] }]);
     tx.reportSection.updateMany.mockResolvedValue({ count: 1 });
     const repo = new AdminPrismaRepository(prismaForTransactions([tx]).prisma);
 
@@ -228,9 +235,16 @@ describe("AdminPrismaRepository — stage-assignment write serialization", () =>
         reportId: { in: ["editable"] },
         status: "draft",
         author: { ledProjects: { some: { projectId, project } } },
-        projectStatuses: { none: { projectId } },
+        OR: [
+          { projectStatuses: { none: { projectId } } },
+          { stageStatuses: { some: { projectId } } },
+        ],
       },
-      select: { id: true, version: true },
+      select: {
+        id: true,
+        version: true,
+        projectStatuses: { where: { projectId }, select: { projectId: true } },
+      },
     });
     expect(tx.reportSection.updateMany).toHaveBeenCalledWith({
       where: { status: "draft", OR: [draft] },
@@ -245,7 +259,9 @@ describe("AdminPrismaRepository — stage-assignment write serialization", () =>
     const tx = lockedTx([], ["editable"], {
       stageAssignment: { delete: vi.fn().mockResolvedValue(ROW) },
     });
-    tx.reportSection.findMany.mockResolvedValue([{ id: "lead-draft", version: 7 }]);
+    tx.reportSection.findMany.mockResolvedValue([
+      { id: "lead-draft", version: 7, projectStatuses: [] },
+    ]);
     const repo = new AdminPrismaRepository(prismaForTransactions([tx]).prisma);
 
     await expect(repo.deleteStageAssignment(ASSIGNMENT_ID)).rejects.toThrow(
@@ -320,12 +336,16 @@ describe("AdminPrismaRepository — stage-assignment write serialization", () =>
       "status-graph-lock",
       "editable-scan",
       "report-lock:report-1",
+      `share:${INPUT.userId}`,
+      `share:${INPUT.projectId}`,
       "upsert",
     ]);
     expect(events2).toEqual([
       "status-graph-lock",
       "editable-scan",
       "report-lock:report-1",
+      `share:${INPUT.userId}`,
+      `share:${INPUT.projectId}`,
       "update",
     ]);
     expect(update).toHaveBeenCalledWith({

@@ -26,17 +26,17 @@ const toRow = (
   stageNames: row.stageNames ?? [],
 });
 
-// A row that keeps its stored lineage and product and adds no stage beyond its
-// stored stages brings no new stage; its stages were validated when written,
-// and revalidating them would let one assignment removal block every save of
-// the section. Other fields may change.
+// Assignment changes must not block edits to other fields. An empty list is
+// historical only if it was already empty, never when clearing a stored stage.
 const keepsStoredStages = (row: StageOwnershipRow, stored: readonly StageOwnershipRow[]): boolean =>
   row.stableId !== undefined &&
   stored.some(
     (candidate) =>
       candidate.stableId === row.stableId &&
       candidate.projectId === row.projectId &&
-      row.stageNames.every((stage) => candidate.stageNames.includes(stage)),
+      (row.stageNames.length === 0
+        ? candidate.stageNames.length === 0
+        : row.stageNames.every((stage) => candidate.stageNames.includes(stage))),
   );
 
 const authorOwnedStages = (
@@ -81,10 +81,10 @@ const validateStageRows = (
   const unstaged = unstagedProjects(section);
   return Object.freeze(
     payloadRows.flatMap((row) => {
+      if (keepsStoredStages(row, storedRows)) return [];
       if (row.projectId !== undefined && row.stageNames.length === 0) {
         return validateEmptyStages(row.projectId, unstaged);
       }
-      if (keepsStoredStages(row, storedRows)) return [];
       const owned = authorOwnedStages(section, row.projectId);
       const offending = row.stageNames.find((stage) => !owned.includes(stage));
       return offending === undefined
@@ -121,7 +121,9 @@ export function validateStageOwnership(
 }
 
 interface ProjectRecord {
+  readonly stableId?: string | undefined;
   readonly projectId?: string | null | undefined;
+  readonly productId?: string | null | undefined;
   readonly stageNames: readonly string[];
 }
 
@@ -131,12 +133,10 @@ interface Section {
     readonly stageSet: readonly unknown[];
     readonly ownedStages: readonly unknown[];
   }[];
+  readonly referencedProjects: readonly { readonly projectId: string }[];
   readonly items: readonly ProjectRecord[];
   readonly risks: readonly ProjectRecord[];
-  readonly decisions: readonly {
-    readonly productId?: string | null | undefined;
-    readonly stageNames: readonly string[];
-  }[];
+  readonly decisions: readonly ProjectRecord[];
   readonly recordOmission?: RecordOmission | undefined;
 }
 
@@ -152,33 +152,34 @@ function unstagedProjects(section: Pick<Section, "projects">): Set<string> {
   );
 }
 
-/** An empty stage selection needs an unstaged project in this section. */
+/** Stored records can predate the first assignment, including one to another lead. */
 export function addSectionStageIssues(section: Section, ctx: z.RefinementCtx): void {
   const unstaged = unstagedProjects(section);
+  const parents = Map.groupBy(
+    [...section.projects, ...section.referencedProjects],
+    (project) => project.projectId,
+  );
   const check = (
     parentId: string | null | undefined,
-    stages: readonly string[],
+    row: ProjectRecord,
     path: (number | string)[],
   ) => {
-    if (parentId != null && stages.length === 0 && !unstaged.has(parentId)) {
-      ctx.addIssue({
-        code: "custom",
-        path: [...path, "stageNames"],
-        message: "Empty stages require an unstaged project in the section.",
-      });
-    }
+    if (parentId == null || row.stageNames.length > 0 || unstaged.has(parentId)) return;
+    if (row.stableId !== undefined && parents.get(parentId)?.length === 1) return;
+    ctx.addIssue({
+      code: "custom",
+      path: [...path, "stageNames"],
+      message: "Empty stages require an unstaged project or a stored record on a known project.",
+    });
   };
-  for (const key of ["items", "risks"] as const) {
+  for (const key of ["items", "risks", "decisions"] as const) {
     section[key].forEach((row, i) => {
-      check(row.projectId, row.stageNames, [key, i]);
+      check(row.projectId ?? row.productId, row, [key, i]);
     });
   }
-  section.decisions.forEach((row, i) => {
-    check(row.productId, row.stageNames, ["decisions", i]);
-  });
   section.recordOmission?.buckets.forEach((bucket, i) => {
     if (bucket.parentKind === "product") {
-      check(bucket.parentId, bucket.stageNames, ["recordOmission", "buckets", i]);
+      check(bucket.parentId, bucket, ["recordOmission", "buckets", i]);
     }
   });
 }

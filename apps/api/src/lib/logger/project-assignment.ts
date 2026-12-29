@@ -121,16 +121,27 @@ export async function restoreWeeklyProjectStatuses(
   editableReports: string[],
 ): Promise<void> {
   const project = { archived: false, stageAssignments: { none: {} } };
-  const added = await tx.reportSection.findMany({
+  const drafts = await tx.reportSection.findMany({
     where: {
       reportId: { in: editableReports },
       status: "draft",
       author: { ledProjects: { some: { projectId, project } } },
-      projectStatuses: { none: { projectId } },
+      OR: [
+        { projectStatuses: { none: { projectId } } },
+        { stageStatuses: { some: { projectId } } },
+      ],
     },
-    select: { id: true, version: true },
+    select: {
+      id: true,
+      version: true,
+      projectStatuses: { where: { projectId }, select: { projectId: true } },
+    },
   });
-  await applyStatusChanges(tx, projectId, { removed: [], added });
+  // A saved stage answer also writes a derived project light. It is not an
+  // explicit weekly answer. Preserve the row's note and title when clearing it.
+  const added = drafts.filter((draft) => draft.projectStatuses.length === 0);
+  const cleared = drafts.filter((draft) => draft.projectStatuses.length > 0);
+  await applyStatusChanges(tx, projectId, { removed: [], added, cleared });
 }
 
 interface Draft {
@@ -141,9 +152,9 @@ interface Draft {
 async function applyStatusChanges(
   tx: Prisma.TransactionClient,
   projectId: string,
-  { removed, added }: { removed: Draft[]; added: Draft[] },
+  { removed, added, cleared = [] }: { removed: Draft[]; added: Draft[]; cleared?: Draft[] },
 ): Promise<void> {
-  const changed = [...removed, ...added];
+  const changed = [...removed, ...added, ...cleared];
   if (changed.length === 0) return;
 
   // A concurrent submit or save invalidates the whole assignment transaction.
@@ -153,6 +164,11 @@ async function applyStatusChanges(
   });
   if (count !== changed.length)
     throw new Error("Report section changed during project assignment.");
+  if (cleared.length > 0)
+    await tx.projectStatus.updateMany({
+      where: { reportSectionId: { in: cleared.map((s) => s.id) }, projectId },
+      data: { status: null },
+    });
   if (removed.length > 0)
     await tx.projectStatus.deleteMany({
       where: { reportSectionId: { in: removed.map((s) => s.id) }, projectId },

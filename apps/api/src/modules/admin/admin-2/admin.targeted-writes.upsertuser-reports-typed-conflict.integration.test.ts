@@ -15,6 +15,7 @@ import {
   waitForReportLockWaiter,
 } from "../admin/admin.targeted-writes.integration.fixtures.js";
 import {
+  AdminGroupProductConflictError,
   AdminUserConflictError,
   AdminUserPublishedHistoryError,
 } from "../admin-reopen-request-lifecycle/admin-shared";
@@ -236,6 +237,26 @@ describe("AdminPrismaRepository (integration) — targeted writes & concurrency"
     expect(untouched.archived).toBe(false);
   });
 
+  const createStageLead = (reportingGroupId: string | null) =>
+    prisma.user.create({ data: { ...jitUserData, reportingGroupId } });
+
+  it("keeps the assigned lead when a head or another group's lead is picked", async () => {
+    const group = await prisma.reportingGroup.create({ data: { name: "Other group" } });
+    const outsider = await createStageLead(group.id);
+    const stage = await prisma.stage.create({ data: { name: "Test Stage" } });
+    const slot = { stageId: stage.id, projectId: testData.project.id };
+    await repo.saveStageAssignment({ ...slot, userId: testData.lead.id });
+
+    for (const userId of [testData.head.id, outsider.id]) {
+      await expect(repo.saveStageAssignment({ ...slot, userId })).rejects.toBeInstanceOf(
+        AdminGroupProductConflictError,
+      );
+    }
+    expect(
+      await prisma.stageAssignment.findMany({ where: slot, select: { userId: true } }),
+    ).toEqual([{ userId: testData.lead.id }]);
+  });
+
   it("saveStageAssignment resolves two concurrent reassigns atomically, leaving one row", async () => {
     // Concurrent first-assigns of the same stage/project must leave one row
     // (composite-unique upsert), not two creates with a raw P2002.
@@ -243,9 +264,10 @@ describe("AdminPrismaRepository (integration) — targeted writes & concurrency"
       data: { id: "a0000000-0000-4000-a000-000000000700", name: "Test Stage" },
     });
 
+    const other = await createStageLead(testData.project.groupId);
     const [first, second] = await Promise.all([
       repo.saveStageAssignment({
-        userId: testData.head.id,
+        userId: other.id,
         stageId: stage.id,
         projectId: testData.project.id,
       }),
@@ -263,7 +285,7 @@ describe("AdminPrismaRepository (integration) — targeted writes & concurrency"
       where: { stageId: stage.id, projectId: testData.project.id },
     });
     expect(rows).toHaveLength(1);
-    expect([testData.head.id, testData.lead.id]).toContain(expectDefined(rows[0]).userId);
+    expect([other.id, testData.lead.id]).toContain(expectDefined(rows[0]).userId);
   });
 
   it("deleteStageAssignment queues behind a held editable-report lock", async () => {
@@ -314,6 +336,7 @@ describe("AdminPrismaRepository (integration) — targeted writes & concurrency"
   });
 
   it("saveStageAssignment reassign queues behind a held editable-report lock", async () => {
+    const other = await createStageLead(testData.project.groupId);
     const stage = await prisma.stage.create({
       data: {
         id: "a0000000-0000-4000-a000-000000000702",
@@ -330,7 +353,7 @@ describe("AdminPrismaRepository (integration) — targeted writes & concurrency"
     const held = await holdEditableReportLock(prisma, testData.report.id);
 
     const reassignment = repo.saveStageAssignment({
-      userId: testData.head.id,
+      userId: other.id,
       stageId: stage.id,
       projectId: testData.project.id,
     });
@@ -359,13 +382,13 @@ describe("AdminPrismaRepository (integration) — targeted writes & concurrency"
     expect(holderResult.status).toBe("fulfilled");
     expect(saveResult.status).toBe("fulfilled");
     if (saveResult.status === "fulfilled") {
-      expect(saveResult.value.userId).toBe(testData.head.id);
+      expect(saveResult.value.userId).toBe(other.id);
     }
     const row = expectDefined(
       await prisma.stageAssignment.findUnique({
         where: { id: assignment.id },
       }),
     );
-    expect(row.userId).toBe(testData.head.id);
+    expect(row.userId).toBe(other.id);
   });
 });

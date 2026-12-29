@@ -59,6 +59,14 @@ Each object MUST support zero or more required stages. A stage assignee MUST NOT
 - **AND** existing marks, submitted work and closed weeks remain intact
 - **AND** a former stage assignee without a lead assignment gains no weekly object
 
+#### Scenario: A lead saved a draft while a stage was required
+
+- **GIVEN** an explicit lead saved a stage answer and its derived project status in an editable draft
+- **WHEN** the last required stage is removed
+- **THEN** the weekly status is blank and the draft version advances once
+- **AND** the title and note remain intact
+- **AND** an explicit weekly mark without a saved stage answer is left unchanged
+
 ### Requirement: Administrators explicitly select required stages
 
 One catalogue MUST retain edit, archive, restore, lead and group controls. Each stage MUST have a checkbox. Saving a stage requires an eligible assignee. Choosing a person MUST NOT enable an unchecked stage. Pending choices MUST survive an open editor, a failed save and reopening a collapsed object. Conflicts MUST show the current assignee and offer an explicit retry. The "No stages" filter MUST match only objects with zero required stages.

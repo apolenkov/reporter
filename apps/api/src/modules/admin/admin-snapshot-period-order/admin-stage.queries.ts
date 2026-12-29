@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma, Project, User } from "@prisma/client";
 import { type StageAssignment, stageAssignmentSchema } from "@weeklyreport/shared";
 
 import type { PrismaService } from "../../../infrastructure/prisma/prisma.service";
@@ -10,6 +10,7 @@ import {
 } from "../../../lib/logger/project-assignment.js";
 import { lockStatusGraph } from "../../../lib/saml-env-keys/status-graph-lock.js";
 import {
+  AdminGroupProductConflictError,
   AdminRecordChangedError,
   AdminStageAssignmentNotFoundError,
   AdminStageAssignmentReferenceNotFoundError,
@@ -30,15 +31,15 @@ const STAGE_ASSIGNMENT_REFERENCE_SCOPES = [
   { index: "StageAssignment_projectId_fkey", label: "project" },
 ] as const;
 
+function missingReference(label: (typeof STAGE_ASSIGNMENT_REFERENCE_SCOPES)[number]["label"]) {
+  return new AdminStageAssignmentReferenceNotFoundError(`The referenced ${label} does not exist.`);
+}
+
 // Throws the typed NOT_FOUND when `error` is a missing-reference P2003 on a
 // known StageAssignment FK; returns otherwise so the caller re-throws.
 function throwIfMissingStageAssignmentReference(error: unknown): void {
   for (const { index, label } of STAGE_ASSIGNMENT_REFERENCE_SCOPES) {
-    if (isForeignKeyViolation(error, { index })) {
-      throw new AdminStageAssignmentReferenceNotFoundError(
-        `The referenced ${label} does not exist.`,
-      );
-    }
+    if (isForeignKeyViolation(error, { index })) throw missingReference(label);
   }
 }
 
@@ -56,6 +57,33 @@ async function lockSeenSlot(tx: Prisma.TransactionClient, data: StageAssignmentS
   if (holder !== data.expectedUserId && holder !== data.userId) throw new AdminRecordChangedError();
 }
 
+// Keep the picker's eligibility facts stable through the write. A stage lead
+// need not own the project, but both must belong to the same known group.
+async function lockAndValidateAssignment(
+  tx: Prisma.TransactionClient,
+  data: StageAssignmentSaveInput,
+) {
+  await lockSeenSlot(tx, data);
+  const [user] = await tx.$queryRaw<Pick<User, "role" | "isActive" | "reportingGroupId">[]>`
+    SELECT "role", "isActive", "reportingGroupId" FROM "User" WHERE "id" = ${data.userId} FOR SHARE
+  `;
+  if (!user) throw missingReference("user");
+  const [project] = await tx.$queryRaw<Pick<Project, "groupId">[]>`
+    SELECT "groupId" FROM "Project" WHERE "id" = ${data.projectId} FOR SHARE
+  `;
+  if (!project) throw missingReference("project");
+  if (
+    user.role !== "lead" ||
+    !user.isActive ||
+    project.groupId === null ||
+    user.reportingGroupId !== project.groupId
+  ) {
+    throw new AdminGroupProductConflictError(
+      "A stage must be assigned to an active lead in the project's reporting group.",
+    );
+  }
+}
+
 const stageSlot = ({ stageId, projectId }: StageAssignmentSaveInput) => ({
   stageId_projectId: { stageId, projectId },
 });
@@ -63,7 +91,7 @@ const stageSlot = ({ stageId, projectId }: StageAssignmentSaveInput) => ({
 function upsertSeenSlot(prisma: PrismaService, data: StageAssignmentSaveInput) {
   const { userId, stageId, projectId } = data;
   return prisma.$transaction(async (tx) => {
-    await lockSeenSlot(tx, data);
+    await lockAndValidateAssignment(tx, data);
     return tx.stageAssignment.upsert({
       where: stageSlot(data),
       create: { userId, stageId, projectId },
@@ -79,7 +107,7 @@ function upsertSeenSlot(prisma: PrismaService, data: StageAssignmentSaveInput) {
 async function updateAfterSlotConflict(prisma: PrismaService, data: StageAssignmentSaveInput) {
   try {
     return await prisma.$transaction(async (tx) => {
-      await lockSeenSlot(tx, data);
+      await lockAndValidateAssignment(tx, data);
       return tx.stageAssignment.update({
         where: stageSlot(data),
         data: { userId: data.userId },
