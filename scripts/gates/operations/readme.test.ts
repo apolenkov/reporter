@@ -85,3 +85,136 @@ test("the first quick start clones the project before repository-local commands"
     "Use the project pin only after entering the checkout",
   );
 });
+
+const pnpmBuiltins = new Set(["install", "exec"]);
+const readmes = ["README.md", "README.ru.md"];
+
+function fenceLine(
+  line: string,
+  marker: string | undefined,
+  fence: string | undefined,
+): "open" | "close" | "prose" | "code" {
+  if (fence === undefined) return marker === undefined ? "prose" : "open";
+  return marker?.startsWith(fence) && line.trim() === marker ? "close" : "code";
+}
+
+function fencedParts(markdown: string): { blocks: string[]; prose: string } {
+  const blocks: string[] = [];
+  const prose: string[] = [];
+  let fence: string | undefined;
+  let lines: string[] = [];
+  for (const line of markdown.split(/\r?\n/u)) {
+    const marker = /^ {0,3}(`{3,}|~{3,})/u.exec(line)?.[1];
+    switch (fenceLine(line, marker, fence)) {
+      case "open":
+        fence = marker;
+        lines = [];
+        break;
+      case "close":
+        blocks.push(lines.join("\n"));
+        fence = undefined;
+        break;
+      case "prose":
+        prose.push(line);
+        break;
+      case "code":
+        lines.push(line);
+        break;
+    }
+  }
+  if (fence !== undefined) blocks.push(lines.join("\n"));
+  return { blocks, prose: prose.join("\n") };
+}
+
+function codeSnippets(markdown: string): string[] {
+  const { blocks, prose } = fencedParts(markdown);
+  const spans = [...prose.matchAll(/(?<!`)(`+)(?!`)([\s\S]*?)(?<!`)\1(?!`)/gu)].map(
+    (match) => match[2] ?? "",
+  );
+  return [...blocks, ...spans];
+}
+
+function appendToken(command: string[] | undefined, token: string, adjacent: boolean): void {
+  assert.ok(command);
+  const prefix = adjacent ? (command.pop() ?? "") : "";
+  command.push(prefix + token);
+}
+
+// Keep quoted values intact; shell operators outside quotes start the next command.
+function shellCommands(code: string): string[][] {
+  const continued = code.replaceAll(/\\\r?\n/gu, " ");
+  const tokens = continued.matchAll(/#[^\n]*|'[^']*'|"[^"]*"|\\.|[^\s;&|"'\\]+|[\n;&|]/gu);
+  const commands: string[][] = [[]];
+  let end = -1;
+  for (const match of tokens) {
+    const token = match[0];
+    if (/^[\n;&|]$/u.test(token)) commands.push([]);
+    else if (!token.startsWith("#")) appendToken(commands.at(-1), token, match.index === end);
+    end = match.index + token.length;
+  }
+  return commands;
+}
+
+function pnpmName(command: readonly string[]): string | undefined {
+  const start = command.findIndex((token) => !/^[A-Za-z_]\w*=/u.test(token));
+  if (command[start] !== "pnpm") return undefined;
+  const name = command[start + 1];
+  if (name === undefined || !/^[A-Za-z0-9][\w:.-]*$/u.test(name)) return undefined;
+  return /^\d+(?:\.\d+){1,2}(?:[-+][\w.-]+)?$/u.test(name) ? undefined : name;
+}
+
+function pnpmCommands(markdown: string): string[] {
+  const names = codeSnippets(markdown)
+    .flatMap(shellCommands)
+    .map(pnpmName)
+    .filter((name): name is string => name !== undefined);
+  return [...new Set(names)].toSorted();
+}
+
+function verifyCommands(markdown: string, scripts: ReadonlySet<string>, filename: string): void {
+  const names = pnpmCommands(markdown);
+  assert.ok(names.length > 0, `${filename}: no pnpm commands found`);
+  const missing = names.filter((name) => !scripts.has(name) && !pnpmBuiltins.has(name));
+  assert.deepEqual(missing, [], `${filename}: unknown pnpm scripts: ${missing.join(", ")}`);
+}
+
+test("pnpm commands in both READMEs exist in the root package", () => {
+  const rootPackage = JSON.parse(readFileSync("package.json", "utf8")) as {
+    readonly scripts: Record<string, string>;
+  };
+  const scripts = new Set(Object.keys(rootPackage.scripts));
+  for (const filename of readmes) {
+    verifyCommands(readFileSync(filename, "utf8"), scripts, filename);
+  }
+});
+
+test("README command extraction handles code, quoted environment variables and versions", () => {
+  const example = [
+    "pnpm prose-only is not a code example.",
+    "`pnpm 12.16.1` and `npm install -g pnpm@12.16.1`.",
+    "`pnpm check:full`",
+    "```bash",
+    "MODE='two words; pnpm ignored' \\",
+    "  pnpm deps:up && pnpm dev",
+    "# pnpm comment-only",
+    "echo 'pnpm quoted-only'",
+    "pnpm install",
+    "```",
+    "~~~sh",
+    "pnpm exec echo",
+    "~~~~",
+  ].join("\n");
+  assert.deepEqual(pnpmCommands(example), ["check:full", "deps:up", "dev", "exec", "install"]);
+});
+
+test("README validation rejects nonexistent scripts in fenced and inline code", () => {
+  const example = [
+    "`pnpm missing-inline`",
+    "```sh",
+    "MODE='test only' pnpm missing-fenced",
+    "```",
+  ].join("\n");
+  assert.throws(() => {
+    verifyCommands(example, new Set(["dev"]), "sample README");
+  }, /sample README: unknown pnpm scripts: missing-fenced, missing-inline/u);
+});
