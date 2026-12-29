@@ -116,3 +116,11 @@ void test("CDP returns target results and forwards the attached session", async 
   assert.deepEqual(await result, { targetInfos: [] });
   assert.match(connection.sent.join(""), /"sessionId":"page"/u);
 });
+
+void test("an ambiguous error and result reject every pending reply without completing either", async () => {
+  const connection = harness();
+  const first = assert.rejects(connection.send("First", {}), /First: Malformed CDP reply/u);
+  const second = assert.rejects(connection.send("Second", {}), /Second: Malformed CDP reply/u);
+  connection.receive('{"id":2,"result":{},"error":{"message":"ambiguous"}}');
+  await Promise.all([first, second]);
+});

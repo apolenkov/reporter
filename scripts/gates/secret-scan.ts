@@ -10,16 +10,17 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   copyFileSync,
-  lstatSync,
   mkdirSync,
   mkdtempSync,
-  readFileSync,
   realpathSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
+
+import { readStableRegularFile } from "./push-checks/worktree/content.ts";
 
 // An empty variable counts as not set.
 const envOr = (name: string, fallback: string): string => {
@@ -164,20 +165,42 @@ const SYNTHETIC_SAML = {
   sp: "c7ddf8bef7070c0ed4fe2b26739030f306b5eea714ccb637d7df5d7fb3f107de",
 } as const;
 
-function omitExactFixture(path: string, expected: string): void {
-  const info = lstatSync(path, { throwIfNoEntry: false });
-  if (info?.isFile() !== true || realpathSync(dirname(path)) !== dirname(path)) return;
-  const actual = createHash("sha256").update(readFileSync(path)).digest("hex");
-  if (actual === expected) rmSync(path);
+const fixtureFailure = (): ScanFailure =>
+  scanFailure(1, "secret-scan: cannot verify the published tree fixture");
+
+function matchesFixture(path: string, expected: string): boolean {
+  try {
+    const file = readStableRegularFile(path);
+    return file !== undefined && createHash("sha256").update(file.bytes).digest("hex") === expected;
+  } catch {
+    throw fixtureFailure();
+  }
 }
 
-function omitSyntheticSamlFromArchive(tree: string): void {
+function omitExactFixture(path: string, expected: string, control: string): void {
+  if (!matchesFixture(path, expected)) return;
+  // Move atomically into the private control directory, outside the scanned tree.
+  // Check the moved bytes again: a replacement must fail, not be silently omitted.
+  const held = join(mkdtempSync(join(control, "verified-fixture-")), "fixture");
+  try {
+    renameSync(path, held);
+  } catch {
+    throw fixtureFailure();
+  }
+  if (!matchesFixture(held, expected)) {
+    throw fixtureFailure();
+  }
+}
+
+function omitSyntheticSamlFromArchive(tree: string, control: string): void {
   const root = realpathSync(tree);
+  const quarantine = realpathSync(control);
   for (const name of ["fixtures", "__fixtures__"]) {
     for (const [role, digest] of Object.entries(SYNTHETIC_SAML)) {
       omitExactFixture(
         join(root, "apps/api/src/modules/auth", name, "saml", `${role}-key.pem`),
         digest,
+        quarantine,
       );
     }
   }
@@ -192,9 +215,7 @@ function scanTree(control: string, root: string, revision: string): void {
   if (run("tar", ["-xf", archive, "-C", tree]) !== 0) {
     throw scanFailure(1, "secret-scan: cannot extract the published tree");
   }
-  // Only remove exact known bytes from this private temporary archive. Any
-  // different content at the same path is left in place for the ordinary scan.
-  omitSyntheticSamlFromArchive(tree);
+  omitSyntheticSamlFromArchive(tree, control);
   if (run(BIN, treeArgs, tree) !== 0) {
     throw scanFailure(1, "secret-scan: secrets found in the published tree");
   }

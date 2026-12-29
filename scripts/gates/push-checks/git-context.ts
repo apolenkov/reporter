@@ -1,8 +1,8 @@
 import { spawnSync } from "node:child_process";
-import { lstatSync, readFileSync } from "node:fs";
+import { lstatSync, realpathSync } from "node:fs";
 import { basename, join } from "node:path";
 
-import { compareTrackedContents } from "./worktree/content.ts";
+import { compareTrackedContents, readStableRegularFile } from "./worktree/content.ts";
 
 export interface GitResult {
   readonly ok: boolean;
@@ -96,14 +96,18 @@ import "./.next/types/root-params.d.ts";
 `;
 
 function isGeneratedNextEnv(root: string, path: string): boolean {
-  const file = join(root, path);
-  if (!lstatSync(file).isFile()) return false;
-  const source = readFileSync(file, "utf8").replaceAll("\r\n", "\n");
-  const dist =
-    /import "\.\/(\.next(?:-docker-dev|-lane_[A-Za-z0-9_-]+)?(?:\/dev)?)\/types\/routes\.d\.ts";/u.exec(
-      source,
-    )?.[1];
-  return dist !== undefined && source === generatedNextEnv.replaceAll(".next/", `${dist}/`);
+  try {
+    const file = readStableRegularFile(join(realpathSync(root), path));
+    if (file === undefined) return false;
+    const source = file.bytes.toString("utf8").replaceAll("\r\n", "\n");
+    const dist =
+      /import "\.\/(\.next(?:-docker-dev|-lane_[A-Za-z0-9_-]+)?(?:\/dev)?)\/types\/routes\.d\.ts";/u.exec(
+        source,
+      )?.[1];
+    return dist !== undefined && source === generatedNextEnv.replaceAll(".next/", `${dist}/`);
+  } catch {
+    return false;
+  }
 }
 
 const isDisposable = (root: string, path: string): boolean =>
