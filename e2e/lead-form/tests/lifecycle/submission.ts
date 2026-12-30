@@ -37,7 +37,7 @@ export async function prepareSubmission(): Promise<void> {
   );
 }
 
-async function addCurrentCommitment(productName: string): Promise<void> {
+export async function addCurrentCommitment(productName: string): Promise<void> {
   const form = {
     role: "form",
     name: `Add item for ${productName}, current week`,
