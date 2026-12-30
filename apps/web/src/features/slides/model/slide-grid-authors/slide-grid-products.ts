@@ -1,5 +1,5 @@
 import type { ReportSectionReadModel, UnbackedMark } from "@weeklyreport/shared";
-import { activityStatusIn } from "@weeklyreport/shared";
+import { activityStatusIn, hasVisibleText } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
@@ -78,17 +78,38 @@ function buildActivityEntries(
     .sort((a, b) => a.subsection.name.localeCompare(b.subsection.name));
 }
 
+function weeklyNote(project: ReportSectionReadModel["projects"][number]): string {
+  if (project.stageSet.length > 0 || project.ownedStages.length > 0) return "";
+  return typeof project.note === "string" && hasVisibleText(project.note)
+    ? project.note.trim()
+    : "";
+}
+
+function weeklyNotes(section: ReportSectionReadModel) {
+  const notes = new Map<string, string>();
+  for (const project of section.projects) {
+    const text = weeklyNote(project);
+    if (text !== "") notes.set(project.projectId, text);
+  }
+  return notes;
+}
+
 function buildProductLevelEntries(
-  { productLevel, authorOrder }: BuildProductSubsectionsInput,
+  { section, productLevel, authorOrder }: BuildProductSubsectionsInput,
   name: string,
 ): readonly HomedSubsection[] {
-  return [...productLevel].map(([productId, cells]) => ({
+  const notes = weeklyNotes(section);
+  const rows = new Map(productLevel);
+  for (const id of notes.keys()) {
+    if (!rows.has(id)) rows.set(id, emptyBuckets());
+  }
+  return [...rows].map(([productId, cells]) => ({
     home: productId,
     subsection: {
       kind: "product-level" as const,
       id: `${productId}-product-level`,
       name,
-      note: null,
+      note: notes.get(productId) ?? null,
       status: null,
       columns: finalizeColumns(cells, authorOrder),
     },
@@ -126,6 +147,14 @@ interface DeriveProductCardsInput {
   readonly sharedCardName: string;
 }
 
+function hasSubsectionSignal(subsections: readonly GridSubsection[]): boolean {
+  return subsections.some(
+    (s) =>
+      (s.kind === "product-level" && s.note !== null) ||
+      (s.kind === "project" && s.status !== null),
+  );
+}
+
 // A card with zero rows and no status-only project subsection collapses away;
 // the pseudo Shared card follows the real products.
 export function deriveProductCards(input: DeriveProductCardsInput): readonly GridProductCard[] {
@@ -134,24 +163,23 @@ export function deriveProductCards(input: DeriveProductCardsInput): readonly Gri
   const toCard = (id: string, name: string): GridProductCard => {
     const subsections = subsectionsByProduct.get(id) ?? [];
     const status = productStatuses.get(id) ?? null;
-    const rowCount = subsections.reduce(
-      (sum, subsection) => sum + columnsRowCount(subsection.columns),
-      0,
-    );
+    const rowCount = subsections.reduce((sum, sub) => sum + columnsRowCount(sub.columns), 0);
     return {
       id,
       name,
       status,
       unbackedMark: input.productMarks?.get(id) ?? null,
-      // A product or activity status is a current-period signal even without updates.
-      noData:
-        status === null &&
-        rowCount === 0 &&
-        !subsections.some((s) => s.kind === "project" && s.status !== null),
+      // A product, activity status or weekly note is a current-period signal even without updates.
+      noData: status === null && rowCount === 0 && !hasSubsectionSignal(subsections),
       subsections,
     };
   };
-  const realCards = realProducts.map((p) => toCard(p.projectId, p.projectName));
+  const realCards = realProducts.map((p) =>
+    toCard(
+      p.projectId,
+      activityDisplayTitle({ activityName: p.projectName, titleOverride: p.titleOverride }),
+    ),
+  );
   const sharedCard = toCard(sharedCardId, sharedCardName);
   return sharedCard.noData ? realCards : [...realCards, sharedCard];
 }

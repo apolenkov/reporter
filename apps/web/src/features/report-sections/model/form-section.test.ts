@@ -1,7 +1,10 @@
 import type { AuthorReportSectionReadModel } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
-import { makeReportSectionFixture } from "../../../test-utils/report-section-fixtures";
+import {
+  makeProjectFixture,
+  makeReportSectionFixture,
+} from "../../../test-utils/report-section-fixtures";
 import {
   finishedSectionOf,
   formSectionOf,
@@ -9,6 +12,7 @@ import {
   withFormSection,
   withSlideSections,
 } from "./form-section";
+import { sectionToDraftPayload } from "./lead-form-2/lead-section-draft-payload";
 
 const PRODUCT = "11111111-1111-4111-8111-111111111111";
 
@@ -121,5 +125,32 @@ describe("by-period read converters", () => {
     expect(converted.section.decisions).toHaveLength(1);
     expect(converted.editableSection.risks).toHaveLength(2);
     expect(converted.editableSection.decisions).toHaveLength(2);
+  });
+
+  it("keeps blank editor-form weekly drafts out of slide content while preserving them for save", () => {
+    const editorSection = formSectionOf({
+      ...authorSection,
+      projects: [makeProjectFixture({ projectId: PRODUCT, stageSet: [], ownedStages: [] })],
+    });
+    const slides = withSlideSections({ section: editorSection });
+
+    expect(slides.section.risks.map((row) => row.stableId)).toEqual([FINISHED_RISK]);
+    expect(slides.section.decisions.map((row) => row.stableId)).toEqual([FINISHED_DECISION]);
+
+    const payload = sectionToDraftPayload(slides.editableSection);
+    expect(payload.risks[1]).toMatchObject({
+      projectId: PRODUCT,
+      activityId: null,
+      stageNames: [],
+      stableId: UNFINISHED_RISK,
+      impact: null,
+    });
+    expect(payload.decisions[1]).toMatchObject({
+      productId: PRODUCT,
+      activityId: null,
+      stageNames: [],
+      stableId: UNFINISHED_DECISION,
+      impact: null,
+    });
   });
 });

@@ -2,6 +2,7 @@ import type { ReportSectionReadModel } from "@weeklyreport/shared";
 import { alarmingRisks, productStatusIn, stageStatusIn } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
+import { activityDisplayTitle } from "../../../../shared/lib/activity/activity-display";
 import { riskCoversStage } from "../../../report-sections";
 import type { SlideProduct, SlideStage } from "../section-slide-contracts";
 import { buildCrossProductSlide, itemDisplayText } from "../section-slide-cross-product";
@@ -118,7 +119,10 @@ function buildProductSlide(
     }));
   return {
     id: project.projectId,
-    name: project.projectName,
+    name: activityDisplayTitle({
+      activityName: project.projectName,
+      titleOverride: project.titleOverride,
+    }),
     ...(known ?? productStatusIn(section, project)),
     stages,
     ...recordSlices(section, project.projectId, locale),
@@ -154,7 +158,14 @@ export function buildSectionProductProjection(
   );
   return {
     ...buildSectionRecordSummary(section, locale),
-    products: unique(projectRows.map((project) => project.projectName)),
+    products: unique(
+      projectRows.map((project) =>
+        activityDisplayTitle({
+          activityName: project.projectName,
+          titleOverride: project.titleOverride,
+        }),
+      ),
+    ),
     productSlides: crossProduct === null ? productSlides : [...productSlides, crossProduct],
   };
 }

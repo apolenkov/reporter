@@ -259,4 +259,63 @@ describe("layoutMeetingSlides — products without records", () => {
     expect(slides[0]?.noRecords).toBeUndefined();
     expect(slides[0]?.product.fallback).toBe(true);
   });
+
+  it("places unstaged weekly notes on current slides without counting them as records", () => {
+    const model = buildSectionSlideModel(
+      makeReportSectionFixture({
+        projects: [
+          {
+            projectId: "w1",
+            projectName: "Operations",
+            titleOverride: "  On call  ",
+            note: "First note",
+            stageSet: [],
+            ownedStages: [],
+            trafficLight: null,
+          },
+          {
+            projectId: "w2",
+            projectName: "Operations",
+            titleOverride: " ".repeat(3),
+            note: "Second note",
+            stageSet: [],
+            ownedStages: [],
+            trafficLight: null,
+          },
+          {
+            projectId: "w3",
+            projectName: "Quiet",
+            note: " ".repeat(3),
+            stageSet: [],
+            ownedStages: [],
+            trafficLight: null,
+          },
+        ],
+        items: [
+          {
+            projectId: "w1",
+            type: "current",
+            text: "Shift handoff",
+            tag: "ops",
+            workflowStatus: "in_progress",
+            carriedOver: false,
+            stageNames: [],
+          },
+        ],
+      }),
+    );
+
+    const products = meetingProducts(model, "lead");
+    const pages = layoutMeetingSlides(products);
+    expect(pages.slice(0, 2).map((page) => page.product.title)).toEqual(["On call", "Operations"]);
+    expect(pages.at(-1)?.noRecords?.map((product) => product.title)).toEqual(["Quiet"]);
+    const blocks = pages.flatMap((page) => page.columns.flatMap((column) => column.blocks));
+    expect(
+      blocks.flatMap((block) => block.directions.map((line) => [block.kind, line.tail])),
+    ).toEqual([
+      ["current", "First note"],
+      ["current", "Second note"],
+    ]);
+    expect(products.map((product) => product.counters.current)).toEqual([1, 0, 0]);
+  });
 });

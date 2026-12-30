@@ -5,9 +5,16 @@ import "@testing-library/jest-dom/vitest";
 import { act, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { PLATFORM, PORTAL, productsOf } from "../../model/product-scope/meeting-slide.fixtures";
+import { expectDefined } from "../../../../test-utils/expect-defined";
+import {
+  PLATFORM,
+  PORTAL,
+  portalProduct,
+  productsOf,
+} from "../../model/product-scope/meeting-slide.fixtures";
 import { layoutMeetingSlides } from "../../model/product-scope/meeting-slide-layout";
 import { MeetingSlideDeck } from "../slide-layout/meeting-slide-deck";
+import { MeetingSlideView } from "./meeting-slide";
 import { SlidePaper } from "./slide-paper";
 
 describe("SlidePaper", () => {
@@ -82,5 +89,27 @@ describe("SlidePaper", () => {
       window.dispatchEvent(new Event("afterprint"));
     });
     expect(screen.queryByTestId("slide-paper")).not.toBeInTheDocument();
+  });
+
+  it("shows a weekly note on screen and paper without calling it a risk or an empty slide", () => {
+    const text = "Weekly note without records";
+    const product = {
+      ...portalProduct(),
+      current: [],
+      next: [],
+      risks: [],
+      decisions: [],
+      lines: [],
+      directions: [],
+      counters: { current: 0, risks: 0, blockers: 0 },
+      weeklyNotes: [{ id: "note", name: "", note: text, tail: text, status: null }],
+    };
+    const slide = expectDefined(layoutMeetingSlides([product])[0]);
+    const { rerender } = render(<MeetingSlideView slide={slide} />);
+    expect(within(screen.getByTestId("slide-block-current")).getByText(text)).toBeVisible();
+    expect(screen.queryByTestId("slide-block-risks")).toBeNull();
+    rerender(<SlidePaper products={[product]} />);
+    expect(screen.getAllByText(text)).toHaveLength(1);
+    expect(screen.queryByRole("paragraph")).toBeNull();
   });
 });
