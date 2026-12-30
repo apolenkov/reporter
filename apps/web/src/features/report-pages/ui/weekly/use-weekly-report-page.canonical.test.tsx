@@ -119,6 +119,8 @@ describe("active report canonical entry", () => {
             { scroll: false },
           );
         });
+        // The unpinned route must not paint an interactive report without its menu and tabs.
+        expect(returningVisit.result.current.kind).toBe("loading");
         expect(replace).not.toHaveBeenCalledWith(
           expect.stringContaining(reportA.reportId),
           expect.anything(),

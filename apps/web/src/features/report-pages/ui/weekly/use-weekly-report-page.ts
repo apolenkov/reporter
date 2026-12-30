@@ -270,7 +270,7 @@ function useLoadedReport(params: UseWeeklyReportPageParams) {
   const { reportId, redirectToCanonical, canonicalBasePath, scope } = params;
   const focusedAuthorId = params.authorId ?? null;
   const query = useWeeklyReportQuery(reportId, focusedAuthorId);
-  useCanonicalReportRedirect({
+  const redirecting = useCanonicalReportRedirect({
     enabled: redirectToCanonical,
     reportId,
     resolvedReportId: freshActiveReportId(query),
@@ -286,7 +286,7 @@ function useLoadedReport(params: UseWeeklyReportPageParams) {
     focusedAuthorId,
     submissionFilter: preferences.submissionFilter,
   });
-  return { weeklyQ, reportData, view, preferences };
+  return { weeklyQ, reportData, view, preferences, redirecting };
 }
 
 function blockedState(
@@ -306,7 +306,7 @@ export function useWeeklyReportPage(params: UseWeeklyReportPageParams): WeeklyRe
   const t = useTranslations("headReports");
   const mutations = useWeeklyReportMutations();
   const refreshAll = useReportRefresh();
-  const { weeklyQ, reportData, view, preferences } = useLoadedReport(params);
+  const { weeklyQ, reportData, view, preferences, redirecting } = useLoadedReport(params);
 
   const refresh = () => ({
     retry: () => void weeklyQ.refetch(),
@@ -314,6 +314,7 @@ export function useWeeklyReportPage(params: UseWeeklyReportPageParams): WeeklyRe
   });
   const blocked = blockedState(weeklyQ, refresh);
   if (blocked) return blocked;
+  if (redirecting) return { kind: "loading" };
   if (!view) return { kind: "empty" };
 
   const sections = reportData?.leadSections ?? [];

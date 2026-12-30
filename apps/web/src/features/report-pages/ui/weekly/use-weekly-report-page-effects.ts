@@ -55,25 +55,19 @@ export function useCanonicalReportRedirect({
   resolvedReportId,
   focusedAuthorId,
   canonicalBasePath,
-}: CanonicalRedirectArgs): void {
+}: CanonicalRedirectArgs): boolean {
+  const targetId = enabled && !reportId ? resolvedReportId : null;
   const router = useRouter();
   const searchParams = useSearchParams();
 
   useEffect(() => {
-    if (!enabled || reportId || !resolvedReportId) return;
+    if (!targetId) return;
     const querySuffix = canonicalQuerySuffix(searchParams, focusedAuthorId);
-    router.replace(`${canonicalBasePath}/${resolvedReportId}${querySuffix}`, {
+    router.replace(`${canonicalBasePath}/${targetId}${querySuffix}`, {
       scroll: false,
     });
-  }, [
-    enabled,
-    reportId,
-    resolvedReportId,
-    focusedAuthorId,
-    router,
-    canonicalBasePath,
-    searchParams,
-  ]);
+  }, [targetId, focusedAuthorId, router, canonicalBasePath, searchParams]);
+  return Boolean(targetId);
 }
 
 interface ReportPeriodBounds {
