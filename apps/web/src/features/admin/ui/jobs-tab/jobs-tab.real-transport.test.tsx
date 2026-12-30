@@ -137,6 +137,8 @@ async function openRemovalWithKeyboard() {
   const picker = screen.getByLabelText("Queue");
   const search = screen.getByLabelText("Search failed jobs");
   await user.tab();
+  expect(screen.getByRole("link", { name: "Open PDF exports" })).toHaveFocus();
+  await user.tab();
   expect(picker).toHaveFocus();
   await user.tab();
   expect(search).toHaveFocus();
