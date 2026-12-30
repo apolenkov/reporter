@@ -162,13 +162,8 @@ export async function assertScope(role: string, name: string): Promise<void> {
   assert.ok((await roleText(role, name)).trim().length > 0);
 }
 
-// The week page keeps the record visibility, the week list and the archive switch
-// in "⋯"; Slides shows them in the open, where opening the menu does nothing.
-async function viewModeRef(name: "Report" | "Slides"): Promise<string> {
-  if (name === "Report") return scopedRef(VIEW_MODE_SCOPE, "link", { name });
-  // The week page has a plain Slides link: beside the title, or in "⋯" on a phone.
-  await openWeekMore();
-  return roleRef("link", name);
+export async function viewModeRef(name: "Report" | "Slides"): Promise<string> {
+  return scopedRef(VIEW_MODE_SCOPE, "link", { name });
 }
 
 export async function clickViewMode(name: "Report" | "Slides"): Promise<void> {
@@ -193,20 +188,20 @@ export async function assertVisibility(name: "Everyone" | "Mine only"): Promise<
 }
 
 // This fixture opens a draft with unresolved carry items.
-const SUBMIT_BUTTON = /^What to fix$/u;
+const REVIEW_BUTTON = /^Next → Review$/u;
 
-export async function submitRef(): Promise<string> {
-  const refs = namedRefs(await snapshot(), "button", (name) => SUBMIT_BUTTON.test(name));
-  assert.equal(refs.length, 1, "Expected exactly one What to fix control");
-  const submit = refs.at(0);
-  assert.ok(submit);
-  return submit.ref;
+export async function reviewRef(): Promise<string> {
+  const refs = namedRefs(await snapshot(), "button", (name) => REVIEW_BUTTON.test(name));
+  assert.equal(refs.length, 1, "Expected exactly one Next → Review control");
+  const review = refs.at(0);
+  assert.ok(review);
+  return review.ref;
 }
 
 export async function waitCompletionActions(): Promise<void> {
   await waitSnapshot(
-    (data) => namedRefs(data, "button", (name) => SUBMIT_BUTTON.test(name)).length === 1,
-    "Expected one What to fix control",
+    (data) => namedRefs(data, "button", (name) => REVIEW_BUTTON.test(name)).length === 1,
+    "Expected one Next → Review control",
   );
 }
 
