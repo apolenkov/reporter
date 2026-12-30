@@ -86,8 +86,8 @@ it("runs the Russian main path: carry, entry and preview", async () => {
   expect(await screen.findByTestId("guided-preview-step")).toBeVisible();
   expect(screen.getByText("Так раздел увидит руководитель")).toBeVisible();
   expect(screen.getByText("Новая позиция этой недели")).toBeVisible();
-  await user.click(
-    screen.getAllByRole("button", { name: "Вернуться к\u00A0черновику" })[0] as HTMLButtonElement,
-  );
+  expect(screen.queryByRole("button", { name: /Вернуться к.черновику/u })).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Эта и следующая" }));
+  expect(screen.queryByTestId("guided-preview-step")).not.toBeInTheDocument();
   expect(await screen.findByText("Новая позиция этой недели")).toBeVisible();
 });
