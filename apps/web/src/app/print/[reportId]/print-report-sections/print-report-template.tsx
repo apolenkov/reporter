@@ -111,6 +111,21 @@ function PrintGeneratedFooter({
   );
 }
 
+const MAIN_STYLE = { ...SHELL_STYLE, lineHeight: "1.5", letterSpacing: "-0.01em" };
+
+function collectPrintObjects(
+  data: WeeklyReportReadModel,
+  view: ReturnType<typeof mapWeeklyReport>,
+  locale: AppLocale,
+) {
+  const productIds = new Set(view.products.map((product) => product.id));
+  const activities = buildPrintActivityReports(data.leadSections, locale).filter(
+    (activity) => !productIds.has(activity.id),
+  );
+  const reports = [...view.products, ...activities].toSorted(compareByReportSeverityThenName);
+  return { activities, reports };
+}
+
 // Server-rendered by design: the renderer's ready contract
 // (data-print-state="ready" + loaded fonts) is satisfied from SSR markup, so
 // PDF conversion never depends on client hydration in the embedded browser.
@@ -120,24 +135,17 @@ export function PrintReportTemplate({
   locale = "en",
 }: PrintReportTemplateProps): JSX.Element {
   const view = mapWeeklyReport(data, locale);
-  const reports = [
-    ...view.products,
-    ...buildPrintActivityReports(data.leadSections, locale),
-  ].toSorted(compareByReportSeverityThenName);
+  const { activities, reports } = collectPrintObjects(data, view, locale);
   const includesDrafts = data.leadSections.some((section) => section.status !== "submitted");
+  const overview = { view, activities, includesDrafts, locale };
   return (
     <>
       <PrintReportStyles />
-      <main
-        id="main-content"
-        tabIndex={-1}
-        data-print-state={PRINT_STATE.ready}
-        style={{ ...SHELL_STYLE, lineHeight: "1.5", letterSpacing: "-0.01em" }}
-      >
+      <main id="main-content" tabIndex={-1} data-print-state={PRINT_STATE.ready} style={MAIN_STYLE}>
         <PrintHeading view={view} data={data} organizationName={organizationName} locale={locale} />
         <PrintSummary data={data} view={view} summaryReports={reports} locale={locale} />
         <PrintRecordOmissionNotice summary={data.recordOmissions} locale={locale} />
-        <PrintPortfolioOverview view={view} includesDrafts={includesDrafts} locale={locale} />
+        <PrintPortfolioOverview {...overview} />
         <PrintObjectReports reports={reports} locale={locale} />
         <PrintGeneratedFooter timeZone={data.organizationTimeZone ?? "UTC"} locale={locale} />
       </main>
