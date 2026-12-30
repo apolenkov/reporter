@@ -20,8 +20,13 @@ import {
 } from "../helpers.js";
 import { openReviewStep, WEEK_HEADING } from "../week-page.js";
 import { saveActivityUpdate } from "./lifecycle/draft-persistence.js";
-import { clickIn, startActivityUpdate } from "./lifecycle/entry-controls.js";
-import { assertSubmitted, prepareSubmission, withTallViewport } from "./lifecycle/submission.js";
+import { clickCompletion, clickIn, startActivityUpdate } from "./lifecycle/entry-controls.js";
+import {
+  addCurrentCommitment,
+  assertSubmitted,
+  prepareSubmission,
+  withTallViewport,
+} from "./lifecycle/submission.js";
 
 registerE2eHooks();
 
@@ -77,6 +82,8 @@ void test("three-step guided flow carries, adds an entry, previews, and submits"
   await startActivityUpdate(addedText);
   await saveActivityUpdate(addedText);
   await saveDraft();
+  await addCurrentCommitment("Исследование новых интеграций");
+  await addCurrentCommitment("Технический долг и рефакторинг");
   await prepareSubmission();
 
   // Step 3: Review — verify read-only preview and confirm submission.
@@ -92,12 +99,12 @@ void test("three-step guided flow carries, adds an entry, previews, and submits"
 
   const confirmation = { role: "alertdialog", name: "Confirm submission" };
   await withTallViewport(async () => {
-    await findRole("button", "Confirm and submit", { action: "click" });
+    await clickCompletion("Submit");
     const contents = await roleText(confirmation.role, confirmation.name);
-    assert.match(contents, /8\s*current week items/);
-    assert.match(contents, /3\s*next week items/);
-    assert.match(contents, /1\s*risk/);
-    assert.match(contents, /2\s*decisions/);
+    assert.match(contents, /\b10\s*current week items\b/);
+    assert.match(contents, /\b3\s*next week items\b/);
+    assert.match(contents, /\b1\s*risk\b/);
+    assert.match(contents, /\b2\s*decisions\b/);
     assert.match(contents, /Your report will be locked/);
     await clickIn(confirmation, CONFIRM_SUBMIT);
     await waitText("Report submitted");

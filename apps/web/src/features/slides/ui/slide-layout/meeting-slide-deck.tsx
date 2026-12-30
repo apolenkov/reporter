@@ -18,7 +18,7 @@ import { SlideStrip } from "../slide-strip";
 import { useDeckNavigation } from "./use-deck-navigation";
 
 interface MeetingSlideDeckProps {
-  readonly allowContinuous?: boolean;
+  readonly lead?: boolean;
   readonly pageKeys?: boolean;
   readonly slide?: SlideAddress | undefined;
   readonly slides: readonly MeetingSlide[];
@@ -119,20 +119,47 @@ interface DeckPartProps {
   readonly fullscreen: ReturnType<typeof useDeckFullscreen>;
 }
 
-// Above the slide on the page: the button of the show and the strip.
-function DeckTop({ slides, slide, index, go, fullscreen }: DeckPartProps) {
+interface DeckTopProps extends DeckPartProps {
+  readonly lead: boolean;
+  readonly toggle: ReactNode;
+}
+
+function LeadDeckTop({
+  part,
+  button,
+}: {
+  readonly part: DeckTopProps;
+  readonly button: ReactNode;
+}) {
+  const { slides, slide, index, go, toggle } = part;
+  if (slides.length === 0) return null;
+  return (
+    <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 print:hidden">
+      {slide && slides.length > 1 ? (
+        <div className="min-w-0 flex-1 basis-52">
+          <SlideStrip compact slides={slides} selectedIndex={index} onSelect={go} />
+        </div>
+      ) : null}
+      {toggle}
+      {button}
+    </div>
+  );
+}
+
+function DeckTop(props: DeckTopProps) {
+  const { slides, slide, index, go, fullscreen } = props;
   if (fullscreen.isFullscreen) return null;
+  const button = (
+    <SlideFullscreenButton
+      isFullscreen={false}
+      onToggle={fullscreen.toggle}
+      buttonRef={fullscreen.toggleRef}
+    />
+  );
+  if (props.lead) return <LeadDeckTop part={props} button={button} />;
   return (
     <>
-      {fullscreen.hosted ? null : (
-        <div className="flex justify-end print:hidden">
-          <SlideFullscreenButton
-            isFullscreen={false}
-            onToggle={fullscreen.toggle}
-            buttonRef={fullscreen.toggleRef}
-          />
-        </div>
-      )}
+      {fullscreen.hosted ? null : <div className="flex justify-end print:hidden">{button}</div>}
       {slide === undefined ? null : (
         <SlideStrip slides={slides} selectedIndex={index} onSelect={go} />
       )}
@@ -146,11 +173,13 @@ function DeckBar({ slides, slide, index, go, fullscreen }: DeckPartProps) {
 }
 
 function DeckScene({
+  weekly,
   slide,
   look,
   surfaceRef,
 }: {
   readonly slide: MeetingSlide | undefined;
+  readonly weekly: boolean;
   readonly look: typeof SHOW_CLASS | typeof PAGE_CLASS;
   readonly surfaceRef: RefObject<HTMLDivElement | null>;
 }) {
@@ -162,7 +191,9 @@ function DeckScene({
       ) : null}
       <div ref={surfaceRef} hidden={slide === undefined} className={look.surface}>
         <div className={look.scene}>
-          {slide === undefined ? null : <MeetingSlideView key={slide.key} slide={slide} />}
+          {slide === undefined ? null : (
+            <MeetingSlideView key={slide.key} slide={slide} weekly={weekly} />
+          )}
         </div>
       </div>
     </>
@@ -174,7 +205,7 @@ function ReadingScene({ slides }: Pick<MeetingSlideDeckProps, "slides">) {
     <div className="space-y-4 print:hidden">
       {slides.map((slide) => (
         <div key={slide.key} className={PAGE_CLASS.surface}>
-          <MeetingSlideView slide={slide} />
+          <MeetingSlideView slide={slide} weekly />
         </div>
       ))}
     </div>
@@ -182,22 +213,22 @@ function ReadingScene({ slides }: Pick<MeetingSlideDeckProps, "slides">) {
 }
 
 function useReadingMode(props: MeetingSlideDeckProps, fullscreen: boolean) {
-  const t = useTranslations("siteSlides");
+  const t = useTranslations("leadHeader");
   const [reading, setReading] = useState(false);
-  if (!props.allowContinuous || fullscreen || props.slides.length === 0) {
+  if (!props.lead || fullscreen || props.slides.length < 2) {
     return { continuous: false, toggle: null };
   }
   const toggle = (
     <Button
       type="button"
       variant="bare"
-      aria-pressed={reading}
-      className="rounded-[var(--radius)] border px-3 py-2 text-sm aria-pressed:border-[var(--color-primary)] aria-pressed:font-bold print:hidden"
+      aria-expanded={reading}
+      className="rounded-[var(--radius)] border px-3 py-2 text-sm min-h-11 print:hidden"
       onClick={() => {
         setReading(!reading);
       }}
     >
-      {t("carousel.continuous")}
+      {t(reading ? "toolbar.collapseAll" : "toolbar.expandAll")}
     </Button>
   );
   return { continuous: reading, toggle };
@@ -218,12 +249,19 @@ function useDeckView(props: MeetingSlideDeckProps) {
   const { slides } = props;
   const part: DeckPartProps = { slides, slide: slides[index], index, go, fullscreen };
   const look = fullscreen.isFullscreen ? SHOW_CLASS : PAGE_CLASS;
-  return { part, look, rootRef, surfaceRef, continuous, toggle };
+  const top = { ...part, lead: !!props.lead, toggle, slide: continuous ? undefined : part.slide };
+  const scene = {
+    weekly: !!props.lead && !fullscreen.isFullscreen,
+    slide: part.slide,
+    look,
+    surfaceRef,
+  };
+  return { part, rootRef, continuous, top, scene };
 }
 
 export function MeetingSlideDeck(props: MeetingSlideDeckProps): JSX.Element {
   const t = useTranslations("siteSlides");
-  const { part, look, rootRef, surfaceRef, continuous, toggle } = useDeckView(props);
+  const { part, rootRef, continuous, top, scene } = useDeckView(props);
   return (
     <div
       ref={rootRef}
@@ -231,17 +269,13 @@ export function MeetingSlideDeck(props: MeetingSlideDeckProps): JSX.Element {
       tabIndex={0}
       aria-label={continuous ? t("carousel.continuous") : t("carousel.deckAria")}
       data-testid="slides-deck"
+      data-slide-count={part.slides.length}
       data-layout-key="status-slide-deck"
       data-layout-stability="position-width"
-      className={look.root}
+      className={scene.look.root}
     >
-      {toggle}
-      <DeckTop {...part} slide={continuous ? undefined : part.slide} />
-      {continuous ? (
-        <ReadingScene slides={part.slides} />
-      ) : (
-        <DeckScene slide={part.slide} look={look} surfaceRef={surfaceRef} />
-      )}
+      <DeckTop {...top} />
+      {continuous ? <ReadingScene slides={part.slides} /> : <DeckScene {...scene} />}
       <DeckBar {...part} />
       {continuous ? null : (
         <SlideAnnouncer slide={part.slide} index={part.index} total={part.slides.length} />

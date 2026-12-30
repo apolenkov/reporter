@@ -78,7 +78,7 @@ export function RecordVisibilityToggle({
 }: RecordVisibilityToggleProps): JSX.Element {
   const t = useTranslations("leadHeader");
   return (
-    <SegmentedToggle ariaLabel={t("toolbar.visibility")}>
+    <SegmentedToggle ariaLabel={t("toolbar.visibility")} fill={labels === "always"}>
       {RECORD_VISIBILITY_OPTIONS.map((option) => (
         <VisibilityOption
           key={option.key}

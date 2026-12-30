@@ -32,10 +32,10 @@ function Row({ record }: { readonly record: MeetingRecord }) {
 }
 
 // A further column of one list keeps the place of its heading, so rows align.
-function BlockHeading({ block }: { readonly block: MeetingBlock }) {
+function BlockHeading({ block, label }: Pick<BlockProps, "block" | "label">) {
   const t = useTranslations("siteSlides");
   if (block.flowed) return <div aria-hidden="true" className="hidden h-[1.889em] @5xl:block" />;
-  const heading = t(`meeting.headings.${block.kind}`);
+  const heading = label ?? t(`meeting.headings.${block.kind}`);
   return (
     <h3
       className={`mb-[0.4em] text-scene-heading leading-[1.3] font-[650] ${HEADING_TONE[block.kind]}`}
@@ -47,13 +47,14 @@ function BlockHeading({ block }: { readonly block: MeetingBlock }) {
 
 interface BlockProps {
   readonly block: MeetingBlock;
+  readonly label?: string | undefined;
   readonly stretched: boolean;
   // Two lists in one column share its free height between their rows.
   readonly paired: boolean;
 }
 
 // The rows only grow into free space: the gap of the estimate is the minimum.
-function Block({ block, stretched, paired }: BlockProps) {
+function Block({ block, stretched, paired, label }: BlockProps) {
   const { kind, gap, records, directions } = block;
   const spread = stretched && paired ? "justify-around" : "justify-start";
   return (
@@ -62,7 +63,7 @@ function Block({ block, stretched, paired }: BlockProps) {
       className="flex flex-col"
       style={stretched ? { flexGrow: records.length + directions.length } : undefined}
     >
-      <BlockHeading block={block} />
+      <BlockHeading block={block} label={label} />
       <ul
         className={`flex flex-col ${stretched ? "flex-1" : ""} ${spread}`}
         style={{ rowGap: kind === "current" ? 0 : units(gap) }}
@@ -113,11 +114,44 @@ function Column({ column: { width, stretched, blocks } }: { readonly column: Mee
   );
 }
 
+// The weekly page reunites columns split for a projector, never across slides.
+function WeeklyColumns({ columns }: { readonly columns: readonly MeetingColumn[] }) {
+  const t = useTranslations("common");
+  const blocks = columns.flatMap((column) => column.blocks);
+  const list = (kind: MeetingListKind) => {
+    const parts = blocks.filter((block) => block.kind === kind);
+    const first = parts[0];
+    if (!first) return null;
+    const block = {
+      ...first,
+      flowed: false,
+      records: parts.flatMap((part) => part.records),
+      directions: parts.flatMap((part) => part.directions),
+    };
+    const label = kind === "current" || kind === "next" ? t(`weekTabs.${kind}`) : undefined;
+    return <Block block={block} label={label} stretched={false} paired={false} />;
+  };
+  return (
+    <div className="grid gap-4 pt-4 @3xl:grid-cols-2 @3xl:divide-x">
+      <div className="min-w-0 space-y-4 empty:hidden @3xl:pe-4 @3xl:empty:block">
+        {list("current")}
+        {list("risks")}
+      </div>
+      <div className="min-w-0 space-y-4 empty:hidden @3xl:empty:block">
+        {list("next")}
+        {list("decisions")}
+      </div>
+    </div>
+  );
+}
+
 /** Draws the columns as the layout gave them. */
 export function MeetingSlideColumns({
   columns,
   pending,
+  weekly = false,
 }: {
+  readonly weekly?: boolean;
   readonly columns: readonly MeetingColumn[];
   // The counts name records the lead has not submitted yet.
   readonly pending: boolean;
@@ -130,6 +164,7 @@ export function MeetingSlideColumns({
       </p>
     );
   }
+  if (weekly) return <WeeklyColumns columns={columns} />;
   return (
     <div
       className="flex flex-1 flex-col pt-[0.444em] @5xl:flex-row"

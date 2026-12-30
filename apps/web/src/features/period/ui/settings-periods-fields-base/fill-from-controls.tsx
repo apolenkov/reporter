@@ -124,7 +124,7 @@ export function MenuLines({
   onToggleDropdown,
 }: FillFromControlsProps): JSX.Element {
   return (
-    <div className="grid min-w-0" ref={wrapRef}>
+    <div className="grid min-w-0 gap-2" ref={wrapRef}>
       <TooltipProvider>
         <CopyMenuLine copyRef={copyRef} reason={copyReason} pending={pending} onCopy={onCopy} />
         <ChooseMenuLine

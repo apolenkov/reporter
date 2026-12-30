@@ -61,20 +61,12 @@ import { assertBlockedSubmit, openReviewStep, openWeekMore, openWriteStep } from
 registerE2eHooks();
 
 async function assertReviewCount() {
-  // Count only the direct blocker list. Status changes appear at confirmation.
   const { result } = await command([
     "eval",
-    `document.querySelectorAll('[data-testid="lead-submit-readiness"] > div > h3 ~ ul > li').length`,
+    'document.querySelectorAll("[data-blocking-issues] > li").length',
   ]);
   assert(typeof result === "number" && result > 0);
-  const readiness = await roleText("region", "Before you submit");
-  assert.match(
-    readiness,
-    new RegExp(
-      String.raw`\b${result} to review\. Complete the items below before submitting\.`,
-      "u",
-    ),
-  );
+  assert.equal(await getText('[data-guided-step="preview"] [data-step-count]'), String(result));
   return result;
 }
 
@@ -84,15 +76,11 @@ void test("completion guidance jumps to missing work", async () => {
   await clearRequests();
   await openReviewStep();
   await assertReviewCount();
-  // Only the list and the Review badge count blockers.
-  const blockers = refsByRole(
-    scopeSnapshot(await snapshot(), "region", "Before you submit"),
-    "link",
-  ).length;
-  assert(blockers > 0, "The readiness list must show blockers");
-  assert.equal(scopeCount(await snapshot(), "button", "What to fix"), 1);
-  await findRole("heading", "Fix before submitting", { action: "text" });
-  const reviewName = `Review "${LEAD_FORM_FIXTURE.carriedText}".`;
+  const page = await snapshot();
+  const panel = scopeSnapshot(page, "region", "Fix before submitting");
+  assert(refsByRole(panel, "link").length > 0, "The readiness list must show blockers");
+  assert.equal(scopeCount(page, "button", "What to fix"), 1);
+  const reviewName = `Confirm the status of carried-over work “${LEAD_FORM_FIXTURE.carriedText}”.`;
   const review = oneRef(await snapshot(), "link", reviewName);
   await centerControl(review);
   await command(["click", review]);
@@ -127,7 +115,7 @@ void test("confirming a suggested continuation removes one blocker from the revi
   await continueToWriteStep();
   await clearRequests();
   await openReviewStep();
-  const review = `Review "${LEAD_FORM_FIXTURE.carriedText}".`;
+  const review = `Confirm the status of carried-over work “${LEAD_FORM_FIXTURE.carriedText}”.`;
   const missingCurrent = "Product Каталог товаров needs at least one Current Week item.";
   await findRole("link", review, { action: "text" });
   await findRole("link", missingCurrent, { action: "text" });
@@ -135,7 +123,7 @@ void test("confirming a suggested continuation removes one blocker from the revi
   assert.equal(scopeCount(await snapshot(), "button", "Confirm all as continue"), 0);
   const before = await assertReviewCount();
   await openWriteStep();
-  await findRole("button", "Status not set", { action: "click" });
+  await findRole("button", "Carried status unconfirmed", { action: "click" });
   await findRole("menuitem", "In progress", { action: "click" });
   await waitSnapshot(
     (observed) =>
@@ -379,7 +367,7 @@ void test("past-report picker searches and restores focus without changing the d
   assert(latestRef);
   assert.equal(
     (await getText(latestRef)).split("\n").at(-1),
-    `${SOURCE_PRODUCT_COUNT} products · 2 items · 0 risks`,
+    `${SOURCE_PRODUCT_COUNT} objects · 2 items · 0 risks`,
   );
   const pickerData = scopeSnapshot(initial, "region", "Past reports");
   const older = Object.entries(pickerData.refs)

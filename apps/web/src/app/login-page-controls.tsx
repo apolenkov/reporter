@@ -15,6 +15,10 @@ const LOGIN_HAIRLINE_CLASSNAME = "border-[var(--color-border-warm)]";
 // Reserve room for the last-session state while AUTH_STUB resolves it.
 const STUB_CARD_CLASSNAME = `min-h-40 rounded-md border ${LOGIN_HAIRLINE_CLASSNAME} bg-[var(--color-surface-empty)] px-3 py-2.5 text-left`;
 
+// A full name and role can wrap to two lines before the role buttons.
+const ROLE_HEADING_CLASSNAME =
+  "min-h-[2lh] text-compact leading-snug text-[var(--color-muted-foreground)]";
+
 const PRIMARY_CTA_MIN_HEIGHT = "3.25rem";
 
 function RoleOptionsList() {
@@ -147,7 +151,10 @@ interface LastRoleCardProps {
 function LastRoleSkeleton() {
   return (
     <div className={STUB_CARD_CLASSNAME} data-testid="last-role-hint-skeleton" aria-hidden="true">
-      <Skeleton className="h-3.5 w-40" />
+      <div className={ROLE_HEADING_CLASSNAME}>
+        <Skeleton className="h-3.5 w-40" />
+        <Skeleton className="mt-1 h-3.5 w-24" />
+      </div>
       <div className="mt-2 grid gap-2 sm:grid-cols-2">
         {sessionRoleSchema.options.map((role) => (
           <Skeleton key={role} className="h-11 rounded" />
@@ -162,7 +169,7 @@ function LastSessionHint({ lastRole }: { readonly lastRole: LastRoleRecord }) {
   const tCommon = useTranslations("common");
   return (
     <div className={STUB_CARD_CLASSNAME} data-testid="last-role-hint">
-      <p className="text-compact leading-snug text-[var(--color-muted-foreground)]">
+      <p className={ROLE_HEADING_CLASSNAME}>
         {t.rich("login.lastSession", {
           name: lastRole.name,
           role: tCommon(`roles.${lastRole.role}`),
@@ -180,9 +187,7 @@ function RolePicker() {
   const t = useTranslations("site");
   return (
     <div className={STUB_CARD_CLASSNAME} data-testid="role-picker">
-      <p className="text-compact leading-snug text-[var(--color-muted-foreground)]">
-        {t("login.signInAsHeading")}
-      </p>
+      <p className={ROLE_HEADING_CLASSNAME}>{t("login.signInAsHeading")}</p>
       <RoleOptionsList />
     </div>
   );

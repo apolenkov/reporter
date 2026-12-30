@@ -64,3 +64,11 @@ describe("RecordVisibilityToggle — responsive touch-target geometry", () => {
     expect(onChange).toHaveBeenCalledWith("everyone");
   });
 });
+
+it("fills the week menu with two equal choices", () => {
+  render(<RecordVisibilityToggle value="mine" labels="always" onChange={vi.fn()} />);
+  expect(screen.getByRole("group", { name: "Record visibility" })).toHaveClass(
+    "w-full",
+    "grid-cols-2",
+  );
+});

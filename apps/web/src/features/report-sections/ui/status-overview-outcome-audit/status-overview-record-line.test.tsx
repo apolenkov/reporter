@@ -31,7 +31,7 @@ it("opens from the stage in the text button and reserves a decorative pencil", a
   expect(text.querySelector(".lucide-pencil")).toHaveAttribute("aria-hidden", "true");
   expect(screen.queryByRole("button", { name: /discussion/i })).toBeNull();
 });
-it("tabs from a weekly title to its pencil and one status menu", async () => {
+it("tabs from a weekly title to its fixed status menu and floating pencil", async () => {
   const user = userEvent.setup();
   render(
     <OverviewLayoutContext.Provider value="week-page">
@@ -46,21 +46,24 @@ it("tabs from a weekly title to its pencil and one status menu", async () => {
   );
   const title = screen.getByRole("button", { name: /Edit text,/ });
   title.focus();
-  for (const name of ["Edit details", "All statuses"]) {
+  for (const name of ["All statuses", "Edit details"]) {
     await user.tab();
     expect(screen.getByRole("button", { name: `${name}: Original text` })).toHaveFocus();
   }
-  expect(document.activeElement).toHaveAttribute("data-overview-status-action");
+  expect(document.activeElement).toHaveAttribute("data-overview-detail-action");
 });
 
-it("places the week plan marker after its pencil", () => {
+it("keeps the week plan marker separate from its floating pencil", () => {
   render(
     <OverviewLayoutContext.Provider value="week-page">
       <StatusOverviewItemPreview item={nextItem} onEditItem={vi.fn()} />
     </OverviewLayoutContext.Provider>,
   );
   const pencil = screen.getByRole("button", { name: /Edit details/ });
-  expect(pencil.nextElementSibling).toHaveAttribute("data-week-static-status");
+  expect(pencil.closest(".week-record-tools")).toBeInTheDocument();
+  expect(document.querySelectorAll(".week-record-actions [data-week-static-status]")).toHaveLength(
+    1,
+  );
 });
 
 it("shows no status on a Next week plan", () => {

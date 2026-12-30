@@ -60,6 +60,7 @@ interface OverviewGridProps {
   readonly onReasonDraft: NonNullable<
     React.ContextType<typeof OverviewRecordContext>["onReasonDraft"]
   >;
+  readonly removeItem: React.ContextType<typeof OverviewRecordContext>["removeItem"];
   readonly deleteUnitRecord: NonNullable<
     React.ContextType<typeof OverviewRecordContext>["deleteRecord"]
   >;
@@ -134,6 +135,7 @@ function recordContextValue(
     blockingIssues: controller.readiness.blockingIssues,
     active: controller.activeRecord,
     onReasonDraft: controller.onReasonDraft,
+    removeItem: onlyWhen(controller.canStartAction, controller.removeItem),
     deleteRecord: onlyWhen(controller.canStartAction, controller.deleteUnitRecord),
     editRecord: onlyWhen(controller.canStartAction, controller.record?.openEdit),
     submitted: controller.readyEditor?.view.isSubmitted === true,

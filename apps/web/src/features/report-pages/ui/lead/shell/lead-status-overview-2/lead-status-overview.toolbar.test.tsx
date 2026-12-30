@@ -93,7 +93,7 @@ it("keeps unanswered plans on Last week and explains submission on Review", asyn
   });
 });
 
-it("offers Slides beside the title and, for phones, inside the more menu", async () => {
+it("offers a single report and slides switch beside the week title", async () => {
   render(
     <Wrapper>
       <LeadForm reportId={REPORT_ID} mode="overview" />
@@ -101,15 +101,14 @@ it("offers Slides beside the title and, for phones, inside the more menu", async
   );
   expect(await screen.findByRole("list", { name: "Report steps" })).toBeVisible();
   const menu = screen.getByTestId("lead-week-more");
-  const slides = within(screen.getByTestId("lead-week-actions")).getAllByRole("link", {
-    name: "Slides",
-  });
-  expect(slides).toHaveLength(2);
-  for (const link of slides) {
-    expect(link).toHaveAttribute("href", `/reporter/report/${REPORT_ID}?mode=slides`);
-  }
-  const [inMenu] = slides.filter((link) => menu.contains(link));
-  expect(inMenu).toHaveClass("md:hidden");
+  const actions = within(screen.getByTestId("lead-week-actions"));
+  const toggle = within(actions.getByRole("group", { name: "View mode" }));
+  const slides = toggle.getByRole("link", { name: "Slides" });
+  expect(screen.getAllByRole("link", { name: "Slides" })).toHaveLength(1);
+  expect(slides).toHaveAttribute("href", `/reporter/report/${REPORT_ID}?mode=slides`);
+  expect(slides).not.toHaveAttribute("aria-current");
+  expect(toggle.getByRole("link", { name: "Report" })).toHaveAttribute("aria-current", "page");
+  expect(within(menu).queryByRole("link", { name: "Slides" })).toBeNull();
   expect(
     within(menu).getByRole("combobox", { name: /select reporting period/i }),
   ).toBeInTheDocument();

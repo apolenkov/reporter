@@ -1,3 +1,6 @@
+import { Button } from "@weeklyreport/ui/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@weeklyreport/ui/components/ui/popover";
+import { History } from "lucide-react";
 import type { JSX } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
@@ -79,22 +82,60 @@ function UnlistedResolution({
   );
 }
 
-export function OutcomeAudit({ item }: { readonly item: StatusOverviewItem }): JSX.Element | null {
+function AuditPopover({
+  title,
+  count,
+  children,
+}: {
+  readonly title: string;
+  readonly count: number;
+  readonly children: JSX.Element;
+}): JSX.Element {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="bare" type="button" aria-label={[title, count || null].join(" ").trim()}>
+          <History aria-hidden="true" className="size-4" />
+          {count > 0 && count}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent aria-label={title} side="top" className="max-h-72 overflow-auto text-sm">
+        {children}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+interface OutcomeAuditProps {
+  readonly item: StatusOverviewItem;
+  readonly compact?: boolean;
+}
+
+export function OutcomeAudit({ item, compact }: OutcomeAuditProps): JSX.Element | null {
   const t = useTranslations("leadOverview");
   const events = item.outcomeHistory;
   if (item.resolution === null && events.length === 0) return null;
+  const list = (
+    <ul className="space-y-2 pb-1">
+      {events.map((event) => (
+        <AuditEvent key={event.id} event={event} t={t} />
+      ))}
+      <UnlistedResolution item={item} t={t} />
+    </ul>
+  );
+  if (compact)
+    return (
+      <AuditPopover title={t("au.h")} count={events.length}>
+        {list}
+      </AuditPopover>
+    );
   return (
     <details className="text-compact text-[var(--color-muted-foreground)]">
       <summary className="flex min-h-[var(--touch-target-min)] cursor-pointer items-center gap-1 rounded-[var(--radius-sm)] font-medium text-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]">
         <span>{t("au.h")}</span>
         {events.length > 0 ? <span>{events.length}</span> : null}
       </summary>
-      <ul className="space-y-2 pb-1">
-        {events.map((event) => (
-          <AuditEvent key={event.id} event={event} t={t} />
-        ))}
-        <UnlistedResolution item={item} t={t} />
-      </ul>
+      {list}
     </details>
   );
 }

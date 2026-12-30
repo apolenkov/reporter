@@ -29,6 +29,16 @@ const pastPeriod: ReportPeriod = makePeriod({
 });
 
 describe("FillFromButton", () => {
+  it("spaces menu actions and keeps the toolbar segments joined", () => {
+    const { rerender } = render(<FillFromButton asMenuLines periods={[pastPeriod]} />);
+    const group = () =>
+      screen.getByRole("button", { name: "Choose past report to fill from" }).parentElement;
+    expect(group()).toHaveClass("grid", "gap-2");
+    rerender(<FillFromButton periods={[pastPeriod]} />);
+    expect(group()).toHaveClass("inline-flex");
+    expect(group()).not.toHaveClass("gap-2");
+  });
+
   it("spells both actions out as menu lines that ask before they fill", () => {
     render(<FillFromButton asMenuLines periods={[pastPeriod]} onFillFrom={vi.fn()} />);
     expect(screen.getByText("Choose past report to fill from")).toBeVisible();

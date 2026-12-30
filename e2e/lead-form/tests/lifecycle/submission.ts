@@ -32,12 +32,12 @@ export async function prepareSubmission(): Promise<void> {
   await confirmCarriedItem();
   await waitSnapshot(
     (data) =>
-      !data.snapshot.includes("to fix") && refsByRole(data, "button", SUBMIT_BUTTON).length === 1,
+      !data.snapshot.includes("to fix") && refsByRole(data, "button", "Next → Review").length === 1,
     "Expected no remaining blockers before submit",
   );
 }
 
-async function addCurrentCommitment(productName: string): Promise<void> {
+export async function addCurrentCommitment(productName: string): Promise<void> {
   const form = {
     role: "form",
     name: `Add item for ${productName}, current week`,
@@ -69,7 +69,7 @@ async function addCurrentCommitment(productName: string): Promise<void> {
 // the one it already shows; no separate Confirm action exists.
 async function confirmCarriedItem(): Promise<void> {
   const status = `All statuses: ${LEAD_FORM_FIXTURE.carriedText}`;
-  const unset = `Status not set`;
+  const unset = `Carried status unconfirmed`;
   const row = scopeSnapshot(
     await snapshot(),
     "article",

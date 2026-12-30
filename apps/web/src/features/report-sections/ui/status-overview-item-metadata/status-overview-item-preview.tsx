@@ -18,7 +18,8 @@ import {
   RecordDiscussion,
 } from "../overview-record-panel/overview-record-secondary";
 import { PhoneRecordRow, PhoneRecordStatus } from "../phone/phone-record-row";
-import { type ActionProps } from "../status-overview-inline-item-editor/status-overview-item-actions";
+import type { ActionProps } from "../status-overview-inline-item-editor/status-overview-item-actions";
+import { OutcomeAudit } from "../status-overview-outcome-audit/status-overview-outcome-audit";
 import { StatusControl } from "../status-overview-outcome-audit/status-overview-status-control";
 import { StatusInput } from "../status-overview-status-input/status-overview-status-input";
 import { VerdictRail } from "../status-overview-status-input/status-overview-verdict-controls";
@@ -28,6 +29,7 @@ import { PlannedMark, UnansweredMark } from "../week-page/planned-mark";
 import { RecordConfirmation, RecordLineNotes, WeekItemRow } from "./status-overview-item-metadata";
 import { EditItemDetailsAction, StatusOverviewItemTitle } from "./status-overview-item-title";
 import { type RecordLineState, useRecordLine } from "./use-record-line";
+import { DeleteRecord, MoveRecord } from "./week-record-actions";
 
 interface LineProps {
   readonly actions: ActionProps;
@@ -46,18 +48,11 @@ function PendingVerdict({ actions: { item, onVerdict }, line }: LineProps) {
 }
 
 function RecordStatus(
-  props: LineProps & { readonly flow: ReturnType<typeof useOverviewStatusInput> },
+  props: ToolProps & { readonly flow: ReturnType<typeof useOverviewStatusInput> },
 ) {
   const { actions, line, flow } = props;
   const { item, onSetStatus } = actions;
-  const weekEdit = useOverviewLayout() === "week-page" ? <RecordEdit {...props} /> : undefined;
-  if (item.source === "next")
-    return (
-      <>
-        {weekEdit}
-        <PlannedMark />
-      </>
-    );
+  if (item.source === "next") return <PlannedMark />;
   if (item.source === "previous" && item.verdict === "pending") {
     return <PendingVerdict actions={actions} line={line} />;
   }
@@ -70,7 +65,7 @@ function RecordStatus(
       onMoveItem={actions.onMoveItem}
       moveReason={line.moveReason}
       lockReason={flow.lockReason}
-      weekEdit={weekEdit}
+      moveInToolbar={props.moveInToolbar}
     />
   );
 }
@@ -127,13 +122,37 @@ function RecordControls({ actions, line, status }: LineProps & { readonly status
       compact={!!status && actions.editable === true}
     />
   );
-  const discussion = hasDiscussion(item) && <DiscussionButton actions={actions} line={line} />;
+  const discussion = !status && hasDiscussion(item) && (
+    <DiscussionButton actions={actions} line={line} />
+  );
   return (
     <>
       {status ? confirmation : <RecordEdit actions={actions} line={line} />}
       {discussion}
       {status ?? confirmation}
     </>
+  );
+}
+
+type ToolProps = LineProps & { readonly moveInToolbar: boolean };
+
+function WeekRecordTools({ actions, line, moveInToolbar }: ToolProps) {
+  const { item, onMoveItem } = actions;
+  if (item.source === "previous" || line.reading) return null;
+  if (line.suspended)
+    return (
+      <span hidden>
+        <RecordEdit actions={actions} line={line} />
+      </span>
+    );
+  return (
+    <div className="week-record-tools">
+      <RecordEdit actions={actions} line={line} />
+      {moveInToolbar && <MoveRecord item={item} onMoveItem={onMoveItem} />}
+      {hasDiscussion(item) && <DiscussionButton actions={actions} line={line} />}
+      {item.source === "current" && <OutcomeAudit item={item} compact />}
+      {line.editable && <DeleteRecord item={item} published={!!actions.published} />}
+    </div>
   );
 }
 
@@ -172,10 +191,15 @@ function PhoneRecordBody(props: LineProps) {
   );
 }
 
+function canMove({ actions, line }: LineProps, lock: string | null) {
+  return actions.item.source !== "previous" && !!actions.onMoveItem && !line.moveReason && !lock;
+}
+
 function WideRecordLine({ weekly, ...props }: LineProps & { readonly weekly: boolean }) {
   const { item, onSetStatus, onRestorePlan } = props.actions;
   const flow = useOverviewStatusInput(item, onSetStatus);
-  const status = <RecordStatus {...props} flow={flow} />;
+  const moveInToolbar = weekly && canMove(props, flow.lockReason);
+  const status = <RecordStatus {...props} flow={flow} moveInToolbar={moveInToolbar} />;
   const title = <RecordTitle {...props} />;
   const input = item.source === "current" && <StatusInput item={item} flow={flow} />;
   const notes = (
@@ -195,6 +219,7 @@ function WideRecordLine({ weekly, ...props }: LineProps & { readonly weekly: boo
   return (
     <>
       <WeekItemRow {...{ item, title, notes, controls }} />
+      <WeekRecordTools {...props} moveInToolbar={moveInToolbar} />
       {input}
     </>
   );

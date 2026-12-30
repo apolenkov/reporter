@@ -133,14 +133,14 @@ export async function clickScoped(
   await command(["click", await scopedRef(scope, role, { name })]);
 }
 
-// A carried item rests as "Status not set"; the status icon is its one primary
+// A carried item rests as "Carried status unconfirmed"; the status icon is its one primary
 // control, so focus must land on that control inside the item's own week group.
 export async function assertStatusFocused(text: string): Promise<void> {
   const expected = pageValue(text);
   await command([
     "wait",
     "--fn",
-    `(() => { const active = document.activeElement; return active?.getAttribute('aria-label') === 'Status not set' && (active.closest("[data-overview-item-preview]")?.textContent ?? '').includes(${expected}); })()`,
+    `(() => { const active = document.activeElement; return active?.getAttribute('aria-label') === 'Carried status unconfirmed' && (active.closest("[data-overview-item-preview]")?.textContent ?? '').includes(${expected}); })()`,
   ]);
 }
 
@@ -397,7 +397,7 @@ export async function createUnsavedStatus(): Promise<void> {
       name: `Product ${LEAD_FORM_FIXTURE.carriedProductName}`,
     },
     "button",
-    "Status not set",
+    "Carried status unconfirmed",
   );
   await findRole("menuitem", "In progress", { action: "click" });
   await waitAutosaveStatus("Some changes are not saved");
@@ -421,7 +421,7 @@ export async function requestOverwrite(): Promise<void> {
 
 /** The one readiness link that points at the missing Current Week entry. */
 async function readinessEntryLink(expectedHref: string): Promise<string> {
-  const readiness = scopeSnapshot(await snapshot(), "region", "Before you submit");
+  const readiness = scopeSnapshot(await snapshot(), "region", "Fix before submitting");
   const matchingLinks: string[] = [];
   for (const ref of refsByRole(readiness, "link")) {
     if ((await getAttr(ref, "href")) === expectedHref) matchingLinks.push(ref);

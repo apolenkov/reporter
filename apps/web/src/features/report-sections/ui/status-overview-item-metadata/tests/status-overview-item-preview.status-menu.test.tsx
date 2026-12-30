@@ -2,9 +2,11 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
-import { OverviewLayoutContext } from "../week-page/overview-layout-context";
-import { StatusOverviewItemPreview } from "./status-overview-item-preview";
+import type { StatusOverviewItem } from "../../../model/status-overview-next-step/status-overview";
+import { OverviewRecordContext } from "../../overview-record-context/overview-record-context";
+import { OverviewLayoutContext } from "../../week-page/overview-layout-context";
+import { StatusOverviewItemPreview } from "../status-overview-item-preview";
+import { DeleteRecord } from "../week-record-actions";
 
 const item: StatusOverviewItem = {
   key: "item-1",
@@ -215,3 +217,43 @@ it.each(["planned", "in_progress", "paused", "postponed", "done"] as const)(
     ).toHaveLength(1);
   },
 );
+
+it("explains a blocked weekly move without offering a duplicate action", async () => {
+  const move = vi.fn();
+  render(
+    <OverviewLayoutContext value="week-page">
+      <StatusOverviewItemPreview
+        item={{ ...item, workflowStatus: "done" }}
+        onSetStatus={vi.fn()}
+        onMoveItem={move}
+      />
+    </OverviewLayoutContext>,
+  );
+  expect(screen.queryByRole("button", { name: "Move to next week" })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: MENU_TRIGGER }));
+  const option = screen.getByRole("menuitem", { name: "Move to next week" });
+  expect(option).toHaveAttribute("aria-disabled", "true");
+  expect(option).toHaveAccessibleDescription("Done items stay in This week");
+  await userEvent.click(option);
+  expect(move).not.toHaveBeenCalled();
+});
+
+it("requires a fresh deletion request after permissions return", async () => {
+  const remove = vi.fn();
+  const row = (allowed: boolean) => (
+    <OverviewRecordContext
+      value={{ active: null, submitted: false, removeItem: () => (allowed ? remove : undefined) }}
+    >
+      <DeleteRecord item={item} />
+    </OverviewRecordContext>
+  );
+  const view = render(row(true));
+  await userEvent.click(screen.getByRole("button", { name: "Delete this item?" }));
+  expect(await screen.findByRole("alertdialog")).toBeVisible();
+  view.rerender(row(false));
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  view.rerender(row(true));
+  expect(screen.getByRole("button", { name: "Delete this item?" })).toBeVisible();
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(remove).not.toHaveBeenCalled();
+});

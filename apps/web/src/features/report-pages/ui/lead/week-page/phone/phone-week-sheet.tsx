@@ -2,18 +2,12 @@
 
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { SheetContent, SheetHeader, SheetTitle } from "@weeklyreport/ui/components/ui/sheet/sheet";
-import Link from "next/link";
 import { type JSX, type KeyboardEvent, useRef } from "react";
 
 import { useTranslations } from "../../../../../../i18n/provider";
-import { MENU_LINE_CLASS } from "../../../../../../shared/ui/report-shell/menu-line";
 import { PeriodNavigator, PeriodWeekList } from "../../../../../period";
-import {
-  FillFromEntry,
-  FullDeadline,
-  slidesHrefOf,
-  ViewPreferences,
-} from "../header/lead-week-more-items";
+import { WeekViewMode } from "../header/lead-week-actions";
+import { FillFromEntry, FullDeadline, ViewPreferences } from "../header/lead-week-more-items";
 import type { LeadWeekPageHeaderProps } from "../header/lead-week-page-header";
 
 interface PhoneWeekSheetProps {
@@ -64,11 +58,9 @@ function ReportActions({ header }: Pick<PhoneWeekSheetProps, "header">) {
       aria-label={t("header.actionsLegend")}
       className="grid min-w-0 justify-items-start gap-1 border-t border-border-subtle px-4 pt-2 pb-4"
     >
-      <Link href={slidesHrefOf(view)} scroll={false} className={MENU_LINE_CLASS}>
-        {t("toolbar.slides")}
-      </Link>
+      <WeekViewMode reportId={view.data.targetReportId} slidesMode={false} />
       <FillFromEntry view={view} pendingInput={pendingInput} />
-      <ViewPreferences view={view} showVisibility />
+      <ViewPreferences view={view} />
       <FullDeadline view={view} />
     </div>
   );

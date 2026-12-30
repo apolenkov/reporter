@@ -37,9 +37,9 @@ interface LeadSlidesClientProps {
   readonly initialReportId?: string | null;
   readonly foreignContent: readonly CrossAuthorContentRow[] | undefined;
   readonly foreignContentPending: boolean;
-  // Caller (lead-form header) can host the fullscreen button on the deck root.
+  // The host supplies the fullscreen target and tracks presentation state.
   readonly deckRef?: RefObject<HTMLDivElement | null>;
-  // The caller's button takes the focus back when the show closes.
+  // The deck button takes focus back when the show closes.
   readonly fullscreenToggleRef?: RefObject<HTMLButtonElement | null>;
   // Lead-form-hosted path owns the fullscreen state; standalone the deck does.
   readonly isFullscreen?: boolean;
@@ -58,7 +58,6 @@ interface DeckPlaceholderState extends Omit<LeadDeckErrorProps, "t"> {
   readonly isLoading: boolean;
   readonly isError: boolean;
   readonly hasTargetReport: boolean;
-  readonly toolbar: Parameters<typeof SlideSkeleton>[0]["toolbar"];
 }
 
 interface LeadDeckErrorProps {
@@ -94,7 +93,7 @@ function deckPlaceholder(
   t: AppTranslator<"siteSlides">,
 ): ReactElement | null {
   if (state.isLoading) {
-    return <SlideSkeleton toolbar={state.toolbar} />;
+    return <SlideSkeleton toolbar="lead" />;
   }
   if (state.isError) {
     return (
@@ -140,10 +139,6 @@ interface LeadSlidesDeckState {
 
 type LeadSlidesData = ReturnType<typeof useLeadSlidesData>;
 
-function slideToolbarMode(inReportMode: boolean): Parameters<typeof SlideSkeleton>[0]["toolbar"] {
-  return inReportMode ? "none" : "fullscreen";
-}
-
 function leadDeckPlaceholder(
   leadSlides: LeadSlidesData,
   t: AppTranslator<"siteSlides">,
@@ -156,7 +151,6 @@ function leadDeckPlaceholder(
       isRetrying: leadSlides.isRetrying,
       onRetry: leadSlides.retry,
       reportId: leadSlides.targetReportId,
-      toolbar: slideToolbarMode(leadSlides.inReportMode),
     },
     t,
   );

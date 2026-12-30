@@ -139,6 +139,7 @@ describe("Landing page — last-role placeholder", () => {
     expect(skeleton).not.toBeNull();
     expect(skeleton).toHaveAttribute("aria-hidden", "true");
     expect(skeleton).toHaveClass("min-h-40");
+    expect(skeleton?.firstElementChild).toHaveClass("min-h-[2lh]");
   });
 
   it("leaves the status line empty before hydration so it is written only once", async () => {
@@ -187,6 +188,8 @@ describe("Landing page — last-role hint", () => {
       expect(screen.getByTestId("primary-cta")).toBeInTheDocument();
     });
     expect(screen.queryByTestId("last-role-hint")).toBeNull();
+    const picker = await screen.findByTestId("role-picker");
+    expect(picker.querySelector("p")).toHaveClass("min-h-[2lh]");
   });
 
   it("renders the hint with name + role label after a record is stored", async () => {
@@ -198,6 +201,7 @@ describe("Landing page — last-role hint", () => {
     const hint = await screen.findByTestId("last-role-hint");
     expect(hint).toBeInTheDocument();
     expect(hint).toHaveClass("min-h-40");
+    expect(hint.querySelector("p")).toHaveClass("min-h-[2lh]");
     expect(hint.querySelector("p")?.textContent).toContain("Demo Head\u00A0·\u00A0Head");
     expect(hint).toHaveTextContent("Head");
     expect(hint.querySelector(".whitespace-nowrap")).toBeNull();

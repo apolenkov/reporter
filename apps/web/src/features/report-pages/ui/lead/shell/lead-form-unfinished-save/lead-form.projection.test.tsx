@@ -263,9 +263,7 @@ describe("LeadForm icon SVGs — aria-hidden", () => {
   });
 });
 
-// Trailing utility is one mode-adaptive slot: collapse-all (edit) / fullscreen
-// (slides), always reserved — never an inert "Toggle All".
-describe("LeadForm mode-adaptive trailing control", () => {
+describe("LeadForm mode controls", () => {
   it("edit mode: shows an enabled icon-only collapse control whose label reflects state", async () => {
     const { Wrapper } = buildHarness();
     render(
@@ -327,9 +325,7 @@ describe("LeadForm mode-adaptive trailing control", () => {
     expect(collapseBtn).toBeEnabled();
   });
 
-  it("slides mode: the trailing slot shows the fullscreen toggle, not a collapse/Toggle-All control", async () => {
-    // Addressed route + history → inReportMode deck (suppresses its own
-    // fullscreen); toHaveLength(1) guards against a second deck-mounted control.
+  it("slides mode: hosts a single fullscreen toggle inside the deck", async () => {
     mockRoute.pathname = `/reporter/report/${REPORT_ID}`;
     const { Wrapper } = buildHarness({
       myHistory: [
@@ -362,13 +358,10 @@ describe("LeadForm mode-adaptive trailing control", () => {
     expect(screen.queryByText("No active slide")).toBeNull();
     expect(screen.getAllByRole("button", { name: /Show full screen/i })).toHaveLength(1);
 
-    // No collapse-all / "Toggle All" affordance renders in slides.
-    expect(screen.queryByRole("button", { name: "Collapse all sections" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Expand all sections" })).toBeNull();
-    expect(screen.queryByText("Toggle All")).toBeNull();
+    expect(screen.getByTestId("slides-deck")).toContainElement(expectDefined(fsButtons[0]));
   });
 
-  it("slides mode: hosts one show button beside the view tabs", async () => {
+  it("slides mode: keeps the view switch in the header and presentation controls in the deck", async () => {
     mockRoute.pathname = `/reporter/report/${REPORT_ID}`;
     const { Wrapper } = buildHarness({
       myHistory: [
@@ -390,7 +383,8 @@ describe("LeadForm mode-adaptive trailing control", () => {
       </Wrapper>,
     );
 
-    const tabs = await screen.findByTestId("slides-view-tabs");
+    const tabs = await screen.findByTestId("lead-week-actions");
+    expect(screen.queryByTestId("slides-view-tabs")).toBeNull();
     expect(await screen.findByText("Existing item")).toBeInTheDocument();
     expect(within(tabs).getByRole("link", { name: "Report" })).toHaveAttribute(
       "href",
@@ -400,12 +394,8 @@ describe("LeadForm mode-adaptive trailing control", () => {
       "aria-current",
       "page",
     );
-    expect(within(tabs).getByRole("button", { name: "Mine only" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    expect(within(tabs).getByRole("button", { name: "Everyone" })).toBeInTheDocument();
-    expect(within(tabs).getByRole("button", { name: "Show full screen" })).toHaveAttribute(
+    const deck = screen.getByTestId("slides-deck");
+    expect(within(deck).getByRole("button", { name: "Show full screen" })).toHaveAttribute(
       "aria-pressed",
       "false",
     );

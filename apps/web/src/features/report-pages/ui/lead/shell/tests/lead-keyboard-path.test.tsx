@@ -238,7 +238,8 @@ it("keeps the ready action stable through a slow save and holds confirmation unt
     expect(screen.getByTestId("lead-submit-readiness")).not.toHaveTextContent(/to review/u);
     expect(screen.getByTestId("lead-submit-readiness")).toHaveTextContent("Saving changes…");
     expect(screen.getByTestId("lead-submit-readiness")).not.toHaveTextContent("ready to submit");
-    expect(screen.getByRole("button", { name: "Confirm and submit" })).toBeDisabled();
+    await user.click(expectStableSubmit("Submit"));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
   } finally {
     pending.resolve(undefined);
   }
@@ -246,7 +247,8 @@ it("keeps the ready action stable through a slow save and holds confirmation unt
     expect(expectStableSubmit("Submit")).toHaveAttribute("aria-disabled", "false");
     expect(screen.getByTestId("lead-submit-readiness")).toHaveTextContent("ready to submit");
   });
-  expect(screen.getByRole("button", { name: "Confirm and submit" })).toBeEnabled();
+  await user.click(expectStableSubmit("Submit"));
+  expect(await screen.findByRole("alertdialog", { name: "Confirm submission" })).toBeVisible();
 }, 30_000);
 
 it("counts a failed save as one fix and focuses it", async () => {

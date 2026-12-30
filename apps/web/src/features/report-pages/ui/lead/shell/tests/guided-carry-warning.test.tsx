@@ -98,7 +98,6 @@ it("shows the failed history read with a retry instead of asking to come back", 
       hasUnansweredPlans={false}
       pendingInput={false}
       canStartAction
-      submitDisabled={false}
       onOpenWork={vi.fn()}
       onClarifyRecord={vi.fn()}
       onRequestSubmit={vi.fn()}

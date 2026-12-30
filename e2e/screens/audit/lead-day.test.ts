@@ -409,7 +409,7 @@ function journey(run: DayRun, signal: AbortSignal): readonly StepPlan[] {
         // The confirmation lists every unset status and needs a tall window.
         await command(["set", "viewport", String(run.width), String(TALL_SUBMIT_HEIGHT)]);
         try {
-          await run.clickRole("button", RU.confirmAndSubmit);
+          await run.clickRole("button", run.width === PHONE ? RU.phoneSubmit : RU.confirmAndSubmit);
           const dialog: Scope = { role: "alertdialog", name: RU.confirmTitle };
           const contents = scopeSnapshot(await waitScope(dialog), dialog.role, dialog.name);
           const label = RU.confirmButtons.find(

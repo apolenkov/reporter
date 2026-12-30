@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@weeklyreport/ui/components/ui/button";
 import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import { type JSX, type MouseEvent, useId } from "react";
 import { flushSync } from "react-dom";
@@ -23,10 +22,7 @@ import {
   WeekPageCards,
 } from "../../../../../report-sections";
 import { LeadSubmitReadinessSummary } from "../../chrome/lead-form-toolbar-layout/lead-submit-readiness-summary";
-import {
-  focusBlockers,
-  focusCompletionIssue,
-} from "../../chrome/overview-completion-focus/overview-completion-focus";
+import { focusCompletionIssue } from "../../chrome/overview-completion-focus/overview-completion-focus";
 
 interface GuidedPreviewStepProps {
   readonly model: StatusOverviewModel;
@@ -34,9 +30,7 @@ interface GuidedPreviewStepProps {
   readonly readiness: LeadSubmitReadiness;
   readonly hasUnansweredPlans: boolean;
   readonly pendingInput: boolean;
-  readonly submitDisabled: boolean;
   readonly onBackToEdit: () => void;
-  readonly onReturn?: () => void;
   readonly onClarifyRecord: (target: NonNullable<StatusOverviewItem["editTarget"]>) => void;
   readonly onRequestSubmit: () => void;
 }
@@ -192,54 +186,6 @@ function PreviewUnits(props: PreviewUnitsProps & FoldState) {
   );
 }
 
-function PreviewActions({
-  emptySet,
-  blockers,
-  submitDisabled,
-  onBackToEdit,
-  onRequestSubmit,
-}: Pick<GuidedPreviewStepProps, "submitDisabled" | "onBackToEdit" | "onRequestSubmit"> & {
-  readonly blockers: number;
-  readonly emptySet: boolean;
-}): JSX.Element {
-  const t = useTranslations("guided");
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <Button type="button" variant="outline" onClick={onBackToEdit}>
-        {t("preview.backToEdit")}
-      </Button>
-      {emptySet ? null : (
-        <Button
-          type="button"
-          disabled={blockers === 0 && submitDisabled}
-          onClick={blockers > 0 ? focusBlockers : onRequestSubmit}
-        >
-          {blockers > 0
-            ? t("preview.finishIssues", { count: blockers })
-            : t("preview.confirmAndSubmit")}
-        </Button>
-      )}
-    </div>
-  );
-}
-
-function PreviewEnd(props: GuidedPreviewStepProps): JSX.Element {
-  return (
-    <>
-      <PreviewReadinessPanel {...props} />
-
-      <PreviewActions
-        emptySet={props.model.units.length === 0}
-        blockers={props.readiness.blockingIssues.length}
-        submitDisabled={props.submitDisabled}
-        onBackToEdit={props.onReturn ?? props.onBackToEdit}
-        onRequestSubmit={props.onRequestSubmit}
-      />
-    </>
-  );
-}
-
-/** A phone says first what is missing; its tabs lead back and its pinned button submits. */
 export function GuidedPreviewStep(props: GuidedPreviewStepProps): JSX.Element {
   const { model } = props;
   const phone = usePhone();
@@ -258,7 +204,7 @@ export function GuidedPreviewStep(props: GuidedPreviewStepProps): JSX.Element {
         <PreviewUnits {...props} folds={folds} />
       </div>
 
-      {phone ? null : <PreviewEnd {...props} />}
+      {phone ? null : <PreviewReadinessPanel {...props} />}
     </section>
   );
 }
