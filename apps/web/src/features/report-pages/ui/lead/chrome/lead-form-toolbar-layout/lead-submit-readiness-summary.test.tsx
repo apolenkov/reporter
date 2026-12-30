@@ -392,24 +392,38 @@ describe("LeadSubmitReadinessSummary", () => {
     expect(window.location.hash).toBe(`#${overviewFocus}`);
   });
 
-  it("explains when the current draft payload is unavailable", () => {
-    render(
-      <LeadSubmitReadinessSummary
-        readiness={{
-          ...ready,
-          blockingIssues: [
-            {
-              id: "missing-draft",
-              label: "The report draft is not available.",
-            },
-          ],
-          canOpenConfirmation: false,
-        }}
-        onSubmit={vi.fn()}
-      />,
+  it.each([
+    "missing-draft",
+    "submit-schema:version:custom:0",
+    "submit-validation:MISSING_TRAFFIC_LIGHT:0",
+    "submit-validation:SECTION_ALREADY_SUBMITTED:0",
+  ])("returns %s without overviewFocus to the week", async (id) => {
+    const summary = (pendingInput: boolean) => (
+      <>
+        <article id="product:portal" tabIndex={-1}>
+          Portal
+        </article>
+        <details className="lead-week-actions">
+          <summary>Actions</summary>
+        </details>
+        <LeadSubmitReadinessSummary
+          pendingInput={pendingInput}
+          readiness={{
+            ...ready,
+            blockingIssues: [{ id, label: "Check report" }],
+            canOpenConfirmation: false,
+          }}
+          onSubmit={vi.fn()}
+        />
+      </>
     );
-
-    expect(screen.getByText("The report draft is not available.")).toBeInTheDocument();
+    const { rerender } = render(summary(true));
+    expect(screen.queryByRole("link")).toBeNull();
+    rerender(summary(false));
+    await userEvent.click(screen.getByRole("link", { name: "Check report" }));
+    expect(
+      screen.getByText(id.includes("SECTION_ALREADY_SUBMITTED") ? "Actions" : "Portal"),
+    ).toHaveFocus();
   });
 
   it("announces an in-progress submission instead of claiming readiness", () => {

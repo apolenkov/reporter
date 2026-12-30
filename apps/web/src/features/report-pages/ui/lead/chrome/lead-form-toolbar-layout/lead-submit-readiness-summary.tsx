@@ -150,32 +150,31 @@ function ReadinessHeader({
   );
 }
 
-function BlockingIssue({
-  item,
-  pendingInput,
-}: {
+interface BlockingIssueProps {
   readonly item: LeadSubmitReadiness["blockingIssues"][number];
   readonly pendingInput: boolean;
-}) {
+}
+function BlockingIssue({ item, pendingInput }: BlockingIssueProps) {
+  if (pendingInput && (!item.overviewFocus || item.id.startsWith("submit-")))
+    return <li tabIndex={-1}>{item.label}</li>;
   const focus =
-    pendingInput && item.id.startsWith("submit-validation:") ? undefined : item.overviewFocus;
+    item.overviewFocus ??
+    (item.id.startsWith("submit-validation:SECTION_ALREADY_SUBMITTED:")
+      ? "report-actions"
+      : "report-write");
   return (
     <li tabIndex={-1}>
-      {focus ? (
-        <a
-          href={`#${focus}`}
-          onClick={(event) => {
-            if (isModifiedNavigation(event)) return;
-            if (focus.startsWith("finish-")) event.preventDefault();
-            focusCompletionIssue(focus);
-          }}
-          className="block min-h-11 content-center rounded-[var(--radius-sm)] font-semibold text-[var(--color-primary)] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
-        >
-          {item.label}
-        </a>
-      ) : (
-        item.label
-      )}
+      <a
+        href={`#${focus}`}
+        onClick={(event) => {
+          if (isModifiedNavigation(event)) return;
+          if (!item.overviewFocus || focus.startsWith("finish-")) event.preventDefault();
+          focusCompletionIssue(focus);
+        }}
+        className="block min-h-11 content-center rounded-[var(--radius-sm)] font-semibold text-[var(--color-primary)] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+      >
+        {item.label}
+      </a>
     </li>
   );
 }

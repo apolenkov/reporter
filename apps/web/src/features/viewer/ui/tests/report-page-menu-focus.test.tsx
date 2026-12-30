@@ -11,12 +11,12 @@ import { ReportPageMenu } from "../../../report-pages/ui/report-page/report-page
 
 type HistoryState = "error" | "loading";
 
-function menu(state: HistoryState) {
+function menu(state: HistoryState, audience: "head" | "viewer" = "viewer") {
   return (
     <I18nProvider initialLocale="en">
       <ReportPageMenu
         controls={{
-          audience: "viewer",
+          audience,
           periods: [],
           urlBuilder: (id) => `/reports/${id}`,
           includeArchive: false,
@@ -34,7 +34,18 @@ function menu(state: HistoryState) {
   );
 }
 
-describe("Viewer archive toggle focus", () => {
+describe("Report page menu", () => {
+  it("offers PDF recovery only to the head without requiring a failed export", async () => {
+    const { rerender } = render(menu("error", "head"));
+    await userEvent.click(screen.getByRole("button"));
+    const pdf = { name: "Open PDF exports" };
+    expect(screen.getByRole("link", pdf)).toHaveAttribute("href", "/pdf-exports");
+
+    rerender(menu("error"));
+    expect(screen.getByRole("switch")).toBeVisible();
+    expect(screen.queryByRole("link", pdf)).toBeNull();
+  });
+
   it.each([
     ["error", "loading"],
     ["loading", "error"],

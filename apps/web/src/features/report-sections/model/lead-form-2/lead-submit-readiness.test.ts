@@ -407,3 +407,24 @@ it("targets the invalid risk field when the rest of the record is complete", () 
     }),
   );
 });
+
+it("targets the owning card for an omitted status and an invalid item without identity", () => {
+  const missing = deriveLeadSubmitReadiness({
+    ...baseInput,
+    draftPayload: { ...draft, projectStatuses: [] },
+  });
+  expect(missing.blockingIssues[0]?.overviewFocus).toBe(`product:${PRODUCT_ID}`);
+  const invalid = deriveLeadSubmitReadiness({
+    ...baseInput,
+    draftPayload: {
+      ...draft,
+      items: draft.items.map((item) => ({
+        ...item,
+        type: "next",
+        workflowStatus: "planned",
+        nextStepText: "Extra",
+      })),
+    },
+  });
+  expect(invalid.blockingIssues[0]?.overviewFocus).toBe(`product:${PRODUCT_ID}`);
+});

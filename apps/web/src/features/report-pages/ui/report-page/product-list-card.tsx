@@ -97,12 +97,18 @@ export function SubmissionFilterMenu(
       data-print-hide="true"
     >
       <FilterChoices {...props} />
-      <span>{t(shown ? "page.draftsShown" : "page.draftsHidden")}</span>
-      {shown ? (
-        <Button type="button" variant="ghost" size="touch" onClick={hide}>
-          {t("page.hideDrafts")}
-        </Button>
-      ) : null}
+      <ToggleLabel active={shown} on={t("page.draftsShown")} off={t("page.draftsHidden")} />
+      <Button
+        type="button"
+        variant="ghost"
+        size="touch"
+        disabled={!shown}
+        aria-hidden={!shown}
+        className={shown ? undefined : "invisible"}
+        onClick={hide}
+      >
+        {t("page.hideDrafts")}
+      </Button>
     </div>
   );
 }

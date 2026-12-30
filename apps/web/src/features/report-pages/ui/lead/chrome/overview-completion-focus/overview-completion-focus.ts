@@ -4,6 +4,16 @@ import { revealAndFocus } from "../../../../../../shared/ui/feedback/reveal-and-
 import type { LeadSubmitReadiness } from "../../../../../report-sections";
 
 function findOverviewTarget(focus: string): HTMLElement | undefined {
+  if (focus === "report-write" || focus === "report-actions") {
+    const destination =
+      focus === "report-write"
+        ? document.querySelector<HTMLElement>('article[id^="product:"], article[id^="activity:"]')
+        : document.querySelector<HTMLElement>(".lead-week-actions summary");
+    const target =
+      destination ??
+      document.querySelector<HTMLElement>("[data-overview-focus-heading], [data-report-heading]");
+    return target ?? undefined;
+  }
   return (
     document.getElementById(focus) ??
     Array.from(document.querySelectorAll<HTMLElement>("[data-overview-focus]")).find(

@@ -121,7 +121,10 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
     expect(screen.getByText("Jira triage duty")).toBeInTheDocument();
     expect(screen.getByText("Draft-only vendor note")).toBeInTheDocument();
     expect(screen.getByText("Drafts shown")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Hide drafts" }));
+    const hide = screen.getByRole("button", { name: "Hide drafts" });
+    await userEvent.click(hide);
+    expect(hide).toBeDisabled();
+    expect(hide).toHaveClass("invisible");
     expect(screen.getByText("Drafts hidden")).toBeInTheDocument();
     expect(screen.queryByText("Draft-only vendor note")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Hide drafts" })).not.toBeInTheDocument();
