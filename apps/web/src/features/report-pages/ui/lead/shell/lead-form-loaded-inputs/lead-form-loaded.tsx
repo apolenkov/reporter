@@ -8,7 +8,10 @@ import {
   useFullscreen,
 } from "../../../../../../shared/hooks/browser/use-fullscreen";
 import { SdlcTooltipProvider } from "../../../../../../shared/ui/feedback/sdlc-tooltip";
-import { useReportShellUrlState } from "../../../../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
+import {
+  type SlideAddress,
+  useReportShellUrlState,
+} from "../../../../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
 import type { LeadFormLoadedViewModel, LeadSubmitReadiness } from "../../../../../report-sections";
 import { leadPeriodLabel } from "../../../../../report-sections";
 import type { AutosaveSnapshot } from "../../../../../report-sections/client";
@@ -31,7 +34,7 @@ import { LeadFormToolbarControls } from "../../chrome/lead-form-dialogs/lead-for
 import { LeadSubmitReadinessSummary } from "../../chrome/lead-form-toolbar-layout/lead-submit-readiness-summary";
 import type { QuickAddKind } from "../../chrome/overview-completion-focus/quick-add-button";
 import { useSaveFailureNotice } from "../../chrome/overview-completion-focus/use-save-failure-notice";
-import { WeekActionScope } from "../../week-page/header/lead-week-actions";
+import { WeekActionScope, WeekSlideQuery } from "../../week-page/header/lead-week-actions";
 import { LeadSlidesPageTop } from "../../week-page/lead-slides-page-top";
 import {
   type CompletionPresentation,
@@ -124,9 +127,12 @@ function slidesReportId(targetReportId: string | null, pinnedReportId: string | 
   return null;
 }
 
-function LoadedSlides({ props, presentation }: Omit<LoadedPartProps, "completion">) {
+function LoadedSlides({
+  props,
+  presentation,
+  slide,
+}: Omit<LoadedPartProps, "completion"> & { readonly slide: SlideAddress | undefined }) {
   const { data } = props;
-  const { slide } = useReportShellUrlState({ stripParams: [] });
   return (
     <LeadSlidesClient
       slide={slide}
@@ -206,13 +212,18 @@ function LoadedEditContent({
   );
 }
 
+const SLIDE_STRIP_PARAMS: readonly string[] = [];
+
 function LoadedSlidesContent({ props, presentation, completion }: LoadedPartProps): JSX.Element {
+  const { slide, buildQuery } = useReportShellUrlState({ stripParams: SLIDE_STRIP_PARAMS });
   return (
     <div className="lead-slides-page space-y-5">
       <WeekActionScope>
-        <LeadSlidesPageTop view={props} completion={completion} />
+        <WeekSlideQuery value={new URLSearchParams(buildQuery({}))}>
+          <LeadSlidesPageTop view={props} completion={completion} />
+        </WeekSlideQuery>
         <LoadedPastPeriodBanner props={props} />
-        <LoadedSlides props={props} presentation={presentation} />
+        <LoadedSlides props={props} presentation={presentation} slide={slide} />
       </WeekActionScope>
     </div>
   );

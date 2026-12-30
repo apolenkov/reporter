@@ -326,6 +326,16 @@ describe("useLeadFormData — redirects", () => {
     });
   });
 
+  it("retains the slide when addressing the active week", async () => {
+    navState.searchParams = new URLSearchParams("mode=slides&slide=3");
+    renderData({ redirectToCanonical: true, isSlidesMode: true });
+    await waitFor(() => {
+      expect(navState.replace).toHaveBeenCalledWith(
+        `/reporter/report/${REPORT_ID}?slide=3&mode=slides`,
+      );
+    });
+  });
+
   it("preserves feedback deep-link parameters in the canonical redirect", async () => {
     navState.searchParams = new URLSearchParams({
       feedback: "feedback_123",

@@ -21,10 +21,11 @@ import { LeadSlidesPageTop } from "./lead-slides-page-top";
 // The week header mounts PeriodNavigator, which navigates through the app
 // router; stable stubs let the real header mount in jsdom.
 const push = vi.hoisted(() => vi.fn());
+const query = vi.hoisted(() => ({ value: "" }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace: vi.fn(), refresh: vi.fn() }),
   usePathname: () => "/reporter/report",
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(query.value),
 }));
 
 const AUTOSAVE = {
@@ -152,11 +153,18 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  query.value = "";
+  push.mockClear();
   vi.useRealTimers();
 });
 
 describe("LeadSlidesPageTop", () => {
-  it("opens Review instead of widening the slide header with a blocking message", async () => {
+  it.each([
+    ["", "step=preview"],
+    ["mode=slides&slide=3&authorId=other", "slide=3&step=preview"],
+    ["slide=1&slide=2", "step=preview"],
+  ])("opens Review without losing the selected slide for %s", async (search, expected) => {
+    query.value = search;
     const completion = makeCompletion();
     const issue = { id: "empty", label: "Missing weekly record" };
     render(
@@ -172,7 +180,7 @@ describe("LeadSlidesPageTop", () => {
     );
     expect(screen.queryByText(issue.label)).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Next → Review" }));
-    expect(push).toHaveBeenCalledWith("/reporter/report?step=preview");
+    expect(push).toHaveBeenCalledWith(`/reporter/report?${expected}`);
     expect(completion.completionActions.onSubmit).not.toHaveBeenCalled();
   });
 

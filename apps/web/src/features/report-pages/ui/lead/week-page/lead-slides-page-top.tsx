@@ -1,10 +1,10 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type { JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../../i18n/provider";
-import { feedbackSearchParams } from "../../../../../shared/lib/navigation/canonical-lead-report-path";
+import { leadSlideParams } from "../../../../../shared/lib/navigation/canonical-lead-report-path";
 import { useIsOnline } from "../../../../../shared/lib/query/use-is-online";
 import { leadPeriodLabel } from "../../../../report-sections";
 import { overviewSaveStatus } from "../chrome/autosave-state-copy";
@@ -15,6 +15,7 @@ import {
 } from "../chrome/lead-form-dialogs/lead-form-header-actions";
 import type { LeadFormLoadedProps } from "../shell/lead-form-loaded-inputs/lead-form-loaded";
 import type { CompletionPresentation } from "../shell/presentation/use-completion-presentation";
+import { useWeekQuery } from "./header/lead-week-actions";
 import { LeadWeekPageHeader } from "./header/lead-week-page-header";
 
 function useSlidesSaveStatus(view: LeadFormLoadedProps): string | undefined {
@@ -52,11 +53,11 @@ function SlidesDraftAction({ completion }: Pick<SlidesPrimaryProps, "completion"
   const t = useTranslations("leadHeader");
   const router = useRouter();
   const path = usePathname();
-  const query = useSearchParams();
+  const query = useWeekQuery();
   const { readiness, completionActions } = completion;
   const review = !readiness.submitPending && readiness.blockingIssues.length > 0;
   const openReview = () => {
-    const next = feedbackSearchParams(query);
+    const next = leadSlideParams(query);
     next.set("step", "preview");
     router.push(`${path}?${next.toString()}`);
   };

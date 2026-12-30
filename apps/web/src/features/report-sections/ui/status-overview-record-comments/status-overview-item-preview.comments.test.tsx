@@ -3,10 +3,12 @@ import "@testing-library/jest-dom/vitest";
 
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 
+import { showOnPhone } from "../../../../shared/hooks/viewport/show-on-phone.test-support";
 import { focusReviewRecord } from "../../../../shared/ui/feedback/review-record-focus";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
+import { setupPanel } from "../overview-record-panel/overview-record-panel.test-support";
 import { StatusOverviewItemPreview } from "../status-overview-item-metadata/status-overview-item-preview";
 import { OverviewLayoutContext } from "../week-page/overview-layout-context";
 
@@ -35,6 +37,31 @@ const comment = {
   text: "First item feedback",
   createdAt: new Date("2026-09-10T09:00:00Z"),
 };
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+it("offers discussion only in the phone actions menu", async () => {
+  showOnPhone();
+  const user = userEvent.setup();
+  render(
+    <OverviewLayoutContext value="week-page">
+      <StatusOverviewItemPreview item={{ ...item, comments: [comment] }} />
+    </OverviewLayoutContext>,
+  );
+  expect(document.querySelector("[data-review-discussion]")).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Actions: First item" }));
+  await user.click(screen.getByRole("menuitem", { name: "Discussion (1)" }));
+  expect(screen.getByText(comment.text)).toBeVisible();
+  expect(screen.queryByRole("menu")).toBeNull();
+});
+
+it("removes the classic row discussion action while the editor owns it", () => {
+  setupPanel(false, { record: { ...item, recordId: "item-1", comments: [comment] } });
+  expect(screen.getByRole("dialog")).toBeVisible();
+  expect(document.querySelector("[data-review-discussion]")).toBeNull();
+});
 
 it("offers one discussion from the weekly toolbar and returns focus to it", async () => {
   const user = userEvent.setup();

@@ -100,6 +100,25 @@ describe("SlideStrip", () => {
     expect(screen.getAllByTestId("slide-card-owner")).toHaveLength(3);
   });
 
+  it("restores the offscreen compact selection when the strip remounts", () => {
+    const strip = <SlideStrip compact slides={slides} selectedIndex={2} onSelect={vi.fn()} />;
+    render(strip).unmount();
+    const scroll = vi.fn();
+    function measure(root: HTMLDivElement | null) {
+      if (!root) return;
+      const viewport = screen.getByTestId("slide-strip");
+      Object.defineProperty(viewport, "scrollTo", { value: scroll, configurable: true });
+      vi.spyOn(viewport, "getBoundingClientRect").mockReturnValue(new DOMRect(100, 0, 400, 44));
+      vi.spyOn(card(2), "getBoundingClientRect").mockReturnValue(new DOMRect(508, 0, 196, 44));
+    }
+    render(<div ref={measure}>{strip}</div>);
+    expect(screen.getByTestId("slide-strip")).toHaveClass("@container");
+    expect(card(2).parentElement).toHaveClass("grid", "grid-flow-col");
+    expect(card(2)).toHaveClass("min-w-0", "snap-start");
+    expect(card(2)).toHaveAttribute("aria-current", "true");
+    expect(scroll).toHaveBeenCalledWith({ left: 408, behavior: "smooth" });
+  });
+
   it("keeps an offscreen selected card visible by scrolling only the strip", () => {
     const { rerender } = render(
       <SlideStrip slides={slides} selectedIndex={0} onSelect={vi.fn()} />,

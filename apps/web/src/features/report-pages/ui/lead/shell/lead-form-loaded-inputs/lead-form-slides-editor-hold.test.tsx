@@ -5,13 +5,15 @@ import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { expectDefined } from "../../../../../../test-utils/expect-defined";
 import { LeadForm } from "../lead-form-unfinished-save/lead-form";
 import { buildLeadLoadHarness } from "../tests/lead-form-load-test-harness";
 import { makeLeadFormSectionFixture } from "./lead-form-test-fixtures";
 
+const route = vi.hoisted(() => ({ search: "" }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(route.search),
   usePathname: () => "/reporter/report",
 }));
 
@@ -39,8 +41,7 @@ function sectionWithRisk() {
   });
 }
 
-function renderSlides() {
-  const section = sectionWithRisk();
+function renderSlides(section = sectionWithRisk()) {
   const { Wrapper } = buildLeadLoadHarness({
     activeQueryFn: () => section,
     historyQueryFn: () => ({
@@ -76,6 +77,43 @@ async function openRiskEditor(): Promise<void> {
 
 // Back from Slides gives the Lead page mode "overview", not "edit".
 describe("LeadForm Slides editor across a switch to Overview (C4819)", () => {
+  it("loads the addressed slide and updates the report link on selection", async () => {
+    const section = sectionWithRisk();
+    const projectId = "30000000-0000-4000-8000-000000000002";
+    const original = window.location.href;
+    // The router still reports slide 2 when the user immediately returns to the report.
+    route.search = "?mode=slides&slide=2";
+    window.history.replaceState(null, "", route.search);
+    try {
+      renderSlides({
+        ...section,
+        projects: [
+          ...section.projects,
+          { ...expectDefined(section.projects[0]), projectId, projectName: "Beta" },
+        ],
+        risks: [
+          ...section.risks,
+          {
+            ...expectDefined(section.risks[0]),
+            projectId,
+            id: "40000000-0000-4000-8000-000000000002",
+            stableId: "risk-stable-2",
+          },
+        ],
+      });
+      expect(await screen.findByTestId("slide-card-1")).toHaveAttribute("aria-current", "true");
+      fireEvent.click(screen.getByTestId("slide-card-0"));
+      expect(new URLSearchParams(window.location.search).get("slide")).toBe("1");
+      expect(screen.getByRole("link", { name: "Report" })).toHaveAttribute(
+        "href",
+        expect.stringContaining("slide=1"),
+      );
+    } finally {
+      route.search = "";
+      window.history.replaceState(null, "", original);
+    }
+  });
+
   it("keeps the open risk editor, its node and typed text while Overview renders", async () => {
     const rendered = renderSlides();
     await openRiskEditor();
