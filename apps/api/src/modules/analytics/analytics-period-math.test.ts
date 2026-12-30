@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { comparisonRows } from "./analytics/period-views.js";
 import {
   collectComparisonCells,
+  collectProjectNames,
   type ComparisonReport,
   countOpenRisks,
   statusForProject,
@@ -39,6 +41,46 @@ describe("collectComparisonCells — republished-period risk dedupe", () => {
       },
     ],
   };
+
+  it("prefers a frozen catalog name across visible weeks in either order", () => {
+    const current: ComparisonReport = {
+      ...republished,
+      sections: [
+        {
+          projectStatuses: [
+            {
+              projectId: PROJECT_ID,
+              status: "red",
+              project: { name: "Weekly", catalogName: "Billing" },
+            },
+          ],
+          risks: [],
+        },
+      ],
+    };
+    const old = collectComparisonCells([original]);
+    const next = collectComparisonCells([current]);
+    expect(collectProjectNames([original, current]).get(PROJECT_ID)).toBe("Billing");
+    expect(collectProjectNames([current, original]).get(PROJECT_ID)).toBe("Billing");
+    expect(comparisonRows(old, next)[0]?.projectName).toBe("Billing");
+    expect(comparisonRows(next, old)[0]?.projectName).toBe("Billing");
+    expect(comparisonRows(old, old)[0]?.projectName).toBe("CRM");
+  });
+
+  it("keeps an unnamed risk count and distinguishes a real Unknown title", () => {
+    const unnamed = collectComparisonCells([
+      { ...original, sections: [{ projectStatuses: [], risks: [RISK] }] },
+    ]);
+    const named = new Map([[PROJECT_ID, { name: "Unknown", status: null, risks: 0 }]]);
+    expect(comparisonRows(unnamed, new Map())[0]).toMatchObject({
+      projectName: "",
+      riskCountA: 1,
+      riskCountB: 0,
+      riskDelta: -1,
+    });
+    expect(comparisonRows(named, unnamed)[0]?.projectName).toBe("Unknown");
+    expect(comparisonRows(unnamed, named)[0]?.projectName).toBe("Unknown");
+  });
 
   it("counts a republished risk once and takes the latest status", () => {
     const cells = collectComparisonCells([original, republished]);

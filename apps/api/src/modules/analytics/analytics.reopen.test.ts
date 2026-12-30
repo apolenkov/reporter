@@ -52,7 +52,9 @@ const editedReport = {
         projects: [
           {
             projectId: PROJECT_ID,
-            projectName: "Edited",
+            projectName: "Weekly heading",
+            titleOverride: "Weekly heading",
+            catalogName: "Edited",
             trafficLight: "red",
             ownedStages: [],
             stageSet: [],
@@ -162,6 +164,7 @@ describe("AnalyticsPrismaRepository reopened-period floor", () => {
     });
     expect(republished.rows[0]).toMatchObject({
       projectId: PROJECT_ID,
+      projectName: "Edited",
       statusA: "red",
     });
   });

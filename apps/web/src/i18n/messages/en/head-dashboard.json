@@ -228,6 +228,7 @@
     "comparisonCaption": "Period comparison data",
     "comparisonUnchanged": "No status or risk changes between these periods. Show the table",
     "comparisonSummary": "Latest period {latest} compared with previous period {previous}. Risk change is latest minus previous.",
+    "unnamedObject": "Unnamed object",
     "colProject": "Object",
     "colLatestStatus": "Latest status",
     "colPreviousStatus": "Previous status",
