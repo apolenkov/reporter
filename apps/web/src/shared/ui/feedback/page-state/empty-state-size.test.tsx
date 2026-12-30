@@ -15,7 +15,8 @@ describe("EmptyState size", () => {
   it("shows a muted one-line note in the compact size", () => {
     render(<EmptyState data-testid="empty" size="compact" title="Nothing here" />);
 
-    expect(screen.getByTestId("empty")).toHaveClass("py-6", "border-dashed");
+    expect(screen.getByTestId("empty")).toHaveClass("py-6");
+    expect(screen.getByTestId("empty")).not.toHaveClass("border-dashed");
     expect(screen.getByText("Nothing here")).toHaveClass("text-sm", "text-muted-foreground");
     expect(screen.getByText("Nothing here")).not.toHaveClass("font-semibold");
   });

@@ -58,7 +58,7 @@ function PreparationProgress({ revision }: Readonly<{ revision: FeedbackRevision
   if (revision?.lifecycle !== "preparing") return null;
   return (
     <p
-      className="mt-4 border-l-2 border-[var(--color-brand-accent)] pl-3 text-sm text-[var(--color-muted-foreground)]"
+      className="mt-4 text-sm text-[var(--color-muted-foreground)]"
       data-testid="ai-preparation-progress"
     >
       {t("feedback.preparationProgress", {
@@ -85,10 +85,7 @@ export function AiProviderCardFeedback({
       <CapabilityResults revision={revision} />
       <PreparationProgress revision={revision} />
       {message && !operationFailed && (
-        <p
-          className="mt-4 border-l-2 border-[var(--color-brand-accent)] pl-3 text-sm text-[var(--color-muted-foreground)]"
-          role="status"
-        >
+        <p className="mt-4 text-sm text-[var(--color-muted-foreground)]" role="status">
           {message}
         </p>
       )}
