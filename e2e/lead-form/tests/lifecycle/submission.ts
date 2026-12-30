@@ -32,7 +32,7 @@ export async function prepareSubmission(): Promise<void> {
   await confirmCarriedItem();
   await waitSnapshot(
     (data) =>
-      !data.snapshot.includes("to fix") && refsByRole(data, "button", SUBMIT_BUTTON).length === 1,
+      !data.snapshot.includes("to fix") && refsByRole(data, "button", "Next → Review").length === 1,
     "Expected no remaining blockers before submit",
   );
 }
