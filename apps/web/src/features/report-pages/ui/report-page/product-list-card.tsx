@@ -83,21 +83,20 @@ function FilterChoices({ value, onChange }: NonNullable<ProductListCardProps["fi
   );
 }
 
-export function SubmissionFilterMenu(
-  props: NonNullable<ProductListCardProps["filter"]>,
-): JSX.Element {
+type SubmissionFilterProps = NonNullable<ProductListCardProps["filter"]>;
+
+export function SubmissionFilterMenu(props: SubmissionFilterProps): JSX.Element {
   const t = useTranslations("headReports");
   const shown = props.value === "all";
-  const hide = () => {
-    props.onChange("submitted");
-  };
   return (
     <div
       className="ml-auto flex min-w-0 flex-wrap items-center gap-x-2 text-compact"
       data-print-hide="true"
     >
       <FilterChoices {...props} />
-      <ToggleLabel active={shown} on={t("page.draftsShown")} off={t("page.draftsHidden")} />
+      <div className="max-sm:max-w-32">
+        <ToggleLabel active={shown} on={t("page.draftsShown")} off={t("page.draftsHidden")} />
+      </div>
       <Button
         type="button"
         variant="ghost"
@@ -105,7 +104,9 @@ export function SubmissionFilterMenu(
         disabled={!shown}
         aria-hidden={!shown}
         className={shown ? undefined : "invisible"}
-        onClick={hide}
+        onClick={() => {
+          props.onChange("submitted");
+        }}
       >
         {t("page.hideDrafts")}
       </Button>

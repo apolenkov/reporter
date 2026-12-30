@@ -108,7 +108,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
     );
 
     await waitForReadyPage();
-    expect(screen.getByText("Drafts hidden")).toBeInTheDocument();
+    expect(screen.getByText("Draft entries hidden")).toBeInTheDocument();
 
     // Only the draft carries activities, so under the submitted-only default
     // the strip self-suppresses — no draft status or note leaks.
@@ -120,12 +120,12 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
     expect(await screen.findByTestId("activity-status-strip")).toBeInTheDocument();
     expect(screen.getByText("Jira triage duty")).toBeInTheDocument();
     expect(screen.getByText("Draft-only vendor note")).toBeInTheDocument();
-    expect(screen.getByText("Drafts shown")).toBeInTheDocument();
+    expect(screen.getByText("Draft entries shown")).toBeInTheDocument();
     const hide = screen.getByRole("button", { name: "Hide drafts" });
     await userEvent.click(hide);
     expect(hide).toBeDisabled();
     expect(hide).toHaveClass("invisible");
-    expect(screen.getByText("Drafts hidden")).toBeInTheDocument();
+    expect(screen.getByText("Draft entries hidden")).toBeInTheDocument();
     expect(screen.queryByText("Draft-only vendor note")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Hide drafts" })).not.toBeInTheDocument();
   });
