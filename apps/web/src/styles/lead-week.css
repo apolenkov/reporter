@@ -115,6 +115,11 @@
 }
 
 @media screen and (width >= 48rem) and (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+  /* Keep the first floating toolbar clear of the entry field, even before focus. */
+  .overview-week-columns [data-overview-lineage-lane] > div:has(textarea) + ol {
+    padding-block-start: var(--touch-target-min);
+  }
+
   .overview-record:is(:hover, :focus-within) {
     z-index: 2;
   }
@@ -122,6 +127,8 @@
   .week-record-tools {
     position: absolute;
     inset-block-end: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
     inset-inline-end: 0;
     max-inline-size: 100%;
     padding: 0.125rem;
@@ -131,6 +138,8 @@
     box-shadow: var(--shadow-sm);
   }
 
+  .overview-record:not(:hover, :focus-within)
+    > [data-review-discussion]:not([aria-expanded="true"]),
   .overview-record:not(:hover, :has(:focus-visible))
     > .week-record-tools:not(:focus-within, :has([aria-expanded="true"])) {
     opacity: 0;

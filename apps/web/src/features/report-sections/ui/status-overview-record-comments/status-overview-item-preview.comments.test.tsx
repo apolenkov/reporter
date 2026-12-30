@@ -8,6 +8,7 @@ import { expect, it, vi } from "vitest";
 import { focusReviewRecord } from "../../../../shared/ui/feedback/review-record-focus";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import { StatusOverviewItemPreview } from "../status-overview-item-metadata/status-overview-item-preview";
+import { OverviewLayoutContext } from "../week-page/overview-layout-context";
 
 const item: StatusOverviewItem = {
   key: "current:one",
@@ -34,6 +35,30 @@ const comment = {
   text: "First item feedback",
   createdAt: new Date("2026-09-10T09:00:00Z"),
 };
+
+it("offers one discussion from the weekly toolbar and returns focus to it", async () => {
+  const user = userEvent.setup();
+  render(
+    <OverviewLayoutContext.Provider value="week-page">
+      <StatusOverviewItemPreview item={{ ...item, comments: [comment] }} onEditItem={vi.fn()} />
+    </OverviewLayoutContext.Provider>,
+  );
+  const trigger = screen.getByRole("button", { name: "1 comment: First item" });
+  expect(trigger.closest(".week-record-tools")).toBeInTheDocument();
+  expect(document.querySelectorAll("[data-review-discussion]")).toHaveLength(1);
+  await user.click(trigger);
+  expect(screen.getByText(comment.text)).toBeVisible();
+  await user.keyboard("{Escape}");
+  expect(trigger).toHaveFocus();
+});
+
+it("keeps only the open reader's discussion action", async () => {
+  const user = userEvent.setup();
+  render(<StatusOverviewItemPreview item={{ ...item, comments: [comment] }} />);
+  await user.click(screen.getByRole("button", { name: /View text/ }));
+  expect(screen.getByRole("button", { name: "Discussion (1)" })).toBeVisible();
+  expect(document.querySelector("[data-review-discussion]")).toBeNull();
+});
 
 it("opens the empty comments region and returns focus on close", async () => {
   const user = userEvent.setup();

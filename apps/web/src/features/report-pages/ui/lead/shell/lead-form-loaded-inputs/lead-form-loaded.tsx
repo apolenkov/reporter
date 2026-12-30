@@ -8,6 +8,7 @@ import {
   useFullscreen,
 } from "../../../../../../shared/hooks/browser/use-fullscreen";
 import { SdlcTooltipProvider } from "../../../../../../shared/ui/feedback/sdlc-tooltip";
+import { useReportShellUrlState } from "../../../../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
 import type { LeadFormLoadedViewModel, LeadSubmitReadiness } from "../../../../../report-sections";
 import { leadPeriodLabel } from "../../../../../report-sections";
 import type { AutosaveSnapshot } from "../../../../../report-sections/client";
@@ -125,8 +126,10 @@ function slidesReportId(targetReportId: string | null, pinnedReportId: string | 
 
 function LoadedSlides({ props, presentation }: Omit<LoadedPartProps, "completion">) {
   const { data } = props;
+  const { slide } = useReportShellUrlState({ stripParams: [] });
   return (
     <LeadSlidesClient
+      slide={slide}
       initialReportId={slidesReportId(data.targetReportId, props.pinnedReportId)}
       foreignContent={data.foreignContent}
       foreignContentPending={data.foreignContentPending}

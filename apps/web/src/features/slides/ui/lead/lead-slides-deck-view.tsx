@@ -3,6 +3,7 @@
 import { type JSX, type ReactNode, type RefObject, useEffect, useState } from "react";
 
 import { PortalTargetProvider } from "../../../../shared/ui/dialogs/document-body-portal";
+import type { SlideAddress } from "../../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
 import type { MeetingSlide } from "../../model/product-scope/meeting-slide-layout";
 import { MeetingSlideDeck } from "../slide-layout/meeting-slide-deck";
 import { RecordEditContext, type SlideRowActivateHandler } from "../slide-row-marks/record-edit";
@@ -20,6 +21,7 @@ interface LeadDeckFullscreen {
 }
 
 interface LeadSlidesDeckViewProps {
+  readonly slide?: SlideAddress | undefined;
   readonly deckRef: RefObject<HTMLDivElement | null>;
   readonly toggleRef: RefObject<HTMLButtonElement | null>;
   readonly fullscreen: LeadDeckFullscreen;
@@ -67,6 +69,7 @@ export function LeadSlidesDeckView(props: LeadSlidesDeckViewProps): JSX.Element 
   return (
     <RecordEditContext value={props.deck.onRowActivate}>
       <MeetingSlideDeck
+        slide={props.slide}
         lead
         slides={props.deck.slides}
         selectedKey={props.selectedKey}

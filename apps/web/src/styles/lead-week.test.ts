@@ -54,6 +54,17 @@ describe("lead-week.css", () => {
     expect(quiet.toString()).not.toMatch(/display:|visibility:/u);
   });
 
+  it("reserves room above the first row before hover and keeps actions on one line", () => {
+    const space = rules().find((rule) => rule.selector.endsWith("div:has(textarea) + ol"));
+    if (!space) throw new Error("Missing space for the first toolbar");
+    expect(space.toString()).toContain("padding-block-start: var(--touch-target-min)");
+    expect(atRuleParams(space)).toContain("(hover: hover)");
+    const tools = rules().find(
+      (rule) => rule.selector === ".week-record-tools" && atRuleParams(rule),
+    );
+    expect(tools?.toString()).toContain("flex-wrap: nowrap");
+  });
+
   it("uses the input surface for the hovered or focused week row", () => {
     const band = rules().find((rule) =>
       rule.selector.endsWith(":is(:hover, :focus-within)::before"),
