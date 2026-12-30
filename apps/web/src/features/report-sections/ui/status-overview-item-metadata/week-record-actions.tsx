@@ -52,12 +52,22 @@ type DeleteProps = Pick<ActionProps, "item" | "published">;
 export function DeleteRecord({ item, published }: DeleteProps): JSX.Element | null {
   const t = useTranslations("leadOverview");
   const removeItem = useContext(OverviewRecordContext).removeItem;
-  const [asking, setAsking] = useState(false);
   const step = item.editTarget?.focusNextStep;
   if (published && !step) return null;
   const remove = removeItem?.(item);
   if (!remove) return null;
   const title = t(step ? "rec.dn" : "rec.de");
+  return <ConfirmRemoval key={item.key} title={title} preview={item.text} remove={remove} />;
+}
+
+interface RemovalProps {
+  readonly title: string;
+  readonly preview: string;
+  readonly remove: () => void;
+}
+
+function ConfirmRemoval({ title, preview, remove }: RemovalProps) {
+  const [asking, setAsking] = useState(false);
   const close = () => {
     setAsking(false);
   };
@@ -68,7 +78,7 @@ export function DeleteRecord({ item, published }: DeleteProps): JSX.Element | nu
   const ask = () => {
     setAsking(true);
   };
-  const dialog = { open: asking, title, preview: item.text, onCancel: close, onConfirm: confirm };
+  const dialog = { open: asking, title, preview, onCancel: close, onConfirm: confirm };
   return (
     <>
       <RemoveButton title={title} ask={ask} />

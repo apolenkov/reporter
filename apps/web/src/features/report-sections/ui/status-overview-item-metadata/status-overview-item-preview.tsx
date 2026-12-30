@@ -48,11 +48,10 @@ function PendingVerdict({ actions: { item, onVerdict }, line }: LineProps) {
 }
 
 function RecordStatus(
-  props: LineProps & { readonly flow: ReturnType<typeof useOverviewStatusInput> },
+  props: ToolProps & { readonly flow: ReturnType<typeof useOverviewStatusInput> },
 ) {
   const { actions, line, flow } = props;
   const { item, onSetStatus } = actions;
-  const weekly = useOverviewLayout() === "week-page";
   if (item.source === "next") return <PlannedMark />;
   if (item.source === "previous" && item.verdict === "pending") {
     return <PendingVerdict actions={actions} line={line} />;
@@ -66,7 +65,7 @@ function RecordStatus(
       onMoveItem={actions.onMoveItem}
       moveReason={line.moveReason}
       lockReason={flow.lockReason}
-      moveInToolbar={weekly && item.source !== "previous"}
+      moveInToolbar={props.moveInToolbar}
     />
   );
 }
@@ -135,7 +134,9 @@ function RecordControls({ actions, line, status }: LineProps & { readonly status
   );
 }
 
-function WeekRecordTools({ actions, line, locked }: LineProps & { readonly locked: boolean }) {
+type ToolProps = LineProps & { readonly moveInToolbar: boolean };
+
+function WeekRecordTools({ actions, line, moveInToolbar }: ToolProps) {
   const { item, onMoveItem } = actions;
   if (item.source === "previous" || line.reading) return null;
   if (line.suspended)
@@ -147,7 +148,7 @@ function WeekRecordTools({ actions, line, locked }: LineProps & { readonly locke
   return (
     <div className="week-record-tools">
       <RecordEdit actions={actions} line={line} />
-      {!line.moveReason && !locked && <MoveRecord item={item} onMoveItem={onMoveItem} />}
+      {moveInToolbar && <MoveRecord item={item} onMoveItem={onMoveItem} />}
       {hasDiscussion(item) && <DiscussionButton actions={actions} line={line} />}
       {item.source === "current" && <OutcomeAudit item={item} compact />}
       {line.editable && <DeleteRecord item={item} published={!!actions.published} />}
@@ -190,10 +191,15 @@ function PhoneRecordBody(props: LineProps) {
   );
 }
 
+function canMove({ actions, line }: LineProps, lock: string | null) {
+  return actions.item.source !== "previous" && !!actions.onMoveItem && !line.moveReason && !lock;
+}
+
 function WideRecordLine({ weekly, ...props }: LineProps & { readonly weekly: boolean }) {
   const { item, onSetStatus, onRestorePlan } = props.actions;
   const flow = useOverviewStatusInput(item, onSetStatus);
-  const status = <RecordStatus {...props} flow={flow} />;
+  const moveInToolbar = weekly && canMove(props, flow.lockReason);
+  const status = <RecordStatus {...props} flow={flow} moveInToolbar={moveInToolbar} />;
   const title = <RecordTitle {...props} />;
   const input = item.source === "current" && <StatusInput item={item} flow={flow} />;
   const notes = (
@@ -213,7 +219,7 @@ function WideRecordLine({ weekly, ...props }: LineProps & { readonly weekly: boo
   return (
     <>
       <WeekItemRow {...{ item, title, notes, controls }} />
-      <WeekRecordTools {...props} locked={!!flow.lockReason} />
+      <WeekRecordTools {...props} moveInToolbar={moveInToolbar} />
       {input}
     </>
   );
