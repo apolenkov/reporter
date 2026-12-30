@@ -79,7 +79,9 @@ function useStageSelection({ value, stages, onChange, previewSeverity }: StageMu
   const unavailable = value.filter((stage) => !stages.includes(stage));
   const isSelected = (stage: string) => isStageSelected(selected, stage);
   const remove = (stage: string) => {
-    onChange(value.filter((item) => item !== stage));
+    const next = value.filter((item) => item !== stage);
+    // A sole assigned stage has no checkbox, so the displayed choice must also be saved.
+    onChange(next.length === 0 && stages.length === 1 ? [...stages] : next);
   };
   const toggle = (stage: string) => {
     if (isSelected(stage)) remove(stage);

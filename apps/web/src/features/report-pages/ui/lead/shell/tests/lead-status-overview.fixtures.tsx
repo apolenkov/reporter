@@ -199,3 +199,9 @@ export async function openItemEditor(user: UserEvent, text: string): Promise<voi
 export async function chooseUpdateProgress(user: UserEvent, text: string): Promise<void> {
   await openItemEditor(user, text);
 }
+
+export async function removeUnavailableTesting(user: UserEvent): Promise<void> {
+  const form = within(screen.getByRole("form", { name: "Resolve plan" }));
+  await user.click(form.getByText("Parent and stages"));
+  await user.click(form.getByRole("button", { name: "Testing — no longer assigned: remove" }));
+}
