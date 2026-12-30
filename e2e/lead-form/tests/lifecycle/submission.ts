@@ -69,7 +69,7 @@ async function addCurrentCommitment(productName: string): Promise<void> {
 // the one it already shows; no separate Confirm action exists.
 async function confirmCarriedItem(): Promise<void> {
   const status = `All statuses: ${LEAD_FORM_FIXTURE.carriedText}`;
-  const unset = `Status not set`;
+  const unset = `Carried status unconfirmed`;
   const row = scopeSnapshot(
     await snapshot(),
     "article",
