@@ -112,7 +112,8 @@ it("blocks Submit after saving only a carried record's derived next step", async
       name: "Review status of carried-over work “Current work” in the editor",
     }),
   ).toBeVisible();
-  expect(screen.getByRole("button", { name: /Finish .* first/ })).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: /Finish .* first/ }));
+  expect(preview.querySelector("[data-blocking-issues] > li")).toHaveFocus();
   expect(screen.queryByRole("alertdialog")).toBeNull();
 });
 

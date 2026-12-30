@@ -14,7 +14,7 @@ import { focusCompletionIssue } from "../overview-completion-focus/overview-comp
 
 interface LeadSubmitReadinessSummaryProps {
   readonly reminder?: ReactNode;
-  readonly previewIssues?: LeadSubmitReadiness["blockingIssues"];
+  readonly preview?: boolean;
   readonly hasUnansweredPlans?: boolean;
   readonly pendingInput?: boolean;
   readonly readiness: LeadSubmitReadiness;
@@ -191,9 +191,7 @@ const WARNING_PANEL =
 
 function BlockingIssues({ items, pendingInput, compact }: BlockingIssuesProps) {
   const t = useTranslations("leadHeader");
-  // On the preview every row may already carry its correction inside the open card,
-  // so the filtered list is empty and only the open-edit warning is left to show.
-  if (items.length === 0 && !(compact && pendingInput)) return null;
+  if (items.length === 0) return null;
   return (
     <div className={compact ? "space-y-2" : WARNING_PANEL}>
       {!compact && (
@@ -220,8 +218,8 @@ const READINESS_PANEL =
   "rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-4 shadow-sm";
 
 export function LeadSubmitReadinessSummary(props: LeadSubmitReadinessSummaryProps): JSX.Element {
-  const { reminder, hasUnansweredPlans, pendingInput = false, readiness, previewIssues } = props;
-  const previewBlocked = previewIssues !== undefined && readiness.blockingIssues.length > 0;
+  const { reminder, hasUnansweredPlans, pendingInput = false, readiness, preview } = props;
+  const previewBlocked = preview === true && readiness.blockingIssues.length > 0;
   const t = useTranslations("leadHeader");
   return (
     <section
@@ -229,7 +227,7 @@ export function LeadSubmitReadinessSummary(props: LeadSubmitReadinessSummaryProp
       // The compact panel shows no heading, so name it with the same copy the
       // full panel's list heading uses, without repeating that copy on screen.
       aria-label={previewBlocked ? t("readiness.fixBefore") : undefined}
-      className={previewBlocked ? "space-y-2 empty:hidden" : READINESS_PANEL}
+      className={previewBlocked ? "space-y-2" : READINESS_PANEL}
       data-testid="lead-submit-readiness"
     >
       {!previewBlocked && <ReadinessHeader {...props} />}
@@ -238,7 +236,7 @@ export function LeadSubmitReadinessSummary(props: LeadSubmitReadinessSummaryProp
         <p className="text-sm text-muted-foreground">{t("readiness.unansweredPlans")}</p>
       )}
       <BlockingIssues
-        items={previewIssues ?? readiness.blockingIssues}
+        items={readiness.blockingIssues}
         pendingInput={pendingInput}
         compact={previewBlocked}
       />

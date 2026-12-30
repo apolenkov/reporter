@@ -10,9 +10,8 @@ export interface NavLink {
     | "links.dashboard"
     | "links.trends"
     | "links.admin"
-    | "links.pdfExports"
     | "links.feedback";
-  titleKey?: "titles.history" | "titles.status" | "titles.trends" | "titles.pdfExports";
+  titleKey?: "titles.history" | "titles.status" | "titles.trends";
   // Roles that should SEE this link in nav. Tighter than route-access
   // (head/admin can technically open /reporter/report but should not see it
   // in their nav — lead-prefix routes are personal lead data, head has
@@ -36,7 +35,6 @@ export interface ActiveNavLink extends NavLink {
 export const LEAD_REPORT_ROUTE = ROLE_HOME_PATH.lead;
 export const REPORTS_ROUTE = "/reports";
 export const ADMIN_ROUTE = ROLE_HOME_PATH.admin;
-export const PDF_EXPORTS_ROUTE = "/pdf-exports";
 export const REPORTS_LATEST_ROUTE = ROLE_HOME_PATH.viewer;
 export const REPORTS_TRENDS_ROUTE = "/reports/trends";
 export const HEAD_DASHBOARD_ROUTE = ROLE_HOME_PATH.head;
@@ -79,14 +77,6 @@ export const NAV_LINKS: readonly NavLink[] = [
   },
   // Slides is a mode toggle inside Status/History, not a separate nav
   // destination.
-  // DB-backed recovery list for quarantined PDF exports — a head responsibility,
-  // so the route is HEAD_ROUTE_ROLES-gated, not trapped inside admin-only UI.
-  {
-    href: PDF_EXPORTS_ROUTE,
-    labelKey: "links.pdfExports",
-    titleKey: "titles.pdfExports",
-    roles: ["head", "admin"],
-  },
   {
     href: FEEDBACK_ROUTE,
     labelKey: "links.feedback",

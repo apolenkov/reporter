@@ -134,7 +134,7 @@ describe.each([false, true])("History neutral streak copy viewerMode=%s", (viewe
         viewerMode={viewerMode}
       />,
     );
-    expect(screen.getByText(/Most recent period is not completed/)).toBeVisible();
+    expect(screen.getByText(/Most recent week is not completed/)).toBeVisible();
     expect(screen.queryByText(/still a draft/)).toBeNull();
   });
   it("does not invent last-week recency for one old completed entry", () => {
@@ -146,7 +146,7 @@ describe.each([false, true])("History neutral streak copy viewerMode=%s", (viewe
       />,
     );
     expect(
-      screen.getByText(new RegExp(`Most recent period ${viewerMode ? "completed" : "submitted"}`)),
+      screen.getByText(new RegExp(`Most recent week ${viewerMode ? "completed" : "submitted"}`)),
     ).toBeVisible();
     expect(screen.queryByText(/Last week/)).toBeNull();
   });

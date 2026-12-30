@@ -34,13 +34,7 @@ const FILTERS = [
   { value: "all", labelKey: "page.filterAll" },
 ] as const;
 
-function FilterTrigger({
-  value,
-  disabled,
-}: {
-  readonly value: SubmissionFilter;
-  readonly disabled: boolean;
-}) {
+function FilterTrigger({ value }: { readonly value: SubmissionFilter }) {
   const t = useTranslations("headReports");
   return (
     <DropdownMenuTrigger asChild>
@@ -48,9 +42,8 @@ function FilterTrigger({
         type="button"
         variant="ghost"
         size="touch"
-        disabled={disabled}
-        data-print-hide="true"
-        className="ml-auto text-compact font-semibold text-[var(--color-brand-accent)]"
+        disabled={!useHydratedClient()}
+        className="text-compact font-semibold text-[var(--color-brand-accent)]"
       >
         <ToggleLabel
           active={value === "all"}
@@ -63,54 +56,54 @@ function FilterTrigger({
   );
 }
 
-function FilterItem({
-  filter,
-  selected,
-  onChange,
-}: {
-  readonly filter: (typeof FILTERS)[number];
-  readonly selected: boolean;
-  readonly onChange: (next: SubmissionFilter) => void;
-}) {
+function FilterChoices({ value, onChange }: NonNullable<ProductListCardProps["filter"]>) {
   const t = useTranslations("headReports");
-  return (
-    <DropdownMenuItem
-      aria-current={selected}
-      className="min-h-[var(--touch-target-min)] gap-2"
-      onSelect={() => {
-        onChange(filter.value);
-      }}
-    >
-      <Check aria-hidden="true" className={selected ? "size-4" : "invisible size-4"} />
-      {t(filter.labelKey)}
-    </DropdownMenuItem>
-  );
-}
-
-/** Which sections the list opens: the submitted ones or all of them. */
-export function SubmissionFilterMenu({
-  value,
-  onChange,
-}: {
-  readonly value: SubmissionFilter;
-  readonly onChange: (next: SubmissionFilter) => void;
-}): JSX.Element {
-  const t = useTranslations("headReports");
-  const hydrated = useHydratedClient();
   return (
     <DropdownMenu>
-      <FilterTrigger value={value} disabled={!hydrated} />
+      <FilterTrigger value={value} />
       <DropdownMenuContent align="end" aria-label={t("page.filterAria")}>
         {FILTERS.map((filter) => (
-          <FilterItem
+          <DropdownMenuItem
             key={filter.value}
-            filter={filter}
-            selected={value === filter.value}
-            onChange={onChange}
-          />
+            aria-current={value === filter.value}
+            className="min-h-[var(--touch-target-min)] gap-2"
+            onSelect={() => {
+              onChange(filter.value);
+            }}
+          >
+            <Check
+              aria-hidden="true"
+              className={value === filter.value ? "size-4" : "invisible size-4"}
+            />
+            {t(filter.labelKey)}
+          </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+export function SubmissionFilterMenu(
+  props: NonNullable<ProductListCardProps["filter"]>,
+): JSX.Element {
+  const t = useTranslations("headReports");
+  const shown = props.value === "all";
+  const hide = () => {
+    props.onChange("submitted");
+  };
+  return (
+    <div
+      className="ml-auto flex min-w-0 flex-wrap items-center gap-x-2 text-compact"
+      data-print-hide="true"
+    >
+      <FilterChoices {...props} />
+      <span>{t(shown ? "page.draftsShown" : "page.draftsHidden")}</span>
+      {shown ? (
+        <Button type="button" variant="ghost" size="touch" onClick={hide}>
+          {t("page.hideDrafts")}
+        </Button>
+      ) : null}
+    </div>
   );
 }
 

@@ -4,7 +4,7 @@
 // their unit at the far end of the scale.
 import "@testing-library/jest-dom/vitest";
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { I18nProvider } from "../../../../i18n/provider";
@@ -59,7 +59,8 @@ describe("LeadHistoryList over a year of weeks", () => {
       </I18nProvider>,
     );
 
+    fireEvent.click(screen.getByText("Нет данных за прошлую неделю"));
     expect(screen.getByText(/^Всё в графике · 1 позиц/)).toBeVisible();
-    expect(screen.getByText("50 продуктов в графике")).toBeVisible();
+    expect(screen.getByText("50 объектов в графике")).toBeVisible();
   });
 });

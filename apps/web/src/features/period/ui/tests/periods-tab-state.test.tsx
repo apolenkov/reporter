@@ -100,6 +100,27 @@ describe("PeriodsTab — list state", () => {
     expect(archivedRow.archived).toBe(true);
   });
 
+  it("opens only the older week selected in the admin menu", async () => {
+    navigation.search = new URLSearchParams({
+      tab: "periods",
+      periodsSearch: "Week 52, Dec 21–27, 2026",
+    }).toString();
+    const older = makeRow({
+      ...openRow,
+      periodStart: new Date("2026-12-21"),
+      periodEnd: new Date("2026-12-27"),
+    });
+    const newer = makeRow({
+      ...openRow,
+      id: publishedFresh.id,
+      periodStart: new Date("2026-12-28"),
+      periodEnd: new Date("2027-01-03"),
+    });
+    renderTab({ active: [newer, older] });
+    expect(await screen.findByTestId(`periods-active-row-${older.id}`)).toBeInTheDocument();
+    expect(screen.queryByTestId(`periods-active-row-${newer.id}`)).toBeNull();
+  });
+
   it("restores and writes the search query in the page address", async () => {
     navigation.search = "tab=periods&periodsSearch=Q1";
     renderTab({

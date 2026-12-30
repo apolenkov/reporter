@@ -111,7 +111,7 @@ describe("Admin home action summary", () => {
     );
     expect(within(summary).getByRole("link", { name: /4 of 10 submitted/u })).toHaveAttribute(
       "href",
-      "/admin?tab=periods",
+      `/admin?tab=periods&periodsSearch=${encodeURIComponent("Week 52, Dec 21–27, 2026")}`,
     );
     expect(
       summary.compareDocumentPosition(screen.getByRole("heading", { name: "People list" })),
@@ -131,7 +131,7 @@ describe("Admin home action summary", () => {
     await renderHome({ reopen: 0, failed: 0 });
     expect(await screen.findByRole("link", { name: "Week 52: 4 of 10 submitted" })).toHaveAttribute(
       "href",
-      "/admin?tab=periods",
+      `/admin?tab=periods&periodsSearch=${encodeURIComponent("Week 52, Dec 21–27, 2026")}`,
     );
     expect(screen.queryByText(/last known/u)).toBeNull();
   });

@@ -11,6 +11,7 @@ import { LeadHistoryList } from "./lead-history-list";
 const entry: HistoryEntry = {
   id: "11111111-1111-4111-8111-111111111111",
   periodId: "22222222-2222-4222-8222-222222222222",
+  periodStart: new Date("2026-05-11"),
   weekLabel: "Week 20",
   dateRange: "May 11-17, 2026",
   status: "draft",
@@ -29,7 +30,79 @@ const entry: HistoryEntry = {
   productCount: 3,
 };
 
+const previous = {
+  ...entry,
+  id: "older",
+  periodStart: new Date("2026-05-04"),
+  weekLabel: "Week 19",
+};
+
 describe("LeadHistoryList", () => {
+  it("shows only the first changed figure even at the display limit", () => {
+    render(
+      <LeadHistoryList
+        limit={1}
+        entries={[
+          entry,
+          { ...previous, riskCount: 3, trafficLights: { ...entry.trafficLights, red: 0 } },
+        ]}
+      />,
+    );
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByText("Objects blocked: 0 → 1")).toBeVisible();
+    expect(screen.queryByText(/Risks:/)).toBeNull();
+  });
+
+  it("does not bridge a missing week", () => {
+    render(
+      <LeadHistoryList
+        entries={[entry, { ...previous, periodStart: new Date("2026-04-27"), itemCount: 10 }]}
+      />,
+    );
+    expect(screen.getAllByText("No data for last week")).toHaveLength(2);
+  });
+
+  it("keeps the compiled link and archive badge and expands only the chosen week", () => {
+    const compiled = {
+      ...entry,
+      href: "/reports/current",
+      status: "published",
+      submissionState: "unavailable",
+      archived: true,
+    } as const;
+    render(
+      <I18nProvider initialLocale="ru">
+        <LeadHistoryList
+          entries={[
+            compiled,
+            {
+              ...previous,
+              href: "/reports/older",
+              status: "published",
+              submissionState: "unavailable",
+              decisionCount: 0,
+            },
+          ]}
+        />
+      </I18nProvider>,
+    );
+    expect(screen.getByText("Архив")).toBeVisible();
+    expect(screen.getAllByRole("link")[0]).toHaveAttribute("href", "/reports/current");
+    const toggle = screen.getByText("Решения: 0 → 2");
+    fireEvent.click(toggle);
+    const dates = screen.getAllByText("2 hours ago");
+    expect(dates[0]).toBeVisible();
+    expect(dates[1]).not.toBeVisible();
+    expect(screen.queryByRole("button")).toBeNull();
+    fireEvent.click(toggle);
+    expect(dates[0]).not.toBeVisible();
+  });
+
+  it("limits equality to displayed figures", () => {
+    render(<LeadHistoryList entries={[entry, { ...previous, priorityCount: 9 }]} />);
+    expect(screen.getByText("Same figures")).toBeVisible();
+  });
+
   it("renders a compact history card with dates and traffic-light counts", () => {
     render(<LeadHistoryList entries={[entry]} />);
 
@@ -38,6 +111,8 @@ describe("LeadHistoryList", () => {
       "/reporter/report/22222222-2222-4222-8222-222222222222",
     );
     expect(screen.getByText("Week 20, May 11-17, 2026")).toBeInTheDocument();
+    expect(screen.getByText("Last edit")).not.toBeVisible();
+    fireEvent.click(screen.getByText("No data for last week"));
     // Status counts name their unit and stay readable without color vision.
     expect(screen.getByText("2 objects on track")).toBeVisible();
     expect(screen.getByText("1 object blocked")).toBeVisible();
@@ -92,6 +167,7 @@ describe("LeadHistoryList", () => {
       </I18nProvider>,
     );
 
+    fireEvent.click(screen.getByText("Нет данных за прошлую неделю"));
     expect(screen.getByText(summary)).toBeVisible();
   });
 
@@ -102,6 +178,7 @@ describe("LeadHistoryList", () => {
       </I18nProvider>,
     );
 
+    fireEvent.click(screen.getByText("Нет данных за прошлую неделю"));
     expect(
       screen.getByText(/ · Объектов со статусом, но без риска или блокера: 2 · /),
     ).toBeVisible();
@@ -116,6 +193,7 @@ describe("LeadHistoryList", () => {
         entries={[{ ...entry, trafficLights: { green: 8, yellow: 0, red: 0, empty: 4 } }]}
       />,
     );
+    fireEvent.click(screen.getByText("No data for last week"));
     expect(screen.getByText("4 objects without a status")).toBeVisible();
     expect(screen.queryByText(/All on track/)).not.toBeInTheDocument();
   });
@@ -172,6 +250,7 @@ describe("LeadHistoryList", () => {
       </I18nProvider>,
     );
 
+    fireEvent.click(screen.getByText("Нет данных за прошлую неделю"));
     expect(screen.getByText(chip)).toBeVisible();
   });
 

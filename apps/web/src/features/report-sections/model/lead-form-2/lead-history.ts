@@ -29,6 +29,7 @@ export interface HistoryEntry {
   id: string;
   periodId: string;
   href?: string | undefined;
+  periodStart?: Date;
   weekLabel: string;
   dateRange: string;
   status: "submitted" | "draft" | "published" | "reopened" | "archived";
@@ -163,6 +164,7 @@ export function mapHistoryEntries(
     id: e.sectionId,
     // API has no separate periodId; report id routes the read-only history page.
     periodId: e.reportId,
+    periodStart: e.periodStart,
     weekLabel: formatWeekLabel(e.periodStart, locale),
     dateRange: formatPeriodRangeWithYear(e.periodStart, e.periodEnd, locale),
     // A reopened period's draft section reads "Reopened", as in compiled history.
@@ -206,6 +208,7 @@ export function mapCompiledHistoryEntries(
     id: e.reportId,
     periodId: e.reportId,
     href: `/reports/${encodeURIComponent(e.reportId)}`,
+    periodStart: e.periodStart,
     weekLabel: formatWeekLabel(e.periodStart, locale),
     dateRange: formatPeriodRangeWithYear(e.periodStart, e.periodEnd, locale),
     status: compiledHistoryStatus(e.archived, e.reopened),

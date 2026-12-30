@@ -17,6 +17,11 @@
     "periodTriggerAria": "{label}: select reporting period"
   },
   "historyList": {
+    "noPrevious": "No data for last week",
+    "same": "Same figures",
+    "decisions": "Decisions",
+    "marks": "Marks without a risk",
+    "change": "{label}: {before} → {now}",
     "statusSubmitted": "Submitted",
     "statusPublished": "Published",
     "statusReopened": "Reopened",
@@ -60,12 +65,12 @@
     "streakSubmitted": "Submitted {count, plural, one {# week} other {# weeks}} in a row.",
     "streakCompleted": "Completed {count, plural, one {# week} other {# weeks}} in a row.",
     "streakWithArchive": "Archived weeks count too.",
-    "recentSubmitted": "Most recent period submitted. Keep the streak going.",
-    "recentCompleted": "Most recent period completed.",
+    "recentSubmitted": "Most recent week submitted. Keep the streak going.",
+    "recentCompleted": "Most recent week completed.",
     "noHistoryViewer": "No history yet.",
     "noHistoryLead": "No history yet — your first submission lands here.",
-    "recentNotCompletedViewer": "Most recent period is not completed.",
-    "recentNotCompletedLead": "Most recent period is not completed. Submit to extend your streak.",
+    "recentNotCompletedViewer": "Most recent week is not completed.",
+    "recentNotCompletedLead": "Most recent week is not completed. Submit to extend your streak.",
     "submissionStatus": "Reporting Streak"
   },
   "fillFrom": {

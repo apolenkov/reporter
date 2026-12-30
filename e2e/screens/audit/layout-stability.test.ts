@@ -167,7 +167,6 @@ const HEAD_JOURNEY: Journey = {
     menuStep(nav.links.trends, "/reports/trends", pathIs("/reports/trends")),
     ...TRENDS_STEPS,
     menuStep(nav.links.dashboard, "/head/dashboard", pathIs("/head/dashboard")),
-    menuStep(nav.links.pdfExports, "/pdf-exports", pathIs("/pdf-exports")),
   ],
 };
 

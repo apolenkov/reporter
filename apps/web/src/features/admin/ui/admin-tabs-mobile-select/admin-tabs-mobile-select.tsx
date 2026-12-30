@@ -16,6 +16,7 @@ import { useQueryErrorHandler } from "../../../../shared/hooks/query/use-query-e
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { ADMIN_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import { ADMIN_TAB_GROUPS, type AdminTab } from "../../model/admin-tab-dependencies";
+import { usePeriodActions } from "../users-tab/admin-home-actions";
 import { AdminTabGroupLabel } from "./page-chrome/admin-page-chrome";
 
 const DLQ_COUNT_POLL_MS = 30_000;
@@ -167,6 +168,15 @@ interface AdminTabMenuGroupProps extends Props {
   readonly tabs: (typeof ADMIN_TAB_GROUPS)[number]["tabs"];
 }
 
+function OutstandingWeeks() {
+  const { weeks } = usePeriodActions();
+  return weeks.map(({ key, href, label }) => (
+    <DropdownMenuItem key={key} asChild className="min-h-11 whitespace-normal px-3">
+      <Link href={href}>{label}</Link>
+    </DropdownMenuItem>
+  ));
+}
+
 function AdminTabMenuGroup({ id, tabs, activeTab }: AdminTabMenuGroupProps) {
   const t = useTranslations("nav");
   return (
@@ -187,6 +197,7 @@ function AdminTabMenuGroup({ id, tabs, activeTab }: AdminTabMenuGroupProps) {
           </Link>
         </DropdownMenuItem>
       ))}
+      {id === "reporting" && <OutstandingWeeks />}
     </div>
   );
 }

@@ -1,12 +1,11 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import type { PeriodListItem } from "@weeklyreport/shared";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import Link from "next/link";
 import { type JSX } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
-import { formatWeekLabel } from "../../../../shared/lib/format/format-date";
+import { formatPeriodLabel, formatWeekLabel } from "../../../../shared/lib/format/format-date";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import { ADMIN_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 
@@ -21,13 +20,12 @@ function useAdminActions() {
   const trpc = useTRPC();
   const reopen = useQuery({ ...trpc.admin.pendingReopenCount.queryOptions(), enabled: false });
   const jobs = useQuery({ ...trpc.admin.dlqCount.queryOptions(), enabled: false });
-  const periods = useQuery(trpc.admin.listPeriodsByState.queryOptions({ bucket: "open" }));
+  const { periods, weeks } = usePeriodActions();
   const queries = [reopen, jobs, periods];
   const counts = useCountActions(
     reopen.isError ? undefined : reopen.data?.count,
     jobs.isError ? undefined : jobs.data?.count,
   );
-  const weeks = usePeriodActions(periods.isError ? undefined : periods.data?.periods);
   return {
     failed: queries.some((query) => query.isError),
     // A failed refresh is already told once, above the page.
@@ -37,20 +35,27 @@ function useAdminActions() {
   };
 }
 
-function usePeriodActions(rows: readonly PeriodListItem[] | undefined): ActionItem[] {
+export function usePeriodActions(): {
+  readonly periods: Pick<UseQueryResult, "isError" | "isPending" | "data">;
+  readonly weeks: readonly ActionItem[];
+} {
+  const trpc = useTRPC();
+  const periods = useQuery(trpc.admin.listPeriodsByState.queryOptions({ bucket: "open" }));
+  const rows = periods.isError ? undefined : periods.data?.periods;
   const t = useTranslations("adminCore");
   const locale = useAppLocale();
-  return (rows ?? [])
+  const weeks = (rows ?? [])
     .filter((row) => row.submittedCount < row.totalCount)
     .map((row) => ({
       key: row.id,
-      href: `${ADMIN_ROUTE}?tab=periods`,
+      href: `${ADMIN_ROUTE}?tab=periods&periodsSearch=${encodeURIComponent(formatPeriodLabel(row.periodStart, row.periodEnd, locale))}`,
       label: t("home.progress", {
         period: formatWeekLabel(row.periodStart, locale),
         submitted: row.submittedCount,
         total: row.totalCount,
       }),
     }));
+  return { periods, weeks };
 }
 
 function useCountActions(reopen: number | undefined, jobs: number | undefined): ActionItem[] {

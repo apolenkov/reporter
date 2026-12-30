@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
-it("shows missing product work and an inline correction without duplicating its link", async () => {
+it("opens both counted fixes from Review even with a correction inside an open card", async () => {
   const user = userEvent.setup();
   render(
     <Wrapper currentCarriedOver>
@@ -22,22 +22,30 @@ it("shows missing product work and an inline correction without duplicating its 
     </Wrapper>,
   );
   expect(await screen.findByRole("list", { name: "Report steps" })).toBeVisible();
-  const next = screen.getByRole("button", { name: "Next → Review" });
-  await user.click(next);
-  expect(await screen.findByTestId("guided-preview-step")).toBeVisible();
-  expect(
-    within(screen.getByTestId("lead-submit-readiness")).getByRole("link", {
-      name: "Product Analytics needs at least one Current Week item.",
-    }),
-  ).toBeVisible();
+  const review = screen.getByRole("button", { name: "Review" });
+  expect(review).toHaveAccessibleDescription(/2 to fix/u);
+  review.focus();
+  await user.keyboard("{Enter}");
+  const summary = screen.getByTestId("lead-submit-readiness");
+  expect(within(summary).getAllByRole("link")).toHaveLength(2);
+  expect(summary.querySelector("li")).toHaveFocus();
   expect(
     screen.getByRole("button", {
       name: "Review status of carried-over work “Current work” in the editor",
     }),
   ).toBeVisible();
+  const carried = within(summary).getByRole("link", {
+    name: /Confirm the status of carried-over work/,
+  });
+  await user.click(carried);
+  expect(await screen.findByRole("button", { name: "Carried status unconfirmed" })).toHaveFocus();
+  await user.click(screen.getByRole("button", { name: "Review" }));
+  await user.click(
+    screen.getByRole("link", { name: "Product Analytics needs at least one Current Week item." }),
+  );
   expect(
-    screen.queryByRole("link", { name: /Confirm the status of carried-over work “Current work”/ }),
-  ).toBeNull();
+    screen.getByRole("textbox", { name: "Add what happened — Analytics, This week" }),
+  ).toHaveFocus();
 });
 
 it("keeps unanswered plans on Last week and explains submission on Review", async () => {
@@ -153,12 +161,7 @@ it("counts a carried plan under submission blockers until the lead sets its stat
   });
   expect(clarify).toBeVisible();
   // With Analytics filled in, the carried item is the only submission blocker.
-  await waitFor(() => {
-    expect(clarify).toHaveFocus();
-  });
-  expect(
-    screen.queryByRole("link", { name: /Confirm the status of carried-over work “Current work”/ }),
-  ).toBeNull();
+  expect(screen.getByTestId("lead-submit-readiness").querySelector("li")).toHaveFocus();
   await user.click(screen.getByRole("button", { name: "Collapse Payments" }));
   const reviewLink = within(screen.getByTestId("lead-submit-readiness")).getByRole("link", {
     name: /Confirm the status of carried-over work “Current work”/,

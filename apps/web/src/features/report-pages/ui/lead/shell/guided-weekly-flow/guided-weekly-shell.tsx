@@ -1,6 +1,7 @@
 "use client";
 
 import type { JSX } from "react";
+import { flushSync } from "react-dom";
 
 import {
   type LeadSubmitReadiness,
@@ -9,6 +10,7 @@ import {
   type StatusOverviewModel,
   UnitCollapseAll,
 } from "../../../../../report-sections";
+import { focusBlockers } from "../../chrome/overview-completion-focus/overview-completion-focus";
 import { LeadWeekSteps } from "../../week-page/lead-week-steps";
 import { useProductJump } from "../guided-weekly-state/use-product-jump";
 import { useStepStart } from "../guided-weekly-state/use-step-start";
@@ -116,16 +118,15 @@ function carryCount(
   return pendingCarryCount;
 }
 
-function GuidedSteps({
-  guided,
-  model,
-  readiness,
-  openWork,
-  pendingInput,
-  onSelectStep,
-}: Pick<GuidedWeeklyShellProps, "guided" | "model" | "readiness" | "pendingInput" | "openWork"> & {
+type GuidedStepsProps = Pick<
+  GuidedWeeklyShellProps,
+  "guided" | "model" | "readiness" | "pendingInput" | "openWork"
+> & {
   readonly onSelectStep: (step: GuidedWeeklyFlowHandle["step"]) => void;
-}): JSX.Element {
+};
+
+function GuidedSteps(props: GuidedStepsProps): JSX.Element {
+  const { guided, model, readiness, pendingInput, openWork, onSelectStep } = props;
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-4 border-[var(--color-border)] md:border-b">
       <LeadWeekSteps
@@ -136,7 +137,16 @@ function GuidedSteps({
         nextCount={entryCount(model, "nextWeek")}
         blockerCount={readiness.blockingIssues.length}
         disabled={pendingInput}
-        onSelectStep={onSelectStep}
+        onSelectStep={(step) => {
+          if (step !== "preview" || readiness.blockingIssues.length === 0) {
+            onSelectStep(step);
+            return;
+          }
+          flushSync(() => {
+            onSelectStep(step);
+          });
+          focusBlockers();
+        }}
       />
       {guided.step === "write" && (
         <UnitCollapseAll unitKeys={model.units.map((unit) => unit.key)} />

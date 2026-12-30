@@ -12,6 +12,7 @@ vi.mock("@tanstack/react-query", () => ({
 vi.mock("../../../../shared/lib/trpc/trpc-context", () => ({
   useTRPC: () => ({
     admin: {
+      listPeriodsByState: { queryOptions: () => ({ queryKey: ["admin", "weeks"] }) },
       dlqCount: {
         queryOptions: () => ({ queryKey: ["admin", "dlqCount"] }),
       },
@@ -86,6 +87,28 @@ describe("AdminTabsMobileSelect", () => {
       "aria-current",
       "page",
     );
+  });
+
+  it("links an unfinished week to its dated filter and skips completed weeks", async () => {
+    const week = {
+      id: "older",
+      periodStart: new Date("2026-12-21"),
+      periodEnd: new Date("2026-12-27"),
+      submittedCount: 4,
+      totalCount: 10,
+    };
+    useQueryMock.mockImplementation((options: unknown) =>
+      hasQueryKey(options) && options.queryKey.includes("weeks")
+        ? { data: { periods: [week, { ...week, id: "done", submittedCount: 10 }] } }
+        : { data: { count: 0 } },
+    );
+    render(<AdminTabsMobileSelect activeTab="users" />);
+    await openPicker();
+    expect(screen.getByRole("menuitem", { name: "Week 52: 4 of 10 submitted" })).toHaveAttribute(
+      "href",
+      `/admin?tab=periods&periodsSearch=${encodeURIComponent("Week 52, Dec 21–27, 2026")}`,
+    );
+    expect(screen.queryByText(/10 of 10 submitted/u)).toBeNull();
   });
 
   it("moves with the arrow keys and opens a section only on Enter", async () => {

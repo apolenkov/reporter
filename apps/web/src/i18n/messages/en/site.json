@@ -34,7 +34,7 @@
     "signIn": "Sign in",
     "enterAsUser": "Enter application as {name} ({role})",
     "enterAsAdmin": "Enter application as admin",
-    "lastSession": "Last session: <strong>{name}</strong> <roleSpan>· {role}</roleSpan>",
+    "lastSession": "Last session: <strong>{name}</strong> · {role}",
     "signInAs": "Sign in as",
     "signInAsHeading": "Sign in as:",
     "version": "v{version}",

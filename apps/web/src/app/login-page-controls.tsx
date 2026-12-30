@@ -169,7 +169,6 @@ function LastSessionHint({ lastRole }: { readonly lastRole: LastRoleRecord }) {
           strong: (chunks) => (
             <span className="font-semibold text-[var(--color-foreground)]">{chunks}</span>
           ),
-          roleSpan: (chunks) => chunks,
         })}
       </p>
       <RoleOptionsList />

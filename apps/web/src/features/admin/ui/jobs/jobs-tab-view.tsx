@@ -162,7 +162,16 @@ function JobsLoadMore({
   );
 }
 
-function jobsCount(props: JobsTabViewProps, t: AppTranslator<"adminOps">): string {
+function jobsCount(props: JobsTabViewProps, t: AppTranslator<"adminOps">): JSX.Element | null {
+  if (!props.isLoading && props.jobs.length === 0) return null;
+  return (
+    <span className="min-w-0 max-sm:grid max-sm:min-h-[2lh] max-sm:items-center">
+      {jobsCountLabel(props, t)}
+    </span>
+  );
+}
+
+function jobsCountLabel(props: JobsTabViewProps, t: AppTranslator<"adminOps">): string {
   if (props.isLoading) return t("jobs.loading");
   const loaded = props.hasNextPage
     ? t("jobs.loadedCountMore", { count: props.jobs.length })
@@ -211,18 +220,18 @@ function JobsSearch(props: JobsTabViewProps) {
 }
 
 export function JobsTabView(props: JobsTabViewProps): JSX.Element {
+  const site = useTranslations("site");
   const t = useTranslations("adminOps");
   return (
     <div className="space-y-4" data-testid="jobs-tab">
       <TabHeader
         title={t("jobs.title")}
         description={t(`jobs.queues.${props.queue}.description`)}
-        count={
-          !props.isLoading && props.jobs.length === 0 ? null : (
-            <span className="min-w-0 max-sm:grid max-sm:min-h-[2lh] max-sm:items-center">
-              {jobsCount(props, t)}
-            </span>
-          )
+        count={jobsCount(props, t)}
+        actions={
+          <a href="/pdf-exports" className="inline-flex min-h-11 items-center underline">
+            {site("pdf.openPdfExports")}
+          </a>
         }
         search={<JobsSearch {...props} />}
       />

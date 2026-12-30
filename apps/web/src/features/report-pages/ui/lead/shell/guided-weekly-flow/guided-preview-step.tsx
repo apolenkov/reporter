@@ -23,7 +23,10 @@ import {
   WeekPageCards,
 } from "../../../../../report-sections";
 import { LeadSubmitReadinessSummary } from "../../chrome/lead-form-toolbar-layout/lead-submit-readiness-summary";
-import { focusCompletionIssue } from "../../chrome/overview-completion-focus/overview-completion-focus";
+import {
+  focusBlockers,
+  focusCompletionIssue,
+} from "../../chrome/overview-completion-focus/overview-completion-focus";
 
 interface GuidedPreviewStepProps {
   readonly model: StatusOverviewModel;
@@ -101,21 +104,7 @@ interface FoldState {
   readonly folds: UnitCollapseValue;
 }
 
-// Only hide a link when the same record has an inline correction in the open preview.
-function previewIssues({ model, folds, readiness }: GuidedPreviewStepProps & FoldState) {
-  const corrections = new Set(
-    model.units
-      .filter((unit) => !unit.historical && !folds.collapsed.has(unit.key))
-      .flatMap((unit) => unit.columns.currentWeek.items)
-      .filter((item) => item.needsConfirmation && item.editTarget)
-      .map((item) => `confirm:current:${item.stableId ?? item.recordId ?? item.key}`),
-  );
-  return readiness.blockingIssues.filter(
-    (issue) => !issue.overviewFocus || !corrections.has(issue.overviewFocus),
-  );
-}
-
-function PreviewReadinessPanel(props: GuidedPreviewStepProps & FoldState) {
+function PreviewReadinessPanel(props: GuidedPreviewStepProps) {
   return (
     <div
       id="overview-readiness"
@@ -126,7 +115,7 @@ function PreviewReadinessPanel(props: GuidedPreviewStepProps & FoldState) {
       }}
     >
       <LeadSubmitReadinessSummary
-        previewIssues={previewIssues(props)}
+        preview
         reminder={<RepeatedEntries model={props.model} />}
         hasUnansweredPlans={props.hasUnansweredPlans}
         pendingInput={props.pendingInput}
@@ -220,7 +209,11 @@ function PreviewActions({
         {t("preview.backToEdit")}
       </Button>
       {emptySet ? null : (
-        <Button type="button" disabled={blockers > 0 || submitDisabled} onClick={onRequestSubmit}>
+        <Button
+          type="button"
+          disabled={blockers === 0 && submitDisabled}
+          onClick={blockers > 0 ? focusBlockers : onRequestSubmit}
+        >
           {blockers > 0
             ? t("preview.finishIssues", { count: blockers })
             : t("preview.confirmAndSubmit")}
@@ -230,7 +223,7 @@ function PreviewActions({
   );
 }
 
-function PreviewEnd(props: GuidedPreviewStepProps & FoldState): JSX.Element {
+function PreviewEnd(props: GuidedPreviewStepProps): JSX.Element {
   return (
     <>
       <PreviewReadinessPanel {...props} />
@@ -258,14 +251,14 @@ export function GuidedPreviewStep(props: GuidedPreviewStepProps): JSX.Element {
       data-testid="guided-preview-step"
       className="space-y-4"
     >
-      {phone ? <PreviewReadinessPanel {...props} folds={folds} /> : null}
+      {phone ? <PreviewReadinessPanel {...props} /> : null}
       <div>
         <PreviewHeading />
         <StatusOverviewColumnHeadings periods={model.periods} />
         <PreviewUnits {...props} folds={folds} />
       </div>
 
-      {phone ? null : <PreviewEnd {...props} folds={folds} />}
+      {phone ? null : <PreviewEnd {...props} />}
     </section>
   );
 }

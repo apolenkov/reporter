@@ -61,21 +61,18 @@ function SelectAllMark({
   );
 }
 
-// One answer for every marked row at once; inert until a row is marked.
-// A phone keeps its place on the line and shows it with the first mark.
 function MarkedAnswer({
   disabled,
-  selectionCount,
   onAnswerMarked,
-}: Pick<CarryActionBarProps, "disabled" | "selectionCount" | "onAnswerMarked">): JSX.Element {
+}: Pick<CarryActionBarProps, "disabled" | "onAnswerMarked">): JSX.Element {
   const t = useTranslations("guided");
   return (
-    <div className={`${CARRY_ANSWER} ${selectionCount === 0 ? "max-md:invisible" : ""}`}>
+    <div className={CARRY_ANSWER}>
       <ChoiceMenu
         label={t("carry.decisionForMarked")}
         placeholder={t("carry.chooseMarked")}
         options={useVerdictOptions(SHARED_ANSWERS)}
-        disabled={disabled || selectionCount === 0}
+        disabled={disabled}
         onChoose={onAnswerMarked}
       />
     </div>
@@ -92,11 +89,9 @@ export function CarryActionBar(props: CarryActionBarProps): JSX.Element {
       <div className={CARRY_MARKS}>
         <SelectAllMark {...props} />
         <MarkedCount count={selectionCount} />
-        <MarkedAnswer
-          disabled={disabled}
-          selectionCount={selectionCount}
-          onAnswerMarked={props.onAnswerMarked}
-        />
+        {selectionCount > 0 && (
+          <MarkedAnswer disabled={disabled} onAnswerMarked={props.onAnswerMarked} />
+        )}
       </div>
     </div>
   );

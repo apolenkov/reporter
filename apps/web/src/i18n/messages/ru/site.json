@@ -34,7 +34,7 @@
     "signIn": "Войти",
     "enterAsUser": "Войти в приложение как {name} ({role})",
     "enterAsAdmin": "Войти в приложение как администратор",
-    "lastSession": "Прошлая сессия: <strong>{name}</strong> <roleSpan>· {role}</roleSpan>",
+    "lastSession": "Прошлая сессия: <strong>{name}</strong> · {role}",
     "signInAs": "Войти как",
     "signInAsHeading": "Войти как:",
     "version": "v{version}",

@@ -1,6 +1,6 @@
 "use client";
 
-import type { CanonicalStatus } from "@weeklyreport/shared";
+import { type CanonicalStatus, MS_PER_WEEK } from "@weeklyreport/shared";
 import { Badge } from "@weeklyreport/ui/components/ui/badge";
 import { EmptyState } from "@weeklyreport/ui/components/ui/data/states";
 import Link from "next/link";
@@ -11,7 +11,7 @@ import { joinPeriodLabel } from "../../../../shared/lib/format/format-date";
 import { StatusGlyph } from "../../../../shared/ui/feedback/slide-status-badge";
 import { LEAD_REPORT_ROUTE } from "../../../../shared/ui/navigation/nav-links/nav-links";
 import type { HistoryEntry } from "../../../report-sections";
-import { type WeekTone, worstWeekTone } from "../history/lead-history-stats";
+import { COMPARISON_ROWS, type WeekTone, worstWeekTone } from "../history/lead-history-stats";
 import { RetainedDraftsHost, UnfinishedDraftsRow } from "../history/unfinished-drafts-row";
 
 const EDGE_COLOR: Readonly<Record<WeekTone, string>> = {
@@ -22,18 +22,11 @@ const EDGE_COLOR: Readonly<Record<WeekTone, string>> = {
 };
 
 interface LeadHistoryListProps {
+  readonly limit?: number | undefined;
   readonly entries: readonly HistoryEntry[];
 }
 
-function TrafficDot({
-  status,
-  short,
-  count,
-}: {
-  readonly status: CanonicalStatus;
-  readonly short: string;
-  readonly count: number;
-}) {
+function TrafficDot({ status, short, count }: TrafficChip) {
   const t = useTranslations("leadPeriod");
   return (
     <span className="inline-flex h-7 min-w-12 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-border-subtle)] bg-[color-mix(in_srgb,var(--color-card)_70%,transparent)] px-2 text-xs font-semibold text-[var(--color-foreground)]">
@@ -214,49 +207,95 @@ function HistoryTimeline({ entry }: { readonly entry: HistoryEntry }) {
   );
 }
 
-function HistoryCardHeader({ entry }: { readonly entry: HistoryEntry }) {
-  const locale = useAppLocale();
-  return (
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <span className="text-base font-semibold tracking-[-0.01em] text-[var(--color-foreground)]">
-        {joinPeriodLabel(entry.weekLabel, entry.dateRange, locale)}
-      </span>
-      <StatusBadge status={entry.archived ? "archived" : entry.status} />
-    </div>
-  );
+function changedFigure(
+  entry: HistoryEntry,
+  previous: HistoryEntry,
+  t: AppTranslator<"leadPeriod">,
+) {
+  const row = COMPARISON_ROWS.find(({ pick }) => pick(previous) !== pick(entry));
+  if (row)
+    return {
+      label: t(`historySidebar.${row.key}`),
+      before: row.pick(previous),
+      now: row.pick(entry),
+    };
+  if (entry.decisionCount !== previous.decisionCount) {
+    return {
+      label: t("historyList.decisions"),
+      before: previous.decisionCount,
+      now: entry.decisionCount,
+    };
+  }
+  const before = previous.markedWithoutRiskCount;
+  const now = entry.markedWithoutRiskCount;
+  if (before !== undefined && now !== undefined && before !== now) {
+    return { label: t("historyList.marks"), before, now };
+  }
+  return null;
 }
 
-function HistoryCard({ entry }: { readonly entry: HistoryEntry }) {
-  const t = useTranslations("leadPeriod");
-  const tc = useTranslations("common");
+function firstDifference(
+  entry: HistoryEntry,
+  previous: HistoryEntry | undefined,
+  t: AppTranslator<"leadPeriod">,
+) {
+  if (
+    !entry.periodStart ||
+    !previous?.periodStart ||
+    entry.periodStart.getTime() - previous.periodStart.getTime() !== MS_PER_WEEK
+  ) {
+    return t("historyList.noPrevious");
+  }
+  const change = changedFigure(entry, previous, t);
+  if (change) return t("historyList.change", change);
+  const oldStatus = previous.archived ? "archived" : previous.status;
+  const status = entry.archived ? "archived" : entry.status;
+  return status === oldStatus
+    ? t("historyList.same")
+    : `${t(STATUS_BADGES[oldStatus].labelKey)} → ${t(STATUS_BADGES[status].labelKey)}`;
+}
+
+function HistoryLink({ entry }: { readonly entry: HistoryEntry }) {
+  const locale = useAppLocale();
   return (
     <Link
-      // card clicks land on the addressed URL so the browser tab can be
-      // bookmarked and shared. `entry.periodId` already maps to the
-      // report id via mapHistoryEntries.
       href={entry.href ?? `${LEAD_REPORT_ROUTE}/${entry.periodId}`}
-      className="card-surface card-surface-hover group block p-5 transition-[box-shadow,border-color,background-color]"
-      // The edge repeats the worst status the chips below name in words.
-      style={{
-        textDecoration: "none",
-        color: "inherit",
-        borderLeft: `3px solid ${EDGE_COLOR[worstWeekTone(entry)]}`,
-      }}
+      className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-3 px-2 text-sm font-semibold hover:underline"
+      style={{ borderLeft: `3px solid ${EDGE_COLOR[worstWeekTone(entry)]}` }}
     >
-      <HistoryCardHeader entry={entry} />
-
-      <TrafficChips lights={entry.trafficLights} />
-
-      <p className="mt-3 line-clamp-4 text-compact leading-5 text-[var(--color-muted-foreground)]">
-        {buildHistorySummary(entry, t, tc)}
-      </p>
-
-      <HistoryTimeline entry={entry} />
+      <span>{joinPeriodLabel(entry.weekLabel, entry.dateRange, locale)}</span>
+      <StatusBadge status={entry.archived ? "archived" : entry.status} />
     </Link>
   );
 }
 
-export function LeadHistoryList({ entries }: LeadHistoryListProps): JSX.Element {
+function HistoryRow({
+  entry,
+  previous,
+}: {
+  readonly entry: HistoryEntry;
+  readonly previous: HistoryEntry | undefined;
+}) {
+  const t = useTranslations("leadPeriod");
+  const tc = useTranslations("common");
+  return (
+    <>
+      <HistoryLink entry={entry} />
+      <details className="min-w-0 px-2 text-sm open:w-full">
+        <summary className="min-h-11 cursor-pointer py-3">
+          {firstDifference(entry, previous, t)}
+        </summary>
+        <TrafficChips lights={entry.trafficLights} />
+        <p className="mt-3 text-compact leading-5 text-[var(--color-muted-foreground)]">
+          {buildHistorySummary(entry, t, tc)}
+        </p>
+        <HistoryTimeline entry={entry} />
+      </details>
+    </>
+  );
+}
+
+export function LeadHistoryList({ entries, limit }: LeadHistoryListProps): JSX.Element {
   const t = useTranslations("leadPeriod");
   if (entries.length === 0) {
     return <EmptyState size="compact" title={t("historyList.empty")} />;
@@ -265,10 +304,13 @@ export function LeadHistoryList({ entries }: LeadHistoryListProps): JSX.Element 
   return (
     <RetainedDraftsHost>
       {(onView) => (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {entries.map((entry) => (
-            <div key={entry.id} className="flex min-w-0 flex-col">
-              <HistoryCard entry={entry} />
+        <div className="grid grid-cols-1 gap-2">
+          {entries.slice(0, limit).map((entry, index) => (
+            <div
+              key={entry.id}
+              className="card-surface flex min-w-0 flex-wrap items-center justify-between gap-x-2 p-2"
+            >
+              <HistoryRow entry={entry} previous={entries[index + 1]} />
               <UnfinishedDraftsRow entry={entry} onView={onView} />
             </div>
           ))}

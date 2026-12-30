@@ -277,17 +277,14 @@ describe("NavBar — role-aware visibility", () => {
     expectLinkMissing(container, "/reports");
   });
 
-  it.each(["head", "admin"] as const)("%s sees the /pdf-exports recovery link", (role) => {
-    setRole(role);
-    const { container } = render(<NavBar />);
-    expectLinkExists(container, "/pdf-exports");
-  });
-
-  it.each(["lead", "viewer"] as const)("%s does NOT see the /pdf-exports link", (role) => {
-    setRole(role);
-    const { container } = render(<NavBar />);
-    expectLinkMissing(container, "/pdf-exports");
-  });
+  it.each(["lead", "viewer", "head", "admin"] as const)(
+    "%s has no PDF recovery item in navigation",
+    (role) => {
+      setRole(role);
+      const { container } = render(<NavBar />);
+      expectLinkMissing(container, "/pdf-exports");
+    },
+  );
 
   it("names the product in the header and links it to the home page of the role", () => {
     setRole("lead");

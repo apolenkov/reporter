@@ -19,6 +19,7 @@ import {
   submittedSectionActionVisible,
 } from "../../../chrome/lead-form-dialogs/lead-form-header-actions";
 import { LeadOverviewReviewFeedback } from "../../../chrome/lead-form-toolbar-layout/lead-overview-review-feedback";
+import { focusBlockers } from "../../../chrome/overview-completion-focus/overview-completion-focus";
 import { LeadWeekPageHeader } from "../../../week-page/header/lead-week-page-header";
 import type { GuidedWeeklyStep } from "../../guided-weekly-flow/guided-weekly-model";
 import type { LeadFormEditorHandle } from "../../use-lead-form-data/use-lead-form-editor";
@@ -244,49 +245,4 @@ function RetryOverviewSave({
       {t("header.retrySave")}
     </Button>
   );
-}
-
-// Scroll padding can move a fully visible item. Compare against the actual
-// sticky header and phone bar before asking the browser to reveal anything.
-function visibleBlocker(item: HTMLElement): boolean {
-  const port = item.closest(".lead-completion-scrollport");
-  const bounds = port?.getBoundingClientRect();
-  const header = port?.querySelector(".lead-week-header");
-  const bar = document.querySelector(".lead-week-actions");
-  const top = header?.getBoundingClientRect().bottom ?? 0;
-  const bottom =
-    bar && getComputedStyle(bar).position === "fixed"
-      ? bar.getBoundingClientRect().top
-      : window.innerHeight;
-  const rect = item.getBoundingClientRect();
-  return (
-    rect.height > 0 &&
-    rect.top >= Math.max(0, top, bounds?.top ?? 0) &&
-    rect.bottom <= Math.min(bottom, bounds?.bottom ?? window.innerHeight)
-  );
-}
-
-function firstCorrection(panel: HTMLElement | null) {
-  const issue = panel?.querySelector<HTMLElement>("[data-blocking-issues] > li");
-  if (issue) return issue;
-  const preview = panel?.closest('[data-testid="guided-preview-step"]');
-  return preview?.querySelector<HTMLElement>('[data-overview-focus^="clarify:"]:not([inert] *)');
-}
-
-function focusBlockers() {
-  const panel = document.getElementById("overview-readiness");
-  const first = firstCorrection(panel);
-  if (!first) {
-    panel?.focus();
-    return;
-  }
-  first.focus({ preventScroll: true });
-  if (visibleBlocker(first)) return;
-  first.scrollIntoView({ block: "nearest" });
-  // A wrapped sticky header can be taller than the reserved scroll padding.
-  const port = first.closest(".lead-completion-scrollport");
-  const header = port?.querySelector(".lead-week-header");
-  if (!header || getComputedStyle(header).position !== "sticky") return;
-  const gap = first.getBoundingClientRect().top - header.getBoundingClientRect().bottom;
-  if (gap < 0) port?.scrollBy({ top: Math.floor(gap) });
 }

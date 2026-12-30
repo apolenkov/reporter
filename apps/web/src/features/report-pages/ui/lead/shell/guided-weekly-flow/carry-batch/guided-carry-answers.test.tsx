@@ -419,7 +419,9 @@ describe("one answer for the marked works", () => {
 
   it("offers only the answers without a reason and waits for a mark", async () => {
     const { user, step } = await openStep({ predecessorItems: WORKS });
-    expect(markedField()).toBeDisabled();
+    expect(
+      within(step).queryByRole("button", { name: /^One answer for the marked works/u }),
+    ).toBeNull();
     const all = within(step).getByRole("checkbox", { name: "Select all" });
     await user.click(all);
     expect(within(step).getByTestId("guided-marked-count")).toHaveTextContent("3 marked");
@@ -430,6 +432,9 @@ describe("one answer for the marked works", () => {
     await user.keyboard("{Escape}");
     await user.click(all);
     expect(within(step).getByTestId("guided-marked-count")).toHaveTextContent("0 marked");
+    expect(
+      within(step).queryByRole("button", { name: /^One answer for the marked works/u }),
+    ).toBeNull();
   });
 
   it("marks paused and automatically carried works, but none of a lost stage", async () => {

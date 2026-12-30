@@ -17,6 +17,11 @@
     "periodTriggerAria": "{label}: выбрать отчётный период"
   },
   "historyList": {
+    "noPrevious": "Нет данных за прошлую неделю",
+    "same": "Показатели совпадают",
+    "decisions": "Решения",
+    "marks": "Отметки без риска",
+    "change": "{label}: {before} → {now}",
     "statusSubmitted": "Отправлено",
     "statusPublished": "Опубликовано",
     "statusReopened": "Открыто заново",
@@ -60,12 +65,12 @@
     "streakSubmitted": "Отправлено подряд: {count, plural, one {# неделя} few {# недели} many {# недель} other {# недели}}.",
     "streakCompleted": "Завершено подряд: {count, plural, one {# неделя} few {# недели} many {# недель} other {# недели}}.",
     "streakWithArchive": "Архивные недели учтены.",
-    "recentSubmitted": "Последний период отправлен. Не прерывайте серию.",
-    "recentCompleted": "Последний период завершён.",
+    "recentSubmitted": "Последняя неделя отправлена. Не прерывайте серию.",
+    "recentCompleted": "Последняя неделя завершена.",
     "noHistoryViewer": "Истории пока нет.",
     "noHistoryLead": "Истории пока нет — ваш первый отправленный отчёт появится здесь.",
-    "recentNotCompletedViewer": "Последний период не завершён.",
-    "recentNotCompletedLead": "Последний период не завершён. Отправьте отчёт, чтобы продлить серию.",
+    "recentNotCompletedViewer": "Последняя неделя не завершена.",
+    "recentNotCompletedLead": "Последняя неделя не завершена. Отправьте отчёт, чтобы продлить серию.",
     "submissionStatus": "Регулярность отчётов"
   },
   "fillFrom": {
