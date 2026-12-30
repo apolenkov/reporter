@@ -21,6 +21,21 @@ interface Actions {
   readonly retry: (next: Edit) => void;
 }
 
+function restoredReporter(choice: StageChoice, edit: Edit) {
+  if (!edit.original.assignment) return edit.original.checked && edit.userId === "";
+  return Boolean(choice.assignment) && edit.original.assignment.userId === edit.userId;
+}
+
+// Undoing a removal must not pin the old assignee across a refresh.
+// Unchecking a disputed stage that is already free leaves nothing to save.
+function revertedChoice(next: boolean, choice: StageChoice, edit?: Edit) {
+  if (!edit) return false;
+  if (edit.conflict) return !next && !choice.assignment;
+  // A required draft may have no assignee yet. Only undo a new addition.
+  if (!next) return !edit.original.checked;
+  return restoredReporter(choice, edit);
+}
+
 // The pick is a draft. Only explicit confirmation adopts the refreshed
 // assignment, including its new row id if another admin recreated the slot.
 function editable(row: ChoiceProps, edit: Edit | undefined, actions: Actions): Field {
@@ -32,8 +47,7 @@ function editable(row: ChoiceProps, edit: Edit | undefined, actions: Actions): F
     ...row,
     choice: { ...row.choice, checked, selected: userId },
     onCheck: (next) => {
-      // Unchecking a disputed stage that is already free leaves nothing to save.
-      if (conflict && !next && !row.choice.assignment) actions.drop(original.id);
+      if (revertedChoice(next, row.choice, edit)) actions.drop(original.id);
       else actions.put({ original, checked: next, userId, conflict });
     },
     onSelect: (next) => {
