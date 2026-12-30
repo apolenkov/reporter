@@ -11,6 +11,7 @@ import {
   openItemEditor,
   pollUntil,
   PROJECT_ID,
+  removeUnavailableTesting,
   REPORT_ID,
   Wrapper,
 } from "../tests/lead-status-overview.fixtures";
@@ -118,6 +119,7 @@ describe("LeadForm Overview", () => {
     await user.click(await screen.findByRole("button", { name: /^Replan deferred work: /u }));
     const form = screen.getByRole("form", { name: "Resolve plan" });
     await user.click(within(form).getByRole("button", { name: "Won't do" }));
+    await removeUnavailableTesting(user);
     const reason = within(form).getByRole("textbox", { name: "Why won't this be done?" });
     await user.type(reason, "The dependency was retired");
     expect(reason).toHaveFocus();
@@ -131,6 +133,7 @@ describe("LeadForm Overview", () => {
     });
     expect(resolvePlan.mock.calls[1]?.[0]).toEqual(resolvePlan.mock.calls[0]?.[0]);
     expect(resolvePlan.mock.calls[0]?.[0]).toMatchObject({
+      stageNames: ["Development"],
       outcome: "wont_do",
       reason: "The dependency was retired",
     });

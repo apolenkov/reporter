@@ -210,6 +210,18 @@ describe("StageMultiSelect — saved stages outside the available list", () => {
     expect(screen.queryByRole("checkbox", { name: "Legacy" })).toBeNull();
   });
 
+  it("applies the only current stage after the last unavailable stage is removed", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <StageMultiSelect id="stages" value={["Legacy"]} stages={["Dev"]} onChange={onChange} />,
+    );
+
+    expect(onChange).not.toHaveBeenCalled();
+    await user.click(removeLegacyChip());
+    expect(onChange).toHaveBeenCalledWith(["Dev"]);
+  });
+
   it("removes only the leftover stage from the payload", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

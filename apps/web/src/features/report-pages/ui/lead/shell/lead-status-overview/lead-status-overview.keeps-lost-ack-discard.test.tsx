@@ -13,6 +13,7 @@ import {
   pollUntil,
   PREDECESSOR_REPORT_ID,
   PROJECT_ID,
+  removeUnavailableTesting,
   REPORT_ID,
   Wrapper,
 } from "../tests/lead-status-overview.fixtures";
@@ -147,6 +148,7 @@ it.each(["success", "error"] as const)(
     const rendered = render(<RenderReport reportId={REPORT_ID} />);
     await user.click(await screen.findByRole("button", { name: /^Last week/ }));
     await user.click(await screen.findByRole("button", { name: /^Replan deferred work: /u }));
+    await removeUnavailableTesting(user);
     await user.click(screen.getByRole("button", { name: "Save outcome" }));
     await pollUntil(() => {
       expect(resolvePlan).toHaveBeenCalledOnce();
@@ -163,6 +165,7 @@ it.each(["success", "error"] as const)(
       { timeout: 1000 },
     );
     await user.click(replanB);
+    await removeUnavailableTesting(user);
     const inputB = screen.getByRole("textbox", {
       name: "Next-period commitment",
     });
@@ -172,6 +175,9 @@ it.each(["success", "error"] as const)(
     await pollUntil(() => {
       expect(resolvePlan).toHaveBeenCalledTimes(2);
     });
+    for (const [input] of resolvePlan.mock.calls) {
+      expect(input).toMatchObject({ stageNames: ["Development"] });
+    }
     const sectionA = resolvePlan.mock.calls.at(0)?.[1];
     const sectionB = resolvePlan.mock.calls.at(1)?.[1];
     if (!sectionA || !sectionB) throw new Error("Both scoped commands must have been sent");
@@ -189,6 +195,7 @@ it.each(["success", "error"] as const)(
               ...sectionA.items,
               {
                 ...work.item,
+                stageNames: ["Development"],
                 id: "a0000000-0000-4000-8000-000000000066",
                 workflowStatus: "planned",
               },
@@ -215,6 +222,7 @@ it.each(["success", "error"] as const)(
             ...sectionB.items,
             {
               ...work.item,
+              stageNames: ["Development"],
               id: "a0000000-0000-4000-8000-000000000065",
               text: "Only B's authored commitment",
               workflowStatus: "planned",
