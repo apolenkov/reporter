@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { PrintProductSection } from "../../../../app/print/[reportId]/print-product-section";
+import { PrintReportTemplate } from "../../../../app/print/[reportId]/print-report-sections/print-report-template";
 import {
   makeReportSectionFixture,
   makeWeeklyReportFixture,
@@ -18,6 +19,42 @@ const PRODUCT_ID = "10000000-0000-4000-8000-000000000004";
 const GROUP_ID = "10000000-0000-4000-8000-000000000005";
 
 describe("frozen referenced Product projection", () => {
+  it("prints each same-named snapshot object once per section by id", () => {
+    const reference = { projectId: PRODUCT_ID, projectName: "Same title" };
+    const data = makeWeeklyReportFixture({
+      archived: true,
+      periodState: "archived",
+      periodStatus: "published",
+      portfolioOverview: [
+        {
+          productId: GROUP_ID,
+          productName: reference.projectName,
+          worstStatus: null,
+          stageCount: 0,
+          leadIds: [],
+          leadNames: [],
+        },
+      ],
+      leadSections: [
+        { referencedProjects: [reference] },
+        {
+          referencedProjects: [reference],
+          projects: [
+            { projectId: GROUP_ID, projectName: reference.projectName, trafficLight: null },
+          ],
+        },
+      ],
+    });
+    const view = mapWeeklyReport(data);
+    for (const rows of [view.portfolio, view.products]) {
+      expect(rows.map(({ id }) => id).sort()).toEqual([PRODUCT_ID, GROUP_ID]);
+    }
+    const html = renderToStaticMarkup(createElement(PrintReportTemplate, { data }));
+    const table = /<tbody>.*?<\/tbody>/su.exec(html)?.[0];
+    expect(table?.match(/Same title/gu)).toHaveLength(2);
+    expect(html.match(/<h3[^>]*>Same title<\/h3>/gu)).toHaveLength(2);
+  });
+
   it("carries referenced-only item, risk, and decision through Product print", () => {
     const section = makeReportSectionFixture({
       reportSectionId: SECTION_ID,

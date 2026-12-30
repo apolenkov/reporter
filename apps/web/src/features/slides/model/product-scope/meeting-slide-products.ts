@@ -31,7 +31,7 @@ export interface MeetingRecord {
   readonly editableRef: GridRowEditableRef | null;
 }
 
-/** A direction, or the note of a status mark that no risk explains (no name). */
+/** A direction, an unnamed weekly note or an unexplained mark. */
 export interface MeetingDirection {
   readonly id: string;
   readonly name: string;
@@ -59,7 +59,7 @@ export interface MeetingProduct {
   readonly next: readonly MeetingRecord[];
   readonly decisions: readonly MeetingRecord[];
   readonly directions: readonly MeetingDirection[];
-  // Lines under the risks: blocked and at-risk directions, then the mark note.
+  // Neutral weekly notes go under current work. Alarms and marks go under risks.
   readonly lines: readonly MeetingDirection[];
 }
 
@@ -164,7 +164,18 @@ function productLines(
     .filter((subsection) => subsection.kind === "project")
     .map((subsection) => toDirection(subsection, locale));
   const alarms = directions.filter(({ status }) => status === "red" || status === "yellow");
-  return { directions, lines: [...alarms, ...markLines(card, risks, context)] };
+  const notes = card.weeklyNote
+    ? [
+        {
+          id: `${context.key}:note`,
+          name: "",
+          status: null,
+          note: card.weeklyNote,
+          tail: card.weeklyNote,
+        },
+      ]
+    : [];
+  return { directions, lines: [...notes, ...alarms, ...markLines(card, risks, context)] };
 }
 
 interface ProductContext extends RecordContext {

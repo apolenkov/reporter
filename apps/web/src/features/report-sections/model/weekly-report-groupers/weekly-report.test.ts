@@ -5,7 +5,7 @@ import {
   makeWeeklyReportFixture,
   type WeeklyReportFixture,
 } from "../../../../test-utils/report-section-fixtures";
-import { mapWeeklyReport } from "./weekly-report";
+import { mapWeeklyReport, mapWeeklyReportLeadGroups } from "./weekly-report";
 
 const REPORT_ID = "11111111-1111-4111-8111-111111111111";
 const PROJECT_A = "22222222-2222-4222-8222-222222222222";
@@ -19,6 +19,35 @@ function baseReport(overrides: WeeklyReportFixture = {}): WeeklyReportReadModel 
 }
 
 describe("mapWeeklyReport", () => {
+  it.each(["Weekly update", "", " \t"])("counts only meaningful project notes (%s)", (note) => {
+    const data = baseReport({
+      portfolioOverview: [
+        {
+          productId: PROJECT_A,
+          productName: "Portal",
+          worstStatus: null,
+          stageCount: 0,
+          leadIds: [],
+          leadNames: [],
+        },
+      ],
+      leadSections: [
+        {
+          status: "draft",
+          projects: [{ projectId: PROJECT_A, projectName: "Portal", trafficLight: null, note }],
+        },
+      ],
+    });
+    const view = mapWeeklyReport(data);
+    expect(view.portfolio[0]?.hasContent).toBe(Boolean(note.trim()));
+    expect(view.products[0]?.weeklyNote).toBe(note.trim() || undefined);
+    expect(
+      mapWeeklyReportLeadGroups(data).flatMap((group) =>
+        group.products.map((product) => product.weeklyNote),
+      ),
+    ).toEqual(note.trim() ? [note] : []);
+  });
+
   it("returns empty portfolio and products for an empty report", () => {
     const result = mapWeeklyReport(baseReport());
     expect(result).toEqual({

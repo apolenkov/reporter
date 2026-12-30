@@ -1,6 +1,10 @@
 // Maps weeklyReport.get into aggregate and per-lead presentation slices.
 import type { WeeklyReportReadModel } from "@weeklyreport/shared";
-import { productStatusIn, shortNameFromName } from "@weeklyreport/shared";
+import {
+  buildPortfolioProductsFromSnapshotSections,
+  productStatusIn,
+  shortNameFromName,
+} from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
@@ -81,10 +85,21 @@ function assembleWeeklyReport(assembly: WeeklyReportAssembly): MapWeeklyReportRe
   };
 }
 
+// Older overviews can omit objects still present in the frozen sections.
+function withSnapshotProducts(report: WeeklyReportReadModel): WeeklyReportReadModel {
+  if (report.periodStatus !== "published" && !report.archived) return report;
+  const products = new Map(report.portfolioOverview.map((row) => [row.productId, row]));
+  for (const row of buildPortfolioProductsFromSnapshotSections(report.leadSections)) {
+    if (!products.has(row.productId)) products.set(row.productId, row);
+  }
+  return { ...report, portfolioOverview: [...products.values()] };
+}
+
 export function mapWeeklyReport(
-  api: WeeklyReportReadModel,
+  report: WeeklyReportReadModel,
   locale: AppLocale = "en",
 ): MapWeeklyReportResult {
+  const api = withSnapshotProducts(report);
   const context = buildWeeklyReportProjectionContext(api, locale);
   // Overview tiles and the section list share this one severity order.
   const projections = api.portfolioOverview
@@ -100,7 +115,10 @@ export function mapWeeklyReport(
 
 type LeadSection = WeeklyReportReadModel["leadSections"][number];
 type LeadProject = LeadSection["projects"][number];
-type LeadProductCandidate = Pick<LeadProject, "projectId" | "projectName" | "trafficLight"> &
+type LeadProductCandidate = Pick<
+  LeadProject,
+  "projectId" | "projectName" | "trafficLight" | "note"
+> &
   Partial<Pick<LeadProject, "ownedStages">>;
 
 function leadProductCandidates(
@@ -174,6 +192,7 @@ function buildLeadProductReport({
 
   return {
     ...(own.unbackedMark === null ? {} : { unbackedMark: own.unbackedMark }),
+    ...(proj.note?.trim() && { weeklyNote: proj.note.trim() }),
     id: proj.projectId,
     authorIds: [section.authorId],
     initials: initialsFromName(proj.projectName),

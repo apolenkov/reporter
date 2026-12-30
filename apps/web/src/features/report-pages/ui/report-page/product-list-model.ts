@@ -40,6 +40,7 @@ export interface ProductListModel {
 }
 
 function hasRecords(report: WeeklyProductReport): boolean {
+  if (report.weeklyNote?.trim()) return true;
   return [
     report.currentWeek,
     report.nextWeek,

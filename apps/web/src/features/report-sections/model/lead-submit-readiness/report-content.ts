@@ -7,6 +7,7 @@ import type { DraftSaveContent } from "../lead-form-2/lead-section-draft-payload
 // Structural minimum for the content check: both the mapper's
 // `WeeklyProductReport` and the presentation `ProductReport` satisfy it.
 export interface ReportContentSummary {
+  readonly weeklyNote?: string;
   readonly unbackedMark?: "red" | "yellow";
   readonly needsAttention?: string | undefined;
   readonly currentWeek: readonly unknown[];
@@ -20,6 +21,7 @@ export interface ReportContentSummary {
 // per-lead grouping so those views cannot diverge on what "has content" means.
 export function reportHasContent(report: ReportContentSummary): boolean {
   return (
+    Boolean(report.weeklyNote?.trim()) ||
     report.unbackedMark !== undefined ||
     (report.needsAttention?.trim().length ?? 0) > 0 ||
     report.currentWeek.length > 0 ||

@@ -5,8 +5,10 @@ import {
   makeReportSectionFixture,
 } from "../../../../test-utils/report-section-fixtures";
 import { buildActivitySlideModel } from "../activity-slide-model";
+import { buildProductScopedSlides } from "../product-scoped-slides";
 import { buildSectionSlideModel } from "../section-slide-model/section-slide-model";
 import { PORTAL, productsOf, sectionsOf } from "./meeting-slide.fixtures";
+import { layoutMeetingSlides } from "./meeting-slide-layout";
 import { meetingProducts } from "./meeting-slide-products";
 
 const risk = (text: string, severity: "blocked" | "at-risk") => ({
@@ -249,3 +251,22 @@ describe("meetingProducts", () => {
     expect([product?.next.length, product?.decisions.length]).toEqual([4, 6]);
   });
 });
+
+it.each(["Weekly update", "", " \t"])(
+  "shows an unstaged weekly note without creating records (%s)",
+  (note) => {
+    const source = makeReportSectionFixture({
+      projects: [{ projectId: "p1", projectName: "Portal", trafficLight: null, note }],
+    });
+    for (const slide of [buildSectionSlideModel(source), ...buildProductScopedSlides([source])]) {
+      const products = meetingProducts(slide, "product");
+      const [product] = products;
+      const blocks = layoutMeetingSlides(products).flatMap((page) =>
+        page.columns.flatMap((column) => column.blocks),
+      );
+      expect(blocks.map((block) => block.kind)).toEqual(note.trim() ? ["current"] : []);
+      expect(product?.lines.map((line) => line.tail)).toEqual(note.trim() ? [note] : []);
+      expect(product?.current).toEqual([]);
+    }
+  },
+);

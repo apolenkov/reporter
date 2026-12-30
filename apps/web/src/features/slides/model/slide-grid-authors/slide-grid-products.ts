@@ -25,6 +25,7 @@ export interface GridSubsection {
 }
 
 export interface GridProductCard {
+  readonly weeklyNote?: string;
   readonly id: string;
   readonly name: string;
   readonly status: SlideTrafficStatus;
@@ -131,7 +132,7 @@ interface DeriveProductCardsInput {
 export function deriveProductCards(input: DeriveProductCardsInput): readonly GridProductCard[] {
   const { realProducts, subsectionsByProduct, productStatuses, sharedCardId, sharedCardName } =
     input;
-  const toCard = (id: string, name: string): GridProductCard => {
+  const toCard = (id: string, name: string, weeklyNote?: string): GridProductCard => {
     const subsections = subsectionsByProduct.get(id) ?? [];
     const status = productStatuses.get(id) ?? null;
     const rowCount = subsections.reduce(
@@ -142,16 +143,18 @@ export function deriveProductCards(input: DeriveProductCardsInput): readonly Gri
       id,
       name,
       status,
+      ...(weeklyNote && { weeklyNote }),
       unbackedMark: input.productMarks?.get(id) ?? null,
       // A product or activity status is a current-period signal even without updates.
       noData:
+        !weeklyNote &&
         status === null &&
         rowCount === 0 &&
         !subsections.some((s) => s.kind === "project" && s.status !== null),
       subsections,
     };
   };
-  const realCards = realProducts.map((p) => toCard(p.projectId, p.projectName));
+  const realCards = realProducts.map((p) => toCard(p.projectId, p.projectName, p.note?.trim()));
   const sharedCard = toCard(sharedCardId, sharedCardName);
   return sharedCard.noData ? realCards : [...realCards, sharedCard];
 }

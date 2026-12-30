@@ -187,7 +187,7 @@ export function AccordionSections({
   const isEmpty = !showNeedsAttention && hasNoRecords(report);
   return (
     <div className="space-y-5 border-t border-[var(--color-border-subtle)] px-5 pb-5 pt-4">
-      {isEmpty && <EmptyReportNote />}
+      {report.weeklyNote ? <p>{report.weeklyNote}</p> : isEmpty && <EmptyReportNote />}
       <WeekSections report={report} review={review} />
       {(report.risks.length > 0 || showNeedsAttention) && (
         <RisksSection

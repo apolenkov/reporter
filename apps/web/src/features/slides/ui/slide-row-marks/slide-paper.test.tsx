@@ -5,12 +5,34 @@ import "@testing-library/jest-dom/vitest";
 import { act, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { makeReportSectionFixture } from "../../../../test-utils/report-section-fixtures";
 import { PLATFORM, PORTAL, productsOf } from "../../model/product-scope/meeting-slide.fixtures";
 import { layoutMeetingSlides } from "../../model/product-scope/meeting-slide-layout";
+import { meetingProducts } from "../../model/product-scope/meeting-slide-products";
+import { buildProductScopedSlides } from "../../model/product-scoped-slides";
 import { MeetingSlideDeck } from "../slide-layout/meeting-slide-deck";
+import { MeetingSlideColumns } from "./meeting-slide-columns";
 import { SlidePaper } from "./slide-paper";
 
 describe("SlidePaper", () => {
+  it("renders a note alone in the weekly view and on paper", () => {
+    const note = "Waiting for review";
+    const section = makeReportSectionFixture({
+      projects: [{ projectId: "p1", projectName: "Portal", trafficLight: null, note }],
+    });
+    const products = buildProductScopedSlides([section]).flatMap((slide) =>
+      meetingProducts(slide, "product"),
+    );
+    const [page] = layoutMeetingSlides(products);
+    const { rerender } = render(
+      <MeetingSlideColumns weekly columns={page?.columns ?? []} pending={false} />,
+    );
+    expect(screen.getByText(note)).toBeVisible();
+    rerender(<SlidePaper products={products} />);
+    expect(screen.getByText(note)).toBeVisible();
+    expect(screen.queryByText("No records for this period")).toBeNull();
+  });
+
   it.each([
     ["the first product", PORTAL],
     ["the second product", PLATFORM],

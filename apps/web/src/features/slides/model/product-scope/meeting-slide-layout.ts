@@ -106,8 +106,8 @@ function productPages(
 
 function productSlides(product: MeetingProduct): readonly MeetingSlide[] {
   const queue: MeetingQueue = {
-    risks: [...product.risks, ...product.lines],
-    current: product.current,
+    risks: [...product.risks, ...product.lines.filter((line) => line.status !== null)],
+    current: [...product.current, ...product.lines.filter((line) => line.status === null)],
     next: product.next,
     decisions: product.decisions,
   };

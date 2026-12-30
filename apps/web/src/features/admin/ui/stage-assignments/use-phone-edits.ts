@@ -32,8 +32,9 @@ function editable(row: ChoiceProps, edit: Edit | undefined, actions: Actions): F
     ...row,
     choice: { ...row.choice, checked, selected: userId },
     onCheck: (next) => {
-      // Unchecking a disputed stage that is already free leaves nothing to save.
-      if (conflict && !next && !row.choice.assignment) actions.drop(original.id);
+      const reverted =
+        next === original.checked && (!next || userId === (original.assignment?.userId ?? ""));
+      if (conflict ? !next && !row.choice.assignment : reverted) actions.drop(original.id);
       else actions.put({ original, checked: next, userId, conflict });
     },
     onSelect: (next) => {

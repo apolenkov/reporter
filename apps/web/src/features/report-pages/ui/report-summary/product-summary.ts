@@ -30,6 +30,6 @@ export function productEssence(report: WeeklyProductReport): ProductEssence {
   if (report.status === "blocked" || report.status === "at-risk") {
     return { kind: "missingReason" };
   }
-  const outcome = mainWeekOutcome(report);
+  const outcome = mainWeekOutcome(report) ?? report.weeklyNote;
   return outcome === undefined ? { kind: "noOutcome" } : { kind: "text", text: outcome };
 }

@@ -1,6 +1,7 @@
 import type { ReportSectionReadModel } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../i18n/config";
+import { weeklyProjectNote } from "../../../shared/lib/activity/activity-display";
 import {
   accumulateProductSections,
   type ProductAccumulator,
@@ -17,6 +18,7 @@ function productRows(accumulator: ProductAccumulator): ReportSectionReadModel["p
     {
       projectId: accumulator.projectId,
       projectName: accumulator.projectName,
+      note: weeklyProjectNote(accumulator.sourceSections, accumulator.projectId) || null,
       trafficLight: accumulator.trafficLight,
       ownedStages: [...accumulator.ownedStages.values()],
       stageSet: [...accumulator.ownedStages.values()],

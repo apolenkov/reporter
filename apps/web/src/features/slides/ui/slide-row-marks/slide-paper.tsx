@@ -88,7 +88,7 @@ function PaperProduct({ product }: { readonly product: MeetingProduct }) {
           .join(" · ")}
       </h2>
       <PaperDirections product={product} />
-      {filled.length === 0 ? (
+      {filled.length === 0 && !product.lines.some((line) => line.status === null) ? (
         <p className={MUTED}>{t(pending ? "meeting.pending" : "meeting.empty")}</p>
       ) : null}
       {filled.map((kind) => (
