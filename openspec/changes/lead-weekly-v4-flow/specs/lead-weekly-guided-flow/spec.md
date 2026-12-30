@@ -52,6 +52,13 @@ In `This and next`, `StatusOverview` MUST display the editable weeks stacked on 
 - **THEN** the labels read `Last` / `This` / `Next` (`Прошлая` / `Эта` / `Следующая`)
 - **AND** the period range omits the year
 
+#### Scenario: Weekly record tools leave text and status in place
+
+- **WHEN** a lead hovers or focuses a weekly record with a precise pointer or keyboard
+- **THEN** the available edit, move, discussion, history and delete actions appear above the record
+- **AND** the title keeps its inset and wrapping, the status stays in place and history opens on demand
+- **AND** touch interaction does not require hover
+
 #### Scenario: Editing becomes unavailable on the week page
 
 - **WHEN** a narrow week page changes from editable to submitted

@@ -2,11 +2,11 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
-import { OverviewRecordContext } from "../overview-record-context/overview-record-context";
-import { OverviewLayoutContext } from "../week-page/overview-layout-context";
-import { StatusOverviewItemPreview } from "./status-overview-item-preview";
-import { DeleteRecord } from "./week-record-actions";
+import type { StatusOverviewItem } from "../../../model/status-overview-next-step/status-overview";
+import { OverviewRecordContext } from "../../overview-record-context/overview-record-context";
+import { OverviewLayoutContext } from "../../week-page/overview-layout-context";
+import { StatusOverviewItemPreview } from "../status-overview-item-preview";
+import { DeleteRecord } from "../week-record-actions";
 
 const item: StatusOverviewItem = {
   key: "item-1",

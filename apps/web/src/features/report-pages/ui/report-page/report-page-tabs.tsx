@@ -14,7 +14,7 @@ const SCOPES = [
   { value: "lead", labelKey: "page.byLead" },
 ] as const;
 
-export function tabClass(active: boolean): string {
+function tabClass(active: boolean): string {
   return `-mb-px min-h-[var(--touch-target-min)] min-w-[var(--touch-target-min)] rounded-none border-b-2 px-0 text-sm font-semibold ${
     active
       ? "border-[var(--color-brand-accent)] text-[var(--color-foreground)]"
