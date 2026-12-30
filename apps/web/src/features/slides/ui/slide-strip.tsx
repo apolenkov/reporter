@@ -11,7 +11,10 @@ import { StatusGlyph } from "../../../shared/ui/feedback/slide-status-badge";
 import { WholeWords } from "../../../shared/ui/layout/whole-words";
 import { type MeetingSlide, slideHeading } from "../model/product-scope/meeting-slide-layout";
 
+const NO_RECORDS_TITLE = "meeting.noRecordsTitle";
+
 interface SlideStripProps {
+  readonly compact?: boolean;
   readonly slides: readonly MeetingSlide[];
   readonly selectedIndex: number;
   readonly onSelect: (index: number) => void;
@@ -62,7 +65,7 @@ function CardContent(props: CardContentProps) {
       <>
         <span className="text-xs text-muted-foreground">{t("meeting.part", number)}</span>
         <span className="text-sm font-semibold">
-          <WholeWords text={slideHeading(slide, t("meeting.noRecordsTitle"))} />
+          <WholeWords text={slideHeading(slide, t(NO_RECORDS_TITLE))} />
         </span>
       </>
     );
@@ -77,7 +80,7 @@ function WideCardContent({ slide, number }: CardContentProps) {
   return (
     <>
       <span className="line-clamp-2 min-h-[2lh] w-full text-sm font-[650] wrap-anywhere text-[var(--color-foreground)]">
-        <WholeWords text={slideHeading(slide, t("meeting.noRecordsTitle"))} />
+        <WholeWords text={slideHeading(slide, t(NO_RECORDS_TITLE))} />
       </span>
       {owner === null || summary ? null : (
         <span
@@ -110,6 +113,12 @@ interface SlideCardProps extends SlideStripProps {
 
 function SlideCard({ slide, index, selectedCardRef, ...strip }: SlideCardProps) {
   const selected = index === strip.selectedIndex;
+  const t = useTranslations("siteSlides");
+  const heading = slideHeading(slide, t(NO_RECORDS_TITLE));
+  const label = `${String(index + 1)}. ${heading}`;
+  const base = strip.compact
+    ? "min-h-11 max-w-48 shrink-0 snap-start rounded-[var(--radius)] border px-3 text-sm"
+    : CARD_CLASS;
   return (
     <Button
       variant="bare"
@@ -120,9 +129,15 @@ function SlideCard({ slide, index, selectedCardRef, ...strip }: SlideCardProps) 
       }}
       aria-current={selected ? "true" : undefined}
       data-testid={`slide-card-${String(index)}`}
-      className={`${CARD_CLASS} ${selected ? SELECTED_CARD_CLASS : IDLE_CARD_CLASS}`}
+      className={`${base} ${selected ? SELECTED_CARD_CLASS : IDLE_CARD_CLASS}`}
     >
-      <CardContent slide={slide} number={{ part: index + 1, total: strip.slides.length }} />
+      {strip.compact ? (
+        <span className="block max-w-full truncate" title={heading}>
+          {label}
+        </span>
+      ) : (
+        <CardContent slide={slide} number={{ part: index + 1, total: strip.slides.length }} />
+      )}
     </Button>
   );
 }

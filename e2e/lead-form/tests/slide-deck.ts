@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { shortItemLabel } from "../../../apps/web/src/shared/lib/format/short-label.js";
 import { command, snapshot } from "../browser.js";
 
-// One slide is on screen at a time: the strip has a card for each of them, and a
-// record is reached by opening its slide.
+// Only a deck with multiple slides has a strip.
 const SLIDE = '[data-testid="meeting-slide"]';
+const SINGLE = '[data-testid="slides-deck"][data-slide-count="1"] [data-testid="meeting-slide"]';
 const CARDS = '[data-testid="slide-strip"] button';
 
 async function evaluate(script: string): Promise<unknown> {
@@ -28,7 +28,11 @@ export async function waitSlides(): Promise<void> {
 
 export async function counter(): Promise<{ current: number; total: number }> {
   const result = await evaluate(
-    `(() => { const cards = [...document.querySelectorAll('${CARDS}')]; return [cards.findIndex((card) => card.getAttribute('aria-current') === 'true') + 1, cards.length]; })()`,
+    `(() => {
+      const cards = [...document.querySelectorAll('${CARDS}')];
+      if (!cards.length && document.querySelector('${SINGLE}')) return [1, 1];
+      return [cards.findIndex((card) => card.getAttribute('aria-current') === 'true') + 1, cards.length];
+    })()`,
   );
   assert.ok(Array.isArray(result), "Missing the slide strip");
   const [current, total] = result.map(Number);
@@ -37,6 +41,8 @@ export async function counter(): Promise<{ current: number; total: number }> {
 }
 
 export async function selectSlide(number: number): Promise<void> {
+  if (number === 1 && (await evaluate(`Boolean(document.querySelector('${SINGLE}'))`)) === true)
+    return;
   const selector = `[data-testid="slide-card-${String(number - 1)}"]`;
   await centerTarget(selector);
   await command(["click", selector]);

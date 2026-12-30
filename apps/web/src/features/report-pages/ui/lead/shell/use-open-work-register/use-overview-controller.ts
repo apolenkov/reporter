@@ -18,6 +18,7 @@ import type { GuidedWeeklyStep } from "../guided-weekly-flow/guided-weekly-model
 import type { GuidedWeeklyFlowHandle } from "../guided-weekly-flow/use-guided-weekly-flow";
 import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-status-overview-item-editor";
 import { openWorkDisabledReason } from "../lead-status-overview-2/open-work-register/open-work-register-model";
+import { rowRemoval } from "../overview-active-record/overview-active-record";
 import type { ActivityWeeklyFieldsChange } from "../overview-active-record/overview-activity-fields";
 import { buildActivityFieldsChange } from "../overview-active-record/overview-activity-fields";
 import {
@@ -88,6 +89,7 @@ export interface OverviewControllerResult
   readonly activeRecord: ActiveRecordEditor | null;
   readonly move: (item: StatusOverviewItem) => void;
   readonly editItemText: (item: StatusOverviewItem, text: string) => void;
+  readonly removeItem: (item: StatusOverviewItem) => (() => void) | undefined;
   readonly deleteUnitRecord: (kind: "risk" | "decision", stableId: string) => void;
   readonly latestUndo: LatestOverviewUndo | null;
   readonly guided: GuidedWeeklyFlowHandle;
@@ -203,6 +205,8 @@ function controllerResult(parts: OverviewControllerParts): OverviewControllerRes
       fields: overviewEditor(view.readyEditor, editing.dialog, bindings.activeRecord.discard),
       collapse: () => editing.dialog.requestCloseRef.current?.(),
     },
+    removeItem: (item) =>
+      rowRemoval({ editor: view.readyEditor, model: view.model, undo, locale: view.locale }, item),
     ...bindings.reversible,
     latestUndo: undo.latestUndo,
     guided: flow.guided,
@@ -251,13 +255,8 @@ interface OverviewEditingInput {
 }
 
 // The three input forms of the screen; an open one blocks the record form.
-function useOverviewForms({
-  readyEditor,
-  model,
-  targetReportId,
-  output,
-  activityPending,
-}: OverviewEditingInput) {
+function useOverviewForms(input: OverviewEditingInput) {
+  const { readyEditor, model, targetReportId, output, activityPending } = input;
   const dialog = useOverviewItemEditor(readyEditor, model, { reportId: targetReportId, output });
   const plan = useOverviewPlanActions(readyEditor, output, {
     model,

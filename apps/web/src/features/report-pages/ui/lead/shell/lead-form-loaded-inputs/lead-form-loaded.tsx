@@ -11,7 +11,7 @@ import { SdlcTooltipProvider } from "../../../../../../shared/ui/feedback/sdlc-t
 import type { LeadFormLoadedViewModel, LeadSubmitReadiness } from "../../../../../report-sections";
 import { leadPeriodLabel } from "../../../../../report-sections";
 import type { AutosaveSnapshot } from "../../../../../report-sections/client";
-import { LeadSlidesClient, SlideFullscreenButton } from "../../../../../slides";
+import { LeadSlidesClient } from "../../../../../slides";
 import { LeadFormDialogsLazy } from "../../chrome/lazy/lead-form-dialogs-lazy";
 import type {
   LeadFormDialogsQuickAdd,
@@ -207,17 +207,7 @@ function LoadedSlidesContent({ props, presentation, completion }: LoadedPartProp
   return (
     <div className="lead-slides-page space-y-5">
       <WeekActionScope>
-        <LeadSlidesPageTop
-          view={props}
-          completion={completion}
-          fullscreen={
-            <SlideFullscreenButton
-              isFullscreen={presentation.slidesFullscreen.isFullscreen}
-              onToggle={presentation.slidesFullscreen.toggle}
-              buttonRef={presentation.fullscreenToggleRef}
-            />
-          }
-        />
+        <LeadSlidesPageTop view={props} completion={completion} />
         <LoadedPastPeriodBanner props={props} />
         <LoadedSlides props={props} presentation={presentation} />
       </WeekActionScope>

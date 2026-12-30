@@ -38,7 +38,7 @@ The address MUST retain the chosen step in the `step` parameter without dropping
 
 - **WHEN** the lead opens `Last week` or `This and next`
 - **THEN** the readiness fix list is absent below the step content
-- **AND** opening `Review` shows the fix list between the preview and its actions
+- **AND** opening `Review` shows the fix list below the preview on desktop and above it on a phone
 
 #### Scenario: The address returns the lead to the open step
 
@@ -125,15 +125,22 @@ In `This and next`, `StatusOverview` MUST display the editable weeks stacked on 
 - **THEN** the headings use `Last week` / `This week` / `Next week` (`Прошлая неделя` / `Эта неделя` / `Следующая неделя`) for the weeks shown
 - **AND** the period range omits the year
 
+#### Scenario: Weekly record tools leave text and status in place
+
+- **WHEN** a lead hovers or focuses a weekly record with a precise pointer or keyboard
+- **THEN** the available edit, move, discussion, history and delete actions appear above the record
+- **AND** the title keeps its inset and wrapping, the status stays in place and history opens on demand
+- **AND** touch interaction does not require hover
+
 ### Requirement: Step 3 MUST show a read-only Head preview before submission
 
-In `Review`, `LeadStatusOverviewContent` MUST render a read-only preview of the lead's live draft grouped by reporting unit (`Last week`, `This week`, `Next week`, unit health, Risks, and Decisions) alongside `LeadSubmitReadinessSummary`, ordering each week section's items by ascending `priorityRank` then durable `stableId` identically to the Head view. The preview MUST use the unit cards of `This and next`: a quiet priority, one line of stages with a word only for a stage off its schedule, and no numbering. Returning to `This and next` via `Back to edit draft` MUST preserve all draft edits. Once there are no blockers and all edits are saved, triggering submission from Step 3 MUST invoke the canonical `SubmitConfirmDialog` flow and MUST NOT simulate or bypass server submission.
+In `Review`, `LeadStatusOverviewContent` MUST render a read-only preview of the lead's live draft grouped by reporting unit (`Last week`, `This week`, `Next week`, unit health, Risks, and Decisions) alongside `LeadSubmitReadinessSummary`, ordering each week section's items by ascending `priorityRank` then durable `stableId` identically to the Head view. The preview MUST use the unit cards of `This and next`: a quiet priority, one line of stages with a word only for a stage off its schedule, and no numbering. Returning via the `This and next` tab MUST preserve all draft edits. The shared header or pinned phone bar MUST provide the only submission action. The preview MUST NOT repeat the submission or return controls below the report. Once there are no blockers and all edits are saved, triggering submission from Step 3 MUST invoke the canonical `SubmitConfirmDialog` flow and MUST NOT simulate or bypass server submission.
 
 #### Scenario: Lead reviews the report preview and returns to edit
 
 - **WHEN** the lead opens `Review`
 - **THEN** the read-only preview displays the current live draft items, risks, and decisions grouped by unit
-- **AND** clicking `Back to edit draft` returns to `This and next` without losing any edits
+- **AND** selecting the `This and next` tab returns to editing without losing any edits
 
 #### Scenario: Preview preserves the live review state
 
@@ -152,7 +159,7 @@ In `Review`, `LeadStatusOverviewContent` MUST render a read-only preview of the 
 
 - **GIVEN** the draft has an open submission blocker
 - **WHEN** the lead reaches Step 3
-- **THEN** the disabled submit reason matches the `Before you submit` list and the server codes
+- **THEN** the shared action focuses the first item in `Fix before submitting` and the list matches the server codes
 - **AND** no submit path bypasses the blocker
 
 #### Scenario: The server rejects a draft that passed client checks

@@ -9,7 +9,6 @@ import {
   continueToWriteStep,
   entryLabel,
   LEAD_FORM_FIXTURE,
-  oneRef,
   roleText,
   saveChanges,
   type Scope,
@@ -17,10 +16,10 @@ import {
   waitClosed,
   waitScope,
 } from "../helpers.js";
+import { clickCompletion } from "../tests/lifecycle/entry-controls.js";
 import { registerDialogValidationCases } from "../tests/sections/dialog-validation.js";
 import {
   click,
-  clickRef,
   fill,
   MINIMAL_CURRENT_TEXT,
   openSlides,
@@ -61,7 +60,7 @@ async function createPublishedLineageDraft(decisionText: string): Promise<void> 
   await saveChanges();
   await openReviewStep();
   await waitScope({ role: "region", name: "Section preview before submission" });
-  await clickRef(oneRef(await snapshot(), "button", "Confirm and submit"));
+  await clickCompletion("Submit");
   await waitModal("Confirm submission", "alertdialog");
   await scopedClick({ role: "alertdialog", name: "Confirm submission" }, "Submit");
   await waitText("Report submitted");

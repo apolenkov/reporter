@@ -3,6 +3,7 @@ import { type JSX, type ReactNode, useId } from "react";
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { stageDisplayList } from "../../../../shared/lib/format/stage/stage-label";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
+import { StageIcon } from "../overview-record-context/overview-stages";
 import { useOverviewLayout } from "./overview-layout-context";
 
 export interface WeekColumnsProps {
@@ -51,14 +52,14 @@ export function WeekColumnTitle({ week, period, count }: WeekColumnTitleProps): 
   );
 }
 
-/** Keep the priority with the last word instead of reserving a column for it. */
-export function WeekItemText({
-  text,
-  priority,
-}: {
+interface WeekItemTextProps {
+  readonly stages: readonly string[];
   readonly text: string;
   readonly priority: boolean;
-}): JSX.Element {
+}
+
+/** Keep the priority with the last word instead of reserving a column for it. */
+export function WeekItemText({ text, priority, stages }: WeekItemTextProps): JSX.Element {
   const t = useTranslations("leadOverview");
   return (
     <span className="min-w-0 whitespace-pre-wrap wrap-anywhere">
@@ -71,25 +72,42 @@ export function WeekItemText({
           {t("sh.pr")}
         </span>
       )}
+      {stages.length > 0 && (
+        <span
+          aria-hidden="true"
+          className="[&>svg]:ms-1 [&>svg]:inline-block [&>svg]:align-text-bottom"
+        >
+          {stages.map((name) => (
+            <StageIcon key={name} name={name} />
+          ))}
+        </span>
+      )}
     </span>
   );
 }
 
-/** On the week page the stages are read aloud and shown in the record details. */
+/** The inline icons have hover titles. Announce their names once as a single description. */
 export function useStageDescription(
   item: StatusOverviewItem,
   activity: boolean | undefined,
-): { readonly quiet: boolean; readonly id: string | undefined; readonly node: ReactNode } {
+): {
+  readonly quiet: boolean;
+  readonly names: readonly string[];
+  readonly id: string | undefined;
+  readonly node: ReactNode;
+} {
   const quiet = useOverviewLayout() === "week-page";
   const locale = useAppLocale();
   const id = useId();
-  const listed = quiet && !activity && item.stageNames.length > 0;
+  const names = quiet && !activity ? [...new Set(item.stageNames)] : [];
+  const listed = names.length > 0;
   return {
     quiet,
+    names,
     id: listed ? id : undefined,
     node: listed ? (
       <span id={id} className="sr-only">
-        {stageDisplayList(item.stageNames, locale)}
+        {stageDisplayList(names, locale)}
       </span>
     ) : null,
   };

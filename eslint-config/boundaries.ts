@@ -94,10 +94,7 @@ const webCrossSliceZones = webSlices.map((sliceName) => ({
 }));
 
 export const boundaryConfig: Linter.Config[] = [
-  // import boundary — apps/web must not import apps/api at RUNTIME. The tRPC
-  // client legitimately needs the AppRouter *type*, so
-  // type-only imports are allowed via allowTypeImports; a VALUE import would pull
-  // the Nest/Prisma server graph into the browser bundle.
+  // Web takes only the tRPC router contract from the API, never its internal types.
   {
     files: ["apps/web/**/*.{ts,tsx}"],
     rules: {
@@ -119,10 +116,14 @@ export const boundaryConfig: Linter.Config[] = [
         {
           patterns: [
             {
-              group: ["@weeklyreport/api", "@weeklyreport/api/*"],
+              regex: "^@weeklyreport/api(?:/infrastructure/trpc/trpc/trpc[.]router(?:[.]js)?)?$",
               allowTypeImports: true,
-              message:
-                "apps/web must not import apps/api at runtime; only `import type` is allowed (e.g. AppRouter for the tRPC client).",
+              message: "Import the tRPC router contract as a type only (module-import-boundaries).",
+            },
+            {
+              regex:
+                "(?:^@weeklyreport/api|(?:^|/)api/src)/(?!infrastructure/trpc/trpc/trpc[.]router(?:[.]js)?$)",
+              message: "Derive web types from the tRPC contract (module-import-boundaries).",
             },
           ],
         },

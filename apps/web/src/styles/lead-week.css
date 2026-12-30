@@ -85,12 +85,54 @@
   pointer-events: none;
 }
 
-/* Keep the hit areas in the grid so text does not rewrap when actions appear.
-   A menu lives in a portal and can hold focus outside its original row. */
+/* Secondary actions float outside the text measure. Touch keeps them in flow. */
+.week-record-tools {
+  display: flex;
+  align-items: center;
+  margin-inline-start: auto;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.week-record-tools:empty,
+.overview-record:has([data-overview-inline-editor]) .week-record-tools {
+  display: none;
+}
+
+.week-record-tools > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--touch-target-min);
+  min-block-size: var(--touch-target-min);
+  gap: 0.25rem;
+  color: var(--color-primary);
+  border-radius: var(--radius-sm);
+}
+
+.week-record-tools > button:hover {
+  background-color: var(--color-surface-hover);
+}
+
 @media screen and (width >= 48rem) and (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
-  [data-lead-card]
-    .overview-record:not(:hover, :focus-within, [data-open="true"], :has([aria-expanded="true"]))
-    .overview-record-detail-action {
+  .overview-record:is(:hover, :focus-within) {
+    z-index: 2;
+  }
+
+  .week-record-tools {
+    position: absolute;
+    inset-block-end: 100%;
+    inset-inline-end: 0;
+    max-inline-size: 100%;
+    padding: 0.125rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-card);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .overview-record:not(:hover, :has(:focus-visible))
+    > .week-record-tools:not(:focus-within, :has([aria-expanded="true"])) {
     opacity: 0;
     pointer-events: none;
   }
@@ -106,10 +148,11 @@
 /* Text and notes share the start edge. Inline status questions use the full row. */
 .week-record-row .overview-record-trigger {
   display: block;
+  padding-inline: 0.75rem;
 }
 
 .week-record-row [data-overview-inline-editor] {
-  padding: 0.125rem 0.25rem;
+  padding: 0.125rem 0.75rem;
   inline-size: 100%;
 }
 
@@ -148,8 +191,8 @@
   }
 }
 
-/* Keep the status icon and pencil on one baseline. */
-.week-record-actions:has(.overview-status-buttons):not(:has([data-review-discussion])) {
+/* Keep the status at the end of the line. */
+.week-record-actions:has(.overview-status-buttons) {
   flex-wrap: nowrap;
 }
 
@@ -212,6 +255,7 @@
 
 /* Keep the explanation and its actions together without giving up touch targets. */
 .week-record-notes {
+  padding-inline-start: 0.75rem;
   overflow: clip;
   overflow-clip-margin: 0.25rem;
 }

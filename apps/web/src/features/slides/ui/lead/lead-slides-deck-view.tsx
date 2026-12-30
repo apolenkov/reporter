@@ -67,7 +67,7 @@ export function LeadSlidesDeckView(props: LeadSlidesDeckViewProps): JSX.Element 
   return (
     <RecordEditContext value={props.deck.onRowActivate}>
       <MeetingSlideDeck
-        allowContinuous
+        lead
         slides={props.deck.slides}
         selectedKey={props.selectedKey}
         onSelect={props.onSelect}

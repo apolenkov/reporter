@@ -106,7 +106,7 @@ export function OverviewRecordPanel(props: PanelProps): JSX.Element {
   return (
     <OverviewRecordSurface
       trigger={trigger}
-      wide={!!editor.detailsOpen}
+      wide={!!editor.detailsOpen || state.step}
       dirty={dirty || editor.pending || !!editor.detailsOpen}
       nested={discussion || !!confirm}
       close={editor.leave ?? editor.close}

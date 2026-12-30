@@ -48,7 +48,11 @@ const TITLE_LINE = "flex min-w-0 flex-wrap items-center gap-1";
 function useTitleContent(props: TitleContentInput): TitleContent {
   const stages = useStageDescription(props.item, props.activity);
   const content = stages.quiet ? (
-    <WeekItemText text={props.item.text} priority={props.item.priorityRank != null} />
+    <WeekItemText
+      text={props.item.text}
+      priority={props.item.priorityRank != null}
+      stages={stages.names}
+    />
   ) : (
     itemTitleContent(props)
   );

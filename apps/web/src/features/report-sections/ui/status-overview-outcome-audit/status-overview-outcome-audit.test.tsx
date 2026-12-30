@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ItemOutcomeEvent } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
@@ -65,7 +66,7 @@ function auditItem(outcomeHistory: readonly ItemOutcomeEvent[]): StatusOverviewI
 }
 
 describe("OutcomeAudit", () => {
-  it("keeps the explanation, disclosure and restore action in a single weekly note", () => {
+  it("keeps restore and explanation together and shows history on demand", async () => {
     const item = auditItem([event(RESOLUTION_EVENT_ID, "wont_do")]);
     render(
       <OverviewLayoutContext.Provider value="week-page">
@@ -78,7 +79,11 @@ describe("OutcomeAudit", () => {
     const notes = screen.getByRole("button", { name: "Restore" }).closest(".week-record-notes");
     expect(notes).toContainElement(screen.getByText(/risk cleared/i));
     expect(notes).toContainElement(screen.getByText(/Replaced by the new export/));
-    expect(notes?.querySelector("summary")).toHaveTextContent(/History\s*1/u);
+    expect(notes?.querySelector("summary")).toBeNull();
+    const history = screen.getByRole("button", { name: "History 1" });
+    expect(history.closest(".week-record-tools")).toBeInTheDocument();
+    await userEvent.click(history);
+    expect(await screen.findByRole("dialog", { name: "History" })).toBeVisible();
   });
 
   it("keeps the Won't do actor and time when the history omits the resolution event", () => {

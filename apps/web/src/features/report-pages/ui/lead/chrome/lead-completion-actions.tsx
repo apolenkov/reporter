@@ -24,6 +24,7 @@ export interface LeadCompletionActionContract {
 
 interface LeadCompletionActionsProps extends LeadCompletionActionContract {
   readonly label: string;
+  readonly review?: boolean;
 }
 
 type PendingReviewProps = Pick<
@@ -63,7 +64,11 @@ function PendingReviewButton({
 type SubmitProps = Pick<
   LeadCompletionActionContract,
   "onSubmit" | "submitDisabled" | "submitDisabledReason"
-> & { readonly reasonId: string; readonly submitRef: RefObject<HTMLButtonElement | null> };
+> & {
+  readonly review?: boolean;
+  readonly reasonId: string;
+  readonly submitRef: RefObject<HTMLButtonElement | null>;
+};
 
 function DisabledReason({ id, reason }: { readonly id: string; readonly reason: string }) {
   return (
@@ -83,6 +88,7 @@ function SubmitWithReason({
   submitDisabledReason,
   reasonId,
   submitRef,
+  review,
 }: SubmitProps) {
   const t = useTranslations("leadHeader");
   const reason = submitDisabled ? submitDisabledReason : undefined;
@@ -95,10 +101,10 @@ function SubmitWithReason({
         disabled={submitDisabled}
         data-testid="lead-completion-submit"
         className={LEAD_SUBMIT_CLASS}
-        reserveLabels={[t("header.whatToFix"), t("header.submit")]}
+        reserveLabels={[t("header.nextReview"), t("header.whatToFix"), t("header.submit")]}
         aria-describedby={reason ? reasonId : undefined}
       >
-        {t("header.submit")}
+        {t(review ? "header.nextReview" : "header.submit")}
       </Button>
       {reason ? <DisabledReason id={reasonId} reason={reason} /> : null}
     </>

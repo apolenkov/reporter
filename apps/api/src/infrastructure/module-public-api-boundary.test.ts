@@ -229,6 +229,14 @@ beforeAll(async () => {
       [
         ["relative-value", 'import "../../../../../api/src/app.module.js";\n'],
         [
+          "relative-module-type",
+          'import type { StageRow } from "../../../../../api/src/modules/admin/admin-reopen-request-lifecycle/admin-shared-types";\nexport type Probe = StageRow;\n',
+        ],
+        [
+          "package-module-type",
+          'import type { StageRow } from "@weeklyreport/api/modules/admin/admin-reopen-request-lifecycle/admin-shared-types";\nexport type Probe = StageRow;\n',
+        ],
+        [
           "relative-type",
           'import type { AppRouter } from "../../../../../api/src/infrastructure/trpc/trpc/trpc.router.js";\nexport type Probe = AppRouter;\n',
         ],
@@ -487,11 +495,13 @@ describe("web runtime API boundary", () => {
         ),
       ).toBe(true);
     }
-    expect(
-      messagesFor("web-api:package-value").some(
-        (message) => message.ruleId === "@typescript-eslint/no-restricted-imports",
-      ),
-    ).toBe(true);
+    for (const key of ["package-value", "relative-module-type", "package-module-type"]) {
+      expect(
+        messagesFor(`web-api:${key}`).some(
+          (message) => message.ruleId === "@typescript-eslint/no-restricted-imports",
+        ),
+      ).toBe(true);
+    }
     expect(
       messagesFor("web-api:source-disable").some(
         (message) => message.ruleId === "@eslint-community/eslint-comments/no-restricted-disable",

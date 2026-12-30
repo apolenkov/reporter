@@ -68,13 +68,35 @@ afterEach(() => {
 });
 
 describe("LeadSlidesClient selected slide", () => {
+  it("shows a single slide without a redundant strip or reading toggle", () => {
+    holder.slides = deckOf(ALPHA);
+    const onToggle = vi.fn();
+    render(
+      <LeadSlidesClient
+        foreignContent={undefined}
+        foreignContentPending={false}
+        isFullscreen={false}
+        onToggle={onToggle}
+      />,
+    );
+    expect(viewed()).toBe("Alpha");
+    expect(screen.getByTestId("slides-deck")).toHaveAttribute("data-slide-count", "1");
+    expect(screen.queryByTestId("slide-strip")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Expand all sections" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show full screen" }));
+    expect(onToggle).toHaveBeenCalledOnce();
+  });
+
   it("reads the current deck in order and returns to the selected slide", () => {
     holder.slides = deckOf(ALPHA, BETA, GAMMA);
     const { rerender } = render(client());
     openCard(1);
-    const toggle = screen.getByRole("button", { name: "Continuous scrolling" });
+    const toggle = screen.getByRole("button", { name: "Expand all sections" });
     fireEvent.click(toggle);
 
+    expect(toggle).toHaveAccessibleName("Collapse all sections");
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.queryByTestId("slide-strip")).toBeNull();
     const slides = screen.getAllByTestId("meeting-slide");
     expect(slides.map((node) => node.getAttribute("aria-label"))).toEqual([
       "Alpha",
@@ -92,6 +114,7 @@ describe("LeadSlidesClient selected slide", () => {
     fireEvent.click(toggle);
     expect(viewed()).toBe("Beta");
     expect(screen.getByTestId("slide-card-1")).toBeVisible();
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 
   it("falls back to the first slide when the viewed product is gone", () => {

@@ -58,7 +58,7 @@ The legacy `/reporter/report/[reportId]/preview` address MUST redirect to the sa
 #### Scenario: A lead returns from Review on a phone
 
 - **WHEN** a lead opens the preview address for an editable report at 375 CSS pixels wide
-- **THEN** the overview opens `Review` with a reachable `Back to edit draft` control that fits without overlap
+- **THEN** the overview opens `Review` with a reachable `This and next` tab that fits without overlap
 - **AND** activating it returns to `This and next` with the draft intact
 
 #### Scenario: A lead follows a preview link after submission
@@ -112,6 +112,14 @@ control form.
 - **WHEN** the overview renders at a desktop width
 - **THEN** the Report/Slides switch is visible beside the period controls
 - **AND** View options still holds the assistant and record visibility
+
+#### Scenario: A lead changes view without losing the week
+
+- **WHEN** the lead switches between Report and Slides
+- **THEN** one switch retains the selected week and step, and the week header stays aligned
+- **AND** the weekly slide shows current and next work side by side on a wide screen
+- **AND** only a deck with multiple slides offers a strip and an expand/collapse action
+- **AND** a blocked draft links to Review while a ready one opens the submission confirmation
 
 #### Scenario: A lead opens the overview on a phone
 

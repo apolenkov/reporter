@@ -150,8 +150,7 @@ interface WeekItemRowProps {
 
 /** Keep history after the main controls in tab order, using the full column for its actions. */
 export function WeekItemRow({ item, title, controls, notes }: WeekItemRowProps): JSX.Element {
-  const history =
-    item.source === "current" && (item.resolution !== null || item.outcomeHistory.length > 0);
+  const history = item.source === "current" && item.resolution !== null;
   return (
     <>
       <WeekRecordRow actions={controls}>
@@ -159,7 +158,7 @@ export function WeekItemRow({ item, title, controls, notes }: WeekItemRowProps):
         {!history && notes}
       </WeekRecordRow>
       {history && (
-        <div className="week-record-notes flex min-w-0 basis-full flex-wrap items-center gap-x-4 wrap-anywhere">
+        <div className="week-record-notes flex min-w-0 basis-full empty:hidden flex-wrap items-center gap-x-4 wrap-anywhere">
           {notes}
         </div>
       )}
@@ -182,7 +181,7 @@ export function RecordLineNotes({ item, dirty, onRestorePlan }: RecordLineNotesP
       {item.source !== "next" && (
         <>
           {!explainFirst && <ResolutionNote item={item} />}
-          <OutcomeAudit item={item} />
+          {(!weekly || item.source === "previous") && <OutcomeAudit item={item} />}
         </>
       )}
       {item.canRestore && onRestorePlan && (

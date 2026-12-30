@@ -1,51 +1,21 @@
 "use client";
-import type { UseMutationResult } from "@tanstack/react-query";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { TRPCClientErrorLike } from "@trpc/client";
-import type { TRPC_ERROR_CODE_NUMBER } from "@trpc/server";
 import type { StageAssignment } from "@weeklyreport/shared";
 import { useMemo } from "react";
 import { toast } from "sonner";
 
-import type {
-  StageAssignmentSaveInput,
-  StageRow,
-} from "../../../../../../api/src/modules/admin/admin-reopen-request-lifecycle/admin-shared-types";
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { formatClientErrorMessage } from "../../../../shared/lib/errors/client-error-reporting";
+import type { TRPCMutationResult, TRPCProcedureOutput } from "../../../../shared/lib/trpc/trpc";
 import { useTRPC } from "../../../../shared/lib/trpc/trpc-context";
 import type { AdminUserView } from "../admin-types/admin-types";
 import { useRecordChangedRefusal } from "../mutation-reasons/use-record-changed-refusal";
 
 type Trpc = ReturnType<typeof useTRPC>;
 
-type SaveAssignmentMut = UseMutationResult<
-  StageAssignment,
-  TRPCClientErrorLike<{
-    input: StageAssignmentSaveInput;
-    output: StageAssignment;
-    transformer: true;
-    errorShape: { data: { requestId: string }; message: string; code: TRPC_ERROR_CODE_NUMBER };
-    featureFlags: { keyPrefix: false };
-  }>,
-  StageAssignmentSaveInput
->;
-
-type DeleteAssignmentMut = UseMutationResult<
-  { success: true },
-  TRPCClientErrorLike<{
-    input: { id: string; expectedUserId?: string | undefined };
-    output: { success: true };
-    transformer: true;
-    errorShape: { data: { requestId: string }; message: string; code: TRPC_ERROR_CODE_NUMBER };
-    featureFlags: { keyPrefix: false };
-  }>,
-  { id: string; expectedUserId?: string | undefined }
->;
-
 interface StageAssignmentMutations {
-  saveMut: SaveAssignmentMut;
-  deleteMut: DeleteAssignmentMut;
+  saveMut: TRPCMutationResult<Trpc["admin"]["saveStageAssignment"]>;
+  deleteMut: TRPCMutationResult<Trpc["admin"]["deleteStageAssignment"]>;
 }
 
 /** Texts and refusal handling shared by both assignment writes. */
@@ -112,7 +82,7 @@ export function useStageAssignmentMutations(
 }
 
 interface StageAssignmentData {
-  stages: StageRow[];
+  stages: TRPCProcedureOutput<Trpc["admin"]["listStages"]>;
   assignments: StageAssignment[];
   filteredLeads: AdminUserView[];
   isLoading: boolean;

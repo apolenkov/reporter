@@ -143,5 +143,5 @@ export function LeadSlidesClient(props: LeadDeckProps): JSX.Element {
       />
     );
   }
-  return <SlideSkeleton toolbar={props.onToggle === undefined ? "fullscreen" : "none"} />;
+  return <SlideSkeleton toolbar="lead" />;
 }

@@ -20,7 +20,7 @@ import {
 } from "../helpers.js";
 import { openReviewStep, WEEK_HEADING } from "../week-page.js";
 import { saveActivityUpdate } from "./lifecycle/draft-persistence.js";
-import { clickIn, startActivityUpdate } from "./lifecycle/entry-controls.js";
+import { clickCompletion, clickIn, startActivityUpdate } from "./lifecycle/entry-controls.js";
 import { assertSubmitted, prepareSubmission, withTallViewport } from "./lifecycle/submission.js";
 
 registerE2eHooks();
@@ -92,7 +92,7 @@ void test("three-step guided flow carries, adds an entry, previews, and submits"
 
   const confirmation = { role: "alertdialog", name: "Confirm submission" };
   await withTallViewport(async () => {
-    await findRole("button", "Confirm and submit", { action: "click" });
+    await clickCompletion("Submit");
     const contents = await roleText(confirmation.role, confirmation.name);
     assert.match(contents, /8\s*current week items/);
     assert.match(contents, /3\s*next week items/);

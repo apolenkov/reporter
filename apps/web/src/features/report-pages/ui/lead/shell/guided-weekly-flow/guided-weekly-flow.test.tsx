@@ -173,7 +173,14 @@ it("renders read-only Head preview on Step 3, jumps from readiness links, and co
   expect(await screen.findByText("Closed Q3 funnel report")).toBeVisible();
 
   await user.click(screen.getByRole("button", { name: "Review" }));
-  const confirmButton = await screen.findByRole("button", { name: "Confirm and submit" });
+  const confirmButton = await screen.findByRole("button", { name: "Submit" });
+  expect(screen.getByTestId("lead-week-actions")).toContainElement(confirmButton);
+  expect(
+    screen.getAllByRole("button", { name: /^(?:confirm and )?submit(?: report)?$/iu }),
+  ).toHaveLength(1);
+  await waitFor(() => {
+    expect(confirmButton).toHaveAttribute("aria-disabled", "false");
+  });
   await user.click(confirmButton);
   const dialog = await screen.findByRole("alertdialog", { name: "Confirm submission" });
   expect(dialog).toBeVisible();
@@ -202,14 +209,23 @@ it("shows the Clarify control for an unconfirmed carried item and opens its edit
   expect(field).toHaveFocus();
 });
 
-it("opens Step 3 from the preview address", async () => {
+it("returns from the preview address through the writing tab without duplicate actions", async () => {
+  const user = userEvent.setup();
   previewParams.set("step", "preview");
   render(
     <Wrapper>
       <LeadForm reportId={REPORT_ID} mode="overview" />
     </Wrapper>,
   );
-  expect(await screen.findByTestId("guided-preview-step")).toBeVisible();
+  const preview = await screen.findByTestId("guided-preview-step");
+  expect(preview).toBeVisible();
+  expect(screen.getByRole("button", { name: "What to fix" })).toBeVisible();
+  expect(
+    within(preview).queryByRole("button", { name: /Back to edit draft|Finish .* first|submit/iu }),
+  ).toBeNull();
+  await user.click(screen.getByRole("button", { name: "This and next" }));
+  expect(screen.queryByTestId("guided-preview-step")).toBeNull();
+  expect(screen.getByText("Current work")).toBeVisible();
 });
 
 it("shows risk text in the read-only Step 3 preview, not only a count", async () => {

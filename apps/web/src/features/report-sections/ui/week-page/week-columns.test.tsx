@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import { StatusOverview } from "../status-overview/status-overview";
+import { StatusOverviewItemPreview } from "../status-overview-item-metadata/status-overview-item-preview";
 import { model, overviewItem } from "../status-overview-status-input/status-overview.fixtures";
+import { OverviewLayoutContext } from "./overview-layout-context";
 
 const longText = "A very long update ".repeat(20).trim();
 
@@ -54,6 +56,23 @@ describe("week-page columns", () => {
     expect(
       screen.getByRole("textbox", { name: `Plan something — ${name}, Next week` }),
     ).toHaveAttribute("placeholder", "What is planned?");
+  });
+
+  it("shows each assigned stage once inside the title with one spoken description", () => {
+    const item = { ...overviewItem(1), stageNames: ["Development", "Testing", "Development"] };
+    render(
+      <OverviewLayoutContext.Provider value="week-page">
+        <StatusOverviewItemPreview item={item} onEditItem={vi.fn()} />
+      </OverviewLayoutContext.Provider>,
+    );
+    const title = screen.getByRole("button", { name: "Work item 1: Edit text, This week" });
+    expect(title).toHaveAccessibleDescription("Development, Testing");
+    expect(within(title).queryByRole("img")).toBeNull();
+    const text = within(title).getByText(item.text);
+    expect(Array.from(text.querySelectorAll("svg title"), (node) => node.textContent)).toEqual([
+      "Development",
+      "Testing",
+    ]);
   });
 
   it("starts a record from typing and splits pasted lines", async () => {

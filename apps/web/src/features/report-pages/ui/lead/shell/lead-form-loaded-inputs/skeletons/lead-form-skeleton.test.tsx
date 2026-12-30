@@ -73,7 +73,6 @@ describe("LeadFormSkeleton", () => {
     const root = screen.getByTestId("lead-form-skeleton");
     expect(Array.from(root.children, (child) => (child as HTMLElement).dataset.testid)).toEqual([
       "lead-skeleton-header",
-      "lead-skeleton-slides-tabs",
       "slide-skeleton",
     ]);
     expect(screen.getByTestId("slide-skeleton-strip")).toBeVisible();
@@ -170,14 +169,12 @@ describe("LeadFormSkeleton", () => {
     expect(actions[2]).toHaveClass("w-36");
   });
 
-  it("reserves the slides header and tabs line while the slides load", () => {
+  it("reserves a single toolbar and two weekly columns while slides load", () => {
     render(<LeadFormSkeleton mode="slides" />);
 
     expect(screen.getByTestId("lead-skeleton-header")).toHaveClass("lead-week-header");
-    expect(screen.getByTestId("lead-skeleton-slides-tabs")).toHaveAttribute(
-      "data-layout-key",
-      "report-context-toolbar",
-    );
+    expect(screen.queryByTestId("lead-skeleton-slides-tabs")).toBeNull();
+    expect(screen.getAllByTestId("slide-skeleton-column")).toHaveLength(2);
     expect(screen.queryByTestId("lead-skeleton-document-actions")).not.toBeInTheDocument();
   });
 

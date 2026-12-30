@@ -61,20 +61,12 @@ import { assertBlockedSubmit, openReviewStep, openWeekMore, openWriteStep } from
 registerE2eHooks();
 
 async function assertReviewCount() {
-  // Count only the direct blocker list. Status changes appear at confirmation.
   const { result } = await command([
     "eval",
-    `document.querySelectorAll('[data-testid="lead-submit-readiness"] > div > h3 ~ ul > li').length`,
+    'document.querySelectorAll("[data-blocking-issues] > li").length',
   ]);
   assert(typeof result === "number" && result > 0);
-  const readiness = await roleText("region", "Before you submit");
-  assert.match(
-    readiness,
-    new RegExp(
-      String.raw`\b${result} to review\. Complete the items below before submitting\.`,
-      "u",
-    ),
-  );
+  assert.equal(await getText('[data-guided-step="preview"] [data-step-count]'), String(result));
   return result;
 }
 
@@ -84,14 +76,10 @@ void test("completion guidance jumps to missing work", async () => {
   await clearRequests();
   await openReviewStep();
   await assertReviewCount();
-  // Only the list and the Review badge count blockers.
-  const blockers = refsByRole(
-    scopeSnapshot(await snapshot(), "region", "Before you submit"),
-    "link",
-  ).length;
-  assert(blockers > 0, "The readiness list must show blockers");
-  assert.equal(scopeCount(await snapshot(), "button", "What to fix"), 1);
-  await findRole("heading", "Fix before submitting", { action: "text" });
+  const page = await snapshot();
+  const panel = scopeSnapshot(page, "region", "Fix before submitting");
+  assert(refsByRole(panel, "link").length > 0, "The readiness list must show blockers");
+  assert.equal(scopeCount(page, "button", "What to fix"), 1);
   const reviewName = `Review "${LEAD_FORM_FIXTURE.carriedText}".`;
   const review = oneRef(await snapshot(), "link", reviewName);
   await centerControl(review);
