@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -140,7 +140,7 @@ describe("lead week on a phone", () => {
     expect(row).not.toContainElement(status); // the status is outside the button's text
     const describedBy = row.getAttribute("aria-describedby");
     expect(describedBy).toBeTruthy();
-    const description = document.getElementById(describedBy ?? "");
+    const description = document.getElementById(describedBy?.split(" ")[0] ?? "");
     expect(description).toHaveAttribute("data-record-status");
     expect(row.nextElementSibling).toBe(description); // and it is the visible line right below
     expect(description).toContainElement(status);
@@ -148,6 +148,15 @@ describe("lead week on a phone", () => {
     await user.click(row);
     expect(onEditItem).toHaveBeenCalledWith(record.editTarget);
     expect(onSetStatus).not.toHaveBeenCalled();
+  });
+
+  it("names each stage once alongside the record and keeps the status description", () => {
+    const record = { ...item, stageNames: ["Development", "Testing", "Development"] };
+    show([unit("Billing", [record])]);
+    const row = screen.getByRole("button", { name: /^Original text:/u });
+    expect(within(row).getByRole("img", { name: "Stage: Development" })).toBeVisible();
+    expect(within(row).getByRole("img", { name: "Stage: Testing" })).toBeVisible();
+    expect(row).toHaveAccessibleDescription("In progress Development, Testing");
   });
 
   it("does not mark a comma in a title as a priority", () => {
@@ -161,10 +170,53 @@ describe("lead week on a phone", () => {
     const { onEditItem } = show([unit("Billing", [item])]);
     await user.click(screen.getByRole("button", { name: "Actions: Original text" }));
     expect(screen.queryByRole("menuitemradio")).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "History" })).toBeNull();
     expect(screen.queryByRole("menuitem", { name: /Done|In progress/u })).toBeNull();
     await user.click(screen.getByRole("menuitem", { name: "Edit" }));
     expect(onEditItem).toHaveBeenCalledTimes(1);
     expect(onEditItem).toHaveBeenCalledWith(item.editTarget);
+  });
+
+  it("opens history from the only menu of a read-only record and returns focus", async () => {
+    const user = userEvent.setup();
+    const state = {
+      type: "current",
+      workflowStatus: "in_progress",
+      pausedReason: null,
+      nextStepText: null,
+      text: item.text,
+    } as const;
+    const record: StatusOverviewItem = {
+      ...item,
+      editTarget: null,
+      outcomeHistory: [
+        {
+          id: "event-1",
+          stableId: "stable-1",
+          outcome: "done",
+          reason: null,
+          actorId: "lead-1",
+          actorName: "Lead",
+          occurredAt: "2026-09-05T12:00:00.000Z",
+          beforeState: state,
+          afterState: { ...state, workflowStatus: "done" },
+          reversesEventId: null,
+        },
+      ],
+    };
+    show([unit("Billing", [record])]);
+    const dots = screen.getByRole("button", { name: "Actions: Original text" });
+    expect(screen.queryByRole("button", { name: /History/u })).toBeNull();
+    await user.click(dots);
+    await user.click(screen.getByRole("menuitem", { name: "History" }));
+    const dialog = await screen.findByRole("dialog", { name: "History" });
+    expect(within(dialog).getByRole("listitem")).toHaveTextContent("Lead");
+    expect(screen.queryByRole("menu")).toBeNull();
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(dots).toHaveFocus();
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("opens the actions menu from the keyboard and Escape gives the focus back", async () => {

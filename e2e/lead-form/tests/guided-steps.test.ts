@@ -21,12 +21,7 @@ import {
 import { openReviewStep, WEEK_HEADING } from "../week-page.js";
 import { saveActivityUpdate } from "./lifecycle/draft-persistence.js";
 import { clickCompletion, clickIn, startActivityUpdate } from "./lifecycle/entry-controls.js";
-import {
-  addCurrentCommitment,
-  assertSubmitted,
-  prepareSubmission,
-  withTallViewport,
-} from "./lifecycle/submission.js";
+import { assertSubmitted, prepareSubmission, withTallViewport } from "./lifecycle/submission.js";
 
 registerE2eHooks();
 
@@ -82,9 +77,7 @@ void test("three-step guided flow carries, adds an entry, previews, and submits"
   await startActivityUpdate(addedText);
   await saveActivityUpdate(addedText);
   await saveDraft();
-  await addCurrentCommitment("Исследование новых интеграций");
-  await addCurrentCommitment("Технический долг и рефакторинг");
-  await prepareSubmission();
+  await prepareSubmission(LEAD_FORM_FIXTURE.activityName);
 
   // Step 3: Review — verify read-only preview and confirm submission.
   await openReviewStep();

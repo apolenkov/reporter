@@ -7,9 +7,9 @@
 // scroll to the top and takes getBoundingClientRect().top of the header, the
 // heading and the first block under the heading or the tabs, plus the header
 // height, the menu position and the left edge of the heading, where a
-// scrollbar can shift it. Rows never fail the run; only a transition that did
-// not happen does. The first transitions compare the same header across the
-// weekly page, dashboard, History, Trends and Admin.
+// scrollbar can shift it. Rows remain diagnostic. Before resetting scroll,
+// check the desktop frame on the Head's Dashboard → History → Status path
+// where navigation must leave the complete header visible.
 import assert from "node:assert/strict";
 import { appendFile, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -398,6 +398,20 @@ async function recordMove(move: Move): Promise<boolean> {
   return entries.some((entry) => entry.jumped);
 }
 
+async function checkDesktopFrame(run: Run, step: Step): Promise<void> {
+  if (run.mobile || run.role !== "head" || step.kind !== "menu") return;
+  if (step.target !== "/reports" && step.target !== "/head/report") return;
+  const intact = await evalIn<boolean>(
+    run.browser,
+    `(() => {
+      const box = document.querySelector('[data-testid="nav-bar"]')?.getBoundingClientRect();
+      return window.scrollY === 0 && !!box && box.width > 0 && box.height > 0 &&
+        box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth;
+    })()`,
+  );
+  assert(intact, `Desktop navigation to ${step.target} moved or hid the header`);
+}
+
 /** One role at one width: open the home page, then walk the journey by clicks. */
 async function runWidth(
   browser: ShotBrowser,
@@ -422,6 +436,7 @@ async function runWidth(
     if (await clickStep(run, step)) {
       await waitFn(browser, step.verify, `${from} -> ${step.to}`);
       await waitFn(browser, AFTER_READY, `${step.to} settled`);
+      await checkDesktopFrame(run, step);
       const after = await measure(browser);
       jumps.push(await recordMove({ run, from, to: step.to, before, after }));
       from = step.to;

@@ -31,15 +31,14 @@ const FIRST_WORDING = "E2E circle first wording";
 const REVISED_WORDING = "E2E circle corrected wording";
 const REASON = "E2E circle return: name the delivered result";
 const PUBLISH_DIALOG = { role: "alertdialog", name: "Publish report?" } as const;
-// The reporter's own record plus the two that readiness needs.
-const CURRENT_ITEMS = 7;
+const ITEMS_AFTER_SECOND_ENTRY = 10;
 
 async function writeAndSubmit(): Promise<void> {
   await openLeadReport();
   await continueToWriteStep();
   await createItem(PRODUCT, "Current", { text: FIRST_WORDING });
-  await prepareSubmission();
-  await submitReport(CURRENT_ITEMS);
+  await prepareSubmission(PRODUCT.name);
+  await submitReport();
 }
 
 async function returnSection(): Promise<void> {
@@ -76,7 +75,7 @@ async function correctAndResubmit(): Promise<void> {
   await openLeadReport();
   await continueToWriteStep();
   await waitText(REVISED_WORDING);
-  await submitReport(CURRENT_ITEMS);
+  await submitReport();
 }
 
 async function publish(): Promise<void> {
@@ -154,7 +153,7 @@ void test("the first saved record keeps the return reason, mark and field positi
   assert.ok(Math.abs((await returnedFieldTop()) - before) <= 1);
   assert.ok((await roleText("region", "Reviewer feedback")).includes(REASON));
   assert.equal((await command(["eval", mark])).result, true);
-  await submitReport(CURRENT_ITEMS + 1);
+  await submitReport(ITEMS_AFTER_SECOND_ENTRY);
   await command(["wait", "--fn", `!${mark}`]);
   assert.ok(!(await snapshot()).snapshot.includes(REASON));
   await revokeWithoutVerdict(returnedAt);

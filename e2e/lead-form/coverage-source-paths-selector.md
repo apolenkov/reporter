@@ -57,9 +57,9 @@ saves nor retry a failed request repeatedly. Request-payload/count assertions
 and reload persistence remain independent evidence of actual writes.
 `waitDraftSaved` waits for the same settled status without activating Retry.
 
-Completion actions are located by the single Header completion group
-and its persistent `Submit` button (which advances to Step 3 on Steps 1–2 and opens
-`Confirm submission` on Step 3 alongside `Confirm and submit`), not by a Save button.
+On desktop, `Next → Review` opens Step 3 from `This and next`. On Step 3 the
+header shows `What to fix` for a blocked report or `Submit` for a ready one.
+Only the shared action opens `Confirm submission`. The preview has no second button.
 Editable drafts with prior open work open on Step 1 (`Review last week`); tests
 that edit the form call `continueToWriteStep` explicitly after opening or reloading
 to click `Continue to this and next week` and wait for `Status overview`.

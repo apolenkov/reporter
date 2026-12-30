@@ -218,6 +218,19 @@ it.each(["planned", "in_progress", "paused", "postponed", "done"] as const)(
   },
 );
 
+it("keeps a separator before the terminal choice when the toolbar owns Move", async () => {
+  render(
+    <OverviewLayoutContext value="week-page">
+      <StatusOverviewItemPreview item={item} onSetStatus={vi.fn()} onMoveItem={vi.fn()} />
+    </OverviewLayoutContext>,
+  );
+  expect(screen.getByRole("button", { name: "Move to next week" })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: MENU_TRIGGER }));
+  expect(screen.queryByRole("menuitem", { name: "Move to next week" })).toBeNull();
+  const terminal = screen.getByRole("menuitem", { name: "Won’t do…" });
+  expect(terminal.previousElementSibling).toBe(screen.getByRole("separator"));
+});
+
 it("explains a blocked weekly move without offering a duplicate action", async () => {
   const move = vi.fn();
   render(

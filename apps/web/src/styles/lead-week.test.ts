@@ -179,7 +179,10 @@ describe("lead-week.css", () => {
       (rule) => rule.selector === ".week-record-row .overview-record-trigger",
     );
     expect(text?.toString()).toContain("padding-inline: 0.75rem");
-    const notes = rules().find((rule) => rule.selector === ".week-record-notes");
+    const notes = rules().find((rule) => rule.selectors.includes(".week-record-notes"));
+    expect(notes?.selectors).toContain(
+      ".overview-record .week-record-copy > :is(p, span:not(.sr-only))",
+    );
     expect(notes?.toString()).toContain("padding-inline-start: 0.75rem");
     expect(css).not.toContain(".overview-record > p");
     expect(css).not.toContain("margin-inline-start: calc(var(--touch-target-min)");

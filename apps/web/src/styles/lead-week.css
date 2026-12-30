@@ -261,9 +261,14 @@
   background-color: var(--color-card);
 }
 
-/* Keep the explanation and its actions together without giving up touch targets. */
+/* Plain previous titles and inline notes have no padded title button. */
+.overview-record .week-record-copy > :is(p, span:not(.sr-only)),
 .week-record-notes {
   padding-inline-start: 0.75rem;
+}
+
+/* Keep the explanation and its actions together without giving up touch targets. */
+.week-record-notes {
   overflow: clip;
   overflow-clip-margin: 0.25rem;
 }

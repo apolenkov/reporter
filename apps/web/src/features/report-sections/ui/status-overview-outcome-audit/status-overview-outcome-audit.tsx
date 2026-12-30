@@ -111,18 +111,27 @@ interface OutcomeAuditProps {
   readonly compact?: boolean;
 }
 
-export function OutcomeAudit({ item, compact }: OutcomeAuditProps): JSX.Element | null {
+export function hasOutcomeHistory(item: StatusOverviewItem): boolean {
+  return item.resolution !== null || item.outcomeHistory.length > 0;
+}
+
+export function OutcomeHistory({ item }: Pick<OutcomeAuditProps, "item">): JSX.Element {
   const t = useTranslations("leadOverview");
-  const events = item.outcomeHistory;
-  if (item.resolution === null && events.length === 0) return null;
-  const list = (
+  return (
     <ul className="space-y-2 pb-1">
-      {events.map((event) => (
+      {item.outcomeHistory.map((event) => (
         <AuditEvent key={event.id} event={event} t={t} />
       ))}
       <UnlistedResolution item={item} t={t} />
     </ul>
   );
+}
+
+export function OutcomeAudit({ item, compact }: OutcomeAuditProps): JSX.Element | null {
+  const t = useTranslations("leadOverview");
+  if (!hasOutcomeHistory(item)) return null;
+  const events = item.outcomeHistory;
+  const list = <OutcomeHistory item={item} />;
   if (compact)
     return (
       <AuditPopover title={t("au.h")} count={events.length}>

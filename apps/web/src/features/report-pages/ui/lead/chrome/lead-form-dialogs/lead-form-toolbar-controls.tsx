@@ -158,7 +158,7 @@ function ToolbarViewCluster({
       <LeadReportViewModeToggle
         reportHref={reportHref}
         slidesHref={targetReportId ? `${reportHref}?mode=slides` : LEAD_REPORT_ROUTE}
-        desktopLabels={desktopLabels}
+        labels={desktopLabels ? "desktop" : "icons"}
       />
     </>
   );

@@ -110,8 +110,27 @@ describe("week-page columns", () => {
     expect(grid).toHaveClass("gap-2", "@xl/record:grid-cols-[minmax(0,1fr)_auto]");
     expect(grid?.firstElementChild).toContainElement(title);
     expect(grid?.firstElementChild).toContainElement(note);
+    expect(note.parentElement).toHaveClass("week-record-copy");
     expect(grid?.lastElementChild).toHaveClass("week-record-actions");
     expect(note).toHaveClass("text-muted-foreground");
+  });
+
+  it("uses the aligned text column for the plain title of a previous plan", () => {
+    const item: StatusOverviewItem = {
+      ...overviewItem(1),
+      source: "previous",
+      editTarget: null,
+      continuity: null,
+      verdict: "pending",
+    };
+    render(
+      <OverviewLayoutContext value="week-page">
+        <StatusOverviewItemPreview item={item} />
+      </OverviewLayoutContext>,
+    );
+    const title = screen.getByText(item.text);
+    expect(title.closest(".week-record-copy > span:not(.sr-only)")).toBeInTheDocument();
+    expect(title.closest("button")).toBeNull();
   });
 
   it("leaves read-only weeks outside the editing surface", () => {

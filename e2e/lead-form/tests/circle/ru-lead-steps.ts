@@ -114,6 +114,13 @@ export async function writeWeek(input: Input, record: string): Promise<void> {
   await continueToWrite(input);
   await addRecord(input, RECORD_PRODUCT, record);
   await addRecord(input, LEAD_FORM_FIXTURE.singleStageProductName, SECOND_RECORD);
+  for (const activity of [
+    LEAD_FORM_FIXTURE.activityName,
+    "Исследование новых интеграций",
+    "Технический долг и рефакторинг",
+  ]) {
+    await addRecord(input, activity, `E2E работа за неделю: ${activity}`);
+  }
   await confirmCarriedItem(input);
   await waitSaved();
 }

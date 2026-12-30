@@ -58,7 +58,7 @@ function ReportActions({ header }: Pick<PhoneWeekSheetProps, "header">) {
       aria-label={t("header.actionsLegend")}
       className="grid min-w-0 justify-items-start gap-1 border-t border-border-subtle px-4 pt-2 pb-4"
     >
-      <WeekViewMode reportId={view.data.targetReportId} slidesMode={false} />
+      <WeekViewMode reportId={view.data.targetReportId} slidesMode={false} labels="always" />
       <FillFromEntry view={view} pendingInput={pendingInput} />
       <ViewPreferences view={view} />
       <FullDeadline view={view} />
