@@ -9,7 +9,10 @@ import * as React from "react";
 type Heading = "h1" | "h2" | "h3" | "p";
 
 const EMPTY_STATE_SIZES = {
-  default: { box: "py-10", title: "text-base font-semibold text-foreground" },
+  default: {
+    box: "rounded-lg border border-dashed border-border bg-surface-empty py-10",
+    title: "text-base font-semibold text-foreground",
+  },
   /** A one-line note inside a section, a column or a list. */
   compact: { box: "py-6", title: "text-sm text-muted-foreground" },
 } as const;
@@ -51,7 +54,7 @@ export function EmptyState({
     <div
       data-slot="empty-state"
       className={cn(
-        "flex flex-col items-center gap-1 rounded-lg border border-dashed border-border bg-surface-empty px-4 text-center break-words sm:px-6",
+        "flex flex-col items-center min-w-0 gap-1 px-4 text-center [overflow-wrap:anywhere] sm:px-6",
         sizing.box,
         className,
       )}

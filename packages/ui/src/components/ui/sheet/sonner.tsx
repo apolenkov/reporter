@@ -43,7 +43,7 @@ const TOAST_STYLE = {
   zIndex: "var(--layer-toast)",
 };
 
-/** Global toast host for the current light design surface. */
+/** Global toast host for the active design surface. */
 const Toaster = ({
   theme: themeOverride,
   style: styleOverride,

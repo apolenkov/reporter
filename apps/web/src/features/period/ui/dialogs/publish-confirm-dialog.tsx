@@ -77,12 +77,7 @@ function ReadinessRow({
 }
 
 function ValueSkeleton() {
-  return (
-    <span
-      aria-hidden="true"
-      className="inline-block h-4 w-14 animate-pulse rounded bg-[var(--color-border)] align-middle motion-reduce:animate-none"
-    />
-  );
+  return <span aria-hidden="true" className="inline-block h-4 w-14 skeleton align-middle" />;
 }
 
 function ReadinessRows({ facts }: { readonly facts: PublicationFacts | null }) {
