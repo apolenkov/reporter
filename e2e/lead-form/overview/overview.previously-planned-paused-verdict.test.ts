@@ -144,7 +144,7 @@ void test("Previous verdict then an explicit edit replans active work without ch
   await reloadOverview();
   // The answered plan leaves its row: the rewritten record stands in This week
   // with its continuation audit, and the prior commitment itself is not edited.
-  await findRole("DisclosureTriangle", "History · 1", { action: "click" });
+  await findRole("DisclosureTriangle", "History 1", { action: "click" });
   const replanned = await weekBlock("This week", "E2E explicitly replanned prior work", PRODUCT);
   assert.ok(replanned.includes(`Continued by ${LEAD_FORM_FIXTURE.leadName}`));
   assert.equal(
@@ -367,7 +367,7 @@ void test("outcome and restore failures retain inputs and retry with audit", asy
     assert.ok(retained.includes(text));
     assert.ok(retained.includes("The audit history is retained."));
     assert.ok((await weekBlock("This week", text)).includes(`Won't do · ${reason}`));
-    assert.equal(scopeCount(await snapshot(), "DisclosureTriangle", "History · 1"), 1);
+    assert.equal(scopeCount(await snapshot(), "DisclosureTriangle", "History 1"), 1);
   } finally {
     await command(["network", "unroute", restoreRoute]);
   }
@@ -376,7 +376,7 @@ void test("outcome and restore failures retain inputs and retry with audit", asy
   await waitClosed({ role: "form", name: "Restore plan" });
   await reloadOverview();
   assert.equal(await statusButtonCount(text), 1);
-  await findRole("DisclosureTriangle", "History · 2", { action: "click" });
+  await findRole("DisclosureTriangle", "History 2", { action: "click" });
   const restored = await weekBlock("This week", text);
   assert.ok(restored.includes(`Marked Won't do by ${LEAD_FORM_FIXTURE.leadName}`));
   assert.ok(restored.includes(reason));

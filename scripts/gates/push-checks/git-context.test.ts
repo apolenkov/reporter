@@ -328,6 +328,13 @@ import "./${dist}/types/root-params.d.ts";
         expect(() => {
           assertOutgoingWorktree(root, head);
         }).not.toThrow();
+        const declaration = join(root, "apps/web/next-env.d.ts");
+        const generated = join(root, ".git/generated.d.ts");
+        renameSync(declaration, generated);
+        symlinkSync(generated, declaration);
+        expect(() => {
+          assertOutgoingWorktree(root, head);
+        }).toThrow("ignored source inputs differ");
       } finally {
         rmSync(root, { recursive: true, force: true });
       }

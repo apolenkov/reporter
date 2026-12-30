@@ -5,14 +5,17 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../../../../features/report-pages", () => ({
-  LeadForm: ({ mode }: { readonly mode: string }) => (
-    <div data-testid="lead-form" data-mode={mode} />
-  ),
-  LeadFormSkeleton: ({ mode }: { readonly mode: string }) => (
-    <div data-testid="lead-form-skeleton" data-mode={mode} />
-  ),
-}));
+vi.mock(
+  "../../../../features/report-pages/ui/lead/shell/lead-form-unfinished-save/lead-form",
+  () => ({
+    LeadForm: ({ mode }: { readonly mode: string }) => (
+      <div data-testid="lead-form" data-mode={mode} />
+    ),
+    LeadFormSkeleton: ({ mode }: { readonly mode: string }) => (
+      <div data-testid="lead-form-skeleton" data-mode={mode} />
+    ),
+  }),
+);
 
 import { QueryWrapper } from "../../../../test-utils/query-wrapper";
 import LeadReportPage from "./page";

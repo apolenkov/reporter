@@ -146,7 +146,7 @@ const foreignContentSectionSelect = {
     select: {
       stableId: true,
       id: true,
-      productId: true,
+      projectId: true,
       text: true,
       owner: true,
       deadline: true,
@@ -198,23 +198,23 @@ function inRecordOrder<T extends { stableId: string }>(rows: readonly T[]) {
   return rows.toSorted(compareReportRecords).map((row) => omitProperties(row, ["stableId"]));
 }
 
+interface ForeignContentSection {
+  stageStatuses: {
+    status: $Enums.TrafficLightStatus | null;
+    stageId: string;
+    projectId: string;
+  }[];
+  items: ForeignContentItemRow[];
+  risks: ForeignContentRiskRow[];
+  decisions: ForeignContentDecisionRow[];
+  authorId: string;
+}
+
 export async function fetchForeignContentSections(
   prisma: PrismaReader,
   reportId: string,
   otherUserIds: string[],
-): Promise<
-  {
-    stageStatuses: {
-      status: $Enums.TrafficLightStatus | null;
-      stageId: string;
-      projectId: string;
-    }[];
-    items: ForeignContentItemRow[];
-    risks: ForeignContentRiskRow[];
-    decisions: ForeignContentDecisionRow[];
-    authorId: string;
-  }[]
-> {
+): Promise<ForeignContentSection[]> {
   const sections = await prisma.reportSection.findMany({
     where: { reportId, authorId: { in: otherUserIds } },
     select: foreignContentSectionSelect,
@@ -223,6 +223,9 @@ export async function fetchForeignContentSections(
     ...section,
     items: inRecordOrder(section.items),
     risks: inRecordOrder(section.risks),
-    decisions: inRecordOrder(section.decisions),
+    decisions: inRecordOrder(section.decisions).map(({ projectId, ...decision }) => ({
+      ...decision,
+      productId: projectId,
+    })),
   }));
 }

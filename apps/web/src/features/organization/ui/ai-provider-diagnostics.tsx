@@ -6,6 +6,7 @@ import { ChevronDown } from "lucide-react";
 import { type JSX, useId, useState } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
+import { DISCLOSURE_SUMMARY_CLASS } from "../../../shared/ui/layout/disclosure-summary";
 import { AiProviderRetainedRevisions } from "./ai-provider-form-actions/ai-provider-retained-revisions";
 import { AiProviderRevisionDetails } from "./ai-provider-form-actions/ai-provider-revision-details";
 import type { AiProviderMutations } from "./ai-provider-mutations/ai-provider-mutations";
@@ -42,7 +43,7 @@ function DiagnosticsSummary({
       id={id}
       aria-controls={panelId}
       aria-expanded={open}
-      className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-[var(--radius-sm)] py-1 text-sm font-semibold text-[var(--color-foreground)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-accent)] [&::-webkit-details-marker]:hidden"
+      className={`${DISCLOSURE_SUMMARY_CLASS} gap-3 py-1 outline-none focus-visible:ring-[var(--color-brand-accent)]`}
       onClick={(event) => {
         event.preventDefault();
         onToggle();

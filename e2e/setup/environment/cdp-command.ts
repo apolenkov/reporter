@@ -138,7 +138,11 @@ function abortError(signal: AbortSignal): Error {
     : new Error("CDP connect aborted", { cause: signal.reason });
 }
 
-export function awaitSocketOpen(socket: WebSocket, signal?: AbortSignal): Promise<void> {
+export function awaitSocketOpen(
+  socket: Pick<CdpSocket, "addEventListener">,
+  signal?: AbortSignal,
+): Promise<void> {
+  if (signal?.aborted) return Promise.reject(abortError(signal));
   return new Promise<void>((resolve, reject) => {
     const failed = () => {
       reject(new Error("CDP connect"));

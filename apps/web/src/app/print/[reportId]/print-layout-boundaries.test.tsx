@@ -8,9 +8,8 @@ import { makeWeeklyReportFixture } from "../../../test-utils/report-section-fixt
 import type { PrintActivityReport } from "./print-activity-projection";
 import { PrintProductSection } from "./print-product-section";
 import {
-  PrintActivityReports,
+  PrintObjectReports,
   PrintPortfolioOverview,
-  PrintProductReports,
 } from "./print-report-sections/print-report-sections";
 import { PrintReportStyles } from "./print-report-sections/print-report-styles";
 import { PrintReportTemplate } from "./print-report-sections/print-report-template";
@@ -92,7 +91,7 @@ describe("print layout boundaries", () => {
     );
     const view = mapWeeklyReport(source);
     expect(view.products).toEqual([]);
-    const { container } = render(<PrintProductReports view={view} />);
+    const { container } = render(<PrintObjectReports reports={view.products} />);
     expect(container).toBeEmptyDOMElement();
   });
 
@@ -115,9 +114,9 @@ describe("print layout boundaries", () => {
     );
     const view = mapWeeklyReport(source);
     expect(view.products).toHaveLength(1);
-    const { container } = render(<PrintProductReports view={view} />);
+    const { container } = render(<PrintObjectReports reports={view.products} />);
     expect(container.querySelectorAll(".page-break-before")).toHaveLength(1);
-    const heading = screen.getByRole("heading", { name: "Product Reports" });
+    const heading = screen.getByRole("heading", { name: "Object reports" });
     expect(heading.nextElementSibling).toContainElement(
       screen.getByRole("heading", { name: "Core product" }),
     );
@@ -149,7 +148,7 @@ describe("print layout boundaries", () => {
     const { container } = render(<PrintReportTemplate data={source} />);
     expect(screen.queryByRole("heading", { name: "Product Reports" })).not.toBeInTheDocument();
     expect(container.querySelector(".page-break-before")).toBeNull();
-    expect(screen.getByRole("heading", { name: "Activity Reports" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Object reports" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Support rotation" })).toBeInTheDocument();
   });
 
@@ -179,12 +178,12 @@ describe("print layout boundaries", () => {
     const { container } = render(
       <>
         <PrintReportStyles />
-        <PrintActivityReports reports={[makeActivityReport()]} />
+        <PrintObjectReports reports={[makeActivityReport()]} />
       </>,
     );
 
     const reportsHeading = screen.getByRole("heading", {
-      name: "Activity Reports",
+      name: "Object reports",
     });
     const firstReport = reportsHeading.nextElementSibling;
     const activityHeading = screen.getByRole("heading", {

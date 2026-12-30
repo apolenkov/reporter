@@ -2,13 +2,17 @@ import {
   draftSaveSchema,
   incompleteDraftSaveSchema,
   type ReportSectionReadModel,
+  submitSectionSchema,
 } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import {
+  makeProjectFixture,
   makeReportSectionFixture,
   type ReportSectionFixture,
 } from "../../../../test-utils/report-section-fixtures";
+import { encodeDraftSaveComparisonKey } from "../autosave/conflict-retained-edits/draft-save-comparison-key";
+import { applyDraftPatch } from "../lead-form/draft/lead-form-draft-patch";
 import { countLocalOnlyRows, sectionToDraftPayload } from "./lead-section-draft-payload";
 import { buildLeadSubmitPayload } from "./lead-submit-payload";
 
@@ -246,6 +250,80 @@ describe("sectionToDraftPayload", () => {
     });
 
     expect(parsed.error?.issues ?? []).toEqual([]);
+  });
+});
+
+describe("weekly project fields", () => {
+  const edit = { kind: "activity-status", activityId: PROJECT_ID } as const;
+  const project = makeProjectFixture({ projectId: PROJECT_ID });
+
+  it("saves both edits without turning a blocking risk into the author's mark", () => {
+    const section = makeSection({
+      projects: [
+        {
+          ...project,
+          reportedStatus: "green",
+          trafficLight: "red",
+          linkedProducts: [{ productId: ITEM_ID, productName: "Portal" }],
+        },
+      ],
+      risks: [{ ...makeRisk("Delay"), severity: "blocked" }],
+    });
+    const titled = applyDraftPatch(section, { ...edit, titleOverride: "Launch" });
+    const updated = applyDraftPatch(titled, { ...edit, note: "On Friday" });
+    const draft = sectionToDraftPayload(updated);
+    const row = { projectId: PROJECT_ID, titleOverride: "Launch", note: "On Friday" };
+    expect(updated.projects[0]).toEqual({ ...section.projects[0], ...row });
+    expect(updated.activities).toEqual([]);
+    expect(encodeDraftSaveComparisonKey(draft)).not.toBe(
+      encodeDraftSaveComparisonKey(sectionToDraftPayload(titled)),
+    );
+    expect(draft.projectStatuses).toStrictEqual([row]);
+    expect(incompleteDraftSaveSchema.parse({ ...draft, version: 1 }).projectStatuses).toEqual([
+      row,
+    ]);
+    const submit = submitSectionSchema.parse(buildLeadSubmitPayload(draft, 2));
+    expect(submit.projectStatuses).toStrictEqual([{ ...row, status: "green" }]);
+  });
+
+  it.each(["titleOverride", "note"] as const)("clears only %s and omits absent text", (field) => {
+    const section = makeSection({ projects: [{ ...project, [field]: "Old" }] });
+    const updated = applyDraftPatch(section, { ...edit, [field]: null });
+    const draft = sectionToDraftPayload(updated);
+    const row = { projectId: PROJECT_ID, [field]: null };
+    expect(draft.projectStatuses).toStrictEqual([row]);
+    expect(buildLeadSubmitPayload(draft, 2).projectStatuses).toStrictEqual([
+      { ...row, status: "green" },
+    ]);
+  });
+
+  it("keeps projects with another lead's stages out of the weekly editor", () => {
+    const section = makeSection({
+      projects: [
+        {
+          ...project,
+          stageSet: [{ stageId: ITEM_ID, stageName: "Development", sortOrder: 1 }],
+          trafficLight: "green",
+          titleOverride: "Earlier",
+          note: "Earlier note",
+        },
+      ],
+    });
+    const updated = applyDraftPatch(section, { ...edit, note: "New" });
+    expect(updated.projects).toEqual(section.projects);
+    expect(sectionToDraftPayload(updated).projectStatuses).toStrictEqual([
+      { projectId: PROJECT_ID, status: "green" },
+    ]);
+  });
+
+  it("keeps a legacy activity edit on the activity alone", () => {
+    const section = makeSection({
+      projects: [project],
+      activities: [{ activityId: PROJECT_ID, activityName: "Hiring", status: null }],
+    });
+    const updated = applyDraftPatch(section, { ...edit, note: "Interview" });
+    expect(updated.activities[0]?.note).toBe("Interview");
+    expect(updated.projects).toEqual(section.projects);
   });
 });
 

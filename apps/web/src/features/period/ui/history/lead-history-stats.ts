@@ -36,3 +36,17 @@ export function worstWeekTone({
   if (trafficLights.yellow > 0) return "at-risk";
   return trafficLights.green > 0 && trafficLights.empty === 0 ? "on-track" : "none";
 }
+
+interface ComparisonRow {
+  readonly key: "blocked" | "atRisk" | "onTrack" | "noStatus" | "risks" | "items";
+  readonly pick: (entry: HistoryEntry) => number;
+}
+
+export const COMPARISON_ROWS: readonly ComparisonRow[] = [
+  { key: "blocked", pick: ({ trafficLights }) => trafficLights.red },
+  { key: "atRisk", pick: ({ trafficLights }) => trafficLights.yellow },
+  { key: "onTrack", pick: ({ trafficLights }) => trafficLights.green },
+  { key: "noStatus", pick: ({ trafficLights }) => trafficLights.empty },
+  { key: "risks", pick: ({ riskCount }) => riskCount },
+  { key: "items", pick: ({ itemCount }) => itemCount },
+];

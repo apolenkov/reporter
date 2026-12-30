@@ -86,6 +86,7 @@ function useLeadSlidesReads(args: UseLeadSlidesDataArgs) {
     crossAuthors: queries.crossAuthorsQ.data,
     foreignContent,
     isOwnDeck: request.isOwnDeck,
+    currentUserId: request.currentUserId,
     isEveryone: request.isEveryone,
     visibilityHydrated,
   });

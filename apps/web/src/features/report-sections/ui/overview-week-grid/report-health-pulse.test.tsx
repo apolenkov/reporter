@@ -55,7 +55,7 @@ describe("ReportHealthPulseView", () => {
     );
     expect(summary).toBeVisible();
     expect(
-      screen.getByText(/Products with a status but without a risk or blocker: 2/),
+      screen.getByText(/Objects with a status but without a risk or blocker: 2/),
     ).toBeVisible();
     const details = summary.closest("details");
     expect(details).not.toHaveAttribute("open");

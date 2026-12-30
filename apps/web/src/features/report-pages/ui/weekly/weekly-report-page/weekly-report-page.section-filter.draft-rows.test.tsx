@@ -75,6 +75,16 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
           trafficLight: "red" as const,
         },
       ],
+      risks: [
+        {
+          id: "33333333-3333-4333-8333-bbbbbbbbbb11",
+          projectId: PRODUCT_ID_A,
+          risk: "Draft release blocker",
+          impact: "Release stops",
+          mitigation: "Use fallback",
+          severity: "blocked" as const,
+        },
+      ],
       items: (draftSection().items ?? []).map((item) => ({
         ...item,
         projectId: PRODUCT_ID_A,

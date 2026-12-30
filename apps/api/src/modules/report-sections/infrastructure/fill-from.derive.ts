@@ -9,39 +9,38 @@ export function remapNextToCurrentStatus<WF extends string>(status: WF): WF | "i
   return status === "planned" || status === "postponed" ? "in_progress" : status;
 }
 
-// Carry only if product-parented or activity still on target (XOR CHECK).
+// A fill must not reintroduce an object outside the target section.
 export function isCarryable(
-  row: { activityId: string | null },
-  targetActivityIds: ReadonlySet<string>,
+  row: { projectId: string },
+  targetProjectIds: ReadonlySet<string>,
 ): boolean {
-  return row.activityId === null || targetActivityIds.has(row.activityId);
+  return targetProjectIds.has(row.projectId);
 }
 
 // An incomplete risk or decision is its author's private draft of the source
 // week: Fill From never copies it, whatever the target holds. The source keeps it.
 export function carryableRisks<
   T extends {
-    activityId: string | null;
+    projectId: string;
     impact: string | null;
     mitigation: string | null;
   },
 >(
   rows: readonly T[],
-  targetActivityIds: ReadonlySet<string>,
+  targetProjectIds: ReadonlySet<string>,
 ): (T & { readonly impact: string; readonly mitigation: string })[] {
-  return rows.filter(isCompleteRisk).filter((row) => isCarryable(row, targetActivityIds));
+  return rows.filter(isCompleteRisk).filter((row) => isCarryable(row, targetProjectIds));
 }
 
-export function carryableDecisions<T extends { activityId: string | null; impact: string | null }>(
+export function carryableDecisions<T extends { projectId: string; impact: string | null }>(
   rows: readonly T[],
-  targetActivityIds: ReadonlySet<string>,
+  targetProjectIds: ReadonlySet<string>,
 ): (T & { readonly impact: string })[] {
-  return rows.filter(isCompleteDecision).filter((row) => isCarryable(row, targetActivityIds));
+  return rows.filter(isCompleteDecision).filter((row) => isCarryable(row, targetProjectIds));
 }
 
 interface SourceItem<WF extends string> {
-  readonly projectId: string | null;
-  readonly activityId: string | null;
+  readonly projectId: string;
   readonly text: string;
   readonly tag: string;
   readonly workflowStatus: WF;
@@ -51,8 +50,7 @@ interface SourceItem<WF extends string> {
 
 interface FilledItemRow<WF extends string> {
   reportSectionId: string;
-  projectId: string | null;
-  activityId: string | null;
+  projectId: string;
   type: "current";
   text: string;
   tag: string;
@@ -69,7 +67,6 @@ export function toFilledItemRows<WF extends string>(
   return sourceRows.map((i) => ({
     reportSectionId: targetSectionId,
     projectId: i.projectId,
-    activityId: i.activityId,
     type: "current" as const,
     text: i.text,
     tag: i.tag,
@@ -81,8 +78,7 @@ export function toFilledItemRows<WF extends string>(
 }
 
 interface SourceRisk {
-  readonly projectId: string | null;
-  readonly activityId: string | null;
+  readonly projectId: string;
   readonly risk: string;
   readonly impact: string;
   readonly mitigation: string;
@@ -92,8 +88,7 @@ interface SourceRisk {
 
 interface FilledRiskRow {
   reportSectionId: string;
-  projectId: string | null;
-  activityId: string | null;
+  projectId: string;
   risk: string;
   impact: string;
   mitigation: string;
@@ -108,7 +103,6 @@ export function toFilledRiskRows(
   return sourceRows.map((r) => ({
     reportSectionId: targetSectionId,
     projectId: r.projectId,
-    activityId: r.activityId,
     risk: r.risk,
     impact: r.impact,
     mitigation: r.mitigation,
@@ -124,8 +118,7 @@ interface SourceDecision {
   readonly impact: string;
   readonly resolvedAt: Date | null;
   readonly stageNames: string[];
-  readonly productId: string | null;
-  readonly activityId: string | null;
+  readonly projectId: string;
 }
 
 interface FilledDecisionRow {
@@ -136,8 +129,7 @@ interface FilledDecisionRow {
   impact: string;
   resolvedAt: Date | null;
   stageNames: string[];
-  productId: string | null;
-  activityId: string | null;
+  projectId: string;
 }
 
 export function toFilledDecisionRows(
@@ -152,7 +144,6 @@ export function toFilledDecisionRows(
     impact: d.impact,
     resolvedAt: d.resolvedAt,
     stageNames: d.stageNames,
-    productId: d.productId,
-    activityId: d.activityId,
+    projectId: d.projectId,
   }));
 }

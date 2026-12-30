@@ -9,8 +9,8 @@ import {
   DECISION_DIALOG,
   fill,
   openSlides,
-  type ParentCase,
   PARENTS,
+  type ParentScenario,
   persistedReload,
   ref,
   type SlideRecord,
@@ -27,8 +27,8 @@ import { deleteSlideRecord, openSlideRecord, saveSlide } from "./slide-records.j
 
 const MITIGATION_LABEL = "Mitigation *";
 
-async function createEditDeleteRisk(parent: ParentCase): Promise<void> {
-  const text = `E2E ${parent.kind} risk`;
+async function createEditDeleteRisk(parent: ParentScenario): Promise<void> {
+  const text = `E2E ${parent.label} risk`;
   await openLeadReport();
   await continueToWriteStep();
   await createRisk(parent, text);
@@ -38,7 +38,7 @@ async function createEditDeleteRisk(parent: ParentCase): Promise<void> {
   assert.equal(await value("textbox", "Risk *"), text);
   assert.equal(await value("textbox", "Impact *"), `${text} impact`);
   assert.equal(await value("textbox", MITIGATION_LABEL), `${text} mitigation`);
-  if (parent.kind === "product") {
+  if (!parent.unstaged) {
     assert.equal(await checked("Development"), true);
     assert.equal(await checked("Testing"), true);
   }
@@ -54,8 +54,8 @@ async function createEditDeleteRisk(parent: ParentCase): Promise<void> {
   await deleteSlideRecord(record, "Delete risk?");
 }
 
-async function createEditDeleteDecision(parent: ParentCase): Promise<void> {
-  const text = `E2E ${parent.kind} decision`;
+async function createEditDeleteDecision(parent: ParentScenario): Promise<void> {
+  const text = `E2E ${parent.label} decision`;
   await openLeadReport();
   await continueToWriteStep();
   await createDecision(parent, text);
@@ -67,7 +67,7 @@ async function createEditDeleteDecision(parent: ParentCase): Promise<void> {
   assert.equal(await deadlineValue(), "2000-01-01");
   // The inline form accepts any date; the slide editor flags a past one.
   await waitText("Deadline is in the past.");
-  if (parent.kind === "product") {
+  if (!parent.unstaged) {
     assert.equal(await checked("Development"), true);
     assert.equal(await checked("Testing"), true);
   }
@@ -83,11 +83,11 @@ async function createEditDeleteDecision(parent: ParentCase): Promise<void> {
 
 export function registerRiskDecisionEditingCases(): void {
   for (const parent of PARENTS) {
-    void test(`${parent.kind} risks support create, edit and delete`, () =>
+    void test(`${parent.label} risks support create, edit and delete`, () =>
       createEditDeleteRisk(parent));
   }
   for (const parent of PARENTS) {
-    void test(`${parent.kind} decisions support create, edit and delete`, () =>
+    void test(`${parent.label} decisions support create, edit and delete`, () =>
       createEditDeleteDecision(parent));
   }
 }

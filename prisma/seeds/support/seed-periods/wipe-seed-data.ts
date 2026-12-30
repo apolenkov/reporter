@@ -1,15 +1,11 @@
 import type { PrismaClient } from "@prisma/client";
 
-// Record-level children and their section/activity parents.
+// Record-level children and their section/project parents.
 async function deleteSectionGraph(prisma: PrismaClient): Promise<void> {
   await prisma.recordComment.deleteMany({});
   await prisma.item.deleteMany({});
   await prisma.risk.deleteMany({});
   await prisma.decision.deleteMany({});
-  await prisma.activityStatus.deleteMany({});
-  await prisma.projectActivityLead.deleteMany({});
-  await prisma.projectActivityProduct.deleteMany({});
-  await prisma.projectActivity.deleteMany({});
   await prisma.stageStatus.deleteMany({});
   await prisma.projectStatus.deleteMany({});
   await prisma.sectionReview.deleteMany({});
@@ -32,11 +28,13 @@ async function deleteReportGraph(prisma: PrismaClient): Promise<void> {
   await prisma.report.deleteMany({});
 }
 
-// Remaining graph edges and their parents.
+// Remaining graph edges and their parents. ProjectLead (lead FK is Restrict)
+// and ReportObjectLink (both endpoints) must precede their users and projects.
 async function deleteCatalogAndAccounts(prisma: PrismaClient): Promise<void> {
   await prisma.stageAssignment.deleteMany({});
   await prisma.viewerGroupAccess.deleteMany({});
-  await prisma.groupProduct.deleteMany({});
+  await prisma.projectLead.deleteMany({});
+  await prisma.reportObjectLink.deleteMany({});
   await prisma.project.deleteMany({});
   await prisma.stage.deleteMany({});
   await prisma.userActionLog.deleteMany({});
@@ -65,4 +63,11 @@ export async function wipeSeedData(prisma: PrismaClient): Promise<void> {
   await deleteSectionGraph(prisma);
   await deleteReportGraph(prisma);
   await deleteCatalogAndAccounts(prisma);
+  // Clear derived data after the last source trigger. Provider tests cascade.
+  await prisma.semanticEmbedding.deleteMany({});
+  await prisma.semanticSourceState.deleteMany({});
+  await prisma.aiFeaturePromptControl.deleteMany({});
+  await prisma.aiPromptBundleRevision.deleteMany({});
+  await prisma.aiProviderControl.deleteMany({});
+  await prisma.aiProviderConfiguration.deleteMany({});
 }

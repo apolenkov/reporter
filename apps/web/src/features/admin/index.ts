@@ -4,7 +4,7 @@ export {
   type AdminTab,
   isAdminTab,
 } from "./model/admin-tab-dependencies";
-export { AdminPanel } from "./ui/activities-table/admin-panel";
+export { AdminPanel } from "./ui/admin-panel/admin-panel";
 export { AdminTabsMobileSelect } from "./ui/admin-tabs-mobile-select/admin-tabs-mobile-select";
 export { JobsTabLabel } from "./ui/admin-tabs-mobile-select/jobs-tab-label";
 export {

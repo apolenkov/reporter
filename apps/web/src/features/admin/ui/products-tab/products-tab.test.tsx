@@ -174,7 +174,7 @@ describe("ProductsTab — Add/Edit dialog a11y", () => {
     const user = userEvent.setup();
     renderTab();
 
-    await user.click(screen.getByRole("button", { name: /add product/i }));
+    await user.click(screen.getByRole("button", { name: /add object/i }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
     // Fire Escape on the document — the useEffect listener should close it.
@@ -186,7 +186,7 @@ describe("ProductsTab — Add/Edit dialog a11y", () => {
     const user = userEvent.setup();
     renderTab();
 
-    await user.click(screen.getByRole("button", { name: /add product/i }));
+    await user.click(screen.getByRole("button", { name: /add object/i }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /^cancel$/i }));
@@ -197,7 +197,7 @@ describe("ProductsTab — Add/Edit dialog a11y", () => {
     const user = userEvent.setup();
     renderTab();
 
-    await user.click(screen.getByRole("button", { name: /add product/i }));
+    await user.click(screen.getByRole("button", { name: /add object/i }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
     await user.click(screen.getByTestId("crud-sheet"));
@@ -208,7 +208,7 @@ describe("ProductsTab — Add/Edit dialog a11y", () => {
     const user = userEvent.setup();
     renderTab();
 
-    await user.click(screen.getByRole("button", { name: /add product/i }));
+    await user.click(screen.getByRole("button", { name: /add object/i }));
     const dialog = screen.getByRole("dialog");
     expect(dialog).toBeInTheDocument();
 
@@ -223,7 +223,7 @@ describe("ProductsTab — Add/Edit dialog a11y", () => {
     captured["admin.saveProject"]?.mutationFn.mockReturnValue(new Promise<never>(() => undefined));
 
     openAddAndPickLead();
-    fireEvent.click(screen.getByRole("button", { name: "Add product" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add object" }));
 
     await screen.findByRole("button", { name: "Saving…" });
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
@@ -242,8 +242,8 @@ describe("ProductsTab — Add/Edit dialog a11y", () => {
     const user = userEvent.setup();
 
     openAddAndPickLead();
-    const name = screen.getByLabelText(/product name/i);
-    await user.click(screen.getByRole("button", { name: "Add product" }));
+    const name = screen.getByLabelText(/object name/i);
+    await user.click(screen.getByRole("button", { name: "Add object" }));
 
     await screen.findByRole("button", { name: "Saving…" });
     expect(name).toBeDisabled();
@@ -271,13 +271,13 @@ describe("ProductsTab — focus management", () => {
     vi.clearAllMocks();
   });
 
-  it("moves focus to the product name when the dialog opens", async () => {
+  it("moves focus to the object name when the dialog opens", async () => {
     const user = userEvent.setup();
     renderTab();
 
-    await user.click(screen.getByRole("button", { name: /add product/i }));
+    await user.click(screen.getByRole("button", { name: /add object/i }));
 
-    const input = screen.getByLabelText(/product name/i);
+    const input = screen.getByLabelText(/object name/i);
     // The shared dialog-focus hook moves focus to the first enabled control.
     expect(input).toHaveFocus();
   });
@@ -286,7 +286,7 @@ describe("ProductsTab — focus management", () => {
     const user = userEvent.setup();
     renderTab();
 
-    const addBtn = screen.getByRole("button", { name: /add product/i });
+    const addBtn = screen.getByRole("button", { name: /add object/i });
     addBtn.focus();
     await user.click(addBtn);
 
@@ -304,7 +304,7 @@ describe("ProductsTab — focus management", () => {
     const user = userEvent.setup();
     renderTab();
 
-    const addBtn = screen.getByRole("button", { name: /add product/i });
+    const addBtn = screen.getByRole("button", { name: /add object/i });
     addBtn.focus();
     await user.click(addBtn);
 
@@ -337,18 +337,18 @@ describe("ProductsTab — slide-capacity advisory", () => {
 
     openAddAndPickLead();
 
-    expect(screen.getByTestId("lead-product-count")).toHaveTextContent("6 of 6 products");
+    expect(screen.getByTestId("lead-product-count")).toHaveTextContent("6 of 6 objects");
     expect(screen.getByTestId("lead-product-overcap")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add product" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add object" })).toBeEnabled();
   });
 
   it("starts the add dialog with no preselected owner and blocks save until one is chosen", async () => {
     const user = userEvent.setup();
     const { captured } = renderTab();
 
-    await user.click(screen.getByRole("button", { name: /add product/i }));
+    await user.click(screen.getByRole("button", { name: /add object/i }));
 
-    fireEvent.change(screen.getByLabelText(/product name/i), {
+    fireEvent.change(screen.getByLabelText(/object name/i), {
       target: { value: "New Product" },
     });
 
@@ -356,7 +356,7 @@ describe("ProductsTab — slide-capacity advisory", () => {
     // product to the first lead on the list even though the name is filled.
     const reporter = screen.getByLabelText(/^reporter$/i);
     expect(reporter).toHaveValue("");
-    await user.click(screen.getByRole("button", { name: "Add product" }));
+    await user.click(screen.getByRole("button", { name: "Add object" }));
     expect(reporter).toHaveFocus();
     expect(reporter).toHaveAttribute("aria-invalid", "true");
     expect(captured["admin.saveProject"]?.mutationFn).not.toHaveBeenCalled();
@@ -370,7 +370,7 @@ describe("ProductsTab — slide-capacity advisory", () => {
 
     openAddAndPickLead();
 
-    expect(screen.getByTestId("lead-product-count")).toHaveTextContent("3 of 6 products");
+    expect(screen.getByTestId("lead-product-count")).toHaveTextContent("3 of 6 objects");
     expect(screen.queryByTestId("lead-product-overcap")).not.toBeInTheDocument();
   });
 
@@ -381,7 +381,7 @@ describe("ProductsTab — slide-capacity advisory", () => {
     openAddAndPickLead();
 
     // …but the advisory still counts all six products the lead owns.
-    expect(screen.getByTestId("lead-product-count")).toHaveTextContent("6 of 6 products");
+    expect(screen.getByTestId("lead-product-count")).toHaveTextContent("6 of 6 objects");
     expect(screen.getByTestId("lead-product-overcap")).toBeInTheDocument();
   });
 
@@ -422,7 +422,7 @@ describe("ProductsTab — retained owner in edit dialog", () => {
     expect(retained).toHaveValue(INACTIVE_LEAD_ID);
     expect(retained).toBeDisabled();
     expect(within(select).getByRole("option", { name: "Alice L." })).toBeEnabled();
-    const name = screen.getByLabelText(/product name/i);
+    const name = screen.getByLabelText(/object name/i);
     await user.clear(name);
     await user.type(name, "Renamed inactive-owned product");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
@@ -512,22 +512,22 @@ it("resets an empty archive to the whole product directory", () => {
   expect(screen.getByRole("button", { name: `Edit ${mockProduct.name}` })).toBeInTheDocument();
 });
 
-it("shows a product name match before saving", () => {
+it("shows an object name match before saving", () => {
   renderTab({ products: [mockProduct] });
   openAddAndPickLead();
-  const field = screen.getByLabelText(/product name/i);
+  const field = screen.getByLabelText(/object name/i);
   fireEvent.change(field, { target: { value: `  ${mockProduct.name.toUpperCase()}  ` } });
-  expect(screen.getByText("A product with this name already exists.")).toBeVisible();
+  expect(screen.getByText("An object with this name already exists.")).toBeVisible();
   fireEvent.change(field, { target: { value: "Another name" } });
-  expect(screen.queryByText("A product with this name already exists.")).toBeNull();
+  expect(screen.queryByText("An object with this name already exists.")).toBeNull();
 });
 
 it("excludes the edited product but includes archived names", () => {
   renderTab({ products: [mockProduct, { ...secondProduct, status: "archived" }] });
   fireEvent.click(screen.getByRole("button", { name: `Edit ${mockProduct.name}` }));
-  expect(screen.queryByText("A product with this name already exists.")).toBeNull();
-  fireEvent.change(screen.getByLabelText(/product name/i), {
+  expect(screen.queryByText("An object with this name already exists.")).toBeNull();
+  fireEvent.change(screen.getByLabelText(/object name/i), {
     target: { value: secondProduct.name },
   });
-  expect(screen.getByText("A product with this name already exists.")).toBeVisible();
+  expect(screen.getByText("An object with this name already exists.")).toBeVisible();
 });

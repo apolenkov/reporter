@@ -136,6 +136,10 @@ describe("JobsTab — BullMQ DLQ admin UI", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("No failed jobs")).not.toBeInTheDocument();
     expect(screen.queryByText("0 loaded")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open PDF exports" })).toHaveAttribute(
+      "href",
+      "/pdf-exports",
+    );
     const queue = screen.getByTestId("jobs-queue-filter");
     expect(queue).toHaveClass("md:w-auto", "max-w-full");
     expect(queue).not.toHaveClass("sm:max-w-56");

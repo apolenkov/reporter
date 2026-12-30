@@ -9,7 +9,7 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@weeklyreport/ui/components/ui/dialog";
-import { type JSX, useRef } from "react";
+import { type JSX, useLayoutEffect, useRef, useState } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
 import { usePortalTarget } from "./document-body-portal";
@@ -65,7 +65,7 @@ function DialogActions({ cancelRef, ...props }: DialogActionsProps) {
   const { isPending, confirmDisabled = false } = props;
   const confirm = useConfirmLabel(props);
   return (
-    <DialogFooter>
+    <DialogFooter className="grid auto-rows-fr grid-cols-1 [overflow-wrap:anywhere] sm:grid-cols-2">
       <Button
         ref={cancelRef}
         type="button"
@@ -102,22 +102,56 @@ type ConfirmationBodyProps = Omit<
   readonly cancelRef: React.RefObject<HTMLButtonElement | null>;
 };
 
+function useConfirmationScroll() {
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [overflow, setOverflow] = useState(false);
+
+  useLayoutEffect(() => {
+    const body = bodyRef.current;
+    const content = contentRef.current;
+    if (!body || !content) return;
+    const measure = (): void => {
+      setOverflow(body.scrollHeight > body.clientHeight);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(body);
+    observer.observe(content);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+
+  return { bodyRef, contentRef, overflow };
+}
+
 function ConfirmationBody({ title, description, children, ...actions }: ConfirmationBodyProps) {
+  const { bodyRef, contentRef, overflow } = useConfirmationScroll();
   return (
     <>
-      <DialogBody className="pt-5">
-        <DialogTitle asChild>
-          <h3>{title}</h3>
-        </DialogTitle>
-        <DialogDescription asChild>
-          <div className="mt-2">{description}</div>
-        </DialogDescription>
-        {children && <div className="mt-3">{children}</div>}
-        <ConfirmationOutcome
-          isPending={actions.isPending}
-          pendingLabel={actions.pendingLabel}
-          failure={actions.failure}
-        />
+      <DialogBody
+        ref={bodyRef}
+        className="pt-5"
+        tabIndex={overflow ? 0 : undefined}
+        role={overflow ? "region" : undefined}
+        aria-label={overflow ? title : undefined}
+      >
+        <div ref={contentRef}>
+          <DialogTitle asChild>
+            <h3>{title}</h3>
+          </DialogTitle>
+          <DialogDescription asChild>
+            <div className="mt-2">{description}</div>
+          </DialogDescription>
+          {children && <div className="mt-3">{children}</div>}
+          <ConfirmationOutcome
+            isPending={actions.isPending}
+            pendingLabel={actions.pendingLabel}
+            failure={actions.failure}
+          />
+        </div>
       </DialogBody>
       <DialogActions {...actions} />
     </>

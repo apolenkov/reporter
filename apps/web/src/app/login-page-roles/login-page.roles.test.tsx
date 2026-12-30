@@ -198,8 +198,9 @@ describe("Landing page — last-role hint", () => {
     const hint = await screen.findByTestId("last-role-hint");
     expect(hint).toBeInTheDocument();
     expect(hint).toHaveClass("min-h-40");
-    expect(hint).toHaveTextContent("Demo Head");
+    expect(hint.querySelector("p")?.textContent).toContain("Demo Head\u00A0·\u00A0Head");
     expect(hint).toHaveTextContent("Head");
+    expect(hint.querySelector(".whitespace-nowrap")).toBeNull();
   });
 
   it("names a stored lead role Reporter in the hint", async () => {

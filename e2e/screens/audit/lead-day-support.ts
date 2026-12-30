@@ -6,21 +6,37 @@ import assert from "node:assert/strict";
 import { appendFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { type BrowserSnapshot, command, refsByRole, snapshot } from "../../lead-form/browser.js";
+import {
+  type BrowserSnapshot,
+  command,
+  getAttr,
+  refsByRole,
+  snapshot,
+} from "../../lead-form/browser.js";
+import { centerControl } from "../../lead-form/focus.js";
 import { scopeSnapshot, waitClosed, waitScope } from "../../lead-form/helpers.js";
 import { waitSnapshot } from "../../lead-form/overview/wait-snapshot.js";
 import { RU } from "../../lead-form/tests/circle/ru-labels.js";
 import { createInput, type DayInput } from "./day-input.js";
-import { entryForm, entryLine, type EntryWeek } from "./lead-day-labels.js";
+import {
+  DAY,
+  entryForm,
+  entryLine,
+  type EntryWeek,
+  phoneCardState,
+  phoneFold,
+} from "./lead-day-labels.js";
 import {
   type Anchors,
   anchors,
   hoverCard,
   markProbe,
   px,
-  type Rect,
   roundPercent,
+  waitFn,
 } from "./lead-day-probe.js";
+
+export const PHONE = 360;
 
 const TSV_HEADER = ["width", "step", "action", "measure", "before", "after", "difference"].join(
   "\t",
@@ -38,6 +54,7 @@ export interface Scope {
 export interface StepPlan {
   readonly action: string;
   readonly fieldLabel?: string;
+  readonly prepare?: () => Promise<void>;
   readonly hover?: boolean;
   readonly work: () => Promise<readonly (readonly string[])[]>;
 }
@@ -65,9 +82,8 @@ export interface DayRun extends DayInput {
 }
 
 interface Counter {
+  presses: number;
   add: () => void;
-  value: () => number;
-  reset: () => void;
 }
 
 interface Row {
@@ -89,11 +105,7 @@ const RECT_ITEMS = [
   { name: "tabs-left", pick: (a: Anchors) => a.tabs, side: "left" },
 ] as const;
 
-interface RectItem {
-  readonly name: string;
-  readonly pick: (a: Anchors) => Rect | null;
-  readonly side: "top" | "left";
-}
+type RectItem = (typeof RECT_ITEMS)[number];
 
 function rectRow(item: RectItem, before: Anchors, after: Anchors): Row | null {
   const was = item.pick(before);
@@ -168,19 +180,6 @@ const noteRow = (note: readonly string[]): Row => ({
 const inScope = (data: BrowserSnapshot, inside?: Scope): BrowserSnapshot =>
   inside === undefined ? data : scopeSnapshot(data, inside.role, inside.name);
 
-const createCounter = (): Counter => {
-  let count = 0;
-  return {
-    add: (): void => {
-      count += 1;
-    },
-    value: (): number => count,
-    reset: (): void => {
-      count = 0;
-    },
-  };
-};
-
 /** Role-and-name lookups on the latest snapshot, page-wide or inside a scope. */
 const createFinder = (): Pick<DayRun, "findRef" | "showsField"> => ({
   findRef: async (role, name, inside) => {
@@ -196,31 +195,35 @@ const createFinder = (): Pick<DayRun, "findRef" | "showsField"> => ({
     refsByRole(inScope(await snapshot(), inside), "textbox", label).length > 0,
 });
 
-/** Click work; each action marks its control as the probe before pressing. */
-function createClicks(
-  input: Pick<DayRun, "tap">,
+export const waitPhoneCard = (card: string | null): Promise<void> => waitFn(phoneCardState(card));
+
+export async function togglePhoneCard(run: DayRun, card: string): Promise<void> {
+  const selector = phoneFold(card);
+  await centerControl(selector);
+  await markProbe(selector);
+  await run.tap(selector);
+}
+
+export async function openPhoneCard(run: DayRun, card: string): Promise<void> {
+  if (run.width !== PHONE) return;
+  const selector = phoneFold(card);
+  await waitFn(`document.querySelector(${JSON.stringify(selector)})?.checkVisibility()`);
+  if ((await getAttr(selector, "aria-expanded")) === "false") await togglePhoneCard(run, card);
+  await waitPhoneCard(card);
+}
+
+function createControls(
+  width: number,
+  input: Pick<DayRun, "tap" | "fill">,
   finder: Pick<DayRun, "findRef">,
-): Pick<DayRun, "clickRole"> {
-  const { tap } = input;
+): Pick<DayRun, "clickRole" | "typeEntry" | "fillField"> {
+  const { tap, fill } = input;
   const { findRef } = finder;
   return {
     clickRole: async (role, name, opts = {}) => {
       if (opts.probe !== undefined) await markProbe(opts.probe);
       await tap(await findRef(role, name, opts.inside));
     },
-  };
-}
-
-/** Work inside open forms. */
-function createForms(
-  input: Pick<DayRun, "tap" | "fill">,
-  finder: Pick<DayRun, "findRef">,
-): Pick<DayRun, "typeEntry" | "fillField"> {
-  const { tap, fill } = input;
-  const { findRef } = finder;
-  return {
-    // The quick-entry line opens a small form on focus; the save button of
-    // that form is the press the journey uses, as in the Russian steps.
     typeEntry: async (unit, week, text) => {
       const line = entryLine(unit, week);
       const form: Scope = { role: "form", name: entryForm(unit, week) };
@@ -228,7 +231,8 @@ function createForms(
       await tap(await findRef("textbox", line));
       await command(["keyboard", "type", text]);
       await waitScope(form);
-      await tap(await findRef("button", RU.save, form));
+      const submit = width === PHONE ? DAY.phoneAdd[week] : RU.save;
+      await tap(await findRef("button", submit, form));
       await waitClosed(form);
     },
     fillField: async (inside, label, text) => {
@@ -244,6 +248,7 @@ interface Ledger {
 }
 
 async function beforeStep(plan: StepPlan): Promise<Anchors> {
+  await plan.prepare?.();
   if (plan.fieldLabel !== undefined) {
     const selector = `main textarea[aria-label=${JSON.stringify(plan.fieldLabel)}]`;
     await command([
@@ -269,7 +274,7 @@ function checkField(plan: StepPlan, before: Anchors, after: Anchors): void {
 /** One step: reads the anchors, acts, shoots, hovers, appends its rows. */
 async function walkStep(ledger: Ledger, index: number, plan: StepPlan): Promise<void> {
   const { options, counter, written } = ledger;
-  counter.reset();
+  counter.presses = 0;
   const stepId = String(index).padStart(2, "0");
   const before = await beforeStep(plan);
   const notes = await plan.work();
@@ -282,7 +287,7 @@ async function walkStep(ledger: Ledger, index: number, plan: StepPlan): Promise<
   const hovered = plan.hover === false ? null : await hoverCard(after);
   const rows = [
     ...rectRows(before, after),
-    ...baseRows(before, after, counter.value()),
+    ...baseRows(before, after, counter.presses),
     ...(hovered === null ? [] : hoverRows(before, hovered)),
     ...notes.map(noteRow),
   ];
@@ -300,7 +305,12 @@ async function walkStep(ledger: Ledger, index: number, plan: StepPlan): Promise<
 
 /** One width's walk: presses counted, rows written, shots named by the step. */
 export function createDayRun(options: DayRunOptions): DayRun {
-  const counter = createCounter();
+  const counter: Counter = {
+    presses: 0,
+    add: () => {
+      counter.presses += 1;
+    },
+  };
   const written = { value: 0 };
   const input = createInput(counter);
   const finder = createFinder();
@@ -313,8 +323,7 @@ export function createDayRun(options: DayRunOptions): DayRun {
     },
     ...input,
     ...finder,
-    ...createClicks(input, finder),
-    ...createForms(input, finder),
+    ...createControls(options.width, input, finder),
     step: (index, plan) => walkStep(ledger, index, plan),
   };
 }

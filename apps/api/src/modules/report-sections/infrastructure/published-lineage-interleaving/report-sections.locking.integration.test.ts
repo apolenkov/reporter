@@ -374,7 +374,9 @@ describe("ReportSectionsPrismaRepository (integration) — locking, identity & w
       const decision = await prisma.decision.create({
         data: {
           reportSectionId: testData.section.id,
-          productId: testData.project.id,
+          // Decision.productId was renamed to projectId by the report-object
+          // unification; only the wire contract kept the productId name.
+          projectId: testData.project.id,
           text: "Live decision",
           owner: "Owner",
           impact: "Medium",

@@ -13,7 +13,6 @@ import type {
   AdminProductView,
   AdminUserView,
 } from "../../model/admin-types/admin-types";
-import { ActivitiesTab } from "../activities-tab";
 import { GroupsTab } from "../groups/groups-tab";
 import { ProductsTab } from "../products-tab/products-tab";
 
@@ -55,16 +54,6 @@ const PRODUCT: AdminProductView = {
   stages: [],
   status: "active",
 };
-const ACTIVITY = {
-  id: "a1",
-  name: "On-call",
-  groupId: "g1",
-  linkedProducts: [],
-  jiraAccounts: [],
-  archived: false,
-  leadIds: [],
-};
-
 const MUTATIONS = [
   "admin.saveReportingGroup",
   "admin.archiveReportingGroup",
@@ -72,11 +61,6 @@ const MUTATIONS = [
   "admin.detachProductFromGroup",
   "admin.saveProject",
   "admin.deleteProject",
-  "projectActivity.create",
-  "projectActivity.update",
-  "projectActivity.archive",
-  "projectActivity.attachLead",
-  "projectActivity.detachLead",
 ];
 const CACHES = [
   "admin.snapshot",
@@ -95,7 +79,6 @@ function renderTab(tab: ReactElement): Record<string, CapturedMutation> {
     { path: ["admin", "listProductGroupOwnership"], query: [] },
     { path: ["admin", "listStageAssignmentCounts"], query: [] },
     { path: ["admin", "listProductGroups"], query: [] },
-    { path: ["projectActivity", "list"], query: [ACTIVITY] },
   ]);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
@@ -120,16 +103,8 @@ const CASES = [
     tab: <ProductsTab products={[PRODUCT]} users={[LEAD]} />,
     mutation: "admin.deleteProject",
     name: "Checkout",
-    says: "The product will disappear from active forms and dashboards until restored.",
-    refusal: "Failed to archive product",
-  },
-  {
-    label: "an activity",
-    tab: <ActivitiesTab groups={[GROUP]} users={[]} products={[]} />,
-    mutation: "projectActivity.archive",
-    name: "On-call",
-    says: "The activity will disappear from reporter forms until restored.",
-    refusal: "Failed to archive activity",
+    says: "The object will disappear from active forms and dashboards until restored.",
+    refusal: "Failed to archive object",
   },
 ] as const;
 

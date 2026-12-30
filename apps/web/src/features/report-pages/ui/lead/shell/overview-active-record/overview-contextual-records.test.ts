@@ -38,6 +38,68 @@ const context = {
   identity,
 };
 
+const weekly = { ...parent, product: { ...parent.product, unstaged: true } };
+const locked = {
+  ...parent,
+  product: {
+    ...parent.product,
+    unstaged: false,
+    stages: [
+      {
+        stageName: "Build",
+        status: "empty" as const,
+        ownership: "locked" as const,
+        assignee: null,
+      },
+    ],
+  },
+};
+
+function prepareBoth(
+  eligibleParents: Parameters<typeof prepareContextualRisk>[0]["eligibleParents"],
+  stageNames: string[] = [],
+  eligibleStages: string[] = [],
+) {
+  const args = { ...context, eligibleParents, eligibleStages };
+  return [
+    prepareContextualRisk({ ...args, input: { ...risk, stageNames } }),
+    prepareContextualDecision({ ...args, input: { ...decision, stageNames }, authorName: "Lead" }),
+  ];
+}
+
+describe("weekly product records", () => {
+  it("keeps the confirmed product and empty stages for both records", () => {
+    const saved = {
+      ok: true,
+      record: { ...identity, productId: parent.id, activityId: null, stageNames: [] },
+    };
+    expect(prepareBoth([weekly])).toMatchObject([saved, saved]);
+  });
+
+  it("rejects a stage carried over from another product", () => {
+    const invalid = { ok: false, errors: { stageNames: expect.any(String) as string } };
+    expect(prepareBoth([weekly], ["Build"])).toMatchObject([invalid, invalid]);
+    expect(prepareBoth([weekly], ["Build"], ["Build"])).toMatchObject([invalid, invalid]);
+  });
+
+  it.each([
+    { label: "missing flag", item: parent },
+    { label: "locked stage", item: locked },
+    { label: "stale flag", item: { ...locked, product: { ...locked.product, unstaged: true } } },
+  ])("rejects empty stages with a $label", ({ item }) => {
+    const invalid = { ok: false, errors: { stageNames: expect.any(String) as string } };
+    expect(prepareBoth([item])).toMatchObject([invalid, invalid]);
+  });
+
+  it("rejects removed, unrelated and mismatched weekly parents", () => {
+    const invalid = { ok: false, errors: { parent: expect.any(String) as string } };
+    const mismatch = { ...weekly, product: { ...weekly.product, id: "other" } };
+    expect(prepareBoth([])).toMatchObject([invalid, invalid]);
+    expect(prepareBoth([{ ...mismatch, id: "other" }])).toMatchObject([invalid, invalid]);
+    expect(prepareBoth([mismatch])).toMatchObject([invalid, invalid]);
+  });
+});
+
 describe("contextual record preparation", () => {
   it("prepares product records with caller identity", () => {
     expect(prepareContextualRisk({ ...context, input: risk })).toMatchObject({

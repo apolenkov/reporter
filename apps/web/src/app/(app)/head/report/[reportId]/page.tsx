@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 
-import { HeadReportShell } from "../../../../../features/report-pages";
+import { HeadReportShell } from "../../../../../features/report-pages/ui/head/head-report-shell";
 import { pageMetadata } from "../../../../../shared/server/organization/page-metadata";
 import {
   prefetchedAuthUserId,

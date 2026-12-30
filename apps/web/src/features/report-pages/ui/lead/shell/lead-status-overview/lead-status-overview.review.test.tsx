@@ -50,6 +50,27 @@ function saveWithIdentity() {
   });
 }
 
+const carryHint = "Carried over from last week. Confirm the status.";
+
+it("keeps the carried hint compact while entering a new plan for next week", async () => {
+  const user = userEvent.setup();
+  render(
+    <Wrapper currentCarriedOver>
+      <LeadForm reportId={REPORT_ID} mode="overview" />
+    </Wrapper>,
+  );
+  const next = await screen.findByRole("textbox", {
+    name: "Plan something — Payments, Next week",
+  });
+  expect(screen.getByText(carryHint)).toHaveClass("sr-only");
+  await user.type(next, "Verify delivery");
+  const typed = await screen.findByDisplayValue("Verify delivery");
+  expect(typed).toHaveFocus();
+  expect(screen.getByText(carryHint)).toHaveClass("sr-only");
+  await user.clear(typed);
+  expect(screen.getByText(carryHint)).toHaveClass("sr-only");
+});
+
 it("blocks Submit after saving only a carried record's derived next step", async () => {
   const user = userEvent.setup();
   const saveDraft = saveWithIdentity();
@@ -75,19 +96,24 @@ it("blocks Submit after saving only a carried record's derived next step", async
     nextStepText: "Verify the draft",
     carriedOver: true,
   });
-  expect(screen.getByText("Needs status")).toBeVisible();
+  expect(screen.getByText(carryHint)).toHaveClass("sr-only");
   await pollUntil(() => {
     expect(screen.queryByRole("dialog", { name: "Item" })).toBeNull();
   });
-  const submit = screen.getByRole("button", { name: "What to fix" });
+  const submit = screen.getByRole("button", { name: "Next → Review" });
   await user.click(submit);
-  expect(await screen.findByTestId("guided-preview-step")).toBeVisible();
+  const preview = await screen.findByTestId("guided-preview-step");
+  expect(preview).toBeVisible();
+  const hint = within(preview).getByText(carryHint);
+  expect(hint).not.toHaveClass("sr-only");
+  expect(hint).toBeVisible();
   expect(
-    within(screen.getByTestId("lead-submit-readiness")).getByRole("link", {
-      name: /Review "Current work"/,
+    within(preview).getByRole("button", {
+      name: "Review status of carried-over work “Current work” in the editor",
     }),
   ).toBeVisible();
-  expect(screen.getByRole("button", { name: /Finish .* first/ })).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: /Finish .* first/ }));
+  expect(preview.querySelector("[data-blocking-issues] > li")).toHaveFocus();
   expect(screen.queryByRole("alertdialog")).toBeNull();
 });
 
@@ -229,8 +255,9 @@ it("opens every field at once and closes the window when its edit is discarded",
   const panel = screen.getByRole("dialog", { name: "Item" });
   expect(within(panel).getByRole("textbox", { name: /^Next step/ })).toBeVisible();
   expect(within(panel).getByRole("button", { name: "In progress" })).toBeVisible();
-  expect(within(panel).getByRole("radiogroup", { name: "Active week" })).toBeVisible();
-  expect(within(panel).getByLabelText("Product")).toBeVisible();
+  expect(within(panel).queryByRole("radiogroup", { name: "Active week" })).toBeNull();
+  expect(within(panel).getByRole("button", { name: "Move to next week" })).toBeVisible();
+  expect(within(panel).getByLabelText("Report object")).toBeVisible();
   expect(within(panel).queryByRole("button", { name: "Details" })).toBeNull();
   await user.type(within(panel).getByRole("textbox", { name: /^Description/ }), " plus draft");
   await user.click(within(panel).getByRole("button", { name: "Cancel" }));
@@ -265,8 +292,9 @@ it(
     });
     expect(screen.getByRole("textbox", { name: currentEntry })).toHaveValue("");
     const status = await screen.findByRole("button", {
-      name: /^Choose outcome: Review the draft\. Status: Done/,
+      name: "All statuses: Review the draft",
     });
+    expect(status).toHaveAccessibleDescription(/^Done/);
     status.focus();
     await user.keyboard("{Enter}");
     expect(await screen.findByRole("menuitem", { name: "Done" })).toHaveAttribute(
@@ -274,13 +302,11 @@ it(
       "true",
     );
     await user.click(screen.getByRole("menuitem", { name: "In progress" }));
-    // In progress can take Done in one click, so the icon switches to the
-    // quick form; the written status is read from the menu's current entry.
     expect(
       await screen.findByRole("button", {
-        name: /^Mark done: Review the draft$/,
+        name: "All statuses: Review the draft",
       }),
-    ).toBeVisible();
+    ).toHaveAccessibleDescription(/^In progress/);
     await user.click(await screen.findByRole("button", { name: "All statuses: Review the draft" }));
     expect(screen.getByRole("menuitem", { name: "In progress" })).toHaveAttribute(
       "aria-current",
@@ -310,7 +336,7 @@ it(
   },
 );
 
-it("keeps Save and add another in the detailed create Sheet for the same unit and week", async () => {
+it("keeps the same unit and week after serial keyboard entry", async () => {
   const user = userEvent.setup();
   const saveDraft = saveWithIdentity();
   render(
@@ -332,7 +358,9 @@ it("keeps Save and add another in the detailed create Sheet for the same unit an
     "Prepare a draft",
   );
   expect(saveDraft).not.toHaveBeenCalled();
-  await user.click(within(sheet).getByRole("button", { name: "Save and add another" }));
+  expect(within(sheet).queryByRole("button", { name: "Save and add another" })).toBeNull();
+  await user.click(within(sheet).getByRole("textbox", { name: /Description/ }));
+  await user.keyboard("{Control>}{Shift>}{Enter}{/Shift}{/Control}");
   await pollUntil(() => {
     expect(saveDraft).toHaveBeenCalledOnce();
   });

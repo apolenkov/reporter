@@ -116,20 +116,20 @@ void test("the status icon menu changes status in place and Paused asks for a re
   await continueToWriteStep();
   const text = "E2E status icon menu";
   await addActivity(text);
-  await assertStatus({ column: "This week", text }, "Done");
+  await assertStatus({ column: "This week", text, unplanned: true }, "Done");
   // A pause needs a reason before the inline status flow can patch the item.
   await chooseStatus({ column: "This week", text }, "Paused");
   await namedRef("textbox", `Paused reason — ${text}`);
   await command(["press", "Escape"]);
   assert.equal(refsByRole(await snapshot(), "textbox", `Paused reason — ${text}`).length, 0);
-  await assertStatus({ column: "This week", text }, "Done");
+  await assertStatus({ column: "This week", text, unplanned: true }, "Done");
   for (const status of ["Not started", "Postponed", "In progress", "Done"]) {
     await chooseStatus({ column: "This week", text }, status);
     await waitStatus({ column: "This week", text, unplanned: true }, status);
   }
   await saveDraft();
   await reloadOverview();
-  await assertStatus({ column: "This week", text }, "Done");
+  await assertStatus({ column: "This week", text, unplanned: true }, "Done");
   assert.equal(await statusButtonCount(text), 1);
 });
 
@@ -206,7 +206,7 @@ void test("Resolve plan records Done immediately with retained audit", async () 
   await waitClosed({ role: "form", name: "Resolve plan" });
   await reloadOverview();
   await assertStatus({ column: "This week", text }, "Done");
-  await findRole("DisclosureTriangle", "History · 1", { action: "click" });
+  await findRole("DisclosureTriangle", "History 1", { action: "click" });
   assert.ok(
     (await weekBlock("This week", text)).includes(`Completed by ${LEAD_FORM_FIXTURE.leadName}`),
   );
@@ -249,7 +249,7 @@ for (const week of ["This week"] as const) {
     await reloadOverview();
     assert.equal(refsByRole(await snapshot(), "button", "Restore").length, 0);
     const historyGroup = await weekGroup(week, text);
-    assert.match(historyGroup.snapshot, /DisclosureTriangle "History · 2" \[expanded=false\]/u);
+    assert.match(historyGroup.snapshot, /DisclosureTriangle "History 2" \[expanded=false\]/u);
     const titleSelector = `.overview-record-trigger[aria-label=${JSON.stringify(
       `${text}: Edit text, ${week}`,
     )}]`;
@@ -312,7 +312,7 @@ for (const week of ["This week"] as const) {
     await waitSnapshot(
       (data) =>
         weekGroups(data, { column: week, text, parent: ACTIVITY }).some((group) =>
-          group.snapshot.includes('DisclosureTriangle "History · 2" [expanded=true]'),
+          group.snapshot.includes('DisclosureTriangle "History 2" [expanded=true]'),
         ),
       "Expected restored row History disclosure to open",
     );
@@ -354,7 +354,7 @@ void test("open work Done records the changed result and readable prior text", a
     { column: "This week", text: "E2E finished recovered historical work" },
     "Done",
   );
-  await findRole("DisclosureTriangle", "History · 1", { action: "click" });
+  await findRole("DisclosureTriangle", "History 1", { action: "click" });
   const current = await weekBlock("This week", "E2E finished recovered historical work");
   assert.ok(current.includes(`Completed by ${LEAD_FORM_FIXTURE.leadName}`));
   assert.ok(current.includes(`Previous: ${source}`));

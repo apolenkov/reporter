@@ -25,7 +25,10 @@ function DecisionDetails({
   const t = useTranslations("leadOverview");
   const { id, value, view, onChange } = fields;
   return (
-    <div id={`${id}-details`} className="grid min-w-0 gap-2.5 sm:grid-cols-[minmax(0,1fr)_12rem]">
+    <div
+      id={`${id}-details`}
+      className={compact ? "min-w-0" : "grid min-w-0 items-start gap-4 md:grid-cols-2"}
+    >
       <InlineRecordTextField
         id={id}
         name="impact"
@@ -39,7 +42,7 @@ function DecisionDetails({
           onChange({ ...value, impact: impact || null });
         }}
       />
-      <Deadline {...fields} />
+      {!compact && <Deadline {...fields} />}
     </div>
   );
 }
@@ -123,7 +126,9 @@ export function StatusOverviewInlineDecisionForm(props: DecisionComposerProps): 
         onStagesChange={(stageNames) => {
           onChange({ ...value, stageNames });
         }}
-      />
+      >
+        {details.alwaysOpen ? <Deadline {...fields} /> : null}
+      </InlineRecordProductStages>
       <DecisionDetailsSection {...fields} {...details} />
     </InlineRecordForm>
   );
@@ -133,9 +138,10 @@ function Deadline({ value, view, onChange, id }: DecisionPartProps) {
   const t = useTranslations("leadOverview");
   return (
     <label className="grid min-w-0 gap-2 text-sm">
-      <span className="font-medium">{t("rf.do")}</span>
+      <span className="text-compact font-semibold text-muted-foreground">{t("rf.do")}</span>
       <Input
         type="date"
+        className="min-h-11 min-w-0"
         name="deadline"
         value={value.deadline}
         disabled={view.pending}
@@ -145,7 +151,11 @@ function Deadline({ value, view, onChange, id }: DecisionPartProps) {
           onChange({ ...value, deadline: event.target.value });
         }}
       />
-      {view.errors.deadline && <span id={`${id}-deadline`}>{view.errors.deadline}</span>}
+      {view.errors.deadline && (
+        <span id={`${id}-deadline`} className="text-compact text-destructive">
+          {view.errors.deadline}
+        </span>
+      )}
     </label>
   );
 }

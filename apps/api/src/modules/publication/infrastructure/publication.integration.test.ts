@@ -56,10 +56,11 @@ describe("PublicationPrismaRepository (integration)", () => {
       data: { reportId: testData.report.id, authorId: leadB.id },
     });
     const projectB = await prisma.project.create({
-      data: { name: "Product B", leadId: leadB.id },
-    });
-    await prisma.groupProduct.create({
-      data: { groupId: groupB.id, productId: projectB.id },
+      data: {
+        name: "Product B",
+        groupId: groupB.id,
+        leads: { create: { leadId: leadB.id } },
+      },
     });
     const stage = await prisma.stage.create({
       data: { name: "Development", sortOrder: 3 },

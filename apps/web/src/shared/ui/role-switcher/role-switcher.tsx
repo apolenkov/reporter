@@ -84,8 +84,6 @@ function RoleUserItems({
 const DATA_RESET_ACTIONS = [
   ["minimal", "reseed-minimal"],
   ["demo", "reseed-demo"],
-  ["full", "reseed-full"],
-  ["stress", "reseed-stress"],
 ] as const satisfies readonly [DataResetVariant, string][];
 
 function DataResetItems({ onReseed }: { readonly onReseed: (variant: DataResetVariant) => void }) {
@@ -183,19 +181,30 @@ function RoleMenu(state: DevRoleSwitcherState) {
   );
 }
 
-function ReseedConfirmation(state: DevRoleSwitcherState) {
+function ReseedConfirmation({ resetVariant, resetFailed, ...state }: DevRoleSwitcherState) {
   const t = useTranslations("site");
-  const { resetVariant } = state;
+  const common = useTranslations("common");
+  const variant = resetVariant ?? t("roleSwitcher.selectedDataset");
   return (
     <ConfirmationDialog
       open={resetVariant !== null}
       onClose={state.cancelReseed}
       onConfirm={state.confirmReseed}
       title={t("roleSwitcher.resetTitle")}
-      description={t("roleSwitcher.resetDescription", {
-        variant: resetVariant ?? t("roleSwitcher.selectedDataset"),
-      })}
-      confirmLabel={t("roleSwitcher.resetConfirm")}
+      description={
+        <span className="grid">
+          <span className={resetFailed ? "invisible col-start-1 row-start-1" : undefined}>
+            {t("roleSwitcher.resetDescription", { variant })}
+          </span>
+          {resetFailed && (
+            <span role="alert" className="col-start-1 row-start-1 text-destructive">
+              {t("roleSwitcher.reseedFailed")}
+            </span>
+          )}
+        </span>
+      }
+      confirmLabel={resetFailed ? common("actions.retry") : t("roleSwitcher.resetConfirm")}
+      pendingLabel={t("roleSwitcher.resetPending")}
       variant="destructive"
       isPending={state.pending}
       testId="dev-role-switcher-reset-confirm"
@@ -209,8 +218,8 @@ export function DevRoleSwitcher(): JSX.Element | null {
   const { pending, focusRecoveryToken } = state;
 
   useEffect(() => {
-    if (!pending && focusRecoveryToken > 0) triggerRef.current?.focus();
-  }, [focusRecoveryToken, pending]);
+    if (focusRecoveryToken > 0) triggerRef.current?.focus();
+  }, [focusRecoveryToken]);
 
   if (!state.enabled) return null;
 

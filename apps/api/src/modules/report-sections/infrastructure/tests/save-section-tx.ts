@@ -106,7 +106,10 @@ type StatusDoubles = Pick<SaveSectionTx, "projectStatus" | "stageStatus" | "acti
 
 function makeStatusDoubles(noop: Mock<() => CountResult>): StatusDoubles {
   return {
-    projectStatus: { deleteMany: noop, createMany: noop },
+    projectStatus: {
+      deleteMany: vi.fn(() => Promise.resolve({ count: 0 })),
+      createMany: vi.fn(() => Promise.resolve({ count: 0 })),
+    },
     stageStatus: { deleteMany: noop, createMany: noop },
     activityStatus: {
       deleteMany: vi.fn(() => Promise.resolve({ count: 0 })),

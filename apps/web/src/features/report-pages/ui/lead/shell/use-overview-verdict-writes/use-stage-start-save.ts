@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { useTranslations } from "../../../../../../i18n/provider";
 import {
+  isUnstagedProject,
   type KanbanItem,
   ownedStagesForProject,
   type StatusOverviewCreateTarget,
@@ -15,8 +16,9 @@ export function stageStartStillEligible(
   productId: string,
   stages: readonly string[],
 ): boolean {
+  if (stages.length === 0) return isUnstagedProject(section.projects, productId);
   const owned = ownedStagesForProject(section, productId);
-  return stages.length > 0 && stages.every((stage) => owned.includes(stage));
+  return stages.every((stage) => owned.includes(stage));
 }
 
 export type StageStartSave = (item: KanbanItem, action: (item: KanbanItem) => void) => void;

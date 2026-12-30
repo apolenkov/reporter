@@ -113,6 +113,18 @@ describe("dashboard risk KPI", () => {
 });
 
 describe("dashboard lead queue", () => {
+  const blocker = (projectId: string) => ({
+    id: "60000000-0000-4000-8000-000000000001",
+    stableId: "70000000-0000-4000-8000-000000000001",
+    projectId,
+    activityId: null,
+    risk: "Delivery blocked",
+    impact: "Launch delayed",
+    mitigation: "Escalate",
+    severity: "blocked" as const,
+    stageNames: [],
+  });
+
   it("notes a mark on the card of its exact product and lists no mark by itself", () => {
     const firstProductId = "50000000-0000-4000-8000-000000000001";
     const secondProductId = "50000000-0000-4000-8000-000000000002";
@@ -220,6 +232,7 @@ describe("dashboard lead queue", () => {
     const blocked = queueReviewRow(queueLeadId(2), "Blake Blocked");
     const section = (row: typeof healthy, trafficLight: "green" | "red") => ({
       ...queueSection(row.leadId, row.leadName, "submitted"),
+      risks: trafficLight === "red" ? [blocker(productId)] : [],
       projects: [
         {
           projectId: productId,
@@ -526,6 +539,7 @@ describe("dashboard lead queue", () => {
     const row = queueReviewRow(queueLeadId(1), "Blake Blocked");
     const section = {
       ...queueSection(row.leadId, row.leadName, "draft"),
+      risks: [blocker(productId)],
       projects: [
         {
           projectId: productId,

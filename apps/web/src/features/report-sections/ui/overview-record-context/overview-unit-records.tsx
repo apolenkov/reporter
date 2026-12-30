@@ -6,17 +6,18 @@ import type { AppLocale } from "../../../../i18n/config";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import { reviewRecordAnchor } from "../../../../shared/ui/feedback/review-record-focus";
+import { WeekRecordRow } from "../../../../shared/ui/layout/week-record-row";
 import type { StatusOverviewUnit } from "../../model/status-overview-next-step/status-overview";
 import type { ItemHandlers } from "../status-overview-inline-item-editor/status-overview-item-handlers";
 import { useOverviewLayout } from "../week-page/overview-layout-context";
 import { DeleteRecordButton } from "./delete-record-button";
 import { OverviewRecordContext } from "./overview-record-context";
 
-type UnitRecord = NonNullable<StatusOverviewUnit["records"]>[number];
+export type UnitRecord = NonNullable<StatusOverviewUnit["records"]>[number];
 
 type LeadOverviewT = AppTranslator<"leadOverview">;
 
-function kindLabel(record: UnitRecord, t: LeadOverviewT): string {
+export function kindLabel(record: UnitRecord, t: LeadOverviewT): string {
   return record.kind === "decision" ? t("sv.dk") : t("sv.rk");
 }
 
@@ -81,11 +82,7 @@ function RecordStartButtons(props: Omit<RecordStartButtonProps, "recordKind">): 
   );
 }
 
-function canShowUnitStarts(
-  unit: StatusOverviewUnit,
-  editable: boolean | undefined,
-  onAddRecord: ItemHandlers["onAddRecord"],
-): boolean {
+function canShowUnitStarts({ unit, editable, onAddRecord }: OverviewUnitRecordsProps): boolean {
   if (unit.historical) return false;
   return editable === true || onAddRecord !== undefined;
 }
@@ -97,10 +94,10 @@ interface OverviewUnitRecordsProps {
 }
 
 export function OverviewUnitRecords(props: OverviewUnitRecordsProps): JSX.Element | null {
-  const { unit, editable, onAddRecord } = props;
+  const { unit, onAddRecord } = props;
   const t = useTranslations("leadOverview");
   const quiet = useOverviewLayout() === "week-page";
-  const canShowStart = canShowUnitStarts(unit, editable, onAddRecord);
+  const canShowStart = canShowUnitStarts(props);
   const records = unit.records ?? [];
   // The week page counts the records on its own toggle.
   if (!canShowStart && (quiet || records.length === 0)) return null;
@@ -124,39 +121,35 @@ export function OverviewUnitRecords(props: OverviewUnitRecordsProps): JSX.Elemen
   );
 }
 
-function recordBadgeTone(record: UnitRecord, t: LeadOverviewT, locale: AppLocale): string {
+function recordBadgeTone(record: UnitRecord): string {
   if (record.kind === "decision") {
     return "border-[var(--color-border)] bg-[var(--color-surface-muted)] text-[var(--color-foreground)]";
   }
-  const severity = detailValue(record, t("sh.sv"));
-  return severity === statusLabel("blocked", "screen", locale)
+  // The raw severity code decides, so a record projected in one language keeps
+  // its meaning after the reader switches the page to the other one.
+  return record.severity === "blocked"
     ? "border-[var(--color-destructive)]/40 bg-[var(--color-destructive)]/10 text-[var(--color-destructive)]"
     : "border-[var(--color-status-at-risk-border)] bg-[var(--color-status-at-risk-bg)] text-[var(--color-status-at-risk-fg)]";
 }
 
-function recordBadgeLabel(record: UnitRecord, t: LeadOverviewT): string {
+export function recordBadgeLabel(record: UnitRecord, t: LeadOverviewT, locale: AppLocale): string {
   if (record.kind === "decision") return t("sh.dc");
-  const severity = detailValue(record, t("sh.sv"));
+  const severity = record.severity && statusLabel(record.severity, "screen", locale);
   return severity ? t("sv.rs", { severity }) : t("sh.r");
 }
 
-interface RecordBadgeProps {
-  readonly record: UnitRecord;
-}
-
-function RecordBadge(props: RecordBadgeProps): JSX.Element {
+function RecordBadge(props: SavedRecordProps): JSX.Element {
   const t = useTranslations("leadOverview");
   const locale = useAppLocale();
-  const blocked =
-    detailValue(props.record, t("sh.sv")) === statusLabel("blocked", "screen", locale);
+  const blocked = props.record.severity === "blocked";
   const RiskIcon = blocked ? OctagonAlert : CircleAlert;
   const Icon = props.record.kind === "decision" ? MessageSquare : RiskIcon;
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold ${recordBadgeTone(props.record, t, locale)}`}
+      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold ${recordBadgeTone(props.record)}`}
     >
       <Icon aria-hidden="true" className="size-4" />
-      {recordBadgeLabel(props.record, t)}
+      {recordBadgeLabel(props.record, t, locale)}
     </span>
   );
 }
@@ -179,13 +172,10 @@ function decisionInlineDetails(record: UnitRecord, t: LeadOverviewT, impact: str
   return { summary: parts.join(" · "), incomplete: !impact };
 }
 
-function recordInlineDetails(
+export function recordInlineDetails(
   record: UnitRecord,
   t: LeadOverviewT,
-): {
-  readonly summary: string;
-  readonly incomplete: boolean;
-} {
+): { readonly summary: string; readonly incomplete: boolean } {
   const impact = detailValue(record, t("sh.i"));
   return record.kind === "risk"
     ? riskInlineDetails(record, t, impact)
@@ -201,18 +191,22 @@ interface SavedRecordProps {
   readonly editable?: boolean | undefined;
 }
 
-function recordField(record: UnitRecord, t: LeadOverviewT): string {
+export function recordField(record: UnitRecord, t: LeadOverviewT): string {
   if (!detailValue(record, t("sh.i"))) return "impact";
   return record.kind === "risk" ? "mitigation" : "text";
 }
 
 function SavedRecordActions({ record, editable }: SavedRecordProps): JSX.Element | null {
   const t = useTranslations("leadOverview");
+  const wrapper =
+    useOverviewLayout() === "week-page"
+      ? "week-record-buttons flex items-center gap-2"
+      : "flex shrink-0 items-center md:pr-1";
   const { deleteRecord, editRecord } = useContext(OverviewRecordContext);
   const stableId = record.stableId;
   if (editable === false || !stableId || (!editRecord && !deleteRecord)) return null;
   return (
-    <div className="flex shrink-0 items-center md:pr-1">
+    <div className={wrapper}>
       {deleteRecord ? (
         <DeleteRecordButton
           kind={kindLabel(record, t)}
@@ -232,23 +226,40 @@ function SavedRecordActions({ record, editable }: SavedRecordProps): JSX.Element
   );
 }
 
+const baseRecordClass = "min-w-0 border-t border-[var(--color-border-subtle)] px-4 py-2 text-sm";
+const inlineRecordClass =
+  "flex min-h-[calc(var(--touch-target-min)+1.0625rem)] flex-wrap items-start justify-between gap-2";
+
 function SavedRecordRow({ record, editable }: SavedRecordProps): JSX.Element {
+  const weekly = useOverviewLayout() === "week-page";
+  const text = <SavedRecordText record={record} weekly={weekly} />;
+  const actions = <SavedRecordActions record={record} editable={editable} />;
+  const status = (
+    <span className="inline-flex min-h-11 items-center">
+      <RecordBadge record={record} />
+    </span>
+  );
   return (
     <li
       id={record.recordId ? reviewRecordAnchor(record.kind, record.recordId) : undefined}
       tabIndex={-1}
-      className="flex min-h-[calc(var(--touch-target-min)+1.0625rem)] min-w-0 flex-wrap items-start justify-between gap-2 border-t border-[var(--color-border-subtle)] px-4 py-2 text-sm"
+      className={weekly ? baseRecordClass : `${baseRecordClass} ${inlineRecordClass}`}
     >
-      <SavedRecordText record={record} />
-      <SavedRecordActions record={record} editable={editable} />
+      {weekly ? (
+        <WeekRecordRow status={status} actions={actions}>
+          {text}
+        </WeekRecordRow>
+      ) : (
+        <>
+          {text}
+          {actions}
+        </>
+      )}
     </li>
   );
 }
 
-interface OverviewUnitSavedRecordsListProps {
-  readonly unit: StatusOverviewUnit;
-  readonly editable?: boolean | undefined;
-}
+type OverviewUnitSavedRecordsListProps = Pick<OverviewUnitRecordsProps, "unit" | "editable">;
 
 export function OverviewUnitSavedRecordsList(
   props: OverviewUnitSavedRecordsListProps,
@@ -265,17 +276,17 @@ export function OverviewUnitSavedRecordsList(
   );
 }
 
-function SavedRecordText({ record }: SavedRecordProps) {
+function SavedRecordText({ record, weekly }: SavedRecordProps & { readonly weekly: boolean }) {
   const t = useTranslations("leadOverview");
   const { summary, incomplete } = recordInlineDetails(record, t);
   return (
     <div
       id={`show-in-report:${record.key}`}
       tabIndex={-1}
-      className="min-w-0 flex-1 space-y-0.5 focus-visible:outline-2 focus-visible:outline-[var(--color-ring)]"
+      className={`min-w-0 flex-1 focus-visible:outline-2 focus-visible:outline-[var(--color-ring)] ${weekly ? "space-y-2" : "space-y-0.5"}`}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <RecordBadge record={record} />
+      <div className={`flex flex-wrap items-center gap-2 ${weekly ? "min-h-11" : ""}`}>
+        {!weekly && <RecordBadge record={record} />}
         <span className="font-medium break-words text-[var(--color-foreground)]">
           {record.text}
         </span>

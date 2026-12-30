@@ -4,7 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { StatusOverviewItem, StatusOverviewModel } from "../../../../../report-sections";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
-import { createOverviewPlanState, type OverviewPlanState } from "./overview-plan-command";
+import {
+  createOverviewPlanState,
+  overviewPlanInput,
+  type OverviewPlanState,
+} from "./overview-plan-command";
 import { OverviewPlanComposer } from "./overview-plan-composer";
 import type { ComposerProps } from "./overview-plan-composer-fields";
 
@@ -83,6 +87,8 @@ function unloadPrevented(): boolean {
 }
 
 const PRODUCT_ID = "product-1";
+const WEEKLY_ID = "weekly";
+const LOCKED_ID = "locked";
 
 const productEditor = {
   ...editor,
@@ -91,8 +97,11 @@ const productEditor = {
       projects: [
         {
           projectId: PRODUCT_ID,
+          stageSet: [{ stageName: "Development" }],
           ownedStages: [{ stageName: "Development" }],
         },
+        { projectId: WEEKLY_ID, stageSet: [], ownedStages: [] },
+        { projectId: LOCKED_ID, stageSet: [{ stageName: "Testing" }], ownedStages: [] },
       ],
       activities: [],
       items: [],
@@ -100,7 +109,11 @@ const productEditor = {
   },
   view: {
     viewModel: {
-      products: [{ id: PRODUCT_ID, name: "CRM" }],
+      products: [
+        { id: PRODUCT_ID, name: "CRM" },
+        { id: WEEKLY_ID, name: "Weekly" },
+        { id: LOCKED_ID, name: "Locked" },
+      ],
       activityOptions: [],
     },
   },
@@ -145,13 +158,47 @@ describe("OverviewPlanComposer parent section", () => {
     expect(parentSection().open).toBe(true);
   });
 
+  it("clears stages for weekly work, hides the picker and restores the owned choice", () => {
+    let state = chosenProductState();
+    const onChange: ComposerProps["onChange"] = (patch) => {
+      state = { ...state, fields: { ...state.fields, ...patch } };
+    };
+    const view = () => <OverviewPlanComposer {...composerProps(state, { onChange })} />;
+    const { rerender } = render(view());
+    const details = parentSection();
+    details.open = true;
+    fireEvent(details, new Event("toggle"));
+    const choose = (id: string) => {
+      fireEvent.change(within(details).getByRole("combobox"), {
+        target: { value: `product:${id}` },
+      });
+      rerender(view());
+    };
+
+    choose(WEEKLY_ID);
+    expect(overviewPlanInput(state)).toMatchObject({
+      parent: { kind: "product", id: WEEKLY_ID },
+      stageNames: [],
+    });
+    expect(within(details).queryByRole("group", { name: "Stage" })).toBeNull();
+    expect(within(details).queryByRole("status")).toBeNull();
+
+    choose(LOCKED_ID);
+    expect(within(details).getByRole("status")).toHaveTextContent("No stages are assigned");
+    expect(() => overviewPlanInput(state)).toThrow("Select at least one stage.");
+
+    choose(PRODUCT_ID);
+    expect(within(details).getByRole("group", { name: "Stage" })).toBeInTheDocument();
+    expect(overviewPlanInput(state).stageNames).toEqual(["Development"]);
+  });
+
   it("keeps the section open and shows stages after choosing a Parent", () => {
     const onChange = vi.fn();
     const { rerender } = render(
       <OverviewPlanComposer {...composerProps(unresolvedState(), { onChange })} />,
     );
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Product" }), {
+    fireEvent.change(screen.getByRole("combobox", { name: "Report object" }), {
       target: { value: `product:${PRODUCT_ID}` },
     });
     expect(onChange).toHaveBeenCalledWith(

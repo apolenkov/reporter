@@ -112,7 +112,7 @@ function seedDecisions(prisma: PrismaClient, testData: TestData, sourceSectionId
     data: [
       {
         reportSectionId: sourceSectionId,
-        productId: testData.project.id,
+        projectId: testData.project.id,
         text: "Source decision",
         owner: "Lead",
         impact: "High",
@@ -120,7 +120,7 @@ function seedDecisions(prisma: PrismaClient, testData: TestData, sourceSectionId
       },
       {
         reportSectionId: testData.section.id,
-        productId: testData.project.id,
+        projectId: testData.project.id,
         text: "Target decision",
         owner: "Lead",
         impact: "Low",
@@ -131,6 +131,12 @@ function seedDecisions(prisma: PrismaClient, testData: TestData, sourceSectionId
 }
 
 export async function seedFillRows(prisma: PrismaClient, testData: TestData): Promise<string> {
+  await prisma.stage.create({
+    data: {
+      name: "Development",
+      stageAssignments: { create: { projectId: testData.project.id, userId: testData.lead.id } },
+    },
+  });
   const source = await createSourceSection(prisma, testData);
   await Promise.all([
     seedItems(prisma, testData, source.sectionId),

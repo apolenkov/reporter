@@ -46,15 +46,24 @@ function OwningGroupList({ group }: { readonly group: OwningGroup }) {
       data-testid="product-group-chips"
       aria-label={t("products.groupsListAria")}
     >
-      {/* Long group names read as flat tags: a small radius, not a pill. */}
-      <li className="inline-block max-w-full break-words rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-0.5 text-xs font-medium text-[var(--color-foreground)]">
+      <li className="max-w-full break-words">
         <WholeWords text={group.name} />
       </li>
     </ul>
   );
 }
 
-export function ProductGroupChips({ group, isLoading, isError }: ProductGroupsView): JSX.Element {
+interface ProductGroupChipsProps extends ProductGroupsView {
+  /** Plain text for a place that cannot hold a list, such as a button. */
+  readonly inline?: boolean;
+}
+
+export function ProductGroupChips({
+  group,
+  isLoading,
+  isError,
+  inline = false,
+}: ProductGroupChipsProps): JSX.Element {
   const t = useTranslations("adminCore");
   if (isLoading) {
     return (
@@ -75,5 +84,5 @@ export function ProductGroupChips({ group, isLoading, isError }: ProductGroupsVi
       <ProductGroupChipsMessage kind="empty">{t("products.noGroups")}</ProductGroupChipsMessage>
     );
   }
-  return <OwningGroupList group={group} />;
+  return inline ? <WholeWords text={group.name} /> : <OwningGroupList group={group} />;
 }

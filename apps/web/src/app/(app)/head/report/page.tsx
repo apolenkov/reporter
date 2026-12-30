@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 
-import { WeeklyReportPage } from "../../../../features/report-pages";
+import { WeeklyReportPage } from "../../../../features/report-pages/ui/weekly/weekly-report-page/weekly-report-page";
 import { pageMetadata } from "../../../../shared/server/organization/page-metadata";
 import {
   prefetchedAuthUserId,

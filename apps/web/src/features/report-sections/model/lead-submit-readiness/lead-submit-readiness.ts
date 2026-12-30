@@ -9,11 +9,7 @@ import { createTranslatorFor } from "../../../../i18n/translate";
 import type { AutosaveState } from "../autosave/autosave-types";
 import { isUnconfirmedCarried } from "../lead-actions/lead-item-actions";
 import type { DraftSaveContent } from "../lead-form-2/lead-section-draft-payload";
-import {
-  buildLeadSubmitPayload,
-  type UnfinishedDraftRecord,
-  unfinishedDraftRecords,
-} from "../lead-form-2/lead-submit-payload";
+import { buildLeadSubmitPayload, unfinishedDraftRecords } from "../lead-form-2/lead-submit-payload";
 import type { Product, RiskEntry } from "../status-overview-next-step/types";
 import { computeCoupling, validateCoupling } from "../status-risk/coupling";
 import {
@@ -84,49 +80,6 @@ function couplingIssues(
     }));
 }
 
-type DraftRisk = DraftSaveContent["risks"][number];
-type DraftDecision = DraftSaveContent["decisions"][number];
-
-function findDraftRisk(draftPayload: DraftSaveContent, key: string): DraftRisk | undefined {
-  return draftPayload.risks.find(
-    (candidate, index) => (candidate.stableId ?? candidate.id ?? String(index)) === key,
-  );
-}
-
-function findDraftDecision(draftPayload: DraftSaveContent, key: string): DraftDecision | undefined {
-  return draftPayload.decisions.find(
-    (candidate, index) => (candidate.stableId ?? candidate.id ?? String(index)) === key,
-  );
-}
-
-function riskUnfinishedLabel(risk: DraftRisk, locale: AppLocale): string {
-  const t = createTranslatorFor(locale, "leadHeader");
-  const missingImpact = typeof risk.impact !== "string";
-  const missingMitigation = typeof risk.mitigation !== "string";
-  if (missingImpact && missingMitigation) {
-    return t("readiness.finishRiskImpactAndMitigation", { risk: risk.risk });
-  }
-  if (missingMitigation) return t("readiness.finishRiskMitigation", { risk: risk.risk });
-  return t("readiness.finishRiskImpact", { risk: risk.risk });
-}
-
-function unfinishedRecordLabel(
-  record: UnfinishedDraftRecord,
-  draftPayload: DraftSaveContent,
-  locale: AppLocale,
-): string {
-  if (record.kind === "risk") {
-    const risk = findDraftRisk(draftPayload, record.key);
-    return risk === undefined ? record.label : riskUnfinishedLabel(risk, locale);
-  }
-  const decision = findDraftDecision(draftPayload, record.key);
-  return decision === undefined
-    ? record.label
-    : createTranslatorFor(locale, "leadHeader")("readiness.finishDecisionImpact", {
-        decision: decision.text,
-      });
-}
-
 // Unfinished risks and decisions are saved but cannot be submitted.
 function unfinishedRecordIssues(
   draftPayload: DraftSaveContent,
@@ -134,22 +87,36 @@ function unfinishedRecordIssues(
 ): LeadSubmitBlockingIssue[] {
   return unfinishedDraftRecords(draftPayload, locale).map((record) => ({
     id: `unfinished-${record.kind}:${record.key}`,
-    label: unfinishedRecordLabel(record, draftPayload, locale),
+    label: record.label,
     overviewFocus: `finish-${record.kind}:${record.key}`,
   }));
 }
 
 const MISSING_CURRENT_ITEM = "MISSING_CURRENT_ITEM" as const;
 
+function unitTarget(row?: {
+  activityId?: string | null | undefined;
+  projectId?: string | null | undefined;
+  productId?: string | null | undefined;
+}) {
+  if (row?.activityId) return `activity:${row.activityId}`;
+  const id = row?.projectId ?? row?.productId;
+  return id ? `product:${id}` : undefined;
+}
+
 function schemaTarget(draft: DraftSaveContent, path: readonly PropertyKey[]): string | undefined {
   const [group, index] = path;
   if (typeof index !== "number") return undefined;
-  if (group === "items") {
-    const item = draft.items[index];
-    const identity = item?.stableId ?? item?.id;
-    return item && identity ? `edit:${item.type}:${identity}` : undefined;
-  }
+  if (group === "projectStatuses" || group === "activityStatuses" || group === "stageStatuses")
+    return unitTarget(draft[group]?.[index]);
+  if (group === "items") return itemTarget(draft.items[index]);
   return recordTarget(draft, path, index);
+}
+
+function itemTarget(item?: DraftSaveContent["items"][number]) {
+  if (!item) return undefined;
+  const identity = item.stableId ?? item.id;
+  return identity ? `edit:${item.type}:${identity}` : unitTarget(item);
 }
 
 function recordTarget(draft: DraftSaveContent, path: readonly PropertyKey[], index: number) {
@@ -157,7 +124,7 @@ function recordTarget(draft: DraftSaveContent, path: readonly PropertyKey[], ind
   if (group !== "risks" && group !== "decisions") return undefined;
   const record = draft[group][index];
   const id = record?.stableId ?? record?.id;
-  if (!id) return undefined;
+  if (!id) return unitTarget(record);
   const kind = group === "risks" ? "risk" : "decision";
   const name = field === "risk" ? "text" : String(field);
   return `finish-${kind}:${id}/${name}`;
@@ -192,7 +159,29 @@ interface ValidationRowsContext {
   readonly t: LeadHeaderTranslator;
   readonly draftSection: ReportSectionReadModel;
   readonly draftPayload: DraftSaveContent;
+  readonly missingStatuses: readonly string[];
   readonly missingCurrentProjectIds: readonly string[];
+}
+
+// Same order as validateSubmitInput, independent of translated or duplicate names.
+function missingStatuses(section: ReportSectionReadModel, draft: DraftSaveContent) {
+  const products = section.projects.filter(
+    (p) => !draft.projectStatuses.some((s) => s.projectId === p.projectId),
+  );
+  const activities = section.activities.filter(
+    (a) => !draft.activityStatuses?.some((s) => s.activityId === a.activityId),
+  );
+  const stages = section.projects.flatMap((p) =>
+    p.ownedStages
+      .filter(
+        (stage) =>
+          !draft.stageStatuses?.some(
+            (s) => s.projectId === p.projectId && s.stageId === stage.stageId,
+          ),
+      )
+      .map(() => p),
+  );
+  return [...products, ...activities, ...stages].map((row) => unitTarget(row) ?? "report-write");
 }
 
 /** Projects the submitted payload leaves without a current item. */
@@ -220,7 +209,7 @@ function unconfirmedCarriedRows(
     return {
       id: `submit-validation:UNCONFIRMED_CARRIED_ITEM:${identity ?? String(itemIndex)}`,
       label: t("readiness.reviewItem", { text: item.text }),
-      ...(identity ? { overviewFocus: `confirm:current:${identity}` } : {}),
+      overviewFocus: identity ? `confirm:current:${identity}` : unitTarget(item),
     };
   });
 }
@@ -233,18 +222,20 @@ function validationIssueRow(
 ): LeadSubmitBlockingIssue {
   const earlierMissing = context.issues
     .slice(0, index)
-    .filter((candidate) => candidate.code === MISSING_CURRENT_ITEM).length;
+    .filter((candidate) => candidate.code === issue.code).length;
   const missingCurrentProjectId =
     issue.code === MISSING_CURRENT_ITEM
       ? context.missingCurrentProjectIds[earlierMissing]
       : undefined;
+  const statusFocus =
+    issue.code === "MISSING_TRAFFIC_LIGHT" ? context.missingStatuses[earlierMissing] : undefined;
   const project = context.draftSection.projects.find(
     (candidate) => candidate.projectId === missingCurrentProjectId,
   );
   return {
     id: `submit-validation:${issue.code}:${index}`,
     label: validationIssueLabel(issue, project?.projectName, context.t),
-    ...(missingCurrentProjectId ? { overviewFocus: `add:product:${missingCurrentProjectId}` } : {}),
+    overviewFocus: missingCurrentProjectId ? `add:product:${missingCurrentProjectId}` : statusFocus,
   };
 }
 
@@ -277,6 +268,7 @@ function submissionIssues(
     t: createTranslatorFor(locale, "leadHeader"),
     draftSection,
     draftPayload,
+    missingStatuses: missingStatuses(draftSection, draftPayload),
     missingCurrentProjectIds: currentlessProjectIds(draftSection, submitInput.data),
   });
 }

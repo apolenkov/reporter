@@ -80,7 +80,7 @@ export function comparisonRows(
     const cb = cellsB.get(projectId) ?? UNKNOWN_CELL;
     return {
       projectId,
-      projectName: ca.name !== "Unknown" ? ca.name : cb.name,
+      projectName: ca.catalogName ?? cb.catalogName ?? (ca.name || cb.name),
       statusA: ca.status,
       statusB: cb.status,
       riskCountA: ca.risks,

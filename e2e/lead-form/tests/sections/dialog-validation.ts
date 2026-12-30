@@ -26,6 +26,7 @@ import {
   ref,
   scopedClick,
   type SlideRecord,
+  unitScope,
   value,
   waitModal,
   waitNoModals,
@@ -143,7 +144,7 @@ async function checkItemDialogValidation(): Promise<void> {
 }
 
 async function checkSupportingFormDiscard(kind: RecordKind): Promise<void> {
-  const support = `Activity ${ACTIVITY.name}`;
+  const support = unitScope(ACTIVITY).name;
   await openLeadReport();
   await continueToWriteStep();
   const baseline = await roleText("article", support);

@@ -5,6 +5,7 @@ import { makeReportSectionFixture } from "../../../test-utils/report-section-fix
 import {
   finishedSectionOf,
   formSectionOf,
+  leadSlidePreview,
   withFormSection,
   withSlideSections,
 } from "./form-section";
@@ -50,6 +51,36 @@ const authorSection: AuthorReportSectionReadModel = {
   ],
   decisions: [decision(FINISHED_DECISION, "Budget grows"), decision(UNFINISHED_DECISION, null)],
 };
+
+describe("leadSlidePreview", () => {
+  const draft = makeReportSectionFixture({
+    projects: [
+      {
+        projectId: PRODUCT,
+        projectName: "Product",
+        trafficLight: null,
+        ownedStages: [{ stageId: PRODUCT, stageName: "Analysis", sortOrder: 0, status: null }],
+      },
+    ],
+  });
+
+  it("previews a missing mark only on the author's slides and leaves the source intact", () => {
+    const preview = leadSlidePreview(draft, draft.authorId);
+    expect(preview.projects[0]?.trafficLight).toBe("green");
+    expect(preview.projects[0]?.ownedStages[0]?.status).toBe("green");
+    expect(draft.projects[0]?.ownedStages[0]?.status).toBeNull();
+    expect(draft.projects[0]?.trafficLight).toBeNull();
+    expect(leadSlidePreview(draft, "another-author")).toBe(draft);
+    expect(leadSlidePreview(draft, null)).toBe(draft);
+  });
+
+  it("retains submitted and frozen statuses", () => {
+    const sent = { ...draft, status: "submitted" as const, submittedAt: new Date(0) };
+    const frozen = { ...draft, statusesFrozen: true };
+    expect(leadSlidePreview(sent, sent.authorId)).toBe(sent);
+    expect(leadSlidePreview(frozen, frozen.authorId)).toBe(frozen);
+  });
+});
 
 describe("formSectionOf", () => {
   it("shows a missing detail as an empty field and keeps every record", () => {

@@ -254,7 +254,7 @@ function DetailBody({ unit }: { readonly unit: ReportHealthUnit }) {
         <p className="mt-3 text-sm text-[var(--color-muted-foreground)]">{t("hl.hi")}</p>
       ) : null}
       <HealthStageList unit={unit} />
-      {unit.kind === "activity" ? (
+      {unit.kind === "activity" || unit.unstaged ? (
         <p className="mt-3 text-compact text-[var(--color-muted-foreground)]">{t("hl.ai")}</p>
       ) : null}
       <HealthRiskList risks={unit.risks} />

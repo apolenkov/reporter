@@ -196,7 +196,7 @@ describe("ItemEditDialog — stage-ownership scoping", () => {
 
     expect(screen.getByRole("checkbox", { name: "Testing" })).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText(/^Product/i), {
+    fireEvent.change(screen.getByLabelText(/^Report object/i), {
       target: { value: "product:p2" },
     });
 
@@ -228,7 +228,7 @@ describe("ItemEditDialog — stage-ownership scoping", () => {
     expect(screen.getByText("Select at least one stage.")).toBeInTheDocument();
     expect(screen.getByText("Description is required")).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("Product"), {
+    fireEvent.change(screen.getByLabelText("Report object"), {
       target: { value: "product:p2" },
     });
     expect(screen.queryByText("Select at least one stage.")).not.toBeInTheDocument();
@@ -238,14 +238,14 @@ describe("ItemEditDialog — stage-ownership scoping", () => {
     fireEvent.change(screen.getByRole("textbox", { name: /Description/ }), {
       target: { value: "Ship billing changes" },
     });
-    fireEvent.change(screen.getByLabelText("Product"), {
+    fireEvent.change(screen.getByLabelText("Report object"), {
       target: { value: "product:p1" },
     });
     fireEvent.click(save);
     expect(screen.getByText("Select at least one stage.")).toBeInTheDocument();
     expect(onSave).not.toHaveBeenCalled();
 
-    fireEvent.change(screen.getByLabelText("Product"), {
+    fireEvent.change(screen.getByLabelText("Report object"), {
       target: { value: "product:p2" },
     });
     expect(screen.queryByText("Select at least one stage.")).not.toBeInTheDocument();
@@ -416,7 +416,7 @@ describe("ItemEditDialog — activity parenting", () => {
     expect(screen.getByText(/^Stage(?: \*)?$/i)).toBeInTheDocument();
 
     // Switch the parent to the activity — the stage step disappears.
-    fireEvent.change(screen.getByLabelText("Parent"), {
+    fireEvent.change(screen.getByLabelText("Report object"), {
       target: { value: "activity:act1" },
     });
     expect(screen.queryByText(/^Stage(?: \*)?$/i)).toBeNull();
@@ -578,7 +578,7 @@ describe("ItemEditDialog — activity-lane + Add preselects the activity", () =>
     );
 
     // An explicit activity seed takes precedence over the product seed.
-    const parentSelect = screen.getByLabelText<HTMLSelectElement>("Parent");
+    const parentSelect = screen.getByLabelText<HTMLSelectElement>("Report object");
     expect(parentSelect.value).toBe("activity:act-1");
     // An activity parent owns no SDLC stage — the stage step is hidden.
     expect(screen.queryByText(/^Stage(?: \*)?$/i)).not.toBeInTheDocument();

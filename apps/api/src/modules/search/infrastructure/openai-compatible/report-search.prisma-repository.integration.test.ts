@@ -188,7 +188,7 @@ async function seedReports(): Promise<void> {
     data: {
       id: PROJECT_ID,
       name: "Integration Product",
-      leadId: LEAD_ID,
+      leads: { create: { leadId: LEAD_ID } },
     },
   });
   await createReportFixture({

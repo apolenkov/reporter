@@ -19,7 +19,7 @@ import { SessionContext, type SessionState } from "../../../../shared/lib/auth/s
 import type { TRPCProxy } from "../../../../shared/lib/trpc/trpc";
 import { TRPCProxyContext } from "../../../../shared/lib/trpc/trpc-context";
 import { ADMIN_TABS } from "../../../admin/model/admin-tab-dependencies";
-import { AdminPanel } from "../../../admin/ui/activities-table/admin-panel";
+import { AdminPanel } from "../../../admin/ui/admin-panel/admin-panel";
 import { DashboardPage } from "../../../dashboard/ui/dashboard-page";
 import { HeadReportShell } from "../../../report-pages/ui/head/head-report-shell";
 import { LeadForm } from "../../../report-pages/ui/lead/shell/lead-form-unfinished-save/lead-form";

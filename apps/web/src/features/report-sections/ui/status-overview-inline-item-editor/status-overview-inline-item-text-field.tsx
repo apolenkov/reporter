@@ -4,9 +4,10 @@ import { type JSX, type RefObject, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import { useFormKeys } from "../../../../shared/lib/keyboard/form-keys";
+import { ENTRY_ACTION_CLASS } from "../../../../shared/ui/layout/entry-action";
 import type { ItemComposerProps, RiskComposerProps } from "../../model/contextual-entry-contract";
 import { useFocusOnMount } from "../inline-focus/use-focus-on-mount";
-import { StageToggles } from "../overview-record-context/overview-stages";
+import { StageSelectionLabel, StageToggles } from "../overview-record-context/overview-stages";
 
 type SharedRecordView = RiskComposerProps["view"];
 
@@ -70,8 +71,11 @@ function RecordFieldCaption({
   const t = useTranslations("leadOverview");
   const suffix = compact ? t("rf.rb") : t("rf.od");
   return (
-    <span>
-      <span className="font-medium">{label}</span>
+    <span className="text-compact text-muted-foreground">
+      <span className="font-semibold">
+        {label}
+        {required && <span aria-hidden="true"> *</span>}
+      </span>
       {!required && <span className="text-xs text-[var(--color-muted-foreground)]">{suffix}</span>}
     </span>
   );
@@ -101,8 +105,8 @@ export function InlineRecordTextField(props: InlineRecordTextFieldProps): JSX.El
         name={name}
         aria-label={label}
         required={required}
-        className={compact ? "h-11 min-h-11" : undefined}
-        rows={compact ? 1 : 2}
+        className={compact ? "block min-h-18" : "block"}
+        rows={2}
         value={value}
         disabled={pending}
         aria-invalid={Boolean(error)}
@@ -142,13 +146,11 @@ export function InlineRecordOwnedStages(
 
   return (
     <fieldset
-      className="min-w-0 space-y-1 text-sm"
+      className="min-w-0 space-y-2 text-sm"
       aria-invalid={Boolean(view.errors.stageNames)}
       aria-describedby={view.errors.stageNames ? `${id}-stages` : undefined}
     >
-      <legend className="mb-1 text-compact font-semibold text-muted-foreground">
-        {t("sh.st")}
-      </legend>
+      <StageSelectionLabel selected={stageNames} />
       {view.eligibleStages.length === 0 && <p>{t("rf.no")}</p>}
       <StageToggles
         owned={view.eligibleStages}
@@ -224,14 +226,14 @@ export function InlineRecordActions({
 }): JSX.Element {
   const tc = useTranslations("common");
   return (
-    <div className="lead-item-actions flex shrink-0 flex-wrap justify-end gap-2">
+    <div className="lead-item-actions -mx-4 flex shrink-0 flex-wrap justify-end gap-2 border-t bg-popover px-4 pt-4">
       <Button type="button" variant="ghost" size="touch" onClick={onCancel}>
         {view.cancelLabel ?? tc("actions.cancel")}
       </Button>
       <Button
         type="submit"
         size="touch"
-        className="rounded-[var(--radius-md)]"
+        className={ENTRY_ACTION_CLASS}
         disabled={!view.canSubmit || view.pending}
       >
         {view.compactContext ? tc("actions.save") : saveLabel}

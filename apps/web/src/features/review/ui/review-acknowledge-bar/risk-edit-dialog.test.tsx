@@ -160,7 +160,7 @@ describe("RiskEditDialog — stale create parent", () => {
     fireEvent.keyDown(backdrop, { key: "Enter", metaKey: true });
     expect(onSave).not.toHaveBeenCalled();
 
-    fireEvent.change(screen.getByLabelText("Parent"), {
+    fireEvent.change(screen.getByLabelText("Report object"), {
       target: { value: "product:p2" },
     });
     fireEvent.click(saveButton);

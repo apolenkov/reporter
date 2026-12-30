@@ -5,11 +5,14 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../../../../features/report-pages", () => ({
-  WeeklyReportPage: ({ authorId }: { authorId?: string }) => (
-    <div data-testid="report-page" data-author={authorId ?? ""} />
-  ),
-}));
+vi.mock(
+  "../../../../features/report-pages/ui/weekly/weekly-report-page/weekly-report-page",
+  () => ({
+    WeeklyReportPage: ({ authorId }: { authorId?: string }) => (
+      <div data-testid="report-page" data-author={authorId ?? ""} />
+    ),
+  }),
+);
 
 import { QueryWrapper } from "../../../../test-utils/query-wrapper";
 import HeadReportPage from "./page";

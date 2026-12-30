@@ -21,7 +21,7 @@ void test("scenario profiles reject unknown and mismatched preparation before ef
   }
 });
 
-void test("section item-limit fillers reach the canonical cap with valid own Activity work", () => {
+void test("section item-limit fillers reach the canonical cap with valid stage-free project work", () => {
   const existingCount = 7;
   const items = buildSectionItemLimitData(SECTION_ID, existingCount);
   assert.equal(items.length + existingCount, MAX_RECORDS_PER_SECTION_SAVE);
@@ -38,8 +38,8 @@ void test("section item-limit fillers reach the canonical cap with valid own Act
     const parsed = validated.items[index];
     assert(parsed);
     assert.equal(item.reportSectionId, SECTION_ID);
-    assert.equal(parsed.activityId, ACTIVITY_ID);
-    assert.equal(parsed.projectId, null);
+    assert.equal(parsed.activityId, undefined);
+    assert.equal(parsed.projectId, ACTIVITY_ID);
     assert.equal(parsed.type, "current");
     assert.equal(parsed.workflowStatus, "in_progress");
     assert.deepEqual(parsed.stageNames, []);

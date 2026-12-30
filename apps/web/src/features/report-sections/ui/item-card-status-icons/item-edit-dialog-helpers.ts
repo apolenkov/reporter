@@ -176,7 +176,7 @@ export function nextFreeRank(existingRank: number | null, ranks: readonly number
 }
 
 /** The progress a new item starts with in each week. */
-export function defaultCreateStatus(week: "current" | "next"): ItemStatus {
+function defaultCreateStatus(week: "current" | "next"): ItemStatus {
   return week === "current" ? IN_PROGRESS_STATUS : "planned";
 }
 

@@ -8,6 +8,7 @@ import { getScalarSearchParam } from "../../../lib/navigation/scalar-search-para
 import { webEnv } from "../../../lib/runtime/web-env";
 import { DevRoleSwitcher } from "../../role-switcher/role-switcher";
 import { DesktopNav } from "../desktop-nav";
+import { HeaderPageTitleSlot } from "../header-page-title";
 import { MobileNav } from "../mobile-nav";
 import { isActiveLink } from "../nav-active";
 import { NavBrand } from "../nav-brand";
@@ -51,6 +52,7 @@ function QuietHeader({ model, links }: NavHeaderProps): JSX.Element {
   return (
     <header className="app-header-quiet w-full bg-[var(--color-card)]" data-testid="nav-bar">
       <div className="app-header-row">
+        <HeaderPageTitleSlot />
         <NavBrand role={model.role} />
         <DesktopNav links={links} />
         <div className="flex min-w-0 items-center justify-end gap-2">

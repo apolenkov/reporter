@@ -15,6 +15,7 @@ import {
 import {
   collectComparisonCells,
   type ComparisonCell,
+  type FrozenProjectName,
   groupReportsByLabel,
   isoDateOnly,
   reportInEffectForPeriod,
@@ -39,7 +40,7 @@ interface AnalyticsSection {
   readonly projectStatuses: {
     projectId: string;
     status: SnapshotProject["trafficLight"];
-    project: { name: string };
+    project: FrozenProjectName;
   }[];
   readonly risks: { projectId: string | null; stableId: string; text: string }[];
 }
@@ -63,7 +64,7 @@ function mapAnalyticsSection(section: SnapshotSection): AnalyticsSection {
     projectStatuses: section.projects.map((project) => ({
       projectId: project.projectId,
       status: project.trafficLight,
-      project: { name: project.projectName },
+      project: { name: project.projectName, catalogName: project.catalogName },
     })),
     // Identity and text are compared here and never leave the server.
     risks: section.risks.map((risk) => ({

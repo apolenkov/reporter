@@ -15,6 +15,7 @@ import {
   pollUntil,
   PREDECESSOR_REPORT_ID,
   PROJECT_ID,
+  removeUnavailableTesting,
   REPORT_ID,
   Wrapper,
 } from "../tests/lead-status-overview.fixtures";
@@ -54,7 +55,7 @@ describe("LeadForm Overview", () => {
 
     expect(
       await screen.findByRole("button", {
-        name: "Status not set",
+        name: "Carried status unconfirmed",
       }),
     ).toBeVisible();
     await openItemEditor(user, "Current work");
@@ -86,17 +87,17 @@ describe("LeadForm Overview", () => {
 
     await user.click(
       await screen.findByRole("button", {
-        name: "Status not set",
+        name: "Carried status unconfirmed",
       }),
     );
     await user.click(screen.getByRole("menuitem", { name: "In progress" }));
 
     // The draft takes the change at once (autosave persists it as for any
     // other draft edit); no editor opens and no Confirm button was needed.
-    // The quick Done icon appears exactly when the carried marker is cleared.
+    // The confirmed item exposes its status in the menu trigger description.
     expect(
       await screen.findByRole("button", {
-        name: "Mark done: Current work",
+        name: "All statuses: Current work",
       }),
     ).toBeVisible();
     expect(screen.queryByRole("form", { name: "This week update for Payments" })).toBeNull();
@@ -137,12 +138,11 @@ describe("LeadForm Overview", () => {
       }),
     );
     await user.click(screen.getByRole("menuitem", { name: "Done" }));
-    // Done is already set, so the icon itself now names the outcome to change.
     expect(
       await screen.findByRole("button", {
-        name: "Choose outcome: Current work. Status: Done",
+        name: "All statuses: Current work",
       }),
-    ).toBeVisible();
+    ).toHaveAccessibleDescription(/^Done/);
     expect(screen.queryByRole("form", { name: "This week update for Payments" })).toBeNull();
   });
 
@@ -161,7 +161,7 @@ describe("LeadForm Overview", () => {
     // The marker is untouched, so the carried copy and confirm anchor remain.
     expect(
       screen.getByRole("button", {
-        name: "Status not set",
+        name: "Carried status unconfirmed",
       }),
     ).toBeVisible();
     expect(
@@ -235,28 +235,12 @@ describe("LeadForm Overview", () => {
     expect(promotePlan).not.toHaveBeenCalled();
   });
 
-  // Week moves from the menu apply directly in both directions, so both rows
-  // reach the editor's Save through Edit details and its week radio instead.
   it.each([
-    {
-      initial: "Current work",
-      target: "next" as const,
-      open: async (user: ReturnType<typeof userEvent.setup>) => {
-        await openItemEditor(user, "Current work");
-        await user.click(screen.getByRole("radio", { name: "Next week" }));
-      },
-    },
-    {
-      initial: "Next work",
-      target: "current" as const,
-      open: async (user: ReturnType<typeof userEvent.setup>) => {
-        await openItemEditor(user, "Next work");
-        await user.click(screen.getByRole("radio", { name: "This week" }));
-      },
-    },
+    { initial: "Current work", target: "next" as const, destination: "next week" as const },
+    { initial: "Next work", target: "current" as const, destination: "this week" as const },
   ])(
     "retries an edited $target move from the latest draft without a duplicate",
-    async ({ initial, target, open }) => {
+    async ({ initial, target, destination }) => {
       const user = userEvent.setup();
       let attempt = 0;
       const saveDraft = vi.fn((input: unknown, current: ReportSectionReadModel) => {
@@ -278,23 +262,20 @@ describe("LeadForm Overview", () => {
         </Wrapper>,
       );
 
-      await open(user);
-      await user.click(
-        within(screen.getByRole("form", { name: /week update for/ })).getByRole("button", {
-          name: "Save",
-        }),
+      await user.click(await openMoveMenu(initial, destination));
+      await pollUntil(() => {
+        expect(saveDraft).toHaveBeenCalledOnce();
+      });
+      expect(screen.getByTestId("overview-save-state")).toHaveTextContent(
+        "Some changes are not saved",
       );
-      expect(
-        await screen.findByText("Save failed. Your update is still here; try saving again."),
-      ).toBeVisible();
+      await user.click(screen.getByRole("button", { name: "Retry save" }));
+      await pollUntil(() => {
+        expect(saveDraft).toHaveBeenCalledTimes(2);
+      });
+      await openItemEditor(user, initial);
       const editedField = screen.getByRole("textbox", { name: /Description/ });
       await user.type(editedField, " after retry");
-      await user.click(
-        within(screen.getByRole("form", { name: /week update for/ })).getByRole("button", {
-          name: "Save",
-        }),
-      );
-
       // The retry re-sends the identical request (same move, same identity);
       // the later typing is saved by its own Save without a duplicate.
       const savedItems = (call: number) =>
@@ -308,6 +289,7 @@ describe("LeadForm Overview", () => {
       });
       const resent = savedItems(1).filter((item) => item.text === initial && item.type === target);
       expect(resent).toHaveLength(1);
+      expect(savedItems(1)).toEqual(savedItems(0));
       await screen.findByRole("textbox", { name: /Description/ });
       await user.click(
         within(screen.getByRole("form", { name: /week update for/ })).getByRole("button", {
@@ -350,7 +332,7 @@ describe("LeadForm Overview", () => {
       });
 
       await openItemEditor(user, "Current work");
-      expect(screen.getByRole("radio", { name: "Next week" })).toBeChecked();
+      expect(screen.getByRole("form", { name: "Next week update for Payments" })).toBeVisible();
       expect(screen.queryByRole("button", { name: statusLabel })).toBeNull();
     },
   );
@@ -363,16 +345,19 @@ describe("LeadForm Overview", () => {
     "keeps next status %s selected while moving to this week",
     async (status, statusLabel) => {
       const user = userEvent.setup();
+      const saveDraft = echoSaveDraft();
       render(
-        <Wrapper nextWorkflowStatus={status}>
+        <Wrapper nextWorkflowStatus={status} saveDraft={saveDraft}>
           <LeadForm reportId={REPORT_ID} mode="overview" />
         </Wrapper>,
       );
 
-      // The menu move is direct; the status selection check lives in the
-      // editor, reached through Edit details and its week radio.
+      const { saved } = await chooseDirectMove("Next work", "this week", saveDraft);
+      expect(saved.find((item) => item.text === "Next work")).toMatchObject({
+        type: "current",
+        workflowStatus: status,
+      });
       await openItemEditor(user, "Next work");
-      await user.click(screen.getByRole("radio", { name: "This week" }));
 
       expect(screen.getByRole("button", { name: statusLabel })).toHaveAttribute(
         "aria-pressed",
@@ -441,6 +426,7 @@ it.each(["pending", "failed"] as const)(
     await user.click(await screen.findByRole("button", { name: /^Last week/ }));
     await user.click(await screen.findByRole("button", { name: /^Replan deferred work: /u }));
     const form = screen.getByRole("form", { name: "Resolve plan" });
+    await removeUnavailableTesting(user);
     await user.click(within(form).getByRole("button", { name: "Save outcome" }));
     await pollUntil(() => {
       expect(resolvePlan).toHaveBeenCalledOnce();

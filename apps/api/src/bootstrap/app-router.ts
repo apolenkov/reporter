@@ -22,7 +22,6 @@ import type { AutoCarryOverOutcome } from "../modules/carry-over/index.js";
 import { OrganizationService } from "../modules/organization/index.js";
 import { PdfExportService } from "../modules/pdf-export/index.js";
 import { PeriodService } from "../modules/period/index.js";
-import { ProjectActivityService } from "../modules/project-activity/index.js";
 import { PublicationService } from "../modules/publication/index.js";
 import { RemindersService } from "../modules/reminders/index.js";
 import {
@@ -86,7 +85,6 @@ export function buildAppRouter(deps: AppRouterAssemblyDeps): AppRouter {
     searchService: app.get(SearchService),
     reportAssistantService: app.get(ReportAssistantService),
     activityService: app.get(ActivityService),
-    projectActivityService: app.get(ProjectActivityService),
     jobsService,
     telemetryService: app.get(TelemetryService),
   });

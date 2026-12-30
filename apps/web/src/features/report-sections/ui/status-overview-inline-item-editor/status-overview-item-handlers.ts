@@ -56,6 +56,7 @@ export type SetStagesHandler =
 
 /** Overview row callbacks threaded from the shell into every timeline lane. */
 export interface ItemHandlers {
+  readonly editable?: boolean | undefined;
   readonly editorSlot?: StatusOverviewEditorSlot | undefined;
   readonly recordSlot?: StatusOverviewRecordSlot | undefined;
   readonly onEditItem?: ((target: StatusOverviewEditTarget) => void) | undefined;

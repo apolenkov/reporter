@@ -7,6 +7,9 @@
     "pastShort": "Past due",
     "savedShort": "Saved",
     "more": "More report actions",
-    "chooseWeek": "Choose week"
+    "chooseWeek": "Choose week",
+    "week": "Week",
+    "showClosed": "Show closed weeks",
+    "hideClosed": "Hide closed weeks"
   }
 }

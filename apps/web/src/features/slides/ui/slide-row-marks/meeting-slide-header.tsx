@@ -60,7 +60,7 @@ export function MeetingSlideHeader({ slide }: { readonly slide: MeetingSlide }):
         ) : null}
       </div>
       {/* The line estimate assumes this width for the title, in scene units. */}
-      <h2 className="max-w-full min-w-0 text-scene-title-stacked leading-[1.2] font-bold break-words @5xl:max-w-[18.24em] @5xl:text-scene-title">
+      <h2 className="max-w-full min-w-0 text-scene-title-stacked max-md:text-lg leading-[1.2] font-bold break-words @5xl:max-w-[18.24em] @5xl:text-scene-title">
         {product.title}
         {product.owner === null ? null : (
           <span className="font-normal text-[var(--color-muted-foreground)]"> {product.owner}</span>

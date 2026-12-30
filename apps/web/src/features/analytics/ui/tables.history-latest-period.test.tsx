@@ -179,7 +179,7 @@ describe("History latest period", () => {
     const summary = screen.getByText(/Period/);
     expect(summary.closest('[role="region"]')).toBeNull();
     expect(summary.textContent).toBe(
-      "Period Aug 24\u201330, 2026: 1 product blocked, 1 product at risk, 1 product on track, 2 products without status",
+      "Period Aug 24\u201330, 2026: 1 object blocked, 1 object at risk, 1 object on track, 2 objects without status",
     );
     const latest = screen.getByRole("columnheader", {
       name: "Aug 24\u201330, 2026 Latest",
@@ -220,7 +220,7 @@ describe("History latest period", () => {
       />,
     );
     expect(screen.getByText(/Period/).textContent).toBe(
-      "Period Aug 24\u201330, 2026: 2 products on track",
+      "Period Aug 24\u201330, 2026: 2 objects on track",
     );
   });
 
@@ -254,7 +254,7 @@ describe("History latest period", () => {
         openRisks={noRisks}
       />,
     );
-    const fold = screen.queryByRole("button", { name: /Unchanged: 1 product|No status: 1/ });
+    const fold = screen.queryByRole("button", { name: /Unchanged: 1 object|No status: 1/ });
     if (fold) fireEvent.click(fold);
     const projectRow = expectDefined(screen.getByRole("rowheader", { name: "A" }).closest("tr"));
     const cells = within(projectRow).getAllByRole("cell");
@@ -450,7 +450,7 @@ describe("Trends real frozen ranges", () => {
     );
     expect(screen.getByRole("columnheader", { name: `${label} Latest` })).toBeVisible();
     expect(screen.getByRole("columnheader", { name: label })).toBeVisible();
-    expect(screen.getByText(`Period ${label}: 1 product on track`)).toBeVisible();
+    expect(screen.getByText(`Period ${label}: 1 object on track`)).toBeVisible();
     expect(
       screen.getByText(
         `Latest period — compared with previous period ${label}. Risk change is latest minus previous.`,

@@ -13,23 +13,21 @@ export interface WeekColumnsProps {
 /** This week beside next week; the stylesheet stacks them on a narrow card. */
 export function WeekColumns({ current, next }: WeekColumnsProps): JSX.Element {
   return (
-    <div className="overview-week-columns px-4 pb-4 md:pt-1">
-      <div className="min-w-0">{current}</div>
-      <div className="min-w-0">{next}</div>
+    <div className="overview-week-columns p-4">
+      {current}
+      {next}
     </div>
   );
 }
 
 /** A quiet column title; the dates and the count stay readable without sight of them. */
-export function WeekColumnTitle({
-  week,
-  period,
-  count,
-}: {
+interface WeekColumnTitleProps {
   readonly week: "previous" | "current" | "next";
   readonly period: string | null | undefined;
   readonly count: number;
-}): JSX.Element {
+}
+
+export function WeekColumnTitle({ week, period, count }: WeekColumnTitleProps): JSX.Element {
   const tc = useTranslations("common");
   const labels = {
     previous: tc("weekTabs.last"),
@@ -37,7 +35,14 @@ export function WeekColumnTitle({
     next: tc("weekTabs.next"),
   };
   return (
-    <p title={period ?? undefined} className="py-1 text-xs font-semibold text-muted-foreground">
+    <p
+      title={period ?? undefined}
+      className={
+        week === "previous"
+          ? "text-compact font-semibold text-muted-foreground"
+          : "text-sm font-semibold text-foreground"
+      }
+    >
       {labels[week]}
       <span className="sr-only">
         {period ? `, ${period}` : ""}, {count}
@@ -46,7 +51,7 @@ export function WeekColumnTitle({
   );
 }
 
-/** Record text with its priority beside it, or under it when the line is full. */
+/** Keep the priority with the last word instead of reserving a column for it. */
 export function WeekItemText({
   text,
   priority,
@@ -56,16 +61,17 @@ export function WeekItemText({
 }): JSX.Element {
   const t = useTranslations("leadOverview");
   return (
-    <>
-      <span className="min-w-0 flex-[1_1_12rem] whitespace-pre-wrap [overflow-wrap:anywhere]">
-        {text}
-      </span>{" "}
+    <span className="min-w-0 whitespace-pre-wrap wrap-anywhere">
+      {text}
       {priority && (
-        <span className="ml-auto shrink-0 text-xs text-[var(--color-status-at-risk-fg)]">
+        // Without nowrap the text's anywhere-wrap could cut the joined signature
+        // inside the word, which the word joiner alone does not prevent here.
+        <span className="whitespace-nowrap ps-2 text-xs text-[var(--color-status-at-risk-fg)]">
+          {"\u2060"}
           {t("sh.pr")}
         </span>
       )}
-    </>
+    </span>
   );
 }
 

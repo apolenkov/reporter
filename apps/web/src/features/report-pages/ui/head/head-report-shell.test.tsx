@@ -150,8 +150,8 @@ describe("HeadReportShell slides view tabs", () => {
     render(<HeadReportShell reportId={TEST_REPORT_ID} mode="slides" />);
 
     const line = screen.getByTestId("slides-view-tabs");
-    expect(line).toHaveClass("flex-wrap", "gap-y-2");
-    expect(line.lastElementChild).toHaveClass("flex-wrap", "gap-y-2");
+    expect(line).toHaveClass("flex-wrap", "gap-y-3");
+    expect(line.lastElementChild).toHaveClass("flex-wrap", "gap-y-3");
     expect(within(line).getByRole("navigation", { name: "Report view" })).toBeVisible();
   });
 

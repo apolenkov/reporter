@@ -41,7 +41,7 @@ interface UseItemEditSaveArgs {
   readonly priorityRank: number | null;
   readonly parent: RecordParent;
   readonly selectedActivity: ParentActivityOption | undefined;
-  readonly isActivityParent: boolean;
+  readonly requiresStages: boolean;
   readonly isDeadEnd: boolean;
   readonly availableStages: readonly string[];
   readonly effectiveStageNames: readonly string[];
@@ -69,8 +69,9 @@ function isParentMissing({ parent, selectedActivity, products }: UseItemEditSave
   return !products.some((product) => product.id === parent.id);
 }
 
-function hasForeignStage({ parent, availableStages, effectiveStageNames }: UseItemEditSaveArgs) {
-  if (parent.kind !== "product") return false;
+function hasForeignStage(args: UseItemEditSaveArgs) {
+  if (!args.requiresStages) return false;
+  const { availableStages, effectiveStageNames } = args;
   return (
     availableStages.length === 0 ||
     effectiveStageNames.some((stage) => !availableStages.includes(stage))
@@ -95,7 +96,7 @@ function collectSaveErrors(
 ): ItemEditErrors {
   const errors = collectItemErrors({
     trimmed: text.trimmed,
-    isActivityParent: args.isActivityParent,
+    isActivityParent: args.parent.kind === "activity",
     availableStages: args.availableStages,
     effectiveStageNames: args.effectiveStageNames,
     locale,
@@ -218,7 +219,7 @@ function guardDuplicate(session: SaveSession, text: TrimmedSaveText, another: bo
   return true;
 }
 
-// Dead-end: never save empty stageNames or show the unsatisfiable stage error.
+// Contextual creation reports an eligibility error even when no stage can be chosen.
 function saveThroughDeadEnd(session: SaveSession, deliver: (next: KanbanItem) => void): void {
   const { args } = session;
   if (args.isDeadEnd && !args.contextualCreateValidation) return;

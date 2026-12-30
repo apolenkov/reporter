@@ -29,6 +29,81 @@ function unit(
 }
 
 describe("projectReportHealthPulse", () => {
+  it.each([
+    { severity: "blocked", impact: "Delayed", expected: "blocked" },
+    { severity: "at-risk", impact: "Delayed", expected: "at-risk" },
+    { severity: "blocked", impact: " ", expected: "empty" },
+  ] as const)(
+    "shows $expected for a weekly object with severity $severity",
+    ({ severity, impact, expected }) => {
+      const section = makeReportSectionFixture({
+        projects: [
+          {
+            projectId: PRODUCT_A,
+            projectName: "Weekly",
+            trafficLight: null,
+            stageSet: [],
+            ownedStages: [],
+          },
+          {
+            projectId: PRODUCT_B,
+            projectName: "Another reporter's stage",
+            trafficLight: null,
+            stageSet: [{ stageId: ACTIVITY, stageName: "Testing", sortOrder: 0 }],
+            ownedStages: [],
+          },
+        ],
+        risks: [PRODUCT_A, PRODUCT_B].map((projectId) => ({
+          id: projectId,
+          projectId,
+          stageNames: [],
+          severity,
+          risk: "Dependency",
+          impact,
+          mitigation: "Follow up",
+        })),
+      });
+
+      const result = projectReportHealthPulse(
+        section.projects.map(({ projectId, projectName }) =>
+          unit({ id: projectId, kind: "product", name: projectName }),
+        ),
+        section,
+      );
+
+      expect(result.units).toMatchObject([
+        { name: "Weekly", status: expected, risks: [{ id: PRODUCT_A, locations: [] }] },
+        { name: "Another reporter's stage", status: "empty", risks: [] },
+      ]);
+    },
+  );
+
+  it("requires unambiguous catalogue evidence for a weekly risk", () => {
+    const project = { projectId: PRODUCT_A, projectName: "Weekly", trafficLight: null };
+    const staged = {
+      ...project,
+      stageSet: [{ stageId: ACTIVITY, stageName: "Testing", sortOrder: 0 }],
+    };
+    const units = [unit({ id: PRODUCT_A, kind: "product", name: "Weekly" })];
+    for (const projects of [[], [project, staged]]) {
+      const section = makeReportSectionFixture({
+        projects,
+        risks: [
+          {
+            id: PRODUCT_A,
+            projectId: PRODUCT_A,
+            stageNames: [],
+            severity: "blocked",
+            risk: "Dependency",
+            impact: "Delayed",
+            mitigation: "Follow up",
+          },
+        ],
+      });
+      expect(projectReportHealthPulse(units, section).units[0]?.risks).toEqual([]);
+    }
+  });
+
   it("counts null and partial product stages as missing independently", () => {
     const section = makeReportSectionFixture();
     const result = projectReportHealthPulse(
@@ -184,7 +259,7 @@ describe("projectReportHealthPulse", () => {
     expect(pulse.units[0]?.status).toBe("empty");
   });
 
-  it("counts an activity without a risk as on track", () => {
+  it("leaves an activity without a risk unassessed", () => {
     const section = makeReportSectionFixture({
       activities: [
         {
@@ -208,9 +283,9 @@ describe("projectReportHealthPulse", () => {
       section,
     );
 
-    expect(result).toMatchObject({ blocked: 0, missing: 0, total: 1 });
+    expect(result).toMatchObject({ blocked: 0, missing: 1, total: 1 });
     expect(result.units[0]).toMatchObject({
-      status: "on-track",
+      status: "empty",
       stages: [],
       missingStages: [],
     });
@@ -262,7 +337,7 @@ describe("projectReportHealthPulse", () => {
     const section = makeReportSectionFixture();
     const result = projectReportHealthPulse(
       [
-        unit({ id: PRODUCT_A, kind: "product", name: "Healthy first" }),
+        unit({ id: PRODUCT_A, kind: "product", name: "First empty" }),
         unit({
           id: PRODUCT_B,
           kind: "product",
@@ -280,10 +355,36 @@ describe("projectReportHealthPulse", () => {
       section,
     );
 
-    expect(result.units.map((entry) => entry.name)).toEqual([
-      "At risk",
-      "Missing",
-      "Healthy first",
-    ]);
+    expect(result.units.map((entry) => entry.name)).toEqual(["At risk", "First empty", "Missing"]);
   });
+});
+
+it("counts a risk only against its own stage-free project", () => {
+  const section = makeReportSectionFixture({
+    projects: [PRODUCT_A, PRODUCT_B].map((projectId) => ({
+      projectId,
+      projectName: projectId,
+      trafficLight: null,
+    })),
+    risks: [
+      {
+        id: "10000000-0000-4000-8000-000000000020",
+        projectId: PRODUCT_A,
+        risk: "Vendor delay",
+        impact: "Release slips",
+        mitigation: "Escalate",
+        severity: "blocked",
+        stageNames: [],
+      },
+    ],
+  });
+  const projects = [PRODUCT_B, PRODUCT_A].map((id) =>
+    unit({ id, kind: "product", name: id, unstaged: true }),
+  );
+  const result = projectReportHealthPulse(projects, section);
+  expect(result.blocked).toBe(1);
+  expect(result.units).toMatchObject([
+    { name: PRODUCT_A, status: "blocked", risks: [{ locations: [] }] },
+    { name: PRODUCT_B, status: "empty", risks: [] },
+  ]);
 });

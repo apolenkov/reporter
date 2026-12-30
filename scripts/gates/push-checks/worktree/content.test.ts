@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { assertOutgoingWorktree, runGit } from "../git-context.ts";
-import { compareTrackedContents } from "./content.ts";
+import { compareTrackedContents, readStableRegularFile } from "./content.ts";
 
 vi.mock("node:fs", { spy: true });
 
@@ -86,4 +86,42 @@ import "./.next/types/root-params.d.ts";
   expect(() => {
     assertOutgoingWorktree(root, head);
   }).toThrow("ignored source inputs differ");
+});
+
+test("reads and closes the same regular file descriptor", () => {
+  const { path, content } = fixture();
+  vi.clearAllMocks();
+  expect(readStableRegularFile(path)?.bytes.toString()).toBe(content);
+  const fd = vi.mocked(fs.fstatSync).mock.calls[0]?.[0];
+  expect(fd).toEqual(expect.any(Number));
+  expect(fs.readFileSync).toHaveBeenCalledExactlyOnceWith(fd);
+  expect(fs.closeSync).toHaveBeenCalledExactlyOnceWith(fd);
+});
+
+test("closes a directory without reading bytes", () => {
+  const { root } = fixture();
+  vi.clearAllMocks();
+  expect(readStableRegularFile(root)).toBeUndefined();
+  expect(fs.readFileSync).not.toHaveBeenCalled();
+  expect(fs.closeSync).toHaveBeenCalledExactlyOnceWith(vi.mocked(fs.fstatSync).mock.calls[0]?.[0]);
+});
+
+test("compares both Git file modes before and after chmod", () => {
+  const { root, path, entry } = fixture();
+  const executable = entry.replace("100644", "100755");
+  expect(compareTrackedContents(root, [entry])).toEqual([]);
+  expect(compareTrackedContents(root, [executable])).toEqual(["tracked.ts"]);
+  actual.chmodSync(path, 0o700);
+  expect(compareTrackedContents(root, [executable])).toEqual([]);
+  expect(compareTrackedContents(root, [entry])).toEqual(["tracked.ts"]);
+});
+
+test("leaves a missing file and a link to matching content untouched", () => {
+  const { root, path, content } = fixture();
+  const link = join(root, "link");
+  expect(readStableRegularFile(link)).toBeUndefined();
+  actual.symlinkSync(path, link);
+  expect(readStableRegularFile(link)).toBeUndefined();
+  expect(actual.readlinkSync(link)).toBe(path);
+  expect(actual.readFileSync(path, "utf8")).toBe(content);
 });

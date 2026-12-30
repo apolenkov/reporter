@@ -90,6 +90,7 @@ describe("statusLabel", () => {
 describe("procedureLabel", () => {
   it.each([
     ["admin.saveUser", "ru", "Сохранён пользователь"],
+    ["projectActivity.create", "ru", "Создано направление"],
     ["admin.saveUser", "en", "Saved user"],
     ["leadForm.assistant", "ru", "Запрос к ИИ-помощнику"],
     ["period.publish", "en", "Published report"],

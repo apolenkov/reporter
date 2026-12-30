@@ -14,10 +14,10 @@ vi.mock("next/navigation", () => ({
 const follows = (first: Node, second: Node): boolean =>
   (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
-it("keeps the writing step for an empty prior week and reports loading once on either step", async () => {
+it("keeps the writing step for an empty prior week and reports loading only on Last week", async () => {
   const history = Promise.withResolvers<undefined>();
   render(
-    <Wrapper waitForOpenWork={history.promise}>
+    <Wrapper predecessorItems={[]} waitForOpenWork={history.promise}>
       <LeadForm reportId={REPORT_ID} mode="overview" />
     </Wrapper>,
   );

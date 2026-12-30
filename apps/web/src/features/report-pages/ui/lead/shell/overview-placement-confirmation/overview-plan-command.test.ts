@@ -1,6 +1,16 @@
-import type { ResolvePlanInput } from "@weeklyreport/shared";
+import {
+  draftSaveSchema,
+  reportSectionReadModelSchema,
+  type ResolvePlanInput,
+  resolvePlanInputSchema,
+  validateStageOwnership,
+} from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
+import {
+  makeProjectFixture,
+  makeReportSectionFixture,
+} from "../../../../../../test-utils/report-section-fixtures";
 import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register/open-work-register-model";
 import type { OverviewPlanFields, OverviewPlanState } from "./overview-plan-command";
 import {
@@ -9,7 +19,19 @@ import {
   overviewPlanRecoveryReason,
 } from "./overview-plan-command";
 
-type PlanInputState = Pick<OverviewPlanState, "fields" | "source">;
+type PlanInputState = Pick<OverviewPlanState, "fields" | "source" | "editorAtOpen">;
+
+const DEVELOPMENT = {
+  stageId: "60000000-0000-4000-8000-000000000007",
+  stageName: "Development",
+  sortOrder: 0,
+};
+const PRODUCT = makeProjectFixture({
+  projectId: "product-1",
+  stageSet: [DEVELOPMENT],
+  ownedStages: [DEVELOPMENT],
+});
+const WEEKLY = makeProjectFixture();
 
 const CURRENT_SOURCE: ResolvePlanInput["source"] = {
   kind: "current",
@@ -17,8 +39,8 @@ const CURRENT_SOURCE: ResolvePlanInput["source"] = {
 };
 const PRIOR_SOURCE: ResolvePlanInput["source"] = {
   kind: "prior",
-  reportId: "prior-report",
-  recordId: "prior-record",
+  reportId: "60000000-0000-4000-8000-000000000001",
+  recordId: "60000000-0000-4000-8000-000000000002",
 };
 
 function fields(patch: Partial<OverviewPlanFields> = {}): OverviewPlanFields {
@@ -38,10 +60,56 @@ function state(
   fields_: OverviewPlanFields,
   source: ResolvePlanInput["source"] = CURRENT_SOURCE,
 ): PlanInputState {
-  return { fields: fields_, source };
+  const section = makeReportSectionFixture({ projects: [PRODUCT, WEEKLY] });
+  const editorAtOpen = { draft: { section } } as PlanInputState["editorAtOpen"];
+  return { fields: fields_, source, editorAtOpen };
 }
 
 describe("overviewPlanInput", () => {
+  it("sends an explicit empty stage list for a prior plan on a weekly project", () => {
+    const parent = { kind: "product", id: WEEKLY.projectId } as const;
+    const plan = state(fields({ outcome: "plan_next", parent, stageNames: [] }), PRIOR_SOURCE);
+    const input = resolvePlanInputSchema.parse({
+      ...overviewPlanInput(plan),
+      reportSectionId: plan.editorAtOpen.draft.section.reportSectionId,
+      version: 1,
+      commandId: "60000000-0000-4000-8000-000000000006",
+    });
+    expect(input).toMatchObject({ parent, stageNames: [], source: PRIOR_SOURCE });
+    const section = makeReportSectionFixture({ projects: [WEEKLY] });
+    const payload = draftSaveSchema.parse({
+      reportSectionId: input.reportSectionId,
+      version: input.version,
+      projectStatuses: [],
+      risks: [],
+      decisions: [],
+      items: [
+        {
+          projectId: input.parent?.id,
+          stageNames: input.stageNames,
+          text: input.text,
+          type: "next",
+          workflowStatus: "planned",
+          tag: "delivery",
+        },
+      ],
+    });
+    expect(reportSectionReadModelSchema.parse({ ...section, items: payload.items }).items).toEqual(
+      payload.items,
+    );
+    expect(validateStageOwnership(section, payload)).toEqual([]);
+  });
+
+  it.each([
+    ["unknown project", "unknown", []],
+    ["unknown project with a borrowed stage", "unknown", ["Development"]],
+    ["another lead's stage", PRODUCT.projectId, ["Development", "Testing"]],
+    ["stage on a weekly project", WEEKLY.projectId, ["Development"]],
+  ] as const)("rejects %s", (_name, id, stageNames) => {
+    const parent = { kind: "product", id } as const;
+    expect(() => overviewPlanInput(state(fields({ parent, stageNames })))).toThrow();
+  });
+
   it("uses result text for Done without leaking plan or next-step text", () => {
     expect(
       overviewPlanInput(
@@ -203,7 +271,7 @@ describe("overviewPlanInput", () => {
       generation: "target-report:target-section",
       draft: {
         section: {
-          projects: [{ projectId: productId }],
+          projects: [{ ...PRODUCT, projectId: productId }],
           activities: [],
           items: [openWork.occurrence.item],
         },
@@ -212,6 +280,19 @@ describe("overviewPlanInput", () => {
     } as unknown as Parameters<typeof createOpenWorkPlanState>[0];
 
     const captured = createOpenWorkPlanState(editor, openWork);
+
+    const weeklySection = makeReportSectionFixture({
+      projects: [{ ...WEEKLY, projectId: productId }],
+    });
+    const weekly = createOpenWorkPlanState(
+      { ...editor, draft: { ...editor.draft, section: weeklySection } },
+      openWork,
+    );
+    expect(weekly.item.stageNames).toEqual(["Development"]);
+    expect(overviewPlanInput(weekly)).toMatchObject({
+      parent: { kind: "product", id: productId },
+      stageNames: [],
+    });
 
     expect(captured.source).toEqual({ kind: "prior", reportId, recordId });
     expect(captured.item.stableId).toBe(stableId);

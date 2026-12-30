@@ -57,8 +57,11 @@ function freezeStageStatuses(
   risks: ReportSectionReadModel["risks"],
 ): ReportSectionReadModel["projects"][number] {
   const alarming = alarmingRisks(project.projectId, risks);
+  const title = project.titleOverride?.trim() ?? "";
   return {
     ...project,
+    catalogName: project.projectName,
+    projectName: title.length > 0 ? title : project.projectName,
     ownedStages: project.ownedStages.map((stage) => ({
       ...stage,
       frozenStatus: deriveStageStatus(
@@ -67,15 +70,6 @@ function freezeStageStatuses(
       ),
     })),
   };
-}
-
-function activityDisplayName(
-  titleOverride: string | null | undefined,
-  activityName: string,
-): string {
-  const title = titleOverride?.trim();
-  if (title) return title;
-  return activityName;
 }
 
 function freezeSectionOwnership(
@@ -98,10 +92,6 @@ function freezeSectionOwnership(
     reviews: section.reviews.map((review) =>
       omitProperties(review, ["comment", "isReturnPending"]),
     ),
-    activities: section.activities.map((activity) => ({
-      ...activity,
-      activityName: activityDisplayName(activity.titleOverride, activity.activityName),
-    })),
     groupId,
     groupName: group.name,
   });
@@ -168,7 +158,7 @@ export function toPublishedSnapshotJson(
           }
           return { ...section, recordOmission };
         });
-  const parsed = publishedReportSnapshotSchema.parse({ ...report, sections });
+  const parsed = publishedReportSnapshotSchema.parse({ ...report, schemaVersion: 2, sections });
   return JSON.parse(JSON.stringify(parsed)) as Prisma.InputJsonValue;
 }
 

@@ -6,7 +6,7 @@ import type { OverviewItemDialogState } from "../lead-section-preview-auth/lead-
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
 import { useOverviewSubmissionDriver } from "./overview-item-submission";
 
-vi.mock("../overview-active-record/overview-editor-recovery", () => ({
+vi.mock("../overview-editor-recovery/overview-editor-recovery", () => ({
   overviewAcknowledgedItem: (editor: { acknowledged: boolean }) =>
     editor.acknowledged ? { stableId: "saved", week: "current" } : undefined,
 }));

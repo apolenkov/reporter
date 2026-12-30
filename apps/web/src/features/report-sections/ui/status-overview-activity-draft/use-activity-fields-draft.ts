@@ -1,5 +1,6 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useContext, useEffect, useState } from "react";
 
+import { OverviewEntryContext } from "../overview-record-context/overview-entry-input";
 import { useInlineEditUnloadGuard } from "../status-overview/use-inline-edit-unload-guard";
 import { activityDraftDirty, normalize } from "./status-overview-activity-draft";
 import type { StatusOverviewActivityFieldsValue } from "./status-overview-activity-fields";
@@ -17,10 +18,31 @@ export interface ActivityFieldsDraft {
   readonly unloadGuardDialog: ReactNode;
 }
 
-function useReseededDraft(values: StatusOverviewActivityFieldsValue) {
-  const [title, setTitle] = useState(values.titleOverride ?? "");
-  const [description, setDescription] = useState(values.description ?? "");
-  const [dirty, setDirty] = useState(false);
+function useNoteStorage(
+  activityId: string,
+  { title, description, dirty }: Pick<ActivityFieldsDraft, "title" | "description" | "dirty">,
+) {
+  const notes = useContext(OverviewEntryContext)?.notes;
+  useEffect(() => {
+    if (!notes) return;
+    notes.clear(activityId);
+    if (!dirty) return;
+    const hide = () => {
+      notes.save(activityId, title, description);
+    };
+    window.addEventListener("pagehide", hide);
+    return () => {
+      window.removeEventListener("pagehide", hide);
+    };
+  }, [notes, activityId, title, description, dirty]);
+}
+
+function useReseededDraft(values: StatusOverviewActivityFieldsValue, activityId: string) {
+  const notes = useContext(OverviewEntryContext)?.notes;
+  const [saved] = useState(() => notes?.read(activityId));
+  const [title, setTitle] = useState(saved?.title ?? values.titleOverride ?? "");
+  const [description, setDescription] = useState(saved?.description ?? values.description ?? "");
+  const [dirty, setDirty] = useState(Boolean(saved));
   const [authoritativeValues, setAuthoritativeValues] = useState({
     titleOverride: normalize(values.titleOverride ?? ""),
     description: normalize(values.description ?? ""),
@@ -39,8 +61,9 @@ function useReseededDraft(values: StatusOverviewActivityFieldsValue) {
     setTitle(values.titleOverride ?? "");
     setDescription(values.description ?? "");
   }
+  useNoteStorage(activityId, { title, description, dirty });
   const text = { title, setTitle, description, setDescription };
-  return { ...text, dirty, setDirty, changed, authoritativeValues };
+  return { ...text, dirty, setDirty, changed, authoritativeValues, restored: Boolean(saved) };
 }
 
 interface DraftEditing {
@@ -88,10 +111,14 @@ export function useActivityFieldsDraft(
   values: StatusOverviewActivityFieldsValue,
   onPendingChange: ((activityId: string, pending: boolean) => void) | undefined,
 ): ActivityFieldsDraft {
-  const draft = useReseededDraft(values);
+  const draft = useReseededDraft(values, activityId);
   const { title, description, dirty, setDirty, changed } = draft;
+  const { restored } = draft;
+  useEffect(() => {
+    if (restored) onPendingChange?.(activityId, true);
+    return () => onPendingChange?.(activityId, false);
+  }, [activityId, restored, onPendingChange]);
   const unloadGuardDialog = useInlineEditUnloadGuard(dirty);
-  useEffect(() => () => onPendingChange?.(activityId, false), [activityId, onPendingChange]);
 
   const setDraftDirty = (next: boolean): void => {
     setDirty(next);

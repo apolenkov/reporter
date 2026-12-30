@@ -69,8 +69,6 @@ describe("StatusOverviewItemPreview reveal and keyboard", () => {
   it("tabs from status to the record without adding stops for its stages", async () => {
     render(<StatusOverviewItemPreview item={item} {...handlers} />);
     await userEvent.tab();
-    expect(screen.getByRole("button", { name: "Mark done: Original text" })).toHaveFocus();
-    await userEvent.tab();
     expect(screen.getByRole("button", { name: "All statuses: Original text" })).toHaveFocus();
     await userEvent.tab();
     const title = screen.getByRole("button", { name: /Edit text,/ });

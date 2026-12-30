@@ -237,7 +237,7 @@ async function seedSectionDecisions(
         id: `a0000000-0000-4000-8000-0000000007${dIdx}${leadIdx + 1}`,
         stableId: deterministicSeedRecordId("decision", leadIdx, dIdx + 1),
         reportSectionId: sectionId,
-        productId: assignment.projectId,
+        projectId: assignment.projectId,
         text: d.text,
         owner: lead.name,
         impact: d.impact,

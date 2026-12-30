@@ -126,7 +126,6 @@ function ShowAllButton({
 
 interface HistoryListColumnProps {
   readonly entries: readonly HistoryEntry[];
-  readonly visibleEntries: readonly HistoryEntry[];
   readonly includeArchive: boolean;
   readonly hasMore: boolean;
   readonly onShowAll: () => void;
@@ -136,7 +135,10 @@ function HistoryListColumn(props: HistoryListColumnProps) {
   return (
     <div data-testid="history-panel-list" className="flex min-h-0 flex-col gap-6">
       {props.entries.length > 0 ? (
-        <LeadHistoryList entries={props.visibleEntries} />
+        <LeadHistoryList
+          entries={props.entries}
+          limit={props.hasMore ? HISTORY_INITIAL_VISIBLE : undefined}
+        />
       ) : (
         <HistoryEmptyState includeArchive={props.includeArchive} />
       )}
@@ -171,7 +173,6 @@ function HistoryAsideColumn(props: HistoryAsideColumnProps) {
 interface HistoryPanelGridProps {
   readonly errorNotice: ReactNode;
   readonly entries: readonly HistoryEntry[];
-  readonly visibleEntries: readonly HistoryEntry[];
   readonly streak: number;
   readonly includeArchive: boolean;
   readonly summaryTitle: string;
@@ -196,7 +197,6 @@ function HistoryPanelGrid(props: HistoryPanelGridProps) {
       >
         <HistoryListColumn
           entries={props.entries}
-          visibleEntries={props.visibleEntries}
           includeArchive={props.includeArchive}
           hasMore={props.hasMore}
           onShowAll={props.onShowAll}
@@ -210,10 +210,6 @@ function HistoryPanelGrid(props: HistoryPanelGridProps) {
       </div>
     </div>
   );
-}
-
-function collapsedHistoryEntries(entries: readonly HistoryEntry[]) {
-  return entries.slice(0, HISTORY_INITIAL_VISIBLE);
 }
 
 function hasMoreHistory(entries: readonly HistoryEntry[], showAll: boolean) {
@@ -231,7 +227,6 @@ export function HistoryPanel(props: HistoryPanelProps): JSX.Element | null {
   const t = useTranslations("periodActions");
   const [showAllScope, setShowAllScope] = useState<boolean | null>(null);
   const showAll = showAllScope === props.includeArchive;
-  const visibleEntries = showAll ? props.entries : collapsedHistoryEntries(props.entries);
   const hasMore = hasMoreHistory(props.entries, showAll);
   if (props.isLoading) return <LeadHistorySkeleton />;
   const errorNotice = props.failure ? (
@@ -242,7 +237,6 @@ export function HistoryPanel(props: HistoryPanelProps): JSX.Element | null {
     <HistoryPanelGrid
       errorNotice={errorNotice}
       entries={props.entries}
-      visibleEntries={visibleEntries}
       streak={props.streak}
       summaryTitle={props.summaryTitle}
       isLead={props.isLead}

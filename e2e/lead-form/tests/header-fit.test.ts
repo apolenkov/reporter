@@ -104,7 +104,6 @@ const ADMIN_TABS = [
   "users",
   "groups",
   "products",
-  "activities",
   "periods",
   "reminders",
   "reopen",
@@ -121,7 +120,7 @@ const PAGES: Readonly<Record<Role, readonly string[]>> = {
     "/reports/trends",
   ],
   head: ["/head/dashboard", "/head/report", "/reports", "/reports/trends", "/pdf-exports"],
-  lead: ["/reporter/report", "/reports", "/reports/trends"],
+  lead: ["/reporter/report", "/reports"],
   viewer: ["/reports/latest", "/reports", "/reports/trends"],
 };
 const PAGE_READY = `${HEADER_READY} && Boolean(document.querySelector('main')?.textContent.trim()) && !document.querySelector('main :is(.skeleton, .animate-pulse)')`;

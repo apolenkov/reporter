@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { EMPTY_ACTIVITY_FORM, parseJiraAccounts } from "./activity-form";
 import type { AdminGroupView, AdminUserView } from "./admin-types/admin-types";
 import { emptyForm } from "./timezone-options/user-form";
 import {
@@ -46,17 +45,6 @@ describe("emptyForm — no fabricated empty group id", () => {
 
   it("returns null (not '') when no group is selectable", () => {
     expect(emptyForm([]).groupId).toBeNull();
-  });
-});
-
-describe("EMPTY_ACTIVITY_FORM — absent group stays null", () => {
-  it("does not encode an empty-string group id", () => {
-    expect(EMPTY_ACTIVITY_FORM.groupId).toBeNull();
-  });
-
-  it("trims and preserves the order of Jira accounts", () => {
-    const accounts = parseJiraAccounts(" ACME , PLATFORM ");
-    expect(accounts).toEqual(["ACME", "PLATFORM"]);
   });
 });
 

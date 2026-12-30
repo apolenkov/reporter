@@ -26,17 +26,17 @@ import {
 
 const OVERLAY_SCRIPT_NAME = "e2e-fixture-overlay";
 
-async function upsertActivityStatus(prisma: PrismaClient, sectionId: string): Promise<void> {
-  await prisma.activityStatus.upsert({
+async function upsertProjectStatus(prisma: PrismaClient, sectionId: string): Promise<void> {
+  await prisma.projectStatus.upsert({
     where: {
-      reportSectionId_activityId: {
+      reportSectionId_projectId: {
         reportSectionId: sectionId,
-        activityId: ACTIVITY_ID,
+        projectId: ACTIVITY_ID,
       },
     },
     create: {
       reportSectionId: sectionId,
-      activityId: ACTIVITY_ID,
+      projectId: ACTIVITY_ID,
       status: TrafficLightStatus.green,
     },
     update: { status: TrafficLightStatus.green },
@@ -69,7 +69,7 @@ async function addArchivedOpenWork(
   section: ReportSection,
   attribution: OutcomeAttribution,
 ): Promise<void> {
-  await upsertActivityStatus(prisma, section.id);
+  await upsertProjectStatus(prisma, section.id);
   await prisma.item.createMany({
     data: buildOpenWorkItemData(section.id),
   });

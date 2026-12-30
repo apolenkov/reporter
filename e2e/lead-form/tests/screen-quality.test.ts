@@ -23,7 +23,7 @@ void test("the main screens pass axe, fit 320/768/1440 and keep distinct tab tit
 
   await loginAsLead();
   await continueToWriteStep();
-  await waitScope({ role: "article", name: `Activity ${LEAD_FORM_FIXTURE.activityName}` });
+  await waitScope({ role: "article", name: `Product ${LEAD_FORM_FIXTURE.activityName}` });
   await auditScreen({ label: "lead report overview", titles });
 
   await openLeadReport("slides");

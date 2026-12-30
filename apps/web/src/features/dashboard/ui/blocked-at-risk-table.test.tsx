@@ -52,6 +52,12 @@ describe("BlockedAtRiskTable — aria-hidden on decorative SVG icons", () => {
     }
   });
 
+  it.each([false, true])("shows the assignee alone without a stage, expanded=%s", (expanded) => {
+    const items = oneItem.map((item) => ({ ...item, stage: "" }));
+    render(<BlockedAtRiskTable items={items} expanded={expanded} />);
+    expect(screen.getByText("Dmitry")).toBeVisible();
+  });
+
   it("wraps product, stage and lead names instead of cutting them", () => {
     render(<BlockedAtRiskTable items={oneItem} />);
 

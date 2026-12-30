@@ -65,20 +65,27 @@ const available: RetainedIncompleteRecordsOutput = {
     },
   ],
 };
+const section = makeDraftMergeSection();
+const weekly = { projectId: "weekly", ownedStages: [], stageSet: [] };
+const locked = { ...weekly, projectId: "locked", stageSet: [{ stageName: "Testing" }] };
+const projects = [
+  ...section.projects,
+  weekly,
+  { ...weekly, projectId: "historical" },
+  { projectId: "unknown", ownedStages: [] },
+  locked,
+  { ...weekly, projectId: "mixed" },
+  { ...locked, projectId: "mixed" },
+];
 const props = {
   editor: {
-    draft: { section: makeDraftMergeSection() },
+    draft: { section: { ...section, projects } },
     view: { viewModel: { isReadOnly: false } },
   } as unknown as ReadyEditor,
   model: {
-    units: [
-      {
-        kind: "product",
-        id: PROJECT_ID,
-        name: "Current product",
-        historical: false,
-      },
-    ],
+    units: [PROJECT_ID, "weekly", "foreign", "historical", "unknown", "locked", "mixed", ""].map(
+      (id) => ({ kind: "product", id, name: id, historical: id === "historical" }),
+    ),
   } as unknown as StatusOverviewModel,
   pendingInput: false,
   onOpen: vi.fn(() => true),
@@ -116,6 +123,23 @@ afterEach(() => {
 });
 
 describe("authorized recovery source at the current report", () => {
+  it("offers only current section products with owned stages or an explicitly empty grid", async () => {
+    setup();
+    const select = await screen.findByRole<HTMLSelectElement>("combobox", { name: "Add to" });
+    expect(Array.from(select.options, (option) => option.value)).toEqual([
+      "",
+      `product:${PROJECT_ID}`,
+      "product:weekly",
+    ]);
+    await userEvent.selectOptions(select, "product:weekly");
+    await userEvent.click(screen.getByRole("button", { name: "Review copied risk" }));
+    expect(props.onOpen).toHaveBeenCalledWith(expect.objectContaining({ kind: "risk" }), {
+      kind: "risk",
+      unitKind: "product",
+      unitId: "weekly",
+    });
+  });
+
   it("keeps an offline cached source hidden until a new authorization read settles", async () => {
     onlineManager.setOnline(false);
     const client = new QueryClient();

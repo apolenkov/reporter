@@ -3,6 +3,7 @@
 import { type JSX, type ReactNode, useRef, useState } from "react";
 
 import { useTranslations } from "../../../../../i18n/provider";
+import { usePhone } from "../../../../../shared/hooks/viewport/use-phone";
 import { sortByPriorityRank } from "../../../model/priority/priority-sort";
 import type { StatusOverviewLineageRow } from "../../../model/stage-ownership/status-overview-lineage";
 import type {
@@ -163,12 +164,22 @@ function useWeekEntries({ column, rows, handlers }: WeekSectionProps) {
   return { entries, keepNext };
 }
 
+function weekField(week: WeekSectionProps, count: number) {
+  const { column, periods, previousNotice, footer } = week;
+  const heading = <WeekHeading column={column} period={periods?.[column.key]} count={count} />;
+  const field =
+    footer ??
+    (count === 0 && <EmptyWeekNote source={column.source} previousNotice={previousNotice} />);
+  return { heading, field };
+}
+
 function WeekSection(props: WeekSectionProps): JSX.Element {
-  const { column, periods, previousNotice, footer } = props;
+  const { column } = props;
   const quiet = useOverviewLayout() === "week-page";
   const { entries, keepNext } = useWeekEntries(props);
   // Watched by the section, not the list: the first record of an empty column is new too.
   const fresh = useNewEntryNotice(entries);
+  const { heading, field } = weekField(props, entries.length);
   return (
     <Lane
       column={column}
@@ -176,17 +187,18 @@ function WeekSection(props: WeekSectionProps): JSX.Element {
         quiet ? "min-w-0" : "min-w-0 border-t border-[var(--color-border-subtle)] first:border-t-0"
       }
     >
-      <WeekHeading column={column} period={periods?.[column.key]} count={entries.length} />
-      {/* The week page writes first and reads after: the field sits under the
-          title in one place, so opening it or adding a record shifts nothing. */}
-      {quiet ? footer : null}
+      {quiet ? (
+        <div className="grid min-w-0 gap-2">
+          {heading}
+          {field}
+        </div>
+      ) : (
+        heading
+      )}
       {entries.length > 0 && (
         <WeekEntryList entries={entries} keepNext={keepNext} week={props} fresh={fresh} />
       )}
-      {entries.length === 0 && !footer && (
-        <EmptyWeekNote source={column.source} previousNotice={previousNotice} />
-      )}
-      {quiet ? null : footer}
+      {!quiet && field}
     </Lane>
   );
 }
@@ -226,12 +238,16 @@ function weekSection(column: WeekColumn, list: LineageRowListProps) {
 }
 
 // The week page stands last week above the current and next columns.
-function weekPageColumns(list: LineageRowListProps) {
+function WeekPageColumns({ list }: { readonly list: LineageRowListProps }) {
+  // On a phone a last week without records would only push this week down.
+  const nothingBefore = usePhone() && list.rows.every((row) => row.last === null);
   const [previous, current, next] = STATUS_OVERVIEW_COLUMNS;
   return (
     <div className="min-w-0">
-      {list.hidePreviousColumn ? null : (
-        <div className="px-4 pt-2 pb-3">{weekSection(previous, list)}</div>
+      {list.hidePreviousColumn || nothingBefore ? null : (
+        <div className="border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-muted)] p-4 print:bg-transparent">
+          {weekSection(previous, list)}
+        </div>
       )}
       <WeekColumns current={weekSection(current, list)} next={weekSection(next, list)} />
     </div>
@@ -248,7 +264,7 @@ export function LineageRowList(props: LineageRowListProps): JSX.Element {
       <p className="px-4 py-2 text-sm text-[var(--color-muted-foreground)]">{t(emptyLabel)}</p>
     );
   }
-  if (quiet) return weekPageColumns(list);
+  if (quiet) return <WeekPageColumns list={list} />;
   const [, current, next] = STATUS_OVERVIEW_COLUMNS;
   const columns = props.hidePreviousColumn ? [current, next] : STATUS_OVERVIEW_COLUMNS;
   return <div className="min-w-0">{columns.map((column) => weekSection(column, list))}</div>;

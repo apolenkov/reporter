@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { fireEvent, render, renderHook } from "@testing-library/react";
-import { createRef } from "react";
+import { createRef, type RefObject } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { expectDefined } from "../../../../test-utils/expect-defined";
@@ -18,31 +18,66 @@ const PORTAL_PRODUCT = { ...portalProduct(), key: "deck:portal" };
 const SLIDES = layoutMeetingSlides([PORTAL_PRODUCT, ...productsOf(PLATFORM)]);
 const keyAt = (index: number) => expectDefined(SLIDES[index]).key;
 
-function setup(selected = 1, slides = SLIDES) {
+interface DeckProps {
+  readonly slides: typeof SLIDES;
+  readonly selectedKey: string | null;
+  readonly onSelect: (key: string) => void;
+  readonly pageKeys: boolean;
+  readonly rootRef: RefObject<HTMLDivElement | null>;
+  readonly surfaceRef: RefObject<HTMLDivElement | null>;
+}
+
+// One harness for every key test: a field, a dialog, a menu, a combobox with
+// its hidden list, an open details with a button and a closed details.
+function Deck({ slides, selectedKey, onSelect, pageKeys, rootRef, surfaceRef }: DeckProps) {
+  useDeckNavigation({ slides, selectedKey, onSelect, pageKeys, rootRef, surfaceRef });
+  return (
+    <div ref={rootRef}>
+      <input />
+      <div role="dialog">
+        <button type="button">in dialog</button>
+      </div>
+      <div role="menu">
+        <button type="button">in menu</button>
+      </div>
+      <button role="combobox" aria-controls="choices" aria-expanded={false} type="button">
+        Choose a platform
+      </button>
+      <ul id="choices" hidden />
+      <details open>
+        <summary>open</summary>
+        <button type="button">in open details</button>
+      </details>
+      <details>
+        <summary>closed</summary>
+      </details>
+      <div ref={surfaceRef}>slide</div>
+    </div>
+  );
+}
+
+function setup(selected = 1, slides = SLIDES, pageKeys = false) {
   const onSelect = vi.fn();
   const rootRef = createRef<HTMLDivElement>();
   const surfaceRef = createRef<HTMLDivElement>();
-  function Harness() {
-    useDeckNavigation({
-      slides,
-      selectedKey: slides[selected]?.key ?? null,
-      onSelect,
-      rootRef,
-      surfaceRef,
-    });
-    return (
-      <div ref={rootRef}>
-        <input />
-        <div role="dialog">
-          <button type="button">in dialog</button>
-        </div>
-        <div ref={surfaceRef}>slide</div>
-      </div>
-    );
-  }
-  const view = render(<Harness />);
-  const root = expectDefined(rootRef.current);
-  return { onSelect, root, surface: expectDefined(surfaceRef.current), view };
+  const deck = {
+    slides,
+    selectedKey: slides[selected]?.key ?? null,
+    onSelect,
+    pageKeys,
+    rootRef,
+    surfaceRef,
+  };
+  const view = render(<Deck {...deck} />);
+  return {
+    onSelect,
+    root: expectDefined(rootRef.current),
+    setPageKeys: (next: boolean) => {
+      view.rerender(<Deck {...deck} pageKeys={next} />);
+    },
+    surface: expectDefined(surfaceRef.current),
+    view,
+  };
 }
 
 const press = (target: Element, init: KeyboardEventInit) => {
@@ -86,6 +121,39 @@ describe("useDeckNavigation keys", () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
+  it.each(["[role=menu] button", "[role=combobox]", "details[open] button"])(
+    "leaves keys inside an open %s to the widget",
+    (inside) => {
+      const { onSelect, root } = setup();
+      const control = expectDefined(root.querySelector(inside));
+
+      expect(press(control, { key: "ArrowRight" }).defaultPrevented).toBe(false);
+      expect(onSelect).not.toHaveBeenCalled();
+    },
+  );
+
+  it("pages on keys inside details that is closed", () => {
+    const { onSelect, root } = setup();
+    const control = expectDefined(root.querySelector("details:not([open]) summary"));
+
+    expect(press(control, { key: "End" }).defaultPrevented).toBe(true);
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(keyAt(2));
+  });
+
+  it("leaves a key that another handler already cancelled alone", () => {
+    const { onSelect, surface } = setup();
+    const cancel = (event: Event) => {
+      event.preventDefault();
+    };
+    surface.addEventListener("keydown", cancel);
+
+    const event = press(surface, { key: "End" });
+    surface.removeEventListener("keydown", cancel);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
   it("ignores a non-keyboard event carrying the keydown name", () => {
     const { onSelect, root } = setup();
     const event = Object.assign(new Event("keydown", { bubbles: true, cancelable: true }), {
@@ -101,6 +169,44 @@ describe("useDeckNavigation keys", () => {
 
     expect(press(root, { key: "End" }).defaultPrevented).toBe(false);
     expect(onSelect).not.toHaveBeenCalled();
+  });
+});
+
+describe("useDeckNavigation pageKeys", () => {
+  it("takes each document key once when pageKeys is on", () => {
+    const { onSelect, setPageKeys, view } = setup(1, SLIDES, true);
+    setPageKeys(true); // a re-render must not stack a second handler on the document
+
+    expect(press(document.body, { key: "ArrowRight" }).defaultPrevented).toBe(true);
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(keyAt(2));
+    view.unmount(); // a handler left on the shared document would leak into other tests
+  });
+
+  it("keeps keys outside the root to the page when pageKeys is off", () => {
+    const { onSelect } = setup();
+
+    expect(press(document.body, { key: "End" }).defaultPrevented).toBe(false);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("takes the handler off the document when pageKeys turns off", () => {
+    const { onSelect, root, setPageKeys } = setup(1, SLIDES, true);
+    setPageKeys(false);
+
+    expect(press(document.body, { key: "End" }).defaultPrevented).toBe(false);
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(press(root, { key: "End" }).defaultPrevented).toBe(true);
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(keyAt(2));
+  });
+
+  it("drops the document handler when the deck unmounts", () => {
+    const { onSelect, view } = setup(1, SLIDES, true);
+    press(document.body, { key: "ArrowRight" });
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(keyAt(2));
+
+    view.unmount();
+    expect(press(document.body, { key: "End" }).defaultPrevented).toBe(false);
+    expect(onSelect).toHaveBeenCalledTimes(1);
   });
 });
 

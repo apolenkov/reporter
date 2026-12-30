@@ -20,10 +20,10 @@ interface AdminSnapshotIntegrityInput extends ReminderRecoverySnapshot {
     readonly id: string;
     readonly headUserId?: string | null | undefined;
   }[];
-  readonly projects: readonly {
-    readonly id: string;
-    readonly leadId: string;
-  }[];
+  readonly projects: readonly (
+    | { readonly id: string; readonly leadId: string }
+    | { readonly id: string; readonly leadIds: readonly string[] }
+  )[];
   readonly periods: readonly (ReminderRecoverySnapshot["periods"][number] & {
     readonly publishedById: string | null;
   })[];
@@ -166,10 +166,15 @@ function validateProjectLeads(
   context: z.RefinementCtx,
 ): void {
   projects.forEach((project, index) => {
-    if (!usersById.has(project.leadId)) {
+    const ids = "leadIds" in project ? project.leadIds : [project.leadId];
+    const missing = ids.findIndex((id) => !usersById.has(id));
+    if (missing !== -1) {
       context.addIssue({
         code: "custom",
-        path: ["projects", index, "leadId"],
+        path:
+          "leadIds" in project
+            ? ["projects", index, "leadIds", missing]
+            : ["projects", index, "leadId"],
         message: "Project leadId must reference a snapshot user.",
       });
     }

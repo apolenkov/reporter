@@ -19,7 +19,9 @@ describe("NextWeekSection — activity add signal", () => {
     rerender(<NextWeekSection items={[]} products={[]} activities={activities} addSignal={1} />);
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByLabelText<HTMLSelectElement>("Parent").value).toBe("activity:activity-1");
+    expect(screen.getByLabelText<HTMLSelectElement>("Report object").value).toBe(
+      "activity:activity-1",
+    );
   });
 
   it("keeps the product as the default parent when activities also exist", () => {
@@ -34,7 +36,9 @@ describe("NextWeekSection — activity add signal", () => {
       <NextWeekSection items={[]} products={products} activities={activities} addSignal={1} />,
     );
 
-    expect(screen.getByLabelText<HTMLSelectElement>("Parent").value).toBe(`product:${product.id}`);
+    expect(screen.getByLabelText<HTMLSelectElement>("Report object").value).toBe(
+      `product:${product.id}`,
+    );
   });
 });
 

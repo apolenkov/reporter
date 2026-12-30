@@ -186,7 +186,7 @@ describe("Lead form decisions — no resolvable parent", () => {
     expect(within(dialog).getByText(/^No stages assigned — contact admin\.$/)).toBeInTheDocument();
     expect(within(dialog).queryByText(/on\s{2,}—/)).not.toBeInTheDocument();
     // Expected context: no parent can be chosen and Save stays blocked.
-    expect(within(dialog).getByRole("combobox", { name: "Product" })).toBeDisabled();
+    expect(within(dialog).getByRole("combobox", { name: "Report object" })).toBeDisabled();
     expect(within(dialog).getByRole("button", { name: "Save decision" })).toBeDisabled();
   });
 

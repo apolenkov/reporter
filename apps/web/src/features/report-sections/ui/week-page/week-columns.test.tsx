@@ -44,6 +44,7 @@ describe("week-page columns", () => {
     expect(text).toBeInTheDocument();
     expect(text).not.toHaveClass("decoration-transparent!");
     const columns = document.querySelector(".overview-week-columns");
+    expect(columns?.closest("[data-lead-card]")).toBeInTheDocument();
     expect(columns?.children).toHaveLength(2);
     expect(screen.getByText("This week", { selector: "p" })).toBeInTheDocument();
     expect(screen.getByText("Next week", { selector: "p" })).toBeInTheDocument();
@@ -69,12 +70,50 @@ describe("week-page columns", () => {
   it("shows the priority as quiet text and keeps long text whole", () => {
     renderWeek([{ ...overviewItem(1), text: longText, priorityRank: 2 }, overviewItem(2)]);
     expect(screen.getByText(longText)).not.toHaveClass("truncate");
-    expect(screen.getAllByText("Priority")).toHaveLength(1);
+    const priority = screen.getAllByText("\u2060Priority");
+    expect(priority).toHaveLength(1);
+    expect(screen.getByText(longText)).toContainElement(priority[0] ?? null);
+    expect(
+      screen.getByRole("button", { name: `${longText}, Priority: Edit text, This week` }),
+    ).toBeVisible();
+  });
+
+  it("keeps the title and reason together before the actions, even on a phone", () => {
+    const paused = {
+      ...overviewItem(1),
+      workflowStatus: "paused" as const,
+      pausedReason: "Waiting for approval",
+    };
+    renderWeek([paused]);
+    const title = screen.getByText(paused.text);
+    const note = screen.getByText(paused.pausedReason);
+    const grid = title.closest(".week-record-row")?.firstElementChild;
+    expect(grid).toHaveClass("gap-2", "@xl/record:grid-cols-[minmax(0,1fr)_auto]");
+    expect(grid?.firstElementChild).toContainElement(title);
+    expect(grid?.firstElementChild).toContainElement(note);
+    expect(grid?.lastElementChild).toHaveClass("week-record-actions");
+    expect(note).toHaveClass("text-muted-foreground");
+  });
+
+  it("leaves read-only weeks outside the editing surface", () => {
+    render(<StatusOverview variant="week-page" model={model} />);
+    expect(document.querySelector("[data-lead-card]")).toBeNull();
   });
 
   it("keeps the classic layout without a variant", () => {
     render(<StatusOverview model={model} />);
     expect(document.querySelector(".overview-week-columns")).toBeNull();
     expect(screen.getByTestId("status-overview")).not.toHaveAttribute("data-overview-variant");
+  });
+
+  it("keeps the priority signature whole with its joiner beside the text", () => {
+    const item = { ...overviewItem(1), priorityRank: 2 };
+    renderWeek([item]);
+    const signature = screen.getByText("\u2060Priority");
+    expect(signature.textContent).toBe("\u2060Priority");
+    expect(signature).toHaveClass("whitespace-nowrap", "ps-2");
+    const holder = signature.parentElement;
+    expect(holder).toHaveClass("whitespace-pre-wrap", "wrap-anywhere");
+    expect(holder?.textContent).toBe(`${item.text}\u2060Priority`);
   });
 });

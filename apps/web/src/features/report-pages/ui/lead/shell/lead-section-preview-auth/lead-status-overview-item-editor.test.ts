@@ -141,6 +141,23 @@ describe("createOverviewComposerState — draft stage default", () => {
     expect(stageStartStillEligible(section, PROJECT_ID, ["Old stage"])).toBe(false);
     expect(stageStartStillEligible(section, PROJECT_ID, [])).toBe(false);
   });
+  it("accepts a switch from a stage to a weekly object only in this section", () => {
+    const section = makeSection();
+    const project = section.projects[0];
+    if (!project) throw new Error("Expected an owned project fixture");
+    const weekly = { ...project, ownedStages: [], stageSet: [] };
+    const switched = { ...section, projects: [weekly] };
+    expect(stageStartStillEligible(switched, PROJECT_ID, [])).toBe(true);
+    expect(stageStartStillEligible(switched, PROJECT_ID, ["Testing"])).toBe(false);
+    expect(stageStartStillEligible(switched, "foreign-product", [])).toBe(false);
+    const assignedElsewhere = { ...weekly, stageSet: project.ownedStages };
+    expect(
+      stageStartStillEligible({ ...section, projects: [assignedElsewhere] }, PROJECT_ID, []),
+    ).toBe(false);
+    expect(
+      stageStartStillEligible({ ...section, projects: [weekly, project] }, PROJECT_ID, []),
+    ).toBe(false);
+  });
   it("seeds a new Overview item with the remembered stage", () => {
     const state = createOverviewComposerState(
       readyEditor(rememberedStageMemory("Testing")),

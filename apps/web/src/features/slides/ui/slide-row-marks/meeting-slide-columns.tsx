@@ -15,6 +15,9 @@ import { MeetingDirectionLine, MeetingRiskCard } from "./meeting-risk-card";
 
 const units = (value: number): string => `${String(value / SCENE.textSize)}em`;
 
+// Stacked columns and lists share a gap. A narrow page has no fixed height.
+const rowGap = `max(1rem, ${units(SCENE.listGap)})`;
+
 const HEADING_TONE: Readonly<Record<MeetingListKind, string>> = {
   risks: "text-[var(--color-destructive)]",
   current: "text-[var(--color-primary)]",
@@ -95,8 +98,13 @@ function Column({ column: { width, stretched, blocks } }: { readonly column: Mee
   return (
     <div
       data-testid="slide-column"
-      className="flex min-w-0 flex-col gap-[0.889em] @5xl:w-[var(--column-width)] @5xl:shrink-0"
-      style={{ "--column-width": units(width) } as CSSProperties}
+      className="flex min-w-0 flex-col @5xl:w-[var(--column-width)] @5xl:shrink-0"
+      style={
+        {
+          "--column-width": units(width),
+          rowGap,
+        } as CSSProperties
+      }
     >
       {blocks.map((block) => (
         <Block key={block.kind} block={block} stretched={stretched} paired={blocks.length > 1} />
@@ -124,8 +132,8 @@ export function MeetingSlideColumns({
   }
   return (
     <div
-      className="flex flex-1 flex-col gap-[0.889em] pt-[0.444em] @5xl:flex-row @5xl:gap-[var(--column-gap)]"
-      style={{ "--column-gap": units(columnGap(columns)) } as CSSProperties}
+      className="flex flex-1 flex-col pt-[0.444em] @5xl:flex-row"
+      style={{ rowGap, columnGap: units(columnGap(columns)) }}
     >
       {columns.map((column) => (
         <Column key={columnKey(column)} column={column} />

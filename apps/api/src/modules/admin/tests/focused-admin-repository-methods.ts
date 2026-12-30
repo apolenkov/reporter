@@ -1,5 +1,12 @@
-import type { AdminSnapshot, AppSettings, StageAssignment } from "@weeklyreport/shared";
+import type {
+  AdminProject,
+  AdminProjectSaveInput,
+  AdminSnapshot,
+  AppSettings,
+  StageAssignment,
+} from "@weeklyreport/shared";
 
+import { AdminRecordChangedError } from "../admin-errors.js";
 import { type AdminRepository } from "../admin-reopen-request-lifecycle/admin-shared.js";
 
 export interface RepositoryState {
@@ -157,22 +164,27 @@ export function userMethods(
   };
 }
 
+function savedProject(project: AdminProjectSaveInput, previous?: AdminProject): AdminProject {
+  const { id, name, archived } = project;
+  if (!project.keepLeads)
+    return { id, name, archived, leadId: project.leadId, leadName: project.leadName };
+  if (previous?.updatedAt?.getTime() !== project.expectedUpdatedAt.getTime())
+    throw new AdminRecordChangedError();
+  return { ...previous, name, archived };
+}
+
 export function projectMethods(
   state: RepositoryState,
 ): Pick<AdminRepository, "upsertProject" | "removeProject"> {
   return {
     upsertProject(project) {
-      const exists = state.snapshot().projects.some((row) => row.id === project.id);
-      const nextProjects = exists
-        ? state
-            .snapshot()
-            .projects.map((row) => (row.id === project.id ? structuredClone(project) : row))
-        : [...state.snapshot().projects, structuredClone(project)];
+      const projects = state.snapshot().projects;
+      const previous = projects.find((row) => row.id === project.id);
+      const saved = savedProject(project, previous);
+      const nextProjects = [...projects.filter((row) => row.id !== project.id), saved];
       state.replaceSnapshot({
         ...state.snapshot(),
-        projects: [...nextProjects].sort((left, right) =>
-          left.name.localeCompare(right.name, "ru"),
-        ),
+        projects: nextProjects.toSorted((left, right) => left.name.localeCompare(right.name, "ru")),
       });
       return Promise.resolve();
     },

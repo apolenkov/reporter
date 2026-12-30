@@ -230,7 +230,7 @@ interface SignInPanelProps {
 function SignInPanel(props: SignInPanelProps) {
   return (
     <div className="relative flex w-full flex-col items-center justify-center bg-[var(--color-card)] px-6 sm:px-10 lg:w-120 lg:flex-none">
-      <div className="w-full max-w-80 text-center">
+      <div className="w-full max-w-80 text-center wrap-anywhere">
         <SignInHeading />
         {props.notice}
         <PrimaryCta

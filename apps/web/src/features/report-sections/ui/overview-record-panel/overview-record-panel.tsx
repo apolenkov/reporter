@@ -20,14 +20,12 @@ import {
   type ActiveRecordEditor,
   NextStepTaken,
   type PanelProps,
+  RecordHeaderActions,
 } from "../overview-record-context/overview-record-context";
 import { moveOnWeekShortcut } from "../overview-record-context/overview-record-shortcut";
 import { StageToggles } from "../overview-record-context/overview-stages";
-import {
-  OverviewRecordSurface,
-  PanelConfirm,
-  type PanelConfirmKind,
-} from "./overview-record-surface";
+import { PanelConfirm, type PanelConfirmKind } from "./overview-record-confirm";
+import { OverviewRecordSurface } from "./overview-record-surface";
 import { type RecordFields, validationError } from "./overview-record-validation";
 
 function isSaveKey(event: KeyboardEvent): boolean {
@@ -68,7 +66,7 @@ function RecordTools({ panel, state }: PanelFormProps) {
   const { item, editor, openDiscussion, moveReason } = panel;
   const { deletion, askDelete, dirty } = state;
   return (
-    <div className="absolute top-2 right-2 flex">
+    <div className="ms-auto flex flex-wrap items-center justify-end gap-2 max-md:block md:[&_button]:size-11">
       <Tools {...{ item, editor, openDiscussion, moveReason, deletion, askDelete, dirty }} />
     </div>
   );
@@ -81,7 +79,7 @@ function PanelForm({ panel, state }: PanelFormProps) {
   return (
     <div
       role="presentation"
-      className="grid min-w-0 gap-3 text-sm"
+      className="grid min-w-0 gap-4 text-sm"
       onKeyDown={(event) => {
         if (!editor.detailsOpen) handlePanelKey(event, panel, { dirty, save, t });
       }}
@@ -89,8 +87,9 @@ function PanelForm({ panel, state }: PanelFormProps) {
       {!editor.detailsOpen && <PanelFields {...state} {...{ item, editor, owned, occupied }} />}
       {editor.detailsOpen && (
         <NextStepTaken.Provider value={occupied}>
-          <RecordTools panel={panel} state={state} />
-          {editor.fields}
+          <RecordHeaderActions.Provider value={<RecordTools panel={panel} state={state} />}>
+            {editor.fields}
+          </RecordHeaderActions.Provider>
         </NextStepTaken.Provider>
       )}
       {(invalid || editor.error) && <p role="alert">{invalid || editor.error}</p>}
@@ -161,7 +160,7 @@ function panelCommands(context: PanelCommandContext): PanelCommands {
     else editor.close();
   };
   const save = () => {
-    const error = validationError(value, { step, owned }, t);
+    const error = validationError(value, { step, owned, isUnstaged: editor.isUnstaged }, t);
     setInvalid(error);
     if (!error && !editor.pending) editor.save();
   };
@@ -282,7 +281,10 @@ function NextStepArea({
 function PanelFields(props: PanelFieldsProps) {
   const { item, owned, step, value } = props;
   const choosesStages =
-    !step && (owned.length > 1 || value.stageNames.some((name) => !owned.includes(name)));
+    !step &&
+    (owned.length > 1 ||
+      (owned.length === 1 && value.stageNames.length === 0) ||
+      value.stageNames.some((name) => !owned.includes(name)));
   return (
     <>
       <PrimaryTextField {...props} />

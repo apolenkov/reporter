@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { commandSender } from "./cdp-command.js";
+import { awaitSocketOpen, commandSender } from "./cdp-command.js";
+
+void test("an already cancelled CDP connection rejects even if the socket opens", async () => {
+  const socket = new EventTarget();
+  const reason = new Error("cancelled before connecting");
+  const pending = awaitSocketOpen(socket, AbortSignal.abort(reason));
+  socket.dispatchEvent(new Event("open"));
+  await assert.rejects(pending, reason);
+});
 
 function harness(onSend?: () => void) {
   const events = new EventTarget();
@@ -123,4 +131,15 @@ void test("an ambiguous error and result reject every pending reply without comp
   const second = assert.rejects(connection.send("Second", {}), /Second: Malformed CDP reply/u);
   connection.receive('{"id":2,"result":{},"error":{"message":"ambiguous"}}');
   await Promise.all([first, second]);
+});
+
+void test("CDP matches two outstanding results by id even when method labels differ", async () => {
+  const connection = harness();
+  const first = connection.send("First", {});
+  const second = connection.send("Second", {});
+  connection.receive('{"method":"First","params":{}}');
+  connection.receive('{"id":2,"method":"First","result":{"label":"two"}}');
+  connection.receive('{"id":2,"result":{"label":"duplicate"}}');
+  connection.receive('{"id":1,"method":"Second","result":{"label":"one"}}');
+  assert.deepEqual(await Promise.all([first, second]), [{ label: "one" }, { label: "two" }]);
 });

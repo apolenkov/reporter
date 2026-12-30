@@ -409,10 +409,12 @@ describe("lead-form draft: submit gating + dialogs", () => {
     );
 
     expect(
-      await screen.findByText("2 to review. Complete the items below before submitting."),
+      await screen.findByRole("link", {
+        name: "Test Product: specify stages for committed risks.",
+      }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Test Product: specify stages for committed risks."),
+      screen.getByText("1 to review. Complete the items below before submitting."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Submit" })).toBeDisabled();
     expect(screen.queryByRole("alertdialog", { name: "Confirm submission" })).toBeNull();

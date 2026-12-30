@@ -5,16 +5,15 @@
   "submissionSummary": "{submitted} of {total, plural, one {# reporter} other {# reporters}} submitted",
   "executiveSummary": "Executive Summary",
   "submitted": "Submitted",
-  "blockedEntities": "Blocked products / activities",
-  "atRiskEntities": "At-risk products / activities",
+  "blockedEntities": "Blocked objects",
+  "atRiskEntities": "At-risk objects",
   "decisions": "Decisions",
   "recordsNotShown": "Records not shown",
   "portfolioOverview": "Portfolio Overview",
-  "productReports": "Product Reports",
-  "activityReports": "Activity Reports",
+  "objectReports": "Object reports",
   "footer": "Generated {generatedAt}",
   "columns": {
-    "product": "Product",
+    "product": "Object",
     "status": "Status",
     "reporters": "Reporters",
     "thisWeek": "This Week",
@@ -43,7 +42,7 @@
     }
   },
   "activity": {
-    "fallbackName": "Activity",
+    "fallbackName": "Unnamed object",
     "riskSummary": "{risk} — Impact: {impact} — Mitigation: {mitigation}"
   }
 }

@@ -10,27 +10,21 @@ import {
   addDeletionIntentIssues,
   deletedIncompleteRecordsField,
 } from "../incomplete-record-deletion.schema.js";
-import {
-  publishedDecisionReadModelSchema,
-  publishedItemReadModelSchema,
-  publishedRiskReadModelSchema,
-} from "../published-section-record.schema.js";
+import { recordsInPublication } from "../published-section-record.schema.js";
 import { recordOmissionSchema } from "./record-omission.schema.js";
 import {
   activityStatusInputSchema,
-  decisionReadModelSchema,
-  decisionWriteSchema,
-  itemReadModelSchema,
-  itemWriteSchema,
+  linkedProductSchema,
   projectStatusInputSchema,
-  riskReadModelSchema,
-  riskWriteSchema,
   sectionActivitySchema,
+  sectionRecords,
+  sectionWrites,
   sharedDecisionReadModelSchema,
   sharedItemReadModelSchema,
   sharedRiskReadModelSchema,
   stageStatusInputSchema,
 } from "./section-record.schema.js";
+import { addSectionStageIssues } from "./section-stage-ownership.js";
 
 export {
   decisionInputSchema,
@@ -39,7 +33,6 @@ export {
   itemInputSchema,
   itemReadModelSchema,
   itemWriteSchema,
-  linkedProductSchema,
   MAX_ACTIVITY_NAME_LENGTH,
   projectStatusInputSchema,
   riskInputSchema,
@@ -70,9 +63,12 @@ export const draftSaveObjectSchema = z.object({
     .max(MAX_RECORDS_PER_SECTION_SAVE)
     .readonly()
     .default([]),
-  items: z.array(itemWriteSchema).max(MAX_RECORDS_PER_SECTION_SAVE).readonly(),
-  risks: z.array(riskWriteSchema).max(MAX_RECORDS_PER_SECTION_SAVE).readonly(),
-  decisions: z.array(decisionWriteSchema).max(MAX_RECORDS_PER_SECTION_SAVE).readonly(),
+  items: z.array(sectionWrites.itemWriteSchema).max(MAX_RECORDS_PER_SECTION_SAVE).readonly(),
+  risks: z.array(sectionWrites.riskWriteSchema).max(MAX_RECORDS_PER_SECTION_SAVE).readonly(),
+  decisions: z
+    .array(sectionWrites.decisionWriteSchema)
+    .max(MAX_RECORDS_PER_SECTION_SAVE)
+    .readonly(),
   deletedIncompleteRecords: deletedIncompleteRecordsField,
 });
 
@@ -141,12 +137,35 @@ const projectReadModelObjectSchema = z.object({
 });
 
 /** Describes an author-visible product and its reporting-stage context. */
-const projectReadModelSchema = projectReadModelObjectSchema.readonly();
+const projectReadModelSchema = projectReadModelObjectSchema
+  .extend({
+    // A frozen projectName may be the weekly title. Older publications can lack the original.
+    catalogName: sectionActivitySchema.unwrap().shape.catalogName,
+    titleOverride: z.string().nullable().optional(),
+    note: z.string().nullable().optional(),
+    jiraAccounts: z.array(z.string()).readonly().optional(),
+    linkedProducts: z.array(linkedProductSchema).readonly().optional(),
+    alarmFloor: trafficLightStatusSchema.nullable().optional(),
+    reportedStatus: trafficLightStatusSchema.nullable().optional(),
+  })
+  .readonly();
 
-const publishedProjectReadModelSchema = projectReadModelObjectSchema
+const publishedProjectReadModelSchema = projectReadModelSchema
+  .unwrap()
   .extend({
     stageSet: z.array(stageSetEntrySchema).readonly(),
   })
+  .readonly();
+
+// Older publications stored only the mark readers saw. An explicit null
+// already represents a frozen decision and must survive later reads.
+const publishedActivitySchema = sectionActivitySchema
+  .unwrap()
+  .extend({ derivedStatus: trafficLightStatusSchema.nullable().optional() })
+  .transform(({ derivedStatus, ...activity }) => ({
+    ...activity,
+    derivedStatus: derivedStatus === undefined ? activity.status : derivedStatus,
+  }))
   .readonly();
 
 // Name-only for products outside author-owned projects — not in `projects` (avoids write leakage).
@@ -174,9 +193,9 @@ export const reportSectionReadModelObjectSchema = z.object({
   projects: z.array(projectReadModelSchema).readonly(),
   // Extra product names outside author-owned projects.
   referencedProjects: z.array(referencedProjectSchema).readonly().default([]),
-  items: z.array(itemReadModelSchema).readonly(),
-  risks: z.array(riskReadModelSchema).readonly(),
-  decisions: z.array(decisionReadModelSchema).readonly(),
+  items: z.array(sectionRecords.item.readonly()).readonly(),
+  risks: z.array(sectionRecords.risk.readonly()).readonly(),
+  decisions: z.array(sectionRecords.decision.readonly()).readonly(),
   activities: z.array(sectionActivitySchema).readonly().default([]),
   // Read-only verdicts; isCurrent means judgedVersion === version.
   reviews: z.array(sectionReviewViewSchema.readonly()).readonly().default([]),
@@ -190,9 +209,12 @@ export const reportSectionReadModelObjectSchema = z.object({
 });
 
 /** Describes the complete section state returned to report clients. */
-export const reportSectionReadModelSchema = reportSectionReadModelObjectSchema.readonly();
+export const reportSectionReadModelSchema = reportSectionReadModelObjectSchema
+  .superRefine(addSectionStageIssues)
+  .readonly();
 
 const sharedReportSectionReadModelObjectSchema = reportSectionReadModelObjectSchema.extend({
+  projects: z.array(projectReadModelObjectSchema.readonly()).readonly(),
   items: z.array(sharedItemReadModelSchema).readonly(),
   risks: z.array(sharedRiskReadModelSchema).readonly(),
   decisions: z.array(sharedDecisionReadModelSchema).readonly(),
@@ -227,13 +249,15 @@ export const publishedReportSectionReadModelSchema = reportSectionReadModelObjec
     // Snapshots stored before this marker existed are frozen all the same.
     statusesFrozen: z.literal(true).default(true),
     projects: z.array(publishedProjectReadModelSchema).readonly(),
-    items: z.array(publishedItemReadModelSchema).readonly(),
-    risks: z.array(publishedRiskReadModelSchema).readonly(),
-    decisions: z.array(publishedDecisionReadModelSchema).readonly(),
+    activities: z.array(publishedActivitySchema).readonly().default([]),
+    items: z.array(recordsInPublication.item).readonly(),
+    risks: z.array(recordsInPublication.risk).readonly(),
+    decisions: z.array(recordsInPublication.decision).readonly(),
     // Absent on snapshots frozen before omission metadata existed: readers
     // treat absence as unknown. A present but malformed value is rejected.
     recordOmission: recordOmissionSchema.optional(),
   })
+  .superRefine(addSectionStageIssues)
   .superRefine((section, context) => {
     const firstIndexes = new Map(
       section.items.map((item, index) => [item.stableId, index] as const).toReversed(),
@@ -250,35 +274,20 @@ export const publishedReportSectionReadModelSchema = reportSectionReadModelObjec
   })
   .readonly();
 
-const publishedRecordIdentityFields = {
-  id: z.uuid(),
-  stableId: z.uuid(),
-};
-
-const sharedPublishedItemReadModelSchema = sharedItemReadModelSchema
-  .unwrap()
-  .safeExtend(publishedRecordIdentityFields)
-  .readonly();
-const sharedPublishedRiskReadModelSchema = sharedRiskReadModelSchema
-  .unwrap()
-  .safeExtend(publishedRecordIdentityFields)
-  .readonly();
-const sharedPublishedDecisionReadModelSchema = sharedDecisionReadModelSchema
-  .unwrap()
-  .safeExtend(publishedRecordIdentityFields)
-  .readonly();
-
 /** Describes a frozen publication section through the co-lead shared lens. */
 export const sharedPublishedReportSectionReadModelSchema = sharedReportSectionReadModelObjectSchema
   .extend({
     groupId: z.uuid(),
     groupName: z.string().min(1),
     statusesFrozen: z.literal(true).default(true),
-    projects: z.array(publishedProjectReadModelSchema).readonly(),
-    items: z.array(sharedPublishedItemReadModelSchema).readonly(),
-    risks: z.array(sharedPublishedRiskReadModelSchema).readonly(),
-    decisions: z.array(sharedPublishedDecisionReadModelSchema).readonly(),
+    projects: z
+      .array(publishedProjectReadModelSchema.unwrap().omit({ catalogName: true }).readonly())
+      .readonly(),
+    items: z.array(recordsInPublication.sharedItem).readonly(),
+    risks: z.array(recordsInPublication.sharedRisk).readonly(),
+    decisions: z.array(recordsInPublication.sharedDecision).readonly(),
   })
+  .superRefine(addSectionStageIssues)
   .readonly();
 
 /** Describes one lead's submission state in the head dashboard. */

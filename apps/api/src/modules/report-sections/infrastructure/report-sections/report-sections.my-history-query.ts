@@ -180,7 +180,9 @@ function toLiveCandidate(row: LiveHistoryRow): HistoryCandidate {
     // Unfinished drafts are private: the card counts what the report
     // shows; the entitled author's own count travels as retainedDrafts.
     risks: row.risks.filter(isCompleteRisk),
-    decisions: row.decisions.filter(isCompleteDecision),
+    decisions: row.decisions
+      .filter(isCompleteDecision)
+      .map(({ projectId, updatedAt }) => ({ productId: projectId, updatedAt })),
     report: {
       ...row.report,
       reopened: row.report.periodStatus === "reopened",

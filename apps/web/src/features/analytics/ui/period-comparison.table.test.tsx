@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import enCommon from "../../../i18n/messages/en/common.json";
 import ruCommon from "../../../i18n/messages/ru/common.json";
+import { I18nProvider } from "../../../i18n/provider";
 import { MIN_STATUS_COL_REM } from "./analytics-table";
 import { PeriodComparisonTable } from "./period-comparison.table";
 
@@ -54,6 +55,30 @@ describe("Trends table layout", () => {
     expect(table.querySelectorAll("col")).toHaveLength(6);
     expect(screen.getByRole("columnheader", { name: "Risk change" })).toHaveClass("text-right");
     expect(screen.getByText("+1")).toHaveClass("text-right");
+  });
+
+  it.each([
+    ["ru", "Объект без названия"],
+    ["en", "Unnamed object"],
+  ] as const)("labels an unnamed risk row in %s without renaming a real object", (locale, name) => {
+    render(
+      <I18nProvider initialLocale={locale}>
+        <PeriodComparisonTable
+          headingId="comparison-heading"
+          {...periodPair}
+          rows={[
+            { ...row("", [null, null], 2), projectId: "missing", riskCountB: 2 },
+            row("Unknown", ["green", "red"]),
+          ]}
+        />
+      </I18nProvider>,
+    );
+
+    expect(screen.getAllByRole("rowheader").map((header) => header.textContent)).toEqual([
+      "Unknown",
+      name,
+    ]);
+    expect(screen.getByRole("rowheader", { name }).closest("tr")).toHaveTextContent(/2\s*0\s*\+2$/);
   });
 
   it("keeps hyphenated project names whole instead of wrapping at the hyphen", () => {

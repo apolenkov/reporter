@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ADMIN_RECORD_CHANGED_MESSAGE } from "@weeklyreport/shared";
+import { ADMIN_RECORD_CHANGED_MESSAGE, type AdminSnapshot } from "@weeklyreport/shared";
 import type { ReactElement } from "react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,7 +14,6 @@ import type {
   AdminProductView,
   AdminUserView,
 } from "../../model/admin-types/admin-types";
-import { ActivitiesTab } from "../activities-tab";
 import { GroupsTab } from "../groups/groups-tab";
 import { ProductsTab } from "../products-tab/products-tab";
 import { UsersTab } from "../use-products-tab-state/users-tab";
@@ -71,15 +70,14 @@ const PRODUCT: AdminProductView = {
   updatedAt: VERSION,
 };
 
-const ACTIVITY = {
-  id: "a1",
-  name: "Old Activity",
-  groupId: "g1",
-  linkedProducts: [],
-  jiraAccounts: [],
-  archived: false,
-  leadIds: [],
-  updatedAt: new Date(VERSION),
+const EMPTY_SNAPSHOT: AdminSnapshot = {
+  users: [],
+  groups: [],
+  projects: [],
+  periods: [],
+  reminderRules: [],
+  reminderExecutions: [],
+  policies: [],
 };
 
 const MUTATIONS = [
@@ -93,14 +91,8 @@ const MUTATIONS = [
   "admin.detachProductFromGroup",
   "admin.saveProject",
   "admin.deleteProject",
-  "projectActivity.create",
-  "projectActivity.update",
-  "projectActivity.archive",
-  "projectActivity.attachLead",
-  "projectActivity.detachLead",
 ];
 const CACHES = [
-  "admin.snapshot",
   "admin.getSettings",
   "admin.getOrganization",
   "org.getPublic",
@@ -108,7 +100,7 @@ const CACHES = [
   "weeklyReport.get",
 ];
 
-function renderTab(tab: ReactElement, listActivities: () => unknown = () => [ACTIVITY]) {
+function renderTab(tab: ReactElement, readSnapshot: () => unknown = () => EMPTY_SNAPSHOT) {
   const { proxy, captured } = createMockTRPC([
     ...MUTATIONS.map((name) => ({ path: name.split("."), mutation: true })),
     ...CACHES.map((name) => ({ path: name.split(".") })),
@@ -116,7 +108,7 @@ function renderTab(tab: ReactElement, listActivities: () => unknown = () => [ACT
     { path: ["admin", "listProductGroupOwnership"], query: [] },
     { path: ["admin", "listStageAssignmentCounts"], query: [] },
     { path: ["admin", "listProductGroups"], query: [] },
-    { path: ["projectActivity", "list"], query: listActivities },
+    { path: ["admin", "snapshot"], query: readSnapshot },
   ]);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const refreshed = vi.spyOn(client, "invalidateQueries");
@@ -187,32 +179,15 @@ describe("One-click admin actions on a changed record", () => {
     await expectListRefresh(refreshed, ["admin", "snapshot"]);
   });
 
-  it("refreshes the activities after a refused archive", async () => {
+  it("keeps the typed product when the fresh one cannot be read", async () => {
     const user = userEvent.setup();
-    const { refuse, refreshed } = renderTab(
-      <ActivitiesTab groups={[GROUP]} users={[]} products={[]} />,
-    );
-    refuse("projectActivity.archive");
-    await user.click(await screen.findByRole("button", { name: "More actions for Old Activity" }));
-    await user.click(await screen.findByTestId("archive-activity-a1"));
-    const confirm = await screen.findByRole("alertdialog");
-    await user.click(within(confirm).getByRole("button", { name: /archive/i }));
-
-    await expectListRefresh(refreshed, ["projectActivity", "list"]);
-  });
-
-  it("keeps the typed activity when the fresh one cannot be read", async () => {
-    const user = userEvent.setup();
-    const listActivities = vi.fn<() => unknown>(() => [ACTIVITY]);
-    const { refuse } = renderTab(
-      <ActivitiesTab groups={[GROUP]} users={[]} products={[]} />,
-      listActivities,
-    );
-    refuse("projectActivity.update");
-    await user.click(await screen.findByRole("button", { name: "Edit Old Activity" }));
-    await user.type(screen.getByLabelText("Activity Name"), " typed");
+    const readSnapshot = vi.fn<() => unknown>(() => EMPTY_SNAPSHOT);
+    const { refuse } = renderTab(<ProductsTab products={[PRODUCT]} users={[USER]} />, readSnapshot);
+    refuse("admin.saveProject");
+    await user.click(await screen.findByRole("button", { name: "Edit Checkout" }));
+    await user.type(screen.getByLabelText("Object Name"), " typed");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
-    listActivities.mockImplementation(() => Promise.reject(new Error("Failed to fetch")));
+    readSnapshot.mockImplementation(() => Promise.reject(new Error("Failed to fetch")));
     await user.click(await screen.findByRole("button", { name: "Show latest data" }));
     const confirm = await screen.findByRole("alertdialog");
     await user.click(within(confirm).getByRole("button", { name: "Show latest data" }));
@@ -220,6 +195,6 @@ describe("One-click admin actions on a changed record", () => {
     expect(
       await screen.findByText("Could not load the latest data. Try again."),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Activity Name")).toHaveValue("Old Activity typed");
+    expect(screen.getByLabelText("Object Name")).toHaveValue("Checkout typed");
   });
 });

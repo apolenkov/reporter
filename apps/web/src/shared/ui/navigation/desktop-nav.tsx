@@ -22,7 +22,11 @@ function DesktopNavLink({ link }: { readonly link: ActiveNavLink }) {
     >
       {t(link.labelKey)}
       {link.href === LEAD_REPORT_ROUTE && (
-        <span data-return-slot className="inline-flex w-12 shrink-0 items-center">
+        // Reserve late notices before the first label, outside the gaps between links.
+        <span
+          data-return-slot
+          className="order-first inline-flex w-12 shrink-0 items-center justify-end"
+        >
           {link.mark ? <NavLinkMarkBadge mark={link.mark} /> : null}
         </span>
       )}

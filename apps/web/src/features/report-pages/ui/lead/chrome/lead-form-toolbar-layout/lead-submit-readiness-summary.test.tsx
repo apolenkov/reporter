@@ -392,24 +392,38 @@ describe("LeadSubmitReadinessSummary", () => {
     expect(window.location.hash).toBe(`#${overviewFocus}`);
   });
 
-  it("explains when the current draft payload is unavailable", () => {
-    render(
-      <LeadSubmitReadinessSummary
-        readiness={{
-          ...ready,
-          blockingIssues: [
-            {
-              id: "missing-draft",
-              label: "The report draft is not available.",
-            },
-          ],
-          canOpenConfirmation: false,
-        }}
-        onSubmit={vi.fn()}
-      />,
+  it.each([
+    "missing-draft",
+    "submit-schema:version:custom:0",
+    "submit-validation:MISSING_TRAFFIC_LIGHT:0",
+    "submit-validation:SECTION_ALREADY_SUBMITTED:0",
+  ])("returns %s without overviewFocus to the week", async (id) => {
+    const summary = (pendingInput: boolean) => (
+      <>
+        <article id="product:portal" tabIndex={-1}>
+          Portal
+        </article>
+        <details className="lead-week-actions">
+          <summary>Actions</summary>
+        </details>
+        <LeadSubmitReadinessSummary
+          pendingInput={pendingInput}
+          readiness={{
+            ...ready,
+            blockingIssues: [{ id, label: "Check report" }],
+            canOpenConfirmation: false,
+          }}
+          onSubmit={vi.fn()}
+        />
+      </>
     );
-
-    expect(screen.getByText("The report draft is not available.")).toBeInTheDocument();
+    const { rerender } = render(summary(true));
+    expect(screen.queryByRole("link")).toBeNull();
+    rerender(summary(false));
+    await userEvent.click(screen.getByRole("link", { name: "Check report" }));
+    expect(
+      screen.getByText(id.includes("SECTION_ALREADY_SUBMITTED") ? "Actions" : "Portal"),
+    ).toHaveFocus();
   });
 
   it("announces an in-progress submission instead of claiming readiness", () => {
@@ -426,5 +440,36 @@ describe("LeadSubmitReadinessSummary", () => {
 
     expect(screen.getByRole("status")).toHaveTextContent("Submitting report…");
     expect(screen.queryByRole("button", { name: "Submit report" })).toBeNull();
+  });
+
+  it("keeps a pending-validation blocker readable but unlinked until the input closes", () => {
+    const issue = {
+      id: "submit-validation:UNCONFIRMED_CARRIED_ITEM:a",
+      label: 'Review "A".',
+      overviewFocus: "confirm:current:a",
+    };
+    const summary = (pendingInput: boolean) => (
+      <LeadSubmitReadinessSummary
+        preview
+        pendingInput={pendingInput}
+        readiness={{ ...ready, blockingIssues: [issue], canOpenConfirmation: false }}
+        onSubmit={vi.fn()}
+      />
+    );
+    const { rerender } = render(summary(true));
+    expect(screen.getByRole("region", { name: "Fix before submitting" })).toBeInTheDocument();
+    expect(screen.queryByText("Fix before submitting")).toBeNull();
+    // The blocker stays readable, but no link leads focus out of the open input.
+    expect(screen.getByRole("listitem")).toHaveTextContent('Review "A".');
+    expect(screen.queryByRole("link", { name: 'Review "A".' })).toBeNull();
+    expect(
+      screen.getByText("Save or discard the open changes to edit another item."),
+    ).toBeInTheDocument();
+    rerender(summary(false));
+    expect(screen.queryByText("Save or discard the open changes to edit another item.")).toBeNull();
+    expect(screen.getByRole("link", { name: 'Review "A".' })).toHaveAttribute(
+      "href",
+      "#confirm:current:a",
+    );
   });
 });

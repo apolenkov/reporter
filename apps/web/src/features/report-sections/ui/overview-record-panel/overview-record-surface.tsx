@@ -5,10 +5,9 @@ import { isOnNotice } from "@weeklyreport/ui/lib/notice";
 import { type JSX, type ReactNode, type RefObject, useSyncExternalStore } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
-import { ConfirmDeleteDialog } from "../../../../shared/ui/dialogs/confirm-delete-dialog";
-import { ConfirmationDialog } from "../../../../shared/ui/dialogs/confirmation-dialog";
+import { usePhone } from "../../../../shared/hooks/viewport/use-phone";
 import { cssLengthToPx } from "../css-length";
-import type { PanelProps } from "../overview-record-context/overview-record-context";
+import { PhoneWindow } from "../phone/phone-window";
 const query = "(max-width: 760px), (pointer: coarse)";
 const COLLISION_GAP_PX = 8;
 function subscribe(change: () => void) {
@@ -104,6 +103,20 @@ function SheetSurface({ children, ...handlers }: ModalSurfaceProps) {
   );
 }
 
+function PhoneSurface({ children, outside, escape }: ModalSurfaceProps) {
+  const t = useTranslations("leadOverview");
+  return (
+    <PhoneWindow
+      title={t("ph.record")}
+      onInteractOutside={outside}
+      onEscapeKeyDown={escape}
+      onCloseAutoFocus={preventRestoreFocus}
+    >
+      {children}
+    </PhoneWindow>
+  );
+}
+
 /** Every field at once needs the middle of the screen, not the space beside a line. */
 function DialogSurface({ children, ...handlers }: ModalSurfaceProps) {
   const t = useTranslations("leadOverview");
@@ -125,13 +138,13 @@ function DialogSurface({ children, ...handlers }: ModalSurfaceProps) {
 
 type PopoverSurfaceProps = SurfaceHandlers & {
   readonly children: ReactNode;
-  readonly stickyOffset: number;
   readonly nested: boolean;
   readonly trigger: RefObject<HTMLButtonElement | null>;
 };
 
 function PopoverSurface(props: PopoverSurfaceProps) {
-  const { children, outside, escape, stickyOffset, nested, trigger } = props;
+  const { children, outside, escape, nested, trigger } = props;
+  const stickyOffset = useStickyToolbarOffset();
   const t = useTranslations("leadOverview");
   return (
     <PopoverContent
@@ -184,12 +197,13 @@ export function OverviewRecordSurface({
   readonly cancel: () => void;
 }): JSX.Element {
   const sheet = useIsSheet();
-  const stickyOffset = useStickyToolbarOffset();
+  const phone = usePhone();
   const handlers = createSurfaceHandlers({ dirty, nested, close, cancel });
+  if (phone) return <PhoneSurface {...handlers}>{children}</PhoneSurface>;
   if (sheet) return <SheetSurface {...handlers}>{children}</SheetSurface>;
   if (wide) return <DialogSurface {...handlers}>{children}</DialogSurface>;
   return (
-    <PopoverSurface {...handlers} {...{ stickyOffset, nested, trigger }}>
+    <PopoverSurface {...handlers} {...{ nested, trigger }}>
       {children}
     </PopoverSurface>
   );
@@ -236,76 +250,4 @@ function leaveOnTab(
   const anchor = trigger.current;
   if (!anchor) return;
   (direction === "back" ? anchor : (elementAfter(anchor) ?? anchor)).focus();
-}
-
-export type PanelConfirmKind = "discard" | "delete" | null;
-
-type PanelConfirmProps = Pick<PanelProps, "item" | "editor"> & {
-  readonly confirm: PanelConfirmKind;
-  readonly setConfirm: (value: null) => void;
-  readonly step: boolean;
-  readonly field: RefObject<HTMLTextAreaElement | null>;
-};
-
-function DeleteConfirm({
-  confirm,
-  item,
-  editor,
-  step,
-  close,
-}: Pick<PanelConfirmProps, "confirm" | "item" | "editor" | "step"> & {
-  readonly close: () => void;
-}) {
-  const t = useTranslations("leadOverview");
-  return (
-    <ConfirmDeleteDialog
-      open={confirm === "delete"}
-      title={step ? t("rec.dn") : t("rec.de")}
-      preview={item.text}
-      onConfirm={() => {
-        editor.remove?.(step);
-        close();
-      }}
-      onCancel={close}
-    />
-  );
-}
-
-function DiscardConfirm({
-  confirm,
-  editor,
-  field,
-  close,
-}: Pick<PanelConfirmProps, "confirm" | "editor" | "field"> & { readonly close: () => void }) {
-  const t = useTranslations("leadOverview");
-  const tRecords = useTranslations("leadRecords");
-  return (
-    <ConfirmationDialog
-      open={confirm === "discard"}
-      title={t("rec.dt")}
-      description={tRecords("shared.dialogs.discardDescription")}
-      confirmLabel={t("sh.ds")}
-      cancelLabel={t("sh.ke")}
-      variant="destructive"
-      restoreFocusRef={field}
-      onConfirm={() => {
-        (editor.discard ?? editor.close)();
-        close();
-      }}
-      onClose={close}
-    />
-  );
-}
-
-export function PanelConfirm(props: PanelConfirmProps): JSX.Element {
-  const { setConfirm } = props;
-  const close = () => {
-    setConfirm(null);
-  };
-  return (
-    <>
-      <DeleteConfirm {...props} close={close} />
-      <DiscardConfirm {...props} close={close} />
-    </>
-  );
 }

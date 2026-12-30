@@ -12,27 +12,31 @@ import {
 } from "react";
 
 import { useTranslations } from "../../../../../i18n/provider";
+import { usePhone } from "../../../../../shared/hooks/viewport/use-phone";
+import { SessionContext } from "../../../../../shared/lib/auth/session-provider";
+import { usePhoneFolds } from "./use-phone-folds";
 
 type CollapsedKeys = ReadonlySet<string>;
 type CollapseUpdate = CollapsedKeys | ((current: CollapsedKeys) => CollapsedKeys);
 
-interface UnitCollapseValue {
+export interface UnitCollapseValue {
   readonly collapsed: CollapsedKeys;
   readonly setCollapsed: (update: CollapseUpdate) => void;
 }
 
-const UnitCollapseContext = createContext<UnitCollapseValue | null>(null);
+export const UnitCollapseContext = createContext<UnitCollapseValue | null>(null);
 const none: CollapsedKeys = new Set();
 
-// One browser's choice of collapsed cards, per person and report: the path
-// carries the report, the browser profile carries the person.
-function storageKey(): string {
-  return `weeklyreport:week-collapsed:${window.location.pathname}`;
+// Ignore legacy browser-wide folds, which have no owner.
+function useCollapseScope(): string | null {
+  const userId = useContext(SessionContext)?.user?.id;
+  if (!userId || typeof window === "undefined") return null;
+  return `weeklyreport:week-collapsed:${encodeURIComponent(userId)}:${window.location.pathname}`;
 }
 
-function readStored(): CollapsedKeys {
+function readStored(scope: string): CollapsedKeys {
   try {
-    const raw = window.localStorage.getItem(storageKey());
+    const raw = window.localStorage.getItem(scope);
     const parsed: unknown = raw === null ? [] : JSON.parse(raw);
     if (!Array.isArray(parsed)) return none;
     return new Set(parsed.filter((key): key is string => typeof key === "string"));
@@ -42,9 +46,9 @@ function readStored(): CollapsedKeys {
   }
 }
 
-function saveKeys(next: CollapsedKeys): void {
+function saveKeys(scope: string, next: CollapsedKeys): void {
   try {
-    window.localStorage.setItem(storageKey(), JSON.stringify([...next]));
+    window.localStorage.setItem(scope, JSON.stringify([...next]));
   } catch {
     // The choice is lost on the next reload; the report itself is untouched.
   }
@@ -67,26 +71,30 @@ function createListeners() {
 
 function createCollapseStore() {
   const { subscribe, notify } = createListeners();
-  const holder: { keys: CollapsedKeys; scope: string | null } = { keys: none, scope: null };
-  const ensure = () => {
-    const scope = storageKey();
+  // `undefined` means "nothing read yet"; null means "no signed-in user", which keeps no memory.
+  const holder: { keys: CollapsedKeys; scope: string | null | undefined } = {
+    keys: none,
+    scope: undefined,
+  };
+  const ensure = (scope: string | null) => {
     if (holder.scope === scope) return;
+    // A new person on the same path resets the cache instead of reusing the last choice.
     holder.scope = scope;
-    holder.keys = readStored();
+    holder.keys = scope === null ? none : readStored(scope);
   };
   return {
     subscribe,
-    getSnapshot: () => {
-      ensure();
+    getSnapshot: (scope: string | null) => {
+      ensure(scope);
       return holder.keys;
     },
     getServerSnapshot: () => none,
-    setCollapsed: (update: CollapseUpdate) => {
-      ensure();
+    setCollapsed: (scope: string | null, update: CollapseUpdate) => {
+      ensure(scope);
       const next = typeof update === "function" ? update(holder.keys) : update;
       if (next === holder.keys) return;
       holder.keys = next;
-      saveKeys(next);
+      if (scope !== null) saveKeys(scope, next);
       notify();
     },
   };
@@ -94,10 +102,14 @@ function createCollapseStore() {
 
 const store = createCollapseStore();
 
-// The step bar and the cards read the same per-week store, even when
-// the fold action sits outside the card provider.
-function useCollapsedKeys(): CollapsedKeys {
-  return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
+// The step bar and the cards read the same store of this person and report,
+// even when the fold action sits outside the card provider.
+function useCollapsedKeys(scope: string | null): CollapsedKeys {
+  return useSyncExternalStore(
+    store.subscribe,
+    () => store.getSnapshot(scope),
+    store.getServerSnapshot,
+  );
 }
 
 function hashTargetId(): string {
@@ -135,16 +147,29 @@ function useExpandForLinks(setCollapsed: (update: CollapseUpdate) => void): void
 
 /**
  * The collapsed cards of one lead week, shared by every card so one command
- * folds them all, remembered between reloads.
+ * folds them all, remembered per signed-in person between reloads.
  */
-export function UnitCollapseProvider({ children }: { readonly children: ReactNode }): JSX.Element {
-  const collapsed = useCollapsedKeys();
-  useExpandForLinks(store.setCollapsed);
-  return (
-    <UnitCollapseContext.Provider value={{ collapsed, setCollapsed: store.setCollapsed }}>
-      {children}
-    </UnitCollapseContext.Provider>
+export function UnitCollapseProvider({
+  unitKeys,
+  children,
+}: {
+  /** The cards a phone opens one at a time. */
+  readonly unitKeys: readonly string[];
+  readonly children: ReactNode;
+}): JSX.Element {
+  const scope = useCollapseScope();
+  const phone = usePhone();
+  const phoneFolds = usePhoneFolds(unitKeys, scope);
+  const collapsed = useCollapsedKeys(scope);
+  const setCollapsed = useCallback(
+    (update: CollapseUpdate) => {
+      store.setCollapsed(scope, update);
+    },
+    [scope],
   );
+  const folds = phone ? phoneFolds : { collapsed, setCollapsed };
+  useExpandForLinks(folds.setCollapsed);
+  return <UnitCollapseContext.Provider value={folds}>{children}</UnitCollapseContext.Provider>;
 }
 
 interface UnitCollapseState {
@@ -177,19 +202,20 @@ export function UnitCollapseAll({
 }: {
   readonly unitKeys: readonly string[];
 }): JSX.Element | null {
+  const scope = useCollapseScope();
   const t = useTranslations("leadHeader");
-  const collapsed = useCollapsedKeys();
+  const collapsed = useCollapsedKeys(scope);
   if (unitKeys.length < 2) return null;
   const allCollapsed = unitKeys.every((key) => collapsed.has(key));
   return (
-    <div className="ml-auto flex min-w-0 max-w-full justify-end md:-mb-px">
+    <div className="ml-auto flex min-w-0 max-w-full justify-end max-md:hidden md:-mb-px">
       <Button
         type="button"
         variant="ghost"
         data-fold-all=""
         className="h-auto min-h-11 whitespace-normal text-compact text-muted-foreground"
         onClick={() => {
-          store.setCollapsed(allCollapsed ? none : new Set(unitKeys));
+          store.setCollapsed(scope, allCollapsed ? none : new Set(unitKeys));
         }}
       >
         {t(allCollapsed ? "toolbar.expandAll" : "toolbar.collapseAll")}

@@ -4,6 +4,8 @@
 - [x] 1.2 Do the same for the assistant prompt actions
 - [x] 1.3 Use the shared offline status in the reopen request dialog
 - [x] 1.4 Cover success, refusal with retry and cancel after a refusal for each action, in both languages
+- [x] 1.5 Check migrations before replacing development rows and retain the schema and extensions
+- [x] 1.6 Keep the reset dialog stable and cover retry, focus after a failed logout and cancellation followed by reopening
 
 ## 2. One status
 

@@ -450,7 +450,9 @@ describe("CarryOverPrismaRepository (integration)", () => {
     });
     expect(created).toHaveLength(1);
     expect(expectDefined(created[0]).stageNames).toEqual(["Development", "Design"]);
-    expect(expectDefined(created[0]).productId).toBe(testData.project.id);
+    // The DB keeps the parent as the required unified projectId; the productId
+    // name lives only in the transport contract the fixture above carries.
+    expect(expectDefined(created[0]).projectId).toBe(testData.project.id);
 
     // Counts never exceed persisted: the decision CarryOverRecord count equals
     // the number of Decision rows actually written.

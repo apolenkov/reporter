@@ -95,6 +95,12 @@
   }
 }
 
+/* Outside the layers: the brand sets its own display. */
+.app-header-page-title:empty,
+.app-header-page-title:not(:empty) + a {
+  display: none;
+}
+
 .operational-paper-shell,
 .operational-paper-shell > main#main-content {
   background-color: var(--color-surface-muted);
@@ -190,6 +196,10 @@
 
   .app-header-quiet {
     position: relative;
+  }
+
+  .app-header-page-title {
+    min-width: 0;
   }
 
   .app-header-quiet::after {
@@ -412,21 +422,21 @@ body:has([data-slot="dialog-content"][data-state="open"])
   text-underline-offset: 0.25em;
 }
 
-.overview-record:has([data-review-discussion]) .overview-record-detail-action {
+.overview-record:has(> [data-review-discussion]) .overview-record-detail-action {
   right: 3rem;
 }
 
 @media (pointer: fine) and (hover: hover) {
-  .overview-record:has([data-overview-detail-action]) {
+  .overview-record:has(> [data-overview-detail-action]) {
     padding-right: 3rem;
   }
 
-  .overview-record:has([data-overview-detail-action]):has([data-review-discussion]) {
+  .overview-record:has(> [data-overview-detail-action]):has([data-review-discussion]) {
     padding-right: 6rem;
   }
 
   /* The inline editor takes the whole line; the detail action hides meanwhile. */
-  .overview-record:has([data-overview-detail-action]):has([data-overview-inline-editor]) {
+  .overview-record:has(> [data-overview-detail-action]):has([data-overview-inline-editor]) {
     padding-right: 0;
   }
 

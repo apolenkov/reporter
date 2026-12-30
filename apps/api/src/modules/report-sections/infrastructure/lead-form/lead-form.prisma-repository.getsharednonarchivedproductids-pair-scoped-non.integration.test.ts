@@ -62,28 +62,18 @@ describe("LeadFormPrismaRepository (integration)", () => {
         data: {
           id: ARCHIVED_PROJECT_ID,
           name: "Archived Shared",
-          leadId: author.id,
+          groupId: expectDefined(testData.lead.reportingGroupId),
           archived: true,
+          leads: { create: { leadId: author.id } },
         },
       });
       await prisma.project.create({
         data: {
           id: AUTHOR_ONLY_PROJECT_ID,
           name: "Author Only",
-          leadId: author.id,
+          groupId: expectDefined(testData.lead.reportingGroupId),
+          leads: { create: { leadId: author.id } },
         },
-      });
-      await prisma.groupProduct.createMany({
-        data: [
-          {
-            groupId: expectDefined(testData.lead.reportingGroupId),
-            productId: ARCHIVED_PROJECT_ID,
-          },
-          {
-            groupId: expectDefined(testData.lead.reportingGroupId),
-            productId: AUTHOR_ONLY_PROJECT_ID,
-          },
-        ],
       });
       await prisma.stageAssignment.createMany({
         data: [

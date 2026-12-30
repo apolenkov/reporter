@@ -142,7 +142,9 @@ async function runReseed(logger: AppLogger, variant: ReseedVariant, target: Rese
       throw error;
     }
   };
-  await runStep("reset", ["exec", "prisma", "migrate", "reset", "--force"]);
+  // Both base profiles wipe their data. Check migrations first, without
+  // dropping the schema or requiring ownership of the vector extension.
+  await runStep("reset", ["exec", "prisma", "migrate", "status"]);
   await runStep("seed", ["db:seed:profile", variant]);
   return { ok: true, variant, output: "Reseed completed" };
 }
@@ -170,8 +172,6 @@ const resolveRepoRoot = (envRoot: string | undefined): string => {
 };
 
 const prepareReseedTarget = (env: EnvConfig): ReseedTarget => {
-  // Run Prisma reset as a child process so "wipe & reseed" is a
-  // real clean-slate operation in Docker too.
   const repoRoot = resolveRepoRoot(env.WEEKLYREPORT_REPO_ROOT);
   // The explicit dev-mode click with a chosen variant is the operator's
   // per-run consent (owner, 2026-11-02). It is passed only to this guard

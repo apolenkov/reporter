@@ -11,17 +11,31 @@ interface ProjectStatusRow {
   reportSectionId: string;
   projectId: string;
   status: ProjectTrafficLight;
+  titleOverride: string | null;
+  note: string | null;
 }
 
 export function toProjectStatusRows(
   section: AuthorReportSectionReadModel,
   sectionId: string,
 ): ProjectStatusRow[] {
-  return section.projects.map((p) => ({
-    reportSectionId: sectionId,
-    projectId: p.projectId,
-    status: p.trafficLight,
-  }));
+  return [
+    ...section.projects.map((p) => ({
+      reportSectionId: sectionId,
+      projectId: p.projectId,
+      // A risk can raise the displayed light without changing the author's answer.
+      status: p.reportedStatus === undefined ? p.trafficLight : p.reportedStatus,
+      titleOverride: p.titleOverride ?? null,
+      note: p.note ?? null,
+    })),
+    ...section.activities.map((activity) => ({
+      reportSectionId: sectionId,
+      projectId: activity.activityId,
+      status: activity.status,
+      titleOverride: activity.titleOverride ?? null,
+      note: activity.note ?? null,
+    })),
+  ];
 }
 
 export function toStageStatusRows(
@@ -43,30 +57,19 @@ export function toStageStatusRows(
   );
 }
 
-export function toActivityStatusRows(
-  section: AuthorReportSectionReadModel,
-  sectionId: string,
-): {
-  reportSectionId: string;
-  activityId: string;
-  status: "green" | "yellow" | "red" | null;
-  titleOverride: string | null;
-  note: string | null;
-}[] {
-  return section.activities.map((activity) => ({
-    reportSectionId: sectionId,
-    activityId: activity.activityId,
-    status: activity.status,
-    titleOverride: activity.titleOverride ?? null,
-    note: activity.note ?? null,
-  }));
+export function parentId(
+  project: string | null | undefined,
+  activity: string | null | undefined,
+): string {
+  if (project != null && activity == null) return project;
+  if (activity != null && project == null) return activity;
+  throw new Error("A record must have exactly one project or activity parent.");
 }
 
 interface ItemSaveRow {
   stageNames: string[];
   resolution?: Prisma.InputJsonValue;
-  projectId: string | null;
-  activityId: string | null;
+  projectId: string;
   type: "current" | "next";
   text: string;
   tag: string;
@@ -81,7 +84,7 @@ interface ItemSaveRow {
 
 type SectionItem = AuthorReportSectionReadModel["items"][number];
 
-type ItemIdentity = Pick<ItemSaveRow, "reportSectionId" | "stableId" | "projectId" | "activityId">;
+type ItemIdentity = Pick<ItemSaveRow, "reportSectionId" | "stableId" | "projectId">;
 
 type ItemContent = Omit<ItemSaveRow, keyof ItemIdentity | "resolution" | "stageNames">;
 
@@ -91,11 +94,7 @@ function toItemIdentity(item: SectionItem, sectionId: string, stableId: string):
     // client-supplied PK only risks a cross-section P2002 collision.
     reportSectionId: sectionId,
     stableId,
-    // XOR parent: product-parented rows write projectId; activity-parented rows
-    // write activityId (product FK null). The hand-written CHECK is the
-    // backstop; the write schema already enforced XOR.
-    projectId: item.projectId ?? null,
-    activityId: item.activityId ?? null,
+    projectId: parentId(item.projectId, item.activityId),
   };
 }
 
@@ -136,8 +135,7 @@ export function toItemRows(
 }
 
 interface RiskSaveRow {
-  projectId: string | null;
-  activityId: string | null;
+  projectId: string;
   risk: string;
   impact: string | null;
   mitigation: string | null;
@@ -155,9 +153,7 @@ export function toRiskRows(
   return section.risks.map((r, index) => ({
     reportSectionId: sectionId,
     stableId: r.stableId ?? nextId(section.items.length + index),
-    // XOR parent (see items above).
-    projectId: r.projectId ?? null,
-    activityId: r.activityId ?? null,
+    projectId: parentId(r.projectId, r.activityId),
     risk: r.risk,
     impact: r.impact,
     mitigation: r.mitigation,
@@ -188,8 +184,7 @@ interface DecisionSaveRow {
   impact: string | null;
   resolvedAt: Date | null;
   stageNames: string[];
-  productId: string | null;
-  activityId: string | null;
+  projectId: string;
   stableId: string;
   reportSectionId: string;
 }
@@ -208,9 +203,7 @@ export function toDecisionRows(
     impact: d.impact,
     resolvedAt: d.resolvedAt ?? null,
     stageNames: [...d.stageNames],
-    // XOR parent (product FK null for the activity case).
-    productId: d.productId ?? null,
-    activityId: d.activityId ?? null,
+    projectId: parentId(d.productId, d.activityId),
   }));
 }
 
@@ -221,7 +214,6 @@ export async function clearSectionChildRows(
 ): Promise<void> {
   await tx.projectStatus.deleteMany({ where: { reportSectionId: sectionId } });
   await tx.stageStatus.deleteMany({ where: { reportSectionId: sectionId } });
-  await tx.activityStatus.deleteMany({ where: { reportSectionId: sectionId } });
   await tx.item.deleteMany({ where: { reportSectionId: sectionId } });
   await tx.risk.deleteMany({ where: { reportSectionId: sectionId } });
   await tx.decision.deleteMany({ where: { reportSectionId: sectionId } });

@@ -1,11 +1,7 @@
 import type { CanonicalStatus, UnbackedMark } from "@weeklyreport/shared";
-import {
-  riskSeverityToCanonicalFloor,
-  trafficLightToCanonical,
-  worstCanonicalStatus,
-} from "@weeklyreport/shared";
+import { riskSeverityToCanonicalFloor, worstCanonicalStatus } from "@weeklyreport/shared";
 
-import { DEFAULT_SUBMIT_STATUS } from "../lead-form-2/lead-submit-payload";
+import { isUnstagedProject } from "../stage-ownership/stage-ownership";
 import type {
   StatusOverviewSection,
   StatusOverviewUnit,
@@ -15,6 +11,7 @@ export interface ReportHealthUnit {
   readonly key: string;
   readonly name: string;
   readonly kind: "product" | "activity";
+  readonly unstaged?: boolean;
   readonly status: CanonicalStatus;
   readonly unbackedMark: UnbackedMark | null;
   readonly stages: readonly {
@@ -53,11 +50,24 @@ function riskId(risk: SectionRisk, index: number, unitKey: string): string {
 function unitLocations(
   risk: SectionRisk,
   unit: StatusOverviewUnit,
-  stageNames: ReadonlySet<string>,
+  stageNames: ReadonlySet<string> | null,
 ) {
   if (unit.kind !== "product") return risk.activityId === unit.id ? risk.stageNames : null;
-  const locations = risk.stageNames.filter((stageName) => stageNames.has(stageName));
-  return risk.projectId === unit.id && locations.length > 0 ? locations : null;
+  if (risk.projectId !== unit.id) return null;
+  return projectLocations(risk.stageNames, stageNames);
+}
+
+function projectLocations(stages: readonly string[], stageNames: ReadonlySet<string> | null) {
+  if (stageNames === null) return stages.length === 0 ? [] : null;
+  const locations = stages.filter((stageName) => stageNames.has(stageName));
+  return locations.length > 0 ? locations : null;
+}
+
+// Only an explicitly empty catalogue allows weekly risks. Other reporters may own all stages.
+function riskStages(unit: StatusOverviewUnit, section: StatusOverviewSection) {
+  const names = new Set(unit.stages.map((stage) => stage.name));
+  if (unit.kind !== "product" || names.size > 0) return names;
+  return isUnstagedProject(section.projects, unit.id) ? null : names;
 }
 
 function projectRisks(
@@ -66,7 +76,7 @@ function projectRisks(
 ): ReportHealthUnit["risks"] {
   if (unit.historical) return [];
 
-  const stageNames = new Set(unit.stages.map((stage) => stage.name));
+  const stageNames = riskStages(unit, section);
   return section.risks.flatMap((risk, index) => {
     if (risk.risk.trim().length === 0) return [];
 
@@ -86,20 +96,12 @@ function projectRisks(
   });
 }
 
-/** The risks alone set the status of a current unit: without one it is on track. */
-function statusFromRisks(
-  unit: StatusOverviewUnit,
-  risks: ReportHealthUnit["risks"],
-): CanonicalStatus {
-  if (unit.historical) return unit.status;
-  // As on every other screen, an unfinished risk raises no alarm.
+/** A submission default is not evidence of progress in the current week. */
+function statusFromRisks(risks: ReportHealthUnit["risks"]): CanonicalStatus {
   const alarming = risks.filter((risk) => risk.impact.trim() && risk.mitigation.trim());
-  // An old mark that no risk explains is unknown until the next submission.
-  if (alarming.length === 0 && unit.unbackedMark) return "empty";
-  return worstCanonicalStatus([
-    trafficLightToCanonical(DEFAULT_SUBMIT_STATUS),
-    ...alarming.map((risk) => risk.severity),
-  ]);
+  return alarming.length > 0
+    ? worstCanonicalStatus(alarming.map((risk) => risk.severity))
+    : "empty";
 }
 
 function projectUnit(unit: StatusOverviewUnit, section: StatusOverviewSection): ReportHealthUnit {
@@ -108,7 +110,8 @@ function projectUnit(unit: StatusOverviewUnit, section: StatusOverviewSection): 
     key: unit.key,
     name: unit.name,
     kind: unit.kind,
-    status: statusFromRisks(unit, risks),
+    ...(unit.unstaged && { unstaged: true }),
+    status: unit.historical || section.statusesFrozen ? unit.status : statusFromRisks(risks),
     unbackedMark: unit.unbackedMark ?? null,
     stages: unit.stages,
     missingStages: unit.stages
@@ -157,15 +160,7 @@ export function projectReportHealthPulse(
   };
 }
 
-// Submission fills missing marks. Keep the existing risk floors and leave the
-// editable draft, including its missing-status reminders, untouched.
+/** Preview hides editing reminders without inventing a signal. */
 export function previewHealth(unit: ReportHealthUnit): ReportHealthUnit {
-  const onSubmit = (value: CanonicalStatus) =>
-    value === "empty" ? trafficLightToCanonical(DEFAULT_SUBMIT_STATUS) : value;
-  return {
-    ...unit,
-    status: onSubmit(unit.status),
-    stages: unit.stages.map((stage) => ({ ...stage, status: onSubmit(stage.status) })),
-    missingStages: [],
-  };
+  return { ...unit, missingStages: [] };
 }

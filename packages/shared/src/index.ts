@@ -75,7 +75,6 @@ export {
 } from "./schemas/observability/web-vitals.js";
 export * from "./schemas/organization/organization.js";
 export type { PublicationReadiness } from "./schemas/period/publication-readiness.schema.js";
-export * from "./schemas/project-activity/project-activity.schema.js";
 export * from "./schemas/report/published-projections.js";
 export { buildEscalationsFromReadSections } from "./schemas/report/report-escalations.js";
 export { buildPortfolioProductsFromSnapshotSections } from "./schemas/report/report-portfolio-products.js";

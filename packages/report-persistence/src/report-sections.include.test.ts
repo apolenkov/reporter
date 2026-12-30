@@ -8,9 +8,21 @@ import { mapPrismaToReportSection } from "./report-sections.mappers.js";
 // join; whole Project/Stage rows were loaded although the mapper reads a few
 // columns only.
 describe("reportSectionFullInclude", () => {
-  it("selects status columns without joining Project or Stage rows", () => {
-    expect(reportSectionFullInclude.projectStatuses).toEqual({
-      select: { projectId: true, status: true, updatedAt: true },
+  it("reads project marks only for objects without stages and selects label fields", () => {
+    expect(reportSectionFullInclude.projectStatuses).toMatchObject({
+      where: { project: { stageAssignments: { none: {} } } },
+      select: {
+        projectId: true,
+        status: true,
+        note: true,
+        titleOverride: true,
+        project: {
+          select: {
+            groupId: true,
+            outgoingLinks: { select: { target: { select: { id: true, name: true } } } },
+          },
+        },
+      },
     });
     expect(reportSectionFullInclude.stageStatuses).toEqual({
       select: {
@@ -49,7 +61,7 @@ describe("report-section status read projection", () => {
             stage: { name: "Development", sortOrder: 1 },
           },
         ],
-        groupProducts: [],
+        groupId: null,
       },
     });
     const row = {
@@ -69,13 +81,9 @@ describe("report-section status read projection", () => {
       items: [],
       risks: [],
       decisions: [],
-      activityStatuses: [],
       sectionReviews: [],
       itemOutcomeEvents: [],
-      projectStatuses: [
-        { projectId: id(4), status: "red" },
-        { projectId: id(5), status: "green" },
-      ],
+      projectStatuses: [],
       stageStatuses: [
         { projectId: id(4), stageId: id(14), status: "red" },
         { projectId: id(5), stageId: id(15), status: "green" },
@@ -120,17 +128,17 @@ describe("deterministic section relation ordering", () => {
   it("retains name priority and resolves activity/product name ties by identity in live and frozen projections", () => {
     const id = (suffix: number) => `10000000-0000-4000-8000-${suffix.toString().padStart(12, "0")}`;
     const activity = (suffix: number, name: string) => ({
-      activityId: id(suffix),
+      projectId: id(suffix),
       status: "green",
       note: null,
       titleOverride: null,
-      activity: {
+      project: {
         name,
         jiraAccounts: [],
-        activityProducts: [
-          { product: { id: id(8), name: "Same Product" } },
-          { product: { id: id(9), name: "Alpha Product" } },
-          { product: { id: id(7), name: "Same Product" } },
+        outgoingLinks: [
+          { target: { id: id(8), name: "Same Product" } },
+          { target: { id: id(9), name: "Alpha Product" } },
+          { target: { id: id(7), name: "Same Product" } },
         ],
       },
     });
@@ -155,9 +163,8 @@ describe("deterministic section relation ordering", () => {
       decisions: [],
       sectionReviews: [],
       itemOutcomeEvents: [],
-      projectStatuses: [],
       stageStatuses: [],
-      activityStatuses: [
+      projectStatuses: [
         activity(5, "Same Activity"),
         activity(6, "Alpha Activity"),
         activity(4, "Same Activity"),
@@ -165,19 +172,19 @@ describe("deterministic section relation ordering", () => {
     };
     const reverse = {
       ...row,
-      activityStatuses: row.activityStatuses.toReversed().map((status) => ({
+      projectStatuses: row.projectStatuses.toReversed().map((status) => ({
         ...status,
-        activity: {
-          ...status.activity,
-          activityProducts: status.activity.activityProducts.toReversed(),
+        project: {
+          ...status.project,
+          outgoingLinks: status.project.outgoingLinks.toReversed(),
         },
       })),
     };
     type Row = Parameters<typeof mapPrismaToReportSection>[0];
     const forward = mapPrismaToReportSection(row as unknown as Row);
     const backward = mapPrismaToReportSection(reverse as unknown as Row);
-    expect(forward.activities.map(({ activityId }) => activityId)).toEqual([id(6), id(4), id(5)]);
-    expect(forward.activities[0]?.linkedProducts.map(({ productId }) => productId)).toEqual([
+    expect(forward.projects.map(({ projectId }) => projectId)).toEqual([id(6), id(4), id(5)]);
+    expect(forward.projects[0]?.linkedProducts?.map(({ productId }) => productId)).toEqual([
       id(9),
       id(7),
       id(8),
@@ -200,7 +207,10 @@ describe("deterministic section relation ordering", () => {
     const frozenBackward = buildAssembledReportFromPrismaRow(
       report(reverse) as unknown as SnapshotRow,
     );
-    expect(frozenForward.sections[0]?.activities).toEqual(forward.activities);
+    expect(frozenForward.sections[0]?.projects).toEqual(
+      forward.projects.map((project) => ({ ...project, catalogName: project.projectName })),
+    );
+    expect(frozenForward.sections[0]?.activities).toEqual([]);
     expect(frozenBackward).toEqual(frozenForward);
   });
 

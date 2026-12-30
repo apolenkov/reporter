@@ -9,6 +9,7 @@ import { LEAD_FORM_FIXTURE } from "../setup/fixture-data.js";
 
 /** Widths every screen is captured at, narrowest first. */
 const PHONE_WIDTH_PX = 320;
+const RESHOOT_PHONE_WIDTH_PX = 360;
 const LARGE_PHONE_WIDTH_PX = 390;
 const TABLET_WIDTH_PX = 768;
 const DESKTOP_WIDTH_PX = 1440;
@@ -19,6 +20,9 @@ export const SHOT_WIDTHS = [
   TABLET_WIDTH_PX,
   DESKTOP_WIDTH_PX,
 ] as const;
+
+// A targeted phone check must not add a fifth width to every full run.
+const RESHOOT_WIDTHS = [...SHOT_WIDTHS, RESHOOT_PHONE_WIDTH_PX].toSorted((a, b) => a - b);
 
 /** Themes every screen is captured in; the app reads them from its theme cookie. */
 export const SHOT_THEMES = ["light", "dark"] as const;
@@ -48,7 +52,7 @@ export interface Screen {
 
 const F = LEAD_FORM_FIXTURE;
 
-/** The 35 product screens; unit tests keep this list at exactly 35. */
+/** Product screens covered by the capture matrix. */
 export const APP_SCREENS: readonly Screen[] = [
   { id: "sign-in", session: "public", path: "/", ready: { fn: BODY_READY } },
   { id: "auth-error", session: "public", path: "/auth/error", ready: { fn: BODY_READY } },
@@ -138,12 +142,6 @@ export const APP_SCREENS: readonly Screen[] = [
     path: "/admin?tab=products",
     ready: { fn: MAIN_READY },
   },
-  {
-    id: "admin-activities",
-    session: "admin",
-    path: "/admin?tab=activities",
-    ready: { fn: MAIN_READY },
-  },
   { id: "admin-periods", session: "admin", path: "/admin?tab=periods", ready: { fn: MAIN_READY } },
   {
     id: "admin-reminders",
@@ -195,8 +193,8 @@ export const EMPTY_SCREENS: readonly Screen[] = [
     path: ROLE_HOME_PATH.lead,
     ready: {
       text: {
-        en: "No products are assigned to you yet",
-        ru: "Вам пока не назначены продукты",
+        en: "No report objects are assigned to you yet",
+        ru: "Вам пока не назначены объекты отчёта",
       },
     },
   },
@@ -251,7 +249,7 @@ function parseSubset<Value extends string | number>(
 export function parseShotPart(theme: string | undefined, widths: string | undefined): ShotPart {
   return {
     themes: parseSubset<ShotTheme>(SHOT_THEME_ENV, theme, SHOT_THEMES),
-    widths: parseSubset<number>(SHOT_WIDTHS_ENV, widths, SHOT_WIDTHS),
+    widths: widths ? parseSubset<number>(SHOT_WIDTHS_ENV, widths, RESHOOT_WIDTHS) : SHOT_WIDTHS,
   };
 }
 

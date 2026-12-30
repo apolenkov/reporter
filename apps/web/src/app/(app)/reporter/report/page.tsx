@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import type { JSX } from "react";
 
-import { LeadForm } from "../../../../features/report-pages";
+import { LeadForm } from "../../../../features/report-pages/ui/lead/shell/lead-form-unfinished-save/lead-form";
 import { canonicalLeadReportPath } from "../../../../shared/lib/navigation/canonical-lead-report-path";
 import { pageMetadata } from "../../../../shared/server/organization/page-metadata";
 import {

@@ -48,6 +48,16 @@ function renderReport() {
   );
 }
 
+it("keeps the first step free of submit and reaches review after continue", async () => {
+  const user = userEvent.setup();
+  renderReport();
+  await screen.findByTestId("guided-carry-step");
+  expect(screen.queryByTestId("lead-completion-submit")).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Continue to this and next week" }));
+  const submit = await screen.findByTestId("lead-completion-submit");
+  expect(submit).toHaveAccessibleName("Next → Review");
+});
+
 async function jumpToAnalytics(user: UserEvent) {
   await user.keyboard("{Control>}k{/Control}");
   await user.click(await screen.findByRole("option", { name: "Analytics" }));

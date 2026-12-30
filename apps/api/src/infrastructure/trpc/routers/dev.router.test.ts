@@ -146,7 +146,7 @@ describe("dev.wipeAndReseed — destructive guard runs before the first spawn", 
     expect(process.env.PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION).toBe("");
   });
 
-  it("reaches the reset spawn for a disposable E2E target", async () => {
+  it("checks migrations and replaces the dataset without dropping the schema", async () => {
     vi.stubEnv("PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION", "");
     const caller = buildCaller(true);
 
@@ -156,13 +156,8 @@ describe("dev.wipeAndReseed — destructive guard runs before the first spawn", 
     });
 
     expect(execFileMock).toHaveBeenCalledTimes(2);
-    expect(execFileMock.mock.calls[0]?.[1]).toEqual([
-      "exec",
-      "prisma",
-      "migrate",
-      "reset",
-      "--force",
-    ]);
+    expect(execFileMock.mock.calls[0]?.[1]).toEqual(["exec", "prisma", "migrate", "status"]);
+    expect(execFileMock.mock.calls[1]?.[1]).toEqual(["db:seed:profile", "minimal"]);
     // The child inherits the operator environment plus the click's consent.
     const options = execFileMock.mock.calls[0]?.[2];
     if (options === undefined) throw new TypeError("expected spawn options");

@@ -8,7 +8,7 @@ import { statusDotClassName, statusLabel } from "../../../../shared/lib/status/s
 export function WeekStatusMark({ status }: { readonly status: CanonicalStatus }): JSX.Element {
   const locale = useAppLocale();
   return (
-    <span className="inline-flex min-h-8 min-w-0 items-center gap-1.5 text-compact text-muted-foreground">
+    <span className="inline-flex min-h-8 min-w-0 items-center gap-2 text-compact text-muted-foreground">
       <span
         aria-hidden="true"
         className={`size-2 shrink-0 rounded-full ${statusDotClassName(status)}`}

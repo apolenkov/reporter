@@ -46,7 +46,7 @@ describe("Trends gap columns and weekly risks", () => {
         .getAllByRole("columnheader")
         .map((header) => header.textContent),
     ).toEqual([
-      "Product",
+      "Object",
       "Sep 21–27, 2026 Latest",
       "No reports",
       "Aug 24–30, 2026",
@@ -263,7 +263,7 @@ describe("Trends gap columns and weekly risks", () => {
     );
 
     expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
-      "Product",
+      "Object",
       "Aug 24–30, 2026 Latest",
       "Aug 17–23, 2026",
     ]);

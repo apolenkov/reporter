@@ -36,6 +36,7 @@ async function loseReply(resolvePlan: ResolvePlan, answer: string, second?: stri
   await waitFor(() => {
     expect(answerField(CARRY_ITEM.text)).toBeEnabled();
   });
+  const lastWeek = screen.getByRole("button", { name: /^Last week/ });
   await choose(user, answerField(CARRY_ITEM.text), answer);
   if (answer.endsWith("…")) {
     await user.type(
@@ -44,8 +45,9 @@ async function loseReply(resolvePlan: ResolvePlan, answer: string, second?: stri
     );
     await user.click(screen.getByRole("button", { name: "Save" }));
   }
-  expect(screen.getByRole("button", { name: /^Last week/ })).toHaveTextContent("1");
-  await within(carryRow(step, CARRY_ITEM.text)).findByRole("alert");
+  expect(lastWeek).toHaveTextContent("1");
+  const scope = answer.endsWith("…") ? screen.getByRole("dialog") : carryRow(step, CARRY_ITEM.text);
+  await within(scope).findByRole("alert");
   if (second) {
     await choose(user, answerField(CARRY_ITEM.text), second);
     await within(carryRow(step, CARRY_ITEM.text)).findByRole("alert");
@@ -72,11 +74,12 @@ it.each([
 ])("recognizes %s on refetch when only the command reply was lost", async (answer, label) => {
   const resolvePlan = loseCommandReply();
   const { step } = await loseReply(resolvePlan, answer);
+  const summary = await within(step).findByTestId("guided-carried-summary");
   await waitFor(() => {
-    expect(within(step).queryByRole("alert")?.textContent).toBeUndefined();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(within(step).queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: /^Last week/ })).not.toHaveTextContent("1");
   });
-  expect(screen.getByRole("button", { name: /^Last week/ })).not.toHaveTextContent("1");
-  const summary = within(step).getByTestId("guided-carried-summary");
   expect(within(summary).getByText(CARRY_ITEM.text).closest("li")).toHaveTextContent(label);
   expect(resolvePlan).toHaveBeenCalledOnce();
 });
@@ -90,7 +93,7 @@ it("keeps a refusal and its reason if the reloaded version has no answer for thi
     ),
   );
   const { step } = await loseReply(resolvePlan, "Won’t do…");
-  expect(within(step).getByRole("alert")).toBeVisible();
+  expect(within(screen.getByRole("dialog")).getByRole("alert")).toBeVisible();
   expect(screen.getByRole("textbox", { name: /Finish gateway/u })).toHaveValue("No longer needed");
   expect(within(step).queryByTestId("guided-carried-summary")).toBeNull();
   expect(resolvePlan).toHaveBeenCalledOnce();

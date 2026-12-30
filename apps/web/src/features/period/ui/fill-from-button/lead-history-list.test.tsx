@@ -11,6 +11,7 @@ import { LeadHistoryList } from "./lead-history-list";
 const entry: HistoryEntry = {
   id: "11111111-1111-4111-8111-111111111111",
   periodId: "22222222-2222-4222-8222-222222222222",
+  periodStart: new Date("2026-05-11"),
   weekLabel: "Week 20",
   dateRange: "May 11-17, 2026",
   status: "draft",
@@ -29,7 +30,79 @@ const entry: HistoryEntry = {
   productCount: 3,
 };
 
+const previous = {
+  ...entry,
+  id: "older",
+  periodStart: new Date("2026-05-04"),
+  weekLabel: "Week 19",
+};
+
 describe("LeadHistoryList", () => {
+  it("shows only the first changed figure even at the display limit", () => {
+    render(
+      <LeadHistoryList
+        limit={1}
+        entries={[
+          entry,
+          { ...previous, riskCount: 3, trafficLights: { ...entry.trafficLights, red: 0 } },
+        ]}
+      />,
+    );
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByText("Objects blocked: 0 → 1")).toBeVisible();
+    expect(screen.queryByText(/Risks:/)).toBeNull();
+  });
+
+  it("does not bridge a missing week", () => {
+    render(
+      <LeadHistoryList
+        entries={[entry, { ...previous, periodStart: new Date("2026-04-27"), itemCount: 10 }]}
+      />,
+    );
+    expect(screen.getAllByText("No data for last week")).toHaveLength(2);
+  });
+
+  it("keeps the compiled link and archive badge and expands only the chosen week", () => {
+    const compiled = {
+      ...entry,
+      href: "/reports/current",
+      status: "published",
+      submissionState: "unavailable",
+      archived: true,
+    } as const;
+    render(
+      <I18nProvider initialLocale="ru">
+        <LeadHistoryList
+          entries={[
+            compiled,
+            {
+              ...previous,
+              href: "/reports/older",
+              status: "published",
+              submissionState: "unavailable",
+              decisionCount: 0,
+            },
+          ]}
+        />
+      </I18nProvider>,
+    );
+    expect(screen.getByText("Архив")).toBeVisible();
+    expect(screen.getAllByRole("link")[0]).toHaveAttribute("href", "/reports/current");
+    const toggle = screen.getByText("Решения: 0 → 2");
+    fireEvent.click(toggle);
+    const dates = screen.getAllByText("2 hours ago");
+    expect(dates[0]).toBeVisible();
+    expect(dates[1]).not.toBeVisible();
+    expect(screen.queryByRole("button")).toBeNull();
+    fireEvent.click(toggle);
+    expect(dates[0]).not.toBeVisible();
+  });
+
+  it("limits equality to displayed figures", () => {
+    render(<LeadHistoryList entries={[entry, { ...previous, priorityCount: 9 }]} />);
+    expect(screen.getByText("Same figures")).toBeVisible();
+  });
+
   it("renders a compact history card with dates and traffic-light counts", () => {
     render(<LeadHistoryList entries={[entry]} />);
 
@@ -38,12 +111,14 @@ describe("LeadHistoryList", () => {
       "/reporter/report/22222222-2222-4222-8222-222222222222",
     );
     expect(screen.getByText("Week 20, May 11-17, 2026")).toBeInTheDocument();
+    expect(screen.getByText("Last edit")).not.toBeVisible();
+    fireEvent.click(screen.getByText("No data for last week"));
     // Status counts name their unit and stay readable without color vision.
-    expect(screen.getByText("2 products on track")).toBeVisible();
-    expect(screen.getByText("1 product blocked")).toBeVisible();
-    expect(screen.queryByText(/0 products/)).not.toBeInTheDocument();
+    expect(screen.getByText("2 objects on track")).toBeVisible();
+    expect(screen.getByText("1 object blocked")).toBeVisible();
+    expect(screen.queryByText(/0 objects/)).not.toBeInTheDocument();
     expect(
-      screen.getByText("3 products: 2 on track, 1 blocked · 5 items · 1 risk · 2 decisions"),
+      screen.getByText("3 objects: 2 on track, 1 blocked · 5 items · 1 risk · 2 decisions"),
     ).toBeInTheDocument();
     expect(screen.getByText("Last edit")).toBeInTheDocument();
     const lastEdit = screen.getByText("2 hours ago");
@@ -77,11 +152,11 @@ describe("LeadHistoryList", () => {
   it.each([
     [
       { green: 8, yellow: 0, red: 0, empty: 4 },
-      "12 продуктов: 8 в графике, 4 без статуса · 5 позиций · 1 риск · 2 решения",
+      "12 объектов: 8 в графике, 4 без статуса · 5 позиций · 1 риск · 2 решения",
     ],
     [
       { green: 0, yellow: 1, red: 1, empty: 0 },
-      "2 продукта: 1 под риском, 1 заблокирован · 5 позиций · 1 риск · 2 решения",
+      "2 объекта: 1 под риском, 1 заблокирован · 5 позиций · 1 риск · 2 решения",
     ],
     [{ green: 3, yellow: 0, red: 0, empty: 0 }, "Всё в графике · 5 позиций · 1 риск · 2 решения"],
     [{ green: 0, yellow: 0, red: 0, empty: 0 }, "Нет статусов · 5 позиций · 1 риск · 2 решения"],
@@ -92,6 +167,7 @@ describe("LeadHistoryList", () => {
       </I18nProvider>,
     );
 
+    fireEvent.click(screen.getByText("Нет данных за прошлую неделю"));
     expect(screen.getByText(summary)).toBeVisible();
   });
 
@@ -102,8 +178,9 @@ describe("LeadHistoryList", () => {
       </I18nProvider>,
     );
 
+    fireEvent.click(screen.getByText("Нет данных за прошлую неделю"));
     expect(
-      screen.getByText(/ · Продуктов со статусом, но без риска или блокера: 2 · /),
+      screen.getByText(/ · Объектов со статусом, но без риска или блокера: 2 · /),
     ).toBeVisible();
   });
 
@@ -116,7 +193,8 @@ describe("LeadHistoryList", () => {
         entries={[{ ...entry, trafficLights: { green: 8, yellow: 0, red: 0, empty: 4 } }]}
       />,
     );
-    expect(screen.getByText("4 products without a status")).toBeVisible();
+    fireEvent.click(screen.getByText("No data for last week"));
+    expect(screen.getByText("4 objects without a status")).toBeVisible();
     expect(screen.queryByText(/All on track/)).not.toBeInTheDocument();
   });
 
@@ -159,12 +237,12 @@ describe("LeadHistoryList", () => {
   });
 
   it.each([
-    [{ green: 1, yellow: 0, red: 0, empty: 0 }, "1 продукт в графике"],
-    [{ green: 3, yellow: 0, red: 0, empty: 0 }, "3 продукта в графике"],
-    [{ green: 0, yellow: 5, red: 0, empty: 0 }, "5 продуктов под риском"],
-    [{ green: 0, yellow: 0, red: 1, empty: 0 }, "1 продукт заблокирован"],
-    [{ green: 0, yellow: 0, red: 2, empty: 0 }, "2 продукта заблокировано"],
-    [{ green: 0, yellow: 0, red: 0, empty: 21 }, "21 продукт без статуса"],
+    [{ green: 1, yellow: 0, red: 0, empty: 0 }, "1 объект в графике"],
+    [{ green: 3, yellow: 0, red: 0, empty: 0 }, "3 объекта в графике"],
+    [{ green: 0, yellow: 5, red: 0, empty: 0 }, "5 объектов под риском"],
+    [{ green: 0, yellow: 0, red: 1, empty: 0 }, "1 объект заблокирован"],
+    [{ green: 0, yellow: 0, red: 2, empty: 0 }, "2 объекта заблокировано"],
+    [{ green: 0, yellow: 0, red: 0, empty: 21 }, "21 объект без статуса"],
   ])("names the unit of the chip %o in Russian", (trafficLights, chip) => {
     render(
       <I18nProvider initialLocale="ru">
@@ -172,6 +250,7 @@ describe("LeadHistoryList", () => {
       </I18nProvider>,
     );
 
+    fireEvent.click(screen.getByText("Нет данных за прошлую неделю"));
     expect(screen.getByText(chip)).toBeVisible();
   });
 

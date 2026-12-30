@@ -72,11 +72,11 @@ describe("Unified status history", () => {
     expect(improved).toHaveTextContent("At risk");
     expect(improved).toHaveTextContent("2 new risks");
     expect(worsened).toHaveTextContent("Slipped");
-    expect(screen.getByText("No product: 2 new risks")).toBeVisible();
+    expect(screen.getByText("No object: 2 new risks")).toBeVisible();
     expect(screen.getByText("Previous report: Aug 17–23, 2026")).toBeVisible();
     expect(screen.queryByRole("rowheader", { name: "Gamma" })).toBeNull();
     fireEvent.click(
-      screen.getByRole("button", { name: "Unchanged: 1 product, including 1 at risk" }),
+      screen.getByRole("button", { name: "Unchanged: 1 object, including 1 at risk" }),
     );
     expect(screen.getByRole("rowheader", { name: "Gamma" })).toBeVisible();
   });
@@ -131,7 +131,7 @@ describe("Unified status history", () => {
       />,
     );
 
-    const fold = screen.getByRole("button", { name: "Unchanged: 1 product" });
+    const fold = screen.getByRole("button", { name: "Unchanged: 1 object" });
     expect(fold).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("rowheader", { name: "Alpha" })).toBeNull();
     fireEvent.click(fold);

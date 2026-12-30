@@ -15,7 +15,12 @@ export type {
 export { crossAuthorContentFetchEnabled } from "./model/cross-author/cross-author-content-gate";
 export type { DraftStageMemory } from "./model/draft-stage-memory";
 export { createDraftStageMemory } from "./model/draft-stage-memory";
-export { formSectionOf, withFormSection, withSlideSections } from "./model/form-section";
+export {
+  formSectionOf,
+  leadSlidePreview,
+  withFormSection,
+  withSlideSections,
+} from "./model/form-section";
 export type { HeadActivityRecords } from "./model/head-activity-records";
 export {
   activityHasRecords,
@@ -25,7 +30,10 @@ export {
 } from "./model/head-activity-records";
 export { STATUS_BADGE } from "./model/item-card-style";
 export { buildItemDialogProps } from "./model/item-dialog-props";
-export { persistableItemStatusToWorkflow } from "./model/item-status/item-status";
+export {
+  persistableItemStatusToWorkflow,
+  workflowToItemStatus,
+} from "./model/item-status/item-status";
 export type { CrossAuthorRow } from "./model/item-status/lead-cross-author";
 export type { CrossAuthorContentRow } from "./model/item-status/lead-cross-author-content";
 export {
@@ -98,6 +106,7 @@ export {
 export { sortByPriorityRank } from "./model/priority/priority-sort";
 export {
   computeEffectiveStageNames,
+  isUnstagedProject,
   isZeroOwnedStageDeadEnd,
   resolveInitialStageNames,
 } from "./model/stage-ownership/stage-ownership";
@@ -161,10 +170,7 @@ export {
 export { PublishedRecordMarker } from "./ui/item-card-actions";
 export { ItemCard } from "./ui/item-card-status-icons/item-card";
 export { ItemDialogStack } from "./ui/item-card-status-icons/item-dialog-stack";
-export {
-  defaultCreateStatus,
-  resolveSaveProduct,
-} from "./ui/item-card-status-icons/item-edit-dialog-helpers";
+export { resolveSaveProduct } from "./ui/item-card-status-icons/item-edit-dialog-helpers";
 export { ItemEditDialog } from "./ui/item-edit-dialog/item-edit-dialog";
 export {
   createItemEditDraftStore,
@@ -185,6 +191,7 @@ export {
 export {
   OverviewEntryContext,
   type PasteStatus,
+  type WeeklyNotes,
 } from "./ui/overview-record-context/overview-entry-input";
 export {
   type ActiveRecordEditor,
@@ -222,5 +229,8 @@ export {
 } from "./ui/status-overview-status-input/status-overview-verdict-controls";
 export { UnsavedEditsPanel } from "./ui/unsaved-edits/unsaved-edits-panel";
 export { UnsavedEditsScopeProvider } from "./ui/unsaved-edits/unsaved-edits-scope-provider";
-export { UnitCollapseAll } from "./ui/week-page/collapse/unit-collapse-context";
-export { WeekPageCards } from "./ui/week-page/overview-layout-context";
+export {
+  UnitCollapseAll,
+  type UnitCollapseValue,
+} from "./ui/week-page/collapse/unit-collapse-context";
+export { usePreviewFolds, WeekPageCards } from "./ui/week-page/overview-layout-context";

@@ -14,7 +14,7 @@ export const RETAINED_COPY_FIXTURE = {
   riskStableId: "e2e00000-0000-4000-8000-0000000000c1",
   decisionStableId: "e2e00000-0000-4000-8000-0000000000c2",
   comment: "E2E source-only comment",
-  activityId: ACTIVITY_ID,
+  projectId: ACTIVITY_ID,
 } as const;
 
 const RETAINED_COPY_SOURCE_SELECT = {
@@ -29,6 +29,10 @@ const RETAINED_COPY_SOURCE_SELECT = {
 } as const satisfies Prisma.ReportSelect;
 
 const RETAINED_COPY_TARGET_INCLUDE = {
+  projectStatuses: {
+    where: { project: { name: LEAD_FORM_FIXTURE.singleStageProductName } },
+    select: { projectId: true },
+  },
   risks: { include: { recordComments: true } },
   decisions: { include: { recordComments: true } },
 } as const satisfies Prisma.ReportSectionInclude;
@@ -79,7 +83,7 @@ function sourceOnlyComment() {
 function retainedRisk(reportSectionId: string): Prisma.RiskUncheckedCreateInput {
   return {
     reportSectionId,
-    activityId: ACTIVITY_ID,
+    projectId: RETAINED_COPY_FIXTURE.projectId,
     stableId: RETAINED_COPY_FIXTURE.riskStableId,
     risk: RETAINED_COPY_FIXTURE.riskText,
     impact: null,
@@ -93,7 +97,7 @@ function retainedRisk(reportSectionId: string): Prisma.RiskUncheckedCreateInput 
 function retainedDecision(reportSectionId: string): Prisma.DecisionUncheckedCreateInput {
   return {
     reportSectionId,
-    activityId: ACTIVITY_ID,
+    projectId: RETAINED_COPY_FIXTURE.projectId,
     stableId: RETAINED_COPY_FIXTURE.decisionStableId,
     text: RETAINED_COPY_FIXTURE.decisionText,
     impact: null,

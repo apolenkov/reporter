@@ -2,7 +2,7 @@
 
 import "@testing-library/jest-dom/vitest";
 
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
@@ -51,7 +51,7 @@ describe("lead week page", () => {
     );
   });
 
-  it("keeps the same reserved status line when a successful save adds Undo", async () => {
+  it("keeps the same reserved status line without Undo after a successful save", async () => {
     const user = userEvent.setup();
     render(
       <Wrapper inputProvider saveDraft={serverSortedSaveDraft()}>
@@ -71,7 +71,10 @@ describe("lead week page", () => {
     expect(status).toHaveTextContent("1 unsaved change");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(line).toContainElement(await screen.findByTestId("overview-undo-btn"));
+    await waitFor(() => {
+      expect(status).toHaveTextContent("All changes saved");
+    });
+    expect(screen.queryByTestId("overview-undo-btn")).toBeNull();
     expect(line).toHaveClass("min-h-12", "flex-wrap");
     expect(line).not.toHaveClass("h-12");
     expect(line).toContainElement(screen.getByTestId("overview-save-state"));
@@ -88,14 +91,14 @@ describe("lead week page", () => {
       const actions = await renderPage();
       const step = await screen.findByTestId("status-overview");
       expect(screen.getAllByTestId("lead-week-actions")).toHaveLength(1);
-      expectFixAction(actions);
+      expect(within(actions).getByRole("button", { name: "Next → Review" })).toBeVisible();
       expect(step.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     } finally {
       vi.unstubAllGlobals();
     }
   });
 
-  it("keeps the fix action neutral while an entry is pending", async () => {
+  it("blocks the next step while an entry is pending", async () => {
     const user = userEvent.setup();
     render(
       <Wrapper inputProvider>
@@ -106,13 +109,9 @@ describe("lead week page", () => {
       name: "Add what happened — Payments, This week",
     });
     await user.type(entry, "A");
-    const button = screen.getByRole("button", { name: "What to fix" });
+    const button = screen.getByRole("button", { name: "Next → Review" });
     expect(button).toHaveAttribute("aria-disabled", "true");
-    expect(button).toHaveClass(
-      "bg-secondary",
-      "aria-disabled:bg-disabled",
-      "aria-disabled:border-transparent",
-    );
+    expect(button).toHaveClass("aria-disabled:bg-disabled", "aria-disabled:border-transparent");
     expect(button).not.toHaveClass("border-primary");
   });
 
@@ -139,18 +138,19 @@ describe("lead week page", () => {
     expect(await screen.findByTestId("lead-submit-readiness")).toBeVisible();
   });
 
-  it("moves from the blocked Submit to the list of fixes on the Review tab", async () => {
+  it("moves from Next to the list of fixes on the Review tab", async () => {
     const user = userEvent.setup();
     const actions = await renderPage();
-    const submit = expectFixAction(actions);
-    await user.click(submit);
+    const next = within(actions).getByRole("button", { name: "Next → Review" });
+    expect(next).toHaveAttribute("aria-disabled", "false");
+    await user.click(next);
     expect(screen.getByRole("button", { current: "step" })).toHaveTextContent("Review");
 
     const first = screen
       .getByTestId("lead-submit-readiness")
       .querySelector("[data-blocking-issues] > li");
     expect(first).toHaveFocus();
-    await user.click(within(actions).getByRole("button", { name: "What to fix" }));
+    await user.click(expectFixAction(actions));
 
     const fixes = document.getElementById("overview-readiness");
     expect(first).toHaveFocus();

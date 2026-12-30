@@ -20,14 +20,44 @@ function atRuleParams(rule: Rule): string {
 }
 
 describe("lead-week.css", () => {
-  it("moves editable text under the controls only in narrow week columns", () => {
-    const row = rules().find(
-      (rule) =>
-        rule.selector.includes(".overview-record-trigger") &&
-        atRuleParams(rule) === "overview (width < 16rem)",
+  it("puts the title first and gives it the full text cell on a phone", () => {
+    const title = rules().find(
+      (rule) => rule.selector === ".week-record-row .overview-record-trigger",
     );
-    expect(row?.toString()).toContain("flex: 0 0 100%");
-    expect(row?.toString()).not.toContain("order:");
+    expect(title?.toString()).toContain("display: block");
+    expect(title?.toString()).not.toContain("order:");
+    const field = rules().find(
+      (rule) => rule.selector === ".week-record-row [data-overview-inline-editor]",
+    );
+    expect(field?.toString()).toContain("inline-size: 100%");
+  });
+
+  it("reserves the actions on precise pointers and keeps them available to touch", () => {
+    const quiet = rules().find(
+      (rule) =>
+        rule.selector.includes(".overview-record:not(:hover") &&
+        rule.selector.endsWith(".overview-record-detail-action"),
+    );
+    if (!quiet) throw new Error("Missing resting actions");
+    expect(atRuleParams(quiet)).toContain(
+      "(hover: hover) and (pointer: fine) and (not (any-pointer: coarse))",
+    );
+    expect(quiet.selector).toContain("[data-lead-card]");
+    expect(quiet.selector).not.toContain("overview-status-buttons");
+    expect(quiet.selector).toContain(
+      ':not(:hover, :focus-within, [data-open="true"], :has([aria-expanded="true"]))',
+    );
+    expect(quiet.toString()).toContain("opacity: 0");
+    expect(quiet.toString()).toContain("pointer-events: none");
+    expect(quiet.toString()).not.toMatch(/display:|visibility:/u);
+  });
+
+  it("uses the input surface for the hovered or focused week row", () => {
+    const band = rules().find((rule) =>
+      rule.selector.endsWith(":is(:hover, :focus-within)::before"),
+    );
+    expect(band?.toString()).toContain("background-color: var(--color-card)");
+    expect(css).not.toContain(':has([data-editable="true"]):hover::before');
   });
 
   it("is imported by app.css", () => {
@@ -53,6 +83,14 @@ describe("lead-week.css", () => {
     ]);
   });
 
+  it("shares phone editor space equally and fills wrapped rows without splitting words", () => {
+    const action = rules().find((rule) => rule.selector === ".lead-item-actions > button");
+    expect(action && atRuleParams(action)).toBe("(width < 48rem)");
+    expect(action?.toString()).toContain("flex: 1 1 calc(9ch + 2rem)");
+    expect(action?.toString()).toContain("min-inline-size: min-content");
+    expect(action?.toString()).toContain("white-space: normal");
+  });
+
   it("keeps the feedback launcher clear of both phone action bars", () => {
     const local = rules().find((rule) => rule.selector.includes("agentation-toolbar"));
     expect(local?.selector).toContain(".lead-week-actions:not([data-menu-only])");
@@ -72,6 +110,26 @@ describe("lead-week.css", () => {
     expect(reportArea?.toString()).toContain("overflow-anchor: none");
   });
 
+  it("keeps the next entry steady when typing hides the phone row menus", () => {
+    const styles = rules();
+    const port = styles.find((rule) =>
+      rule.selector.includes(".overview-week-columns textarea:focus"),
+    );
+    expect(port?.toString()).toContain(
+      "scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom))",
+    );
+    const input = styles.find(
+      (rule) => rule.selector === ".overview-week-columns textarea[data-overview-focus]",
+    );
+    expect(input?.toString()).toContain("scroll-margin-bottom: 0");
+    const status = styles.find(
+      (rule) =>
+        rule.selector.endsWith("[data-record-status]") && rule.selector.includes("textarea"),
+    );
+    expect(status && atRuleParams(status)).toBe("overview (width < 18rem)");
+    expect(status?.toString()).toContain("min-height: max(var(--touch-target-min), 1.75rem)");
+  });
+
   it("gives the slides page the same room below the deck on a phone", () => {
     const [slidesPage] = rules().filter((rule) => rule.selector.startsWith(".lead-slides-page"));
 
@@ -87,27 +145,31 @@ describe("lead-week.css", () => {
   });
 
   it("keeps a plan waiting for its answer inside the column", () => {
-    const [answers] = rules().filter((rule) =>
-      rule.selector.endsWith('.overview-record[data-overview-answers="true"]'),
+    const answers = rules().filter((rule) =>
+      rule.selector.startsWith('[data-overview-answers="true"]'),
     );
-
-    expect(answers?.toString()).toContain("margin-inline-start: 0");
+    expect(
+      answers.find((rule) => rule.selector.endsWith(".week-record-row > div"))?.toString(),
+    ).toContain("grid-template-columns: minmax(0, 1fr)");
+    expect(
+      answers.find((rule) => rule.selector.endsWith(".week-record-actions"))?.toString(),
+    ).toContain("max-width: none");
   });
 
   it("starts a note under a record where the text of the record starts", () => {
-    const [note] = rules().filter((rule) => rule.selector.endsWith(".overview-record > p"));
-
-    expect(note?.selector).toContain('[data-overview-variant="week-page"]');
-    expect(note?.toString()).toContain(
-      "padding-inline: calc(var(--touch-target-min) + 0.5rem) 0.75rem",
+    const text = rules().find(
+      (rule) => rule.selector === ".week-record-row .overview-record-trigger",
     );
+    expect(text?.toString()).not.toMatch(/margin-inline|padding-inline/u);
+    expect(css).not.toContain(".overview-record > p");
+    expect(css).not.toContain("margin-inline-start: calc(var(--touch-target-min)");
   });
 });
 
 it("keeps the phone bar pinned during entry and leaves room for the focused field", () => {
   const actions = rules().filter((rule) => rule.selector.endsWith(".lead-week-actions"));
   expect(actions.map((rule) => rule.selector)).toEqual([".lead-week-actions"]);
-  const field = rules().find((rule) => rule.selector.endsWith("[data-overview-focus]"));
+  const field = rules().find((rule) => rule.selector === "[data-overview-focus]");
   expect(field?.toString()).toContain("scroll-margin-bottom: 1rem");
   expect(actions[0]?.toString()).toContain("safe-area-inset-bottom");
 });
@@ -124,17 +186,25 @@ it("keeps slide editing controls above the pinned phone actions", () => {
   expect(atRuleParams(root)).toBe("screen and (width < 48rem) and (height >= 32rem)");
 });
 
-it("reserves two status controls only for rows that have both controls", () => {
-  const note = rules().find(
-    (rule) =>
-      rule.selector.endsWith(".overview-record:has(.overview-status-buttons) > p") &&
-      atRuleParams(rule) === "(width >= 48rem)",
+it("keeps status controls and the pencil together without moving the record note", () => {
+  const status = rules().find(
+    (rule) => rule.selector === ".week-record-actions .overview-status-buttons",
   );
-  expect(rules().some((rule) => rule.selector.endsWith("ol .overview-record > p"))).toBe(false);
-  if (!note) throw new Error("Missing note alignment");
-  expect(atRuleParams(note)).toBe("(width >= 48rem)");
-  expect(note.toString()).toContain("2 * var(--touch-target-min");
-  expect(note.toString()).toContain("+ 0.5rem");
+  expect(status?.toString()).toContain("flex-shrink: 0");
+  expect(status?.toString()).toContain("gap: 0.5rem");
+  const pair = rules().find((rule) =>
+    rule.selector.includes(".week-record-actions:has(.overview-status-buttons)"),
+  );
+  expect(pair?.toString()).toContain("flex-wrap: nowrap");
+  expect(pair?.selector).toContain(":not(:has([data-review-discussion]))");
+  expect(css).not.toContain(".overview-record:has(.overview-status-buttons) > p");
+});
+
+it("keeps the phone menu clear of the title without narrowing it at large text sizes", () => {
+  const heading = rules().find((rule) => rule.selector === ".phone-unit-heading");
+  expect(heading && atRuleParams(heading)).toBe("overview (width < 18rem)");
+  expect(heading?.toString()).toContain("gap: 0.5rem");
+  expect(heading?.toString()).toContain("padding: 0 0.375rem");
 });
 
 it("excludes the sticky action itself from the scroll clearance for content", () => {
@@ -149,14 +219,10 @@ it("excludes the sticky action itself from the scroll clearance for content", ()
 });
 
 it("leaves a full line for the title and its note beside a narrow review correction", () => {
-  const narrow = rules().filter((rule) =>
-    rule.selector.includes('data-overview-focus^="clarify:"]'),
-  );
-  const title = narrow.find((rule) => rule.selector.endsWith(".overview-record-trigger"));
-  const note = narrow.find((rule) => rule.selector.endsWith("> p"));
-  expect(title?.toString()).toContain("flex: 0 0 100%");
-  expect(title?.toString()).not.toContain("order:");
+  expect(css).not.toMatch(/\border\s*:/u);
   expect(css).not.toContain("reading-flow");
-  expect(title && atRuleParams(title)).toBe("overview (width < 24rem)");
-  expect(note?.toString()).toContain("padding-inline: 0");
+  const compact = rules().find((rule) => rule.selector.includes("data-week-static-status"));
+  expect(compact?.selector).toContain("[data-week-static-status]:only-child");
+  expect(compact && atRuleParams(compact)).toBe("record (width >= 14rem)");
+  expect(compact?.toString()).toContain("grid-template-columns: minmax(0, 1fr) auto");
 });

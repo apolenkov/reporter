@@ -219,6 +219,13 @@ describe("LeadSlidesPageTop", () => {
     expect(screen.queryByRole("button", { name: "Request reopen" })).not.toBeInTheDocument();
   });
 
+  it("offers submission without a correction shortcut on editable slides", () => {
+    renderTop(makeView());
+
+    expect(screen.getByRole("button", { name: "Submit" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "What to fix" })).toBeNull();
+  });
+
   it("offers no edit buttons on a read-only draft", () => {
     renderTop(makeView({ readOnly: true }));
 

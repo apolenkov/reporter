@@ -73,7 +73,6 @@
     "rh": "Add at least one entry to “{name}” for this week."
   },
   "ii": {
-    "aw": "Active week",
     "uf": "{week} update for {name}",
     "hn": "No changes are made until you save.",
     "ha": "Ctrl/⌘ + Enter to save · Ctrl/⌘ + Shift + Enter to save and add another",

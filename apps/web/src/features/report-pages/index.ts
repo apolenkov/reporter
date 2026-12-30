@@ -1,6 +1,4 @@
-export { HeadReportShell } from "./ui/head/head-report-shell";
 export { SlidesPage } from "./ui/head/slides-page";
-export { LeadForm } from "./ui/lead/shell/lead-form-unfinished-save/lead-form";
 export {
   buildReportPageControls,
   type ReportPageControls,

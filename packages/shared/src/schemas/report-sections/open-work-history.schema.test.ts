@@ -56,6 +56,19 @@ describe("leadOpenWorkHistoryOutputSchema", () => {
     },
   };
 
+  it.each(["published", "submitted"] as const)(
+    "preserves open work from a %s section without stages",
+    (source) => {
+      const item = { ...occurrence.item, workflowStatus: "in_progress", stageNames: [] };
+      const page = leadOpenWorkHistoryOutputSchema.parse({
+        occurrences: [{ ...occurrence, source, item }],
+        nextCursor: null,
+      });
+
+      expect(page.occurrences[0]).toMatchObject({ source, parent: occurrence.parent, item });
+    },
+  );
+
   it("keeps terminal full items and source provenance", () => {
     const result = leadOpenWorkHistoryOutputSchema.parse({
       occurrences: [occurrence],

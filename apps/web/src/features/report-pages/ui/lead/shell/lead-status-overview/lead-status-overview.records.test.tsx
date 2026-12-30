@@ -138,7 +138,11 @@ describe.each(["risk", "decision"] as const)("Overview modal %s", (kind) => {
       expect(form.closest("article")).toBeNull();
       const primary = within(form).getByRole("textbox", { name: expected.field });
       expect(primary).toHaveFocus();
-      expect(screen.getByRole("dialog")).toContainElement(form);
+      const dialog = screen.getByRole("dialog");
+      expect(dialog).toContainElement(form);
+      expect(
+        within(dialog).queryByRole("button", { name: /^Switch to (risk|decision)$/i }),
+      ).not.toBeInTheDocument();
       expect(saveDraft).not.toHaveBeenCalled();
       await user.type(primary, "Minimum contextual draft");
       const savedBefore = vi.mocked(toast.success).mock.calls.length;
@@ -258,7 +262,7 @@ it("opens creation and editing in a dialog and displays saved rows inline", asyn
   expect(await within(list).findByText("Gateway timeout resolved")).toBeVisible();
 });
 
-it("keeps risk details across a switch and confirms dismissal once", async () => {
+it("asks once before discarding an entered mitigation", async () => {
   const user = userEvent.setup();
   render(
     <Wrapper inputProvider>
@@ -269,8 +273,6 @@ it("keeps risk details across a switch and confirms dismissal once", async () =>
   const dialog = await screen.findByRole("dialog");
   expect(within(dialog).getByRole("textbox", { name: "Risk" })).toHaveFocus();
   await user.type(within(dialog).getByRole("textbox", { name: "Mitigation" }), "Rollback");
-  await user.click(within(dialog).getByRole("button", { name: "Switch to decision" }));
-  await user.click(within(dialog).getByRole("button", { name: "Switch to risk" }));
   expect(within(dialog).getByRole("textbox", { name: "Mitigation" })).toHaveValue("Rollback");
   await user.keyboard("{Escape}");
   expect(await screen.findAllByRole("alertdialog")).toHaveLength(1);

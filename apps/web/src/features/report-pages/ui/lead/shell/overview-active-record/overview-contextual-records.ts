@@ -45,11 +45,15 @@ type Errors = Record<string, string>;
 type Result<T> =
   { readonly ok: true; readonly record: T } | { readonly ok: false; readonly errors: Errors };
 
+function isWeeklyProduct(product: Product | undefined) {
+  return product?.unstaged === true && product.stages.length === 0;
+}
+
 function validateContext(
   args: Context,
   stages: readonly string[],
   t: ReturnType<typeof createTranslatorFor<"leadErrors">>,
-): { errors: Errors; parent: EligibleParent | undefined } {
+): { errors: Errors; parent: EligibleParent | undefined; unstaged: boolean } {
   const parent = args.eligibleParents.find(
     (item) => item.kind === args.parent.kind && item.id === args.parent.id,
   );
@@ -65,13 +69,14 @@ function validateContext(
     !z.uuid().safeParse(args.identity.stableId).success
   )
     errors.identity = t("validation.identity");
+  const unstaged = args.parent.kind === "activity" || isWeeklyProduct(parent?.product);
   if (
-    args.parent.kind === "activity"
+    unstaged
       ? stages.length > 0
       : stages.length === 0 || stages.some((stage) => !args.eligibleStages.includes(stage))
   )
     errors.stageNames = t("validation.stageEligible");
-  return { errors, parent };
+  return { errors, parent, unstaged };
 }
 
 type RiskArgs = Context & { readonly input: RiskInput };
@@ -86,13 +91,13 @@ function riskText(input: RiskInput) {
 
 function checkRisk(args: RiskArgs, input: ReturnType<typeof riskText>, locale: AppLocale) {
   const t = createTranslatorFor(locale, "leadErrors");
-  const { errors, parent } = validateContext(args, args.input.stageNames, t);
+  const { errors, parent, unstaged } = validateContext(args, args.input.stageNames, t);
   Object.assign(
     errors,
     collectRiskErrors({
       ...input,
       detailsOptional: true,
-      isActivityParent: args.parent.kind === "activity",
+      isActivityParent: unstaged,
       effectiveStageNames: args.input.stageNames,
       locale,
     }),

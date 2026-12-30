@@ -115,7 +115,12 @@ it("keeps the derived step in one window", () => {
 it("retains the draft when the pointer or viewport switches to a modal bottom sheet", async () => {
   let narrow = false;
   const media = new EventTarget();
-  vi.stubGlobal("matchMedia", () => Object.assign(media, { matches: narrow }));
+  // A tablet: the sheet of a touch screen, not the window of a phone.
+  vi.stubGlobal("matchMedia", (query: string) =>
+    query.includes("48rem")
+      ? Object.assign(new EventTarget(), { matches: false })
+      : Object.assign(media, { matches: narrow }),
+  );
   try {
     const { store } = setup();
     const field = screen.getByRole("textbox", { name: "Item text" });
@@ -147,4 +152,24 @@ it("keeps an invalid completed plan local instead of dispatching a rejected save
   expect(save).not.toHaveBeenCalled();
   expect(screen.getByRole("alert")).toHaveTextContent("A completed item cannot have a next step");
   expect(store.getSnapshot().nextStepText).toBe("Draft plan");
+});
+
+it.each([
+  ["product-1", 1],
+  ["other", 0],
+] as const)(
+  "requires a matching stage-free project for an empty selection (%s)",
+  async (weeklyId, saves) => {
+    const { save } = setup(false, { selected: [], owned: [], weeklyId });
+    await userEvent.type(screen.getByRole("textbox", { name: "Item text" }), " updated{Enter}");
+    expect(save).toHaveBeenCalledTimes(saves);
+  },
+);
+
+it("lets the author repair an empty selection with the only owned stage", async () => {
+  const { save, store } = setup(false, { selected: [], owned: ["Development"] });
+  await userEvent.click(screen.getByRole("button", { name: "Development" }));
+  expect(store.getSnapshot().stageNames).toEqual(["Development"]);
+  await userEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(save).toHaveBeenCalledOnce();
 });

@@ -9,12 +9,13 @@ import {
   formatWeekLabel,
   joinPeriodLabel,
 } from "../../../../shared/lib/format/format-date";
+import { compareByReportSeverityThenName } from "../../../../shared/lib/status/status-order";
 import { buildPrintActivityReports } from "../print-activity-projection";
 import { PrintExecutiveSummary, PrintRecordOmissionNotice } from "../print-executive-summary";
 import {
-  PrintActivityReports,
+  type PrintObjectReport,
+  PrintObjectReports,
   PrintPortfolioOverview,
-  PrintProductReports,
   PrintReportFooter,
   PrintReportHeader,
 } from "./print-report-sections";
@@ -45,15 +46,14 @@ function formatPrintPeriodLabel(
 function PrintSummary({
   data,
   view,
-  activityReports,
+  summaryReports,
   locale,
 }: {
   readonly data: WeeklyReportReadModel;
   readonly view: ReturnType<typeof mapWeeklyReport>;
-  readonly activityReports: ReturnType<typeof buildPrintActivityReports>;
+  readonly summaryReports: readonly PrintObjectReport[];
   readonly locale: AppLocale;
 }) {
-  const summaryReports = [...view.products, ...activityReports];
   const blockedCount = summaryReports.filter((report) => report.status === "blocked").length;
   const atRiskCount = summaryReports.filter((report) => report.status === "at-risk").length;
   const decisionCount = summaryReports.reduce((sum, report) => sum + report.decisions.length, 0);
@@ -120,7 +120,10 @@ export function PrintReportTemplate({
   locale = "en",
 }: PrintReportTemplateProps): JSX.Element {
   const view = mapWeeklyReport(data, locale);
-  const activityReports = buildPrintActivityReports(data.leadSections, locale);
+  const reports = [
+    ...view.products,
+    ...buildPrintActivityReports(data.leadSections, locale),
+  ].toSorted(compareByReportSeverityThenName);
   const includesDrafts = data.leadSections.some((section) => section.status !== "submitted");
   return (
     <>
@@ -132,11 +135,10 @@ export function PrintReportTemplate({
         style={{ ...SHELL_STYLE, lineHeight: "1.5", letterSpacing: "-0.01em" }}
       >
         <PrintHeading view={view} data={data} organizationName={organizationName} locale={locale} />
-        <PrintSummary data={data} view={view} activityReports={activityReports} locale={locale} />
+        <PrintSummary data={data} view={view} summaryReports={reports} locale={locale} />
         <PrintRecordOmissionNotice summary={data.recordOmissions} locale={locale} />
         <PrintPortfolioOverview view={view} includesDrafts={includesDrafts} locale={locale} />
-        <PrintProductReports view={view} locale={locale} />
-        <PrintActivityReports reports={activityReports} locale={locale} />
+        <PrintObjectReports reports={reports} locale={locale} />
         <PrintGeneratedFooter timeZone={data.organizationTimeZone ?? "UTC"} locale={locale} />
       </main>
     </>

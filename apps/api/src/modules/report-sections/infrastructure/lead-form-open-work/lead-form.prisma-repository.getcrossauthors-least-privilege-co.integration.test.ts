@@ -123,13 +123,8 @@ describe("LeadFormPrismaRepository (integration)", () => {
         data: {
           id: "a0000000-0000-4000-a000-0000000000c2",
           name: "Caller-not-co-owned",
-          leadId: coLead.id,
-        },
-      });
-      await prisma.groupProduct.create({
-        data: {
           groupId: expectDefined(testData.lead.reportingGroupId),
-          productId: otherProject.id,
+          leads: { create: { leadId: coLead.id } },
         },
       });
       await prisma.stageAssignment.create({
@@ -152,18 +147,14 @@ describe("LeadFormPrismaRepository (integration)", () => {
   });
 
   describe("getCrossAuthors — foreign stage status is risk-derived", () => {
-    it("persisted red with no covering risk collapses to green (on-track base)", async () => {
-      // Co-lead has a persisted red traffic on Testing but no covering risk.
-      // deriveStageStatus must return 'green' (touched, no risk → green),
-      // which buildCrossAuthorStageMap maps to 'on-track'.
+    it("leaves an unexplained red mark unconfirmed when no risk covers it", async () => {
       await seedCoLead(testData.report.id, { persistedTestingStatus: "red" });
 
       const rows = await repo.getCrossAuthors(testData.report.id, testData.lead.id);
 
       const row = expectDefined(rows[0]);
       const testingStage = row.stages.find((s) => s.stageName === "Testing");
-      // Stale red traffic with no backing risk → green (not red).
-      expect(expectDefined(testingStage).status).toBe("green");
+      expect(expectDefined(testingStage).status).toBeNull();
     });
 
     it.each([
@@ -248,7 +239,7 @@ describe("LeadFormPrismaRepository (integration)", () => {
       await prisma.decision.create({
         data: {
           reportSectionId,
-          productId: projectId,
+          projectId,
           text: `Decision-${marker}`,
           owner: "Owner",
           impact: "Impact",
@@ -308,13 +299,8 @@ describe("LeadFormPrismaRepository (integration)", () => {
         data: {
           id: OTHER_PROJECT_ID,
           name: "Unshared Project",
-          leadId: testData.lead.id,
-        },
-      });
-      await prisma.groupProduct.create({
-        data: {
           groupId: expectDefined(testData.lead.reportingGroupId),
-          productId: OTHER_PROJECT_ID,
+          leads: { create: { leadId: testData.lead.id } },
         },
       });
       // Co-lead is assigned to the unshared product; the caller is NOT. Without

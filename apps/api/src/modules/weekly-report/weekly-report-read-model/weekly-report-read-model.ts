@@ -38,7 +38,7 @@ export type WeeklyReportMetadata = Omit<WeeklyReportRow, "sections">;
 // (skipped entirely on the snapshot path — see `fetchReportDependencies`).
 export type WeeklyReportProjectRow = Prisma.ProjectGetPayload<{
   include: {
-    lead: { select: { reportingGroupId: true } };
+    leads: { select: { lead: { select: { reportingGroupId: true } } } };
     stageAssignments: true;
   };
 }>;

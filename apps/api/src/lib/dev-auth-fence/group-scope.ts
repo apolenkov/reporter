@@ -30,8 +30,7 @@ export function groupScopeFilter(
     case "reportSection":
       return { author: { reportingGroupId: { in: groupIds } } };
     case "project":
-      // M:M join: product in scope if any GroupProduct row is visible.
-      return { groupProducts: { some: { groupId: { in: groupIds } } } };
+      return { groupId: { in: groupIds } };
   }
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { GrowingTextarea } from "@weeklyreport/ui/components/ui/growing-textarea";
+import { cn } from "@weeklyreport/ui/lib/utils";
 import {
   type ChangeEvent,
   type ClipboardEvent,
@@ -12,17 +13,25 @@ import {
 } from "react";
 
 import { useAppLocale } from "../../../../i18n/provider";
+import { usePhone } from "../../../../shared/hooks/viewport/use-phone";
 import type {
   StatusOverviewCreateTarget,
   StatusOverviewUnit,
 } from "../../model/status-overview-next-step/status-overview";
 import { overviewEntryLabel, useEntryPlaceholder } from "../item-inline-editor/overview-entry-line";
+import { PHONE_ENTRY_FIELD, PhoneEntryFrame } from "../phone/phone-entry-frame";
 import { entryFieldArrows } from "../week-page/column-entry/week-column-nav";
 import { useOverviewLayout } from "../week-page/overview-layout-context";
 export type PasteStatus =
   string | { readonly message: string; readonly undo: () => void; readonly remove: () => void };
 type Target = StatusOverviewCreateTarget;
+export interface WeeklyNotes {
+  read(id: string): { title: string; description: string } | null;
+  save(id: string, title: string, description: string): void;
+  clear(id: string): void;
+}
 export const OverviewEntryContext = createContext<{
+  readonly notes?: WeeklyNotes | undefined;
   readonly read: (target: Target) => { value: string; busy: boolean };
   readonly resume?: (target: Target) => void;
   readonly enter?: (target: Target) => boolean;
@@ -105,17 +114,29 @@ function enter(event: KeyboardEvent<HTMLTextAreaElement>, target: Target, entry:
   if (!field.readOnly) send(target, field.value, entry);
 }
 
-export function UnitEntryInput(props: UnitEntryInputProps): JSX.Element | null {
-  const { unit, source, describedBy } = props;
+// A text that waits for an earlier save goes out right after it; a pasted list goes out now.
+function addTyped(target: Target, value: string | undefined, entry: Entry): boolean {
+  if (!value?.trim()) return false;
+  if (!entry?.enter?.(target)) send(target, value, entry);
+  return true;
+}
+
+interface EntryFieldProps {
+  readonly input: UnitEntryInputProps;
+  readonly target: Target;
+  readonly phone: boolean;
+  readonly control: ReturnType<typeof handlers>;
+}
+
+function EntryField({ input, target, phone, control }: EntryFieldProps) {
+  const { unit, source, describedBy } = input;
   const locale = useAppLocale();
   const placeholder = useEntryPlaceholder(source);
   const quiet = useOverviewLayout() === "week-page";
   const entry = useContext(OverviewEntryContext);
-  if (unit.historical) return null;
-  const target = { source, unitKind: unit.kind, unitId: unit.id };
   return (
     <GrowingTextarea
-      {...handlers(props, target, entry)}
+      {...control}
       aria-label={overviewEntryLabel(unit.name, source, locale)}
       aria-describedby={describedBy}
       placeholder={placeholder}
@@ -127,7 +148,32 @@ export function UnitEntryInput(props: UnitEntryInputProps): JSX.Element | null {
         enter(event, target, entry);
         if (quiet) entryFieldArrows(event);
       }}
-      className="min-h-11 max-h-11 min-w-11 rounded-md border border-[var(--color-border-strong)] bg-card px-3 py-2 text-base focus-visible:ring-1 focus-visible:ring-ring md:text-sm"
+      className={cn(
+        "min-h-11 max-h-11 min-w-11 rounded-md border border-[var(--color-border-strong)] bg-card px-3 py-2 text-base focus-visible:ring-1 focus-visible:ring-ring md:text-sm",
+        phone && PHONE_ENTRY_FIELD,
+      )}
     />
+  );
+}
+
+export function UnitEntryInput(props: UnitEntryInputProps): JSX.Element | null {
+  const { unit, source } = props;
+  const entry = useContext(OverviewEntryContext);
+  const quiet = useOverviewLayout() === "week-page";
+  const phone = usePhone() && quiet;
+  if (unit.historical) return null;
+  const target = { source, unitKind: unit.kind, unitId: unit.id };
+  const control = handlers(props, target, entry);
+  const field = <EntryField input={props} {...{ target, phone, control }} />;
+  if (!phone) return field;
+  return (
+    <PhoneEntryFrame
+      week={source}
+      type="button"
+      disabled={control.readOnly}
+      onAdd={() => addTyped(target, control.value, entry)}
+    >
+      {field}
+    </PhoneEntryFrame>
   );
 }

@@ -144,9 +144,10 @@ async function confirmSubmission(input: Input): Promise<void> {
   await waitClosed(dialog);
 }
 
-export async function submitSection(input: Input): Promise<void> {
+export async function submitSection(input: Input, onPreview?: () => Promise<void>): Promise<void> {
   await input.activate({ role: "button", name: RU.toPreview });
   await waitScope({ role: "region", name: RU.preview });
+  await onPreview?.();
   await withTallViewport(() => confirmSubmission(input));
   await waitScope({ role: "button", name: RU.requestReopen });
 }

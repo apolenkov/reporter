@@ -153,7 +153,7 @@ describe("private draft route entitlement (PostgreSQL integration)", () => {
     const decision = await prisma.decision.create({
       data: {
         reportSectionId: data.section.id,
-        productId: data.project.id,
+        projectId: data.project.id,
         owner: "Lead",
         text: PRIVATE_DECISION,
         impact: null,
@@ -182,7 +182,7 @@ describe("private draft route entitlement (PostgreSQL integration)", () => {
     await prisma.decision.create({
       data: {
         reportSectionId: data.section.id,
-        productId: data.project.id,
+        projectId: data.project.id,
         owner: "Lead",
         text: "Complete decision",
         impact: "Faster delivery",

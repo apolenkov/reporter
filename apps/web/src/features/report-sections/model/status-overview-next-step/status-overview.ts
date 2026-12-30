@@ -5,6 +5,7 @@ import type {
   LeadStatusOverviewOutput,
   RecordCommentView,
   ReportSectionReadModel,
+  RiskSeverity,
   UnbackedMark,
 } from "@weeklyreport/shared";
 import { MS_PER_WEEK } from "@weeklyreport/shared";
@@ -121,6 +122,8 @@ export interface StatusOverviewStage {
 }
 
 export interface StatusOverviewUnit {
+  /** No stages configured on this object, not just none assigned to this author. */
+  readonly unstaged?: boolean;
   readonly key: string;
   readonly id: string;
   readonly kind: StatusOverviewUnitKind;
@@ -137,11 +140,13 @@ export interface StatusOverviewUnit {
     unfinishedLabel?: string | undefined;
     key: string;
     kind: "risk" | "decision";
+    /** The risk's own code; icon and color are picked from it, never from the translated label. */
+    severity?: RiskSeverity | undefined;
     text: string;
     stableId?: string | null | undefined;
     details: readonly (readonly [string, string | null])[];
   }[];
-  /** Weekly title/description overrides; present for activity units only. */
+  /** Weekly title/description overrides; also used by stage-free projects. */
   readonly activityFields?:
     | {
         readonly titleOverride: string | null;
@@ -161,6 +166,7 @@ export interface StatusOverviewUnit {
 export interface StatusOverviewModel {
   readonly periods: StatusOverviewPeriodLabels;
   readonly previousPlanSource: "published" | "submitted" | null;
+  readonly previousPlanNotice?: string;
   readonly units: readonly StatusOverviewUnit[];
   readonly sourceCounts: {
     readonly previouslyPlanned: number;
@@ -298,6 +304,9 @@ export function projectStatusOverview(
     periods: input.periods,
     previousPlanSource:
       input.previousPlan.availability === "available" ? input.previousPlan.source : null,
+    ...(input.previousPlan.availability === "unavailable"
+      ? { previousPlanNotice: input.previousPlan.reason }
+      : {}),
     units,
     sourceCounts: sumColumnCounts(units),
   };

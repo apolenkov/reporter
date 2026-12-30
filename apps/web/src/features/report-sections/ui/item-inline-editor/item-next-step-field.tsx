@@ -21,7 +21,7 @@ const PAUSED_NOTICE_ID = "item-next-step-paused-notice";
 function PausedNotice(): JSX.Element {
   const t = useTranslations("leadOverview");
   return (
-    <p id={PAUSED_NOTICE_ID} role="status" className="mb-2 text-compact text-muted-foreground">
+    <p id={PAUSED_NOTICE_ID} role="status" className="mt-2 text-compact text-muted-foreground">
       {t("fd.pc2")}
     </p>
   );
@@ -39,18 +39,20 @@ export function NextStepField({
   const t = useTranslations("leadOverview");
   const isPaused = status === "paused";
   return (
-    <RecordTextareaField
-      id="item-next-step"
-      label={t("fd.nso")}
-      value={value}
-      onChange={onChange}
-      error={error}
-      minHeightPx={52}
-      textareaRef={textareaRef}
-      characterLimit={SAFE_TEXT_MAX_LENGTH}
-      describedBy={isPaused ? PAUSED_NOTICE_ID : undefined}
-      fill={false}
-      hint={isPaused ? <PausedNotice /> : null}
-    />
+    <div className="min-w-0">
+      <RecordTextareaField
+        id="item-next-step"
+        label={t("fd.nso")}
+        value={value}
+        onChange={onChange}
+        error={error}
+        minHeightPx={72}
+        textareaRef={textareaRef}
+        characterLimit={SAFE_TEXT_MAX_LENGTH}
+        describedBy={isPaused ? PAUSED_NOTICE_ID : undefined}
+        fill={false}
+      />
+      {isPaused && <PausedNotice />}
+    </div>
   );
 }

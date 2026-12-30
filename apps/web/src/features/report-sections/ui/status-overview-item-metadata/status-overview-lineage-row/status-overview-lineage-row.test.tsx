@@ -230,7 +230,7 @@ describe("mobile lineage layout", () => {
       '[data-overview-lineage-lane="previous"]',
     );
     if (!prevLane) throw new Error("Expected previous lane");
-    expect(within(prevLane).getByText("No update last week.")).toBeInTheDocument();
+    expect(within(prevLane).getByText("No open items left from last week.")).toBeInTheDocument();
   });
 
   it("does not claim missing periods when all three occurrences exist", () => {

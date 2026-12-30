@@ -18,7 +18,7 @@ const headA: WeeklyReportScopeSession = {
 };
 
 function project(id: string, ownerGroupId: string | null) {
-  return { id, lead: { reportingGroupId: ownerGroupId } };
+  return { id, leads: [{ lead: { reportingGroupId: ownerGroupId } }] };
 }
 
 describe("computeCrossGroupSignal", () => {
@@ -26,6 +26,16 @@ describe("computeCrossGroupSignal", () => {
     const signal = computeCrossGroupSignal(headA, [project(PRODUCT_1, GROUP_B)]);
 
     expect(signal).toEqual({ productIds: [PRODUCT_1], groupIds: [GROUP_B] });
+  });
+
+  it("checks every lead but signals a shared project only once", () => {
+    const leads = [GROUP_A, GROUP_B, GROUP_B].map((reportingGroupId) => ({
+      lead: { reportingGroupId },
+    }));
+    expect(computeCrossGroupSignal(headA, [{ id: PRODUCT_1, leads }])).toEqual({
+      productIds: [PRODUCT_1],
+      groupIds: [GROUP_B],
+    });
   });
 
   it("collapses two cross-group products into one signal with deduped groupIds", () => {
@@ -67,7 +77,7 @@ describe("computeCrossGroupSignal", () => {
 
   it("ignores products with no lead or no owner group (cannot attribute an owner)", () => {
     const signal = computeCrossGroupSignal(headA, [
-      { id: PRODUCT_1, lead: null },
+      { id: PRODUCT_1, leads: [] },
       project(PRODUCT_2, null),
     ]);
 

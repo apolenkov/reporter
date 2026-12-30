@@ -3,6 +3,7 @@
 import { type ComponentProps, type JSX, type ReactNode, useContext, useState } from "react";
 
 import { type AppTranslator, useTranslations } from "../../../../i18n/provider";
+import { usePhone } from "../../../../shared/hooks/viewport/use-phone";
 import type { ReportHealthUnit } from "../../model/lead-submit-readiness/report-health-pulse";
 import type { StatusOverviewLineageRow } from "../../model/stage-ownership/status-overview-lineage";
 import type {
@@ -18,6 +19,7 @@ import {
   type OpenHealthDetail,
   ReportHealthDetail,
 } from "../overview-week-grid/report-health-pulse";
+import { PhoneUnitHeader } from "../phone/phone-unit-header";
 import type { ItemHandlers } from "../status-overview-inline-item-editor/status-overview-item-handlers";
 import { StatusOverviewUnitSummary } from "../status-overview-status-input/status-overview-summary";
 import { CollapseUnit } from "../week-page/collapse/status-overview-collapse-unit";
@@ -25,36 +27,10 @@ import { useUnitCollapse } from "../week-page/collapse/unit-collapse-context";
 import { cardRecordIds, useFoldedArrivals } from "../week-page/collapse/week-fold-signal";
 import { useUnitRecords } from "../week-page/week-records-toggle";
 import { WeekCardIssues, type WeekIssueKey, WeekUnitHeader } from "../week-page/week-unit-header";
-import { unitTargets } from "./status-overview-props";
-import { UnitWeekSections } from "./status-overview-unit-row-parts";
-
-// The header alone is worth paper with a note, an alarm or an unexplained mark.
-function headerHasNews(unit: StatusOverviewUnit): boolean {
-  return (
-    unit.status === "blocked" ||
-    unit.status === "at-risk" ||
-    Boolean(unit.unbackedMark ?? unit.activityFields?.description?.trim())
-  );
-}
-
-// Without news in the header or a record of a shown week, the card is empty on paper.
-export function isEmptyOnPaper(
-  unit: StatusOverviewUnit,
-  rows: readonly StatusOverviewLineageRow[],
-  hidePreviousColumn?: boolean,
-): boolean {
-  if (headerHasNews(unit) || (unit.records?.length ?? 0) > 0) return false;
-  return rows.every(
-    (row) =>
-      row.current === null &&
-      row.next === null &&
-      row.answerState !== "pending" &&
-      (hidePreviousColumn === true || row.last === null),
-  );
-}
+import { isEmptyOnPaper, unitTargets } from "./status-overview-props";
+import { hasInlineIssue, UnitWeekSections } from "./status-overview-unit-row-parts";
 
 interface StatusOverviewUnitRowProps extends ItemHandlers {
-  readonly editable?: boolean | undefined;
   readonly hidePreviousColumn?: boolean | undefined;
   readonly periods?: StatusOverviewModel["periods"] | undefined;
   readonly health?: ReportHealthUnit | undefined;
@@ -67,6 +43,9 @@ interface StatusOverviewUnitRowProps extends ItemHandlers {
   readonly panelId: string;
   /** Optional control shown in the unit header (the Activity edit button). */
   readonly headerAction?: ReactNode;
+  readonly weeklyFields?: ReactNode;
+  /** Opens the weekly fields of an Activity from the phone menu. */
+  readonly onEditFields?: ((opener: HTMLButtonElement | null) => void) | undefined;
 }
 
 function unitLabel(unit: StatusOverviewUnit, t: AppTranslator<"leadOverview">): string {
@@ -199,26 +178,36 @@ function issueKey(focus: string): WeekIssueKey {
   return focus.startsWith("confirm:") ? "needsStatus" : "unfinished";
 }
 
-/** What the report still needs from this card, in words. */
-function CardIssues({ row }: { readonly row: StatusOverviewUnitRowProps }) {
+/** A folded card names hidden issues. In an open card the row itself names them. */
+function useCardIssues({ row, collapsed }: Pick<UnitRowTopProps, "row" | "collapsed">) {
   const { blockingIssues = [] } = useContext(OverviewRecordContext);
   const targets = unitTargets(row);
-  const keys = blockingIssues
-    .map(({ overviewFocus }) => overviewFocus?.split("/")[0] ?? "")
-    .filter((focus) => targets.has(focus))
+  return blockingIssues
+    .map(({ overviewFocus }) => overviewFocus ?? "")
+    .filter((focus) => targets.has(focus.split("/")[0] ?? ""))
+    .filter((focus) => collapsed || !hasInlineIssue(focus, row))
     .map(issueKey);
-  return <WeekCardIssues keys={keys} />;
+}
+
+function CardIssues(props: Pick<UnitRowTopProps, "row" | "collapsed">) {
+  return <WeekCardIssues keys={useCardIssues(props)} />;
+}
+
+function PhoneUnitTop({ row, collapsed, setCollapsed }: Omit<UnitRowTopProps, "records">) {
+  const issues = useCardIssues({ row, collapsed });
+  return <PhoneUnitHeader {...{ row, issues, collapsed, setCollapsed }} />;
 }
 
 function HeaderCounts({ row, records, collapsed }: Omit<UnitRowTopProps, "setCollapsed">) {
   const t = useTranslations("leadOverview");
-  if (!row.editable && !collapsed) return records.toggle;
+  const showEmpty = collapsed || Boolean(row.editable);
   return (
     <>
-      {records.toggle ?? (
-        <span className="text-compact text-muted-foreground">{t("wp.noRisks")}</span>
-      )}
-      <CardIssues row={row} />
+      {records.toggle ??
+        (showEmpty && (
+          <span className="text-compact text-muted-foreground">{t("wp.noRisks")}</span>
+        ))}
+      <CardIssues row={row} collapsed={collapsed} />
     </>
   );
 }
@@ -262,14 +251,16 @@ interface UnitCardContentProps {
 
 function UnitCardContent(props: UnitCardContentProps): JSX.Element {
   const { row, state } = props;
+  const { records, collapsed, setCollapsed } = state;
+  const phone = usePhone() && records.quiet;
   return (
     <div>
-      <UnitRowTop
-        row={row}
-        records={state.records}
-        collapsed={state.collapsed}
-        setCollapsed={state.setCollapsed}
-      />
+      {phone ? (
+        <PhoneUnitTop {...{ row, collapsed, setCollapsed }} />
+      ) : (
+        <UnitRowTop {...{ row, records, collapsed, setCollapsed }} />
+      )}
+      {row.weeklyFields}
       <UnitPanel row={row} collapsed={state.collapsed} panel={state.records.panel} />
     </div>
   );
@@ -278,7 +269,7 @@ function UnitCardContent(props: UnitCardContentProps): JSX.Element {
 const CLASSIC_CARD =
   "mb-3 min-w-0 rounded-lg border border-[var(--color-border-strong)] bg-card shadow-sm last:mb-0";
 const QUIET_CARD =
-  "group/unit mb-4 min-w-0 rounded-lg border border-[var(--color-border-subtle)] bg-card";
+  "group/unit mb-4 min-w-0 rounded-lg border border-[var(--color-border-subtle)] bg-card shadow-sm max-md:shadow-none print:shadow-none";
 
 export function StatusOverviewUnitRow(props: StatusOverviewUnitRowProps): JSX.Element {
   const t = useTranslations("leadOverview");

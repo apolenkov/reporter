@@ -1,9 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { createDraftStageMemory } from "../../model/draft-stage-memory";
 import type { KanbanItem, Product } from "../../model/status-overview-next-step/types";
 import { DraftStageMemoryProvider } from "../draft-stage-memory-context";
+import { ItemInlineEditor } from "../item-inline-editor/item-inline-editor";
 import { ItemEditDialog } from "./item-edit-dialog";
 
 const PRODUCT: Product = {
@@ -78,6 +80,33 @@ function renderCreate(memory: ReturnType<typeof createDraftStageMemory>, onSave 
 }
 
 describe("ItemEditDialog — editable draft stage default", () => {
+  it("blocks a revoked default until the object itself has no stages", () => {
+    const props = {
+      open: true,
+      item: null,
+      week: "current" as const,
+      defaultProductId: SINGLE_PRODUCT.id,
+      onCancel: vi.fn(),
+      onSave: vi.fn(),
+    };
+    const { rerender } = render(
+      <ItemEditDialog {...props} products={[SINGLE_PRODUCT]} stagesForProduct={stagesForProduct} />,
+    );
+    fireEvent.change(screen.getByLabelText(/Description/), { target: { value: "Draft" } });
+    const save = screen.getByRole("button", { name: "Save item" });
+    const product = { ...SINGLE_PRODUCT, stages: [], unstaged: false };
+    rerender(<ItemEditDialog {...props} products={[product]} stagesForProduct={() => []} />);
+    expect(save).toBeDisabled();
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Enter", ctrlKey: true });
+    expect(props.onSave).not.toHaveBeenCalled();
+    rerender(<ItemEditDialog {...props} products={[{ ...product, unstaged: true }]} />);
+    expect(screen.queryByRole("group", { name: "Stage" })).toBeNull();
+    fireEvent.click(save);
+    expect(props.onSave).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ productId: product.id, stageNames: [], text: "Draft" }),
+    );
+  });
+
   it("visibly pre-selects the remembered stage for a new item", () => {
     renderCreate(remembered("Testing"));
 
@@ -222,4 +251,49 @@ describe("ItemEditDialog — editable draft stage default", () => {
     expect(screen.getByRole("checkbox", { name: "Testing" })).not.toBeChecked();
     expect(screen.getByRole("checkbox", { name: "Development" })).not.toBeChecked();
   });
+});
+
+it("reopens a weekly item and requires stages again after switching back", async () => {
+  const user = userEvent.setup();
+  const weekly: Product = {
+    id: "weekly",
+    name: "Payments",
+    overallStatus: "on-track",
+    stages: [],
+    unstaged: true,
+  };
+  const onSave = vi.fn<(item: KanbanItem) => void>();
+  const props = {
+    item: null,
+    defaultProductId: PRODUCT.id,
+    week: "current" as const,
+    currentUserName: "Lead",
+    onCancel: vi.fn(),
+    products: [PRODUCT, weekly],
+    stagesForProduct,
+    onSave,
+  };
+  const { rerender } = render(<ItemInlineEditor {...props} />);
+  await user.type(screen.getByRole("textbox", { name: /Description/ }), "Release");
+  await user.click(screen.getByRole("button", { name: "Development" }));
+  await user.selectOptions(screen.getByLabelText("Report object"), "product:weekly");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  const saved = onSave.mock.calls[0]?.[0];
+  expect(saved).toMatchObject({ productId: weekly.id, activityId: null, stageNames: [] });
+  if (!saved) throw new Error("Missing weekly item");
+  rerender(<ItemInlineEditor key="edit" {...props} item={saved} />);
+  expect(screen.getByLabelText("Report object")).toHaveValue("product:weekly");
+  expect(screen.queryByRole("group", { name: /Stage/ })).toBeNull();
+  await user.type(screen.getByRole("textbox", { name: /Description/ }), " complete");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  expect(onSave).toHaveBeenLastCalledWith({ ...saved, text: "Release complete" });
+  rerender(<ItemInlineEditor key="edit" {...props} products={[PRODUCT]} item={saved} />);
+  expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  fireEvent.submit(screen.getByRole("form"));
+  expect(onSave).toHaveBeenCalledTimes(2);
+  rerender(<ItemInlineEditor key="edit" {...props} item={saved} />);
+  await user.selectOptions(screen.getByLabelText("Report object"), `product:${PRODUCT.id}`);
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  expect(onSave).toHaveBeenCalledTimes(2);
+  expect(screen.getByText("Select at least one stage.")).toBeVisible();
 });

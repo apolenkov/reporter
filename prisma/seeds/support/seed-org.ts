@@ -1,11 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { Role } from "@prisma/client";
 
-import {
-  idTailToFactoryIndex,
-  makeGroupProductId,
-  makeViewerAccessId,
-} from "../demo/seed-demo.ids.js";
+import { makeViewerAccessId } from "../demo/seed-demo.ids.js";
 import type { SeedUser } from "./seed-constants.js";
 import {
   ADMIN_USER_ID,
@@ -151,23 +147,19 @@ async function seedProducts(prisma: PrismaClient): Promise<void> {
   );
 
   for (const product of SEED_PRODUCTS) {
+    const groupId = reportingGroupForProduct(product.leadId, groupByLeadId);
     await prisma.project.upsert({
       where: { id: product.id },
-      update: { name: product.name, leadId: product.leadId },
-      create: { id: product.id, name: product.name, leadId: product.leadId },
+      update: { name: product.name, groupId },
+      create: { id: product.id, name: product.name, groupId },
     });
   }
 
   for (const product of SEED_PRODUCTS) {
-    const groupId = reportingGroupForProduct(product.leadId, groupByLeadId);
-    await prisma.groupProduct.upsert({
-      where: { productId: product.id },
-      update: { groupId },
-      create: {
-        id: makeGroupProductId(idTailToFactoryIndex(product.id)),
-        groupId,
-        productId: product.id,
-      },
+    await prisma.projectLead.upsert({
+      where: { projectId_leadId: { projectId: product.id, leadId: product.leadId } },
+      update: {},
+      create: { projectId: product.id, leadId: product.leadId },
     });
   }
 }

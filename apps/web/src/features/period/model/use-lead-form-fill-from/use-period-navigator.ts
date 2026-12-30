@@ -53,6 +53,7 @@ export interface PeriodNavigatorSelection {
   readonly hasNext: boolean;
   readonly goPrev: () => void;
   readonly goNext: () => void;
+  readonly goTo: (periodId: string) => void;
 }
 
 interface PeriodNavigatorArgs {
@@ -195,7 +196,7 @@ export function usePeriodNavigator({
   });
 
   return {
-    selection: { selectedPeriod, options, hasPrev, hasNext, goPrev, goNext },
+    selection: { selectedPeriod, options, hasPrev, hasNext, goPrev, goNext, goTo: navigateTo },
     listbox,
   };
 }

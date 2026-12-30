@@ -98,16 +98,16 @@ const ACTIVITY_SEEDS: readonly ActivitySeed[] = [
   },
 ];
 
-// Deterministic ids (idempotent re-run): 00000000c{a|b|c|d}{product}{activity}
-// — a=activity, b=lead-link, c=status, d=product-link; the position-9 'c' slot
-// is unused by other seed anchors. product/activity indices stay single hex
-// digits.
+// Deterministic ids (idempotent re-run): 00000000c{a|c|d}{product}{activity}
+// — a=stage-less object, c=status, d=product-label link; the position-9 'c'
+// slot is unused by other seed anchors. Product/activity indices stay single
+// hex digits. A lead link needs no id: ProjectLead is keyed by the composite
+// (projectId, leadId).
 const ACTIVITY_ROWS = ACTIVITY_SEEDS.flatMap((seed, pIdx) =>
   seed.activities.map((activity, aIdx) => {
     const suffix = `${pIdx}${aIdx}`;
     return {
       activityId: `a0000000-0000-4000-8000-00000000ca${suffix}`,
-      leadLinkId: `a0000000-0000-4000-8000-00000000cb${suffix}`,
       statusId: `a0000000-0000-4000-8000-00000000cc${suffix}`,
       productLinkId: `a0000000-0000-4000-8000-00000000cd${suffix}`,
       productId: seed.productId,
@@ -126,35 +126,37 @@ const ACTIVITY_ROWS = ACTIVITY_SEEDS.flatMap((seed, pIdx) =>
 // unrelated residue left by another seed.
 export const PROJECT_ACTIVITY_IDS = ACTIVITY_ROWS.map((row) => row.activityId);
 
-// Lead attachment is M:M; the product label link (M:N) is what an activity
-// reports against, shown as the linkedProducts chip on every surface.
-// UNIQUE(activityId, productId) holds since each demo activity links one product.
+// Lead attachment is M:M; the product label link (M:N) is what a stage-less
+// object reports against, shown as the linkedProducts chip on every surface.
+// The composite ProjectLead key and the @@unique([sourceId, targetId]) link
+// hold since each demo activity links exactly one product.
 async function seedActivityLinks(prisma: PrismaClient): Promise<void> {
-  await prisma.projectActivityLead.createMany({
+  await prisma.projectLead.createMany({
     data: ACTIVITY_ROWS.map((row) => ({
-      id: row.leadLinkId,
-      activityId: row.activityId,
+      projectId: row.activityId,
       leadId: row.leadId,
     })),
+    skipDuplicates: true,
   });
-  await prisma.projectActivityProduct.createMany({
+  await prisma.reportObjectLink.createMany({
     data: ACTIVITY_ROWS.map((row) => ({
       id: row.productLinkId,
-      activityId: row.activityId,
-      productId: row.productId,
+      sourceId: row.activityId,
+      targetId: row.productId,
     })),
   });
 }
 
-// One ActivityStatus per attached activity on the lead's own section;
-// UNIQUE(reportSectionId, activityId) holds since each activity binds to
-// exactly one product → one section.
+// One ProjectStatus per attached stage-less object on the lead's own section;
+// UNIQUE(reportSectionId, projectId) holds since each activity binds to
+// exactly one product → one section. Its note belongs to the status row, so
+// the object itself keeps no weekly text.
 async function seedActivityStatuses(prisma: PrismaClient): Promise<void> {
-  await prisma.activityStatus.createMany({
+  await prisma.projectStatus.createMany({
     data: ACTIVITY_ROWS.map((row) => ({
       id: row.statusId,
       reportSectionId: row.sectionId,
-      activityId: row.activityId,
+      projectId: row.activityId,
       status: row.status,
       note: row.note,
     })),
@@ -163,7 +165,7 @@ async function seedActivityStatuses(prisma: PrismaClient): Promise<void> {
 
 export async function seedProjectActivities(prisma: PrismaClient): Promise<void> {
   console.log("[seed-simple] Creating project activities + weekly statuses...");
-  await prisma.projectActivity.createMany({
+  await prisma.project.createMany({
     data: ACTIVITY_ROWS.map((row) => ({
       id: row.activityId,
       name: row.name,

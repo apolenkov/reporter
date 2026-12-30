@@ -304,6 +304,7 @@ describe("ReportsPage history recovery", () => {
           }),
         ),
       );
+      fireEvent.click(await screen.findByText("No data for last week"));
       expect(await screen.findByText(/Fri, May 15, (2026, )?12:00\sPM MSK/u)).toBeVisible();
     } finally {
       if (previousTimeZone === undefined) delete process.env.TZ;

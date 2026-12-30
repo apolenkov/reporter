@@ -117,11 +117,6 @@ export const PROCEDURE_LABEL_KEYS = {
   "pdfExport.request": "actionLog.procedures.pdfExportRequest",
   "period.publish": "actionLog.procedures.periodPublish",
   "period.reopen": "actionLog.procedures.periodReopen",
-  "projectActivity.create": "actionLog.procedures.projectActivityCreate",
-  "projectActivity.update": "actionLog.procedures.projectActivityUpdate",
-  "projectActivity.archive": "actionLog.procedures.projectActivityArchive",
-  "projectActivity.attachLead": "actionLog.procedures.projectActivityAttachLead",
-  "projectActivity.detachLead": "actionLog.procedures.projectActivityDetachLead",
   "reminders.dispatchPending": "actionLog.procedures.remindersDispatchPending",
   "archive.archiveReport": "actionLog.procedures.archiveArchiveReport",
   "archive.unarchiveReport": "actionLog.procedures.archiveUnarchiveReport",
@@ -137,6 +132,12 @@ const BACKGROUND_PROCEDURE_LABEL_KEYS = {
 const ALL_PROCEDURE_LABEL_KEYS = {
   ...PROCEDURE_LABEL_KEYS,
   ...BACKGROUND_PROCEDURE_LABEL_KEYS,
+  // Historical entries must remain readable after the activity router retires.
+  "projectActivity.create": "actionLog.procedures.projectActivityCreate",
+  "projectActivity.update": "actionLog.procedures.projectActivityUpdate",
+  "projectActivity.archive": "actionLog.procedures.projectActivityArchive",
+  "projectActivity.attachLead": "actionLog.procedures.projectActivityAttachLead",
+  "projectActivity.detachLead": "actionLog.procedures.projectActivityDetachLead",
 } as const;
 
 /** Localized operation label; unknown procedures get a generic label. */

@@ -68,6 +68,32 @@ afterEach(() => {
 });
 
 describe("LeadSlidesClient selected slide", () => {
+  it("reads the current deck in order and returns to the selected slide", () => {
+    holder.slides = deckOf(ALPHA, BETA, GAMMA);
+    const { rerender } = render(client());
+    openCard(1);
+    const toggle = screen.getByRole("button", { name: "Continuous scrolling" });
+    fireEvent.click(toggle);
+
+    const slides = screen.getAllByTestId("meeting-slide");
+    expect(slides.map((node) => node.getAttribute("aria-label"))).toEqual([
+      "Alpha",
+      "Beta",
+      "Gamma",
+    ]);
+    expect(screen.getByText(/Alpha progress/)).toBeVisible();
+    expect(screen.getByText(/Beta progress/)).toBeVisible();
+    expect(screen.getByText(/Gamma progress/)).toBeVisible();
+    expect(fireEvent.keyDown(toggle, { key: "Home" })).toBe(true);
+
+    holder.slides = deckOf(BETA, GAMMA);
+    rerender(client());
+    expect(screen.queryByText(/Alpha progress/)).not.toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(viewed()).toBe("Beta");
+    expect(screen.getByTestId("slide-card-1")).toBeVisible();
+  });
+
   it("falls back to the first slide when the viewed product is gone", () => {
     holder.slides = deckOf(ALPHA, BETA);
     const { rerender } = render(client());

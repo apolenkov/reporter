@@ -1,14 +1,17 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { showOnPhone } from "../../../../shared/hooks/viewport/show-on-phone.test-support";
 import { revealAndFocus } from "../../../../shared/ui/feedback/reveal-and-focus";
 import type { StatusOverviewUnit } from "../../model/status-overview-next-step/status-overview";
+import { OverviewRecordContext } from "../overview-record-context/overview-record-context";
 import { StatusOverview } from "../status-overview/status-overview";
 import { model } from "../status-overview-status-input/status-overview.fixtures";
+import { SavedRecords } from "./week-records-toggle";
 
 function unit(overrides: Partial<StatusOverviewUnit> = {}): StatusOverviewUnit {
   return {
@@ -157,4 +160,55 @@ it("keeps the card expanded when adding a risk", async () => {
     "aria-expanded",
     "true",
   );
+});
+
+it("shows read-only records on a phone even after folding the list on desktop", async () => {
+  const media = Object.assign(new EventTarget(), { matches: false });
+  vi.stubGlobal("matchMedia", () => media);
+  try {
+    render(overview(complete));
+    await userEvent.click(toggle());
+    expect(panel()).toHaveAttribute("inert");
+    media.matches = true;
+    act(() => {
+      media.dispatchEvent(new Event("change"));
+    });
+    for (const entry of complete) {
+      const text = screen.getByText(entry.text);
+      expect(text.closest("[inert], .hidden")).toBeNull();
+      expect(text.closest("button")).toBeNull();
+    }
+    media.matches = false;
+    act(() => {
+      media.dispatchEvent(new Event("change"));
+    });
+    expect(toggle()).toHaveAttribute("aria-expanded", "false");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it.each([
+  { editable: true, historical: true },
+  { editable: false, historical: false },
+])("keeps saved records read-only with active callbacks for %o", ({ editable, historical }) => {
+  showOnPhone();
+  try {
+    const actions = { active: null, submitted: false, editRecord: vi.fn(), deleteRecord: vi.fn() };
+    render(
+      <OverviewRecordContext.Provider value={actions}>
+        <SavedRecords
+          unit={unit({ historical, records: complete })}
+          editable={editable}
+          panel={{ id: "records", open: true }}
+        />
+      </OverviewRecordContext.Provider>,
+    );
+    const list = screen.getByRole("list");
+    expect(within(list).queryAllByRole("button")).toHaveLength(0);
+    expect(within(list).getByText("Record d1")).toBeVisible();
+    expect(within(list).getByText("Record r1")).toBeVisible();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

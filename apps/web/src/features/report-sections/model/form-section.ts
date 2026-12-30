@@ -5,6 +5,8 @@ import {
   type ReportSectionReadModel,
 } from "@weeklyreport/shared";
 
+import { DEFAULT_SUBMIT_STATUS } from "./lead-form-2/lead-submit-payload";
+
 /**
  * The author's section in the shape the form edits. A detail the author has
  * not written yet arrives as null and becomes an empty field, so an unfinished
@@ -35,6 +37,37 @@ export function finishedSectionOf(section: AuthorReportSectionReadModel): Report
     ...section,
     risks: section.risks.filter(isCompleteRisk),
     decisions: section.decisions.filter(isCompleteDecision),
+  };
+}
+
+/** Predict the author's own submission for slides only. Leave the query and editor untouched. */
+export function leadSlidePreview(
+  section: ReportSectionReadModel,
+  viewerId: string | null,
+): ReportSectionReadModel {
+  if (
+    section.authorId !== viewerId ||
+    section.status !== "draft" ||
+    section.submittedAt !== null ||
+    section.statusesFrozen
+  )
+    return section;
+
+  // The slide model applies complete risk floors after this step, just as it does on submission.
+  return {
+    ...section,
+    projects: section.projects.map((project) => ({
+      ...project,
+      trafficLight: project.trafficLight ?? DEFAULT_SUBMIT_STATUS,
+      ownedStages: project.ownedStages.map((stage) => ({
+        ...stage,
+        status: DEFAULT_SUBMIT_STATUS,
+      })),
+    })),
+    activities: section.activities.map((activity) => ({
+      ...activity,
+      status: DEFAULT_SUBMIT_STATUS,
+    })),
   };
 }
 

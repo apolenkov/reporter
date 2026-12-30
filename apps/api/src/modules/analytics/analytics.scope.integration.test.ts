@@ -152,10 +152,12 @@ describe("Analytics day-range matching (integration)", () => {
       },
     });
     await prisma.project.create({
-      data: { id: DR_PROJECT, name: "DR Project", leadId: DR_LEAD },
-    });
-    await prisma.groupProduct.create({
-      data: { groupId: DR_GROUP, productId: DR_PROJECT },
+      data: {
+        id: DR_PROJECT,
+        name: "DR Project",
+        groupId: DR_GROUP,
+        leads: { create: { leadId: DR_LEAD } },
+      },
     });
   });
 
@@ -387,10 +389,12 @@ describe("Analytics group scoping (integration)", () => {
       },
     });
     await prisma.project.create({
-      data: { id: PROJECT_B, name: "Project B", leadId: LEAD_B },
-    });
-    await prisma.groupProduct.create({
-      data: { groupId: GROUP_B, productId: PROJECT_B },
+      data: {
+        id: PROJECT_B,
+        name: "Project B",
+        groupId: GROUP_B,
+        leads: { create: { leadId: LEAD_B } },
+      },
     });
     await prisma.reportSection.create({
       data: {

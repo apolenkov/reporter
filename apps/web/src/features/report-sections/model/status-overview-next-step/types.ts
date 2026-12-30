@@ -26,6 +26,8 @@ export interface StageAssignment {
 }
 
 export interface Product {
+  /** No stages configured on this object, not just none assigned to this author. */
+  readonly unstaged?: boolean;
   readonly id: string;
   readonly name: string;
   readonly overallStatus: StageStatus;

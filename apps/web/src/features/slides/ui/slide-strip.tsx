@@ -5,6 +5,7 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, type Ref, useEffect, useRef } from "react";
 
 import { useAppLocale, useTranslations } from "../../../i18n/provider";
+import { usePhone } from "../../../shared/hooks/viewport/use-phone";
 import { statusLabel } from "../../../shared/lib/status/status-presentation";
 import { StatusGlyph } from "../../../shared/ui/feedback/slide-status-badge";
 import { WholeWords } from "../../../shared/ui/layout/whole-words";
@@ -52,7 +53,24 @@ interface CardContentProps {
   readonly number: { readonly part: number; readonly total: number };
 }
 
-function CardContent({ slide, number }: CardContentProps) {
+function CardContent(props: CardContentProps) {
+  const { slide, number } = props;
+  const t = useTranslations("siteSlides");
+  const phone = usePhone();
+  if (phone) {
+    return (
+      <>
+        <span className="text-xs text-muted-foreground">{t("meeting.part", number)}</span>
+        <span className="text-sm font-semibold">
+          <WholeWords text={slideHeading(slide, t("meeting.noRecordsTitle"))} />
+        </span>
+      </>
+    );
+  }
+  return <WideCardContent {...props} />;
+}
+
+function WideCardContent({ slide, number }: CardContentProps) {
   const t = useTranslations("siteSlides");
   const summary = slide.noRecords !== undefined;
   const { owner, status } = slide.product;
@@ -79,7 +97,7 @@ function CardContent({ slide, number }: CardContentProps) {
 }
 
 const CARD_CLASS =
-  "flex w-41.25 shrink-0 snap-start flex-col items-start gap-2 rounded-[var(--radius)] border bg-[var(--color-card)] px-3 py-1 text-left whitespace-normal transition-colors";
+  "flex w-41.25 max-md:w-[85%] max-md:gap-0.5 shrink-0 snap-start flex-col items-start gap-2 rounded-[var(--radius)] border bg-[var(--color-card)] px-3 py-1 text-left whitespace-normal transition-colors";
 const SELECTED_CARD_CLASS =
   "border-[var(--color-brand-accent)] shadow-[var(--shadow-slide-card-selected)]";
 const IDLE_CARD_CLASS = "border-[var(--card-surface-border)] hover:border-[var(--color-border)]";
@@ -135,14 +153,35 @@ function keepCardVisible(viewport: HTMLDivElement, card: HTMLButtonElement, focu
   });
 }
 
+// Keyboard focus on another button of this strip follows a real selection change,
+// otherwise Enter re-activates the slide the arrow keys have just left behind.
+// Pointer focus and focus outside the strip keep their place; the existing
+// strip onFocus scrolls the moved focus, so preventScroll avoids a second scroll.
+function followKeyboardFocus(viewport: HTMLDivElement, selectedCard: HTMLButtonElement): boolean {
+  const focused = selectedCard.ownerDocument.activeElement;
+  const follows =
+    focused instanceof HTMLButtonElement &&
+    focused !== selectedCard &&
+    viewport.contains(focused) &&
+    focused.matches(":focus-visible");
+  if (!follows) return false;
+  selectedCard.focus({ preventScroll: true });
+  return true;
+}
+
 function useSelectedCardInView(selectedIndex: number) {
   const selectedCardRef = useRef<HTMLButtonElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
+  // A repeated effect run without a real index change must not move focus.
+  const lastIndexRef = useRef(selectedIndex);
 
   useEffect(() => {
     const viewport = viewportRef.current;
     const selectedCard = selectedCardRef.current;
     if (!viewport || !selectedCard) return;
+    const indexChanged = lastIndexRef.current !== selectedIndex;
+    lastIndexRef.current = selectedIndex;
+    if (indexChanged && followKeyboardFocus(viewport, selectedCard)) return;
     keepCardVisible(viewport, selectedCard);
   }, [selectedIndex]);
   return { selectedCardRef, viewportRef };

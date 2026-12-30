@@ -49,13 +49,13 @@ export function WeekCardIssues({
   );
 }
 
-function UnitKind({ kind }: { readonly kind: StatusOverviewUnit["kind"] }) {
+export function UnitKind({ kind }: { readonly kind: StatusOverviewUnit["kind"] }): JSX.Element {
   const t = useTranslations("leadOverview");
   const product = kind === "product";
   const Icon = product ? Package : Compass;
   const label = product ? t("sh.p") : t("sh.a");
   return (
-    <span role="img" title={label} className="mr-1 shrink-0 text-muted-foreground">
+    <span role="img" aria-label={label} title={label} className="shrink-0 text-muted-foreground">
       <Icon aria-hidden="true" className="size-4" />
     </span>
   );
@@ -83,7 +83,7 @@ function UnitDetails(props: WeekUnitHeaderProps): JSX.Element | null {
   const description = unit.activityFields?.description;
   if (!health || (readOnly && healthExpanded))
     return (
-      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 pb-1 md:col-span-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 md:col-span-2">
         <UnitFacts unit={unit} health={health} />
       </div>
     );
@@ -125,23 +125,22 @@ export function WeekUnitHeader(props: WeekUnitHeaderProps): JSX.Element {
   return (
     <div
       data-testid="week-header"
-      className="week-header relative grid min-w-0 cursor-pointer items-start gap-x-3 rounded-lg px-4 pt-2 hover:bg-[var(--color-surface-hover)] md:grid-cols-[minmax(0,1fr)_auto]"
+      className="week-header relative grid min-w-0 cursor-pointer items-start gap-x-2 rounded-lg bg-background px-4 pt-4 pb-2 hover:bg-muted md:py-2 has-[[data-unit-collapse][aria-expanded=true]]:rounded-b-none print:bg-transparent md:grid-cols-[minmax(0,1fr)_auto]"
       onClickCapture={foldHeader}
     >
-      {/* The name keeps its own line, so every status starts at the same place. */}
-      <div className="min-w-0">
-        <div className="flex min-w-0 items-center gap-1 min-h-11 max-md:pr-12">
+      <div className="min-w-0 md:flex md:flex-wrap md:items-center md:gap-x-4">
+        <div className="week-unit-title flex min-h-[var(--touch-target-min)] min-w-0 items-center gap-2">
           <UnitKind kind={unit.kind} />
           <UnitTitle {...props} />
           {props.headerAction}
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3">
+        <div className="flex min-h-[var(--touch-target-min)] min-w-0 flex-wrap items-center gap-2">
           <WeekStatusMark status={health?.status ?? unit.status} />
           <HistoricalMark unit={unit} />
           {props.information}
         </div>
       </div>
-      <div className="week-actions flex min-w-0 items-start gap-2 max-md:-ml-1 md:justify-end">
+      <div className="week-actions flex min-w-0 items-start gap-2 md:justify-end">
         {props.controls}
       </div>
       <UnitDetails {...props} />

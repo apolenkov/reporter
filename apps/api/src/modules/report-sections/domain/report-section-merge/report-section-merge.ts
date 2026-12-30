@@ -2,6 +2,7 @@ import {
   type AuthorReportSectionReadModel,
   authorReportSectionReadModelSchema,
   deriveProductStatus,
+  deriveUnstagedStatus,
   type IncompleteDraftSaveInput,
   type ReportSectionStatus,
   type SubmitSectionInput,
@@ -45,6 +46,29 @@ function applyStageStatuses(
   };
 }
 
+// A risk can change the displayed signal without changing the author's answer.
+function mergeUnstagedProject(
+  project: SectionProject,
+  sent: SectionWritePayload["projectStatuses"][number] | undefined,
+  risks: SectionWritePayload["risks"],
+): SectionProject {
+  const previous =
+    project.reportedStatus === undefined ? project.trafficLight : project.reportedStatus;
+  const reportedStatus = sent?.status ?? previous;
+  const { derivedStatus, alarmFloor } = deriveUnstagedStatus(
+    reportedStatus,
+    risks.filter((risk) => risk.projectId === project.projectId),
+  );
+  return {
+    ...project,
+    reportedStatus,
+    trafficLight: derivedStatus,
+    alarmFloor,
+    ...(sent?.titleOverride === undefined ? {} : { titleOverride: sent.titleOverride }),
+    ...(sent?.note === undefined ? {} : { note: sent.note }),
+  };
+}
+
 // The stored product status is what the status rule gives for the merged stages
 // and risks. The client's per-project status counts only for a product without
 // own stages, so it cannot carry an alarm past the removal of its risk.
@@ -53,6 +77,9 @@ function withDerivedTrafficLight(
   input: Pick<SectionWritePayload, "projectStatuses" | "risks">,
 ): SectionProject {
   const sent = input.projectStatuses.find((status) => status.projectId === project.projectId);
+  if (project.ownedStages.length === 0 && project.stageSet.length === 0) {
+    return mergeUnstagedProject(project, sent, input.risks);
+  }
   return {
     ...project,
     trafficLight: deriveProductStatus(

@@ -2,6 +2,7 @@ import type { ReportSectionReadModel, TrafficLightStatus } from "@weeklyreport/s
 
 import { persistableItemStatusToWorkflow } from "../../item-status/item-status";
 import { isUnconfirmedCarried } from "../../lead-actions/lead-item-actions";
+import { isUnstagedProject } from "../../stage-ownership/stage-ownership";
 import type { DecisionEntry, KanbanItem, RiskEntry } from "../../status-overview-next-step/types";
 export { mergeProductDraft } from "./lead-form-draft-product-merge";
 
@@ -17,6 +18,20 @@ export function mergeActivityStatusDraft(
     readonly note?: string | null;
   },
 ): DraftSection {
+  if (!section.activities.some((activity) => activity.activityId === activityId)) {
+    if (
+      section.status !== "draft" ||
+      fields.status !== undefined ||
+      !isUnstagedProject(section.projects, activityId)
+    )
+      return section;
+    return {
+      ...section,
+      projects: section.projects.map((project) =>
+        project.projectId === activityId ? { ...project, ...fields } : project,
+      ),
+    };
+  }
   return {
     ...section,
     activities: section.activities.map((activity) =>

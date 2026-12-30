@@ -67,10 +67,12 @@ describe("published omission totals rollback (integration)", () => {
       },
     });
     await prisma.project.create({
-      data: { id: PROJECT, name: "Rollback Project", leadId: USER },
-    });
-    await prisma.groupProduct.create({
-      data: { groupId: GROUP, productId: PROJECT },
+      data: {
+        id: PROJECT,
+        name: "Rollback Project",
+        groupId: GROUP,
+        leads: { create: { leadId: USER } },
+      },
     });
     await prisma.report.create({
       data: {

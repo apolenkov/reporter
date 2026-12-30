@@ -277,17 +277,14 @@ describe("NavBar — role-aware visibility", () => {
     expectLinkMissing(container, "/reports");
   });
 
-  it.each(["head", "admin"] as const)("%s sees the /pdf-exports recovery link", (role) => {
-    setRole(role);
-    const { container } = render(<NavBar />);
-    expectLinkExists(container, "/pdf-exports");
-  });
-
-  it.each(["lead", "viewer"] as const)("%s does NOT see the /pdf-exports link", (role) => {
-    setRole(role);
-    const { container } = render(<NavBar />);
-    expectLinkMissing(container, "/pdf-exports");
-  });
+  it.each(["lead", "viewer", "head", "admin"] as const)(
+    "%s has no PDF recovery item in navigation",
+    (role) => {
+      setRole(role);
+      const { container } = render(<NavBar />);
+      expectLinkMissing(container, "/pdf-exports");
+    },
+  );
 
   it("names the product in the header and links it to the home page of the role", () => {
     setRole("lead");
@@ -426,8 +423,18 @@ describe("NavBar — role-aware visibility", () => {
     expectInactiveLink(container, "/reports");
   });
 
-  it("gives /reports/trends its own nav destination for every role", () => {
-    for (const role of ["lead", "head", "admin", "viewer"] as const) {
+  it("keeps lead navigation focused on the report and history even at a saved Trends URL", () => {
+    setRole("lead");
+    setRoute("/reports/trends");
+    const { container } = render(<NavBar />);
+    expectLinkMissing(container, "/reports/trends");
+    expectLinkExists(container, "/reporter/report");
+    expectLinkExists(container, "/reports");
+    expectInactiveLink(container, "/reports");
+  });
+
+  it("keeps Trends active for head, admin and viewer", () => {
+    for (const role of ["head", "admin", "viewer"] as const) {
       setRole(role);
       setRoute("/reports/trends");
 

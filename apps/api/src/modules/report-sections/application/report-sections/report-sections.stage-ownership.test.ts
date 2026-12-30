@@ -123,6 +123,32 @@ describe("ReportSectionsService — stage-ownership guard", () => {
     stageNames: ["DevOps"],
   };
 
+  it("accepts empty stages only for an unstaged project on the author's section", async () => {
+    const input = {
+      reportSectionId: baseSection.reportSectionId,
+      version: 1,
+      status: "draft" as const,
+      stageStatuses: [],
+      activityStatuses: [],
+      projectStatuses: [],
+      items: [],
+      risks: [{ ...devOpsRisk, stageNames: [] }],
+      decisions: [],
+    };
+    const save = (section: ReportSectionReadModel) =>
+      new ReportSectionsService(
+        createRepository(section),
+        NOOP_REPORT_SECTIONS_TELEMETRY,
+        createNullLogger(),
+      ).saveDraft(input, baseSection.authorId);
+    const noStages = testingOwner.projects.map((project) => ({ ...project, ownedStages: [] }));
+    await expect(save({ ...testingOwner, projects: noStages })).resolves.toBeDefined();
+    await expect(save(testingOwner)).rejects.toMatchObject({ code: "STAGE_NOT_OWNED" });
+    await expect(save({ ...testingOwner, projects: [] })).rejects.toMatchObject({
+      code: "STAGE_NOT_OWNED",
+    });
+  });
+
   it("rejects saveDraft when a new risk carries a stage the author does not own", async () => {
     const service = new ReportSectionsService(
       createRepository(testingOwner),

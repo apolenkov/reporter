@@ -8,7 +8,7 @@ import type {
 // still surfaced. Pass only projects in the delivered read model; one signal/request.
 export function computeCrossGroupSignal(
   session: WeeklyReportScopeSession | undefined,
-  projects: { id: string; lead: { reportingGroupId: string | null } | null }[],
+  projects: { id: string; leads: { lead: { reportingGroupId: string | null } }[] }[],
 ): WeeklyReportRepositoryResult["crossGroup"] {
   if (!session || session.role === "admin") return null;
 
@@ -16,21 +16,17 @@ export function computeCrossGroupSignal(
   if (allowedGroupIds.length === 0) return null;
 
   const allowedSet = new Set(allowedGroupIds);
-  const entries = projects
-    .map((project) => ({
-      id: project.id,
-      ownerGroupId: project.lead?.reportingGroupId ?? null,
-    }))
-    .filter(
-      (entry): entry is { id: string; ownerGroupId: string } =>
-        entry.ownerGroupId !== null && !allowedSet.has(entry.ownerGroupId),
-    );
-
+  const entries = projects.flatMap(({ id, leads }) =>
+    leads.flatMap(({ lead: { reportingGroupId } }) =>
+      reportingGroupId !== null && !allowedSet.has(reportingGroupId)
+        ? [{ id, groupId: reportingGroupId }]
+        : [],
+    ),
+  );
   if (entries.length === 0) return null;
-
   return {
-    productIds: entries.map((entry) => entry.id),
-    groupIds: [...new Set(entries.map((entry) => entry.ownerGroupId))],
+    productIds: [...new Set(entries.map(({ id }) => id))],
+    groupIds: [...new Set(entries.map(({ groupId }) => groupId))],
   };
 }
 

@@ -19,6 +19,7 @@ import {
 import { useTRPC } from "../../../../../../shared/lib/trpc/trpc-context";
 import { retainedDraftSourceReason } from "../../../../../period";
 import {
+  isUnstagedProject,
   ownedStagesForProject,
   type Parent,
   type StatusOverviewModel,
@@ -51,7 +52,9 @@ function copyTargets(editor: ReadyEditor | null, model: StatusOverviewModel): re
       (unit) =>
         !unit.historical &&
         (unit.kind === "product"
-          ? ownedStagesForProject(section, unit.id).length > 0
+          ? unit.id !== "" &&
+            (ownedStagesForProject(section, unit.id).length > 0 ||
+              isUnstagedProject(section.projects, unit.id))
           : section.activities.some((activity) => activity.activityId === unit.id)),
     )
     .map(({ kind, id, name }) => ({ kind, id, name }));

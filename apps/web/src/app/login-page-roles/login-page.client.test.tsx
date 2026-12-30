@@ -108,6 +108,7 @@ describe("Primary CTA accessibility", () => {
     const cta = screen.getByRole("link", {
       name: "Sign in",
     });
+    expect(cta.parentElement).toHaveClass("wrap-anywhere");
     expect(cta).toHaveAccessibleName("Sign in");
     expect(cta).toHaveTextContent("Sign in");
   });
@@ -201,7 +202,7 @@ describe("Login page — session query failure", () => {
     const LoginPageClient = await loadLoginPageClient();
     render(<LoginPageClient initialOrg={STUB_ORG} />);
 
-    expect(screen.getByTestId("landing-session-error")).toBeInTheDocument();
+    expect(screen.getByRole("alert").parentElement).toHaveClass("wrap-anywhere");
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
       "href",
       "/auth/saml/login",
@@ -243,6 +244,7 @@ describe("Login page — session query failure", () => {
       screen.getByRole("link", { name: "Войти в приложение как администратор" }),
     ).toHaveTextContent("Войти в приложение");
     expect(await screen.findByText("Войти как:")).toBeInTheDocument();
+    expect(screen.getByTestId("last-role-switcher")).toHaveClass("sm:grid-cols-2");
     expect(screen.getByRole("link", { name: "Лид" })).toBeInTheDocument();
   });
 });
@@ -306,7 +308,16 @@ describe("The way back to the requested page", () => {
   it("opens the page remembered before the identity provider, once", async () => {
     signedInAs(null);
     const { unmount } = await renderLogin("next=%2Freports%2Fone%3Fmode%3Dslides");
-    fireEvent.click(screen.getByRole("link", { name: "Sign in" }));
+    const signIn = screen.getByRole("link", { name: "Sign in" });
+    // The next render simulates the return from SSO. JSDOM cannot navigate there.
+    signIn.addEventListener(
+      "click",
+      (event) => {
+        event.preventDefault();
+      },
+      { once: true },
+    );
+    fireEvent.click(signIn);
     unmount();
 
     signedInAs("head");

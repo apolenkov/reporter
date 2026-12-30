@@ -2,12 +2,14 @@ import { Button } from "@weeklyreport/ui/components/ui/button";
 import { type JSX, useState } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { usePhone } from "../../../../shared/hooks/viewport/use-phone";
 import type { StatusOverviewUnit } from "../../model/status-overview-next-step/status-overview";
 import {
   hasIncompleteRecord,
   OverviewUnitSavedRecordsList,
   recordCountsText,
 } from "../overview-record-context/overview-unit-records";
+import { PhoneSavedRecords } from "../phone/phone-saved-records";
 import { useOverviewLayout } from "./overview-layout-context";
 
 interface WeekRecordsToggleProps {
@@ -33,7 +35,7 @@ function RecordsButton({ counts, panelId, open, onToggle }: WeekRecordsTogglePro
           event.currentTarget.focus();
         onToggle();
       }}
-      className="min-h-11 min-w-11 rounded-[var(--radius-sm)] text-left text-compact text-muted-foreground underline-offset-4 hover:underline"
+      className="min-h-[var(--touch-target-min)] min-w-11 rounded-[var(--radius-sm)] text-left text-compact text-muted-foreground underline-offset-4 hover:underline"
     >
       {counts}
     </Button>
@@ -74,8 +76,12 @@ export function SavedRecords({
   readonly editable: boolean | undefined;
   readonly panel: { readonly id: string; readonly open: boolean } | undefined;
 }): JSX.Element {
-  const list = <OverviewUnitSavedRecordsList unit={unit} editable={editable} />;
-  if (!panel) return list;
+  const phone = usePhone();
+  const canEdit = !unit.historical && editable;
+  if (phone && panel && canEdit) return <PhoneSavedRecords unit={unit} />;
+  const list = <OverviewUnitSavedRecordsList unit={unit} editable={canEdit} />;
+  // A phone folds the whole card. Keep the desktop list choice for the return.
+  if (!panel || phone) return list;
   // A class, not `hidden`: paper prints every record.
   return (
     <div

@@ -5,6 +5,8 @@ import type { ItemOutcomeEvent } from "@weeklyreport/shared";
 import { describe, expect, it } from "vitest";
 
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
+import { StatusOverviewItemPreview } from "../status-overview-item-metadata/status-overview-item-preview";
+import { OverviewLayoutContext } from "../week-page/overview-layout-context";
 import { OutcomeAudit } from "./status-overview-outcome-audit";
 
 const RESOLUTION_EVENT_ID = "00000000-0000-4000-8000-000000000002";
@@ -63,6 +65,22 @@ function auditItem(outcomeHistory: readonly ItemOutcomeEvent[]): StatusOverviewI
 }
 
 describe("OutcomeAudit", () => {
+  it("keeps the explanation, disclosure and restore action in a single weekly note", () => {
+    const item = auditItem([event(RESOLUTION_EVENT_ID, "wont_do")]);
+    render(
+      <OverviewLayoutContext.Provider value="week-page">
+        <StatusOverviewItemPreview
+          item={{ ...item, weekChanges: [{ kind: "risk-cleared" }] }}
+          onRestorePlan={() => undefined}
+        />
+      </OverviewLayoutContext.Provider>,
+    );
+    const notes = screen.getByRole("button", { name: "Restore" }).closest(".week-record-notes");
+    expect(notes).toContainElement(screen.getByText(/risk cleared/i));
+    expect(notes).toContainElement(screen.getByText(/Replaced by the new export/));
+    expect(notes?.querySelector("summary")).toHaveTextContent(/History\s*1/u);
+  });
+
   it("keeps the Won't do actor and time when the history omits the resolution event", () => {
     render(
       <OutcomeAudit

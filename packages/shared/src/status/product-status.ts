@@ -24,6 +24,8 @@ export type UnbackedMark = Exclude<TrafficLightStatus, "green">;
 interface StatusProject {
   readonly projectId: string;
   readonly trafficLight: TrafficLightStatus | null;
+  readonly reportedStatus?: TrafficLightStatus | null | undefined;
+  readonly stageSet?: readonly { readonly stageName: string }[] | undefined;
   readonly ownedStages?:
     | readonly { readonly stageName: string; readonly status?: string | null | undefined }[]
     | undefined;
@@ -85,10 +87,14 @@ interface ActivityStatus {
 }
 
 /**
- * The status of an activity as every surface shows it: its risks alone raise an
- * alarm, so a red or yellow mark that no risk explains gives no status.
+ * A publication keeps even an explicitly empty signal. Live activities may
+ * fall back to a green mark, but only covering risks can raise an alarm.
  */
-export function activityStatusIn(activity: ActivityStatus): TrafficLightStatus | null {
+export function activityStatusIn(
+  activity: ActivityStatus,
+  statusesFrozen = false,
+): TrafficLightStatus | null {
+  if (statusesFrozen) return activity.derivedStatus;
   return activity.derivedStatus ?? deriveStageStatus(activity.status, []);
 }
 
@@ -113,30 +119,50 @@ export function worstUnbackedMark(
 // An unfinished detail is null in storage and empty text in the author's form.
 const isFilled = (text: string | null): boolean => text !== null && text.trim() !== "";
 
+function hasRiskDetails(risk: StatusRisk): boolean {
+  return risk.risk?.trim() !== "" && isFilled(risk.impact) && isFilled(risk.mitigation);
+}
+
+/** A weekly confirmation can be green. Only a complete risk can raise an alarm. */
+export function deriveUnstagedStatus(
+  stored: TrafficLightStatus | null,
+  ownRisks: readonly StatusRisk[],
+): { derivedStatus: TrafficLightStatus | null; alarmFloor: TrafficLightStatus | null } {
+  const alarmFloor = deriveStageStatus(null, ownRisks.filter(hasRiskDetails));
+  return { derivedStatus: alarmFloor ?? (stored === "green" ? stored : null), alarmFloor };
+}
+
 /** The complete risks of a product: the only ones that raise an alarm on it. */
 export function alarmingRisks<TRisk extends StatusRisk>(
   projectId: string,
   risks: readonly TRisk[],
 ): readonly TRisk[] {
-  return risks.filter(
-    (risk) =>
-      risk.projectId === projectId &&
-      risk.risk?.trim() !== "" &&
-      isFilled(risk.impact) &&
-      isFilled(risk.mitigation),
-  );
+  return risks.filter((risk) => risk.projectId === projectId && hasRiskDetails(risk));
 }
 
-/**
- * The worst status of the author's own stages. A product without own stages
- * has nothing to derive from and keeps the status it came with.
- */
+// An empty ownership list can also mean other reporters hold all stages.
+function statusWithoutOwnedStages(
+  project: StatusProject,
+  risks: readonly StatusRisk[],
+): ProductStatus {
+  if (project.stageSet?.length !== 0) return { status: project.trafficLight, unbackedMark: null };
+  const ownRisks = risks.filter((risk) => risk.projectId === project.projectId);
+  // Older payloads only carry trafficLight. An explicit null means no mark.
+  const { reportedStatus = project.trafficLight } = project;
+  const { derivedStatus } = deriveUnstagedStatus(reportedStatus, ownRisks);
+  return {
+    status: derivedStatus,
+    unbackedMark: derivedStatus === null ? worstUnbackedMark([reportedStatus]) : null,
+  };
+}
+
+/** An empty catalogue stage set means weekly reporting. */
 export function deriveProductStatus(
   project: StatusProject,
   risks: readonly StatusRisk[],
 ): ProductStatus {
   const ownedStages = project.ownedStages ?? [];
-  if (ownedStages.length === 0) return { status: project.trafficLight, unbackedMark: null };
+  if (ownedStages.length === 0) return statusWithoutOwnedStages(project, risks);
   const alarming = alarmingRisks(project.projectId, risks);
   const stages = ownedStages.map((stage) => {
     const covering = alarming.filter((risk) => riskCoversStage(risk, stage.stageName));

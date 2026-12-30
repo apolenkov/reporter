@@ -1,6 +1,7 @@
 "use client";
 
 import type { JSX } from "react";
+import { flushSync } from "react-dom";
 
 import {
   type LeadSubmitReadiness,
@@ -9,6 +10,7 @@ import {
   type StatusOverviewModel,
   UnitCollapseAll,
 } from "../../../../../report-sections";
+import { focusBlockers } from "../../chrome/overview-completion-focus/overview-completion-focus";
 import { LeadWeekSteps } from "../../week-page/lead-week-steps";
 import { useProductJump } from "../guided-weekly-state/use-product-jump";
 import { useStepStart } from "../guided-weekly-state/use-step-start";
@@ -42,6 +44,7 @@ interface GuidedCarryProps extends Pick<
   "guided" | "canStartAction" | "onOpenWork"
 > {
   readonly onContinue: () => void;
+  readonly previousPlanNotice?: string | undefined;
   readonly historyLoading: boolean;
   readonly historyFailed: boolean;
 }
@@ -103,29 +106,47 @@ function entryCount(model: StatusOverviewModel, week: "currentWeek" | "nextWeek"
   return model.units.reduce((sum, unit) => sum + unit.columns[week].items.length, 0);
 }
 
-function GuidedSteps({
-  guided,
-  model,
-  readiness,
-  openWork,
-  pendingInput,
-  onSelectStep,
-}: Pick<GuidedWeeklyShellProps, "guided" | "model" | "readiness" | "pendingInput" | "openWork"> & {
+function carryCount(
+  openWork: OpenWorkRegisterQuery,
+  model: StatusOverviewModel,
+  guided: GuidedWeeklyFlowHandle,
+): number | null {
+  if (openWork.isLoading || openWork.error !== null) return null;
+  // A completed carry is still known even if the previous plan is unavailable.
+  const { pendingCarryCount, carriedItems } = guided;
+  if (model.previousPlanNotice && pendingCarryCount === 0 && carriedItems.length === 0) return null;
+  return pendingCarryCount;
+}
+
+type GuidedStepsProps = Pick<
+  GuidedWeeklyShellProps,
+  "guided" | "model" | "readiness" | "pendingInput" | "openWork"
+> & {
   readonly onSelectStep: (step: GuidedWeeklyFlowHandle["step"]) => void;
-}): JSX.Element {
+};
+
+function GuidedSteps(props: GuidedStepsProps): JSX.Element {
+  const { guided, model, readiness, pendingInput, openWork, onSelectStep } = props;
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-4 border-[var(--color-border)] md:border-b">
       <LeadWeekSteps
         activeStep={guided.step}
-        openCarryCount={
-          openWork.isLoading || openWork.error !== null ? null : guided.pendingCarryCount
-        }
+        openCarryCount={carryCount(openWork, model, guided)}
         carriedCount={guided.carriedItems.length}
         currentCount={entryCount(model, "currentWeek")}
         nextCount={entryCount(model, "nextWeek")}
         blockerCount={readiness.blockingIssues.length}
         disabled={pendingInput}
-        onSelectStep={onSelectStep}
+        onSelectStep={(step) => {
+          if (step !== "preview" || readiness.blockingIssues.length === 0) {
+            onSelectStep(step);
+            return;
+          }
+          flushSync(() => {
+            onSelectStep(step);
+          });
+          focusBlockers();
+        }}
       />
       {guided.step === "write" && (
         <UnitCollapseAll unitKeys={model.units.map((unit) => unit.key)} />
@@ -169,6 +190,7 @@ export function GuidedWeeklyShell(props: GuidedWeeklyShellProps): JSX.Element {
       {guided.step === "carry" && (
         <GuidedCarryPanels
           guided={guided}
+          previousPlanNotice={props.model.previousPlanNotice}
           openWork={props.openWork}
           canStartAction={props.canStartAction}
           onOpenWork={props.onOpenWork}

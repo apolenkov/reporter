@@ -131,6 +131,47 @@ declares; Stylelint applies the colour and custom-property rules to CSS.
   `operational-paper-shell` adds a white vertical wash, 10rem green vertical
   rhythm, 2rem paper lines, and a quiet gold wash.
 
+### Lead weekly report
+
+Use the same layout on the previous week, the draft and the review.
+
+- Give each card a 16px inset and leave 16px between cards. Use the spacing
+  scale, `4` for these gaps and `2` (8px) between neighbouring controls,
+  between text and its explanation, and between a label and its field.
+- Use [WeekRecordRow](apps/web/src/shared/ui/layout/week-record-row.tsx)
+  for work, risks, decisions and the carry list, including loading rows.
+  Put the text first and its explanation directly below. Keep priority with
+  the last word. Status and actions share the right edge. On a narrow row
+  they follow the text on one line, with room for labels to wrap at large
+  text sizes. Keep this order in the markup and in keyboard navigation.
+- Align the outer edit button with the card disclosure. Place delete one
+  target to its left. Use `--touch-target-min` for icon controls. A count
+  appearing or disappearing must leave the header height unchanged for
+  names with the same line count.
+- Keep each list, its status and all its actions under its own entry field.
+  Keep the divider between the two weeks even when one list is empty.
+  Keep each date together when the range wraps. Reserve the same badge
+  width on every tab and room for the widest active label from first paint.
+- Use the background tone for a unit heading, the muted surface for the
+  previous week and the card surface for the two working columns. Separate
+  neighbouring lists with a subtle rule and cards with a small shadow.
+  Keep the name, status and counts on one line where they fit. A reason
+  or history below a title must leave its status aligned with the title.
+- Keep the text width stable during editing. Show the status name on hover
+  and focus. A tap on a read-only status explains it. A question mark opens
+  the status menu with the missing status explained first. The adjacent arrow
+  opens all choices. Keep status and pencil aligned as comment counts change.
+- The column sets the week. Move an item with the explicit arrow. The three
+  editors share the popover background, 16px insets and a consistent save
+  bar. Align fields in pairs on wide screens and stack them on phones.
+  Name the selected stages next to the stage label. On a wide screen, give
+  status its own row and align pause reason with next step in the row below.
+  Keep header actions beside the name or on their own line when space runs out.
+- Show an issue where the lead can fix it. Count blockers on the review tab,
+  explain the blocked submission on its button and link only to corrections
+  unavailable in the open rows. Folding a card restores links to hidden
+  corrections. Omit an unavailable previous week from the individual cards.
+
 ### Layout primitives
 
 Use the existing spatial grammar: centered max-width frames, vertical stack

@@ -40,7 +40,7 @@ export const reportSectionFullInclude = {
                   stage: { select: { name: true, sortOrder: true } },
                 },
               },
-              groupProducts: { select: { groupId: true } },
+              groupId: true,
             },
           },
         },
@@ -48,24 +48,25 @@ export const reportSectionFullInclude = {
     },
   },
   projectStatuses: {
-    select: { projectId: true, status: true, updatedAt: true },
-  },
-  stageStatuses: {
-    select: { projectId: true, stageId: true, status: true, updatedAt: true },
-  },
-  // Activity statuses + name + linkedProducts in one query.
-  activityStatuses: {
-    include: {
-      activity: {
+    where: { project: { stageAssignments: { none: {} } } },
+    select: {
+      projectId: true,
+      status: true,
+      updatedAt: true,
+      note: true,
+      titleOverride: true,
+      project: {
         select: {
           name: true,
+          groupId: true,
           jiraAccounts: true,
-          activityProducts: {
-            select: { product: { select: { id: true, name: true } } },
-          },
+          outgoingLinks: { select: { target: { select: { id: true, name: true } } } },
         },
       },
     },
+  },
+  stageStatuses: {
+    select: { projectId: true, stageId: true, status: true, updatedAt: true },
   },
   // Comments/reviews ride the aggregate; isCurrent derived in mapper.
   items: recordWithCommentsInclude,

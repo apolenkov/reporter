@@ -20,7 +20,6 @@ describe("ItemInlineEditor keyboard", () => {
         currentUserName="Lead"
         onSave={vi.fn()}
         onSaveAndAddAnother={vi.fn()}
-        onWeekChange={vi.fn()}
         onCancel={vi.fn()}
       />,
     );

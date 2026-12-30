@@ -12,7 +12,7 @@ import {
   buildStatusOverviewItemPatch,
   type OverviewItemDialogState,
 } from "../lead-section-preview-auth/lead-status-overview-item-editor";
-import { findOverviewDraftItem } from "../overview-active-record/overview-editor-recovery";
+import { findOverviewDraftItem } from "../overview-editor-recovery/overview-editor-recovery";
 import { type UndoTarget, workSignature } from "../overview-record-state/overview-undo";
 import type { ReadyEditor } from "../use-open-work-register/use-overview-controller";
 

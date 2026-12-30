@@ -45,7 +45,7 @@ const row = {
         name: project.projectName,
         archived: false,
         stageAssignments: [],
-        groupProducts: [],
+        groupId: null,
       },
     })),
   },
@@ -57,13 +57,9 @@ const row = {
     recordComments: [],
   })),
   decisions: [],
-  activityStatuses: [],
   sectionReviews: [],
   itemOutcomeEvents: [],
-  projectStatuses: source.projects.map(({ projectId, trafficLight }) => ({
-    projectId,
-    status: trafficLight,
-  })),
+  projectStatuses: [],
   stageStatuses: source.projects.map(({ projectId, ownedStages }) => ({
     projectId,
     stageId: ownedStages[0]?.stageId,

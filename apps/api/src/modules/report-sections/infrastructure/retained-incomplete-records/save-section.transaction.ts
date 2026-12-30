@@ -29,7 +29,6 @@ import {
 import {
   assertPersistableDecisionParents,
   clearSectionChildRows,
-  toActivityStatusRows,
   toDecisionRows,
   toItemRows,
   toProjectStatusRows,
@@ -156,14 +155,6 @@ async function recreateStatusRows(
   const stageStatusData = toStageStatusRows(section, sectionId);
   if (stageStatusData.length > 0) {
     await tx.stageStatus.createMany({ data: stageStatusData });
-  }
-
-  // Mirror ProjectStatus: recreate the activity slice from the merged read
-  // model. Every id came from the seeded server-side set — mergeSection folds
-  // client statuses onto section.activities; the service rejects unattached ids.
-  const activityStatusData = toActivityStatusRows(section, sectionId);
-  if (activityStatusData.length > 0) {
-    await tx.activityStatus.createMany({ data: activityStatusData });
   }
 }
 

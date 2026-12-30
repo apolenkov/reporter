@@ -18,12 +18,14 @@ vi.mock("next/navigation", () => ({
 }));
 
 const REPORT_ID = "a0000000-0000-4000-8000-000000000001";
+const SECTION_ID = "a0000000-0000-4000-8000-000000000004";
 const PROJECT_ID = "a0000000-0000-4000-8000-000000000002";
 const STAGE_ID = "a0000000-0000-4000-8000-000000000003";
 
 function renderOverviewWithFailingSave() {
   const section = makeReportSectionFixture({
     reportId: REPORT_ID,
+    reportSectionId: SECTION_ID,
     projects: [
       {
         projectId: PROJECT_ID,
@@ -111,7 +113,7 @@ function renderOverviewWithFailingSave() {
     { path: ["leadForm", "promotePlan"], mutation: true },
   ]);
   captured["reports.saveDraft"]?.mutationFn.mockRejectedValue(new Error("network unavailable"));
-  return render(
+  render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
@@ -136,13 +138,9 @@ function renderOverviewWithFailingSave() {
       </TRPCProxyContext.Provider>
     </QueryClientProvider>,
   );
+  return captured["reports.saveDraft"]?.calls;
 }
 
-// changeWeek ignores every call while a submission exists,
-// including after a failed save, yet the failed-save dialog keeps the week
-// radios enabled. A clickable control must not be a silent no-op.
-// The item title opens the inline text editor; the canonical editor is
-// reached through the overflow menu's Edit details entry.
 async function openItemEditor(user: ReturnType<typeof userEvent.setup>, text: string) {
   const preview = await vi.waitFor(
     () => {
@@ -165,9 +163,9 @@ async function openItemEditor(user: ReturnType<typeof userEvent.setup>, text: st
 }
 
 describe("Overview editor — Active week after a failed save", () => {
-  it("never leaves an enabled Active week radio that ignores a click", async () => {
+  it("keeps the edited text and retries the same report and week", async () => {
     const user = userEvent.setup();
-    renderOverviewWithFailingSave();
+    const calls = renderOverviewWithFailingSave();
     await openItemEditor(user, "Current work");
     const description = screen.getByRole("textbox", { name: /Description/ });
     await user.clear(description);
@@ -179,15 +177,19 @@ describe("Overview editor — Active week after a failed save", () => {
       { timeout: 5000 },
     );
 
-    const next = screen.getByRole<HTMLInputElement>("radio", {
-      name: "Next week",
-    });
-    await user.click(next);
-
-    // Either the choice applies, or the control is honestly disabled.
-    expect(next.matches(":disabled") || next.checked).toBe(true);
-    expect(screen.getByRole("textbox", { name: /Description/ })).toHaveValue(
+    const editor = screen.getByRole("form", { name: "This week update for Payments" });
+    expect(within(editor).getByRole("textbox", { name: /Description/ })).toHaveValue(
       "Keep my failed update",
     );
+    expect(calls).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => {
+      expect(calls).toHaveLength(2);
+    });
+    const draft = {
+      reportSectionId: SECTION_ID,
+      items: [{ type: "current", text: "Keep my failed update" }],
+    };
+    expect(calls).toMatchObject([draft, draft]);
   });
 });

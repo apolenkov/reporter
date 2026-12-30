@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 
 import { useTranslations } from "../../../../../../i18n/provider";
+import { usePhone } from "../../../../../../shared/hooks/viewport/use-phone";
 import { ConfirmationDialog } from "../../../../../../shared/ui/dialogs/confirmation-dialog";
 import type { LeadFormLoadedViewModel } from "../../../../../report-sections";
 import type { LeadFormDialogsWriteActions } from "../lead-form-dialogs/lead-form-dialogs";
@@ -59,16 +60,32 @@ interface SubmitPromotion {
   readonly kind: "product" | "activity" | "stage";
 }
 
+function PromotionNames({ promotions }: { readonly promotions: readonly SubmitPromotion[] }) {
+  return (
+    <ul className="list-disc pl-5">
+      {promotions.map((status) => (
+        <li key={status.id}>{status.label}</li>
+      ))}
+    </ul>
+  );
+}
+
 function PromotionList({ promotions }: { readonly promotions: readonly SubmitPromotion[] }) {
   const t = useTranslations("leadHeader");
+  // The names of every stage push the buttons off a phone: it folds them under the hint.
+  if (usePhone())
+    return (
+      <details className="mt-3 text-sm">
+        <summary className="min-h-11 content-center">
+          {t("confirmDialog.promotionsHint")} ({promotions.length})
+        </summary>
+        <PromotionNames promotions={promotions} />
+      </details>
+    );
   return (
     <div className="mt-3 space-y-2 text-sm">
       <p>{t("confirmDialog.promotionsHint")}</p>
-      <ul className="list-disc pl-5">
-        {promotions.map((status) => (
-          <li key={status.id}>{status.label}</li>
-        ))}
-      </ul>
+      <PromotionNames promotions={promotions} />
     </div>
   );
 }

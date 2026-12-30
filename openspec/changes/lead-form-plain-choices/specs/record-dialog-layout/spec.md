@@ -21,65 +21,79 @@ report, printed report) MUST show the number.
 
 ### Requirement: The three record dialogs share one two-column layout
 
-The Item, Risk, and Decision dialogs MUST render with the same two-column layout
-so the lead reads them as one family: primary text fields on the left, and a
-right-hand CLASSIFICATION panel holding the PARENT picker, the SDLC Stages
-selector, and the Status/Severity control.
+The lead's item, risk and decision editors MUST share one grid. Each editor MUST
+use the popover surface and a 16px inset, 16px between field groups and 8px
+between each label and its control. Primary text comes first. Paired fields
+MUST align at the top in two equal columns on wide screens. On phones the
+fields MUST stack in keyboard order and the save actions MUST remain reachable.
+A long name MUST wrap without covering actions. Controls for an absent field
+MUST NOT reserve an empty column.
 
-1. The PARENT picker MUST live in the right-hand CLASSIFICATION panel in all three
-   dialogs and MUST always render. It offers the section author's products AND
-   attached activities as parents, so the lead can scope a record to a product or
-   to an activity.
-2. The SDLC Stages selector and the Status (item) / Severity (risk) control MUST
-   sit in the same CLASSIFICATION panel, in the same order across dialogs. The
-   SDLC Stages selector MUST be hidden when the chosen parent is an ACTIVITY (an
-   activity has no stage), and MUST render when the chosen parent is a product.
-3. The primary text fields (item description; risk text/impact/mitigation; decision
-   text/impact; plus decision deadline and the item Priority checkbox) MUST occupy the
-   left column. The Decision dialog carries NO Owner field — a decision is always
-   owned by its author (the current lead on create, the saved owner on edit), so
-   `owner` is persisted automatically and never shown as an editable input.
-4. Where a consequence-preview banner already exists (the risk severity preview), it
-   MUST remain above the stage selector.
+#### Scenario: The lead edits an item in its week
+
+- **WHEN** a lead adds or edits a record in either column
+- **THEN** the column sets the week and the editor has no second week selector
+- **AND** the description and product stages align, with status on a full row below
+- **AND** each stage picker in all three editors names the selected stages beside its label
+- **AND** the product or direction picker and the priority checkbox share the last row on wide screens
+- **AND** saving or cancelling leaves the record in its original week
+
+#### Scenario: The lead wants to move an existing record
+
+- **WHEN** a lead uses the move action on a saved record
+- **THEN** the arrow points to the destination week and its accessible name identifies the destination
+- **AND** an unavailable move explains why without moving the record or losing unsaved text
+
+#### Scenario: A risk or decision belongs to the card that opened it
+
+- **WHEN** a lead creates or edits a risk or decision
+- **THEN** its card name remains visible and its text spans both columns
+- **AND** available product stages sit beside severity for a risk or the optional deadline for a decision
+- **AND** the impact and mitigation of a risk share a row on a wide screen
+- **AND** a single assigned stage already selected can appear once in the heading
+- **AND** an activity has no stage picker and the remaining field has room to use the full width
 
 #### Scenario: the parent picker is consistently placed
 
-- **WHEN** a lead opens any of the Item, Risk, or Decision dialogs
-- **THEN** the parent picker appears in the right-hand CLASSIFICATION panel
-- **AND** it renders even if there is only one parent available
+- **WHEN** a record editor offers a parent picker
+- **THEN** the picker follows the description and classification controls
+- **AND** the risk and decision editors keep their calling card as the parent
 
 #### Scenario: classification controls group identically
 
-- **WHEN** a lead opens any of the three dialogs on a PRODUCT parent
-- **THEN** the SDLC Stages selector and the Status/Severity control are grouped
-  together in the CLASSIFICATION panel in the same order
+- **WHEN** the lead edits a product record, risk or decision
+- **THEN** the stage controls use the same spacing and align with their neighbouring fields
 
 #### Scenario: an activity parent hides the stage selector
 
-- **WHEN** a lead selects an activity as the parent in any of the three dialogs
-- **THEN** the SDLC Stages selector is not rendered
-- **AND** the Status/Severity control still renders in the CLASSIFICATION panel
+- **WHEN** the parent is an activity
+- **THEN** the editor has no stage selector or empty column reserved for it
 
 #### Scenario: the Decision dialog shows no Owner field
 
-- **WHEN** a lead opens the Decision dialog to create or edit a decision
-- **THEN** no Owner input is rendered, and the left column holds the decision
-  text, the deadline, and the impact
-- **AND** the saved decision still carries an `owner` derived from the author (the
-  current lead on create, the unchanged saved owner on edit), keeping the
-  mine/foreign and `LockBadge` logic intact
+- **WHEN** a lead creates or edits a decision
+- **THEN** no owner input appears
+- **AND** the author is the current lead on creation and the original author on edit
+- **AND** ownership and lock checks remain in force
+
+#### Scenario: The selected product has no available stages
+
+- **WHEN** the lead chooses a product with no assigned stages for a current item
+- **THEN** the editor groups the explanation with the stage field and keeps the status controls below it
+- **AND** saving is unavailable while the lead can still choose a different product
 
 #### Scenario: The lead pauses a record
 
 - **WHEN** the lead selects a status
-- **THEN** its active choice uses the stage and week selection colors even for a pause
+- **THEN** the selected status uses the same border and fill as a selected stage, including a pause
 - **AND** the required pause reason is separated from the status choices by one field gap
+- **AND** on a wide screen the five choices share one line and the reason and next step have the same top and height
 - **AND** the optional next step has a label and only one pause explanation, without a repeated question or placeholder
 
 #### Scenario: Large text in a narrow editor
 
 - **WHEN** the lead increases text size on a narrow phone
-- **THEN** the product name has room below the controls and the automatic stage hint wraps inside the dialog
+- **THEN** the product name and automatic stage hint wrap inside the dialog without overlapping controls
 
 ## REMOVED Requirements
 

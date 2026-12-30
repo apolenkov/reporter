@@ -34,10 +34,10 @@ export function SlidesViewTabs({
       data-print-hide="true"
       data-layout-key="report-context-toolbar"
       data-layout-stability="position-size"
-      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2"
+      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3"
     >
       <ScopeTabs controls={controls} />
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <ViewTabs controls={controls} />
         <div className="[&_button]:min-h-[var(--touch-target-min)] [&_button]:px-0">
           {fullscreen}

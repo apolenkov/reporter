@@ -15,7 +15,10 @@ import {
   continueToWriteStep,
   LEAD_FORM_FIXTURE,
   oneRef,
+  type Scope,
   scopedRef,
+  scopeSnapshot,
+  scopeSnapshots,
   waitClosed,
   waitScope,
   waitSnapshot,
@@ -26,7 +29,8 @@ registerE2eHooks();
 const SAVE_ROUTE = "**/trpc/*reports.saveDraft*";
 
 type RetainedKind = "risk" | "decision";
-type RetainedTarget = Awaited<ReturnType<typeof readRetainedCopyState>>["target"];
+type RetainedState = Awaited<ReturnType<typeof readRetainedCopyState>>;
+type RetainedTarget = RetainedState["target"];
 type CopiedRecord = RetainedTarget["risks"][number] | RetainedTarget["decisions"][number];
 
 async function clickMatching(role: string, name: RegExp): Promise<void> {
@@ -39,7 +43,11 @@ async function clickMatching(role: string, name: RegExp): Promise<void> {
   await command(["click", ref]);
 }
 
-async function openRetainedCopy(kind: RetainedKind, text: string): Promise<void> {
+async function openRetainedCopy(
+  kind: RetainedKind,
+  text: string,
+  projectId: string,
+): Promise<Scope> {
   // The week page has no breadcrumb: the main menu leads to History, on a phone behind its button.
   if (refsByRole(await snapshot(), "link", "History").length === 0) {
     await clickMatching("button", /^Open navigation menu$/u);
@@ -54,7 +62,7 @@ async function openRetainedCopy(kind: RetainedKind, text: string): Promise<void>
   // The canonical report route may still be resolving when the heading shows.
   await command(["wait", "--fn", `location.pathname === ${JSON.stringify(reportPath)}`]);
   // The canonical route refetches the source before offering current targets.
-  const target = `activity:${RETAINED_COPY_FIXTURE.activityId}`;
+  const target = `product:${projectId}`;
   await command([
     "wait",
     "--fn",
@@ -64,21 +72,57 @@ async function openRetainedCopy(kind: RetainedKind, text: string): Promise<void>
   const context = oneRef(ready, "combobox", "Add to");
   await command(["select", context, target]);
   await findRole("button", `Review copied ${kind}`, { action: "click" });
-  await waitScope({
+  const form = {
     role: "form",
-    name: `Add ${kind} to ${LEAD_FORM_FIXTURE.activityName}`,
-  });
+    name: `Add ${kind} to ${LEAD_FORM_FIXTURE.singleStageProductName}`,
+  };
+  await waitScope(form);
   await command(["wait", "--fn", "!new URL(location.href).searchParams.has('copyStableId')"]);
+  return form;
 }
 
-function assertCopiedRecord(copied: CopiedRecord, kind: RetainedKind): void {
-  assert.equal(copied.activityId, RETAINED_COPY_FIXTURE.activityId);
+async function checkSavedCopy(projectId: string, text: string): Promise<void> {
+  await reload();
+  await continueToWriteStep();
+  // A phone restores only one open card, which may belong to another project.
+  const toggle = `article[id="product:${projectId}"] [data-unit-collapse]`;
+  if ((await getAttr(toggle, "aria-expanded")) === "false") await command(["click", toggle]);
+  const list = {
+    role: "list",
+    name: `Risks and decisions for ${LEAD_FORM_FIXTURE.singleStageProductName}`,
+  };
+  const saved = scopeSnapshot(await waitScope(list), list.role, list.name);
+  const rows = scopeSnapshots(saved, "listitem").filter((row) => row.snapshot.includes(text));
+  assert.equal(rows.length, 1);
+  const [row] = rows;
+  assert(row);
+  assert.match(row.snapshot, /Saved, unfinished/u);
+}
+
+function sourceRecord(source: RetainedState["source"], kind: RetainedKind): CopiedRecord {
+  assert.ok(source.publishedSnapshot);
+  const [section] = source.sections;
+  assert(section);
+  const original =
+    kind === "risk"
+      ? section.risks.find((row) => row.stableId === RETAINED_COPY_FIXTURE.riskStableId)
+      : section.decisions.find((row) => row.stableId === RETAINED_COPY_FIXTURE.decisionStableId);
+  assert(original);
+  assert.equal(original.projectId, RETAINED_COPY_FIXTURE.projectId);
+  assert.deepEqual(
+    original.recordComments.map((row) => row.text),
+    [RETAINED_COPY_FIXTURE.comment],
+  );
+  return original;
+}
+
+function assertCopiedRecord(copied: CopiedRecord, original: CopiedRecord, projectId: string): void {
+  assert.equal(copied.projectId, projectId);
+  assert.deepEqual(copied.stageNames, [LEAD_FORM_FIXTURE.singleStageName]);
+  assert.notEqual(copied.stableId, original.stableId);
+  assert.notEqual(copied.id, original.id);
   assert.equal(copied.impact, null);
   assert.deepEqual(copied.recordComments, []);
-  assert.notEqual(
-    copied.stableId,
-    kind === "risk" ? RETAINED_COPY_FIXTURE.riskStableId : RETAINED_COPY_FIXTURE.decisionStableId,
-  );
   if ("resolvedAt" in copied) {
     assert.equal(copied.resolvedAt, null);
     assert.equal(copied.owner, LEAD_FORM_FIXTURE.leadName);
@@ -92,18 +136,22 @@ for (const kind of ["risk", "decision"] as const) {
   void test(`retained ${kind} copies through current context without changing source or duplicating an uncertain retry`, async () => {
     await prepareRetainedCopySource();
     const before = await readRetainedCopyState();
+    const original = sourceRecord(before.source, kind);
+    assert.equal(before.target.projectStatuses.length, 1);
+    const [target] = before.target.projectStatuses;
+    assert(target);
+    assert.notEqual(target.projectId, original.projectId);
     await command(["set", "viewport", kind === "risk" ? "1280" : "375", "900"]);
     await openLeadReport();
-    const text =
-      kind === "risk" ? RETAINED_COPY_FIXTURE.riskText : RETAINED_COPY_FIXTURE.decisionText;
-    await openRetainedCopy(kind, text);
+    const text = "risk" in original ? original.risk : original.text;
+    const form = await openRetainedCopy(kind, text, target.projectId);
     assert.deepEqual(
       await readRetainedCopyState(),
       before,
       "History, context selection and prefill must not write",
     );
     await command(["network", "route", SAVE_ROUTE, "--abort"]);
-    await findRole("button", "Save", { action: "click" });
+    await command(["click", await scopedRef(form, "button", { name: "Save" })]);
     await waitText("The save is not confirmed.");
     assert.deepEqual(
       await readRetainedCopyState(),
@@ -111,16 +159,10 @@ for (const kind of ["risk", "decision"] as const) {
       "Aborted request must not be reported saved",
     );
     await command(["network", "unroute", SAVE_ROUTE]);
-    await findRole("button", "Save", { action: "click" });
-    await waitClosed({
-      role: "form",
-      name: `Add ${kind} to ${LEAD_FORM_FIXTURE.activityName}`,
-    });
+    await command(["click", await scopedRef(form, "button", { name: "Save" })]);
+    await waitClosed(form);
     await waitText("Saved draft — needs details");
-    await reload();
-    await continueToWriteStep();
-    await waitText(text);
-    await waitText("Saved, unfinished");
+    await checkSavedCopy(target.projectId, text);
     const after = await readRetainedCopyState();
     assert.deepEqual(
       after.source,
@@ -134,7 +176,7 @@ for (const kind of ["risk", "decision"] as const) {
     assert.equal(records.length, 1, "Retry must create exactly one new lineage");
     const copied = records[0];
     assert(copied);
-    assertCopiedRecord(copied, kind);
+    assertCopiedRecord(copied, original, target.projectId);
   });
 }
 

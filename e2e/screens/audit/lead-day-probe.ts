@@ -5,13 +5,14 @@
 import { command } from "../../lead-form/browser.js";
 import { SAVE_STATUS } from "../../lead-form/tests/circle/ru-labels.js";
 import { E2E_BASE_URL } from "../../setup/environment/base-url.js";
+import { pageValue } from "../../setup/environment/page-value.js";
 import { DAY } from "./lead-day-labels.js";
 
 const WAIT_TIMEOUT_MS = 30_000;
 const DIRTY_WAIT_MS = 3000;
 const PERCENT_SCALE = 100;
 
-export interface Rect {
+interface Rect {
   readonly top: number;
   readonly left: number;
 }
@@ -49,7 +50,7 @@ const ANCHORS_SCRIPT = String.raw`(label => {
         .find((el) => el.getAttribute('aria-label') === label && el.getClientRects().length);
   const card = document.querySelector('main article');
   const header = card === null ? null : card.querySelector('[data-unit-collapse]');
-  const tabs = document.querySelector('nav[aria-label=${JSON.stringify(DAY.tabsLabel)}]');
+  const tabs = document.querySelector(${pageValue(`nav[aria-label=${JSON.stringify(DAY.tabsLabel)}]`)});
   const probe = document.querySelector('[data-lead-day-probe]');
   const focus = active === null || active === document.body || active === document.documentElement
     ? "page"
@@ -81,7 +82,7 @@ const ANCHORS_SCRIPT = String.raw`(label => {
 })`;
 
 export const anchors = (fieldLabel?: string): Promise<Anchors> =>
-  command(["eval", `${ANCHORS_SCRIPT}(${JSON.stringify(fieldLabel ?? null)})`]).then(
+  command(["eval", `${ANCHORS_SCRIPT}(${pageValue(fieldLabel ?? null)})`]).then(
     (data) => data.result as Anchors,
   );
 
@@ -91,7 +92,7 @@ export async function markProbe(css: string): Promise<void> {
     "eval",
     `(() => {
       document.querySelectorAll('[data-lead-day-probe]').forEach((el) => el.removeAttribute('data-lead-day-probe'));
-      document.querySelector(${JSON.stringify(css)})?.setAttribute('data-lead-day-probe', '1');
+      document.querySelector(${pageValue(css)})?.setAttribute('data-lead-day-probe', '1');
     })()`,
   ]);
 }
@@ -121,8 +122,8 @@ export const roundPercent = (value: number): number =>
   Math.round(value * PERCENT_SCALE) / PERCENT_SCALE;
 
 const STATUS_TEXTS = `Array.from(document.querySelectorAll('[role="status"]')).map((el) => el.textContent?.trim() ?? '')`;
-const IS_SAVED = `text => ${JSON.stringify(SAVE_STATUS.saved)}.includes(text) || text.startsWith(${JSON.stringify(SAVE_STATUS.savedAtPrefix)})`;
-const IS_UNSETTLED = `text => ${JSON.stringify(SAVE_STATUS.unsettled)}.includes(text) || new RegExp(${JSON.stringify(SAVE_STATUS.unsettledCount)}, 'u').test(text)`;
+const IS_SAVED = `text => ${pageValue(SAVE_STATUS.saved)}.includes(text) || text.startsWith(${pageValue(SAVE_STATUS.savedAtPrefix)})`;
+const IS_UNSETTLED = `text => ${pageValue(SAVE_STATUS.unsettled)}.includes(text) || new RegExp(${pageValue(SAVE_STATUS.unsettledCount)}, 'u').test(text)`;
 
 /** Waits for the debounced autosave: first the dirty line, then the saved one. */
 export async function waitSaved(): Promise<void> {

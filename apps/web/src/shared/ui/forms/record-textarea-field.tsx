@@ -165,7 +165,7 @@ function FieldTextarea({
       disabled={field.disabled ?? false}
       aria-invalid={isInvalid ? "true" : "false"}
       aria-describedby={textareaDescription(field)}
-      className={fill ? "flex-1" : undefined}
+      className={fill ? "block flex-1" : "block"}
       style={minHeightStyle(field.minHeightPx)}
       value={field.value}
       onChange={(e) => {

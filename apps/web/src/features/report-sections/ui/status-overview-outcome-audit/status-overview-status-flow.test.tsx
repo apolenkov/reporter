@@ -30,20 +30,22 @@ async function choose(user: ReturnType<typeof userEvent.setup>, name: string) {
 }
 
 describe("Overview inline status input", () => {
-  it("writes Done in one click on the status icon", async () => {
+  it("opens the menu without writing until Done is selected", async () => {
     const user = userEvent.setup();
     const onSetStatus = vi.fn().mockResolvedValue(null);
     render(<StatusOverviewItemPreview item={item} onSetStatus={onSetStatus} />);
     expect(
-      screen.getByRole("button", { name: "Mark done: Ship importer" }),
+      screen.getByRole("button", { name: "All statuses: Ship importer" }),
     ).toHaveAccessibleDescription("In progress");
-    await user.click(screen.getByRole("button", { name: "Mark done: Ship importer" }));
+    await user.click(screen.getByRole("button", { name: "All statuses: Ship importer" }));
+    expect(onSetStatus).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("menuitem", { name: "Done" }));
     expect(onSetStatus).toHaveBeenCalledWith(item, "done", {
       focusKey: "edit:current:stable-1",
     });
   });
 
-  it("opens the clear-and-done choice from the one click when a next step is set", async () => {
+  it("opens the clear-and-done choice from the menu when a next step is set", async () => {
     const user = userEvent.setup();
     const onSetStatus = vi.fn().mockResolvedValue(null);
     render(
@@ -52,7 +54,9 @@ describe("Overview inline status input", () => {
         onSetStatus={onSetStatus}
       />,
     );
-    await user.click(screen.getByRole("button", { name: "Mark done: Ship importer" }));
+    await user.click(screen.getByRole("button", { name: "All statuses: Ship importer" }));
+    expect(onSetStatus).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("menuitem", { name: "Done" }));
     expect(screen.getByTestId("overview-status-next-step")).toBeVisible();
   });
 
@@ -65,9 +69,9 @@ describe("Overview inline status input", () => {
         onSetStatus={onSetStatus}
       />,
     );
-    await user.click(
-      screen.getByRole("button", { name: "Choose outcome: Ship importer. Status: Done" }),
-    );
+    const status = screen.getByRole("button", { name: "All statuses: Ship importer" });
+    expect(status).toHaveAccessibleDescription("Done");
+    await user.click(status);
     expect(screen.getByRole("menuitem", { name: "In progress" })).toBeVisible();
     expect(onSetStatus).not.toHaveBeenCalled();
   });
@@ -160,7 +164,7 @@ describe("Overview inline status input", () => {
     await waitFor(() => {
       expect(
         screen.getByRole("button", {
-          name: /^Choose outcome: Ship importer|^Status not set$|^Mark done: Ship importer$/,
+          name: "All statuses: Ship importer",
         }),
       ).toHaveFocus();
     });
@@ -221,7 +225,7 @@ describe("Overview inline status input", () => {
     await user.keyboard("Waiting for access");
     await user.click(
       screen.getByRole("button", {
-        name: /^Choose outcome: Ship importer|^Status not set$/,
+        name: "All statuses: Ship importer",
       }),
     );
     const reason = "Save or discard the open status input before choosing another status.";
@@ -258,7 +262,7 @@ describe("Overview inline status input", () => {
     });
     await user.click(
       screen.getByRole("button", {
-        name: /^Choose outcome: Ship importer|^Status not set$/,
+        name: "All statuses: Ship importer",
       }),
     );
     await user.click(screen.getByRole("menuitem", { name: "Paused…" }));
@@ -267,7 +271,7 @@ describe("Overview inline status input", () => {
     await waitFor(() => {
       expect(
         screen.getByRole("button", {
-          name: /^Choose outcome: Ship importer|^Status not set$|^Mark done: Ship importer$/,
+          name: "All statuses: Ship importer",
         }),
       ).toHaveFocus();
     });
@@ -298,7 +302,7 @@ describe("Overview inline status input", () => {
       await waitFor(() => {
         expect(
           screen.getByRole("button", {
-            name: /^Choose outcome: Ship importer|^Status not set$|^Mark done: Ship importer$/,
+            name: "All statuses: Ship importer",
           }),
         ).toHaveFocus();
       });
@@ -324,7 +328,7 @@ describe("Overview inline status input", () => {
     );
     await user.click(
       screen.getByRole("button", {
-        name: /^Choose outcome: Ship importer|^Status not set$/,
+        name: "Carried status unconfirmed",
       }),
     );
     expect(screen.getByRole("menu")).toHaveAccessibleDescription(
@@ -357,7 +361,7 @@ describe("Overview inline status input", () => {
       );
       await user.click(
         screen.getByRole("button", {
-          name: /^Choose outcome: Ship importer|^Status not set$|^Mark done: Ship importer$/,
+          name: "Carried status unconfirmed",
         }),
       );
       await user.click(
@@ -383,7 +387,7 @@ describe("Overview inline status input", () => {
       await waitFor(() => {
         expect(
           screen.getByRole("button", {
-            name: /^Choose outcome: Ship importer|^Status not set$|^Mark done: Ship importer$/,
+            name: "All statuses: Ship importer",
           }),
         ).toHaveFocus();
       });
@@ -418,7 +422,7 @@ describe("Overview inline status input", () => {
     );
     await user.click(
       screen.getByRole("button", {
-        name: /^Choose outcome: Ship importer|^Status not set$/,
+        name: "All statuses: Ship importer",
       }),
     );
     expect(

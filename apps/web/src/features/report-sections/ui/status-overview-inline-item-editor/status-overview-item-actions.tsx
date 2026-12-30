@@ -9,6 +9,7 @@ import type {
 } from "./status-overview-item-handlers";
 
 export interface ActionProps {
+  readonly editable?: boolean | undefined;
   readonly item: StatusOverviewItem;
   readonly occupied?: boolean;
   readonly activity?: boolean;

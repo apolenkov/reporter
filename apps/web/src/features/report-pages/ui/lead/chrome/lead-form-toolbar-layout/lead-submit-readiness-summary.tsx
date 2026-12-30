@@ -14,6 +14,7 @@ import { focusCompletionIssue } from "../overview-completion-focus/overview-comp
 
 interface LeadSubmitReadinessSummaryProps {
   readonly reminder?: ReactNode;
+  readonly preview?: boolean;
   readonly hasUnansweredPlans?: boolean;
   readonly pendingInput?: boolean;
   readonly readiness: LeadSubmitReadiness;
@@ -149,78 +150,95 @@ function ReadinessHeader({
   );
 }
 
-function BlockingIssue({
-  item,
-  pendingInput,
-}: {
+interface BlockingIssueProps {
   readonly item: LeadSubmitReadiness["blockingIssues"][number];
   readonly pendingInput: boolean;
-}) {
+}
+function BlockingIssue({ item, pendingInput }: BlockingIssueProps) {
+  if (pendingInput && (!item.overviewFocus || item.id.startsWith("submit-")))
+    return <li tabIndex={-1}>{item.label}</li>;
   const focus =
-    pendingInput && item.id.startsWith("submit-validation:") ? undefined : item.overviewFocus;
+    item.overviewFocus ??
+    (item.id.startsWith("submit-validation:SECTION_ALREADY_SUBMITTED:")
+      ? "report-actions"
+      : "report-write");
   return (
     <li tabIndex={-1}>
-      {focus ? (
-        <a
-          href={`#${focus}`}
-          onClick={(event) => {
-            if (isModifiedNavigation(event)) return;
-            if (focus.startsWith("finish-")) event.preventDefault();
-            focusCompletionIssue(focus);
-          }}
-          className="block min-h-11 content-center rounded-[var(--radius-sm)] font-semibold text-[var(--color-primary)] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
-        >
-          {item.label}
-        </a>
-      ) : (
-        item.label
-      )}
+      <a
+        href={`#${focus}`}
+        onClick={(event) => {
+          if (isModifiedNavigation(event)) return;
+          if (!item.overviewFocus || focus.startsWith("finish-")) event.preventDefault();
+          focusCompletionIssue(focus);
+        }}
+        className="block min-h-11 content-center rounded-[var(--radius-sm)] font-semibold text-[var(--color-primary)] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+      >
+        {item.label}
+      </a>
     </li>
   );
 }
 
-function BlockingIssues({
-  items,
-  pendingInput,
-}: {
+interface BlockingIssuesProps {
+  readonly compact: boolean;
   readonly items: LeadSubmitReadiness["blockingIssues"];
   readonly pendingInput: boolean;
-}) {
+}
+
+const WARNING_PANEL =
+  "mt-2 rounded-[var(--radius)] border border-[var(--color-destructive)]/35 bg-[var(--color-destructive-surface-subtle)] p-3";
+
+function BlockingIssues({ items, pendingInput, compact }: BlockingIssuesProps) {
   const t = useTranslations("leadHeader");
   if (items.length === 0) return null;
   return (
-    <div className="mt-2 rounded-[var(--radius)] border border-[var(--color-destructive)]/35 bg-[var(--color-destructive-surface-subtle)] p-3">
-      <h3 className="text-sm font-semibold text-[var(--color-destructive)]">
-        {t("readiness.fixBefore")}
-      </h3>
+    <div className={compact ? "space-y-2" : WARNING_PANEL}>
+      {!compact && (
+        <h3 className="text-sm font-semibold text-[var(--color-destructive)]">
+          {t("readiness.fixBefore")}
+        </h3>
+      )}
       {pendingInput && <p>{t("readiness.saveOrCancelOpen")}</p>}
-      <ul
-        data-blocking-issues=""
-        className="mt-4 list-disc space-y-2 pl-5 text-sm text-[var(--color-foreground)]"
-      >
-        {items.map((item) => (
-          <BlockingIssue key={item.id} item={item} pendingInput={pendingInput} />
-        ))}
-      </ul>
+      {items.length > 0 && (
+        <ul
+          data-blocking-issues=""
+          className={`list-disc space-y-2 pl-5 text-sm text-[var(--color-foreground)] ${compact ? "" : "mt-4"}`}
+        >
+          {items.map((item) => (
+            <BlockingIssue key={item.id} item={item} pendingInput={pendingInput} />
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
 
+const READINESS_PANEL =
+  "rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-4 shadow-sm";
+
 export function LeadSubmitReadinessSummary(props: LeadSubmitReadinessSummaryProps): JSX.Element {
-  const { reminder, hasUnansweredPlans, pendingInput = false, readiness } = props;
+  const { reminder, hasUnansweredPlans, pendingInput = false, readiness, preview } = props;
+  const previewBlocked = preview === true && readiness.blockingIssues.length > 0;
   const t = useTranslations("leadHeader");
   return (
     <section
-      aria-labelledby="lead-submit-readiness-title"
-      className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-card)] p-3 shadow-sm"
+      aria-labelledby={previewBlocked ? undefined : "lead-submit-readiness-title"}
+      // The compact panel shows no heading, so name it with the same copy the
+      // full panel's list heading uses, without repeating that copy on screen.
+      aria-label={previewBlocked ? t("readiness.fixBefore") : undefined}
+      className={previewBlocked ? "space-y-2" : READINESS_PANEL}
       data-testid="lead-submit-readiness"
     >
-      <ReadinessHeader {...props} />
+      {!previewBlocked && <ReadinessHeader {...props} />}
       {reminder}
       {hasUnansweredPlans && (
         <p className="text-sm text-muted-foreground">{t("readiness.unansweredPlans")}</p>
       )}
-      <BlockingIssues items={readiness.blockingIssues} pendingInput={pendingInput} />
+      <BlockingIssues
+        items={readiness.blockingIssues}
+        pendingInput={pendingInput}
+        compact={previewBlocked}
+      />
     </section>
   );
 }

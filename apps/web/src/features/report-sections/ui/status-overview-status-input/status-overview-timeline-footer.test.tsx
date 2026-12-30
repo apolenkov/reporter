@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { showOnPhone } from "../../../../shared/hooks/viewport/show-on-phone.test-support";
 import type {
   StatusOverviewItem,
   StatusOverviewUnit,
@@ -11,6 +12,7 @@ import {
   OverviewEntryContext,
   UnitEntryInput,
 } from "../overview-record-context/overview-entry-input";
+import { OverviewLayoutContext } from "../week-page/overview-layout-context";
 import { StatusOverviewTimelineFooter } from "./status-overview-timeline-footer";
 
 function overviewUnit(overrides: Partial<StatusOverviewUnit> = {}): StatusOverviewUnit {
@@ -94,11 +96,23 @@ describe("unit creation controls", () => {
   });
 });
 
-it("offers one quiet entry line for each editable week", () => {
-  render(<StatusOverviewTimelineFooter unit={overviewUnit()} onAddItem={vi.fn()} />);
+it.each([
+  overviewUnit(),
+  overviewUnit({ kind: "product", key: "product:p1", id: "p1", unstaged: true }),
+])("offers one quiet entry line for each editable week of $key", (unit) => {
+  render(<StatusOverviewTimelineFooter unit={unit} ownedStageStarts={[]} onAddItem={vi.fn()} />);
   expect(screen.getByPlaceholderText("+ What happened this week")).toBeVisible();
   expect(screen.getByPlaceholderText("+ Plan for next week")).toBeVisible();
 });
+
+it.each([{}, { unstaged: false }, { unstaged: true, historical: true }])(
+  "keeps both weeks closed without current unstaged eligibility: %o",
+  (facts) => {
+    const unit = overviewUnit({ kind: "product", key: "product:p1", id: "p1", ...facts });
+    render(<StatusOverviewTimelineFooter unit={unit} ownedStageStarts={[]} onAddItem={vi.fn()} />);
+    expect(screen.queryByRole("textbox")).toBeNull();
+  },
+);
 
 describe("pasted-line de-duplication", () => {
   it("writes the whole block immediately, including matches", () => {
@@ -184,4 +198,43 @@ it("retains a refused first character and a refused single-line paste", async ()
   await user.clear(field);
   await user.paste("One line");
   expect(field).toHaveValue("One line");
+});
+
+it("focuses the empty phone input and sends the buffered entry with plus", async () => {
+  showOnPhone();
+  try {
+    const paste = vi.fn();
+    const user = userEvent.setup();
+    function BufferedEntry() {
+      const [value, setValue] = useState("");
+      const entry = {
+        read: () => ({ value, busy: false }),
+        edit: (_target: unknown, text: string) => {
+          setValue(text);
+        },
+        paste,
+      };
+      return (
+        <OverviewLayoutContext.Provider value="week-page">
+          <OverviewEntryContext.Provider value={entry}>
+            <UnitEntryInput unit={overviewUnit()} source="current" onAddItem={vi.fn()} />
+          </OverviewEntryContext.Provider>
+        </OverviewLayoutContext.Provider>
+      );
+    }
+    render(<BufferedEntry />);
+    const plus = screen.getByRole("button", { name: "Add an entry, this week" });
+    await user.click(plus);
+    expect(screen.getByRole("textbox")).toHaveFocus();
+    expect(paste).not.toHaveBeenCalled();
+    await user.keyboard("Update");
+    await user.click(plus);
+    expect(paste).toHaveBeenCalledExactlyOnceWith(
+      { source: "current", unitKind: "activity", unitId: "activity-1" },
+      "Update",
+      ["Update"],
+    );
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

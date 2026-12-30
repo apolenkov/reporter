@@ -35,7 +35,7 @@ describe("the line under the queue", () => {
     render(footnote(3, 2));
 
     expect(screen.getByText("Decisions this week: 3.")).toBeVisible();
-    expect(screen.getByText("Product statuses without a risk or blocker: 2.")).toBeVisible();
+    expect(screen.getByText("Object statuses without a risk or blocker: 2.")).toBeVisible();
     expect(screen.getByText("Submitted only")).toBeVisible();
   });
 

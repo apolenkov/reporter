@@ -213,7 +213,7 @@ export function columnBlocks(article: string, week: Column): string[] {
 
 export async function assertPlacement(week: Week, text: string): Promise<void> {
   await weekBlock(week, text);
-  const article = await namedBlock("article", `Activity ${ACTIVITY}`);
+  const article = await namedBlock("article", `Product ${ACTIVITY}`);
   for (const candidate of ["This week", "Next week"] as const) {
     assert.equal(
       columnBlocks(article, candidate).filter((group) => group.includes(text)).length,
@@ -234,7 +234,7 @@ function statusLabelPattern(text: string, status: string): RegExp {
   );
 }
 
-function quickStatus(item: WorkItem, status: string): string {
+function statusDescription(item: WorkItem, status: string): string {
   return item.unplanned ? `${status} · Unplanned` : status;
 }
 
@@ -263,38 +263,33 @@ export async function assertStatus(item: WorkItem, status: string): Promise<void
     assert.match(group.snapshot, statusLabelPattern(text, status));
     return;
   }
-  assert.equal(refsByRole(group, "button", statusButtonName(text)).length, 1);
-  await assertQuickStatus(item, status, group);
+  await assertStatusTrigger(item, status, group);
 }
 
-async function assertQuickStatus(
+async function assertStatusTrigger(
   item: WorkItem,
   status: string,
   group: Awaited<ReturnType<typeof weekGroup>>,
 ): Promise<void> {
   const { text } = item;
-  const quick = refsByRole(group, "button", `Mark done: ${text}`);
-  if (quick.length === 0) assert.match(group.snapshot, statusLabelPattern(text, status));
-  else {
-    assert.equal(quick.length, 1);
-    const ref = quick.at(0);
-    assert(ref);
-    assert.equal(await getAttr(ref, "aria-description"), quickStatus(item, status));
-  }
+  const controls = refsByRole(group, "button", statusButtonName(text));
+  assert.equal(controls.length, 1);
+  const trigger = controls[0];
+  assert(trigger);
+  assert.equal(await getAttr(trigger, "aria-description"), statusDescription(item, status));
+  assert.equal(await getAttr(trigger, "aria-haspopup"), "menu");
+  assert.equal(refsByRole(group, "button", `Mark done: ${text}`).length, 0);
 }
 
 export async function waitStatus(item: WorkItem<Week>, status: string): Promise<void> {
-  const { text } = item;
-  const quickLabel = JSON.stringify(`Mark done: ${text}`);
-  const menuLabel = statusLabelPattern(text, status).toString();
+  const label = JSON.stringify(`All statuses: ${item.text}`);
+  const description = JSON.stringify(statusDescription(item, status));
   await command([
     "wait",
     "--fn",
-    `Array.from(document.querySelectorAll("button")).some(button => {
-       const label = button.getAttribute("aria-label");
-       if (label === ${quickLabel}) return button.getAttribute("aria-description") === ${JSON.stringify(quickStatus(item, status))};
-       return ${menuLabel}.test(JSON.stringify(label));
-    })`,
+    `Array.from(document.querySelectorAll('button[aria-haspopup="menu"]')).some(button =>
+       button.getAttribute("aria-label") === ${label} &&
+       button.getAttribute("aria-description") === ${description})`,
   ]);
   await assertStatus(item, status);
 }

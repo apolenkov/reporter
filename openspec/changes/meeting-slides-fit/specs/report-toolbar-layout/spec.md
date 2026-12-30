@@ -67,6 +67,12 @@ the current one marked as the current page, and "Show full screen". The header a
 its menu MUST NOT offer a second link to the slides. A viewer MUST NOT get publish
 controls. The line MUST wrap on a narrow screen without sideways scrolling.
 
+#### Scenario: slide controls wrap on a phone
+
+- **WHEN** the toolbar wraps at 360 CSS pixels
+- **THEN** the visible controls in adjacent rows remain at least 8 CSS pixels apart
+- **AND** the loading layout reserves the same row spacing
+
 #### Scenario: a head opens the slides
 
 - **WHEN** a head opens the slides of an open period

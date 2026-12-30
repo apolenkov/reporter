@@ -1,10 +1,10 @@
-import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@weeklyreport/ui/components/ui/dialog";
 import { useState } from "react";
 
 import type { AppLocale } from "../../../../../../i18n/config";
 import { type AppTranslator, useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import { createTranslatorFor } from "../../../../../../i18n/translate";
+import { usePhone } from "../../../../../../shared/hooks/viewport/use-phone";
 import { stageDisplayName } from "../../../../../../shared/lib/format/stage/stage-label";
 import { ConfirmationDialog } from "../../../../../../shared/ui/dialogs/confirmation-dialog";
 import type {
@@ -15,6 +15,7 @@ import type {
   StatusOverviewRecordSlot,
 } from "../../../../../report-sections";
 import {
+  PhoneWindowHeading,
   StatusOverviewInlineDecisionForm,
   StatusOverviewInlineRiskForm,
   useInlineEditUnloadGuard,
@@ -27,7 +28,6 @@ interface RecordActions {
   readonly state: OverviewRecordState | null;
   readonly submit: () => void;
   readonly close: () => void;
-  readonly switchKind?: (() => void) | undefined;
   readonly changeRisk: (value: RiskInput) => void;
   readonly changeDecision: (value: DecisionInput) => void;
 }
@@ -75,23 +75,6 @@ function RecordComposerTitle({ state, view }: Pick<ComposerParts, "state" | "vie
         </span>
       ) : null}
     </div>
-  );
-}
-
-function RecordKindSwitch({ record, state }: Pick<ComposerParts, "record" | "state">) {
-  const t = useTranslations("leadRecords");
-  if (!record.switchKind || state.submission || state.baseline) return null;
-  return (
-    <Button
-      variant="bare"
-      type="button"
-      onClick={record.switchKind}
-      className="text-compact font-medium text-[var(--color-primary)] underline underline-offset-2"
-    >
-      {state.kind === "risk"
-        ? t("overview.record.switchToDecision")
-        : t("overview.record.switchToRisk")}
-    </Button>
   );
 }
 
@@ -167,8 +150,42 @@ function useRecordDismissal({ record, state, view }: ComposerParts) {
   };
 }
 
+function PhoneComposerHeading({ state, onClose }: PhoneComposerHeadingProps) {
+  const heading = recordComposerHeading(state, useTranslations("leadRecords"));
+  return (
+    <>
+      <DialogTitle className="sr-only">{heading}</DialogTitle>
+      <PhoneWindowHeading title={heading} subtitle={state.parent.name} onClose={onClose} />
+    </>
+  );
+}
+
+interface PhoneComposerHeadingProps extends Pick<ComposerParts, "state"> {
+  readonly onClose: () => void;
+}
+
+function ComposerHeading({
+  state,
+  view,
+  phone,
+  onClose,
+}: PhoneComposerHeadingProps & Pick<ComposerParts, "view"> & { readonly phone: boolean }) {
+  if (phone) return <PhoneComposerHeading state={state} onClose={onClose} />;
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-2 text-xs max-sm:flex-col">
+      <RecordComposerTitle state={state} view={view} />
+    </div>
+  );
+}
+
+const COMPOSER_CLASS = "gap-4 p-4 sm:max-w-3xl max-sm:max-w-full max-sm:max-h-dvh";
+// The whole screen of a phone: the fields scroll, one button stays below them.
+const COMPOSER_PHONE_CLASS =
+  "flex h-dvh max-h-dvh max-w-full flex-col gap-0 rounded-none border-0 p-0 sm:max-w-full [&>form]:flex-1 [&>form]:p-4 [&>form>div:has(textarea)]:flex-1 [&>form>div:has(textarea)]:content-start [&_.lead-item-actions>button[type=button]]:hidden [&_.lead-item-actions>button[type=submit]]:w-full [&_.lead-item-actions]:border-t-0";
+
 function RecordComposer(props: ComposerParts) {
   const { record, state, view } = props;
+  const phone = usePhone();
   const { dismiss, question } = useRecordDismissal(props);
   const unloadGuardDialog = useInlineEditUnloadGuard(view.dirty, { keptInApp: true });
   return (
@@ -181,14 +198,11 @@ function RecordComposer(props: ComposerParts) {
       <DialogContent
         aria-describedby={undefined}
         showCloseButton={false}
-        className="gap-3 p-4 sm:max-w-2xl max-sm:max-w-full max-sm:max-h-dvh"
+        className={phone ? COMPOSER_PHONE_CLASS : COMPOSER_CLASS}
         data-record-composer={`finish-${state.kind}:${state.identity.stableId}`}
         onOpenAutoFocus={focusPrimary}
       >
-        <div className="flex flex-wrap items-start justify-between gap-2 text-xs max-sm:flex-col">
-          <RecordComposerTitle state={state} view={view} />
-          <RecordKindSwitch record={record} state={state} />
-        </div>
+        <ComposerHeading state={state} view={view} phone={phone} onClose={dismiss} />
         <RecordComposerForm record={{ ...record, close: dismiss }} state={state} view={view} />
         {question}
         {unloadGuardDialog}

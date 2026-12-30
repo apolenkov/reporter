@@ -127,7 +127,7 @@ describe("ItemEditDialog — create parent seeding", () => {
     );
     // A stale requested product must not silently rebind to products[0]; the
     // lead picks explicitly from the unresolved parent state.
-    expect(screen.getByLabelText("Product")).toHaveValue("unresolved:");
+    expect(screen.getByLabelText("Report object")).toHaveValue("unresolved:");
   });
 
   it("leaves the parent explicitly unresolved over a stale product id when activities exist", () => {
@@ -145,7 +145,7 @@ describe("ItemEditDialog — create parent seeding", () => {
       />,
     );
     // The stale product seed must not fall through to the first activity.
-    expect(screen.getByLabelText("Parent")).toHaveValue("unresolved:");
+    expect(screen.getByLabelText("Report object")).toHaveValue("unresolved:");
   });
 
   it("saves the product explicitly chosen after a stale seed", () => {
@@ -164,7 +164,7 @@ describe("ItemEditDialog — create parent seeding", () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText("Parent"), {
+    fireEvent.change(screen.getByLabelText("Report object"), {
       target: { value: "product:p1" },
     });
     fireEvent.change(screen.getByLabelText(/Description \*/i), {
@@ -192,8 +192,8 @@ describe("ItemEditDialog — create parent seeding", () => {
         onCancel={vi.fn()}
       />,
     );
-    expect(screen.getByLabelText("Product")).toHaveValue("unresolved:");
-    expect(screen.getByLabelText("Product")).toBeDisabled();
+    expect(screen.getByLabelText("Report object")).toHaveValue("unresolved:");
+    expect(screen.getByLabelText("Report object")).toBeDisabled();
   });
 
   it("attaches a missing-product save error to the parent picker and focuses it", () => {
@@ -220,7 +220,7 @@ describe("ItemEditDialog — create parent seeding", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Save item/i }));
 
-    const parentPicker = screen.getByLabelText("Product");
+    const parentPicker = screen.getByLabelText("Report object");
     expect(screen.getByText("No product available")).toBeInTheDocument();
     expect(parentPicker).toHaveAttribute("aria-invalid", "true");
     expect(parentPicker).toHaveAttribute("aria-describedby", "item-product-error");
@@ -241,7 +241,7 @@ describe("ItemEditDialog — create parent seeding", () => {
         onCancel={vi.fn()}
       />,
     );
-    expect(screen.getByLabelText("Product")).toHaveValue("product:p1");
+    expect(screen.getByLabelText("Report object")).toHaveValue("product:p1");
   });
 });
 

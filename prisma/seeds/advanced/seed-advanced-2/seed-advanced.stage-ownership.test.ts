@@ -350,7 +350,9 @@ describe("advanced authored stage ownership", () => {
         projects: ownedProjects(demo, source.authorId),
         items: demo.items.filter((row) => row.reportSectionId === source.id),
         risks: demo.risks.filter((row) => row.reportSectionId === source.id),
-        decisions: demo.decisions.filter((row) => row.reportSectionId === source.id),
+        decisions: demo.decisions
+          .filter((row) => row.reportSectionId === source.id)
+          .map(({ projectId, ...row }) => ({ ...row, productId: projectId })),
       });
       const input = draftSaveSchema.parse({
         reportSectionId: section.reportSectionId,

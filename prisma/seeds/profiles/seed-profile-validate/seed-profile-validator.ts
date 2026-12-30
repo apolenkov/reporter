@@ -52,8 +52,8 @@ interface ScopedUserGroup {
 
 interface ScopedProjectGroup {
   readonly id: string;
-  readonly leadId: string;
-  readonly groupProducts: readonly { readonly groupId: string }[];
+  readonly groupId: string | null;
+  readonly leads: readonly { readonly leadId: string }[];
 }
 
 interface ScopedReportSnapshot {
@@ -108,16 +108,15 @@ export function assertProjectGroupIntegrity(
 ): void {
   const groupByUserId = new Map(users.map((user) => [user.id, user.reportingGroupId] as const));
   const problems = projects.flatMap((project) => {
-    const expectedGroupId = groupByUserId.get(project.leadId);
-    const actualGroupIds = project.groupProducts.map(({ groupId }) => groupId);
-    return expectedGroupId !== undefined &&
-      expectedGroupId !== null &&
-      actualGroupIds.length === 1 &&
-      actualGroupIds[0] === expectedGroupId
-      ? []
-      : [
-          `${project.id}: lead ${project.leadId} expects ${expectedGroupId ?? "no group"}, got ${actualGroupIds.join(",") || "no product group"}`,
-        ];
+    if (project.leads.length === 0) return [`${project.id}: missing lead`];
+    return project.leads.flatMap(({ leadId }) => {
+      const expected = groupByUserId.get(leadId);
+      return expected && expected === project.groupId
+        ? []
+        : [
+            `${project.id}: lead ${leadId} expects ${expected ?? "no group"}, got ${project.groupId ?? "no product group"}`,
+          ];
+    });
   });
   if (problems.length > 0) {
     throw new Error(
@@ -170,8 +169,8 @@ function findScopedProjects(prisma: PrismaClient, scope: ProfileScope) {
     select: {
       id: true,
       name: true,
-      leadId: true,
-      groupProducts: { select: { groupId: true } },
+      groupId: true,
+      leads: { select: { leadId: true } },
     },
   });
 }

@@ -196,9 +196,8 @@ async function cleanFixture(prisma: PrismaClient): Promise<void> {
   assertTestDatabaseUrl(requireEnv(process.env, "E2E_DATABASE_URL"));
   await prisma.report.deleteMany({ where: { id: TEST_IDS.report } });
   await prisma.stage.deleteMany({ where: { id: OUTCOME_STAGE.id } });
-  await prisma.groupProduct.deleteMany({
-    where: { productId: TEST_IDS.project },
-  });
+  // The group link is Project.groupId now, so removing the project detaches
+  // it from the group; ProjectLead rows cascade with the project.
   await prisma.project.deleteMany({ where: { id: TEST_IDS.project } });
   await prisma.user.deleteMany({
     where: { id: { in: [TEST_IDS.head, TEST_IDS.lead] } },

@@ -49,12 +49,9 @@ vi.mock("../../model/lead-slides-deck-model", () => ({
   buildLeadDeckModel: buildLeadDeckModelMock,
 }));
 
-vi.mock("../../../report-sections", () => ({
+vi.mock("../../../report-sections", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../report-sections")>()),
   mapLeadFormData: () => ({ readOnly: false }),
-  withSlideSections: <T extends { section: unknown }>(read: T) => ({
-    ...read,
-    editableSection: read.section,
-  }),
 }));
 
 const pending = new Promise<never>(() => undefined);

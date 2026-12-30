@@ -5,28 +5,28 @@ import {
   type KeyboardEvent,
   type RefObject,
   type SyntheticEvent,
+  useContext,
   useEffect,
   useImperativeHandle,
   useRef,
 } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
+import { usePhone } from "../../../../shared/hooks/viewport/use-phone";
 import { FormKeysContext } from "../../../../shared/lib/keyboard/form-keys";
 import type { ParentActivityOption } from "../../model/lead-submit-readiness/record-parent";
+import { ItemPriorityField } from "../item-card-status-icons/item-edit-dialog-fields";
 import type { ItemEditDialogProps } from "../item-edit-dialog/item-edit-dialog";
 import type { ItemEditDraftStore } from "../item-edit-dialog/item-edit-draft-store";
 import {
   InlineEditDetails,
   InlineEditPrimaryFields,
 } from "../item-edit-dialog/item-inline-editor-subfields";
+import { RecordHeaderActions } from "../overview-record-context/overview-record-context";
+import { PhoneRecordForm } from "../phone/phone-record-form";
 import { useItemEditDialog } from "../status-overview/use-item-edit-dialog";
 import type { ItemEditDiscardBaseline } from "../status-overview/use-item-edit-form-state";
-import {
-  ActiveWeekFieldset,
-  InlineEditActions,
-  InlineEditHint,
-  overviewWeekLabel,
-} from "./inline-edit-controls";
+import { InlineEditActions, InlineEditHint, overviewWeekLabel } from "./inline-edit-controls";
 
 const EMPTY_ACTIVITIES: readonly ParentActivityOption[] = [];
 
@@ -37,8 +37,6 @@ type ItemInlineEditorProps = Omit<ItemEditDialogProps, "open" | "onDelete"> & {
   readonly saveDisabled?: boolean | undefined;
   readonly showNextStep?: boolean | undefined;
   readonly confirmationOnly?: boolean | undefined;
-  readonly onWeekChange?: ((week: "current" | "next") => void) | undefined;
-  readonly weekChangeDisabled?: boolean | undefined;
   readonly discardBaseline?: ItemEditDiscardBaseline | undefined;
   readonly hideNextStatus?: boolean | undefined;
 };
@@ -65,33 +63,22 @@ interface InlineFormViewProps {
   readonly hideNextStatus: boolean;
   readonly confirmationOnly: boolean;
   readonly saveDisabled: boolean;
-  readonly onWeekChange?: ((week: "current" | "next") => void) | undefined;
-  readonly weekChangeDisabled?: boolean | undefined;
+  readonly focusNextStep: boolean;
   readonly nextStepTextareaRef: ReturnType<typeof useFocusNextStep>;
 }
 
 function InlineFormFields({ form, week, ...view }: InlineFormViewProps) {
   return (
-    <div className="grid min-w-0 gap-x-5 gap-y-3 md:grid-cols-2">
-      <fieldset disabled={view.confirmationOnly} className="contents">
-        <InlineEditPrimaryFields
-          form={form}
-          week={week}
-          showNextStep={view.showNextStep}
-          showStatus={week === "current" || !view.hideNextStatus}
-          nextStepTextareaRef={view.nextStepTextareaRef}
-        >
-          <ActiveWeekFieldset
-            week={week}
-            onWeekChange={view.onWeekChange}
-            disabled={view.weekChangeDisabled ?? false}
-          />
-        </InlineEditPrimaryFields>
-        <div className="grid min-w-0 items-end gap-x-5 sm:grid-cols-[minmax(0,1fr)_auto] md:col-span-2">
-          <InlineEditDetails form={form} products={view.products} activities={view.activities} />
-        </div>
-      </fieldset>
-    </div>
+    <fieldset disabled={view.confirmationOnly} className="grid min-w-0 grid-cols-1 gap-4">
+      <InlineEditPrimaryFields
+        form={form}
+        week={week}
+        showNextStep={view.showNextStep}
+        showStatus={week === "current" || !view.hideNextStatus}
+        nextStepTextareaRef={view.nextStepTextareaRef}
+      />
+      <InlineEditDetails form={form} products={view.products} activities={view.activities} />
+    </fieldset>
   );
 }
 
@@ -124,8 +111,51 @@ function InlineFormFooter({
       <InlineEditActions
         saveBlocked={form.isDeadEnd || saveDisabled}
         onCancel={form.requestClose}
-        onSaveAndAddAnother={form.handleSaveAndAddAnother}
       />
+    </>
+  );
+}
+
+function InlineFormHeading({
+  name,
+  children,
+}: {
+  readonly name: string;
+  readonly children: JSX.Element;
+}) {
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <p className="min-w-0 flex-[1_1_8rem] text-sm font-semibold wrap-anywhere">{name}</p>
+      {children}
+    </div>
+  );
+}
+
+function InlineFormBody(props: InlineFormViewProps) {
+  const phone = usePhone();
+  const actions = useContext(RecordHeaderActions);
+  const tools = (
+    <>
+      <fieldset disabled={props.confirmationOnly} className="min-w-0">
+        <ItemPriorityField {...props.form} />
+      </fieldset>
+      {actions}
+    </>
+  );
+  if (phone)
+    return (
+      <RecordHeaderActions value={tools}>
+        <PhoneRecordForm
+          {...props}
+          showStatus={props.week === "current" || !props.hideNextStatus}
+        />
+      </RecordHeaderActions>
+    );
+  return (
+    <>
+      <InlineFormHeading name={props.form.parentName}>{tools}</InlineFormHeading>
+      <InlineFormFields {...props} />
+      <InlineFormFooter {...props} />
     </>
   );
 }
@@ -142,18 +172,14 @@ function InlineFormView(props: InlineFormViewProps) {
       onSubmit={(event) => {
         submitInlineForm(event, form);
       }}
-      className="@container min-w-0 space-y-3"
+      className="lead-record-form @container min-w-0 space-y-4"
     >
-      <p className="break-words text-sm font-semibold text-muted-foreground @max-[16rem]:pt-10 max-md:@min-[16rem]:pr-32 md:pr-24">
-        {form.parentName}
-      </p>
       <FormKeysContext
         value={(event) => {
           handleInlineKey(event, form);
         }}
       >
-        <InlineFormFields {...props} />
-        <InlineFormFooter {...props} />
+        <InlineFormBody {...props} />
       </FormKeysContext>
     </form>
   );
@@ -193,7 +219,6 @@ export function ItemInlineEditor({
   saveDisabled = false,
   showNextStep = true,
   confirmationOnly = false,
-  onWeekChange,
   requestCloseRef,
   hideNextStatus = false,
   ...props
@@ -205,7 +230,7 @@ export function ItemInlineEditor({
     { ...props, activities },
     { saveDisabled, requestCloseRef },
   );
-  const view = { ...flags, onWeekChange, activities, form, nextStepTextareaRef };
+  const view = { ...flags, activities, form, focusNextStep, nextStepTextareaRef };
   return (
     <div ref={dialogSurfaceRef} className="min-w-0">
       <InlineFormView {...props} {...view} />

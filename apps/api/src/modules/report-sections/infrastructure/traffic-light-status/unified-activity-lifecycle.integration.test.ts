@@ -485,7 +485,7 @@ describe("unified-activity lifecycle (integration)", () => {
     await prisma.decision.create({
       data: {
         reportSectionId: testData.section.id,
-        productId: testData.project.id,
+        projectId: testData.project.id,
         text: "Pending decision",
         owner: "Head",
         impact: "High",

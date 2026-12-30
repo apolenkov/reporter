@@ -40,13 +40,13 @@ describe("AdminPage — Russian and English chrome", () => {
     ).toBeInTheDocument();
     expect(
       within(screen.getByRole("group", { name: "Люди и каталог" })).getAllByRole("link"),
-    ).toHaveLength(4);
+    ).toHaveLength(3);
     expect(screen.getByRole("group", { name: "Отчётность" })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Система" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Пользователи" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Группы" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Продукты" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Направления" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Объекты отчёта" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Направления" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Периоды" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Напоминания" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Действия" })).toBeInTheDocument();
@@ -61,7 +61,7 @@ describe("AdminPage — Russian and English chrome", () => {
     expect(screen.getByRole("heading", { name: "Admin Panel" })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Admin tabs" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Users" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Activities" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Report objects" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Settings" })).toBeInTheDocument();
   });
 });

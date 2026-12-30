@@ -6,7 +6,6 @@ import { ReportSectionDomainError } from "../../application/report-sections/repo
 export const itemResolutionGuardSelect = {
   stableId: true,
   projectId: true,
-  activityId: true,
   type: true,
   text: true,
   tag: true,
@@ -36,8 +35,8 @@ function matchesResolvedItem(
 ): boolean {
   return (
     incoming.stableId === persisted.stableId &&
-    (incoming.projectId ?? null) === persisted.projectId &&
-    (incoming.activityId ?? null) === persisted.activityId &&
+    (incoming.projectId == null || incoming.activityId == null) &&
+    (incoming.projectId ?? incoming.activityId) === persisted.projectId &&
     incoming.type === persisted.type &&
     incoming.text === persisted.text &&
     incoming.tag === persisted.tag &&

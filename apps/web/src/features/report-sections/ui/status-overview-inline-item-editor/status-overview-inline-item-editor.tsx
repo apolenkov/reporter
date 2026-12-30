@@ -95,6 +95,8 @@ function handleEntryKey(
     event.stopPropagation();
     form.requestClose();
   }
+  // The nested form already saved when its own saveAndAdd handler prevented the default.
+  if (event.defaultPrevented) return;
   const save = shortcutSave(event, form);
   if (!save) return;
   event.preventDefault();
@@ -111,6 +113,7 @@ function EntryPresentation({
   const Presentation = props.onDetails ? OverviewEntryLine : StatusOverviewInlineItemForm;
   return (
     <Presentation
+      requiresStages={form.requiresStages}
       onDetails={props.onDetails ?? (() => undefined)}
       target={props.target}
       value={itemValue(form)}

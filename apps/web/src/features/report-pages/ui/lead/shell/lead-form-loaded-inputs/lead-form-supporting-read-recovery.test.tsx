@@ -42,11 +42,12 @@ function expectReadOnlyOverview(mode: string, source: string) {
   if (mode !== "overview" || source !== "history") return;
   expect(screen.getByTestId("lead-status-overview-page")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Submit" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Next → Review" })).not.toBeInTheDocument();
 }
 
 const expectRecovered = (mode: string): Promise<unknown> =>
   mode === "overview"
-    ? screen.findByRole("button", { name: "Submit" })
+    ? screen.findByRole("button", { name: "Next → Review" })
     : screen.findByTestId("lead-report-form");
 
 it("keeps report B's retry pending when report A's earlier retry settles", async () => {
@@ -223,8 +224,10 @@ describe.each(["edit", "slides", "overview"] as const)("Lead %s required reads",
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
       expect(screen.queryByTestId("lead-report-form")).not.toBeInTheDocument();
       expect(sectionQuery).toHaveBeenCalledTimes(pinned ? 1 : 0);
-      if (readableOverview)
+      if (readableOverview) {
         expect(screen.getByTestId("lead-status-overview-page")).toBeInTheDocument();
+        expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName(/^Week of .+/u);
+      }
       expect(logClientError).not.toHaveBeenCalled();
     },
   );

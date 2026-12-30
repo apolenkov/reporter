@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -11,6 +11,31 @@ const dialogOverlay = (): Element => {
 };
 
 describe("ConfirmationDialog", () => {
+  it.each([
+    ["Продолжить редактирование", "Сбросить правки"],
+    ["Cancel", "Discard all unsaved changes"],
+  ])("gives %s and %s equal responsive tracks in safe order", (cancelLabel, confirmLabel) => {
+    render(
+      <ConfirmationDialog
+        open
+        onClose={vi.fn()}
+        onConfirm={vi.fn()}
+        title="Discard?"
+        description="Unsaved changes"
+        cancelLabel={cancelLabel}
+        confirmLabel={confirmLabel}
+      />,
+    );
+
+    const cancel = screen.getByRole("button", { name: cancelLabel });
+    const confirm = screen.getByRole("button", { name: confirmLabel });
+    const footer = cancel.closest('[data-slot="dialog-footer"]');
+    expect(footer).toHaveClass("grid", "auto-rows-fr", "grid-cols-1", "sm:grid-cols-2");
+    expect(footer).toHaveClass("[overflow-wrap:anywhere]");
+    expect(cancel.nextElementSibling).toBe(confirm);
+    expect(cancel).toHaveFocus();
+  });
+
   it("pressing Escape fires onClose when open=true", () => {
     const onClose = vi.fn();
     const onConfirm = vi.fn();
@@ -389,4 +414,75 @@ it("reserves the offline confirmation label while still online", () => {
     "aria-hidden",
     "true",
   );
+});
+
+function stubConfirmationResize() {
+  const observers = new Map<Set<Element>, () => void>();
+  vi.stubGlobal(
+    "ResizeObserver",
+    vi.fn(function (notify: () => void) {
+      const targets = new Set<Element>();
+      observers.set(targets, notify);
+      return {
+        observe(element: Element) {
+          targets.add(element);
+        },
+        unobserve(element: Element) {
+          targets.delete(element);
+        },
+        disconnect() {
+          targets.clear();
+        },
+      };
+    }),
+  );
+  return observers;
+}
+
+function renderScrollableConfirmation(observers: Map<Set<Element>, () => void>) {
+  render(
+    <ConfirmationDialog
+      open
+      title="Submit?"
+      description="Review all changes"
+      onClose={vi.fn()}
+      onConfirm={vi.fn()}
+    />,
+  );
+
+  const content = screen.getByText("Review all changes").parentElement;
+  const body = content?.parentElement;
+  if (!content || !body) throw new Error("Missing confirmation body");
+  const observer = [...observers].find(([targets]) => targets.has(content) && targets.has(body));
+  if (!observer) throw new Error("Confirmation body and content are not observed together");
+  return { body, resize: observer[1] };
+}
+
+it("adds a named keyboard stop only while the confirmation overflows", async () => {
+  const user = userEvent.setup();
+  const observers = stubConfirmationResize();
+  try {
+    const { body, resize } = renderScrollableConfirmation(observers);
+    let height = 480;
+    Object.defineProperties(body, {
+      clientHeight: { value: 240 },
+      scrollHeight: { get: () => height },
+    });
+    act(resize);
+    expect(screen.getByRole("region", { name: "Submit?" })).toBe(body);
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(body).toHaveFocus();
+    await user.tab();
+
+    height = 240;
+    act(resize);
+    expect(body).not.toHaveAttribute("tabindex");
+    expect(body).not.toHaveAttribute("role");
+    expect(body).not.toHaveAttribute("aria-label");
+    await user.tab({ shift: true });
+    expect(screen.getByRole("button", { name: "Confirm" })).toHaveFocus();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

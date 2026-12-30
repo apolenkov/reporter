@@ -4,7 +4,11 @@ import type { JSX } from "react";
 
 import { useTranslations } from "../../../../i18n/provider";
 import type { HistoryEntry } from "../../../report-sections";
-import { deriveHistoryStats, type HistoryStats } from "../history/lead-history-stats";
+import {
+  COMPARISON_ROWS,
+  deriveHistoryStats,
+  type HistoryStats,
+} from "../history/lead-history-stats";
 
 interface LeadHistorySidebarProps {
   readonly entries: readonly HistoryEntry[];
@@ -39,20 +43,6 @@ export function LeadHistorySidebar({
     </aside>
   );
 }
-
-interface ComparisonRow {
-  readonly key: "blocked" | "atRisk" | "onTrack" | "noStatus" | "risks" | "items";
-  readonly pick: (entry: HistoryEntry) => number;
-}
-
-const COMPARISON_ROWS: readonly ComparisonRow[] = [
-  { key: "blocked", pick: ({ trafficLights }) => trafficLights.red },
-  { key: "atRisk", pick: ({ trafficLights }) => trafficLights.yellow },
-  { key: "onTrack", pick: ({ trafficLights }) => trafficLights.green },
-  { key: "noStatus", pick: ({ trafficLights }) => trafficLights.empty },
-  { key: "risks", pick: ({ riskCount }) => riskCount },
-  { key: "items", pick: ({ itemCount }) => itemCount },
-];
 
 function SummaryCard({
   title,

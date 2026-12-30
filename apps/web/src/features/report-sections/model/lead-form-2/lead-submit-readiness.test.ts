@@ -223,7 +223,7 @@ describe("deriveLeadSubmitReadiness", () => {
     expect(readiness.blockingIssues).toEqual([
       {
         id: `submit-validation:UNCONFIRMED_CARRIED_ITEM:${CARRIED_ITEM_ID}`,
-        label: 'Review "Implement the report".',
+        label: "Confirm the status of carried-over work “Implement the report”.",
         overviewFocus: `confirm:current:${CARRIED_ITEM_ID}`,
       },
     ]);
@@ -406,4 +406,25 @@ it("targets the invalid risk field when the rest of the record is complete", () 
       overviewFocus: `finish-risk:${CARRIED_ITEM_ID}/mitigation`,
     }),
   );
+});
+
+it("targets the owning card for an omitted status and an invalid item without identity", () => {
+  const missing = deriveLeadSubmitReadiness({
+    ...baseInput,
+    draftPayload: { ...draft, projectStatuses: [] },
+  });
+  expect(missing.blockingIssues[0]?.overviewFocus).toBe(`product:${PRODUCT_ID}`);
+  const invalid = deriveLeadSubmitReadiness({
+    ...baseInput,
+    draftPayload: {
+      ...draft,
+      items: draft.items.map((item) => ({
+        ...item,
+        type: "next",
+        workflowStatus: "planned",
+        nextStepText: "Extra",
+      })),
+    },
+  });
+  expect(invalid.blockingIssues[0]?.overviewFocus).toBe(`product:${PRODUCT_ID}`);
 });

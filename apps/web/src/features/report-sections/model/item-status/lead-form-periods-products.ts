@@ -13,6 +13,7 @@ import {
   formatWeekLabel,
 } from "../../../../shared/lib/format/format-date";
 import { hasCompleteRiskDetails } from "../alarms/risk-completeness";
+import { isUnstagedProject } from "../stage-ownership/stage-ownership";
 import { riskCoversStage } from "../stage-ownership/stage-tags";
 import { trafficToStageStatus } from "../status-overview-next-step/traffic-light";
 import type { Product, ReportPeriod, StageAssignment } from "../status-overview-next-step/types";
@@ -127,6 +128,7 @@ export function mapLeadProducts(section: ReportSectionReadModel): LeadProduct[] 
     );
     return {
       id: p.projectId,
+      ...(isUnstagedProject(section.projects, p.projectId) && { unstaged: true }),
       name: p.projectName,
       overallStatus,
       stages: buildStageGrid(ownedStages, p.stageSet, {

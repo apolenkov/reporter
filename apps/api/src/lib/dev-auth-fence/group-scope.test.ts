@@ -41,7 +41,7 @@ describe("groupScopeFilter", () => {
     });
     it("scopes project by explicit group membership", () => {
       expect(groupScopeFilter(s, "project")).toEqual({
-        groupProducts: { some: { groupId: { in: [GROUP_A] } } },
+        groupId: { in: [GROUP_A] },
       });
     });
   });
@@ -60,7 +60,7 @@ describe("groupScopeFilter", () => {
     });
     it("scopes project by explicit group membership", () => {
       expect(groupScopeFilter(s, "project")).toEqual({
-        groupProducts: { some: { groupId: { in: [GROUP_A] } } },
+        groupId: { in: [GROUP_A] },
       });
     });
   });
@@ -111,14 +111,14 @@ describe("groupScopeFilter", () => {
     it("filters head products via explicit group membership", () => {
       const s = session("head");
       expect(groupScopeFilter(s, "project")).toEqual({
-        groupProducts: { some: { groupId: { in: [GROUP_A] } } },
+        groupId: { in: [GROUP_A] },
       });
     });
 
     it("filters lead products via explicit group membership", () => {
       const s = session("lead");
       expect(groupScopeFilter(s, "project")).toEqual({
-        groupProducts: { some: { groupId: { in: [GROUP_A] } } },
+        groupId: { in: [GROUP_A] },
       });
     });
 
@@ -128,7 +128,7 @@ describe("groupScopeFilter", () => {
         viewerGroupAccess: [GROUP_A, GROUP_B],
       });
       expect(groupScopeFilter(s, "project")).toEqual({
-        groupProducts: { some: { groupId: { in: [GROUP_A, GROUP_B] } } },
+        groupId: { in: [GROUP_A, GROUP_B] },
       });
     });
 

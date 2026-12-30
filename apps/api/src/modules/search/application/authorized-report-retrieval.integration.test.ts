@@ -57,17 +57,21 @@ async function seedAuthorizationFixture(): Promise<void> {
       },
     ],
   });
-  await prisma.project.createMany({
-    data: [
-      { id: SHARED_PRODUCT_ID, name: "Shared Product", leadId: ACTOR_ID },
-      { id: UNSHARED_PRODUCT_ID, name: "Unshared Product", leadId: FOREIGN_ID },
-    ],
+  await prisma.project.create({
+    data: {
+      id: SHARED_PRODUCT_ID,
+      name: "Shared Product",
+      groupId: GROUP_ID,
+      leads: { create: { leadId: ACTOR_ID } },
+    },
   });
-  await prisma.groupProduct.createMany({
-    data: [
-      { groupId: GROUP_ID, productId: SHARED_PRODUCT_ID },
-      { groupId: GROUP_ID, productId: UNSHARED_PRODUCT_ID },
-    ],
+  await prisma.project.create({
+    data: {
+      id: UNSHARED_PRODUCT_ID,
+      name: "Unshared Product",
+      groupId: GROUP_ID,
+      leads: { create: { leadId: FOREIGN_ID } },
+    },
   });
   await prisma.stage.createMany({
     data: [
@@ -94,13 +98,14 @@ async function seedAuthorizationFixture(): Promise<void> {
       },
     ],
   });
-  await prisma.projectActivity.create({
+  // The former ProjectActivity is one Project now: the report object keeps the
+  // activity identity, its group, its Jira accounts and its leads.
+  await prisma.project.create({
     data: {
       id: ACTIVITY_ID,
       name: "Own Activity",
       groupId: GROUP_ID,
       jiraAccounts: ["ACTIVITY-JIRA"],
-      activityProducts: { create: [{ productId: SHARED_PRODUCT_ID }] },
       leads: { create: [{ leadId: ACTOR_ID }, { leadId: FOREIGN_ID }] },
     },
   });
@@ -129,17 +134,17 @@ async function seedAuthorizationFixture(): Promise<void> {
       status: "green",
     },
   });
-  await prisma.activityStatus.createMany({
+  await prisma.projectStatus.createMany({
     data: [
       {
         reportSectionId: ACTOR_SECTION_ID,
-        activityId: ACTIVITY_ID,
+        projectId: ACTIVITY_ID,
         status: "yellow",
         note: "Own activity note",
       },
       {
         reportSectionId: FOREIGN_SECTION_ID,
-        activityId: ACTIVITY_ID,
+        projectId: ACTIVITY_ID,
         status: "red",
         note: "Foreign activity note",
       },
@@ -181,7 +186,7 @@ async function seedAuthorizationFixture(): Promise<void> {
       {
         id: ACTIVITY_ITEM_ID,
         reportSectionId: FOREIGN_SECTION_ID,
-        activityId: ACTIVITY_ID,
+        projectId: ACTIVITY_ID,
         type: "current",
         text: "Foreign activity item",
         tag: "integration",
@@ -242,11 +247,16 @@ describe("authorized report retrieval (integration)", () => {
     const own = result.sectionScopes.find((scope) => scope.authorId === ACTOR_ID);
     const foreign = result.sectionScopes.find((scope) => scope.authorId === FOREIGN_ID);
 
-    expect(own?.section.activities[0]?.note).toBe("Own activity note");
+    expect(own?.section.projects.find((project) => project.projectId === ACTIVITY_ID)?.note).toBe(
+      "Own activity note",
+    );
     expect(foreign?.visibility).toBe("shared_products");
     expect(foreign?.section.items.map((item) => item.text)).toEqual(["Shared foreign item"]);
     expect(foreign?.section.items[0]).not.toHaveProperty("pausedReason");
     expect(foreign?.section.activities).toEqual([]);
+    expect(foreign?.section.projects.map(({ projectId }) => projectId)).toEqual([
+      SHARED_PRODUCT_ID,
+    ]);
     expect(result.sectionScopes.map((scope) => scope.authorId)).toEqual([ACTOR_ID, FOREIGN_ID]);
   });
 
@@ -280,7 +290,11 @@ describe("authorized report retrieval (integration)", () => {
     ]);
 
     expect(afterAclChange.sectionScopes.map((scope) => scope.authorId)).toEqual([ACTOR_ID]);
-    expect(afterAclChange.sectionScopes[0]?.section.activities[0]?.note).toBe("Own activity note");
+    expect(
+      afterAclChange.sectionScopes[0]?.section.projects.find(
+        (project) => project.projectId === ACTIVITY_ID,
+      )?.note,
+    ).toBe("Own activity note");
     expect(afterAclChange.occurrences[0]?.sections).toHaveLength(1);
   });
 });

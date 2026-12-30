@@ -38,7 +38,7 @@ export function useMinuteClock(): Date {
 }
 
 // Weekday and time are read on the organization's clock, like the full copy.
-function DueText({
+export function DueText({
   deadline,
   timeZone,
 }: {
@@ -89,11 +89,11 @@ function SaveState({
   );
 }
 
-function draftLineState(
+export function draftLineState(
   viewModel: LeadFormLoadedViewModel,
   isSubmitted: boolean,
   pendingInput: boolean,
-) {
+): { readonly plainDraft: boolean; readonly deadline: Date | null } {
   const isDraft = deriveLeadReportLifecycle(viewModel, isSubmitted).kind === "draft";
   const { reopened, isReadOnly, hasPendingReopen, reportDeadline } = viewModel;
   // In a plain draft the save status already says where the report stands.
@@ -101,12 +101,18 @@ function draftLineState(
   return { plainDraft, deadline: isDraft && !pendingInput ? reportDeadline : null };
 }
 
-type DraftLineProps = Pick<LeadWeekStateLineProps, "pendingInput" | "saveStatus"> & {
+export type DraftLineProps = Pick<LeadWeekStateLineProps, "pendingInput" | "saveStatus"> & {
   readonly deadline: Date | null | undefined;
   readonly timeZone: string;
 };
 
-function usePhoneStatus({ saveStatus, pendingInput }: DraftLineProps) {
+export function usePhoneStatus({
+  saveStatus,
+  pendingInput,
+}: Pick<DraftLineProps, "saveStatus" | "pendingInput">): {
+  readonly failure: boolean;
+  readonly label: string | null;
+} {
   const t = useTranslations("leadHeader");
   const failure =
     saveStatus === t("autosave.offlineStatus") || saveStatus === t("autosave.overviewSomeUnsaved");

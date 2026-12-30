@@ -1,6 +1,5 @@
 "use client";
 
-import { STAGE_NAMES } from "@weeklyreport/shared";
 import { useMemo } from "react";
 
 import type { AppLocale } from "../../../../i18n/config";
@@ -63,12 +62,7 @@ export type ProductSortOrder = (typeof PRODUCT_SORT_ORDERS)[number];
 const PRODUCT_ARCHIVE_SCOPES = ["active", "archived", "all"] as const;
 export type ProductArchiveScope = (typeof PRODUCT_ARCHIVE_SCOPES)[number];
 
-function unassignedCount(product: AdminProductView, counts: ReadonlyMap<string, number>): number {
-  return Math.max(0, STAGE_NAMES.length - (counts.get(product.id) ?? 0));
-}
-
-// "By name" is the reading order; "most unassigned" puts the products that
-// still wait for stage owners on top, ties broken by name.
+// Saved links still use "unassigned". Objects with fewer required stages come first.
 function compareForSort(
   order: ProductSortOrder,
   locale: AppLocale,
@@ -77,7 +71,7 @@ function compareForSort(
   const byName = (a: AdminProductView, b: AdminProductView): number =>
     a.name.localeCompare(b.name, locale);
   if (order !== "unassigned") return byName;
-  return (a, b) => unassignedCount(b, counts) - unassignedCount(a, counts) || byName(a, b);
+  return (a, b) => (counts.get(a.id) ?? 0) - (counts.get(b.id) ?? 0) || byName(a, b);
 }
 
 function groupOptionsFromOwnership(
@@ -145,13 +139,18 @@ interface FilterCriteria {
   readonly countsError: boolean;
 }
 
-function isUnassigned(product: AdminProductView, criteria: FilterCriteria): boolean {
+function hasNoStages(product: AdminProductView, criteria: FilterCriteria): boolean {
   if (criteria.countsError) return false;
-  return (criteria.stageCountByProject.get(product.id) ?? 0) < STAGE_NAMES.length;
+  return (criteria.stageCountByProject.get(product.id) ?? 0) === 0;
 }
 
 function matchesChoices(product: AdminProductView, criteria: FilterCriteria): boolean {
-  if (criteria.leadFilter !== "all" && product.leadOwnerId !== criteria.leadFilter) return false;
+  if (
+    criteria.leadFilter !== "all" &&
+    product.leadOwnerId !== criteria.leadFilter &&
+    !product.assignedLeads?.some((lead) => lead.id === criteria.leadFilter)
+  )
+    return false;
   const group = criteria.owningGroupByProductId.get(product.id);
   return criteria.groupFilter === "all" || group?.id === criteria.groupFilter;
 }
@@ -161,7 +160,7 @@ function matchesProduct(product: AdminProductView, criteria: FilterCriteria): bo
     return false;
   }
   if (!matchesChoices(product, criteria)) return false;
-  return !criteria.unassignedOnly || isUnassigned(product, criteria);
+  return !criteria.unassignedOnly || hasNoStages(product, criteria);
 }
 
 function filterProducts(

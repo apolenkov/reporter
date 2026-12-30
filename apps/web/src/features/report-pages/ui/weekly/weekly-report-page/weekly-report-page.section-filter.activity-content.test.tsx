@@ -27,6 +27,7 @@ vi.mock("next/navigation", () => ({
 // @vitest-environment jsdom
 // @vitest-environment jsdom
 import { screen, waitForElementToBeRemoved } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 import {
   AUTHOR_ID_A,
@@ -71,7 +72,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
     expect(accordionCard(PRODUCT_ID_A)).not.toBeNull();
     expect(accordionCard(PRODUCT_ID_B)).not.toBeNull();
     expect(
-      screen.queryByRole("button", { name: /Only submitted sections|All sections/ }),
+      screen.queryByRole("button", { name: /Only submitted sections|All sections|Hide drafts/ }),
     ).not.toBeInTheDocument();
   });
 });
@@ -84,7 +85,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
   async function waitForReadyPage(): Promise<void> {
     await waitForElementToBeRemoved(() => screen.queryByTestId("weekly-report-skeleton"));
   }
-  it("hides a draft section's activity statuses under submitted-only, reveals them via Show all", async () => {
+  it.each(["head", "viewer"] as const)("lets %s show and hide draft activities", async (role) => {
     renderWeeklyReportPage(
       makeWeeklyReportData("open", {
         portfolioOverview: TWO_PRODUCT_OVERVIEW,
@@ -103,9 +104,11 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
           },
         ],
       }),
+      { role, userId: role },
     );
 
     await waitForReadyPage();
+    expect(screen.getByText("Draft entries hidden")).toBeInTheDocument();
 
     // Only the draft carries activities, so under the submitted-only default
     // the strip self-suppresses — no draft status or note leaks.
@@ -117,6 +120,14 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
     expect(await screen.findByTestId("activity-status-strip")).toBeInTheDocument();
     expect(screen.getByText("Jira triage duty")).toBeInTheDocument();
     expect(screen.getByText("Draft-only vendor note")).toBeInTheDocument();
+    expect(screen.getByText("Draft entries shown")).toBeInTheDocument();
+    const hide = screen.getByRole("button", { name: "Hide drafts" });
+    await userEvent.click(hide);
+    expect(hide).toBeDisabled();
+    expect(hide).toHaveClass("invisible");
+    expect(screen.getByText("Draft entries hidden")).toBeInTheDocument();
+    expect(screen.queryByText("Draft-only vendor note")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Hide drafts" })).not.toBeInTheDocument();
   });
 });
 describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) — 3", () => {
@@ -240,7 +251,7 @@ describe("WeeklyReportPage — Submitted/All filter + anti-empty-state (§7) —
 
     await waitForReadyPage();
     expect(
-      screen.queryByRole("button", { name: /Only submitted sections|All sections/ }),
+      screen.queryByRole("button", { name: /Only submitted sections|All sections|Hide drafts/ }),
     ).not.toBeInTheDocument();
     // A lead sees content unfiltered (no submitted-only narrowing).
     expect(accordionCard(PRODUCT_ID_B)).not.toBeNull();

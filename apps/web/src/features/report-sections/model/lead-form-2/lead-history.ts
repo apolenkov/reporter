@@ -19,6 +19,7 @@ import {
   formatRelativePast,
   formatWeekLabel,
 } from "../../../../shared/lib/format/format-date";
+import { DEFAULT_SUBMIT_STATUS } from "./lead-submit-payload";
 
 // History rows use a presentation-only submission state; API payload types stay
 // owned by @weeklyreport/shared.
@@ -28,6 +29,7 @@ export interface HistoryEntry {
   id: string;
   periodId: string;
   href?: string | undefined;
+  periodStart?: Date;
   weekLabel: string;
   dateRange: string;
   status: "submitted" | "draft" | "published" | "reopened" | "archived";
@@ -132,6 +134,26 @@ function historyMomentFields(e: MyHistoryEntry, context: HistoryFormatContext) {
   };
 }
 
+// Only reports.myHistory calls this mapper. Compiled and submitted rows retain their saved counts.
+function ownHistoryHealth(entry: MyHistoryEntry) {
+  const lights = entry.trafficLights ?? { green: 0, yellow: 0, red: 0, empty: 0 };
+  const preview =
+    entry.sectionStatus === "draft" &&
+    entry.submittedAt === null &&
+    entry.reportStatus === "draft" &&
+    !entry.archived;
+  if (!preview)
+    return { trafficLights: lights, markedWithoutRiskCount: entry.markedWithoutRiskCount };
+  return {
+    trafficLights: {
+      ...lights,
+      [DEFAULT_SUBMIT_STATUS]: lights[DEFAULT_SUBMIT_STATUS] + lights.empty,
+      empty: 0,
+    },
+    markedWithoutRiskCount: 0,
+  };
+}
+
 export function mapHistoryEntries(
   api: readonly MyHistoryEntry[],
   now: Date = new Date(),
@@ -142,6 +164,7 @@ export function mapHistoryEntries(
     id: e.sectionId,
     // API has no separate periodId; report id routes the read-only history page.
     periodId: e.reportId,
+    periodStart: e.periodStart,
     weekLabel: formatWeekLabel(e.periodStart, locale),
     dateRange: formatPeriodRangeWithYear(e.periodStart, e.periodEnd, locale),
     // A reopened period's draft section reads "Reopened", as in compiled history.
@@ -150,8 +173,7 @@ export function mapHistoryEntries(
     reopened: e.reopened,
     submissionState: historySubmissionState(e.submittedAt !== null, e.sectionStatus),
     ...historyMomentFields(e, context),
-    trafficLights: e.trafficLights ?? { green: 0, yellow: 0, red: 0, empty: 0 },
-    markedWithoutRiskCount: e.markedWithoutRiskCount,
+    ...ownHistoryHealth(e),
     itemCount: e.itemCount ?? 0,
     riskCount: e.riskCount ?? 0,
     decisionCount: e.decisionCount ?? 0,
@@ -186,6 +208,7 @@ export function mapCompiledHistoryEntries(
     id: e.reportId,
     periodId: e.reportId,
     href: `/reports/${encodeURIComponent(e.reportId)}`,
+    periodStart: e.periodStart,
     weekLabel: formatWeekLabel(e.periodStart, locale),
     dateRange: formatPeriodRangeWithYear(e.periodStart, e.periodEnd, locale),
     status: compiledHistoryStatus(e.archived, e.reopened),

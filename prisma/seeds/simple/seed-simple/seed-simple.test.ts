@@ -212,9 +212,7 @@ it.each(scenarios)("finalizes the actual simple seed entrypoint: $name", async (
       reportSection: countModel(),
       item: countModel(),
       projectStatus: countModel(),
-      projectActivity: countModel(),
-      activityStatus: countModel(),
-      projectActivityProduct: countModel(),
+      reportObjectLink: countModel(),
       risk: countModel(),
       decision: countModel(),
       reminderPolicy: countModel(),
@@ -260,6 +258,7 @@ it.each(scenarios)("finalizes the actual simple seed entrypoint: $name", async (
   }));
   vi.doMock("../seed-simple.activities.js", () => ({
     seedProjectActivities: () => Promise.resolve(),
+    PROJECT_ACTIVITY_IDS: [],
   }));
   vi.doMock("../seed-simple.activity-records.js", () => ({
     seedActivityOnlyLead: () => Promise.resolve(),

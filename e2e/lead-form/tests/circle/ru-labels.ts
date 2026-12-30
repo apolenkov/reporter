@@ -97,10 +97,9 @@ export function editTrigger(text: string): string {
   return filled(overview.mt.ta, { text, action: overview.mt.et, week: common.weeks.current });
 }
 
-// A confirmed carried row is writable, so Done lands on its quick icon;
-// that icon's name is what proves the status was written.
+// Confirming the carried item replaces its unset label with the status menu label.
 export function statusPrefix(text: string): string {
-  return filled(overview.ctl.md, { text });
+  return filled(overview.ctl.am, { text });
 }
 
 type HeadControl = "review" | "details" | "requestChanges" | "requestDialog";

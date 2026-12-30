@@ -1,3 +1,6 @@
+const SCENE_WIDTH = 1440;
+const SIDE_BY_SIDE_REM = 64;
+
 // Sizes of the slide scene: one unit is 1/1440 of the slide width.
 export const SCENE = {
   contentWidth: 1384,
@@ -10,8 +13,8 @@ export const SCENE = {
   // What the status pill, the slide number and the counts leave to the title.
   titleWidth: 620,
   headingHeight: 34,
-  // Between two lists stacked in one column.
-  listGap: 12,
+  // At the 64rem container breakpoint, one rem occupies 1440 / 64 scene units.
+  listGap: SCENE_WIDTH / SIDE_BY_SIDE_REM,
 } as const;
 
 // Advance widths in em, measured against the line breaks of the approved slides.

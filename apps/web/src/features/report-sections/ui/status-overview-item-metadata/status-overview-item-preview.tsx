@@ -1,24 +1,13 @@
 import { Button } from "@weeklyreport/ui/components/ui/button";
 import { Popover, PopoverAnchor } from "@weeklyreport/ui/components/ui/popover";
 import { MessageSquare } from "lucide-react";
-import {
-  type Dispatch,
-  type JSX,
-  type RefObject,
-  type SetStateAction,
-  useContext,
-  useId,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { type JSX, useContext } from "react";
 
-import { useAppLocale, useTranslations } from "../../../../i18n/provider";
+import { useTranslations } from "../../../../i18n/provider";
+import { usePhone } from "../../../../shared/hooks/viewport/use-phone";
 import { reviewRecordAnchor } from "../../../../shared/ui/feedback/review-record-focus";
-import { overviewMoveReason } from "../../model/lead-submit-readiness/overview-move-reason";
 import {
   type ActiveRecordEditor,
-  OverviewRecordContext,
   OverviewUnitCollapsed,
   OverviewVisibleWeek,
 } from "../overview-record-context/overview-record-context";
@@ -28,88 +17,18 @@ import {
   ReadOnlyPanel,
   RecordDiscussion,
 } from "../overview-record-panel/overview-record-secondary";
+import { PhoneRecordRow, PhoneRecordStatus } from "../phone/phone-record-row";
 import { type ActionProps } from "../status-overview-inline-item-editor/status-overview-item-actions";
 import { StatusControl } from "../status-overview-outcome-audit/status-overview-status-control";
 import { StatusInput } from "../status-overview-status-input/status-overview-status-input";
 import { VerdictRail } from "../status-overview-status-input/status-overview-verdict-controls";
 import { useOverviewStatusInput } from "../use-item-reply-composer/use-overview-status-input";
+import { useOverviewLayout } from "../week-page/overview-layout-context";
 import { PlannedMark, UnansweredMark } from "../week-page/planned-mark";
-import { RecordConfirmation, RecordLineNotes } from "./status-overview-item-metadata";
+import { RecordConfirmation, RecordLineNotes, WeekItemRow } from "./status-overview-item-metadata";
 import { EditItemDetailsAction, StatusOverviewItemTitle } from "./status-overview-item-title";
-import { useFullWidthTitle } from "./use-full-width-title";
+import { type RecordLineState, useRecordLine } from "./use-record-line";
 
-const idleSubscribe = () => () => undefined;
-
-interface RecordLineState {
-  readonly editor: ActiveRecordEditor | null;
-  readonly submitted: boolean;
-  readonly dirty: boolean;
-  readonly reading: boolean;
-  readonly setReading: Dispatch<SetStateAction<boolean>>;
-  readonly discussion: boolean;
-  readonly setDiscussion: Dispatch<SetStateAction<boolean>>;
-  readonly discussionOrigin: RefObject<HTMLElement | null>;
-  readonly trigger: RefObject<HTMLButtonElement | null>;
-  readonly commentsId: string;
-  readonly editable: boolean;
-  readonly openRecord: () => void;
-  readonly openDiscussion: () => void;
-  readonly moveReason: string | undefined;
-}
-
-function useRecordEditor(item: ActionProps["item"]) {
-  const { active, submitted } = useContext(OverviewRecordContext);
-  const editor = active?.source === item.source && active.id === item.recordId ? active : null;
-  const dirty = useSyncExternalStore(
-    editor?.store.subscribe ?? idleSubscribe,
-    () => editor?.store.isDirty() ?? false,
-    () => false,
-  );
-  return { editor, submitted, dirty };
-}
-
-function useRecordPanels() {
-  const [reading, setReading] = useState(false);
-  const [discussion, setDiscussion] = useState(false);
-  const discussionOrigin = useRef<HTMLElement | null>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const commentsId = useId();
-  function openDiscussion() {
-    discussionOrigin.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setDiscussion(true);
-  }
-  return {
-    reading,
-    setReading,
-    discussion,
-    setDiscussion,
-    discussionOrigin,
-    trigger,
-    commentsId,
-    openDiscussion,
-  };
-}
-
-function useRecordLine(props: ActionProps): RecordLineState {
-  const { item, onEditItem, onEditItemText } = props;
-  const locale = useAppLocale();
-  const record = useRecordEditor(item);
-  const panels = useRecordPanels();
-  const editable =
-    !!item.editTarget && (!!onEditItem || !!onEditItemText || !!record.editor) && !record.submitted;
-  function openRecord() {
-    if (editable) onEditItem?.(item.editTarget);
-    else panels.setReading(true);
-  }
-  return {
-    ...record,
-    ...panels,
-    editable,
-    openRecord,
-    moveReason: overviewMoveReason(item, props.occupied ?? false, locale),
-  };
-}
 interface LineProps {
   readonly actions: ActionProps;
   readonly line: RecordLineState;
@@ -126,13 +45,19 @@ function PendingVerdict({ actions: { item, onVerdict }, line }: LineProps) {
   );
 }
 
-function RecordStatus({
-  actions,
-  line,
-  flow,
-}: LineProps & { readonly flow: ReturnType<typeof useOverviewStatusInput> }) {
+function RecordStatus(
+  props: LineProps & { readonly flow: ReturnType<typeof useOverviewStatusInput> },
+) {
+  const { actions, line, flow } = props;
   const { item, onSetStatus } = actions;
-  if (item.source === "next") return <PlannedMark />;
+  const weekEdit = useOverviewLayout() === "week-page" ? <RecordEdit {...props} /> : undefined;
+  if (item.source === "next")
+    return (
+      <>
+        {weekEdit}
+        <PlannedMark />
+      </>
+    );
   if (item.source === "previous" && item.verdict === "pending") {
     return <PendingVerdict actions={actions} line={line} />;
   }
@@ -145,6 +70,7 @@ function RecordStatus({
       onMoveItem={actions.onMoveItem}
       moveReason={line.moveReason}
       lockReason={flow.lockReason}
+      weekEdit={weekEdit}
     />
   );
 }
@@ -178,41 +104,98 @@ function DiscussionButton({ actions: { item }, line }: LineProps) {
   );
 }
 
-function RecordControls({ actions, line }: LineProps) {
+function RecordEdit({ actions, line }: LineProps) {
+  const visible = line.editable && !!actions.onEditItem && !line.reading;
+  if (line.reserveEdit && !line.reading)
+    return (
+      <span
+        aria-hidden="true"
+        data-reserved-edit=""
+        className="overview-record-detail-action invisible"
+      />
+    );
+  if (!visible) return null;
+  return <EditItemDetailsAction item={actions.item} open={line.openRecord} />;
+}
+
+function RecordControls({ actions, line, status }: LineProps & { readonly status?: JSX.Element }) {
   const { item } = actions;
+  const confirmation = (
+    <RecordConfirmation
+      item={item}
+      onClarify={actions.onClarify}
+      compact={!!status && actions.editable === true}
+    />
+  );
+  const discussion = hasDiscussion(item) && <DiscussionButton actions={actions} line={line} />;
   return (
     <>
-      {line.editable && actions.onEditItem && !line.reading && (
-        <EditItemDetailsAction item={item} open={line.openRecord} />
-      )}
-      {hasDiscussion(item) && <DiscussionButton actions={actions} line={line} />}
-      <RecordConfirmation item={item} onClarify={actions.onClarify} />
+      {status ? confirmation : <RecordEdit actions={actions} line={line} />}
+      {discussion}
+      {status ?? confirmation}
     </>
   );
 }
 
-function RecordLineBody({ actions, line }: LineProps) {
-  const { item } = actions;
-  const flow = useOverviewStatusInput(item, actions.onSetStatus);
-  const below = useFullWidthTitle(line.trigger);
-  const controls = <RecordControls key="controls" actions={actions} line={line} />;
+function RecordTitle({ actions, line }: LineProps) {
+  return (
+    <StatusOverviewItemTitle
+      item={actions.item}
+      activity={actions.activity ?? false}
+      editable={line.editable}
+      reading={line.reading}
+      editor={line.editor}
+      triggerRef={line.trigger}
+      openRecord={line.openRecord}
+      onEditItemText={actions.onEditItemText}
+    />
+  );
+}
+
+function RecordLineBody(props: LineProps) {
+  const weekly = useOverviewLayout() === "week-page";
+  if (usePhone() && weekly) return <PhoneRecordBody {...props} />;
+  return <WideRecordLine {...props} weekly={weekly} />;
+}
+
+function PhoneRecordBody(props: LineProps) {
+  const { item, onVerdict, onRestorePlan } = props.actions;
+  if (item.source !== "previous")
+    return <PhoneRecordRow {...props} triggerRef={props.line.trigger} />;
+  if (item.verdict !== "pending" || onVerdict) return <WideRecordLine {...props} weekly />;
+  return (
+    <div className="grid w-full min-w-0 gap-0.5 wrap-anywhere">
+      <RecordTitle {...props} />
+      <RecordLineNotes item={item} dirty={props.line.dirty} onRestorePlan={onRestorePlan} />
+      <PhoneRecordStatus item={item} dirty={false} />
+    </div>
+  );
+}
+
+function WideRecordLine({ weekly, ...props }: LineProps & { readonly weekly: boolean }) {
+  const { item, onSetStatus, onRestorePlan } = props.actions;
+  const flow = useOverviewStatusInput(item, onSetStatus);
+  const status = <RecordStatus {...props} flow={flow} />;
+  const title = <RecordTitle {...props} />;
+  const input = item.source === "current" && <StatusInput item={item} flow={flow} />;
+  const notes = (
+    <RecordLineNotes item={item} dirty={props.line.dirty} onRestorePlan={onRestorePlan} />
+  );
+  if (!weekly)
+    return (
+      <>
+        {status}
+        {title}
+        <RecordControls {...props} />
+        {input}
+        {notes}
+      </>
+    );
+  const controls = <RecordControls {...props} status={status} />;
   return (
     <>
-      <RecordStatus actions={actions} line={line} flow={flow} />
-      {below && controls}
-      <StatusOverviewItemTitle
-        item={item}
-        activity={actions.activity ?? false}
-        editable={line.editable}
-        reading={line.reading}
-        editor={line.editor}
-        triggerRef={line.trigger}
-        openRecord={line.openRecord}
-        onEditItemText={actions.onEditItemText}
-      />
-      {!below && controls}
-      {item.source === "current" && <StatusInput item={item} flow={flow} />}
-      <RecordLineNotes item={item} dirty={line.dirty} onRestorePlan={actions.onRestorePlan} />
+      <WeekItemRow {...{ item, title, notes, controls }} />
+      {input}
     </>
   );
 }

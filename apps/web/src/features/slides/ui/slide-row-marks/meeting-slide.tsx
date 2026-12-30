@@ -21,7 +21,7 @@ export function MeetingSlideView({ slide }: { readonly slide: MeetingSlide }): J
         data-layout-key={SLIDE_ARTICLE_LAYOUT_KEY}
         data-layout-stability="position-width"
         aria-label={slide.product.title}
-        className="flex flex-1 flex-col p-[1em_0.778em_0.556em] text-lg leading-[1.3] text-[var(--color-foreground)] @5xl:min-h-[52.7778cqw] @5xl:px-[1.556em] @5xl:text-scene"
+        className="flex flex-1 flex-col max-md:p-2 max-md:text-base p-[1em_0.778em_0.556em] text-lg leading-[1.3] text-[var(--color-foreground)] @5xl:min-h-[52.7778cqw] @5xl:px-[1.556em] @5xl:text-scene"
       >
         <MeetingSlideHeader slide={slide} />
         <MeetingSlideColumns

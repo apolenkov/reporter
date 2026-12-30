@@ -26,7 +26,6 @@ function makePrisma(opts: {
   createThrows?: unknown;
   createdId?: string;
   projects?: { id: string }[];
-  activityAttachments?: { activityId: string }[];
 }) {
   const sectionFindUnique = vi.fn().mockResolvedValue(opts.existing ?? null);
   const sectionCreate = vi.fn().mockImplementation(() => {
@@ -35,8 +34,6 @@ function makePrisma(opts: {
   });
   const projectFindMany = vi.fn().mockResolvedValue(opts.projects ?? []);
   const projectStatusCreateMany = vi.fn().mockResolvedValue({ count: 0 });
-  const activityLeadFindMany = vi.fn().mockResolvedValue(opts.activityAttachments ?? []);
-  const activityStatusCreateMany = vi.fn().mockResolvedValue({ count: 0 });
 
   const transaction = vi.fn();
   const queryRaw = vi
@@ -47,8 +44,6 @@ function makePrisma(opts: {
     reportSection: { findUnique: sectionFindUnique, create: sectionCreate },
     project: { findMany: projectFindMany },
     projectStatus: { createMany: projectStatusCreateMany },
-    projectActivityLead: { findMany: activityLeadFindMany },
-    activityStatus: { createMany: activityStatusCreateMany },
     $queryRaw: queryRaw,
     $executeRaw: executeRaw,
     $transaction: transaction,
@@ -65,8 +60,7 @@ function makePrisma(opts: {
     sectionFindUnique,
     sectionCreate,
     projectStatusCreateMany,
-    activityLeadFindMany,
-    activityStatusCreateMany,
+    projectFindMany,
   };
 }
 
@@ -132,7 +126,7 @@ describe("ensureLeadSection", () => {
   });
 
   it("creates a fresh section and seeds unassessed project statuses", async () => {
-    const { client, projectStatusCreateMany } = makePrisma({
+    const { client, projectFindMany, projectStatusCreateMany } = makePrisma({
       createdId: "sec-new",
       projects: [{ id: "p1" }, { id: "p2" }],
     });
@@ -140,6 +134,14 @@ describe("ensureLeadSection", () => {
     const result = await ensureLeadSection(client, REPORT_ID, USER_ID);
 
     expect(result).toEqual({ sectionId: "sec-new" });
+    expect(projectFindMany).toHaveBeenCalledWith({
+      where: {
+        leads: { some: { leadId: USER_ID } },
+        archived: false,
+        stageAssignments: { none: {} },
+      },
+      select: { id: true },
+    });
     expect(projectStatusCreateMany).toHaveBeenCalledTimes(1);
     const arg = projectStatusCreateMany.mock.calls[0]?.[0] as {
       data: { reportSectionId: string; projectId: string; status: string }[];
@@ -154,42 +156,6 @@ describe("ensureLeadSection", () => {
     expect(arg.skipDuplicates).toBe(true);
   });
 
-  it("seeds one unassessed ActivityStatus per attached activity", async () => {
-    const { client, activityLeadFindMany, activityStatusCreateMany } = makePrisma({
-      createdId: "sec-new",
-      activityAttachments: [{ activityId: "act-1" }, { activityId: "act-2" }],
-    });
-
-    await ensureLeadSection(client, REPORT_ID, USER_ID);
-
-    // Only non-archived activities the lead is attached to are considered.
-    expect(activityLeadFindMany).toHaveBeenCalledWith({
-      where: { leadId: USER_ID, activity: { archived: false } },
-      select: { activityId: true },
-    });
-    expect(activityStatusCreateMany).toHaveBeenCalledTimes(1);
-    const arg = activityStatusCreateMany.mock.calls[0]?.[0] as {
-      data: { reportSectionId: string; activityId: string; status: string }[];
-      skipDuplicates: boolean;
-    };
-    expect(arg.data).toEqual([
-      { reportSectionId: "sec-new", activityId: "act-1", status: null },
-      { reportSectionId: "sec-new", activityId: "act-2", status: null },
-    ]);
-    expect(arg.skipDuplicates).toBe(true);
-  });
-
-  it("does not seed activity statuses when the lead has no attachments", async () => {
-    const { client, activityStatusCreateMany } = makePrisma({
-      createdId: "sec-new",
-      activityAttachments: [],
-    });
-
-    await ensureLeadSection(client, REPORT_ID, USER_ID);
-
-    expect(activityStatusCreateMany).not.toHaveBeenCalled();
-  });
-
   it("does not seed statuses when the lead has no active projects", async () => {
     const { client, projectStatusCreateMany } = makePrisma({
       createdId: "sec-new",
@@ -201,13 +167,13 @@ describe("ensureLeadSection", () => {
     expect(projectStatusCreateMany).not.toHaveBeenCalled();
   });
 
-  it("rejects the whole transaction when activity-status seeding fails", async () => {
-    const seedError = new Error("activity status seed failed");
-    const { client, transaction, sectionCreate, activityStatusCreateMany } = makePrisma({
+  it("rejects the whole transaction when project-status seeding fails", async () => {
+    const seedError = new Error("project status seed failed");
+    const { client, transaction, sectionCreate, projectStatusCreateMany } = makePrisma({
       createdId: "sec-new",
-      activityAttachments: [{ activityId: "act-1" }],
+      projects: [{ id: "act-1" }],
     });
-    activityStatusCreateMany.mockRejectedValueOnce(seedError);
+    projectStatusCreateMany.mockRejectedValueOnce(seedError);
 
     await expect(ensureLeadSection(client, REPORT_ID, USER_ID)).rejects.toBe(seedError);
 

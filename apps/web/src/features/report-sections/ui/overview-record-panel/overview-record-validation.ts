@@ -19,29 +19,42 @@ function completedPlan(value: RecordFields): boolean {
   return value.status === "completed" && !!value.nextStepText.trim();
 }
 
+interface RecordChecks {
+  readonly step: boolean;
+  readonly owned: readonly string[];
+  readonly isUnstaged: ActiveRecordEditor["isUnstaged"];
+}
+
 function recordError(
   value: RecordFields,
-  owned: readonly string[],
+  checks: RecordChecks,
   t: AppTranslator<"leadOverview">,
 ): string {
   if (completedPlan(value)) return t("ed.cn");
   if (value.nextStepText.trim() && !safeText().safeParse(value.nextStepText).success) {
     return t("rec.cn");
   }
-  if (
-    value.parent.kind === "product" &&
-    (value.stageNames.length === 0 || value.stageNames.some((name) => !owned.includes(name)))
-  ) {
-    return t("rec.cs");
-  }
-  return "";
+  return stageError(value, checks, t);
+}
+
+function stageError(
+  value: RecordFields,
+  { owned, isUnstaged }: RecordChecks,
+  t: AppTranslator<"leadOverview">,
+) {
+  if (value.parent.kind !== "product") return "";
+  const valid =
+    value.stageNames.length === 0
+      ? isUnstaged?.(value.parent.id)
+      : value.stageNames.every((name) => owned.includes(name));
+  return valid ? "" : t("rec.cs");
 }
 
 export function validationError(
   value: RecordFields,
-  { step, owned }: { readonly step: boolean; readonly owned: readonly string[] },
+  checks: RecordChecks,
   t: AppTranslator<"leadOverview">,
 ): string {
-  const text = step ? value.nextStepText : value.text;
-  return textError(text, t) ?? (step ? "" : recordError(value, owned, t));
+  const text = checks.step ? value.nextStepText : value.text;
+  return textError(text, t) ?? (checks.step ? "" : recordError(value, checks, t));
 }

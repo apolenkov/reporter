@@ -11,8 +11,8 @@ import {
 } from "../../../test-utils/prisma-test-helper/prisma-test-helper";
 import { WeeklyReportPrismaRepository } from "./weekly-report.prisma-repository";
 
-// Portfolio ownership comes from GroupProduct (one group per product), not lead.reportingGroupId.
-describe("WeeklyReportPrismaRepository — GroupProduct scope filter (integration)", () => {
+// Portfolio ownership comes from Project.groupId (one group per product), not lead.reportingGroupId.
+describe("WeeklyReportPrismaRepository — Project.groupId scope filter (integration)", () => {
   const prisma = createTestPrisma();
   const repo = new WeeklyReportPrismaRepository(prisma as unknown as PrismaService);
 
@@ -84,19 +84,15 @@ describe("WeeklyReportPrismaRepository — GroupProduct scope filter (integratio
       ],
     });
 
-    // One project whose lead lives in group A.
+    // One project owned by group A (direct Project.groupId link,
+    // one group per product) whose lead lives in group A.
     await prisma.project.create({
       data: {
         id: PROJECT_ID,
         name: "Group A Platform",
-        leadId: LEAD_A_ID,
+        groupId: GROUP_A_ID,
+        leads: { create: { leadId: LEAD_A_ID } },
       },
-    });
-
-    // Assign the project to group A via the explicit GroupProduct edge
-    // (one group per product).
-    await prisma.groupProduct.create({
-      data: { groupId: GROUP_A_ID, productId: PROJECT_ID },
     });
 
     // One open report — content does not matter for the portfolio
@@ -118,7 +114,7 @@ describe("WeeklyReportPrismaRepository — GroupProduct scope filter (integratio
     await disconnectTestPrisma();
   });
 
-  it("head in the product's group sees it via the GroupProduct edge", async () => {
+  it("head in the product's group sees it via the direct Project.groupId link", async () => {
     const result = expectDefined(
       await repo.getWeeklyReport(REPORT_ID, session("head", GROUP_A_ID)),
     );
@@ -143,11 +139,9 @@ describe("WeeklyReportPrismaRepository — GroupProduct scope filter (integratio
       data: {
         id: GROUP_B_PRODUCT_ID,
         name: "Group B Platform",
-        leadId: LEAD_A_ID,
+        groupId: GROUP_B_ID,
+        leads: { create: { leadId: LEAD_A_ID } },
       },
-    });
-    await prisma.groupProduct.create({
-      data: { groupId: GROUP_B_ID, productId: GROUP_B_PRODUCT_ID },
     });
 
     const result = expectDefined(
@@ -159,15 +153,15 @@ describe("WeeklyReportPrismaRepository — GroupProduct scope filter (integratio
     expect(productIds).not.toContain(GROUP_B_PRODUCT_ID);
   });
 
-  it("a project with NO GroupProduct row is invisible to scoped sessions (regression guard)", async () => {
-    // A second project with no GroupProduct edge must be invisible to both
-    // heads — visibility comes exclusively from the join.
+  it("a project with NO groupId is invisible to scoped sessions (regression guard)", async () => {
+    // A second project with no groupId must be invisible to both
+    // heads — visibility comes exclusively from the direct link.
     const ORPHAN_ID = "a0000000-0000-4000-a000-0000000000d2";
     await prisma.project.create({
       data: {
         id: ORPHAN_ID,
         name: "Orphan Product",
-        leadId: LEAD_A_ID,
+        leads: { create: { leadId: LEAD_A_ID } },
       },
     });
 
@@ -182,13 +176,13 @@ describe("WeeklyReportPrismaRepository — GroupProduct scope filter (integratio
     expect(resultB.readModel.portfolioOverview.map((p) => p.productId)).not.toContain(ORPHAN_ID);
   });
 
-  it("admin session is unscoped and sees every project regardless of GroupProduct edges", async () => {
+  it("admin session is unscoped and sees every project regardless of group ownership", async () => {
     const ORPHAN_ID = "a0000000-0000-4000-a000-0000000000d3";
     await prisma.project.create({
       data: {
         id: ORPHAN_ID,
         name: "Orphan Product For Admin",
-        leadId: LEAD_A_ID,
+        leads: { create: { leadId: LEAD_A_ID } },
       },
     });
 
@@ -210,7 +204,7 @@ describe("WeeklyReportPrismaRepository — GroupProduct scope filter (integratio
     const CROSS_PROJECT_ID = "a0000000-0000-4000-a000-0000000000d4";
     const SECTION_A_ID = "a0000000-0000-4000-a000-0000000000f1";
 
-    // Lead B owns a product joined to group A — only way it surfaces to head A.
+    // Lead B (group B) staffs a product owned by group A — only way it surfaces to head A.
     async function createCrossGroupProduct() {
       await prisma.user.create({
         data: {
@@ -228,11 +222,9 @@ describe("WeeklyReportPrismaRepository — GroupProduct scope filter (integratio
         data: {
           id: CROSS_PROJECT_ID,
           name: "Cross Group Product",
-          leadId: LEAD_B_ID,
+          groupId: GROUP_A_ID,
+          leads: { create: { leadId: LEAD_B_ID } },
         },
-      });
-      await prisma.groupProduct.create({
-        data: { groupId: GROUP_A_ID, productId: CROSS_PROJECT_ID },
       });
     }
 
@@ -434,9 +426,9 @@ describe("WeeklyReportPrismaRepository — GroupProduct scope filter (integratio
       });
     });
 
-    it("published period: cross-group GroupProduct edge removed AFTER publish still triggers the signal", async () => {
-      // The edge that made the product visible to head A is gone from the live
-      // tables, so the scoped live query no longer returns it — but the
+    it("published period: cross-group product detached from its group AFTER publish still triggers the signal", async () => {
+      // The ownership link that made the product visible to head A is gone from
+      // the live tables, so the scoped live query no longer returns it — but the
       // snapshot still delivers it, so the signal must still fire.
       await createCrossGroupProduct();
       await publishWithSnapshot([
@@ -451,8 +443,9 @@ describe("WeeklyReportPrismaRepository — GroupProduct scope filter (integratio
           ownerGroupId: GROUP_B_ID,
         },
       ]);
-      await prisma.groupProduct.deleteMany({
-        where: { productId: CROSS_PROJECT_ID },
+      await prisma.project.update({
+        where: { id: CROSS_PROJECT_ID },
+        data: { groupId: null },
       });
 
       const result = expectDefined(

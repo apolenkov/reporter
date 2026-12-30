@@ -108,6 +108,7 @@ export const assembledReportSchema = assembledReportObjectSchema
  */
 export const publishedReportSnapshotSchema = assembledReportObjectSchema
   .extend({
+    schemaVersion: z.union([z.literal(1), z.literal(2)]).optional(),
     status: z.literal("published"),
     publishedAt: z.coerce.date(),
     sections: z.array(publishedReportSectionReadModelSchema).readonly(),
@@ -120,6 +121,18 @@ export const publishedReportSnapshotSchema = assembledReportObjectSchema
       })
       .optional(),
   })
+  .refine(
+    (snapshot) =>
+      snapshot.schemaVersion !== 2 ||
+      snapshot.sections.every(
+        (section) =>
+          section.activities.length === 0 &&
+          ![...section.items, ...section.risks, ...section.decisions].some(
+            (row) => row.activityId != null,
+          ),
+      ),
+    "Legacy activity records cannot appear in a version 2 snapshot.",
+  )
   .superRefine(addReportIdentityIssues)
   .readonly();
 
@@ -175,22 +188,25 @@ const escalationIdentityShape = {
   leadName: z.string().min(1),
 };
 
+// An unstaged project has an empty joined label. The section validates stage ownership.
+const riskEscalationShape = {
+  ...escalationIdentityShape,
+  stageName: z.string(),
+  description: z.string(),
+};
+
 /** Describes a head-facing call-out that requires attention. */
 export const escalationSchema = z.discriminatedUnion("type", [
   z
     .object({
       type: z.literal("blocked"),
-      ...escalationIdentityShape,
-      stageName: z.string().min(1),
-      description: z.string(),
+      ...riskEscalationShape,
     })
     .readonly(),
   z
     .object({
       type: z.literal("unresolved_risk"),
-      ...escalationIdentityShape,
-      stageName: z.string().min(1),
-      description: z.string(),
+      ...riskEscalationShape,
     })
     .readonly(),
   z

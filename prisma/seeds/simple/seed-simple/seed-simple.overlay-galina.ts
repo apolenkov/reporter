@@ -54,7 +54,7 @@ export async function seedGalinaOverlay(prisma: PrismaClient): Promise<void> {
       id: "a0000000-0000-4000-8000-000000007022",
       stableId: "a0000000-0000-4000-8000-000000007022",
       reportSectionId: SECTION_ID,
-      productId: PROD_CRM,
+      projectId: PROD_CRM,
       text: "Принять Material Design 3 как базовую дизайн-систему для портала",
       owner: "Малиновая Галина",
       impact: "Ускоряет разработку компонентов на 30%",

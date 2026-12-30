@@ -160,12 +160,20 @@ function ProductNameField({
 
 type ProductFormFieldsProps = Pick<
   ProductEditDialogProps,
-  "form" | "onFormChange" | "duplicateName" | "leads" | "retainedOwner" | "leadProductCount"
+  | "form"
+  | "onFormChange"
+  | "duplicateName"
+  | "leads"
+  | "retainedOwner"
+  | "leadProductCount"
+  | "editingProduct"
 > & { readonly showErrors: boolean };
 
 function ProductFormFields(props: ProductFormFieldsProps) {
   const { form, onFormChange } = props;
   const missing = useMissingValue(props.showErrors);
+  const t = useTranslations("adminCore");
+  const names = props.editingProduct?.assignedLeads?.map((lead) => lead.name).join(", ");
   return (
     <>
       <ProductNameField
@@ -174,38 +182,42 @@ function ProductFormFields(props: ProductFormFieldsProps) {
         onFormChange={onFormChange}
         error={missing(form.name)}
       />
-      <LeadOwnerField
-        value={form.leadId}
-        onChange={(leadId) => {
-          onFormChange({ ...form, leadId });
-        }}
-        leads={props.leads}
-        retainedOwner={props.retainedOwner}
-        leadProductCount={props.leadProductCount}
-        error={missing(form.leadId)}
-      />
+      {names ? (
+        <p className="break-words">{t("products.assignedReporters", { names })}</p>
+      ) : (
+        <LeadOwnerField
+          value={form.leadId}
+          onChange={(leadId) => {
+            onFormChange({ ...form, leadId });
+          }}
+          leads={props.leads}
+          retainedOwner={props.retainedOwner}
+          leadProductCount={props.leadProductCount}
+          error={missing(form.leadId)}
+        />
+      )}
     </>
   );
 }
 
-export function ProductEditDialog({
-  editingProduct,
-  canSave,
-  isSaving,
-  failure,
-  recordChanged,
-  onShowLatest,
-  onSave,
-  onClose,
-  ...fields
-}: ProductEditDialogProps): JSX.Element {
+export function ProductEditDialog(props: ProductEditDialogProps): JSX.Element {
+  const {
+    editingProduct,
+    canSave,
+    isSaving,
+    failure,
+    recordChanged,
+    onShowLatest,
+    onSave,
+    onClose,
+  } = props;
   const t = useTranslations("adminCore");
   return (
     <AdminEntityDialog
       title={editingProduct ? t("products.editTitle") : t("products.addTitle")}
       saveLabel={editingProduct ? t("products.saveChanges") : t("products.addTitle")}
       fieldsLabel={t("products.fieldsAria")}
-      form={fields.form}
+      form={props.form}
       canSave={canSave}
       isSaving={isSaving}
       failure={failure}
@@ -214,7 +226,7 @@ export function ProductEditDialog({
       onSave={onSave}
       onClose={onClose}
     >
-      {(showErrors) => <ProductFormFields {...fields} showErrors={showErrors} />}
+      {(showErrors) => <ProductFormFields {...props} showErrors={showErrors} />}
     </AdminEntityDialog>
   );
 }

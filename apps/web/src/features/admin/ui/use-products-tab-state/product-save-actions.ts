@@ -1,4 +1,4 @@
-import type { AdminProject } from "@weeklyreport/shared";
+import type { AdminProjectSaveInput } from "@weeklyreport/shared";
 import { toast } from "sonner";
 
 import { toAdminProjectInput, UnresolvedProjectLeadError } from "../../model/admin-types/admin";
@@ -9,15 +9,19 @@ interface ProductSaveContext {
   readonly form: ProductFormData;
   readonly editingProduct: AdminProductView | null;
   readonly getUserById: (id: string) => AdminUserView | undefined;
-  readonly saveProject: (input: AdminProject) => void;
-  readonly restoreProject: (input: AdminProject) => void;
+  readonly saveProject: (
+    input: ReturnType<typeof toAdminProjectInput> | AdminProjectSaveInput,
+  ) => void;
+  readonly restoreProject: (
+    input: ReturnType<typeof toAdminProjectInput> | AdminProjectSaveInput,
+  ) => void;
   readonly unresolvedLeadMessage: string;
 }
 
 interface ProjectWrite {
   readonly fields: { name: string; leadOwnerId: string; archived: boolean };
   readonly existing: AdminProductView | null;
-  readonly send: (input: AdminProject) => void;
+  readonly send: ProductSaveContext["saveProject"];
 }
 
 interface ProductSaveActions {
@@ -28,6 +32,16 @@ interface ProductSaveActions {
 // Only an unresolved lead is recoverable here — the draft may hold a stale
 // owner id after a users refresh. Anything else escapes to the caller.
 function writeProject(context: ProductSaveContext, { fields, existing, send }: ProjectWrite) {
+  if (existing?.assignedLeads && existing.updatedAt && !fields.leadOwnerId) {
+    send({
+      id: existing.id,
+      name: fields.name.trim(),
+      archived: fields.archived,
+      keepLeads: true,
+      expectedUpdatedAt: new Date(existing.updatedAt),
+    });
+    return true;
+  }
   try {
     const input = toAdminProjectInput(
       { ...fields, leadName: context.getUserById(fields.leadOwnerId)?.name },

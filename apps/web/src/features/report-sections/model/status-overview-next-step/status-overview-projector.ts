@@ -13,6 +13,7 @@ import { createTranslatorFor } from "../../../../i18n/translate";
 import { activityDisplayTitle } from "../../../../shared/lib/activity/activity-display";
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import { hasCompleteRiskDetails } from "../alarms/risk-completeness";
+import { isUnstagedProject } from "../stage-ownership/stage-ownership";
 import {
   buildStatusOverviewColumns,
   statusOverviewItemParent,
@@ -85,7 +86,7 @@ function productName(
 ): string {
   for (const section of sections) {
     const project = section.projects.find((entry) => entry.projectId === id);
-    if (project) return project.projectName;
+    if (project) return project.catalogName ?? project.projectName;
     const referenced = section.referencedProjects.find((entry) => entry.projectId === id);
     if (referenced) return referenced.projectName;
   }
@@ -103,27 +104,58 @@ function productRollup(project: SectionProject | undefined, source: StatusOvervi
   return { status, unbackedMark, stages: projectStages(source, project) };
 }
 
+type UnitPresentation = Pick<
+  StatusOverviewUnit,
+  | "name"
+  | "historical"
+  | "status"
+  | "unbackedMark"
+  | "stages"
+  | "linkedProducts"
+  | "activityFields"
+  | "unstaged"
+>;
+
+function projectLabels(
+  project: SectionProject | undefined,
+  catalogueName: string,
+  unstaged: boolean,
+) {
+  return {
+    name: activityDisplayTitle({
+      activityName: catalogueName,
+      titleOverride: project?.titleOverride,
+    }),
+    ...(unstaged && { unstaged: true }),
+    ...(project &&
+      (unstaged || Boolean(project.titleOverride ?? project.note)) && {
+        activityFields: {
+          titleOverride: project.titleOverride ?? null,
+          description: project.note ?? null,
+          catalogueName,
+        },
+      }),
+    linkedProducts: [...new Set(project?.linkedProducts?.map((link) => link.productName) ?? [])],
+  };
+}
+
 function buildProductPresentation(
   id: string,
   { current, previous }: ComparedSections,
   t: ReturnType<typeof createTranslatorFor>,
-): Pick<
-  StatusOverviewUnit,
-  "name" | "historical" | "status" | "unbackedMark" | "stages" | "linkedProducts"
-> {
+): UnitPresentation {
   const currentProject = current.projects.find((entry) => entry.projectId === id);
   const previousProject = previous?.projects.find((entry) => entry.projectId === id);
-  const rollup = productRollup(
-    currentProject ?? previousProject,
-    currentProject ? current : previous,
-  );
+  const project = currentProject ?? previousProject;
+  const rollup = productRollup(project, currentProject ? current : previous);
+  const catalogueName = productName(id, previous ? [current, previous] : [current], t);
+  const unstaged = isUnstagedProject(current.projects, id);
   return {
-    name: productName(id, previous ? [current, previous] : [current], t),
+    ...projectLabels(project, catalogueName, unstaged),
     historical: currentProject == null,
     status: trafficLightToCanonical(rollup.status),
     unbackedMark: rollup.unbackedMark,
     stages: rollup.stages,
-    linkedProducts: [],
   };
 }
 
@@ -140,10 +172,7 @@ function buildActivityPresentation(
   id: string,
   { current, previous, editable }: ComparedSections & { readonly editable: boolean },
   t: ReturnType<typeof createTranslatorFor>,
-): Pick<
-  StatusOverviewUnit,
-  "name" | "historical" | "status" | "unbackedMark" | "stages" | "linkedProducts" | "activityFields"
-> {
+): UnitPresentation {
   const currentActivity = current.activities.find((entry) => entry.activityId === id);
   const previousActivity = previous?.activities.find((entry) => entry.activityId === id);
   const activity =
@@ -185,6 +214,7 @@ function riskRecords(
       recordId: risk.id,
       stableId: risk.stableId,
       kind: "risk" as const,
+      severity: risk.severity,
       text: risk.risk,
       details: [
         [t("sh.i"), risk.impact],

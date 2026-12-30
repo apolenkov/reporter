@@ -73,7 +73,6 @@ const DATA: Record<string, unknown> = {
   "admin.listStageAssignmentCounts": [],
   "admin.listProductGroupOwnership": [],
   "admin.listStages": [],
-  "projectActivity.list": [],
   "admin.snapshot": {
     users: [],
     groups: [],

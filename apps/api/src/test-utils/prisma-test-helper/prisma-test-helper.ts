@@ -264,25 +264,15 @@ function seedTestGroup(prisma: PrismaClient) {
   });
 }
 
-async function seedOwnedProject(prisma: PrismaClient, groupId: string, leadId: string) {
-  const project = await prisma.project.create({
+function seedOwnedProject(prisma: PrismaClient, groupId: string, leadId: string) {
+  return prisma.project.create({
     data: {
       id: TEST_IDS.project,
       name: "Test Project 1",
-      leadId,
-    },
-  });
-
-  // Product ownership is an explicit invariant: every fixture project must
-  // have exactly one GroupProduct edge, independently of the lead's group.
-  await prisma.groupProduct.create({
-    data: {
       groupId,
-      productId: project.id,
+      leads: { create: { leadId } },
     },
   });
-
-  return project;
 }
 
 async function seedDraftReport(prisma: PrismaClient, authorId: string) {

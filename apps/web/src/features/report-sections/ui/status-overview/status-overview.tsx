@@ -10,9 +10,10 @@ import {
 } from "../../model/stage-ownership/status-overview-lineage";
 import { weekEntryTextsIndex } from "../overview-record-context/overview-duplicate-entry-text";
 import { OverviewWeekEntryTexts } from "../overview-record-context/overview-record-context";
-import { StageLegend } from "../overview-record-context/overview-stages";
+import { LegendStages, StageLegend } from "../overview-record-context/overview-stages";
 import { OverviewWeekGrid } from "../overview-week-grid/overview-week-grid";
 import { ReportHealthPulseView } from "../overview-week-grid/report-health-pulse";
+import { PhoneWeekPeriods } from "../phone/phone-week-subtitle";
 import { STATUS_OVERVIEW_COLUMN_HEADER_IDS } from "../status-overview-item-metadata/status-overview-layout";
 import type { StatusOverviewProps as OverviewContentProps } from "../status-overview-outcome-audit/status-overview-props";
 import {
@@ -25,7 +26,7 @@ import { type OverviewLayout, OverviewLayoutContext } from "../week-page/overvie
 import { ColumnHeading, StepsList, UnitsEmptyState } from "./overview-static-blocks";
 
 export type StatusOverviewProps = OverviewContentProps & {
-  /** `week-page` is the lead's editable week; every other screen keeps `classic`. */
+  /** `week-page` is the lead's week; every other screen keeps `classic`. */
   readonly variant?: OverviewLayout | undefined;
 };
 
@@ -75,7 +76,7 @@ function StatusOverviewMeta({ overview }: { readonly overview: StatusOverviewPro
   return (
     <div className="mb-2 flex flex-wrap items-center justify-end gap-3">
       {previousPlanSource ? (
-        <span className="text-xs text-[var(--color-muted-foreground)]">
+        <span className="text-xs text-[var(--color-muted-foreground)] max-md:sr-only">
           {t("ov.pp", { source: tc(`previousPlan.${previousPlanSource}`) })}
         </span>
       ) : null}
@@ -189,13 +190,14 @@ function UnitCards(props: UnitCardsProps) {
   if (overview.model.units.length === 0) return <UnitsEmptyState awaitsAssignment={editsWeek} />;
   const quiet = overview.variant === "week-page";
   if (!quiet) return <UnitGroupCards {...props} quiet={false} />;
+  const unitKeys = UNIT_GROUPS.flatMap(({ kind }) =>
+    overview.model.units.filter((unit) => unit.kind === kind).map((unit) => unit.key),
+  );
   // The fold of one card is the fold of the week: shared, remembered, and
   // opened again by a command or a link into a collapsed card.
   return (
-    <UnitCollapseProvider>
-      {!overview.hideStepsList && (
-        <UnitCollapseAll unitKeys={overview.model.units.map((unit) => unit.key)} />
-      )}
+    <UnitCollapseProvider unitKeys={unitKeys}>
+      {!overview.hideStepsList && <UnitCollapseAll unitKeys={unitKeys} />}
       <UnitGroupCards {...props} quiet />
     </UnitCollapseProvider>
   );
@@ -211,21 +213,6 @@ function HealthPulse({ health, inspecting }: HealthPulseProps) {
   return <ReportHealthPulseView health={health} onInspect={inspecting.openInspection} />;
 }
 
-interface ReadOnlyNotesProps extends HealthPulseProps {
-  readonly overview: StatusOverviewProps;
-}
-
-// A submitted report keeps its inspection tools.
-function ReadOnlyNotes({ overview, health, inspecting }: ReadOnlyNotesProps) {
-  return (
-    <div className="mt-4">
-      <HealthPulse health={health} inspecting={inspecting} />
-      <StageLegend />
-      <StatusOverviewMeta overview={overview} />
-    </div>
-  );
-}
-
 function OverviewHeading({ id }: { readonly id: string }) {
   const t = useTranslations("leadOverview");
   return (
@@ -235,7 +222,8 @@ function OverviewHeading({ id }: { readonly id: string }) {
   );
 }
 
-interface OverviewBodyProps extends ReadOnlyNotesProps {
+interface OverviewBodyProps extends HealthPulseProps {
+  readonly overview: StatusOverviewProps;
   readonly grid: ReturnType<typeof weekGridProps>;
   readonly showProgress: boolean;
   readonly idPrefix: string;
@@ -259,7 +247,10 @@ function OverviewBody(props: OverviewBodyProps) {
         <UnitCards idPrefix={idPrefix} overview={overview} lineage={lineage} health={inspecting} />
       </OverviewWeekGrid>
       {quiet && !overview.editable ? (
-        <ReadOnlyNotes overview={overview} health={health} inspecting={inspecting} />
+        <div className="mt-4">
+          <StatusOverviewMeta overview={overview} />
+          <LegendStages />
+        </div>
       ) : null}
     </>
   );
@@ -269,15 +260,19 @@ function OverviewBody(props: OverviewBodyProps) {
 function OverviewProviders({
   variant,
   texts,
+  periods,
   children,
 }: {
+  readonly periods: StatusOverviewProps["model"]["periods"];
   readonly variant: OverviewLayout;
   readonly texts: ReadonlyMap<string, readonly string[]>;
   readonly children: ReactNode;
 }): JSX.Element {
   return (
     <OverviewLayoutContext.Provider value={variant}>
-      <OverviewWeekEntryTexts.Provider value={texts}>{children}</OverviewWeekEntryTexts.Provider>
+      <PhoneWeekPeriods value={periods}>
+        <OverviewWeekEntryTexts.Provider value={texts}>{children}</OverviewWeekEntryTexts.Provider>
+      </PhoneWeekPeriods>
     </OverviewLayoutContext.Provider>
   );
 }
@@ -290,7 +285,7 @@ export function StatusOverview(props: StatusOverviewProps): JSX.Element {
   const grid = weekGridProps(props, lineage);
   const weekEntryTexts = useMemo(() => weekEntryTextsIndex(model.units), [model.units]);
   return (
-    <OverviewProviders variant={variant} texts={weekEntryTexts}>
+    <OverviewProviders variant={variant} texts={weekEntryTexts} periods={model.periods}>
       <section
         aria-labelledby={`${idPrefix}-heading`}
         data-testid="status-overview"

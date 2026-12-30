@@ -181,6 +181,29 @@ interface ActiveWorkspace {
   activeReportSectionId: string | null;
 }
 
+async function currentPublication(prisma: PrismaClient, authorId: string) {
+  // A published week still occupies its date range. Reopening makes existing
+  // sections editable, but must never seed a second period or a new section.
+  const now = new Date();
+  return prisma.report.findFirst({
+    where: {
+      status: "published",
+      archived: false,
+      publishedAt: { not: null },
+      periodStart: { lte: now },
+      periodEnd: { gte: now },
+      OR: [
+        { periodStatus: "published", periodState: "published" },
+        { periodStatus: "reopened", periodState: "open", reopenedAt: { not: null } },
+      ],
+    },
+    select: {
+      periodStatus: true,
+      sections: { where: { authorId }, select: { id: true, reportId: true } },
+    },
+  });
+}
+
 // A lead with no active section gets their workspace provisioned (period +
 // section) through the injected seam — auth does not own that persistence.
 async function findOrProvisionActiveSection(
@@ -188,13 +211,22 @@ async function findOrProvisionActiveSection(
   user: { id: string; role: string },
   provisionLeadWorkspace: ProvisionLeadWorkspace,
 ): Promise<{ id: string; reportId: string } | null> {
-  // Multiple draft reports possible; order by report.createdAt so pick is recency, not insert order.
+  // For leads the PeriodState enum puts open above scheduled in descending order.
+  // A backfill can create several weeks together, or create an older week last.
   const existingSection = await prisma.reportSection.findFirst({
     where: { authorId: user.id, report: LIVE_REPORT_WHERE },
     select: { id: true, reportId: true },
-    orderBy: { report: { createdAt: "desc" } },
+    orderBy:
+      user.role === "lead"
+        ? [{ report: { periodState: "desc" } }, { report: { periodStart: "desc" } }]
+        : { report: { createdAt: "desc" } },
   });
   if (existingSection || user.role !== "lead") return existingSection;
+
+  const publication = await currentPublication(prisma, user.id);
+  if (publication) {
+    return publication.periodStatus === "reopened" ? (publication.sections[0] ?? null) : null;
+  }
 
   const provisioned = await provisionLeadWorkspace(user.id);
   return { id: provisioned.sectionId, reportId: provisioned.reportId };

@@ -150,7 +150,7 @@ describe("one product status on every screen", () => {
       expected.flatMap(({ status }) => (status === "empty" ? [] : [status])),
     );
     expect(lead?.attentionLabel).toBe(
-      "Blocked · Products with a status but without a risk or blocker: 2",
+      "Blocked · Objects with a status but without a risk or blocker: 2",
     );
   });
 });
@@ -166,8 +166,8 @@ describe("a mark without a risk in the totals", () => {
     expect(projectReportHealthPulse(overviewOf(own).units, own)).toMatchObject({
       blocked: 2,
       atRisk: 1,
-      // A marked product has no status until a risk is written.
-      missing: 4,
+      // Readiness also excludes the default green mark without a complete risk.
+      missing: 5,
       marked: 2,
       total: STATUS_RULE_CASES.length,
     });

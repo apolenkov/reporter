@@ -14,7 +14,7 @@ function line(): HTMLElement {
 }
 
 describe("RecordLine keys and press", () => {
-  it("puts clarification before a full-width title in the keyboard order", () => {
+  it("puts a full-width title before clarification in the keyboard order", () => {
     const style = document.createElement("style");
     style.textContent = ".overview-record-trigger { flex-basis: 100% }";
     document.head.append(style);
@@ -29,8 +29,8 @@ describe("RecordLine keys and press", () => {
       expect(line()).toHaveAttribute("tabindex", "-1");
       const controls = [...line().querySelectorAll<HTMLElement>("[data-overview-focus]")];
       expect(controls.map((control) => control.dataset.overviewFocus)).toEqual([
-        "clarify:current:stable-1",
         "title:current:stable-1",
+        "clarify:current:stable-1",
       ]);
     } finally {
       style.remove();

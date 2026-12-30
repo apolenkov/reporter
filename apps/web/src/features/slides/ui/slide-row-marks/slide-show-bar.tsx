@@ -64,7 +64,7 @@ function Pager({ index, total, onGo }: Omit<SlideShowBarProps, "onExit">) {
 export function SlideShowBar({ onExit, ...pager }: SlideShowBarProps): JSX.Element {
   const t = useTranslations("siteSlides");
   return (
-    <div className="relative flex min-h-12.5 shrink-0 items-center justify-between gap-2 border-t border-[var(--color-border)] bg-[var(--color-surface-muted)] px-3 sm:justify-center print:hidden">
+    <div className="relative flex max-md:flex-wrap max-md:justify-center min-h-12.5 shrink-0 items-center justify-between gap-2 border-t border-[var(--color-border)] bg-[var(--color-surface-muted)] px-3 sm:justify-center print:hidden">
       <Pager {...pager} />
       <Button
         type="button"

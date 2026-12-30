@@ -39,7 +39,6 @@ export interface ItemEditDraftSetters {
   readonly setText: (value: SetStateAction<string>) => void;
   readonly setNextStepText: (value: SetStateAction<string>) => void;
   readonly setStatus: (value: SetStateAction<ItemStatus>) => void;
-  readonly setStartingStatus: (value: ItemStatus) => void;
   readonly setPausedReason: (value: SetStateAction<string>) => void;
   readonly setParent: (value: SetStateAction<RecordParent>) => void;
   readonly setPriorityRank: (value: SetStateAction<number | null>) => void;
@@ -164,10 +163,6 @@ function draftSetters(update: UpdateDraft, choose: () => void): ItemEditDraftSet
     },
     setStatus: (value: SetStateAction<ItemStatus>) => {
       choose();
-      update("status", value);
-    },
-    // The week's starting progress; never counts as the lead's own choice.
-    setStartingStatus: (value: ItemStatus) => {
       update("status", value);
     },
     setPausedReason: (value: SetStateAction<string>) => {

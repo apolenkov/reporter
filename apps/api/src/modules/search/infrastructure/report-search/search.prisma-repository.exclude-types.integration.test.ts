@@ -44,11 +44,9 @@ describe("SearchPrismaRepository excludeTypes (integration)", () => {
       data: {
         id: PROJECT_ID,
         name: `${QUERY} platform`,
-        leadId: LEAD_ID,
+        groupId: GROUP_ID,
+        leads: { create: { leadId: LEAD_ID } },
       },
-    });
-    await prisma.groupProduct.create({
-      data: { groupId: GROUP_ID, productId: PROJECT_ID },
     });
     await prisma.report.create({
       data: {
@@ -103,7 +101,7 @@ describe("SearchPrismaRepository excludeTypes (integration)", () => {
       data: {
         id: DECISION_ID,
         reportSectionId: SECTION_ID,
-        productId: PROJECT_ID,
+        projectId: PROJECT_ID,
         text: `${QUERY} decision`,
         owner: "owner",
         impact: "high",

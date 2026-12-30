@@ -6,14 +6,12 @@
     "dashboard": "Dashboard",
     "trends": "Trends",
     "admin": "Admin",
-    "pdfExports": "PDF exports",
     "feedback": "Feedback"
   },
   "titles": {
     "history": "Past weeks and closed reports",
     "status": "Open the current summary report",
-    "trends": "Status and risk changes over recent periods",
-    "pdfExports": "Failed PDF exports and how to retry them"
+    "trends": "Status and risk changes over recent periods"
   },
   "menu": {
     "build": "Build {stamp} MSK",
@@ -53,8 +51,7 @@
   "adminTabs": {
     "users": "Users",
     "groups": "Groups",
-    "products": "Products",
-    "activities": "Activities",
+    "products": "Report objects",
     "periods": "Periods",
     "reminders": "Reminders",
     "reopen": "Reopen requests",

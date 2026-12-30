@@ -46,29 +46,42 @@ interface CarryableChildRows {
   })[];
 }
 
-// Select the source's own past rows that carry forward. Fill From honours the
-// XOR parent: an activity-parented record carries ONLY when its activity is
-// still attached to the target (else the XOR CHECK aborts the whole fill).
+// Staged objects belong to the target author through their stage assignments.
+// Objects without stages are attached by a status on this specific section.
+async function targetProjectIdsForFill(prisma: Prisma.TransactionClient, targetSectionId: string) {
+  const projects = await prisma.project.findMany({
+    where: {
+      archived: false,
+      OR: [
+        {
+          stageAssignments: {
+            some: { user: { authoredReportSections: { some: { id: targetSectionId } } } },
+          },
+        },
+        {
+          stageAssignments: { none: {} },
+          projectStatuses: { some: { reportSectionId: targetSectionId } },
+        },
+      ],
+    },
+    select: { id: true },
+  });
+  return new Set(projects.map((row) => row.id));
+}
+
 async function selectCarryableChildRows(
   prisma: Prisma.TransactionClient,
   targetSectionId: string,
   source: PrismaReportSectionWithRelations,
 ): Promise<CarryableChildRows> {
-  const targetActivityIds = new Set(
-    (
-      await prisma.activityStatus.findMany({
-        where: { reportSectionId: targetSectionId },
-        select: { activityId: true },
-      })
-    ).map((row) => row.activityId),
-  );
+  const targetProjectIds = await targetProjectIdsForFill(prisma, targetSectionId);
   // Fill creates fresh identities, so order the source before the copy loses its keys.
   return {
     itemsToCopy: source.items
-      .filter((row) => row.resolution == null && isCarryable(row, targetActivityIds))
+      .filter((row) => row.resolution == null && isCarryable(row, targetProjectIds))
       .toSorted(compareReportRecords),
-    risksToCopy: carryableRisks(source.risks, targetActivityIds).toSorted(compareReportRecords),
-    decisionsToCopy: carryableDecisions(source.decisions, targetActivityIds).toSorted(
+    risksToCopy: carryableRisks(source.risks, targetProjectIds).toSorted(compareReportRecords),
+    decisionsToCopy: carryableDecisions(source.decisions, targetProjectIds).toSorted(
       compareReportRecords,
     ),
   };
@@ -161,25 +174,19 @@ async function insertCarriedRows(
   targetSectionId: string,
   { itemsToCopy, risksToCopy, decisionsToCopy }: CarryableChildRows,
 ): Promise<void> {
-  // Copy items from source. Next Week source items become Current Week
-  // suggestions in the target period. Activity-parented items ride the
-  // XOR parent — carry activityId (product FK null) only when re-attached.
+  // Next-week suggestions become current work in the target period.
   if (itemsToCopy.length > 0) {
     await tx.item.createMany({
       data: toFilledItemRows(itemsToCopy, targetSectionId),
     });
   }
 
-  // Copy risks from source (same XOR-parent carry rule as items).
   if (risksToCopy.length > 0) {
     await tx.risk.createMany({
       data: toFilledRiskRows(risksToCopy, targetSectionId),
     });
   }
 
-  // Copy decisions from source. A decision is product- OR activity-
-  // parented (XOR); carry the activity case only when re-attached, the
-  // product case always. isCarryable(null activityId) == true handles both.
   if (decisionsToCopy.length > 0) {
     await tx.decision.createMany({
       data: toFilledDecisionRows(decisionsToCopy, targetSectionId),

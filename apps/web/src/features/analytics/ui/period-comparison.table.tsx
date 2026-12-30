@@ -33,9 +33,10 @@ function riskDeltaText(delta: number): string {
 type ComparisonRow = PeriodComparisonOutput["rows"][number];
 
 function ComparisonRows({ rows }: { readonly rows: readonly ComparisonRow[] }) {
+  const t = useTranslations("headDashboard");
   return rows.map((r) => (
     <tr key={r.projectId}>
-      <StickyRowHeader>{r.projectName}</StickyRowHeader>
+      <StickyRowHeader>{r.projectName || t("trends.unnamedObject")}</StickyRowHeader>
       <DataCell className={STATUS_CELL_CLASS}>
         <SlideStatusBadge status={trafficLightToCanonical(r.statusB)} labelVariant="screen" />
       </DataCell>

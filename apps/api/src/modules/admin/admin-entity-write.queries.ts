@@ -11,7 +11,10 @@ import {
 import type { PrismaService } from "../../infrastructure/prisma/prisma.service";
 import { isUniqueViolation } from "../../lib/logger/prisma-unique-violation";
 import { reconcileProjectAssignment } from "../../lib/logger/project-assignment.js";
-import { lockUserAndAssertActivityAssignments } from "../../lib/saml-env-keys/user-activity-assignment.js";
+import {
+  lockUser,
+  lockUserAndAssertActivityAssignments,
+} from "../../lib/saml-env-keys/user-activity-assignment.js";
 import {
   AdminLastAdminError,
   AdminProjectNotFoundError,
@@ -159,14 +162,16 @@ async function assertNoPublishedHistory(prisma: PrismaService, userId: string): 
   }
 }
 
-// A user still referenced by a section or project is an existing-resource
-// conflict, not a silent keep. A reference that commits after this count
-// races the delete and surfaces as P2003 in removeUser.
-async function assertNoReferences(prisma: PrismaService, userId: string): Promise<void> {
-  const hasReferences =
-    (await prisma.reportSection.count({ where: { authorId: userId } })) > 0 ||
-    (await prisma.project.count({ where: { leadId: userId } })) > 0;
-  if (hasReferences) {
+async function assertNoReferences(prisma: Prisma.TransactionClient, userId: string): Promise<void> {
+  if ((await prisma.stageAssignment.count({ where: { userId } })) > 0) {
+    throw new AdminUserConflictError("Reassign this user's stages before deleting the user.");
+  }
+  if ((await prisma.projectLead.count({ where: { leadId: userId } })) > 0) {
+    throw new AdminUserConflictError(
+      "This user leads a report object. Reassign it or deactivate the user.",
+    );
+  }
+  if ((await prisma.reportSection.count({ where: { authorId: userId } })) > 0) {
     throw new AdminUserConflictError(
       "User is referenced by report sections or projects; deactivate the user instead.",
     );
@@ -177,8 +182,7 @@ async function assertNoReferences(prisma: PrismaService, userId: string): Promis
 // first lookup while the restrictive FK rejected this delete.
 async function rejectRacedUserDelete(prisma: PrismaService, userId: string): Promise<never> {
   await assertNoPublishedHistory(prisma, userId);
-  // A reference committed between the count check and the delete — the
-  // same conflict the precheck reports, surfaced by the restrictive FK.
+  await assertNoReferences(prisma, userId);
   throw new AdminUserConflictError(
     "User is referenced by existing records; deactivate the user instead.",
   );
@@ -186,17 +190,19 @@ async function rejectRacedUserDelete(prisma: PrismaService, userId: string): Pro
 
 export async function removeUser(prisma: PrismaService, userId: string): Promise<void> {
   await assertNoPublishedHistory(prisma, userId);
-  await assertNoReferences(prisma, userId);
   try {
     // deleteMany makes removal idempotent: an already-absent id is a no-op
     // rather than a P2025 failure.
     await prisma.$transaction(async (tx) => {
       await assertNotLastActiveAdmin(tx, userId);
+      // Assignment writers take this lock too. The legacy activity edge would
+      // otherwise cascade away if a new assignment won the check/delete race.
+      await lockUser(tx, userId);
+      await assertNoReferences(tx, userId);
       await tx.user.deleteMany({ where: { id: userId } });
     });
   } catch (error: unknown) {
-    const prismaError = error as { code?: string };
-    if (prismaError.code !== "P2003") throw error;
+    if ((error as { code?: string } | null)?.code !== "P2003") throw error;
     await rejectRacedUserDelete(prisma, userId);
   }
 }

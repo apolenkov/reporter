@@ -338,11 +338,9 @@ describe("ActivityPrismaRepository (integration)", () => {
       data: {
         id: projectSubmitted,
         name: "Submitted Project",
-        leadId: leadSubmitted,
+        groupId: groupA,
+        leads: { create: { leadId: leadSubmitted } },
       },
-    });
-    await prisma.groupProduct.create({
-      data: { groupId: groupA, productId: projectSubmitted },
     });
     const submittedSection = await prisma.reportSection.create({
       data: { reportId, authorId: leadSubmitted, status: "submitted" },
@@ -394,10 +392,12 @@ describe("ActivityPrismaRepository (integration)", () => {
       },
     });
     await prisma.project.create({
-      data: { id: projectMulti, name: "Multi Project", leadId: leadMulti },
-    });
-    await prisma.groupProduct.create({
-      data: { groupId: groupA, productId: projectMulti },
+      data: {
+        id: projectMulti,
+        name: "Multi Project",
+        groupId: groupA,
+        leads: { create: { leadId: leadMulti } },
+      },
     });
     const section = await prisma.reportSection.create({
       data: {
@@ -434,7 +434,7 @@ describe("ActivityPrismaRepository (integration)", () => {
     await prisma.decision.create({
       data: {
         reportSectionId: section.id,
-        productId: projectMulti,
+        projectId: projectMulti,
         text: "Multi decision",
         owner: "Owner",
         impact: "High",

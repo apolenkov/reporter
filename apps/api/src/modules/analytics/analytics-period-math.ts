@@ -79,9 +79,14 @@ export function statusForProject(
   return winner ? findProjectStatus(winner, projectId) : null;
 }
 
+export interface FrozenProjectName {
+  readonly name: string;
+  readonly catalogName?: string | undefined;
+}
+
 interface NamedProjectStatus {
   readonly projectId: string;
-  readonly project: { name: string };
+  readonly project: FrozenProjectName;
 }
 interface NamedSection {
   readonly projectStatuses: readonly NamedProjectStatus[];
@@ -90,30 +95,34 @@ export interface NamedReport {
   readonly sections: readonly NamedSection[];
 }
 
-// First name wins; optional projectId filters to one project.
+// Prefer the first visible catalog name. Older publications may only retain a weekly title.
 export function collectProjectNames(
   reports: NamedReport[],
   projectId?: string,
 ): Map<string, string> {
   const statuses = reports.flatMap((r) => r.sections).flatMap((s) => s.projectStatuses);
   const names = new Map<string, string>();
-  for (const ps of statuses) {
-    if (!(projectId && ps.projectId !== projectId) && !names.has(ps.projectId))
-      names.set(ps.projectId, ps.project.name);
+  const selected = projectId ? statuses.filter((row) => row.projectId === projectId) : statuses;
+  for (const [id, group] of Map.groupBy(selected, (row) => row.projectId)) {
+    const first = group[0];
+    if (first)
+      names.set(
+        id,
+        group.find((row) => row.project.catalogName)?.project.catalogName ?? first.project.name,
+      );
   }
   return names;
 }
 
-export interface ComparisonCell {
+export interface ComparisonCell extends FrozenProjectName {
   readonly status: TrafficLightCell;
   readonly risks: number;
-  readonly name: string;
 }
 interface ComparisonSection {
   readonly projectStatuses: readonly {
     projectId: string;
     status: TrafficLightCell;
-    project: { name: string };
+    project: FrozenProjectName;
   }[];
   readonly risks: readonly { projectId: string | null }[];
 }
@@ -143,7 +152,7 @@ export function countOpenRisks(report: RiskCountReport, projectId?: string): num
 export const UNKNOWN_CELL: ComparisonCell = Object.freeze({
   status: null,
   risks: 0,
-  name: "Unknown",
+  name: "",
 });
 
 // Status is the worst non-null across the report's sections (as in
@@ -164,6 +173,7 @@ function applyProjectStatuses(
         status: aggregateTrafficLight(group.map((ps) => ps.status)),
         risks: cells.get(projectId)?.risks ?? 0,
         name: group.at(-1)?.project.name ?? UNKNOWN_CELL.name,
+        catalogName: group.findLast(({ project }) => project.catalogName)?.project.catalogName,
       },
     ]),
   ]);

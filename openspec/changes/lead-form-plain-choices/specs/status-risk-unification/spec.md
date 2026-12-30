@@ -165,6 +165,13 @@ MUST show the result of this rule. For the same week, the same sections and the 
 filter they MUST show one status per product. A stored product status that an
 earlier risk left behind MUST NOT survive the removal of that risk.
 
+The author sees the expected submission in the editor, the submission preview,
+their own draft slides and their own draft history row. Before the shared risk
+calculation, the author's draft slide uses the same stage defaults as submission.
+Personal history counts unmarked draft products as on track. This display MUST
+NOT update the draft, override a complete risk or change another author's
+section, a submitted report, a publication or a frozen snapshot.
+
 This replaces the clause of `lead-report-controls-integrity` that let dashboards and
 slides read the stored product traffic light. That clause contradicted the
 requirement of this capability that slides never read it, and it let a red status

@@ -39,8 +39,14 @@ const decisionIdentity = {
   stableId: "10000000-0000-4000-8000-000000000013",
 };
 
-describe.each([product, activity])("$kind contextual incomplete drafts", (parent) => {
-  const stageNames = parent.kind === "product" ? ["Development"] : [];
+const weekly = { ...product, product: { ...product.product, unstaged: true } };
+const cases = [
+  { label: "staged product", parent: product, stageNames: ["Development"] },
+  { label: "weekly product", parent: weekly, stageNames: [] },
+  { label: "activity", parent: activity, stageNames: [] },
+];
+
+describe.each(cases)("$label contextual incomplete drafts", ({ parent, stageNames }) => {
   const context = {
     parent,
     eligibleParents: [parent],

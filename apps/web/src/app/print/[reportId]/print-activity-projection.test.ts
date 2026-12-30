@@ -221,7 +221,7 @@ describe("buildPrintActivityReports", () => {
     const [report] = buildPrintActivityReports([first, second]);
 
     expect(report).toMatchObject({
-      name: "Activity",
+      name: "Unnamed object",
       presentations: [
         expect.objectContaining({
           authorName: "Alex Morgan",

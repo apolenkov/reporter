@@ -46,17 +46,33 @@ The lead MUST be able to answer prior plans and replan older open work on Last w
 
 ### Requirement: Make editing visible before interaction
 
-An editable unit MUST be a distinct card on a plain canvas with its name and actions in the card header. An editable record MUST show a dotted underline on hover and keyboard focus and MUST offer the detail pencil on hover and focus, and at rest on touch devices. On the lead week page the pencil MUST stay visible in a quiet colour on every pointer type and brighten on hover or focus. An empty entry MUST show a bordered input. Unanswered prior plans in the week grid MUST show the five individual verdicts beside the question; on the `Last week` tab each row MUST offer them in one field that opens the list of answers. Unit creation MUST remain discoverable while editing is temporarily unavailable and MUST respect read-only permissions.
+An editable unit MUST be a distinct card on a plain canvas with its name and actions in the card header. An editable record MUST show a dotted underline on hover and keyboard focus and MUST offer the detail pencil on hover and focus, and at rest on touch devices. In the lead's week editor the status icon MUST remain visible. On a desktop with a precise pointer the detail pencil MUST appear on row hover, keyboard focus or an open menu. Touch input MUST NOT require hover. Revealing the pencil MUST NOT change the space for text. An empty entry MUST show a bordered input. Unanswered prior plans in the week grid MUST show the five individual verdicts beside the question; on the `Last week` tab each row MUST offer them in one field that opens the list of answers. Unit creation MUST remain discoverable while editing is temporarily unavailable and MUST respect read-only permissions.
+
+#### Scenario: A Lead scans records with a mouse or keyboard
+
+- **WHEN** neither the pointer nor keyboard focus is on an editable row
+- **THEN** the row shows its text, current status and any discussion or missing information
+- **WHEN** the pointer enters the row or the user tabs to a control in it
+- **THEN** the status menu and pencil become visible without moving the title or status
+- **AND** a keyboard user can open the menu and return to its trigger with Escape
 
 #### Scenario: A Lead scans a week on a phone
 
 - **WHEN** the Lead opens an editable week
 - **THEN** they can locate the input and the detail action without hovering
 - **AND** each pending plan offers Done, In progress, Next week, Paused and Won't do
-- **AND** tab order follows the visible record controls and title when the title wraps below them
+- **AND** the title and explanation precede the controls in both visual and keyboard order
 - **AND** an unavailable move arrow explains the restriction without a pressed background
 
 #### Scenario: The previous week has no visible report
 
 - **WHEN** the preceding period is absent, its section is unavailable or a published snapshot cannot be read
 - **THEN** the empty week explains the corresponding reason without revealing another author's data
+
+## REMOVED Requirements
+
+### Requirement: The Active week control MUST NOT ignore a click after a failed save
+
+**Reason**: The column determines the week. The editor no longer includes a second week control.
+
+**Migration**: Use the explicit move action for a saved record. A failed save preserves the draft in its original week. Moving stays unavailable with a visible reason until the lead saves or discards the changes.

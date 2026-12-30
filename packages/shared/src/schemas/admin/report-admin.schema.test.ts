@@ -402,6 +402,29 @@ function duplicateFirstRow(collection: SnapshotCollection) {
   };
 }
 
+function secondLead() {
+  return {
+    ...user("lead"),
+    id: ALTERNATE_ID,
+    email: "other@example.test",
+    reportingGroupId: GROUP_ID,
+    reportingGroupName: "Reporting Group",
+  };
+}
+
+// Reads carry leadIds instead of the leadId/leadName pair for 0 or several leads.
+function snapshotWithLeadIds(
+  snapshot: ReturnType<typeof completeSnapshot>,
+  leadIds: readonly string[],
+) {
+  const [project] = snapshot.projects;
+  if (!project) throw new Error("Missing project fixture.");
+  return {
+    ...snapshot,
+    projects: [{ ...omitProperties(project, ["leadId", "leadName"]), leadIds }],
+  };
+}
+
 describe("adminSnapshotSchema — deterministic identity and FK closure", () => {
   it.each([
     "users",
@@ -575,5 +598,61 @@ describe("adminSnapshotSchema — deterministic identity and FK closure", () => 
         policies: [{ ...snapshot.policies[0], audience: "head-of-late" }],
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("adminSnapshotSchema — project leadIds assignment", () => {
+  it("accepts a project with no leads and keeps the empty selection", () => {
+    const result = adminSnapshotSchema.safeParse(snapshotWithLeadIds(completeSnapshot(), []));
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.projects[0]).toMatchObject({ leadIds: [] });
+    }
+  });
+
+  it("accepts two known leads and keeps both ids", () => {
+    const snapshot = completeSnapshot();
+    const result = adminSnapshotSchema.safeParse(
+      snapshotWithLeadIds({ ...snapshot, users: [...snapshot.users, secondLead()] }, [
+        USER_ID,
+        ALTERNATE_ID,
+      ]),
+    );
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.projects[0]).toMatchObject({ leadIds: [USER_ID, ALTERNATE_ID] });
+    }
+  });
+
+  it("rejects leadIds referencing a user missing from the snapshot", () => {
+    const snapshot = completeSnapshot();
+    const result = adminSnapshotSchema.safeParse(
+      snapshotWithLeadIds({ ...snapshot, users: [...snapshot.users, secondLead()] }, [
+        USER_ID,
+        "30000000-0000-4000-8000-000000000003",
+      ]),
+    );
+
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects duplicate ids within leadIds", () => {
+    const result = adminSnapshotSchema.safeParse(
+      snapshotWithLeadIds(completeSnapshot(), [USER_ID, USER_ID]),
+    );
+
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects leadIds combined with the single-lead leadId/leadName pair", () => {
+    const snapshot = completeSnapshot();
+    const result = adminSnapshotSchema.safeParse({
+      ...snapshot,
+      projects: [{ ...snapshot.projects[0], leadIds: [USER_ID] }],
+    });
+
+    expect(result.success).toBe(false);
   });
 });

@@ -403,7 +403,8 @@ describe("mapWeeklyReportLeadGroups (by-lead slice)", () => {
     expect(secondProduct).toMatchObject({
       id: PROJECT_B,
       name: "Payments Gateway",
-      status: "at-risk",
+      status: "empty",
+      unbackedMark: "yellow",
     });
     expect(secondProduct.risks).toEqual([]);
     expect(secondProduct.decisions.map((decision) => decision.text)).toEqual(["Approve fallback"]);

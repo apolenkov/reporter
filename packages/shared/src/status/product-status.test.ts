@@ -7,6 +7,7 @@ import {
   statusRuleSection,
 } from "../test-utils.js";
 import {
+  activityStatusIn,
   deriveProductStatus,
   deriveStageStatus,
   productStatusIn,
@@ -104,6 +105,12 @@ describe("the product status rule — which risks raise an alarm", () => {
 });
 
 describe("the product status rule — published weeks", () => {
+  it("keeps an explicit empty activity signal distinct from a live green mark", () => {
+    const activity = { status: "green", derivedStatus: null } as const;
+    expect(activityStatusIn(activity, true)).toBeNull();
+    expect(activityStatusIn(activity, false)).toBe("green");
+  });
+
   const stage = { stageName: STATUS_RULE_STAGE, status: "green" };
 
   it("shows the published stage status, an empty one included, whatever the rule says", () => {
@@ -154,5 +161,82 @@ describe("the product status rule — published weeks", () => {
         { projectId: PRODUCT_ID, trafficLight: "red", ownedStages: [stage] },
       ),
     ).toEqual({ status: "red", unbackedMark: null });
+  });
+});
+
+describe("report objects without configured stages", () => {
+  const object = {
+    projectId: PRODUCT_ID,
+    trafficLight: "red" as const,
+    ownedStages: [],
+    stageSet: [],
+  };
+  const risk = { projectId: PRODUCT_ID, severity: "at-risk" as const, ...DETAILS };
+
+  it.each(["red", "yellow"] as const)(
+    "discloses an old %s mark without counting incomplete or unrelated risks",
+    (trafficLight) => {
+      const marked = { ...object, trafficLight };
+      const risks = [
+        { ...risk, mitigation: null },
+        { ...risk, impact: " " },
+        { ...risk, risk: "" },
+        { ...risk, projectId: statusRuleProductId(1) },
+      ];
+      const expected = { status: null, unbackedMark: trafficLight };
+      expect(deriveProductStatus(marked, [])).toEqual(expected);
+      expect(productStatusIn({ risks }, marked)).toEqual(expected);
+      expect(deriveProductStatus(marked, [risk])).toEqual({
+        status: "yellow",
+        unbackedMark: null,
+      });
+    },
+  );
+
+  it("uses the worst complete risk and keeps explicit confirmation without risks", () => {
+    expect(deriveProductStatus(object, [risk]).status).toBe("yellow");
+    expect(
+      deriveProductStatus({ ...object, trafficLight: null }, [
+        risk,
+        { ...risk, severity: "blocked" },
+      ]).status,
+    ).toBe("red");
+    expect(deriveProductStatus({ ...object, trafficLight: "green" }, [])).toEqual({
+      status: "green",
+      unbackedMark: null,
+    });
+    expect(deriveProductStatus({ ...object, trafficLight: null }, [])).toEqual({
+      status: null,
+      unbackedMark: null,
+    });
+  });
+
+  it("distinguishes an absent mark from the risk signal and preserves the publication", () => {
+    const cleared = { ...object, reportedStatus: null };
+    expect(productStatusIn({ risks: [] }, cleared)).toEqual({ status: null, unbackedMark: null });
+    expect(productStatusIn({ risks: [], statusesFrozen: true }, cleared)).toEqual({
+      status: "red",
+      unbackedMark: "red",
+    });
+    const marked = { ...object, trafficLight: null, reportedStatus: "red" as const };
+    expect(productStatusIn({ risks: [risk] }, marked)).toEqual({
+      status: "yellow",
+      unbackedMark: null,
+    });
+  });
+
+  it("keeps a frozen signal and identifies a missing blocker", () => {
+    expect(productStatusIn({ risks: [], statusesFrozen: true }, object)).toEqual({
+      status: "red",
+      unbackedMark: "red",
+    });
+  });
+
+  it("does not treat another reporter's stage as absence of stages", () => {
+    expect(
+      deriveProductStatus({ ...object, stageSet: [{ stageName: "Design" }], trafficLight: null }, [
+        risk,
+      ]).status,
+    ).toBeNull();
   });
 });

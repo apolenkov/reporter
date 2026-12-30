@@ -53,7 +53,7 @@ describe("ProductsTab — filters and URL state", () => {
   ];
   const counts = [
     { projectId: "p-a", count: 7 },
-    { projectId: "p-b", count: 2 },
+    { projectId: "p-b", count: 0 },
   ];
 
   function renderFilteredTab() {
@@ -70,11 +70,11 @@ describe("ProductsTab — filters and URL state", () => {
     navigation.replace.mockReset();
   });
 
-  it("clears a product link and the tab filters in one update", () => {
+  it("clears a product link and the tab filters in one update", async () => {
     navigation.search =
       "tab=products&product=missing&productsSearch=missing&productsSort=unassigned&usersRole=head";
     renderTab({ products: [mockProduct], productFilter: "missing" });
-    fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Reset filters" }));
     expect(navigation.replace).toHaveBeenCalledTimes(1);
     expect(lastQuery().get("product")).toBeNull();
     expect(lastQuery().get("productsSearch")).toBeNull();
@@ -82,7 +82,43 @@ describe("ProductsTab — filters and URL state", () => {
     expect(lastQuery().get("productsSort")).toBe("unassigned");
   });
 
-  it("restores lead, group and unassigned filters from a shared link", async () => {
+  it.each(["productsUnassigned", "productsSort"])(
+    "waits for stage counts before showing the results of %s",
+    async (key) => {
+      navigation.search = `tab=products&${key}=unassigned`;
+      const pending = Promise.withResolvers<typeof counts>();
+      renderTab({ products: [alphaProduct, betaProduct], counts: pending.promise });
+      expect(screen.getByRole("status")).toHaveTextContent(/Stages are still loading/);
+      expect(screen.queryByText("Alpha Tool")).not.toBeInTheDocument();
+      expect(screen.queryByText("Beta Tool")).not.toBeInTheDocument();
+      expect(screen.queryByText("No objects match the search.")).not.toBeInTheDocument();
+      pending.resolve(counts);
+      expect(await screen.findByText("Beta Tool")).toBeInTheDocument();
+    },
+  );
+
+  it("reports a failed stage query instead of showing a false match or empty result", async () => {
+    navigation.search = "tab=products&productsUnassigned=unassigned";
+    renderTab({ products: [alphaProduct, betaProduct], countsError: true });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not load stage assignment counts",
+    );
+    expect(screen.queryByText("Beta Tool")).not.toBeInTheDocument();
+    expect(screen.queryByText("No objects match the search.")).not.toBeInTheDocument();
+  });
+
+  it("shows only objects without stages from a saved filter link", async () => {
+    navigation.search = "tab=products&productsUnassigned=unassigned";
+    renderTab({
+      products: [alphaProduct, betaProduct],
+      counts: [{ projectId: alphaProduct.id, count: 1 }],
+    });
+    expect(await screen.findByTestId("product-stage-count")).toHaveTextContent("No stages");
+    expect(screen.getByText("Beta Tool")).toBeInTheDocument();
+    expect(screen.queryByText("Alpha Tool")).not.toBeInTheDocument();
+  });
+
+  it("restores lead, group and no-stage filters from a shared link", async () => {
     navigation.search =
       "tab=products&productsLead=u-lead-inactive&productsGroup=g-beta&productsUnassigned=unassigned";
 
@@ -91,7 +127,7 @@ describe("ProductsTab — filters and URL state", () => {
     expect(screen.getByRole("combobox", { name: "Filter by reporter" })).toHaveValue(
       INACTIVE_LEAD_ID,
     );
-    expect(screen.getByRole("combobox", { name: "Filter by unassigned stages" })).toHaveValue(
+    expect(screen.getByRole("combobox", { name: "Filter by stage count" })).toHaveValue(
       "unassigned",
     );
     await waitFor(() => {
@@ -105,9 +141,9 @@ describe("ProductsTab — filters and URL state", () => {
     expect(screen.getByRole("button", { name: "Filters (4)" })).toBeInTheDocument();
   });
 
-  it("filters by unassigned stages, group and lead through the URL", async () => {
+  it("filters by zero stages, group and lead through the URL", async () => {
     renderFilteredTab();
-    await screen.findByText("All stages assigned");
+    await screen.findByText("7 required stages");
     await waitFor(() => {
       expect(
         screen
@@ -116,7 +152,7 @@ describe("ProductsTab — filters and URL state", () => {
       ).not.toBeNull();
     });
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Filter by unassigned stages" }), {
+    fireEvent.change(screen.getByRole("combobox", { name: "Filter by stage count" }), {
       target: { value: "unassigned" },
     });
     await waitFor(() => {
@@ -125,7 +161,7 @@ describe("ProductsTab — filters and URL state", () => {
     expect(screen.getByText("Beta Tool")).toBeInTheDocument();
     expect(lastQuery().get("productsUnassigned")).toBe("unassigned");
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Filter by unassigned stages" }), {
+    fireEvent.change(screen.getByRole("combobox", { name: "Filter by stage count" }), {
       target: { value: "all" },
     });
     fireEvent.change(screen.getByRole("combobox", { name: "Filter by group" }), {
@@ -158,9 +194,7 @@ describe("ProductsTab — filters and URL state", () => {
 
     expect(screen.getByRole("combobox", { name: "Filter by reporter" })).toHaveValue("all");
     expect(screen.getByRole("combobox", { name: "Filter by group" })).toHaveValue("all");
-    expect(screen.getByRole("combobox", { name: "Filter by unassigned stages" })).toHaveValue(
-      "all",
-    );
+    expect(screen.getByRole("combobox", { name: "Filter by stage count" })).toHaveValue("all");
     expect(screen.getByText("Alpha Tool")).toBeInTheDocument();
     expect(screen.getByText("Beta Tool")).toBeInTheDocument();
   });
@@ -169,37 +203,34 @@ describe("ProductsTab — filters and URL state", () => {
     renderFilteredTab();
 
     expect(screen.getAllByRole("searchbox")).toHaveLength(1);
-    expect(screen.getByTestId("products-local-search")).toHaveAccessibleName("Search products");
+    expect(screen.getByTestId("products-local-search")).toHaveAccessibleName("Search objects");
     expect(screen.queryByText("Search reports")).not.toBeInTheDocument();
     expect(screen.getByTestId("products-tab-header")).not.toHaveTextContent(/global search/i);
   });
 
-  it("hides stage notices and disables the unassigned filter while counts load", async () => {
+  it("hides stage notices and disables the stage filter while counts load", async () => {
     const counts = Promise.withResolvers<readonly { projectId: string; count: number }[]>();
     renderTab({ products: [mockProduct], counts: counts.promise });
 
-    const filter = screen.getByRole("combobox", { name: "Filter by unassigned stages" });
+    const filter = screen.getByRole("combobox", { name: "Filter by stage count" });
     expect(filter).toBeDisabled();
     expect(screen.getByText(/stages are still loading/i)).toBeInTheDocument();
-    expect(screen.queryByTestId("product-stages-unassigned")).not.toBeInTheDocument();
-    expect(screen.queryByText("All stages assigned")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("product-stage-count")).not.toBeInTheDocument();
 
     counts.resolve([{ projectId: mockProduct.id, count: 3 }]);
-    expect(await screen.findByTestId("product-stages-unassigned")).toHaveTextContent(
-      "Not assigned: 4 stages",
-    );
+    expect(await screen.findByTestId("product-stage-count")).toHaveTextContent("3 required stages");
     await waitFor(() => {
       expect(filter).toBeEnabled();
     });
   });
 
-  it("shows the unassigned notice only for products with missing assignees", async () => {
+  it("distinguishes zero required stages from a full set", async () => {
     renderFilteredTab();
-
-    expect(await screen.findByText("All stages assigned")).toBeInTheDocument();
-    expect(screen.getByTestId("product-stages-unassigned")).toHaveTextContent(
-      "Not assigned: 5 stages",
-    );
+    expect(await screen.findByText("7 required stages")).toBeInTheDocument();
+    expect(screen.getAllByTestId("product-stage-count").map((node) => node.textContent)).toEqual([
+      "7 required stages",
+      "No stages",
+    ]);
   });
 });
 
@@ -215,7 +246,6 @@ describe("ProductsTab — sorting", () => {
     { productId: "p-sort-a", group: { id: "g-alpha", name: "Alpha" } },
     { productId: "p-sort-b", group: { id: "g-beta", name: "Beta" } },
   ];
-  // Alpha has all seven stages assigned; Beta waits for five owners.
   const counts = [
     { projectId: "p-sort-a", count: 7 },
     { projectId: "p-sort-b", count: 2 },
@@ -241,13 +271,13 @@ describe("ProductsTab — sorting", () => {
       .map((button) => (button.getAttribute("aria-label") ?? "").replace("Edit ", ""));
   }
 
-  it("lists products by name by default, and by unassigned stages on request", async () => {
+  it("lists products by name by default, and by ascending stage count on request", async () => {
     renderSortTab();
 
     await waitFor(() => {
       expect(rowOrder()).toEqual(["Alpha Tool", "Beta Tool"]);
     });
-    const sort = screen.getByRole("combobox", { name: "Sort products" });
+    const sort = screen.getByRole("combobox", { name: "Sort objects" });
     expect(sort).toHaveValue("name");
 
     fireEvent.change(sort, { target: { value: "unassigned" } });
@@ -266,7 +296,7 @@ describe("ProductsTab — sorting", () => {
     navigation.search = "tab=products&productsSort=unassigned";
     renderSortTab();
 
-    expect(screen.getByRole("combobox", { name: "Sort products" })).toHaveValue("unassigned");
+    expect(screen.getByRole("combobox", { name: "Sort objects" })).toHaveValue("unassigned");
     // The stage counts the order depends on arrive after the first render.
     await waitFor(() => {
       expect(rowOrder()).toEqual(["Beta Tool", "Alpha Tool"]);

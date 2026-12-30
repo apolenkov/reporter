@@ -88,7 +88,7 @@ function decisionDocument(
     recordType: "decision",
     recordId: decision.id,
     stableId: decision.stableId,
-    projectId: null,
+    projectId: decision.productId ?? null,
     title: decision.text,
     searchText: decision.text,
   };

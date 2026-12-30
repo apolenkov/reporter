@@ -87,7 +87,8 @@ describe("ReportSectionsPrismaRepository (integration)", () => {
     await prisma.decision.create({
       data: {
         reportSectionId: testData.section.id,
-        productId: testData.project.id,
+        // The unified schema stores every record's single parent in projectId.
+        projectId: testData.project.id,
         text: "Test decision",
         owner: "Test Lead 1",
         impact: "Medium",
@@ -115,7 +116,7 @@ describe("ReportSectionsPrismaRepository (integration)", () => {
     expect(result).toBeNull();
   });
 
-  it("getSectionById excludes product-owner projects without StageAssignment", async () => {
+  it("getSectionById projects a mark on a project without StageAssignment as unstaged", async () => {
     await prisma.projectStatus.create({
       data: {
         reportSectionId: testData.section.id,
@@ -127,22 +128,29 @@ describe("ReportSectionsPrismaRepository (integration)", () => {
     const result = await repo.getSectionById(testData.section.id);
 
     expect(result).not.toBeNull();
-    expect(expectDefined(result).projects).toEqual([]);
+    const section = expectDefined(result);
+    // A mark the author never stages never becomes a staged product: the entry
+    // carries no owned stages, and a red signal no risk explains yields no
+    // status while the stored red mark stays disclosed as the reported status.
+    expect(section.projects).toHaveLength(1);
+    const contribution = expectDefined(section.projects[0]);
+    expect(contribution.projectId).toBe(testData.project.id);
+    expect(contribution.ownedStages).toEqual([]);
+    expect(contribution.stageSet).toEqual([]);
+    expect(contribution.trafficLight).toBeNull();
+    expect(contribution.reportedStatus).toBe("red");
   });
 
-  it("submitSection ignores product-owner projects without StageAssignment", async () => {
+  it("submitSection refuses to ignore a mark on a project without StageAssignment", async () => {
     await assignLeadToProject();
     const ownerOnlyProject = await prisma.project.create({
       data: {
         id: "a0000000-0000-4000-a000-000000000101",
         name: "Owner metadata only",
-        leadId: testData.lead.id,
-      },
-    });
-    await prisma.groupProduct.create({
-      data: {
+        // The former leadId + GroupProduct rows collapsed onto the Project:
+        // the group is an explicit column and the lead link is a ProjectLead.
         groupId: TEST_IDS.group,
-        productId: ownerOnlyProject.id,
+        leads: { create: { leadId: testData.lead.id } },
       },
     });
 
@@ -166,41 +174,45 @@ describe("ReportSectionsPrismaRepository (integration)", () => {
       NOOP_REPORT_SECTIONS_TELEMETRY,
       createNullLogger(),
     );
-    const result = await service.submitSection(
-      {
-        reportSectionId: testData.section.id,
-        version: 1,
-        status: "draft",
-        confirmed: true,
-        projectStatuses: [{ projectId: testData.project.id, status: "green" }],
-        items: [
-          {
-            projectId: testData.project.id,
-            type: "current",
-            text: "Current work for assigned stage only",
-            tag: "feature",
-            workflowStatus: "in_progress",
-            carriedOver: false,
-            stageNames: ["Development"],
-          },
-        ],
-        risks: [],
-        decisions: [],
-        stageStatuses: [
-          {
-            projectId: testData.project.id,
-            stageId,
-            status: "green",
-          },
-        ],
-        activityStatuses: [],
-      },
-      testData.lead.id,
-    );
-
-    expect(result.status).toBe("submitted");
-    expect(result.projects).toHaveLength(1);
-    expect(expectDefined(result.projects[0]).projectId).toBe(testData.project.id);
+    // The payload confirms only the staged product. The mark without a stage
+    // assignment is a first-class contribution now, so submit fails closed
+    // instead of silently dropping it — and no child row is rewritten.
+    await expect(
+      service.submitSection(
+        {
+          reportSectionId: testData.section.id,
+          version: 1,
+          status: "draft",
+          confirmed: true,
+          projectStatuses: [{ projectId: testData.project.id, status: "green" }],
+          items: [
+            {
+              projectId: testData.project.id,
+              type: "current",
+              text: "Current work for assigned stage only",
+              tag: "feature",
+              workflowStatus: "in_progress",
+              carriedOver: false,
+              stageNames: ["Development"],
+            },
+          ],
+          risks: [],
+          decisions: [],
+          stageStatuses: [
+            {
+              projectId: testData.project.id,
+              stageId,
+              status: "green",
+            },
+          ],
+          activityStatuses: [],
+        },
+        testData.lead.id,
+      ),
+    ).rejects.toMatchObject({
+      code: "MISSING_TRAFFIC_LIGHT",
+      message: "Project Owner metadata only must have a traffic light status.",
+    });
 
     const ownerOnlyStatus = await prisma.projectStatus.findUnique({
       where: {
@@ -210,7 +222,7 @@ describe("ReportSectionsPrismaRepository (integration)", () => {
         },
       },
     });
-    expect(ownerOnlyStatus).toBeNull();
+    expect(expectDefined(ownerOnlyStatus).status).toBe("red");
   });
 
   it("getSectionById surfaces authorRole + projects[i].ownedStages from StageAssignment", async () => {
@@ -237,8 +249,9 @@ describe("ReportSectionsPrismaRepository (integration)", () => {
         status: "yellow",
       }),
     ]);
-    // The mark is kept as entered; without a risk it raises no alarm.
-    expect(project.trafficLight).toBe("green");
+    // The raw mark stays on the owned stage; a yellow mark no risk explains
+    // raises no alarm, so the product itself has no derived status.
+    expect(project.trafficLight).toBeNull();
   });
 
   it("saveSection persists stageNames on Item, Risk and Decision", async () => {

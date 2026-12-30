@@ -96,10 +96,9 @@ const listed = (step: HTMLElement): (string | undefined)[] =>
     .map((row) => row.querySelector("p")?.textContent);
 
 async function expectAnswered(step: HTMLElement, text: string, pill: string): Promise<void> {
-  await waitFor(() => {
-    expect(listed(step)).not.toContain(text);
-  });
-  const summary = within(step).getByTestId("guided-carried-summary");
+  const summary = await within(step).findByTestId("guided-carried-summary");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(listed(step)).not.toContain(text);
   const row = within(summary).getByText(text).closest("li");
   expect(row).toHaveTextContent(pill);
 }
@@ -420,7 +419,9 @@ describe("one answer for the marked works", () => {
 
   it("offers only the answers without a reason and waits for a mark", async () => {
     const { user, step } = await openStep({ predecessorItems: WORKS });
-    expect(markedField()).toBeDisabled();
+    expect(
+      within(step).queryByRole("button", { name: /^One answer for the marked works/u }),
+    ).toBeNull();
     const all = within(step).getByRole("checkbox", { name: "Select all" });
     await user.click(all);
     expect(within(step).getByTestId("guided-marked-count")).toHaveTextContent("3 marked");
@@ -431,6 +432,9 @@ describe("one answer for the marked works", () => {
     await user.keyboard("{Escape}");
     await user.click(all);
     expect(within(step).getByTestId("guided-marked-count")).toHaveTextContent("0 marked");
+    expect(
+      within(step).queryByRole("button", { name: /^One answer for the marked works/u }),
+    ).toBeNull();
   });
 
   it("marks paused and automatically carried works, but none of a lost stage", async () => {

@@ -64,7 +64,8 @@ function MenuTrigger() {
   );
 }
 
-function MenuArchive({ controls }: MenuPartProps) {
+function MenuActions({ controls }: MenuPartProps) {
+  const site = useTranslations("site");
   const t = useTranslations("headReports");
   return (
     <>
@@ -77,11 +78,18 @@ function MenuArchive({ controls }: MenuPartProps) {
           {t("viewer.showingLatest", { count: COMPILED_HISTORY_LIMIT })}
         </span>
       ) : null}
+      {controls.view === "slides" ? null : (
+        <SlidesLink href={controls.slidesHref} className="justify-start md:hidden" />
+      )}
+      {controls.audience === "head" ? (
+        <Button asChild variant="ghost" size="touch" className="justify-start">
+          <Link href="/pdf-exports">{site("pdf.openPdfExports")}</Link>
+        </Button>
+      ) : null}
     </>
   );
 }
 
-/** The week list, the archived periods and, on a phone, the slides. */
 export function ReportPageMenu({ controls }: MenuPartProps): JSX.Element {
   const t = useTranslations("headReports");
   return (
@@ -102,10 +110,7 @@ export function ReportPageMenu({ controls }: MenuPartProps): JSX.Element {
             urlBuilder={controls.urlBuilder}
           />
         )}
-        <MenuArchive controls={controls} />
-        {controls.view === "slides" ? null : (
-          <SlidesLink href={controls.slidesHref} className="justify-start md:hidden" />
-        )}
+        <MenuActions controls={controls} />
       </PopoverContent>
     </Popover>
   );

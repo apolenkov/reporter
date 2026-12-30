@@ -49,7 +49,7 @@ async function saveUnfinishedRisk(): Promise<void> {
   await command([
     "click",
     await scopedRef(
-      { role: "article", name: `Activity ${LEAD_FORM_FIXTURE.activityName}` },
+      { role: "article", name: `Product ${LEAD_FORM_FIXTURE.activityName}` },
       "button",
       { name: "+ Risk" },
     ),

@@ -3,10 +3,11 @@ import type { ReportSectionReadModel, ResolvePlanInput } from "@weeklyreport/sha
 import type { AppLocale } from "../../../../../../i18n/config";
 import { createTranslatorFor } from "../../../../../../i18n/translate";
 import { localizedUiError } from "../../../../../../shared/lib/errors/client-message-error";
-import type {
-  RecordParent,
-  StatusOverviewItem,
-  StatusOverviewModel,
+import {
+  isUnstagedProject,
+  type RecordParent,
+  type StatusOverviewItem,
+  type StatusOverviewModel,
 } from "../../../../../report-sections";
 import type { OpenWorkRegisterItem } from "../lead-status-overview-2/open-work-register/open-work-register-model";
 import type { LeadFormEditorHandle } from "../use-lead-form-data/use-lead-form-editor";
@@ -45,20 +46,36 @@ export interface OverviewPlanState {
     | undefined;
 }
 
-function initialParent(raw: SectionItem, editor: ReadyEditor): RecordParent {
-  if (
-    raw.projectId &&
-    editor.draft.section.projects.some((project) => project.projectId === raw.projectId)
-  ) {
-    return { kind: "product", id: raw.projectId };
+export function planProject(
+  section: ReportSectionReadModel,
+  id: string,
+): { id: string; unstaged: boolean; owns: (name: string) => boolean } | null {
+  const rows = section.projects.filter((project) => project.projectId === id);
+  if (rows.length === 0) return null;
+  return {
+    id,
+    unstaged: isUnstagedProject(rows, id),
+    owns: (name: string) =>
+      rows.some(({ ownedStages }) => ownedStages.some((stage) => stage.stageName === name)),
+  };
+}
+
+function initialPlacement(
+  raw: SectionItem,
+  { draft: { section } }: ReadyEditor,
+): Pick<OverviewPlanFields, "parent" | "stageNames"> {
+  const project = raw.projectId && planProject(section, raw.projectId);
+  if (project) {
+    return {
+      parent: { kind: "product", id: project.id },
+      stageNames: project.unstaged ? [] : [...raw.stageNames],
+    };
   }
-  if (
-    raw.activityId &&
-    editor.draft.section.activities.some((activity) => activity.activityId === raw.activityId)
-  ) {
-    return { kind: "activity", id: raw.activityId };
+  const activity = section.activities.find((row) => row.activityId === raw.activityId);
+  if (activity) {
+    return { parent: { kind: "activity", id: activity.activityId }, stageNames: [] };
   }
-  return { kind: "unresolved" };
+  return { parent: { kind: "unresolved" }, stageNames: [...raw.stageNames] };
 }
 
 function sourceColumn(
@@ -81,8 +98,7 @@ function openedPlanFields(
       item.source !== "previous" && raw.type === "current" ? (raw.nextStepText ?? "") : item.text,
     nextStepText: item.source === "previous" ? "" : (raw.nextStepText ?? ""),
     reason: "",
-    parent: initialParent(raw, editor),
-    stageNames: [...raw.stageNames],
+    ...initialPlacement(raw, editor),
   };
 }
 
@@ -152,15 +168,13 @@ function openWorkPlanFields(
 ): OverviewPlanFields {
   const nextStep = item.nextStepText?.trim() ?? "";
   const text = nextStep === "" ? item.text : nextStep;
-  const parent = initialParent(item, editor);
   return {
     outcome: kind === "replan" || kind === "plan" || kind === "reopen" ? "plan_next" : "continue",
     resultText: text,
     planText: text,
     nextStepText: "",
     reason: "",
-    parent,
-    stageNames: parent.kind === "activity" ? [] : [...item.stageNames],
+    ...initialPlacement(item, editor),
   };
 }
 
@@ -277,29 +291,36 @@ function requireOutcomeText(
   if (outcome === "wont_do" && !reason.trim()) throw localizedUiError(t("overview.explainWontDo"));
 }
 
-function validateFields(fields: OverviewPlanFields, locale: AppLocale) {
-  const t = createTranslatorFor(locale, "leadErrors");
-  if (fields.outcome === null) throw localizedUiError(t("overview.planOutcomeRequired"));
-  if (fields.parent.kind === "unresolved") throw localizedUiError(t("overview.parentRequired"));
-  const text = fields.outcome === "plan_next" ? fields.planText.trim() : fields.resultText.trim();
-  requireOutcomeText(fields, text, t);
-  if (fields.parent.kind === "product" && fields.stageNames.length === 0)
-    throw localizedUiError(stageRequiredError(locale));
-  return { text, outcome: fields.outcome, parent: fields.parent };
+function validatedStageNames(
+  { parent, stageNames }: OverviewPlanFields,
+  section: ReportSectionReadModel,
+  t: ErrorTranslator,
+) {
+  if (parent.kind !== "product") return [];
+  const project = planProject(section, parent.id);
+  if (!project) throw localizedUiError(t("validation.parentEligible"));
+  if (!project.unstaged && stageNames.length === 0)
+    throw localizedUiError(t("validation.stageRequired"));
+  if (!stageNames.every(project.owns)) throw localizedUiError(t("validation.stageEligible"));
+  return stageNames;
 }
 
 export function overviewPlanInput(
-  state: Pick<OverviewPlanState, "fields" | "source">,
+  { fields, source, editorAtOpen }: Pick<OverviewPlanState, "fields" | "source" | "editorAtOpen">,
   locale: AppLocale = "en",
 ): Omit<ResolvePlanInput, "reportSectionId" | "version" | "commandId"> {
-  const fields = state.fields;
-  const { text, outcome, parent } = validateFields(fields, locale);
+  const t = createTranslatorFor(locale, "leadErrors");
+  const { outcome, parent } = fields;
+  if (outcome === null) throw localizedUiError(t("overview.planOutcomeRequired"));
+  if (parent.kind === "unresolved") throw localizedUiError(t("overview.parentRequired"));
+  const text = outcome === "plan_next" ? fields.planText.trim() : fields.resultText.trim();
+  requireOutcomeText(fields, text, t);
   return {
-    source: state.source,
+    source,
     outcome,
     parent,
-    stageNames: fields.parent.kind === "activity" ? [] : fields.stageNames,
-    ...(fields.outcome === "wont_do" ? { reason: fields.reason.trim() } : { text }),
-    ...(fields.outcome === "continue" ? { nextStepText: fields.nextStepText.trim() || null } : {}),
+    stageNames: validatedStageNames(fields, editorAtOpen.draft.section, t),
+    ...(outcome === "wont_do" ? { reason: fields.reason.trim() } : { text }),
+    ...(outcome === "continue" ? { nextStepText: fields.nextStepText.trim() || null } : {}),
   };
 }

@@ -61,7 +61,7 @@ describe("search corpus omissions (integration)", () => {
     await prisma.decision.create({
       data: {
         reportSectionId: sectionId,
-        productId: PROJECT_ID,
+        projectId: PROJECT_ID,
         text: "Choose a vendor",
         owner: "owner",
         impact: finished ? "Budget" : null,
@@ -104,7 +104,11 @@ describe("search corpus omissions (integration)", () => {
     await createLead(LEAD_A, GROUP_A);
     await createLead(LEAD_B, GROUP_B);
     await prisma.project.create({
-      data: { id: PROJECT_ID, name: "Omission platform", leadId: LEAD_A },
+      data: {
+        id: PROJECT_ID,
+        name: "Omission platform",
+        leads: { create: { leadId: LEAD_A } },
+      },
     });
     const start = new Date("2036-02-04T00:00:00.000Z");
     await prisma.report.create({

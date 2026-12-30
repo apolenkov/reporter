@@ -116,6 +116,13 @@ describe("stage-assignment queries — missing reference classification", () => 
   function lockedTx(stageAssignment: object): object {
     return {
       $executeRaw: vi.fn(() => Promise.resolve(1)),
+      $queryRaw: vi.fn((_sql: unknown, id: string) =>
+        Promise.resolve(
+          id === USER_ID
+            ? [{ role: "lead", isActive: true, reportingGroupId: "group" }]
+            : [{ groupId: "group" }],
+        ),
+      ),
       report: { findMany: vi.fn(() => Promise.resolve([])) },
       stageAssignment,
     };

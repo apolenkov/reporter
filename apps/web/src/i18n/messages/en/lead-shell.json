@@ -112,7 +112,7 @@
     },
     "fields": {
       "type": "Week",
-      "parent": "Product or activity",
+      "parent": "Report object",
       "stages": "Stages",
       "status": "Status",
       "pausedReason": "Reason for the pause",

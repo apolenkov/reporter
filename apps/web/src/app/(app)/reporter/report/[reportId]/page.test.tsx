@@ -8,14 +8,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const redirect = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({ redirect }));
-vi.mock("../../../../../features/report-pages", () => ({
-  LeadForm: ({ mode, reportId }: { readonly mode: string; readonly reportId: string }) => (
-    <div data-testid="lead-form" data-mode={mode} data-report-id={reportId} />
-  ),
-  LeadFormSkeleton: ({ mode }: { readonly mode: string }) => (
-    <div data-testid="lead-form-skeleton" data-mode={mode} />
-  ),
-}));
+vi.mock(
+  "../../../../../features/report-pages/ui/lead/shell/lead-form-unfinished-save/lead-form",
+  () => ({
+    LeadForm: ({ mode, reportId }: { readonly mode: string; readonly reportId: string }) => (
+      <div data-testid="lead-form" data-mode={mode} data-report-id={reportId} />
+    ),
+    LeadFormSkeleton: ({ mode }: { readonly mode: string }) => (
+      <div data-testid="lead-form-skeleton" data-mode={mode} />
+    ),
+  }),
+);
 
 import { QueryWrapper } from "../../../../../test-utils/query-wrapper";
 import LeadReportByIdPage from "./page";
