@@ -15,6 +15,7 @@ import {
   openSession,
   type ShotBrowser,
 } from "./browser-runner.js";
+import { evalIn } from "./criteria-support.js";
 import {
   type AxeMode,
   devLoginPath,
@@ -46,6 +47,8 @@ import {
 } from "./screen-catalog.js";
 
 const VIEWPORT_HEIGHT = 900;
+const PHONE_WIDTH = 360;
+const JOB_ROW_LIMIT = 64;
 const SCREEN_LOCALE: AppLocale = parseShotLocale(process.env[SHOT_LOCALE_ENV]);
 
 /** Where a run writes, what it shoots and where recorded violations go. */
@@ -112,6 +115,39 @@ async function auditShot(target: SessionCapture, label: string): Promise<void> {
   }
 }
 
+// The table can scroll inside a page whose own width passes the overflow audit.
+async function checkJobRows(browser: ShotBrowser): Promise<void> {
+  const failures = await evalIn<string[]>(
+    browser,
+    `(async () => {
+    await document.fonts.ready;
+    const root = document.documentElement;
+    const original = root.style.fontSize;
+    const errors = [];
+    try {
+      for (const scale of ["100%", "160%"]) {
+        root.style.fontSize = scale;
+        for (const row of document.querySelectorAll('[data-testid^="jobs-row-"]')) {
+          const frame = row.closest('table').parentElement;
+          const buttons = row.querySelectorAll('button');
+          const bounds = frame.getBoundingClientRect();
+          if (frame.scrollWidth > frame.clientWidth || buttons.length !== 3 ||
+              [...buttons].some(button => {
+                const box = button.getBoundingClientRect();
+                return !box.width || box.left < bounds.left || box.right > bounds.right;
+              })) errors.push(scale + " actions");
+          if (scale === "100%" && row.offsetHeight > ${String(JOB_ROW_LIMIT)}) errors.push("height " + row.offsetHeight);
+        }
+      }
+    } finally {
+      root.style.fontSize = original;
+    }
+    return errors;
+  })()`,
+  );
+  assert.deepEqual(failures, [], "Failed job rows must stay compact and show all actions");
+}
+
 async function captureShot(target: SessionCapture, shot: Shot): Promise<void> {
   const label = `${shot.screen.id} at ${String(shot.width)} ${shot.theme}`;
   await target.browser.run(["set", "viewport", String(shot.width), String(VIEWPORT_HEIGHT)]);
@@ -119,6 +155,9 @@ async function captureShot(target: SessionCapture, shot: Shot): Promise<void> {
   await waitReady(target.browser, shot.screen);
   await assertTheme(target.browser, shot.theme);
   await auditShot(target, label);
+  if (shot.screen.id === "admin-jobs" && shot.width === PHONE_WIDTH) {
+    await checkJobRows(target.browser);
+  }
   await target.browser.run([
     "screenshot",
     "--full",

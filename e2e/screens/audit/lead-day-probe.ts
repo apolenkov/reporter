@@ -12,7 +12,7 @@ const WAIT_TIMEOUT_MS = 30_000;
 const DIRTY_WAIT_MS = 3000;
 const PERCENT_SCALE = 100;
 
-export interface Rect {
+interface Rect {
   readonly top: number;
   readonly left: number;
 }

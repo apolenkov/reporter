@@ -6,8 +6,6 @@ import type {
   StageName,
 } from "@weeklyreport/shared";
 
-export type { StageName } from "@weeklyreport/shared";
-
 export interface AdminUserView {
   id: string;
   // Stored display name, denormalized from the parts below.

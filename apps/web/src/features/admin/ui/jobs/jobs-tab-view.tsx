@@ -94,7 +94,7 @@ type JobsTableProps = Pick<
 function JobsTableHead() {
   const t = useTranslations("adminOps");
   return (
-    <TableHeader>
+    <TableHeader className="max-sm:sr-only">
       <TableRow>
         <TableHead>{t("jobs.colAttempts")}</TableHead>
         <TableHead>{t("jobs.colError")}</TableHead>
@@ -110,10 +110,10 @@ function JobsTable(props: JobsTableProps) {
   const { jobs, retryingId, retryPending, removingId, removePending } = props;
   const t = useTranslations("adminOps");
   return (
-    <Table label={t("jobs.title")} data-testid="jobs-table">
+    <Table label={t("jobs.title")} data-testid="jobs-table" className="max-sm:block">
       <caption className="sr-only">{t("jobs.caption")}</caption>
       <JobsTableHead />
-      <tbody>
+      <tbody className="max-sm:block">
         {jobs.map((job) => (
           <JobsTableRow
             key={job.id}
