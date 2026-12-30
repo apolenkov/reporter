@@ -132,13 +132,14 @@ async function checkPhoneRecord(selector: string) {
     const title = document.querySelector(${JSON.stringify(selector)});
     const row = title.closest('.phone-week-record');
     const menus = row.querySelectorAll('button[aria-haspopup="menu"]');
-    const menu = menus[0].getBoundingClientRect();
+    const menu = menus[0]?.getBoundingClientRect();
+    const status = row.querySelector('[data-record-status]');
     const text = title.getBoundingClientRect();
     return {
       singleMenu: menus.length === 1 && !row.querySelector('[data-review-discussion], [data-overview-detail-action]'),
-      reachable: menu.width >= 44 && menu.height >= 44 && menu.right <= innerWidth,
-      clear: text.right <= menu.left && text.width >= row.getBoundingClientRect().width * 0.6,
-      status: !!row.querySelector('[data-record-status]'),
+      reachable: !!menu && menu.width >= 44 && menu.height >= 44 && menu.right <= innerWidth,
+      clear: !!menu && text.right <= menu.left && text.width >= row.getBoundingClientRect().width * 0.6,
+      status: !!status?.checkVisibility({opacityProperty:true,visibilityProperty:true}) && status.getBoundingClientRect().height > 0,
     };
   })()`,
   ]);

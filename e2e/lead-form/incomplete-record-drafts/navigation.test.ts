@@ -51,6 +51,7 @@ import {
   assertNoReportWrites,
   assertReadOnlySlide,
   assertScope,
+  assertSlidePosition,
   assertVisibility,
   chooseVisibility,
   clickViewMode,
@@ -64,6 +65,7 @@ import {
   roleRef,
   SELECT_REPORTING_PERIOD,
   supportEditingNames,
+  SWIPE_START_Y,
   swipeOpenPeriodListbox,
   toggleArchive,
   trackedRequests,
@@ -151,6 +153,7 @@ void test("Report and Slides preserve the selected period and record visibility"
     new URL(await getUrl()).pathname,
     `/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}`,
   );
+  await assertSlidePosition(mineSlide);
   await assertNoReportWrites();
 });
 
@@ -240,6 +243,7 @@ void test("period navigation and archive filters open read-only history", async 
     "--url",
     `**/reporter/report/${LEAD_FORM_FIXTURE.reportId}?mode=slides&slide=${String(oldestSlide)}`,
   ]);
+  await assertSlidePosition(oldestSlide);
   await goToSlideWith(LEAD_FORM_FIXTURE.currentText);
   await assertAttribute("button", "Next period", { attribute: "aria-disabled", value: "true" });
   await openPeriodPicker();
@@ -248,10 +252,11 @@ void test("period navigation and archive filters open read-only history", async 
   await command(["press", "Enter"]);
   await command([
     "wait",
-    "--url",
-    `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}?mode=slides&slide=${String(currentSlide)}`,
+    "--fn",
+    `location.pathname === '/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}'`,
   ]);
   await waitText("Viewing past period. This section is read-only.");
+  await assertSlidePosition(currentSlide);
   await assertNoReportWrites();
 });
 
@@ -287,10 +292,11 @@ void test("period listbox touch swipes move between Current and read-only histor
     `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}?mode=slides&slide=${String(beforeRight)}`,
   ]);
   await waitText("Viewing past period. This section is read-only.");
+  await assertSlidePosition(beforeRight);
   assert.ok(await openSlideWithRecords(), "A read-only history slide must show a record");
   assert.equal(
     namedRefs(await snapshot(), "button", (name) =>
-      /^(?:Save draft now|Retry saving draft|Submit(?: report)?$|Add item to |\+ Add |Edit |Delete )/.test(
+      /^(?:Save draft now|Retry saving draft|Next → Review$|What to fix$|Submit(?: report)?$|Add item to |\+ Add |Edit |Delete )/.test(
         name,
       ),
     ).length,
@@ -309,8 +315,9 @@ void test("period listbox touch swipes move between Current and read-only histor
   const { y, height } = await command(["get", "box", picker]);
   assert.ok(typeof y === "number" && typeof height === "number" && y >= 0 && y + height <= 800);
   // The read-only status line and the two-option listbox sit higher than the Current
-  // listbox, so push the page further down for the second swipe origin.
-  await command(["eval", "document.body.style.paddingTop = '110px'"]);
+  // listbox. Center the two rows around the fixed 400px swipe origin.
+  const offset = Math.max(0, SWIPE_START_Y - y - height - 50);
+  await command(["eval", `document.body.style.paddingTop = '${String(offset)}px'`]);
   await openPeriodPicker();
   const selectedPrevious = namedRefs(
     scopeSnapshot(await snapshot(), "listbox", "Reporting period"),
@@ -328,6 +335,7 @@ void test("period listbox touch swipes move between Current and read-only histor
     "--url",
     `**/reporter/report/${LEAD_FORM_FIXTURE.reportId}?mode=slides&slide=${String(beforeLeft)}`,
   ]);
+  await assertSlidePosition(beforeLeft);
   await goToSlideWith(LEAD_FORM_FIXTURE.currentText);
   await assertAttribute("button", "Next period", { attribute: "aria-disabled", value: "true" });
   await command(["press", "Escape"]);
