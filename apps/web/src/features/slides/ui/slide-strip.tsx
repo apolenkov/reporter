@@ -117,7 +117,7 @@ function SlideCard({ slide, index, selectedCardRef, ...strip }: SlideCardProps) 
   const heading = slideHeading(slide, t(NO_RECORDS_TITLE));
   const label = `${String(index + 1)}. ${heading}`;
   const base = strip.compact
-    ? "min-h-11 max-w-48 shrink-0 snap-start rounded-[var(--radius)] border px-3 text-sm"
+    ? "min-h-11 min-w-0 snap-start rounded-[var(--radius)] border px-3 text-sm"
     : CARD_CLASS;
   return (
     <Button
@@ -202,6 +202,10 @@ function useSelectedCardInView(selectedIndex: number) {
   return { selectedCardRef, viewportRef };
 }
 
+// Size whole columns to the strip, including the gap, so the last visible tab stays intact.
+const COMPACT_TRACK =
+  "grid grid-flow-col auto-cols-[100%] gap-2 @min-[18rem]:auto-cols-[calc(50%_-_0.25rem)] @min-[36rem]:auto-cols-[calc((100%_-_1rem)/3)] @min-[48rem]:auto-cols-[calc(25%_-_0.375rem)]";
+
 /** One card per slide; only the strip scrolls to keep the focused or selected card in view. */
 export function SlideStrip(props: SlideStripProps): JSX.Element {
   const t = useTranslations("siteSlides");
@@ -217,9 +221,9 @@ export function SlideStrip(props: SlideStripProps): JSX.Element {
       }}
       aria-label={t("carousel.groupAria")}
       data-testid="slide-strip"
-      className="min-w-0 snap-x snap-mandatory overflow-x-auto pb-1 motion-safe:scroll-smooth print:hidden"
+      className="@container min-w-0 snap-x snap-mandatory overflow-x-auto pb-1 motion-safe:scroll-smooth print:hidden"
     >
-      <div className="flex items-stretch gap-2">
+      <div className={props.compact ? COMPACT_TRACK : "flex items-stretch gap-2"}>
         {props.slides.map((slide, index) => (
           <SlideCard
             key={slide.key}

@@ -30,12 +30,14 @@ import {
   waitScope,
 } from "../helpers.js";
 import {
+  counter,
   dblclickRecord,
   editNames,
   goToSlideWith,
   openSlideWithRecords,
   readSlides,
   recordRow,
+  waitSlides,
 } from "../tests/slide-deck.js";
 import { WEEK_HEADING } from "../week-page.js";
 import { addRecoveryRisk, assertOwnSavePayload } from "./navigation.deck.fixtures.js";
@@ -49,6 +51,7 @@ import {
   assertNoReportWrites,
   assertReadOnlySlide,
   assertScope,
+  assertSlidePosition,
   assertVisibility,
   chooseVisibility,
   clickViewMode,
@@ -58,13 +61,15 @@ import {
   openReadOnlyReport,
   OVERVIEW_WRITE_CONTROL,
   PREVIOUS_PERIOD_DATE_RANGE,
+  reviewRef,
   roleRef,
   SELECT_REPORTING_PERIOD,
-  submitRef,
   supportEditingNames,
+  SWIPE_START_Y,
   swipeOpenPeriodListbox,
   toggleArchive,
   trackedRequests,
+  viewModeRef,
   waitCompletionActions,
   waitEntryLine,
   waitForSupportingRecords,
@@ -88,10 +93,10 @@ void test("dev login opens the current lead report", async () => {
   await waitScope({ role: "region", name: "Status overview" });
   await waitCompletionActions();
   await waitDraftSaved();
-  // The week page has no view toggle: one Slides link leads away from it.
-  assert.equal(scopeCount(await snapshot(), "group", "View mode"), 0);
-  assert.ok(await isVisible(await roleRef("link", "Slides")));
-  assert.ok(await isVisible(await submitRef()));
+  assert.equal(scopeCount(await snapshot(), "group", "View mode"), 1);
+  assert.equal(await getAttr(await viewModeRef("Report"), "aria-current"), "page");
+  assert.ok(await isVisible(await viewModeRef("Slides")));
+  assert.ok(await isVisible(await reviewRef()));
   assert.equal(
     refsByRole(await snapshot(), "button", "Save draft now").length,
     0,
@@ -109,12 +114,24 @@ void test("Report and Slides preserve the selected period and record visibility"
   await goToSlideWith(LEAD_FORM_FIXTURE.foreignText);
   await assertAttribute("link", "Slides", { attribute: "aria-current", value: "page" });
   assert.equal(new URL(await getUrl()).pathname, `/reporter/report/${LEAD_FORM_FIXTURE.reportId}`);
+  const selected = await counter();
+  assert.ok(selected.current > 1, "Use a non-initial slide for the restoration check");
+  await findRole("button", "Expand all sections", { action: "click" });
+  await assertAttribute("button", "Collapse all sections", {
+    attribute: "aria-expanded",
+    value: "true",
+  });
+  await findRole("button", "Collapse all sections", { action: "click" });
+  assert.deepEqual(await counter(), selected);
   await reload();
-  await goToSlideWith(LEAD_FORM_FIXTURE.foreignText);
+  await waitSlides();
+  await waitText(LEAD_FORM_FIXTURE.foreignText);
+  assert.deepEqual(await counter(), selected);
   await assertVisibility("Everyone");
   await chooseVisibility("Mine only");
   await assertVisibility("Mine only");
   assert.equal((await snapshot()).snapshot.includes(LEAD_FORM_FIXTURE.foreignText), false);
+  const { current: mineSlide } = await counter();
   await clickViewMode("Report");
   await continueToWriteStep();
   await waitText("Status overview");
@@ -123,7 +140,7 @@ void test("Report and Slides preserve the selected period and record visibility"
   await command([
     "wait",
     "--url",
-    `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}?step=write`,
+    `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}?step=write&slide=${String(mineSlide)}`,
   ]);
   await waitText("Published");
   const history = await snapshot();
@@ -136,6 +153,7 @@ void test("Report and Slides preserve the selected period and record visibility"
     new URL(await getUrl()).pathname,
     `/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}`,
   );
+  await assertSlidePosition(mineSlide);
   await assertNoReportWrites();
 });
 
@@ -201,11 +219,12 @@ void test("period navigation and archive filters open read-only history", async 
   assert.equal(archived.length, 4);
   const oldest = archived.at(-1);
   assert.ok(oldest);
+  const { current: pastSlide } = await counter();
   await findRole("option", oldest.name, { action: "click" });
   await command([
     "wait",
     "--url",
-    `**/reporter/report/${LEAD_FORM_FIXTURE.oldestArchiveReportId}?mode=slides`,
+    `**/reporter/report/${LEAD_FORM_FIXTURE.oldestArchiveReportId}?mode=slides&slide=${String(pastSlide)}`,
   ]);
   await waitText("Viewing past period. This section is read-only.");
   await assertAttribute("button", "Previous period", { attribute: "disabled", value: "" });
@@ -216,20 +235,28 @@ void test("period navigation and archive filters open read-only history", async 
     namedRefs(await snapshot(), "option", (name) => name.includes("Archived")).length,
     1,
   );
+  const { current: oldestSlide } = await counter();
   await command(["press", "Home"]);
-  await command(["press", "Enter"]);
-  await command(["wait", "--url", `**/reporter/report/${LEAD_FORM_FIXTURE.reportId}?mode=slides`]);
-  await goToSlideWith(LEAD_FORM_FIXTURE.currentText);
-  await assertAttribute("button", "Next period", { attribute: "aria-disabled", value: "true" });
-  await openPeriodPicker();
-  await command(["press", "ArrowDown"]);
   await command(["press", "Enter"]);
   await command([
     "wait",
     "--url",
-    `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}?mode=slides`,
+    `**/reporter/report/${LEAD_FORM_FIXTURE.reportId}?mode=slides&slide=${String(oldestSlide)}`,
+  ]);
+  await assertSlidePosition(oldestSlide);
+  await goToSlideWith(LEAD_FORM_FIXTURE.currentText);
+  await assertAttribute("button", "Next period", { attribute: "aria-disabled", value: "true" });
+  await openPeriodPicker();
+  const { current: currentSlide } = await counter();
+  await command(["press", "ArrowDown"]);
+  await command(["press", "Enter"]);
+  await command([
+    "wait",
+    "--fn",
+    `location.pathname === '/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}'`,
   ]);
   await waitText("Viewing past period. This section is read-only.");
+  await assertSlidePosition(currentSlide);
   await assertNoReportWrites();
 });
 
@@ -257,17 +284,19 @@ void test("period listbox touch swipes move between Current and read-only histor
   assert.ok(previous);
   assert.equal(previous.name, PREVIOUS_PERIOD_DATE_RANGE);
   await assertAttribute("option", current.name, { attribute: "aria-selected", value: "true" });
+  const { current: beforeRight } = await counter();
   await swipeOpenPeriodListbox("right");
   await command([
     "wait",
     "--url",
-    `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}?mode=slides`,
+    `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}?mode=slides&slide=${String(beforeRight)}`,
   ]);
   await waitText("Viewing past period. This section is read-only.");
+  await assertSlidePosition(beforeRight);
   assert.ok(await openSlideWithRecords(), "A read-only history slide must show a record");
   assert.equal(
     namedRefs(await snapshot(), "button", (name) =>
-      /^(?:Save draft now|Retry saving draft|Submit(?: report)?$|Add item to |\+ Add |Edit |Delete )/.test(
+      /^(?:Save draft now|Retry saving draft|Next → Review$|What to fix$|Submit(?: report)?$|Add item to |\+ Add |Edit |Delete )/.test(
         name,
       ),
     ).length,
@@ -286,8 +315,9 @@ void test("period listbox touch swipes move between Current and read-only histor
   const { y, height } = await command(["get", "box", picker]);
   assert.ok(typeof y === "number" && typeof height === "number" && y >= 0 && y + height <= 800);
   // The read-only status line and the two-option listbox sit higher than the Current
-  // listbox, so push the page further down for the second swipe origin.
-  await command(["eval", "document.body.style.paddingTop = '110px'"]);
+  // listbox. Center the two rows around the fixed 400px swipe origin.
+  const offset = Math.max(0, SWIPE_START_Y - y - height - 50);
+  await command(["eval", `document.body.style.paddingTop = '${String(offset)}px'`]);
   await openPeriodPicker();
   const selectedPrevious = namedRefs(
     scopeSnapshot(await snapshot(), "listbox", "Reporting period"),
@@ -298,8 +328,14 @@ void test("period listbox touch swipes move between Current and read-only histor
   const previousOption = selectedPrevious.at(0);
   assert.ok(previousOption);
   assert.equal(await getAttr(previousOption.ref, "aria-selected"), "true");
+  const { current: beforeLeft } = await counter();
   await swipeOpenPeriodListbox("left");
-  await command(["wait", "--url", `**/reporter/report/${LEAD_FORM_FIXTURE.reportId}?mode=slides`]);
+  await command([
+    "wait",
+    "--url",
+    `**/reporter/report/${LEAD_FORM_FIXTURE.reportId}?mode=slides&slide=${String(beforeLeft)}`,
+  ]);
+  await assertSlidePosition(beforeLeft);
   await goToSlideWith(LEAD_FORM_FIXTURE.currentText);
   await assertAttribute("button", "Next period", { attribute: "aria-disabled", value: "true" });
   await command(["press", "Escape"]);
@@ -398,6 +434,7 @@ void test("Status overview initial read failure recovers through Try again", asy
 void test("required Slides read failure recovers through Retry", async () => {
   await openReadOnlyReport("slides");
   const route = "**/trpc/*leadForm.byPeriod*";
+  const { current: beforeFailure } = await counter();
   await command(["network", "route", route, "--abort"]);
   try {
     // The server reads the report for a document, so only an in-app transition reads it here.
@@ -405,7 +442,7 @@ void test("required Slides read failure recovers through Retry", async () => {
     await command([
       "wait",
       "--url",
-      `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}?mode=slides`,
+      `**/reporter/report/${LEAD_FORM_FIXTURE.previousReportId}?mode=slides&slide=${String(beforeFailure)}`,
     ]);
     await waitText("Slides could not load");
     assert.ok(await isVisible(await roleRef("button", "Retry")));

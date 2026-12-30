@@ -48,10 +48,26 @@ describe("lead-week.css", () => {
     expect(floating?.toString()).toContain("position: absolute");
     expect(floating?.toString()).toContain("inset-block-end: 100%");
     expect(quiet.selector).not.toContain("overview-status-buttons");
+    expect(quiet.selector).not.toContain("[data-review-discussion]");
     expect(quiet.selector).toContain(':not(:focus-within, :has([aria-expanded="true"]))');
     expect(quiet.toString()).toContain("opacity: 0");
     expect(quiet.toString()).toContain("pointer-events: none");
     expect(quiet.toString()).not.toMatch(/display:|visibility:/u);
+  });
+
+  it("reserves room above the first row before hover and keeps actions on one line", () => {
+    const space = rules().find((rule) => rule.selector.endsWith("div:has(textarea) + ol"));
+    if (!space) throw new Error("Missing space for the first toolbar");
+    expect(space.toString()).toContain(
+      "padding-block-start: calc(max(var(--touch-target-min), 2.75rem) + 1rem + 2px)",
+    );
+    expect(atRuleParams(space)).toContain("(hover: hover)");
+    const tools = rules().find(
+      (rule) => rule.selector === ".week-record-tools" && atRuleParams(rule),
+    );
+    expect(tools?.toString()).toContain("flex-wrap: nowrap");
+    expect(tools?.toString()).toContain("overflow-x: auto");
+    expect(tools?.toString()).toContain("scrollbar-width: thin");
   });
 
   it("uses the input surface for the hovered or focused week row", () => {

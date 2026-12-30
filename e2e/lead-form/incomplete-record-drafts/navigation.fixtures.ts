@@ -5,7 +5,7 @@ import { shortNameFromName } from "@weeklyreport/shared";
 import { formatPeriodRangeWithYear } from "../../../apps/web/src/shared/lib/format/format-date.js";
 import { SEED_REPORTS } from "../../../prisma/seeds/support/seed-periods/seed-periods.js";
 import { loginAsLead, openLeadReport } from "../access.js";
-import { command, findRole, getAttr, refsByRole, snapshot, waitText } from "../browser.js";
+import { command, findRole, getAttr, getUrl, refsByRole, snapshot, waitText } from "../browser.js";
 import {
   continueToWriteStep,
   entryLabel,
@@ -19,11 +19,13 @@ import {
   waitSnapshot,
 } from "../helpers.js";
 import {
+  counter,
   dblclickRecord,
   editNames,
   goToSlideWith,
   openSlideWithRecords,
   readSlides,
+  waitSlides,
 } from "../tests/slide-deck.js";
 import { closeWeekMore, openWeekMore } from "../week-page.js";
 
@@ -62,18 +64,20 @@ export type Snapshot = Awaited<ReturnType<typeof snapshot>>;
 // Activity weekly-fields edit control.
 
 export const OVERVIEW_WRITE_CONTROL =
-  /^(?:Save draft now|Retry saving draft|What to fix$|Submit|All statuses: |Mark done: |Choose outcome: |.+: Edit text, .+ week$|Edit details: |\+ (?:Risk|Decision)|Move to .+ week$|Restore$|Edit weekly fields for )/;
+  /^(?:Save draft now|Retry saving draft|What to fix$|Next → Review$|Submit|All statuses: |Mark done: |Choose outcome: |.+: Edit text, .+ week$|Edit details: |\+ Risk|\+ Decision|Move to .+ week$|Restore$|Edit weekly fields for )/;
 
 export function namedRefs(
   data: Snapshot,
   role: string,
   matches: (name: string) => boolean,
 ): { ref: string; name: string }[] {
-  return Object.entries(data.refs).flatMap(([id, ref]) =>
-    ref.role === role && ref.name !== undefined && matches(ref.name)
-      ? [{ ref: `@${id}`, name: ref.name }]
-      : [],
-  );
+  return Object.entries(data.refs)
+    .toSorted(([a], [b]) => Number(a.slice(1)) - Number(b.slice(1)))
+    .flatMap(([id, ref]) =>
+      ref.role === role && ref.name !== undefined && matches(ref.name)
+        ? [{ ref: `@${id}`, name: ref.name }]
+        : [],
+    );
 }
 
 export async function roleRef(role: string, name: string | RegExp): Promise<string> {
@@ -162,13 +166,8 @@ export async function assertScope(role: string, name: string): Promise<void> {
   assert.ok((await roleText(role, name)).trim().length > 0);
 }
 
-// The week page keeps the record visibility, the week list and the archive switch
-// in "⋯"; Slides shows them in the open, where opening the menu does nothing.
-async function viewModeRef(name: "Report" | "Slides"): Promise<string> {
-  if (name === "Report") return scopedRef(VIEW_MODE_SCOPE, "link", { name });
-  // The week page has a plain Slides link: beside the title, or in "⋯" on a phone.
-  await openWeekMore();
-  return roleRef("link", name);
+export async function viewModeRef(name: "Report" | "Slides"): Promise<string> {
+  return scopedRef(VIEW_MODE_SCOPE, "link", { name });
 }
 
 export async function clickViewMode(name: "Report" | "Slides"): Promise<void> {
@@ -193,20 +192,20 @@ export async function assertVisibility(name: "Everyone" | "Mine only"): Promise<
 }
 
 // This fixture opens a draft with unresolved carry items.
-const SUBMIT_BUTTON = /^What to fix$/u;
+const REVIEW_BUTTON = /^Next → Review$/u;
 
-export async function submitRef(): Promise<string> {
-  const refs = namedRefs(await snapshot(), "button", (name) => SUBMIT_BUTTON.test(name));
-  assert.equal(refs.length, 1, "Expected exactly one What to fix control");
-  const submit = refs.at(0);
-  assert.ok(submit);
-  return submit.ref;
+export async function reviewRef(): Promise<string> {
+  const refs = namedRefs(await snapshot(), "button", (name) => REVIEW_BUTTON.test(name));
+  assert.equal(refs.length, 1, "Expected exactly one Next → Review control");
+  const review = refs.at(0);
+  assert.ok(review);
+  return review.ref;
 }
 
 export async function waitCompletionActions(): Promise<void> {
   await waitSnapshot(
-    (data) => namedRefs(data, "button", (name) => SUBMIT_BUTTON.test(name)).length === 1,
-    "Expected one What to fix control",
+    (data) => namedRefs(data, "button", (name) => REVIEW_BUTTON.test(name)).length === 1,
+    "Expected one Next → Review control",
   );
 }
 
@@ -229,7 +228,7 @@ export async function openPeriodPicker(): Promise<void> {
 
 /** The pinned native CLI swipes from this fixed viewport point; only it must lie inside the listbox. */
 const SWIPE_START_X = 200;
-const SWIPE_START_Y = 400;
+export const SWIPE_START_Y = 400;
 
 export async function swipeOpenPeriodListbox(direction: "left" | "right"): Promise<void> {
   await assertAttribute("combobox", SELECT_REPORTING_PERIOD, EXPANDED);
@@ -252,11 +251,21 @@ export async function swipeOpenPeriodListbox(direction: "left" | "right"): Promi
   await command(["swipe", direction, "100"]);
 }
 
+// A shorter week clamps the selection to its last slide. Check before any further click.
+export async function assertSlidePosition(requested: number): Promise<void> {
+  await waitSlides();
+  const { current, total } = await counter();
+  assert.equal(current, Math.min(requested, total));
+  const url = new URL(await getUrl());
+  assert.deepEqual(url.searchParams.getAll("slide"), [String(current)]);
+  assert.deepEqual(url.searchParams.getAll("mode"), ["slides"]);
+}
+
 export async function assertReadOnlySlide(): Promise<void> {
   const data = await snapshot();
   assert.equal(
     namedRefs(data, "button", (name) =>
-      /^(?:Save draft now|Retry saving draft|What to fix$|Submit(?: report| · \d+ to fix)?$|Add item to |\+ Add )/.test(
+      /^(?:Save draft now|Retry saving draft|What to fix$|Next → Review$|Submit(?: report| · \d+ to fix)?$|Add item to |\+ Add )/.test(
         name,
       ),
     ).length,

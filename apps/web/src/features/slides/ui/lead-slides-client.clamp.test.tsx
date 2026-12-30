@@ -87,6 +87,28 @@ describe("LeadSlidesClient selected slide", () => {
     expect(onToggle).toHaveBeenCalledOnce();
   });
 
+  it("restores the addressed slide after leaving the report and keeps it on collapse", () => {
+    holder.slides = deckOf(ALPHA, BETA, GAMMA);
+    const select = vi.fn();
+    const addressed = (index: number) => (
+      <LeadSlidesClient
+        foreignContent={undefined}
+        foreignContentPending={false}
+        slide={{ source: "week", index, select }}
+      />
+    );
+    const first = render(addressed(0));
+    openCard(2);
+    expect(select).toHaveBeenCalledWith(2);
+    first.unmount();
+    render(addressed(2));
+    expect(viewed()).toBe("Gamma");
+    fireEvent.click(screen.getByRole("button", { name: "Expand all sections" }));
+    fireEvent.click(screen.getByRole("button", { name: "Collapse all sections" }));
+    expect(viewed()).toBe("Gamma");
+    expect(screen.getByTestId("slide-card-2")).toHaveAttribute("aria-current", "true");
+  });
+
   it("reads the current deck in order and returns to the selected slide", () => {
     holder.slides = deckOf(ALPHA, BETA, GAMMA);
     const { rerender } = render(client());

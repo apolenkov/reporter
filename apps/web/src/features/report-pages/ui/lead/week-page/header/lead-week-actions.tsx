@@ -10,6 +10,14 @@ import { getScalarSearchParam } from "../../../../../../shared/lib/navigation/sc
 import { LEAD_REPORT_ROUTE } from "../../../../../../shared/ui/navigation/nav-links/nav-links";
 import { LeadReportViewModeToggle } from "../../chrome/lead-form-toolbar-layout/lead-report-view-mode-toggle";
 
+// Share the deck's immediate selection while the router catches up with replaceState.
+export const WeekSlideQuery = createContext<URLSearchParams | null>(null);
+
+export function useWeekQuery(): Pick<URLSearchParams, "getAll"> {
+  const query = useSearchParams();
+  return useContext(WeekSlideQuery) ?? query;
+}
+
 const PhoneActionsTarget = createContext<HTMLDivElement | null>(null);
 
 // Keep one set of actions. Only the pinned bar belongs after the step in tab order.
@@ -68,7 +76,7 @@ export function WeekViewMode({
   reportId,
   slidesMode,
 }: Pick<LeadWeekActionsProps, "reportId" | "slidesMode">): JSX.Element {
-  const query = useSearchParams();
+  const query = useWeekQuery();
   const base = reportId
     ? `${LEAD_REPORT_ROUTE}/${encodeURIComponent(reportId)}`
     : LEAD_REPORT_ROUTE;

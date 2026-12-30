@@ -122,7 +122,7 @@ function RecordControls({ actions, line, status }: LineProps & { readonly status
       compact={!!status && actions.editable === true}
     />
   );
-  const discussion = !status && hasDiscussion(item) && (
+  const discussion = !status && !line.reading && !line.suspended && hasDiscussion(item) && (
     <DiscussionButton actions={actions} line={line} />
   );
   return (
