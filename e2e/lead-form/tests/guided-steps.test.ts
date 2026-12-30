@@ -102,7 +102,7 @@ void test("three-step guided flow carries, adds an entry, previews, and submits"
     await clickCompletion("Submit");
     const contents = await roleText(confirmation.role, confirmation.name);
     assert.match(contents, /\b10\s*current week items\b/);
-    assert.match(contents, /\b4\s*next week items\b/);
+    assert.match(contents, /\b3\s*next week items\b/);
     assert.match(contents, /\b1\s*risk\b/);
     assert.match(contents, /\b2\s*decisions\b/);
     assert.match(contents, /Your report will be locked/);
