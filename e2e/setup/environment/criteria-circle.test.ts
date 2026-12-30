@@ -14,7 +14,12 @@ void test("only the rendered success toast with a positive count confirms dispat
   assert.equal(reminderQueued("Напоминание поставлено в очередь для 0 лидов."), false);
   assert.equal(reminderQueued(dashboard.alert.dispatchQueued), false);
   assert.equal(reminderQueued(dashboard.alert.noPending), false);
-  assert.equal(reminderQueued("Напоминания поставлены в очередь для 1 лида; ошибок: 1."), false);
+  assert.equal(
+    reminderQueued(
+      "Напоминания поставлены в очередь для 1 лида; ошибок: 1. Повторите попытку для неудавшихся.",
+    ),
+    false,
+  );
 });
 
 void test("PDF verdicts track each job, page count and screenshot count", async () => {

@@ -328,6 +328,20 @@ describe("buildWeeklyReportPageView — draft note of an overview tile", () => {
     authorId: author,
     status,
     projects: [{ projectId: PRODUCT_WITH_CONTENT, projectName: "Shared", trafficLight }],
+    risks:
+      trafficLight === "red"
+        ? [
+            {
+              id: "60000000-0000-4000-8000-000000000001",
+              projectId: PRODUCT_WITH_CONTENT,
+              risk: "Delivery blocked",
+              severity: "blocked",
+              impact: "Launch delayed",
+              mitigation: "Escalate",
+              stageNames: [],
+            },
+          ]
+        : [],
     items: [
       {
         id: author,

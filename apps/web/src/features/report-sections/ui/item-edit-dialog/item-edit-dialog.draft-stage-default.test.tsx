@@ -276,13 +276,13 @@ it("reopens a weekly item and requires stages again after switching back", async
   const { rerender } = render(<ItemInlineEditor {...props} />);
   await user.type(screen.getByRole("textbox", { name: /Description/ }), "Release");
   await user.click(screen.getByRole("button", { name: "Development" }));
-  await user.selectOptions(screen.getByLabelText("Product"), "product:weekly");
+  await user.selectOptions(screen.getByLabelText("Report object"), "product:weekly");
   await user.click(screen.getByRole("button", { name: "Save" }));
   const saved = onSave.mock.calls[0]?.[0];
   expect(saved).toMatchObject({ productId: weekly.id, activityId: null, stageNames: [] });
   if (!saved) throw new Error("Missing weekly item");
   rerender(<ItemInlineEditor key="edit" {...props} item={saved} />);
-  expect(screen.getByLabelText("Product")).toHaveValue("product:weekly");
+  expect(screen.getByLabelText("Report object")).toHaveValue("product:weekly");
   expect(screen.queryByRole("group", { name: /Stage/ })).toBeNull();
   await user.type(screen.getByRole("textbox", { name: /Description/ }), " complete");
   await user.click(screen.getByRole("button", { name: "Save" }));
@@ -292,7 +292,7 @@ it("reopens a weekly item and requires stages again after switching back", async
   fireEvent.submit(screen.getByRole("form"));
   expect(onSave).toHaveBeenCalledTimes(2);
   rerender(<ItemInlineEditor key="edit" {...props} item={saved} />);
-  await user.selectOptions(screen.getByLabelText("Product"), `product:${PRODUCT.id}`);
+  await user.selectOptions(screen.getByLabelText("Report object"), `product:${PRODUCT.id}`);
   await user.click(screen.getByRole("button", { name: "Save" }));
   expect(onSave).toHaveBeenCalledTimes(2);
   expect(screen.getByText("Select at least one stage.")).toBeVisible();

@@ -214,7 +214,7 @@ describe("RiskEditDialog — classification field order", () => {
       />,
     );
 
-    const product = screen.getByLabelText("Product");
+    const product = screen.getByLabelText("Report object");
     const stages = screen.getByText("Stage");
     const severity = screen.getByText("Severity");
 
@@ -250,7 +250,7 @@ describe("RiskEditDialog — activity parenting", () => {
     expect(screen.getByText(/^Stage(?: \*)?$/i)).toBeInTheDocument();
 
     // Switch the parent to the activity — the stage step disappears.
-    fireEvent.change(screen.getByLabelText("Parent"), {
+    fireEvent.change(screen.getByLabelText("Report object"), {
       target: { value: "activity:act1" },
     });
     expect(screen.queryByText(/^Stage(?: \*)?$/i)).toBeNull();

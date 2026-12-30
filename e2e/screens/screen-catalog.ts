@@ -193,8 +193,8 @@ export const EMPTY_SCREENS: readonly Screen[] = [
     path: ROLE_HOME_PATH.lead,
     ready: {
       text: {
-        en: "No products are assigned to you yet",
-        ru: "Вам пока не назначены продукты",
+        en: "No report objects are assigned to you yet",
+        ru: "Вам пока не назначены объекты отчёта",
       },
     },
   },

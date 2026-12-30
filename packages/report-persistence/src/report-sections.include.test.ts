@@ -207,7 +207,9 @@ describe("deterministic section relation ordering", () => {
     const frozenBackward = buildAssembledReportFromPrismaRow(
       report(reverse) as unknown as SnapshotRow,
     );
-    expect(frozenForward.sections[0]?.projects).toEqual(forward.projects);
+    expect(frozenForward.sections[0]?.projects).toEqual(
+      forward.projects.map((project) => ({ ...project, catalogName: project.projectName })),
+    );
     expect(frozenForward.sections[0]?.activities).toEqual([]);
     expect(frozenBackward).toEqual(frozenForward);
   });

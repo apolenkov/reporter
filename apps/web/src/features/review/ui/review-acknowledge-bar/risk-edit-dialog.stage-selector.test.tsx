@@ -111,7 +111,7 @@ describe("RiskEditDialog - SDLC stage selector", () => {
     expect(screen.getByText("Select at least one stage.")).toBeInTheDocument();
     const text = screen.getByLabelText(/^Risk \*/i);
     expect(text).toHaveAttribute("aria-invalid", "true");
-    fireEvent.change(screen.getByLabelText("Product"), {
+    fireEvent.change(screen.getByLabelText("Report object"), {
       target: { value: "product:p2" },
     });
     expect(screen.queryByText("Select at least one stage.")).not.toBeInTheDocument();
@@ -125,14 +125,14 @@ describe("RiskEditDialog - SDLC stage selector", () => {
     fireEvent.change(screen.getByLabelText(/^Mitigation \*/i), {
       target: { value: "Escalate" },
     });
-    fireEvent.change(screen.getByLabelText("Product"), {
+    fireEvent.change(screen.getByLabelText("Report object"), {
       target: { value: "product:p1" },
     });
     fireEvent.click(save);
     expect(screen.getByText("Select at least one stage.")).toBeInTheDocument();
     expect(onSave).not.toHaveBeenCalled();
 
-    fireEvent.change(screen.getByLabelText("Product"), {
+    fireEvent.change(screen.getByLabelText("Report object"), {
       target: { value: "product:p2" },
     });
     expect(screen.queryByText("Select at least one stage.")).not.toBeInTheDocument();
@@ -547,7 +547,7 @@ describe("RiskEditDialog - SDLC stage selector", () => {
     expect(screen.getByRole("button", { name: /At Risk/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Blocked/i })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Development" })).toBeInTheDocument();
-    expect(screen.getByLabelText(/^Product/i)).toBeInTheDocument();
+    expect(screen.getByLabelText("Report object")).toBeInTheDocument();
   });
 });
 
@@ -586,7 +586,7 @@ it("validates an unresolved requested parent and recovers through the public pic
   expect(screen.queryByText(/contact.*admin/i)).toBeNull();
   fireEvent.click(save);
   expect(onSave).not.toHaveBeenCalled();
-  const picker = screen.getByLabelText("Product");
+  const picker = screen.getByLabelText("Report object");
   expect(picker).toHaveAttribute("aria-invalid", "true");
   expect(picker).toHaveFocus();
   fireEvent.change(picker, {

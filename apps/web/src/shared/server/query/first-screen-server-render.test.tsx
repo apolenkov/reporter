@@ -4,7 +4,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render } from "@testing-library/react";
-import type { CompiledHistoryEntry, UserSession } from "@weeklyreport/shared";
+import type { UserSession } from "@weeklyreport/shared";
 import type { ComponentProps, ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { renderToReadableStream } from "react-dom/server.edge";
@@ -12,6 +12,7 @@ import superjson from "superjson";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+  replace: vi.fn(),
   cookieStore: { get: vi.fn<(name: string) => { readonly value: string } | undefined>() },
   headerStore: { get: vi.fn<(name: string) => string | null>() },
 }));
@@ -22,12 +23,13 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: mocks.replace, refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
 import HeadDashboardPage from "../../../app/(app)/head/dashboard/page";
+import HeadReportByIdPage from "../../../app/(app)/head/report/[reportId]/page";
 import HeadReportPage from "../../../app/(app)/head/report/page";
 import LeadReportByIdPage from "../../../app/(app)/reporter/report/[reportId]/page";
 import LeadReportPage from "../../../app/(app)/reporter/report/page";
@@ -41,136 +43,18 @@ import {
 } from "../../../features/dashboard/model/dashboard-queue.fixtures";
 import { LeadReportAssistantStore } from "../../../features/report-pages/ui/lead-report-assistant-store";
 import { I18nProvider } from "../../../i18n/provider";
-import {
-  makeReportSectionFixture,
-  makeWeeklyReportFixture,
-} from "../../../test-utils/report-section-fixtures";
 import { SessionContext } from "../../lib/auth/session-provider";
 import { makeQueryClient } from "../../lib/query/query-client";
 import { makeTRPCProxy } from "../../lib/trpc/trpc";
 import { TRPCProxyContext } from "../../lib/trpc/trpc-context";
-
-const REPORT_ID = "10000000-0000-4000-8000-000000000001";
-const PERIOD_START = new Date("2026-05-04T00:00:00.000Z");
-const PERIOD_END = new Date("2026-05-10T23:59:59.999Z");
-
-const SESSION: UserSession = {
-  userId: "a0000000-0000-4000-8000-000000000001",
-  email: "head@example.test",
-  name: "Head User",
-  role: "head",
-  activeReportId: REPORT_ID,
-  activeReportSectionId: "a0000000-0000-4000-8000-000000000011",
-};
-
-const SECTION = makeReportSectionFixture({
-  reportId: REPORT_ID,
-  projects: [
-    {
-      projectId: "10000000-0000-4000-8000-000000000004",
-      projectName: "Payments",
-      trafficLight: "green",
-      ownedStages: [
-        {
-          stageId: "10000000-0000-4000-8000-000000000006",
-          stageName: "Development",
-          sortOrder: 0,
-          status: "green",
-        },
-      ],
-      stageSet: [
-        {
-          stageId: "10000000-0000-4000-8000-000000000006",
-          stageName: "Development",
-          sortOrder: 0,
-        },
-      ],
-    },
-  ],
-  items: [
-    {
-      id: "10000000-0000-4000-8000-000000000007",
-      stableId: "10000000-0000-4000-8000-000000000008",
-      projectId: "10000000-0000-4000-8000-000000000004",
-      activityId: null,
-      type: "current",
-      text: "Current work for Payments",
-      tag: "delivery",
-      workflowStatus: "in_progress",
-      pausedReason: null,
-      carriedOver: false,
-      nextStepText: null,
-      stageNames: ["Development"],
-    },
-  ],
-});
-
-const WEEKLY = {
-  status: "active",
-  ...makeWeeklyReportFixture({
-    reportId: REPORT_ID,
-    periodStart: PERIOD_START,
-    periodEnd: PERIOD_END,
-    periodState: "open",
-    periodStatus: "open",
-    weekLabel: "Week 19",
-    submissionCount: 1,
-    totalLeads: 1,
-    portfolioOverview: [
-      {
-        productId: "10000000-0000-4000-8000-000000000004",
-        productName: "Payments",
-        worstStatus: "green",
-        stageCount: 1,
-        leadNames: ["Test Lead"],
-        leadIds: ["10000000-0000-4000-8000-000000000003"],
-      },
-    ],
-    leadSections: [
-      {
-        reportId: REPORT_ID,
-        status: "submitted",
-        submittedAt: new Date("2026-05-08T10:00:00.000Z"),
-        projects: [
-          {
-            projectId: "10000000-0000-4000-8000-000000000004",
-            projectName: "Payments",
-            trafficLight: "green",
-          },
-        ],
-        items: SECTION.items,
-      },
-    ],
-  }),
-};
-
-const COMPILED_ENTRY: CompiledHistoryEntry = {
-  reportId: REPORT_ID,
-  periodStart: PERIOD_START,
-  periodEnd: PERIOD_END,
-  publishedAt: new Date("2026-05-11T09:00:00.000Z"),
-  archived: false,
-  reopened: false,
-  publishedByName: "Head User",
-  trafficLights: { green: 2, yellow: 0, red: 0, empty: 0 },
-  markedWithoutRiskCount: 0,
-  itemCount: 2,
-  riskCount: 0,
-  decisionCount: 1,
-  priorityCount: 1,
-  sectionCount: 2,
-  productCount: 2,
-};
-
-const STATUS_OVERVIEW = {
-  current: {
-    reportId: REPORT_ID,
-    periodStart: PERIOD_START,
-    periodEnd: PERIOD_END,
-    section: SECTION,
-  },
-  predecessor: { availability: "unavailable", reason: "no_predecessor" },
-};
+import {
+  COMPILED_ENTRY,
+  REPORT_ID,
+  SECTION,
+  SESSION,
+  STATUS_OVERVIEW,
+  WEEKLY,
+} from "./first-screen-server-render.fixtures";
 
 interface RecordedFetch {
   readonly url: string;
@@ -398,7 +282,8 @@ describe("first screen server HTML", () => {
 
   it("renders the head report main text and sends no duplicate weekly query", async () => {
     const { calls } = installApi(SESSION, {});
-    const ui = await HeadReportPage({
+    const ui = await HeadReportByIdPage({
+      params: Promise.resolve({ reportId: REPORT_ID }),
       searchParams: Promise.resolve({}),
     });
     const prefetchedCalls = calls.length;
@@ -460,14 +345,37 @@ describe("first screen client hydration", () => {
     ).toEqual([]);
   });
 
-  it("does not repeat the head report weekly query", async () => {
+  it("keeps the short head report route stable until canonical navigation", async () => {
     const { calls } = installApi(SESSION, {});
     const ui = await HeadReportPage({ searchParams: Promise.resolve({}) });
     const prefetched = calls.length;
     const view = mountHydrated(ui, SESSION);
     await settled();
-    expect(view.container.textContent).toContain("May 4–\u206010");
+    expect(view.getByTestId("weekly-report-skeleton")).toBeInTheDocument();
+    expect(mocks.replace).toHaveBeenCalledWith(`/head/report/${REPORT_ID}`, { scroll: false });
     expect(repeatedProcedures(calls, prefetched, ["auth.me", "weeklyReport.get"])).toEqual([]);
+  });
+
+  it("does not repeat the head report weekly query", async () => {
+    const { calls } = installApi(SESSION, {});
+    const ui = await HeadReportByIdPage({
+      params: Promise.resolve({ reportId: REPORT_ID }),
+      searchParams: Promise.resolve({}),
+    });
+    const prefetched = calls.length;
+    const view = mountHydrated(ui, SESSION);
+    await settled();
+    expect(view.container.textContent).toContain("May 4–\u206010");
+    // The navigator requests the active week separately from the displayed report.
+    expect(repeatedProcedures(calls, prefetched, ["auth.me"])).toEqual([]);
+    const weeklyInputs = calls.slice(prefetched).flatMap((call) => {
+      const url = new URL(call.url, "http://browser.test");
+      const inputs = JSON.parse(url.searchParams.get("input") ?? "{}") as Record<string, unknown>;
+      return procedurePaths(url).flatMap((name, index) =>
+        name === "weeklyReport.get" ? [inputs[index]] : [],
+      );
+    });
+    expect(weeklyInputs).toEqual([{ json: {} }]);
   });
 
   it("does not repeat the dashboard reads", async () => {

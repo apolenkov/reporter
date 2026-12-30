@@ -188,7 +188,7 @@ describe("UnifiedActivitySection", () => {
 
     fireEvent.click(within(findCardByText("Interview candidates")).getByLabelText("Edit"));
 
-    const parent = screen.getByRole("combobox", { name: "Parent" });
+    const parent = screen.getByRole("combobox", { name: "Report object" });
     expect(parent).toBeEnabled();
     expect(parent).toHaveValue("activity:activity-a");
     expect(screen.getByRole("option", { name: "Triage" })).toBeInTheDocument();

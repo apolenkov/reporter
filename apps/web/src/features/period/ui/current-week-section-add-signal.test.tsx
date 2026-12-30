@@ -45,7 +45,9 @@ describe("CurrentWeekSection — addSignal snapshot regression", () => {
     rerender(<CurrentWeekSection items={[]} products={[]} activities={activities} addSignal={1} />);
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByLabelText<HTMLSelectElement>("Parent").value).toBe("activity:activity-1");
+    expect(screen.getByLabelText<HTMLSelectElement>("Report object").value).toBe(
+      "activity:activity-1",
+    );
   });
 
   it("keeps the product as the default parent when activities also exist", () => {
@@ -59,7 +61,9 @@ describe("CurrentWeekSection — addSignal snapshot regression", () => {
       <CurrentWeekSection items={[]} products={products} activities={activities} addSignal={1} />,
     );
 
-    expect(screen.getByLabelText<HTMLSelectElement>("Parent").value).toBe(`product:${product.id}`);
+    expect(screen.getByLabelText<HTMLSelectElement>("Report object").value).toBe(
+      `product:${product.id}`,
+    );
   });
 
   it("sends a lead without assignments to the admin", () => {

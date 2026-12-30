@@ -133,7 +133,7 @@ describe("DecisionEditDialog — product switch re-scopes + clears stages", () =
     expect(screen.getByRole("checkbox", { name: "Planning" })).toBeChecked();
 
     // Switch product → options re-scope to p2 and nothing stays checked.
-    fireEvent.change(screen.getByLabelText(/^Product/i), {
+    fireEvent.change(screen.getByLabelText("Report object"), {
       target: { value: "product:p2" },
     });
     expect(screen.queryByRole("checkbox", { name: "Planning" })).toBeNull();
@@ -251,11 +251,11 @@ describe("DecisionEditDialog — activity parenting", () => {
     expect(screen.getByRole("group", { name: "Stage" })).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByText("Select at least one stage.")).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("Parent"), {
+    fireEvent.change(screen.getByLabelText("Report object"), {
       target: { value: "activity:act1" },
     });
     expect(screen.queryByRole("group", { name: "Stage" })).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Parent"), {
+    fireEvent.change(screen.getByLabelText("Report object"), {
       target: { value: "product:p2" },
     });
 
@@ -291,7 +291,7 @@ describe("DecisionEditDialog — activity parenting", () => {
     expect(screen.getByRole("checkbox", { name: "Planning" })).toBeInTheDocument();
 
     // Switch the parent to the activity — the stage step disappears.
-    fireEvent.change(screen.getByLabelText("Parent"), {
+    fireEvent.change(screen.getByLabelText("Report object"), {
       target: { value: "activity:act1" },
     });
     expect(screen.queryByRole("checkbox", { name: "Planning" })).toBeNull();
@@ -333,7 +333,7 @@ describe("DecisionEditDialog — create parent seeding", () => {
       />,
     );
 
-    const parentSelect = screen.getByLabelText("Parent");
+    const parentSelect = screen.getByLabelText("Report object");
     expect(parentSelect).toHaveValue("unresolved:");
 
     // Valid prose plus an auto-applied stage still cannot save a ghost parent.
@@ -411,7 +411,7 @@ describe("DecisionEditDialog — discard guard on non-text fields", () => {
 
   it("asks before discarding when only the product changed", () => {
     const onCancel = renderDialog();
-    fireEvent.change(screen.getByLabelText(/^Product/i), {
+    fireEvent.change(screen.getByLabelText("Report object"), {
       target: { value: "product:p2" },
     });
     fireEvent.keyDown(screen.getByLabelText(/^Decision \*/i), {
