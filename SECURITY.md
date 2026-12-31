@@ -11,6 +11,8 @@ Use [GitHub private vulnerability reporting](https://github.com/apolenkov/report
 Keep credentials, user records, private logs, and live-system reproduction
 details out of public issues, pull requests, and commits.
 
+The same private reporting channel also accepts confidential Code of Conduct reports when a public issue is not appropriate (see [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)).
+
 Include the affected commit and component, expected impact, required access,
 and the shortest reproduction against disposable or synthetic data. Redact
 secrets and personal data from logs and attachments. Include a suggested

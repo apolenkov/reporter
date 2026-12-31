@@ -96,6 +96,7 @@ that run on manual dispatch and is not started. Use the
 [deployment guide](docs/gitlab-ci.md) for a GitLab-hosted installation.
 
 Use the [security policy](SECURITY.md) for private vulnerability reports.
+Follow the [Code of Conduct](CODE_OF_CONDUCT.md) when participating in the project.
 
 ## Common gotchas
 
