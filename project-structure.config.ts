@@ -189,6 +189,7 @@ const folderTree: FolderTree = {
             telemetry: {},
           },
           "weekly-report": {
+            tests: {},
             "weekly-report": {},
             "weekly-report-read-model": {},
           },
@@ -603,6 +604,7 @@ const folderTree: FolderTree = {
     "local-dev": {},
     "local-prod": {},
     postgres: {},
+    railway: {},
     shared: {},
     "tester-kit": {
       "keycloak-theme": {},
