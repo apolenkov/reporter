@@ -279,7 +279,7 @@ function UserRow(props: UserRowProps) {
   const [expanded, setExpanded] = useState(false);
   const visibility = expanded ? "block sm:table-cell" : "hidden sm:table-cell";
   return (
-    <TableRow className="grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_auto] items-center gap-2 py-3 hover:bg-[var(--color-surface-hover)] has-[button[aria-expanded=true]]:bg-[color-mix(in_srgb,var(--color-muted)_45%,transparent)] max-sm:relative max-sm:px-1 max-sm:text-xs sm:table-row sm:py-0">
+    <TableRow className="grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_auto] items-center gap-2 py-3 hover:bg-[var(--color-surface-hover)] has-[button[aria-expanded=true]]:bg-[color-mix(in_srgb,var(--color-muted)_45%,transparent)] max-sm:relative max-sm:px-1 max-sm:text-sm sm:table-row sm:py-0">
       <UserNameCell
         user={user}
         expanded={expanded}

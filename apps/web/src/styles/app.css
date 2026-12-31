@@ -246,19 +246,6 @@
   }
 }
 
-/* Pulse for editable empty stage chips. The animation class in stage-chip.tsx
-   references this named keyframe. */
-@keyframes sdlc-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 transparent;
-  }
-
-  50% {
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-brand-accent) 18%, transparent);
-  }
-}
-
 /* Hide the DEV role-switcher FAB while an application dialog is open. */
 body:has([data-slot="dialog-content"][data-state="open"])
   [data-testid="dev-role-switcher-trigger"] {

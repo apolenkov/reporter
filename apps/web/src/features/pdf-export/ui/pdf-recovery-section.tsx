@@ -123,10 +123,7 @@ function PdfRecoveryLoadingState() {
     >
       <div className="w-full space-y-4 px-4 py-3">
         {Array.from({ length: 2 }, (_, row) => (
-          <div
-            key={row}
-            className="h-4 w-full animate-pulse rounded bg-[var(--color-border)] motion-reduce:animate-none"
-          />
+          <div key={row} className="skeleton h-4 w-full rounded" />
         ))}
       </div>
     </div>
