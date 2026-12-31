@@ -5,6 +5,7 @@ import {
   type ReportSectionReadModel,
 } from "@weeklyreport/shared";
 
+import { hasCompleteRiskDetails } from "./alarms/risk-completeness";
 import { DEFAULT_SUBMIT_STATUS } from "./lead-form-2/lead-submit-payload";
 
 /**
@@ -35,8 +36,11 @@ export function formSectionOf(section: AuthorReportSectionReadModel): ReportSect
 export function finishedSectionOf(section: AuthorReportSectionReadModel): ReportSectionReadModel {
   return {
     ...section,
-    risks: section.risks.filter(isCompleteRisk),
-    decisions: section.decisions.filter(isCompleteDecision),
+    // A section may already be in editor form (blank strings instead of null).
+    risks: section.risks.filter(isCompleteRisk).filter(hasCompleteRiskDetails),
+    decisions: section.decisions
+      .filter(isCompleteDecision)
+      .filter((row) => row.impact.trim() !== ""),
   };
 }
 

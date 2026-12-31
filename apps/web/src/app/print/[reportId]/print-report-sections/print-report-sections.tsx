@@ -7,6 +7,7 @@ import type {
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
 import { figureScopeText } from "../../../../shared/lib/format/figure-scope";
+import { compareByReportSeverityThenName } from "../../../../shared/lib/status/status-order";
 import type { PrintActivityReport } from "../print-activity-projection";
 import { PrintActivitySection } from "../print-activity-section";
 import { PrintPortfolioTable } from "../print-portfolio-table";
@@ -112,24 +113,44 @@ export function PrintObjectReports({
   );
 }
 
+function activityRow(report: PrintActivityReport) {
+  return {
+    id: `activity-${report.id}`,
+    name: report.name,
+    status: report.status,
+    leads: report.contributors.map(({ name }) => name).join(" · "),
+    currentWeekCount: report.currentWeek.length,
+    nextWeekCount: report.nextWeek.length,
+    riskCount: report.risks.length,
+  };
+}
+
+const PORTFOLIO_HEADING_STYLE = {
+  margin: "0 0 8px",
+  fontSize: "15px",
+  fontWeight: 600,
+  color: printStatusColor("on-track"),
+};
+
+interface PrintPortfolioOverviewProps extends PrintViewSectionProps {
+  readonly activities?: readonly PrintActivityReport[];
+  readonly includesDrafts: boolean;
+}
+
 export function PrintPortfolioOverview({
   view,
+  activities = [],
   includesDrafts,
   locale = "en",
-}: PrintViewSectionProps & { readonly includesDrafts: boolean }): JSX.Element {
+}: PrintPortfolioOverviewProps): JSX.Element {
   const t = createTranslatorFor(locale, "sitePrint");
   const tc = createTranslatorFor(locale, "common");
+  const rows = [...view.portfolio, ...activities.map(activityRow)].toSorted(
+    compareByReportSeverityThenName,
+  );
   return (
     <section style={{ marginBottom: "20px" }}>
-      <h2
-        className="print-section-heading"
-        style={{
-          margin: "0 0 8px",
-          fontSize: "15px",
-          fontWeight: 600,
-          color: printStatusColor("on-track"),
-        }}
-      >
+      <h2 className="print-section-heading" style={PORTFOLIO_HEADING_STYLE}>
         {t("portfolioOverview")}
       </h2>
       <p
@@ -138,7 +159,7 @@ export function PrintPortfolioOverview({
       >
         {figureScopeText(includesDrafts, tc)}
       </p>
-      <PrintPortfolioTable products={view.portfolio} locale={locale} />
+      <PrintPortfolioTable products={rows} locale={locale} />
     </section>
   );
 }

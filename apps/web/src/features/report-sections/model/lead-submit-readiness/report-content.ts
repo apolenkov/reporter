@@ -1,3 +1,5 @@
+import { hasVisibleText } from "@weeklyreport/shared";
+
 import type { AppLocale } from "../../../../i18n/config";
 import type { Messages } from "../../../../i18n/messages";
 import { createTranslatorFor } from "../../../../i18n/translate";
@@ -7,6 +9,7 @@ import type { DraftSaveContent } from "../lead-form-2/lead-section-draft-payload
 // Structural minimum for the content check: both the mapper's
 // `WeeklyProductReport` and the presentation `ProductReport` satisfy it.
 export interface ReportContentSummary {
+  readonly weeklyNote?: string;
   readonly unbackedMark?: "red" | "yellow";
   readonly needsAttention?: string | undefined;
   readonly currentWeek: readonly unknown[];
@@ -20,6 +23,7 @@ export interface ReportContentSummary {
 // per-lead grouping so those views cannot diverge on what "has content" means.
 export function reportHasContent(report: ReportContentSummary): boolean {
   return (
+    Boolean(report.weeklyNote && hasVisibleText(report.weeklyNote)) ||
     report.unbackedMark !== undefined ||
     (report.needsAttention?.trim().length ?? 0) > 0 ||
     report.currentWeek.length > 0 ||

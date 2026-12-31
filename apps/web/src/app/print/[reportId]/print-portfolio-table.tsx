@@ -14,8 +14,20 @@ import {
   TEXT_TERTIARY,
 } from "./print-report-sections/print-report-theme";
 
+type PortfolioRow = Pick<
+  WeeklyPortfolioProduct,
+  | "id"
+  | "name"
+  | "status"
+  | "leads"
+  | "currentWeekCount"
+  | "nextWeekCount"
+  | "riskCount"
+  | "unbackedMark"
+>;
+
 interface PrintPortfolioTableProps {
-  readonly products: readonly WeeklyPortfolioProduct[];
+  readonly products: readonly PortfolioRow[];
   readonly locale?: AppLocale;
 }
 
@@ -51,7 +63,7 @@ function PrintPortfolioHead({ locale }: { readonly locale: AppLocale }) {
 }
 
 interface PrintPortfolioRowProps {
-  readonly product: WeeklyPortfolioProduct;
+  readonly product: PortfolioRow;
   readonly locale: AppLocale;
 }
 

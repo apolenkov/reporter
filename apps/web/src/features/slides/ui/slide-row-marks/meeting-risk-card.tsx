@@ -51,7 +51,9 @@ export function MeetingRiskCard({ record }: { readonly record: MeetingRecord }):
 export function MeetingDirectionLine({ line }: { readonly line: MeetingDirection }): JSX.Element {
   return (
     <li className="flex gap-[0.5em] px-[0.056em] pt-[0.333em]">
-      <StatusGlyph status={trafficLightToCanonical(line.status)} className="size-[1.111em]" />
+      {line.status === null ? null : (
+        <StatusGlyph status={trafficLightToCanonical(line.status)} className="size-[1.111em]" />
+      )}
       <span className="min-w-0 break-words">
         {line.name === "" ? null : <b>{line.name} </b>}
         {line.tail}

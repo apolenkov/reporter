@@ -59,6 +59,8 @@ export interface MeetingProduct {
   readonly next: readonly MeetingRecord[];
   readonly decisions: readonly MeetingRecord[];
   readonly directions: readonly MeetingDirection[];
+  /** Weekly descriptions travel with current work, without adding to its count. */
+  readonly weeklyNotes?: readonly MeetingDirection[];
   // Lines under the risks: blocked and at-risk directions, then the mark note.
   readonly lines: readonly MeetingDirection[];
 }
@@ -202,6 +204,11 @@ function toProduct(card: GridProductCard, context: ProductContext): MeetingProdu
     fallback: false,
     ...slideStatus(card, lines.directions, records.risks),
     counters: { current: records.current.length, risks: records.risks.length, blockers },
+    weeklyNotes: card.subsections.flatMap(({ id, kind, note }) =>
+      kind === "product-level" && note !== null
+        ? [{ id, name: "", status: null, note, tail: note }]
+        : [],
+    ),
     ...records,
     ...lines,
   };

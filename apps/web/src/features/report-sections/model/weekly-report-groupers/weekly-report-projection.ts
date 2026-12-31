@@ -3,6 +3,7 @@ import { shortNameFromName } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
+import { weeklyProjectNote } from "../../../../shared/lib/activity/activity-display";
 import { statusLabel } from "../../../../shared/lib/status/status-presentation";
 import { reportHasContent } from "../lead-submit-readiness/report-content";
 import {
@@ -141,7 +142,9 @@ function projectProductReport(
   context: WeeklyReportProjectionContext,
 ): WeeklyProductReport {
   const attention = findNeedsAttention(context.report, identity.id);
+  const weeklyNote = weeklyProjectNote(context.report.leadSections, identity.id);
   const productBase = {
+    ...(weeklyNote && { weeklyNote }),
     ...identity,
     authorIds: context.authorsByProject.get(identity.id) ?? [],
     statusLabel: statusLabel(identity.status, "screen", context.locale),

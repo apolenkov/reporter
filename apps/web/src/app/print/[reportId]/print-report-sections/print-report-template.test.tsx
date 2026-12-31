@@ -2,7 +2,7 @@
 
 import "@testing-library/jest-dom/vitest";
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import type { RecordOmissionSummary } from "@weeklyreport/shared";
 import { describe, expect, it, vi } from "vitest";
 
@@ -203,6 +203,17 @@ describe("PrintReportTemplate render outcome", () => {
     expect(screen.getByRole("heading", { name: "Object reports" })).toBeInTheDocument();
     expect(screen.queryByText("Product Reports")).not.toBeInTheDocument();
     expect(screen.queryByText("Activity Reports")).not.toBeInTheDocument();
+    const table = within(screen.getByRole("table"));
+    const rows = table.getAllByRole("row");
+    expect(rows).toHaveLength(3);
+    expect(rows[1]).toHaveTextContent("Assistance rotation");
+    expect(rows[2]).toHaveTextContent("Core");
+    const assistance = table.getByRole("row", { name: /Assistance rotation/ });
+    expect(
+      within(assistance)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent),
+    ).toEqual(["Assistance rotation", "At Risk", "Taylor Reed", "0", "1", "1"]);
     const names = screen.getAllByRole("heading", { name: /^(Assistance rotation|Core)$/ });
     expect(names.map((heading) => heading.textContent)).toEqual(["Assistance rotation", "Core"]);
     expect(screen.getByText("Cover launch support")).toBeInTheDocument();
@@ -210,7 +221,7 @@ describe("PrintReportTemplate render outcome", () => {
     expect(screen.getByText("Approve backup rotation")).toBeInTheDocument();
     expect(screen.getByText("Postponed")).toBeInTheDocument();
     expect(screen.getByText("Priority")).toBeInTheDocument();
-    expect(screen.getByText("Taylor Reed")).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "Taylor Reed" })).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "Core" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Core" })).toBeInTheDocument();
     expect(screen.getByText("Ship release")).toBeInTheDocument();
@@ -233,7 +244,7 @@ describe("PrintReportTemplate render outcome", () => {
       expect(records.some((record) => record.includes(text))).toBe(true);
     }
     expect(screen.getByText("[Build · AL]")).toBeInTheDocument();
-    expect(screen.getByText("Taylor Reed")).toBeInTheDocument();
+    expect(screen.getAllByText("Taylor Reed")).toHaveLength(2);
     expect(screen.getByText("Priority")).toBeInTheDocument();
   });
 
@@ -335,6 +346,7 @@ describe("PrintReportTemplate record omissions", () => {
     expect(screen.getByText("Краткая сводка")).toBeInTheDocument();
     expect(screen.getByText("Обзор портфеля")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Отчёты по объектам" })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "Assistance rotation" })).toBeVisible();
     expect(screen.queryByText("Отчёты по продуктам")).not.toBeInTheDocument();
     expect(screen.queryByText("Отчёты по направлениям")).not.toBeInTheDocument();
     expect(screen.getByText("Отложено")).toBeInTheDocument();

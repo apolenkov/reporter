@@ -150,6 +150,127 @@ describe("print layout boundaries", () => {
     expect(container.querySelector(".page-break-before")).toBeNull();
     expect(screen.getByRole("heading", { name: "Object reports" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Support rotation" })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "Support rotation" })).toBeVisible();
+  });
+
+  it("keeps same-named objects distinct and orders both lists by severity", () => {
+    const source = makeWeeklyReportFixture({
+      periodState: "published",
+      periodStatus: "published",
+      portfolioOverview: [
+        {
+          productId: "10000000-0000-4000-8000-000000000004",
+          productName: "Support",
+          worstStatus: "green",
+          stageCount: 0,
+          leadNames: [],
+          leadIds: [],
+        },
+      ],
+      leadSections: [
+        {
+          status: "submitted",
+          submittedAt: new Date("2026-04-20T12:00:00Z"),
+          statusesFrozen: true,
+          activities: [
+            {
+              activityId: "10000000-0000-4000-8000-000000000005",
+              activityName: "Rotation",
+              titleOverride: "Support",
+              note: "Weekend shift",
+              status: "red",
+              derivedStatus: "red",
+            },
+          ],
+        },
+      ],
+    });
+
+    render(<PrintReportTemplate data={source} />);
+    expect(screen.getAllByRole("cell", { name: "Support" })).toHaveLength(2);
+    expect(screen.getAllByRole("row")[1]).toHaveTextContent("Blocked");
+    const headings = screen.getAllByRole("heading", { name: "Support" });
+    expect(headings).toHaveLength(2);
+    expect(headings[0]?.parentElement).toHaveTextContent("Blocked");
+    expect(screen.getByText("Weekend shift")).toBeVisible();
+  });
+
+  it("renders a shared-id archived snapshot entry once in table, details and summary", () => {
+    const sharedId = "10000000-0000-4000-8000-000000000009";
+    const source = makeWeeklyReportFixture({
+      periodState: "published",
+      periodStatus: "published",
+      portfolioOverview: [
+        {
+          productId: sharedId,
+          productName: "Support",
+          worstStatus: "red",
+          stageCount: 0,
+          leadNames: ["Alex Morgan"],
+          leadIds: ["20000000-0000-4000-8000-000000000001"],
+        },
+      ],
+      leadSections: [
+        {
+          status: "submitted",
+          submittedAt: new Date("2026-04-20T12:00:00Z"),
+          statusesFrozen: true,
+          activities: [
+            {
+              activityId: sharedId,
+              activityName: "Support",
+              note: "Shared shift note",
+              status: "red",
+              derivedStatus: "red",
+            },
+          ],
+          items: [
+            {
+              id: "shared-next-1",
+              activityId: sharedId,
+              projectId: null,
+              type: "next",
+              tag: "ops",
+              text: "Shared next step",
+              workflowStatus: "planned",
+              carriedOver: false,
+              stageNames: [],
+            },
+          ],
+          risks: [
+            {
+              id: "shared-risk-1",
+              activityId: sharedId,
+              projectId: null,
+              severity: "blocked",
+              risk: "Shared outage risk",
+              impact: "Delayed handoff",
+              mitigation: "Fallback duty",
+              stageNames: [],
+            },
+          ],
+          decisions: [
+            {
+              id: "shared-dec-1",
+              activityId: sharedId,
+              productId: null,
+              text: "Keep shared escalation",
+              impact: "Zero missed alerts",
+              owner: "Lead",
+            },
+          ],
+        },
+      ],
+    });
+
+    render(<PrintReportTemplate data={source} />);
+    expect(screen.getAllByRole("cell", { name: "Support" })).toHaveLength(1);
+    expect(screen.getAllByRole("heading", { name: "Support" })).toHaveLength(1);
+    expect(screen.getByText("Blocked objects").parentElement).toHaveTextContent("1");
+    expect(screen.getAllByText("Shared shift note")).toHaveLength(1);
+    expect(screen.getAllByText("Shared next step")).toHaveLength(1);
+    expect(screen.getAllByText(/Shared outage risk/)).toHaveLength(1);
+    expect(screen.getAllByText("Keep shared escalation")).toHaveLength(1);
   });
 
   it("preserves complete bounded product text and every header field", () => {

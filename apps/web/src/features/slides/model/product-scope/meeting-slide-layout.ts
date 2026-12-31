@@ -107,7 +107,7 @@ function productPages(
 function productSlides(product: MeetingProduct): readonly MeetingSlide[] {
   const queue: MeetingQueue = {
     risks: [...product.risks, ...product.lines],
-    current: product.current,
+    current: [...product.current, ...(product.weeklyNotes ?? [])],
     next: product.next,
     decisions: product.decisions,
   };
@@ -130,6 +130,7 @@ function hasRecords(product: MeetingProduct): boolean {
     product.risks.length +
       product.lines.length +
       product.current.length +
+      (product.weeklyNotes?.length ?? 0) +
       product.next.length +
       product.decisions.length >
     0

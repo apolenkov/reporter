@@ -63,7 +63,7 @@ function PaperDirection({ line }: { readonly line: MeetingDirection }) {
 
 function PaperDirections({ product }: { readonly product: MeetingProduct }) {
   const marks = product.lines.filter((line) => line.name === "");
-  const lines = [...product.directions, ...marks];
+  const lines = [...(product.weeklyNotes ?? []), ...product.directions, ...marks];
   if (lines.length === 0) return null;
   return (
     <ul className="space-y-2">
@@ -88,7 +88,7 @@ function PaperProduct({ product }: { readonly product: MeetingProduct }) {
           .join(" · ")}
       </h2>
       <PaperDirections product={product} />
-      {filled.length === 0 ? (
+      {filled.length === 0 && !product.weeklyNotes?.length ? (
         <p className={MUTED}>{t(pending ? "meeting.pending" : "meeting.empty")}</p>
       ) : null}
       {filled.map((kind) => (
