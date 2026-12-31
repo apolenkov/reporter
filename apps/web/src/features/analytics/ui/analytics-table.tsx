@@ -1,3 +1,4 @@
+import { ArrowLeftRight } from "lucide-react";
 import type { FocusEvent, JSX, ReactNode } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
@@ -199,7 +200,7 @@ function ScrollHint({
       id={`${headingId}-scroll-hint`}
       className={`mt-2 flex items-center gap-1 text-xs text-muted-foreground ${visibility}`}
     >
-      <span aria-hidden="true">↔</span> {t("trends.scrollHint")}
+      <ArrowLeftRight className="size-3.5 shrink-0" aria-hidden="true" /> {t("trends.scrollHint")}
     </p>
   );
 }

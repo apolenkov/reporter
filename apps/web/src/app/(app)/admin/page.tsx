@@ -43,9 +43,9 @@ function TabLink({ tab, active }: { readonly tab: AdminTab; readonly active: boo
   return (
     <Link
       href={`${ADMIN_ROUTE}?tab=${tab}`}
-      className={`relative flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--radius-pill)] px-3 py-2 text-sm font-semibold capitalize tracking-normal transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2 ${
+      className={`relative flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--radius-pill)] px-3 py-2 text-sm font-semibold tracking-normal transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2 ${
         active
-          ? "bg-[var(--color-brand-accent)] text-[var(--color-primary-foreground)] shadow-[0_0.0625rem_0.1875rem_var(--color-ring)]"
+          ? "bg-[var(--color-toggle-active)] text-[var(--color-primary-foreground)]"
           : "text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-foreground)]"
       }`}
       aria-current={active ? "page" : undefined}

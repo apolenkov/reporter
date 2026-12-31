@@ -24,7 +24,7 @@ const CHIP_BASE_CLASSES =
 const CHIP_EDITABLE_CLASSES =
   "cursor-pointer hover:opacity-80 hover:saturate-50 hover:shadow-[0_0_0_0.15625rem_var(--card-surface-border)]";
 const CHIP_EMPTY_CLASSES =
-  "cursor-pointer border-dashed animate-[sdlc-pulse_3s_infinite] motion-reduce:animate-none hover:animate-none hover:shadow-[var(--shadow-stage-empty-hover)]";
+  "cursor-pointer border-dashed hover:shadow-[var(--shadow-stage-empty-hover)]";
 const CHIP_LOCKED_CLASSES = "cursor-not-allowed";
 
 interface StageChipProps {

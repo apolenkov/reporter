@@ -155,7 +155,7 @@ function AdminTabPickerTrigger({ activeTab }: Props) {
   return (
     <DropdownMenuTrigger
       aria-labelledby="admin-tab-picker-label admin-tab-picker-value"
-      className="flex min-h-11 w-full items-center gap-2 rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-2 text-xs sm:text-compact font-medium text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2"
+      className="flex min-h-11 w-full items-center gap-2 rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-2 text-sm sm:text-compact font-medium text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] focus-visible:ring-offset-2"
     >
       <span id="admin-tab-picker-value">{t(`adminTabs.${activeTab}`)}</span>
       <ChevronDown className="shrink-0" size={16} aria-hidden="true" />

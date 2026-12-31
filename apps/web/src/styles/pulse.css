@@ -42,7 +42,7 @@
 
 .pulse-strong {
   display: inline-block;
-  font-size: clamp(4rem, 9vw + 1rem, 8.5rem);
+  font-size: clamp(4rem, 9vw + 1rem, 6rem);
   line-height: 0.86;
   letter-spacing: -0.025em;
   font-weight: 560;
