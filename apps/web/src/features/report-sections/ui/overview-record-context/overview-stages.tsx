@@ -64,9 +64,10 @@ export function StageLegend({
   const [open, setOpen] = useState(false);
   const panelId = useId();
   // The classic view shows icons on wide screens. The editable week needs a key on touch screens.
-  if (usePhone() !== phoneOnly) return null;
+  const phone = usePhone();
+  if (phoneOnly && !phone) return null;
   return (
-    <div className="mb-2">
+    <div className={phoneOnly ? "mb-2" : "mb-2 max-md:hidden"}>
       <Button
         type="button"
         variant="bare"

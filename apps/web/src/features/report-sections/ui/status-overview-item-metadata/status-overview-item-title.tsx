@@ -133,6 +133,7 @@ interface StatusOverviewItemTitleProps {
 }
 
 interface TitleAriaLabelProps {
+  readonly priorityInDescription?: boolean;
   readonly item: StatusOverviewItem;
   readonly editable: boolean;
   readonly t: AppTranslator<"leadOverview">;
@@ -147,7 +148,7 @@ function itemVisibleText(item: StatusOverviewItem, t: AppTranslator<"leadOvervie
 export function titleAriaLabel(props: TitleAriaLabelProps): string {
   return props.t("mt.ta", {
     action: props.editable ? props.t("mt.et") : props.t("mt.vt"),
-    text: itemVisibleText(props.item, props.t),
+    text: props.priorityInDescription ? props.item.text : itemVisibleText(props.item, props.t),
     week: props.item.source === "next" ? props.tc("weeks.next") : props.tc("weeks.current"),
   });
 }

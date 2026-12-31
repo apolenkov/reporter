@@ -38,8 +38,9 @@ supported native `find role DisclosureTriangle ... --name ... --exact` command.
 Use fresh snapshot refs for referenced controls; do not invent a button alias. Named
 structural groups/forms/dialogs can have no ref; scope by their accessibility
 subtree rather than requiring a ref on every container. On a phone, History
-is a menu item in the record actions and opens a dialog. On wide screens the
-history button opens a popover. Open the record to edit it on a phone. The
+is a menu item in the record actions and opens a dialog. On a wide week page the history button for
+a current entry opens a popover. Previous entries and the classic view use
+a disclosure. Open the record to edit it on a phone. The
 item dialog contains the move action. On wide screens the status button opens
 the status menu.
 Item, Risk, Decision and reopen editors use `dialog`; delete, discard, submit

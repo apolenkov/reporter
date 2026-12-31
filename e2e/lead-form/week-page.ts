@@ -108,24 +108,56 @@ export const FIRST_FIELD_TOP = `(() => {
 /** Verify the visible priority and the complete accessible description together. */
 export function phonePriorityCheck(percent: number, priorityLabel: string): string {
   return `(() => {
-  document.documentElement.style.fontSize = '${percent}%';
-  const entries = [...document.querySelectorAll('.phone-week-record button[data-priority="true"]')]
-    .filter(entry => entry.checkVisibility());
-  return entries.length > 0 && entries.every(entry => {
-    const status = entry.nextElementSibling;
-    if (!status?.matches('[data-record-status]') || !status.checkVisibility()) return false;
-    const stages = status.nextElementSibling;
-    const names = [...entry.querySelectorAll('svg title')].map(title => title.textContent);
-    if (!status.id || !stages?.id || status.id === stages.id || !names.length) return false;
-    if (entry.getAttribute('aria-describedby') !== status.id + ' ' + stages.id) return false;
-    if (stages.textContent !== names.join(', ')) return false;
-    const [word, priority] = status.innerText.trim().split(' · ');
-    if (!word || priority !== ${JSON.stringify(priorityLabel)}) return false;
-    const range = document.createRange();
-    range.selectNodeContents(status);
-    const mark = range.getBoundingClientRect();
-    return mark.width > 0 && mark.height > 0 && mark.left >= 0 && mark.right <= innerWidth &&
-      mark.top >= entry.getBoundingClientRect().bottom;
-  });
+    document.documentElement.style.fontSize = '${percent}%';
+    const entries = [...document.querySelectorAll('.phone-week-record button[data-priority="true"]')]
+      .filter(entry => entry.checkVisibility());
+    return entries.length > 0 && entries.every(entry => {
+      const status = entry.nextElementSibling;
+      if (!status?.matches('[data-record-status]') || !status.checkVisibility()) return false;
+      const stages = status.nextElementSibling;
+      const names = [...entry.querySelectorAll('svg title')].map(title => title.textContent);
+      if (!entry.querySelector('[aria-hidden="true"] svg title')) return false;
+      if (!status.id || !stages?.id || status.id === stages.id || !names.length) return false;
+      if (entry.getAttribute('aria-describedby') !== status.id + ' ' + stages.id) return false;
+      if (stages.textContent !== names.join(', ')) return false;
+      const [word, priority] = status.innerText.trim().split(' · ');
+      if (!word || priority !== ${JSON.stringify(priorityLabel)}) return false;
+      const range = document.createRange();
+      range.selectNodeContents(status);
+      const mark = range.getBoundingClientRect();
+      return mark.width > 0 && mark.height > 0 && mark.left >= 0 && mark.right <= innerWidth &&
+        mark.top >= entry.getBoundingClientRect().bottom;
+    });
 })()`;
+}
+
+// The demo reviewer's three words may wrap, but must not collapse to one letter per line.
+export const PHONE_COMMENT_FITS = `(() => {
+  const comment = document.querySelector('[data-testid="lead-review-feedback"] ul[aria-label="Reviewer comments"] li');
+  const row = comment?.firstElementChild;
+  const author = row?.firstElementChild;
+  const date = row?.lastElementChild;
+  if (!author?.textContent.trim() || !date?.textContent.trim() || author === date) return false;
+  const box = author.getBoundingClientRect();
+  const time = date.getBoundingClientRect();
+  return box.width > 0 && time.width > 0 && box.height <= 3 * parseFloat(getComputedStyle(author).lineHeight) + 1 &&
+    row.scrollWidth <= row.clientWidth + 1 && Math.max(box.right, time.right) <= innerWidth &&
+    (box.bottom <= time.top + 1 || box.right <= time.left + 1);
+})()`;
+
+export async function openPhoneProduct(productName: string): Promise<void> {
+  const product = JSON.stringify(productName);
+  const card = `[...document.querySelectorAll('main .phone-unit-heading [data-unit-collapse]')]
+    .find(button => button.textContent.includes(${product}))`;
+  await command(["wait", "--fn", `Boolean(${card})`]);
+  if (
+    (await command(["eval", `${card}.getAttribute('aria-expanded') === 'false'`])).result === true
+  ) {
+    const { result: id } = await command(["eval", `${card}.closest('article').id`]);
+    assert.ok(typeof id === "string" && id);
+    const selector = `article[id=${JSON.stringify(id)}] [data-unit-collapse]`;
+    await command(["scrollintoview", selector]);
+    await command(["click", selector]);
+  }
+  await command(["wait", "--fn", `${card}.getAttribute('aria-expanded') === 'true'`]);
 }

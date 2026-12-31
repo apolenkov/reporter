@@ -95,11 +95,16 @@ function RecordStages({ names }: { readonly names: readonly string[] }) {
 
 type RowTitleProps = Pick<PhoneRecordRowProps, "actions" | "line" | "triggerRef">;
 
+function usePhoneTitle(item: StatusOverviewItem, editable: boolean): string {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
+  return titleAriaLabel({ item, editable, t, tc, priorityInDescription: true });
+}
+
 // Announce the status once as a description and extend the tap target over it.
 function RowTitle({ actions, line, triggerRef }: RowTitleProps) {
   const { item } = actions;
-  const t = useTranslations("leadOverview");
-  const tc = useTranslations("common");
+  const label = usePhoneTitle(item, line.editable);
   const statusId = useId();
   const stages = useStageDescription(item, actions.activity);
   return (
@@ -111,7 +116,7 @@ function RowTitle({ actions, line, triggerRef }: RowTitleProps) {
         data-overview-focus={`title:${item.source}:${item.stableId ?? item.key}`}
         data-editable={line.editable}
         data-priority={item.priorityRank == null ? undefined : true}
-        aria-label={titleAriaLabel({ item, editable: line.editable, t, tc })}
+        aria-label={label}
         aria-describedby={stages.id ? `${statusId} ${stages.id}` : statusId}
         aria-expanded={line.editor !== null || line.reading}
         aria-haspopup="dialog"

@@ -144,6 +144,7 @@ describe("lead week on a phone", () => {
     expect(description).toHaveAttribute("data-record-status");
     expect(row.nextElementSibling).toBe(description); // and it is the visible line right below
     expect(description).toContainElement(status);
+    expect(row).toHaveAccessibleName("Original text: Edit text, This week");
     expect(row).toHaveAccessibleDescription(/Paused · Priority/u);
     await user.click(row);
     expect(onEditItem).toHaveBeenCalledWith(record.editTarget);

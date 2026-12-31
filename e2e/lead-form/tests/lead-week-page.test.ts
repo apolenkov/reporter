@@ -33,8 +33,10 @@ import {
 import {
   closeWeekMore,
   FIRST_FIELD_TOP,
+  openPhoneProduct,
   openReviewStep,
   openWeekMore,
+  PHONE_COMMENT_FITS,
   phonePriorityCheck,
   TARGET_PROBLEMS,
   WEEK_HEADING,
@@ -120,6 +122,8 @@ void test("reviewer feedback leaves covered first entries unfocused on a phone",
     "Focus must stay on the heading when the first entry is covered",
   );
   assert.equal(await evaluate(FOCUS_CLEARS_BAR), true);
+  await evaluate("document.documentElement.style.fontSize = '160%'; true");
+  assert.equal(await evaluate(PHONE_COMMENT_FITS), true, "Comment author and date at 160%");
 });
 
 void test("a phone reload restores the selected card and leaves wide folds alone", async () => {
@@ -260,15 +264,7 @@ async function openRussianPhone(productName: string) {
   await command(["cookies", "set", LOCALE_COOKIE, "ru", "--url", E2E_BASE_URL]);
   await signInAsLead(POINTER);
   await continueToWrite(POINTER);
-  const product = JSON.stringify(productName);
-  const card = `[...document.querySelectorAll('main .phone-unit-heading [data-unit-collapse]')]
-    .find(button => button.textContent.includes(${product}))`;
-  await command(["wait", "--fn", `Boolean(${card})`]);
-  if (await evaluate(`${card}.getAttribute('aria-expanded') === 'false'`)) {
-    const id = await evaluate(`${card}.closest('article').id`);
-    assert.ok(typeof id === "string" && id);
-    await command(["click", `article[id=${JSON.stringify(id)}] [data-unit-collapse]`]);
-  }
+  await openPhoneProduct(productName);
 }
 const PHONE_STATE = "[data-phone-week-bar] [data-testid=overview-save-state]";
 
@@ -346,7 +342,7 @@ void test("Russian phone keeps the field and save line steady across two saves a
     assert.equal(await evaluate(FOCUS_CLEARS_BAR), true);
     assert.equal(await visiblePhoneText(), week.week.pendingShort);
     await assertPhoneLayout(initial);
-    await POINTER.saveEntry(form);
+    await POINTER.activate({ role: "button", name: overview.ph.addCurrent, area: form });
     await waitClosed(form);
     await waitAutosaveStatus(header.autosave.overviewAllSaved);
     await waitText(text);
