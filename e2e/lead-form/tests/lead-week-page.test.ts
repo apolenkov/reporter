@@ -107,9 +107,8 @@ void test("reviewer feedback leaves covered first entries unfocused on a phone",
   // Keep the height budget for an ordinary phone with a reviewer note.
   assert.ok(typeof top === "number" && top >= 0 && top <= 732, `First field top: ${String(top)}`);
   assert.equal(await evaluate(FOCUS_CLEARS_BAR), true);
-  // Compact comments now leave the field visible at 800px. Land on a shorter screen
-  // to exercise the fallback when the fixed action bar actually covers the field.
-  await openDraft(360, 480);
+  // At 34rem the bar overlaps the first entry. Below 32rem it returns to normal flow.
+  await openDraft(360, 544);
   await waitScope({ role: "region", name: "Reviewer feedback" });
   assert.equal(await evaluate(BAR_POSITION), "fixed");
   assert.equal(
