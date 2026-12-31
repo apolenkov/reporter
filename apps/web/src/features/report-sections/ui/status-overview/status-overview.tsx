@@ -230,6 +230,16 @@ interface OverviewBodyProps extends HealthPulseProps {
   readonly lineage: Lineage;
 }
 
+function WeekFooter({ overview }: Pick<OverviewBodyProps, "overview">) {
+  if (overview.editable) return <StageLegend phoneOnly />;
+  return (
+    <div className="mt-4">
+      <StatusOverviewMeta overview={overview} />
+      <LegendStages />
+    </div>
+  );
+}
+
 function OverviewBody(props: OverviewBodyProps) {
   const { overview, grid, showProgress, health, inspecting, idPrefix, lineage } = props;
   const quiet = overview.variant === "week-page";
@@ -246,12 +256,7 @@ function OverviewBody(props: OverviewBodyProps) {
         />
         <UnitCards idPrefix={idPrefix} overview={overview} lineage={lineage} health={inspecting} />
       </OverviewWeekGrid>
-      {quiet && !overview.editable ? (
-        <div className="mt-4">
-          <StatusOverviewMeta overview={overview} />
-          <LegendStages />
-        </div>
-      ) : null}
+      {quiet ? <WeekFooter overview={overview} /> : null}
     </>
   );
 }

@@ -154,9 +154,21 @@ describe("lead week on a phone", () => {
     const record = { ...item, stageNames: ["Development", "Testing", "Development"] };
     show([unit("Billing", [record])]);
     const row = screen.getByRole("button", { name: /^Original text:/u });
-    expect(within(row).getByRole("img", { name: "Stage: Development" })).toBeVisible();
-    expect(within(row).getByRole("img", { name: "Stage: Testing" })).toBeVisible();
+    expect(within(row).getByLabelText("Stage: Development")).toBeVisible();
+    expect(within(row).getByLabelText("Stage: Testing")).toBeVisible();
+    expect(within(row).queryByRole("img")).toBeNull();
     expect(row).toHaveAccessibleDescription("In progress Development, Testing");
+  });
+
+  it("toggles the stage legend below editable cards on a phone", async () => {
+    const user = userEvent.setup();
+    show([unit("Billing", [item])]);
+    const key = screen.getByRole("button", { name: "Stage legend" });
+    expect(key).toHaveAttribute("aria-expanded", "false");
+    await user.click(key);
+    expect(screen.getByRole("group", { name: "Stage legend" })).toBeVisible();
+    await user.click(key);
+    expect(screen.queryByRole("group", { name: "Stage legend" })).toBeNull();
   });
 
   it("does not mark a comma in a title as a priority", () => {

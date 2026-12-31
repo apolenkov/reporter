@@ -82,7 +82,10 @@ export function PhoneRecordStatus({ id, item, dirty }: StatusLineProps): JSX.Ele
 function RecordStages({ names }: { readonly names: readonly string[] }) {
   if (names.length === 0) return null;
   return (
-    <span className="ms-1 flex max-w-1/2 shrink-0 gap-0.5 [&>svg]:min-w-0">
+    <span
+      aria-hidden="true"
+      className="ms-1 flex max-w-1/2 shrink-0 flex-wrap justify-end gap-0.5 [&>svg]:shrink-0"
+    >
       {names.map((name) => (
         <StageIcon key={name} name={name} />
       ))}

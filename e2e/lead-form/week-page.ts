@@ -104,3 +104,28 @@ export const FIRST_FIELD_TOP = `(() => {
   const field = fields.find(element => element.checkVisibility());
   return field ? Math.round(field.getBoundingClientRect().top) : -1;
 })()`;
+
+/** Verify the visible priority and the complete accessible description together. */
+export function phonePriorityCheck(percent: number, priorityLabel: string): string {
+  return `(() => {
+  document.documentElement.style.fontSize = '${percent}%';
+  const entries = [...document.querySelectorAll('.phone-week-record button[data-priority="true"]')]
+    .filter(entry => entry.checkVisibility());
+  return entries.length > 0 && entries.every(entry => {
+    const status = entry.nextElementSibling;
+    if (!status?.matches('[data-record-status]') || !status.checkVisibility()) return false;
+    const stages = status.nextElementSibling;
+    const names = [...entry.querySelectorAll('svg title')].map(title => title.textContent);
+    if (!status.id || !stages?.id || status.id === stages.id || !names.length) return false;
+    if (entry.getAttribute('aria-describedby') !== status.id + ' ' + stages.id) return false;
+    if (stages.textContent !== names.join(', ')) return false;
+    const [word, priority] = status.innerText.trim().split(' · ');
+    if (!word || priority !== ${JSON.stringify(priorityLabel)}) return false;
+    const range = document.createRange();
+    range.selectNodeContents(status);
+    const mark = range.getBoundingClientRect();
+    return mark.width > 0 && mark.height > 0 && mark.left >= 0 && mark.right <= innerWidth &&
+      mark.top >= entry.getBoundingClientRect().bottom;
+  });
+})()`;
+}

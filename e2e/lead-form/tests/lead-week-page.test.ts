@@ -35,6 +35,7 @@ import {
   FIRST_FIELD_TOP,
   openReviewStep,
   openWeekMore,
+  phonePriorityCheck,
   TARGET_PROBLEMS,
   WEEK_HEADING,
 } from "../week-page.js";
@@ -254,11 +255,20 @@ void test("a published week is read-only on the same page", async () => {
   assert.equal(refsByRole(await snapshot(), "button", /^Submit/u).length, 0);
 });
 
-async function openRussianPhone() {
+async function openRussianPhone(productName: string) {
   await command(["set", "viewport", "360", "800"]);
   await command(["cookies", "set", LOCALE_COOKIE, "ru", "--url", E2E_BASE_URL]);
   await signInAsLead(POINTER);
   await continueToWrite(POINTER);
+  const product = JSON.stringify(productName);
+  const card = `[...document.querySelectorAll('main .phone-unit-heading [data-unit-collapse]')]
+    .find(button => button.textContent.includes(${product}))`;
+  await command(["wait", "--fn", `Boolean(${card})`]);
+  if (await evaluate(`${card}.getAttribute('aria-expanded') === 'false'`)) {
+    const id = await evaluate(`${card}.closest('article').id`);
+    assert.ok(typeof id === "string" && id);
+    await command(["click", `article[id=${JSON.stringify(id)}] [data-unit-collapse]`]);
+  }
 }
 const PHONE_STATE = "[data-phone-week-bar] [data-testid=overview-save-state]";
 
@@ -309,27 +319,11 @@ async function assertPhoneLayout(initial: { top: number; height: number }): Prom
 }
 
 void test("Russian phone shows priority below the entry at 100% and 160%", async () => {
-  await openRussianPhone();
+  await openRussianPhone(LEAD_FORM_FIXTURE.productName);
   await waitText(overview.sh.pr);
   for (const percent of [100, 160]) {
     assert.equal(
-      await evaluate(`(() => {
-        document.documentElement.style.fontSize = '${percent}%';
-        const entries = [...document.querySelectorAll('.phone-week-record button[data-priority="true"]')]
-          .filter(entry => entry.checkVisibility());
-        return entries.length > 0 && entries.every(entry => {
-          const status = entry.nextElementSibling;
-          if (!status?.matches('[data-record-status]') || !status.checkVisibility()) return false;
-          if (entry.getAttribute('aria-describedby') !== status.id) return false;
-          const [word, priority] = status.innerText.trim().split(' · ');
-          if (!word || priority !== ${JSON.stringify(overview.sh.pr)}) return false;
-          const range = document.createRange();
-          range.selectNodeContents(status);
-          const mark = range.getBoundingClientRect();
-          return mark.width > 0 && mark.height > 0 && mark.left >= 0 && mark.right <= innerWidth &&
-            mark.top >= entry.getBoundingClientRect().bottom;
-        });
-      })()`),
+      await evaluate(phonePriorityCheck(percent, overview.sh.pr)),
       true,
       `Priority position at ${percent}%`,
     );
@@ -337,7 +331,7 @@ void test("Russian phone shows priority below the entry at 100% and 160%", async
 });
 
 void test("Russian phone keeps the field and save line steady across two saves at 160%", async () => {
-  await openRussianPhone();
+  await openRussianPhone(RECORD_PRODUCT);
   assert.equal(await evaluate(FOCUS_CLEARS_BAR), true);
   await evaluate("document.documentElement.style.fontSize='160%'; true");
   await waitAutosaveStatus(header.autosave.overviewAllSaved);
