@@ -25,12 +25,16 @@ import {
   SUBMIT_BUTTON,
 } from "./entry-controls.js";
 
+export const SUBMISSION_ACTIVITIES = [
+  LEAD_FORM_FIXTURE.activityName,
+  "Исследование новых интеграций",
+  "Технический долг и рефакторинг",
+] as const;
+
 export async function prepareSubmission(filledUnit?: string): Promise<void> {
   for (const name of [
-    LEAD_FORM_FIXTURE.activityName,
-    "Исследование новых интеграций",
-    "Технический долг и рефакторинг",
-    "Каталог товаров",
+    ...SUBMISSION_ACTIVITIES,
+    LEAD_FORM_FIXTURE.catalogProductName,
     LEAD_FORM_FIXTURE.singleStageProductName,
   ]) {
     if (name !== filledUnit) await addCurrentCommitment(name);
@@ -55,7 +59,7 @@ async function addCurrentCommitment(productName: string): Promise<void> {
     `E2E current commitment for ${productName}`,
   ]);
   await waitScope(form);
-  if (productName === "Каталог товаров") {
+  if (productName === LEAD_FORM_FIXTURE.catalogProductName) {
     // The stage chooser starts on Planning; pick Development only.
     await clickIn(form, "Stage: Planning");
     const stages = { role: "toolbar", name: "Stage" };

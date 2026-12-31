@@ -11,7 +11,7 @@ import {
   waitSnapshot,
 } from "../../helpers.js";
 import { VISIBILITY_TIMEOUT_MS } from "../../overview/wait-snapshot.js";
-import { withTallViewport } from "../lifecycle/submission.js";
+import { SUBMISSION_ACTIVITIES, withTallViewport } from "../lifecycle/submission.js";
 import { type Area, type Input } from "./ru-input.js";
 import {
   editTrigger,
@@ -25,7 +25,7 @@ import {
 } from "./ru-labels.js";
 
 /** The seeded product that receives the journey's own record. */
-export const RECORD_PRODUCT = "Каталог товаров";
+export const RECORD_PRODUCT = LEAD_FORM_FIXTURE.catalogProductName;
 // Must not contain the journey's record, or a search for the record would find this one.
 const SECOND_RECORD = CIRCLE_TEXTS.secondRecord;
 // Autosave is debounced: give an edit this long to show as pending.
@@ -114,12 +114,8 @@ export async function writeWeek(input: Input, record: string): Promise<void> {
   await continueToWrite(input);
   await addRecord(input, RECORD_PRODUCT, record);
   await addRecord(input, LEAD_FORM_FIXTURE.singleStageProductName, SECOND_RECORD);
-  for (const activity of [
-    LEAD_FORM_FIXTURE.activityName,
-    "Исследование новых интеграций",
-    "Технический долг и рефакторинг",
-  ]) {
-    await addRecord(input, activity, `E2E работа за неделю: ${activity}`);
+  for (const activity of SUBMISSION_ACTIVITIES) {
+    await addRecord(input, activity, `${CIRCLE_TEXTS.activityRecord}: ${activity}`);
   }
   await confirmCarriedItem(input);
   await waitSaved();

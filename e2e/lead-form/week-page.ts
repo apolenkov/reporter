@@ -115,8 +115,9 @@ export function phonePriorityCheck(percent: number, priorityLabel: string): stri
       const status = entry.nextElementSibling;
       if (!status?.matches('[data-record-status]') || !status.checkVisibility()) return false;
       const stages = status.nextElementSibling;
-      const names = [...entry.querySelectorAll('svg title')].map(title => title.textContent);
-      if (!entry.querySelector('[aria-hidden="true"] svg title')) return false;
+      const titles = [...entry.querySelectorAll('svg title')];
+      if (!titles.every(title => title.closest('[aria-hidden="true"]'))) return false;
+      const names = titles.map(title => title.textContent);
       if (!status.id || !stages?.id || status.id === stages.id || !names.length) return false;
       if (entry.getAttribute('aria-describedby') !== status.id + ' ' + stages.id) return false;
       if (stages.textContent !== names.join(', ')) return false;

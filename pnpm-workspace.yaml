@@ -120,8 +120,9 @@ overrides:
   # Prisma 7.10 pins a recursion-vulnerable 7.x; require the cycle-safe major.
   deepmerge-ts: ">=8.0.2 <9"
   # GHSA-ph72-6qx5-m2gq requires glob 15.0.5 or later. Limit the major
-  # upgrade to Sentry’s build plugin. Drop this override when the plugin
-  # supports glob 15 natively, before enabling selective source map uploads.
+  # upgrade to Sentry’s build plugin. Its filter needs a compatible glob
+  # before enabling source map uploads or selective removal of local maps.
+  # Drop this override when the plugin supports glob 15 natively.
   "@sentry/bundler-plugins>glob": ">=15.0.5 <16"
   # GHSA-ghv9-86vm-4v8m: cross-spawn command injection on Windows. OpenSpec
   # (also 2.2.0) pins 7.0.6 exactly; floor at the patched 7.1.0.

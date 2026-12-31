@@ -203,13 +203,18 @@ void test("the pinned phone bar leaves the bottom of a slide clear when scrolled
 void test("a notice stays clear of the pinned actions on a phone with larger text", async () => {
   await openDraft(360, 800);
   await evaluate("document.documentElement.style.fontSize = '160%'; true");
+  await openPhoneProduct(LEAD_FORM_FIXTURE.activityName);
   await openEntry(LEAD_FORM_FIXTURE.activityName);
   await findRole("textbox", entryLabel(LEAD_FORM_FIXTURE.activityName), {
     action: "fill",
     text: "Draft",
   });
   await command(["press", "Escape"]);
-  await command(["wait", "--fn", "Boolean(document.querySelector('[data-sonner-toast]'))"]);
+  await command([
+    "wait",
+    "--fn",
+    "Boolean(document.querySelector('[data-sonner-toast][data-visible=true]'))",
+  ]);
   assert.equal(await evaluate(NOTICE_CLEARS_BAR), true);
 });
 
@@ -357,19 +362,35 @@ void test("Russian phone keeps the field and save line steady across two saves a
   }
 });
 
+// The phone shows the short edit hint until a failure takes over its state line.
 const SAVE_NOTICE_VISIBLE = `(() => {
-  const message = document.querySelector('[data-testid="overview-save-state"]');
-  const text = message.parentElement.parentElement;
-  const line = text.parentElement;
+  const message = document.querySelector('${PHONE_STATE}');
+  const line = message.parentElement;
+  const bar = line.parentElement;
   const range = document.createRange();
-  range.selectNodeContents(text);
+  range.selectNodeContents(message);
   const box = range.getBoundingClientRect();
-  const bar = document.querySelector('.lead-week-actions').getBoundingClientRect();
-  return message.checkVisibility() && text.clientWidth >= 155 &&
-    [text, line].every(el => el.scrollHeight <= el.clientHeight + 1 &&
+  const controls = [...bar.querySelectorAll('button')].filter(button => button.checkVisibility());
+  return message.checkVisibility() && message.clientWidth >= 155 && box.width > 0 && box.height > 0 &&
+    [message, line, bar].every(el => el.scrollHeight <= el.clientHeight + 1 &&
       el.scrollWidth <= el.clientWidth + 1) &&
-    box.top >= 0 && box.bottom <= bar.top && box.left >= 0 && box.right <= innerWidth;
+    box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth &&
+    controls.length > 0 && controls.every(button => {
+      const rect = button.getBoundingClientRect();
+      return rect.height >= 43.5 && rect.bottom <= innerHeight + 1 &&
+        (box.bottom <= rect.top || box.top >= rect.bottom || box.right <= rect.left || box.left >= rect.right);
+    });
 })()`;
+
+async function assertPhoneSaveFailure(status: string, offline: boolean): Promise<void> {
+  await waitAutosaveStatus(status);
+  if (!offline) await waitText("Retry save");
+  for (const percent of [100, 160]) {
+    await evaluate(`document.documentElement.style.fontSize = '${percent}%'; true`);
+    assert.equal(await evaluate(`document.querySelector('${PHONE_STATE}').innerText`), status);
+    assert.equal(await evaluate(SAVE_NOTICE_VISIBLE), true, `${status} at ${percent}%`);
+  }
+}
 
 for (const offline of [false, true]) {
   const status = offline
@@ -377,18 +398,17 @@ for (const offline of [false, true]) {
     : "Some changes are not saved";
   void test(`the phone shows the whole save notice and edit hint: ${status}`, async () => {
     await openDraft(360, 800);
+    await openPhoneProduct(LEAD_FORM_FIXTURE.activityName);
     await startActivityUpdate("E2E save notice");
+    for (const percent of [100, 160]) {
+      await evaluate(`document.documentElement.style.fontSize = '${percent}%'; true`);
+      assert.equal(await visiblePhoneText(), "Save your edit", `pending edit at ${percent}%`);
+    }
     try {
       if (offline) await setOffline(true);
       else await command(["network", "route", SAVE_ROUTE, "--abort"]);
-      await clickIn(ADD_FORM, "Save");
-      await waitAutosaveStatus(status);
-      for (const percent of [100, 160]) {
-        await evaluate(`document.documentElement.style.fontSize = '${percent}%';
-          document.querySelector('.lead-week-header').scrollIntoView({behavior:'instant'}); true`);
-        await waitText("Save or discard the open change before using report actions.");
-        assert.equal(await evaluate(SAVE_NOTICE_VISIBLE), true, `${status} at ${percent}%`);
-      }
+      await clickIn(ADD_FORM, "Add an entry, this week");
+      await assertPhoneSaveFailure(status, offline);
     } finally {
       if (offline) await setOffline(false);
       else await command(["network", "unroute", SAVE_ROUTE]);
