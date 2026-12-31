@@ -5,8 +5,10 @@ import {
   makeReportSectionFixture,
 } from "../../../../test-utils/report-section-fixtures";
 import { buildActivitySlideModel } from "../activity-slide-model";
+import { buildProductScopedSlides } from "../product-scoped-slides";
 import { buildSectionSlideModel } from "../section-slide-model/section-slide-model";
 import { PORTAL, productsOf, sectionsOf } from "./meeting-slide.fixtures";
+import { layoutMeetingSlides } from "./meeting-slide-layout";
 import { meetingProducts } from "./meeting-slide-products";
 
 const risk = (text: string, severity: "blocked" | "at-risk") => ({
@@ -248,4 +250,49 @@ describe("meetingProducts", () => {
     expect(product?.counters).toEqual({ current: 8, risks: 4, blockers: 2 });
     expect([product?.next.length, product?.decisions.length]).toEqual([4, 6]);
   });
+});
+
+it.each([
+  ["Weekly update", true],
+  ["", false],
+  [" \t", false],
+  ["\u200B", false],
+] as const)(
+  "routes an unstaged weekly note through weeklyNotes without polluting lines (%j)",
+  (note, visible) => {
+    const source = makeReportSectionFixture({
+      projects: [{ projectId: "p1", projectName: "Portal", trafficLight: null, note }],
+    });
+    const expectedBlocks = visible ? ["current"] : [];
+    const expectedNotes = visible ? [note.trim()] : [];
+    for (const slide of [buildSectionSlideModel(source), ...buildProductScopedSlides([source])]) {
+      const products = meetingProducts(slide, "product");
+      const [product] = products;
+      const blocks = layoutMeetingSlides(products).flatMap((page) =>
+        page.columns.flatMap((column) => column.blocks),
+      );
+      expect(blocks.map((block) => block.kind)).toEqual(expectedBlocks);
+      expect(product?.weeklyNotes?.map((line) => line.tail) ?? []).toEqual(expectedNotes);
+      expect(product?.lines).toEqual([]);
+      expect(product?.current).toEqual([]);
+    }
+  },
+);
+
+it("preserves weekly notes from multiple leads without overwriting the first", () => {
+  const first = makeReportSectionFixture({
+    reportSectionId: "s1",
+    authorId: "lead-1",
+    authorName: "Alice",
+    projects: [{ projectId: "p1", projectName: "Portal", trafficLight: null, note: "Note A" }],
+  });
+  const second = makeReportSectionFixture({
+    reportSectionId: "s2",
+    authorId: "lead-2",
+    authorName: "Bob",
+    projects: [{ projectId: "p1", projectName: "Portal", trafficLight: null, note: "Note B" }],
+  });
+  const [slide] = buildProductScopedSlides([first, second]);
+  const [product] = slide ? meetingProducts(slide, "product") : [];
+  expect(product?.weeklyNotes?.map((line) => line.tail)).toEqual(["Note A · Note B"]);
 });

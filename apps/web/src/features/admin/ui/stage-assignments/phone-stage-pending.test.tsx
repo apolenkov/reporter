@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { StageAssignment } from "@weeklyreport/shared";
 import { useState } from "react";
@@ -6,7 +6,7 @@ import { describe, expect, test, vi } from "vitest";
 
 import { PhoneStages } from "./phone-stages";
 import { type ChoiceProps } from "./stage-choice";
-import { type SaveEdit } from "./use-phone-edits";
+import { type SaveEdit, usePhoneEdits } from "./use-phone-edits";
 
 const assignment: StageAssignment = {
   id: "assignment-1",
@@ -101,3 +101,32 @@ describe("PhoneStages keeps the stage while the save is pending", () => {
     expect(save).toHaveBeenCalledOnce();
   });
 });
+
+test.each([true, false])(
+  "reverting a stage checked=%s releases the slot to refreshed data",
+  async (checked) => {
+    const save = vi.fn<SaveEdit>();
+    const row = buildRow();
+    const close = vi.fn();
+    const initialProps: ChoiceProps = {
+      ...row,
+      choice: { ...choice, checked, assignment: checked ? assignment : undefined },
+    };
+    const { result, rerender } = renderHook(
+      (field: ChoiceProps) => usePhoneEdits([field], save, close),
+      { initialProps },
+    );
+    act(() => result.current.fields[0]?.onCheck(!checked));
+    act(() => result.current.fields[0]?.onCheck(checked));
+    const refreshed = { ...assignment, id: "new", userId: "lead-2" };
+    rerender({ ...row, choice: { ...choice, assignment: refreshed } });
+    expect(result.current.fields[0]?.choice).toMatchObject({ checked: true, selected: "lead-2" });
+    act(() => {
+      result.current.submit();
+    });
+    await waitFor(() => {
+      expect(close).toHaveBeenCalledOnce();
+    });
+    expect(save).not.toHaveBeenCalled();
+  },
+);

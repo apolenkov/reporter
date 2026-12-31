@@ -125,6 +125,7 @@ export function PrintProductSection({
   return (
     <section style={{ marginBottom: "16px" }}>
       <PrintProductHeader report={report} locale={locale} />
+      {report.weeklyNote && <p>{report.weeklyNote}</p>}
       <PrintNeedsAttention report={report} locale={locale} />
       <CurrentWeekRecords report={report} locale={locale} />
       <NextWeekRecords report={report} locale={locale} />

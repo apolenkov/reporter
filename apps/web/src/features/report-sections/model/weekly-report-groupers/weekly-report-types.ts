@@ -91,6 +91,7 @@ export type ProductAttention =
     };
 
 interface WeeklyProductReportFields {
+  readonly weeklyNote?: string;
   unbackedMark?: UnbackedMark;
   id: string;
   authorIds: string[];

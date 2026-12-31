@@ -1,4 +1,4 @@
-import { CANONICAL_STATUS_PRECEDENCE } from "@weeklyreport/shared";
+import { CANONICAL_STATUS_PRECEDENCE, hasVisibleText } from "@weeklyreport/shared";
 
 import type { AppTranslator } from "../../../../i18n/provider";
 import {
@@ -40,6 +40,7 @@ export interface ProductListModel {
 }
 
 function hasRecords(report: WeeklyProductReport): boolean {
+  if (report.weeklyNote && hasVisibleText(report.weeklyNote)) return true;
   return [
     report.currentWeek,
     report.nextWeek,

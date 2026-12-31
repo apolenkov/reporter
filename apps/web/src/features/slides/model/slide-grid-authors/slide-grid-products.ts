@@ -85,11 +85,16 @@ function weeklyNote(project: ReportSectionReadModel["projects"][number]): string
     : "";
 }
 
+function appendNote(notes: Map<string, string>, projectId: string, text: string) {
+  if (text === "") return;
+  const prev = notes.get(projectId);
+  notes.set(projectId, prev ? `${prev} · ${text}` : text);
+}
+
 function weeklyNotes(section: ReportSectionReadModel) {
   const notes = new Map<string, string>();
   for (const project of section.projects) {
-    const text = weeklyNote(project);
-    if (text !== "") notes.set(project.projectId, text);
+    appendNote(notes, project.projectId, weeklyNote(project));
   }
   return notes;
 }
