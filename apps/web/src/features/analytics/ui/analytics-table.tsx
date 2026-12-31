@@ -72,7 +72,7 @@ const SKELETON_COLUMN_KINDS: readonly AnalyticsColumnKind[] = ["data", "data", "
 const SKELETON_ROW_KEYS = ["r1", "r2", "r3", "r4", "r5"] as const;
 
 function SkeletonBar({ className = "w-full" }: { readonly className?: string }): JSX.Element {
-  return <span aria-hidden="true" className={`block h-3.5 rounded-md bg-muted/50 ${className}`} />;
+  return <span aria-hidden="true" className={`block h-3.5 skeleton ${className}`} />;
 }
 
 function SkeletonColumns() {
@@ -125,20 +125,17 @@ function SkeletonRows() {
 function SummarySkeleton(): JSX.Element {
   return (
     <HistorySummaryFrame>
-      <span aria-hidden="true" className="block h-5 w-3/4 max-w-full rounded-md bg-muted/50" />
-      <span aria-hidden="true" className="block h-5 w-1/2 max-w-full rounded-md bg-muted/50" />
-      <span aria-hidden="true" className="block h-5 w-2/3 max-w-full rounded-md bg-muted/50" />
-      <span aria-hidden="true" className="block h-5 w-full rounded-md bg-muted/50" />
+      <span aria-hidden="true" className="block h-5 w-3/4 max-w-full skeleton" />
+      <span aria-hidden="true" className="block h-5 w-1/2 max-w-full skeleton" />
+      <span aria-hidden="true" className="block h-5 w-2/3 max-w-full skeleton" />
+      <span aria-hidden="true" className="block h-5 w-full skeleton" />
     </HistorySummaryFrame>
   );
 }
 
 function ScrollHintSkeleton({ className }: { readonly className: string }): JSX.Element {
   return (
-    <span
-      aria-hidden="true"
-      className={`mt-2 block h-4 w-40 max-w-full rounded-md bg-muted/50 ${className}`}
-    />
+    <span aria-hidden="true" className={`mt-2 block h-4 w-40 max-w-full skeleton ${className}`} />
   );
 }
 
@@ -154,7 +151,7 @@ export function AnalyticsTableSkeleton({
   return (
     <div
       aria-label={label}
-      className="w-full min-w-0 max-w-full animate-pulse overflow-hidden rounded-md bg-[var(--color-background)] @container motion-reduce:animate-none"
+      className="w-full min-w-0 max-w-full overflow-hidden rounded-md bg-[var(--color-background)] @container"
       role="status"
     >
       {summary === true ? <SummarySkeleton /> : summary}

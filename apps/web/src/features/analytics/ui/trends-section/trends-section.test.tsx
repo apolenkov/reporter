@@ -50,7 +50,8 @@ describe("TrendsSection", () => {
     const status = screen.getByRole("status", { name: "Loading data" });
     expect(status).toBeVisible();
     expect(screen.getByRole("heading").closest("section")).not.toHaveStyle({ overflow: "clip" });
-    expect(status).toHaveClass("@container", "animate-pulse", "motion-reduce:animate-none");
+    expect(status).toHaveClass("@container");
+    expect(status.querySelector("td .skeleton")).toBeInTheDocument();
     const skeletonTable = status.querySelector("table");
     expect(skeletonTable).not.toBeNull();
     expect(skeletonTable).toHaveClass("table-fixed");
