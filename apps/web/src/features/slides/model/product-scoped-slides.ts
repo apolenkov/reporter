@@ -21,7 +21,7 @@ function productRows(accumulator: ProductAccumulator): ReportSectionReadModel["p
       note: weeklyProjectNote(accumulator.sourceSections, accumulator.projectId) || null,
       trafficLight: accumulator.trafficLight,
       ownedStages: [...accumulator.ownedStages.values()],
-      stageSet: [...accumulator.ownedStages.values()],
+      stageSet: [...accumulator.stageSet.values()],
       ownerGroupId: null,
     },
   ];

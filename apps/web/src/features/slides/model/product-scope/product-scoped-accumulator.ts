@@ -7,6 +7,7 @@ import {
 } from "@weeklyreport/shared";
 
 import type { AppLocale } from "../../../../i18n/config";
+import { activityDisplayTitle } from "../../../../shared/lib/activity/activity-display";
 import {
   buildActivityHomeById,
   crossProductLabel,
@@ -29,6 +30,7 @@ export interface ProductAccumulator {
   readonly trafficLight: SlideStageStatus;
   readonly unbackedMark: UnbackedMark | null;
   readonly ownedStages: ReadonlyMap<string, OwnedStage>;
+  readonly stageSet: ReadonlyMap<string, OwnedStage>;
   readonly items: readonly SectionItem[];
   readonly risks: readonly SectionRisk[];
   readonly decisions: readonly SectionDecision[];
@@ -49,6 +51,7 @@ function createAccumulator(projectId: string, projectName: string): ProductAccum
     trafficLight: null,
     unbackedMark: null,
     ownedStages: new Map(),
+    stageSet: new Map(),
     items: [],
     risks: [],
     decisions: [],
@@ -134,7 +137,11 @@ function addProject(
   section: ReportSectionReadModel,
 ): ProductMap {
   const own = productStatusIn(section, project);
-  const identity = { id: project.projectId, name: project.projectName };
+  const name = activityDisplayTitle({
+    activityName: project.projectName,
+    titleOverride: project.titleOverride,
+  });
+  const identity = { id: project.projectId, name };
   return updateProduct(products, identity, (accumulator) =>
     registerContribution(
       {
@@ -142,6 +149,7 @@ function addProject(
         trafficLight: aggregateTrafficLight([accumulator.trafficLight, own.status]),
         unbackedMark: worstUnbackedMark([accumulator.unbackedMark, own.unbackedMark]),
         ownedStages: mergeOwnedStages(accumulator.ownedStages, project.ownedStages),
+        stageSet: mergeOwnedStages(accumulator.stageSet, project.stageSet),
       },
       section,
     ),
@@ -253,7 +261,16 @@ function buildProductCatalog(
 ): ReadonlyMap<string, string> {
   const owned = new Map(
     sections.flatMap((section) =>
-      section.projects.map((project) => [project.projectId, project.projectName] as const),
+      section.projects.map(
+        (project) =>
+          [
+            project.projectId,
+            activityDisplayTitle({
+              activityName: project.projectName,
+              titleOverride: project.titleOverride,
+            }),
+          ] as const,
+      ),
     ),
   );
   return sections

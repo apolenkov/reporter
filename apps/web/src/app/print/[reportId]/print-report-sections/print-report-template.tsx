@@ -1,6 +1,14 @@
-import { formatOrganizationMomentWithYear, type WeeklyReportReadModel } from "@weeklyreport/shared";
+import {
+  formatOrganizationMomentWithYear,
+  hasVisibleText,
+  type WeeklyReportReadModel,
+} from "@weeklyreport/shared";
 import type { JSX } from "react";
 
+import type {
+  WeeklyPortfolioProduct,
+  WeeklyProductReport,
+} from "../../../../features/report-sections";
 import { mapWeeklyReport } from "../../../../features/report-sections/model/weekly-report-groupers/weekly-report";
 import type { AppLocale } from "../../../../i18n/config";
 import { createTranslatorFor } from "../../../../i18n/translate";
@@ -10,7 +18,7 @@ import {
   joinPeriodLabel,
 } from "../../../../shared/lib/format/format-date";
 import { compareByReportSeverityThenName } from "../../../../shared/lib/status/status-order";
-import { buildPrintActivityReports } from "../print-activity-projection";
+import { buildPrintActivityReports, type PrintActivityReport } from "../print-activity-projection";
 import { PrintExecutiveSummary, PrintRecordOmissionNotice } from "../print-executive-summary";
 import {
   type PrintObjectReport,
@@ -113,17 +121,71 @@ function PrintGeneratedFooter({
 
 const MAIN_STYLE = { ...SHELL_STYLE, lineHeight: "1.5", letterSpacing: "-0.01em" };
 
+function mergeById<T extends { readonly id: string }>(
+  base: readonly T[],
+  extra: readonly T[],
+): T[] {
+  const seen = new Set(base.map((row) => row.id));
+  return [...base, ...extra.filter((row) => !seen.has(row.id))];
+}
+
+function mergeWeeklyNote(
+  existing: string | undefined,
+  presentations: PrintActivityReport["presentations"],
+): string | undefined {
+  const parts = [existing, ...presentations.map((p) => p.note)]
+    .map((text) => (typeof text === "string" && hasVisibleText(text) ? text.trim() : ""))
+    .filter((text) => text !== "");
+  const unique = [...new Set(parts)];
+  return unique.length > 0 ? unique.join(" · ") : undefined;
+}
+
+function mergeProductWithActivity(
+  product: WeeklyProductReport,
+  activity: PrintActivityReport,
+): WeeklyProductReport {
+  const weeklyNote = mergeWeeklyNote(product.weeklyNote, activity.presentations);
+  return {
+    ...product,
+    ...(weeklyNote ? { weeklyNote } : {}),
+    currentWeek: mergeById(product.currentWeek, activity.currentWeek),
+    nextWeek: mergeById(product.nextWeek, activity.nextWeek),
+    risks: mergeById(product.risks, activity.risks),
+    decisions: mergeById(product.decisions, activity.decisions),
+  };
+}
+
+function syncPortfolioRow(
+  row: WeeklyPortfolioProduct,
+  merged: WeeklyProductReport,
+): WeeklyPortfolioProduct {
+  return {
+    ...row,
+    currentWeekCount: merged.currentWeek.length,
+    nextWeekCount: merged.nextWeek.length,
+    riskCount: merged.risks.length,
+  };
+}
+
 function collectPrintObjects(
   data: WeeklyReportReadModel,
   view: ReturnType<typeof mapWeeklyReport>,
   locale: AppLocale,
 ) {
-  const productIds = new Set(view.products.map((product) => product.id));
-  const activities = buildPrintActivityReports(data.leadSections, locale).filter(
-    (activity) => !productIds.has(activity.id),
-  );
-  const reports = [...view.products, ...activities].toSorted(compareByReportSeverityThenName);
-  return { activities, reports };
+  const productById = new Map(view.products.map((product) => [product.id, product]));
+  const standalone: PrintActivityReport[] = [];
+  for (const activity of buildPrintActivityReports(data.leadSections, locale)) {
+    const existing = productById.get(activity.id);
+    if (existing) productById.set(activity.id, mergeProductWithActivity(existing, activity));
+    else standalone.push(activity);
+  }
+  const products = [...productById.values()];
+  const portfolio = view.portfolio.map((row) => {
+    const merged = productById.get(row.id);
+    return merged ? syncPortfolioRow(row, merged) : row;
+  });
+  const reports = [...products, ...standalone].toSorted(compareByReportSeverityThenName);
+  return { activities: standalone, reports, view: { ...view, products, portfolio } };
 }
 
 // Server-rendered by design: the renderer's ready contract
@@ -134,8 +196,8 @@ export function PrintReportTemplate({
   organizationName,
   locale = "en",
 }: PrintReportTemplateProps): JSX.Element {
-  const view = mapWeeklyReport(data, locale);
-  const { activities, reports } = collectPrintObjects(data, view, locale);
+  const initialView = mapWeeklyReport(data, locale);
+  const { activities, reports, view } = collectPrintObjects(data, initialView, locale);
   const includesDrafts = data.leadSections.some((section) => section.status !== "submitted");
   const overview = { view, activities, includesDrafts, locale };
   return (

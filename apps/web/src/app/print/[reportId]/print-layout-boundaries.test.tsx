@@ -219,8 +219,44 @@ describe("print layout boundaries", () => {
             {
               activityId: sharedId,
               activityName: "Support",
+              note: "Shared shift note",
               status: "red",
               derivedStatus: "red",
+            },
+          ],
+          items: [
+            {
+              id: "shared-next-1",
+              activityId: sharedId,
+              projectId: null,
+              type: "next",
+              tag: "ops",
+              text: "Shared next step",
+              workflowStatus: "planned",
+              carriedOver: false,
+              stageNames: [],
+            },
+          ],
+          risks: [
+            {
+              id: "shared-risk-1",
+              activityId: sharedId,
+              projectId: null,
+              severity: "blocked",
+              risk: "Shared outage risk",
+              impact: "Delayed handoff",
+              mitigation: "Fallback duty",
+              stageNames: [],
+            },
+          ],
+          decisions: [
+            {
+              id: "shared-dec-1",
+              activityId: sharedId,
+              productId: null,
+              text: "Keep shared escalation",
+              impact: "Zero missed alerts",
+              owner: "Lead",
             },
           ],
         },
@@ -231,6 +267,10 @@ describe("print layout boundaries", () => {
     expect(screen.getAllByRole("cell", { name: "Support" })).toHaveLength(1);
     expect(screen.getAllByRole("heading", { name: "Support" })).toHaveLength(1);
     expect(screen.getByText("Blocked objects").parentElement).toHaveTextContent("1");
+    expect(screen.getAllByText("Shared shift note")).toHaveLength(1);
+    expect(screen.getAllByText("Shared next step")).toHaveLength(1);
+    expect(screen.getAllByText(/Shared outage risk/)).toHaveLength(1);
+    expect(screen.getAllByText("Keep shared escalation")).toHaveLength(1);
   });
 
   it("preserves complete bounded product text and every header field", () => {

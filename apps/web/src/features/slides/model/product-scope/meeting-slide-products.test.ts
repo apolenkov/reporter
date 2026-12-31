@@ -296,3 +296,38 @@ it("preserves weekly notes from multiple leads without overwriting the first", (
   const [product] = slide ? meetingProducts(slide, "product") : [];
   expect(product?.weeklyNotes?.map((line) => line.tail)).toEqual(["Note A · Note B"]);
 });
+
+it("keeps lead and product slide projections aligned for stageSet and titleOverride", () => {
+  const staged = makeReportSectionFixture({
+    projects: [
+      {
+        projectId: "p-staged",
+        projectName: "Operations",
+        titleOverride: "On call",
+        note: "Hidden when stageSet is non-empty",
+        trafficLight: null,
+        stageSet: [{ stageId: "s1", stageName: "Dev", sortOrder: 1 }],
+        ownedStages: [],
+      },
+      {
+        projectId: "p-renamed",
+        projectName: "Operations",
+        titleOverride: "On call",
+        note: "Visible override note",
+        trafficLight: null,
+        stageSet: [],
+        ownedStages: [],
+      },
+    ],
+  });
+  const leadProducts = meetingProducts(buildSectionSlideModel(staged), "product");
+  const scopedProducts = buildProductScopedSlides([staged]).flatMap((slide) =>
+    meetingProducts(slide, "product"),
+  );
+  const summary = (list: typeof leadProducts) =>
+    list.map((p) => ({
+      title: p.title,
+      notes: p.weeklyNotes?.map((n) => n.tail) ?? [],
+    }));
+  expect(summary(scopedProducts)).toEqual(summary(leadProducts));
+});
