@@ -36,7 +36,7 @@ This Code of Conduct applies within all community spaces, and also applies when 
 
 ## Enforcement
 
-Use [GitHub Issues](https://github.com/apolenkov/reporter/issues) for public project discussions. Report unacceptable behavior to the maintainer by opening an issue requesting a private conversation, without including incident details, identifying information, or other sensitive material. For confidential vulnerability reports, follow [SECURITY.md](SECURITY.md).
+Use [GitHub Issues](https://github.com/apolenkov/reporter/issues) for public project discussions. For confidential or sensitive reports — including Code of Conduct concerns that should not be filed publicly — use [GitHub private reporting](https://github.com/apolenkov/reporter/security/advisories/new) as described in [SECURITY.md](SECURITY.md).
 
 All complaints will be reviewed and investigated promptly and fairly. Retaliation against anyone who reports a concern in good faith is not acceptable.
 
