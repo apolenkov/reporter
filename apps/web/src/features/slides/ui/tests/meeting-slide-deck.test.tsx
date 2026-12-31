@@ -164,6 +164,13 @@ describe("MeetingSlideDeck", () => {
     setShow(deck);
 
     expect(deck).toHaveFocus();
+    expect(deck).toHaveClass(
+      "focus-visible:outline-2",
+      "focus-visible:-outline-offset-4",
+      "focus-visible:outline-[var(--color-primary)]",
+    );
+    expect(deck).not.toHaveClass("outline-none");
+    expect(deck).not.toHaveClass("focus-visible:ring-2");
     expect(screen.queryByTestId("slide-strip")).not.toBeInTheDocument();
     expect(screen.getByText("Slide 1 of 3")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Previous slide" })).toHaveAttribute(
