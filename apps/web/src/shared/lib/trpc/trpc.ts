@@ -16,7 +16,7 @@ import {
   type Unsubscribable,
 } from "@trpc/server/observable";
 import { createTRPCOptionsProxy, type TRPCOptionsProxy } from "@trpc/tanstack-react-query";
-import type { AppRouter } from "@weeklyreport/api/infrastructure/trpc/trpc/trpc.router";
+import type { AppRouter } from "@weeklyreport/api";
 import { ADMIN_RECORD_CHANGED_MESSAGE } from "@weeklyreport/shared";
 import superjson from "superjson";
 

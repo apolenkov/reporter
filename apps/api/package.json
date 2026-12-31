@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "types": "./src/infrastructure/trpc/trpc/trpc.router.ts",
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=../../.env --clear-screen=false --exclude '../../node_modules/**' --exclude 'node_modules/**' --exclude '.logs/**' --exclude 'storage/**' --include '../../packages/report-persistence/src/**' --include '../../packages/shared/src/**' src/main.ts",
     "build": "rm -rf dist && tsc6 -p tsconfig.production.json && tsx scripts/fix-esm-extensions.ts && tsx ../../scripts/gates/production-dist.ts --api",

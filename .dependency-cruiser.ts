@@ -11,6 +11,13 @@ const config: IConfiguration = {
   forbidden: [
     ...standardLayerRules,
     {
+      name: "web-without-api",
+      severity: "error",
+      comment: "The browser must never load the server implementation.",
+      from: { path: "^apps/web/" },
+      to: { path: "^apps/api/" },
+    },
+    {
       name: "browser-components-without-node",
       severity: "error",
       comment: "Browser components take no Node core module.",

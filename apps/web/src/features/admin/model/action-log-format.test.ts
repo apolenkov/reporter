@@ -1,4 +1,4 @@
-import type { AppRouter } from "@weeklyreport/api/infrastructure/trpc/trpc/trpc.router";
+import type { AppRouter } from "@weeklyreport/api";
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import {

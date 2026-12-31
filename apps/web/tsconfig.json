@@ -19,8 +19,7 @@
     "paths": {
       "@weeklyreport/shared": ["../../packages/shared/src/index.ts"],
       "@weeklyreport/shared/*": ["../../packages/shared/src/*"],
-      "@weeklyreport/ui/*": ["../../packages/ui/src/*"],
-      "@weeklyreport/api/*": ["../../apps/api/src/*"]
+      "@weeklyreport/ui/*": ["../../packages/ui/src/*"]
     }
   },
   "include": [
