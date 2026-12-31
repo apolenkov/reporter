@@ -3,9 +3,11 @@
 import "@testing-library/jest-dom/vitest";
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import postcss from "postcss";
 import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { compileApp } from "../../../../shared/ui/style/design-css.test-support";
 import {
   PLATFORM,
   portalProduct,
@@ -63,6 +65,65 @@ const recordIds = () =>
     const { recordId } = row.dataset;
     return recordId;
   });
+
+const isForcedColorsRule = (rule: postcss.Rule): boolean =>
+  rule.parent?.type === "atrule" &&
+  rule.parent.name === "media" &&
+  rule.parent.params === "(forced-colors: active)";
+
+const collectDecls = (
+  rule: postcss.Rule,
+): { prop: string; value: string; important: boolean }[] => {
+  const decls: { prop: string; value: string; important: boolean }[] = [];
+  rule.walkDecls((decl) => {
+    decls.push({ prop: decl.prop, value: decl.value, important: Boolean(decl.important) });
+  });
+  return decls;
+};
+
+const isBaseFocusRule = (rule: postcss.Rule): boolean =>
+  rule.selector.includes("focus-visible\\:") &&
+  (rule.selector.includes("outline-2") ||
+    rule.selector.includes("-outline-offset-4") ||
+    rule.selector.includes("outline-\\[var\\(--color-primary\\)\\]"));
+
+const collectForcedDecl = (
+  rule: postcss.Rule,
+  forcedGlobal: { prop: string; value: string; important: boolean }[],
+  forcedDeck: { prop: string; value: string; important: boolean }[],
+): void => {
+  if (rule.selector.includes(":focus-visible:not(#main-content)")) {
+    forcedGlobal.push(...collectDecls(rule));
+  } else if (rule.selector.includes("forced-colors\\:focus-visible\\:-outline-offset-4\\!")) {
+    forcedDeck.push(...collectDecls(rule));
+  }
+};
+
+const inspectDeckFocusCss = (css: string) => {
+  const baseOutline = new Map<string, string>();
+  const forcedGlobal: { prop: string; value: string; important: boolean }[] = [];
+  const forcedDeck: { prop: string; value: string; important: boolean }[] = [];
+  let outlineStyleInitial: string | undefined;
+
+  const root = postcss.parse(css);
+  root.walkAtRules("property", (atRule) => {
+    if (atRule.params !== "--tw-outline-style") return;
+    atRule.walkDecls("initial-value", (decl) => {
+      outlineStyleInitial = decl.value;
+    });
+  });
+  root.walkRules((rule) => {
+    if (isForcedColorsRule(rule)) {
+      collectForcedDecl(rule, forcedGlobal, forcedDeck);
+      return;
+    }
+    if (!isBaseFocusRule(rule)) return;
+    for (const decl of collectDecls(rule)) {
+      if (!decl.prop.startsWith("--tw-")) baseOutline.set(decl.prop, decl.value);
+    }
+  });
+  return { baseOutline, forcedGlobal, forcedDeck, outlineStyleInitial };
+};
 
 describe("MeetingSlideDeck", () => {
   afterEach(() => {
@@ -168,6 +229,7 @@ describe("MeetingSlideDeck", () => {
       "focus-visible:outline-2",
       "focus-visible:-outline-offset-4",
       "focus-visible:outline-[var(--color-primary)]",
+      "forced-colors:focus-visible:-outline-offset-4!",
     );
     expect(deck).not.toHaveClass("outline-none");
     expect(deck).not.toHaveClass("focus-visible:ring-2");
@@ -252,5 +314,35 @@ describe("MeetingSlideDeck", () => {
     );
 
     expect(screen.queryByRole("button", { name: "Show full screen" })).not.toBeInTheDocument();
+  });
+
+  it("compiles an inset focus outline that overrides the unlayered forced-colors offset without overriding Highlight", async () => {
+    render(<Deck />);
+    const deck = screen.getByTestId("slides-deck");
+    setShow(deck);
+
+    const { baseOutline, forcedGlobal, forcedDeck, outlineStyleInitial } = inspectDeckFocusCss(
+      await compileApp(Array.from(deck.classList)),
+    );
+
+    expect(baseOutline.get("outline-width")).toBe("2px");
+    expect(baseOutline.get("outline-style")).toBe("var(--tw-outline-style)");
+    expect(outlineStyleInitial).toBe("solid");
+    expect(baseOutline.get("outline-offset")).toBe("calc(4px * -1)");
+    expect(baseOutline.get("outline-color")).toBe("var(--color-primary)");
+
+    expect(forcedGlobal).toEqual([
+      { prop: "outline", value: "2px solid Highlight", important: false },
+      { prop: "outline-offset", value: "2px", important: false },
+    ]);
+    const offsets = forcedDeck.filter((decl) => decl.prop === "outline-offset");
+    expect(offsets).toHaveLength(1);
+    expect(offsets[0]?.value).toBe("calc(4px * -1)");
+    expect(offsets[0]?.important).toBe(true);
+    expect(
+      forcedDeck.filter(
+        (decl) => (decl.prop === "outline" || decl.prop === "outline-color") && decl.important,
+      ),
+    ).toEqual([]);
   });
 });

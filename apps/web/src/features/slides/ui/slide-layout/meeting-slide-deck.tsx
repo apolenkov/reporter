@@ -62,7 +62,7 @@ function useShowFocus({
 
 // In the show the scene is as wide as the screen allows with the bar below it.
 const SHOW_CLASS = {
-  root: "flex h-screen flex-col bg-[var(--color-card)] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[var(--color-primary)] print:block print:h-auto",
+  root: "flex h-screen flex-col bg-[var(--color-card)] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[var(--color-primary)] forced-colors:focus-visible:-outline-offset-4! print:block print:h-auto",
   surface: "flex min-h-0 flex-1 flex-col overflow-y-auto print:hidden",
   scene: "mx-auto flex w-full flex-1 flex-col lg:w-[min(100%,calc((100dvh-3.125rem)*1.8947))]",
 } as const;
