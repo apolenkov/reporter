@@ -15,6 +15,7 @@ import {
   LEAD_FORM_FIXTURE,
   roleText,
   scopedRef,
+  waitButton,
   waitClosed,
   waitScope,
 } from "../helpers.js";
@@ -82,7 +83,12 @@ async function publish(): Promise<void> {
   const session = headSession();
   await loginAsHead(session);
   await open(`/head/report/${LEAD_FORM_FIXTURE.reportId}`, session);
-  await waitText("Publish", session);
+  // The server can render Publish before the page accepts interaction.
+  await command(
+    ["wait", "--fn", "Boolean(document.querySelector('[data-testid=nav-identity]:enabled'))"],
+    session,
+  );
+  await waitButton("Publish", { session, busy: false });
   await findRole("button", "Publish", { action: "click", session });
   await waitScope(PUBLISH_DIALOG, session);
   const confirm = await scopedRef(PUBLISH_DIALOG, "button", {

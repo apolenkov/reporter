@@ -48,7 +48,7 @@ const ADMIN_TAB_PICKER = 'button[aria-labelledby="admin-tab-picker-label admin-t
 
 /** The app shell settled: text in main, no skeleton, no open menu or sheet. */
 const AFTER_READY =
-  `Boolean(document.querySelector('[data-testid=nav-identity]'))` +
+  `Boolean(document.querySelector('[data-testid=nav-identity]:enabled'))` +
   ` && Boolean(document.querySelector('main')?.textContent.trim())` +
   ` && !document.querySelector('main :is(.skeleton, .animate-pulse)')` +
   ` && !document.querySelector('[role=dialog], [role=menu]')` +
@@ -78,9 +78,9 @@ const adminTabIs = (tab: string): string =>
   `location.pathname === ${pageValue(ADMIN_ROUTE)}` +
   ` && new URLSearchParams(location.search).get("tab") === ${pageValue(tab)}`;
 
-/** One measured transition: what was clicked and how the page proves it moved. */
+/** One transition and how the destination proves it was reached. */
 interface Step {
-  readonly kind: "menu" | "button" | "week" | "admin-tab";
+  readonly kind: "menu" | "saved" | "button" | "week" | "admin-tab";
   readonly to: string;
   readonly target: string;
   readonly verify: string;
@@ -137,7 +137,7 @@ const REPORT_SCOPE_STEPS: readonly Step[] = [
   buttonStep(headReports.page.byProduct),
 ];
 
-/** The Reporter walks History and Trends and switches the week tabs. */
+/** Leads reach Trends through a saved URL. Only History and Report are in their menu. */
 const LEAD_JOURNEY: Journey = {
   role: "lead",
   start: nav.links.report,
@@ -147,7 +147,12 @@ const LEAD_JOURNEY: Journey = {
     menuStep(nav.links.report, "/reporter/report", pathUnder("/reporter/report")),
     weekStep(common.weekTabs.next, "next"),
     weekStep(common.weekTabs.current, "current"),
-    menuStep(nav.links.trends, "/reports/trends", pathIs("/reports/trends")),
+    {
+      kind: "saved",
+      to: nav.links.trends,
+      target: "/reports/trends",
+      verify: pathIs("/reports/trends"),
+    },
     ...TRENDS_STEPS,
   ],
 };
@@ -341,8 +346,27 @@ async function clickAdminTab(run: Run, tab: string): Promise<void> {
   await run.browser.run(["click", menuLink]);
 }
 
-/** The clicks that always have their control on the page. */
+/** Check the real menu first, then exercise the saved address at both widths. */
+async function openSavedTrends(run: Run, href: string): Promise<void> {
+  const menu = run.mobile ? MOBILE_NAV : DESKTOP_NAV;
+  if (run.mobile) {
+    await run.browser.run(["click", MENU_BUTTON]);
+    await waitFn(run.browser, MENU_OPEN_SCRIPT, "mobile menu");
+  }
+  const history = `${menu} a[href="/reports"]`;
+  const trends = `${menu} a[href="${href}"]`;
+  assert(await isVisible(run.browser, history), "Expected the lead's History link");
+  assert.equal(
+    await evalIn<boolean>(run.browser, `Boolean(document.querySelector(${pageValue(trends)}))`),
+    false,
+    "The lead menu must not offer Trends",
+  );
+  await run.browser.run(["open", shotUrl(E2E_BASE_URL, href)]);
+}
+
+/** The steps that apply at every width. */
 async function clickControl(run: Run, step: Step): Promise<void> {
+  if (step.kind === "saved") return openSavedTrends(run, step.target);
   if (step.kind === "menu") {
     await clickMenuLink(run, step.target);
     return;
@@ -362,7 +386,7 @@ async function clickWeekTab(run: Run, source: string): Promise<boolean> {
   return true;
 }
 
-/** Performs one click; false when the control is not shown at this width. */
+/** Performs a transition. A week tab can be absent at this width. */
 async function clickStep(run: Run, step: Step): Promise<boolean> {
   if (step.kind === "week") return clickWeekTab(run, step.target);
   await clickControl(run, step);
