@@ -216,6 +216,7 @@ function assertHeadReport(
   if (report.status !== "active") throw new Error("expected active");
   expect(report.totalLeads).toBe(2);
   expect(report.submissionCount).toBe(2);
+  expect(report.portfolioOverview).toHaveLength(5);
   expect(summarizeOverview(report)).toEqual({
     [PRODUCT_1_ID]: 1,
     [PRODUCT_2_ID]: 1,
