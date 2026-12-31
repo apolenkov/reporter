@@ -196,6 +196,7 @@ More: [how it was built](docs/how-it-was-built.md).
 
 - [CONTRIBUTING.md](CONTRIBUTING.md) describes the local checks and how to submit a pull request.
 - [SECURITY.md](SECURITY.md) explains how to report a vulnerability in a private report.
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) explains community standards and how to report concerns.
 
 ## License
 
