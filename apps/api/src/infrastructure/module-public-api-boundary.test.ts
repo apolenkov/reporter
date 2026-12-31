@@ -4,6 +4,7 @@ import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import ts from "typescript";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { apiModules, boundaryConfig, webSlices } from "../../../../eslint-config/boundaries.js";
@@ -258,6 +259,10 @@ beforeAll(async () => {
           'import type { AppRouter } from "@weeklyreport/api";\nexport type Probe = AppRouter;\n',
         ],
         [
+          "package-non-router-type",
+          'import type { AppRouterDeps } from "@weeklyreport/api";\nexport type Probe = AppRouterDeps;\n',
+        ],
+        [
           "source-disable",
           '/* eslint-disable weeklyreport/web-api-runtime */\nimport "../../../../../api/src/app.module.js";\n',
         ],
@@ -482,6 +487,9 @@ describe("web runtime API boundary", () => {
       "export-value",
       "dynamic-value",
       "require-value",
+      "inline-type",
+      "inline-export-type",
+      "package-non-router-type",
     ]) {
       expect(
         messagesFor(`web-api:${key}`).some(
@@ -506,13 +514,7 @@ describe("web runtime API boundary", () => {
         (message) => message.ruleId === "@eslint-community/eslint-comments/no-restricted-disable",
       ),
     ).toBe(true);
-    for (const key of [
-      "package-type",
-      "inline-type",
-      "export-type",
-      "inline-export-type",
-      "web-local",
-    ]) {
+    for (const key of ["package-type", "export-type", "web-local"]) {
       expect(
         messagesFor(`web-api:${key}`).filter(
           (message) =>
@@ -521,5 +523,36 @@ describe("web runtime API boundary", () => {
         ),
       ).toEqual([]);
     }
+  });
+
+  it("keeps the package type entrypoint a type-only router contract", async () => {
+    const [packageJsonSource, contractSource] = await Promise.all([
+      readFile(resolve(REPOSITORY_ROOT, "apps/api/package.json"), "utf8"),
+      readFile(resolve(REPOSITORY_ROOT, "apps/api/src/router-contract.ts"), "utf8"),
+    ]);
+    const packageJson = JSON.parse(packageJsonSource) as { readonly types?: string };
+    expect(packageJson.types).toBe("./src/router-contract.ts");
+    expect(contractSource).toBe(
+      'export type { AppRouter } from "./infrastructure/trpc/trpc/trpc.router.js";\n',
+    );
+    expect(contractSource).not.toContain("AppRouterDeps");
+    const transpile = (source: string): string =>
+      ts.transpileModule(source, {
+        compilerOptions: {
+          module: ts.ModuleKind.ESNext,
+          target: ts.ScriptTarget.ESNext,
+          verbatimModuleSyntax: true,
+        },
+      }).outputText;
+    const erasedImport = transpile(
+      'import type { AppRouter } from "@weeklyreport/api";\nexport type Probe = AppRouter;\n',
+    );
+    expect(erasedImport).not.toContain("@weeklyreport/api");
+    const erasedReexport = transpile('export type { AppRouter } from "@weeklyreport/api";\n');
+    expect(erasedReexport).not.toContain("@weeklyreport/api");
+    const inlineImport = transpile(
+      'import { type AppRouter } from "@weeklyreport/api";\nexport type Probe = AppRouter;\n',
+    );
+    expect(inlineImport).toContain("@weeklyreport/api");
   });
 });
