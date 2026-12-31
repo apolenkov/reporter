@@ -116,14 +116,15 @@ export const boundaryConfig: Linter.Config[] = [
         {
           patterns: [
             {
-              regex: "^@weeklyreport/api(?:/infrastructure/trpc/trpc/trpc[.]router(?:[.]js)?)?$",
+              regex: "^@weeklyreport/api$",
               allowTypeImports: true,
-              message: "Import the tRPC router contract as a type only (module-import-boundaries).",
+              message:
+                "Import only `import type { AppRouter }` from @weeklyreport/api (module-import-boundaries).",
             },
             {
-              regex:
-                "(?:^@weeklyreport/api|(?:^|/)api/src)/(?!infrastructure/trpc/trpc/trpc[.]router(?:[.]js)?$)",
-              message: "Derive web types from the tRPC contract (module-import-boundaries).",
+              regex: "(?:^@weeklyreport/api|(?:^|/)api/src)/",
+              message:
+                "Use shared contracts or the public @weeklyreport/api AppRouter type, never server internals (module-import-boundaries).",
             },
           ],
         },

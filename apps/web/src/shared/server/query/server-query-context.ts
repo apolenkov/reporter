@@ -11,7 +11,7 @@ import {
 } from "@tanstack/react-query";
 import { createTRPCClient, httpBatchLink, routerType, type TRPCClient } from "@trpc/client";
 import { createTRPCOptionsProxy, type TRPCOptionsProxy } from "@trpc/tanstack-react-query";
-import type { AppRouter } from "@weeklyreport/api/infrastructure/trpc/trpc/trpc.router";
+import type { AppRouter } from "@weeklyreport/api";
 import { AUTH_COOKIE_NAME } from "@weeklyreport/shared";
 import { cookies } from "next/headers";
 import { cache } from "react";
