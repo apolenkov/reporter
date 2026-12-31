@@ -183,6 +183,32 @@ async function saveAndSubmit(
   expect(submitted.status).toBe("submitted");
 }
 
+function summarizeOverview(
+  report: Extract<
+    Awaited<ReturnType<WeeklyReportService["getWeeklyReport"]>>,
+    { status: "active" }
+  >,
+) {
+  return Object.fromEntries(
+    report.portfolioOverview.map((entry) => [entry.productId, entry.stageCount] as const),
+  );
+}
+
+function summarizeItems(
+  section: Extract<
+    Awaited<ReturnType<WeeklyReportService["getWeeklyReport"]>>,
+    { status: "active" }
+  >["leadSections"][number],
+) {
+  return section.items
+    .map((item) => ({
+      projectId: item.projectId,
+      text: item.text,
+      stageNames: item.stageNames,
+    }))
+    .toSorted((a, b) => (a.projectId ?? "").localeCompare(b.projectId ?? ""));
+}
+
 function assertHeadReport(
   report: Awaited<ReturnType<WeeklyReportService["getWeeklyReport"]>>,
 ): void {
@@ -190,22 +216,24 @@ function assertHeadReport(
   if (report.status !== "active") throw new Error("expected active");
   expect(report.totalLeads).toBe(2);
   expect(report.submissionCount).toBe(2);
-  expect(report.portfolioOverview.map((entry) => entry.productId).toSorted()).toEqual(
-    [PRODUCT_1_ID, PRODUCT_2_ID, PRODUCT_3_ID, UNSTAGED_4_ID, UNSTAGED_5_ID].toSorted(),
-  );
-  expect(report.portfolioOverview.filter((entry) => entry.stageCount === 1)).toHaveLength(3);
-  expect(report.portfolioOverview.filter((entry) => entry.stageCount === 0)).toHaveLength(2);
+  expect(summarizeOverview(report)).toEqual({
+    [PRODUCT_1_ID]: 1,
+    [PRODUCT_2_ID]: 1,
+    [PRODUCT_3_ID]: 1,
+    [UNSTAGED_4_ID]: 0,
+    [UNSTAGED_5_ID]: 0,
+  });
 
   const sectionA = expectDefined(report.leadSections.find((s) => s.authorId === LEAD_A_ID));
   const sectionB = expectDefined(report.leadSections.find((s) => s.authorId === LEAD_B_ID));
-  expect(sectionA.items.map((item) => item.text).toSorted()).toEqual([
-    "Alpha staged 1 update",
-    "Alpha staged 2 update",
-    "Alpha unstaged 4 update",
+  expect(summarizeItems(sectionA)).toEqual([
+    { projectId: PRODUCT_1_ID, text: "Alpha staged 1 update", stageNames: ["Development"] },
+    { projectId: PRODUCT_2_ID, text: "Alpha staged 2 update", stageNames: ["Design"] },
+    { projectId: UNSTAGED_4_ID, text: "Alpha unstaged 4 update", stageNames: [] },
   ]);
-  expect(sectionB.items.map((item) => item.text).toSorted()).toEqual([
-    "Beta staged 3 update",
-    "Beta unstaged 5 update",
+  expect(summarizeItems(sectionB)).toEqual([
+    { projectId: PRODUCT_3_ID, text: "Beta staged 3 update", stageNames: ["QA"] },
+    { projectId: UNSTAGED_5_ID, text: "Beta unstaged 5 update", stageNames: [] },
   ]);
   expect(sectionA.projects.find((p) => p.projectId === UNSTAGED_4_ID)?.note).toBe(
     "Alpha unstaged note",
