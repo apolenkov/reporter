@@ -242,16 +242,13 @@ beforeAll(async () => {
         ],
         [
           "inline-type",
-          'import { type AppRouter } from "../../../../../api/src/infrastructure/trpc/trpc/trpc.router.js";\nexport type Probe = AppRouter;\n',
+          'import { type AppRouter } from "@weeklyreport/api";\nexport type Probe = AppRouter;\n',
         ],
         [
           "mixed-value",
           'import { createAppRouter, type AppRouter } from "../../../../../api/src/infrastructure/trpc/trpc/trpc.router.js";\nexport type Probe = AppRouter;\nexport { createAppRouter };\n',
         ],
-        [
-          "export-type",
-          'export type { AppRouter } from "../../../../../api/src/infrastructure/trpc/trpc/trpc.router.js";\n',
-        ],
+        ["export-type", 'export type { AppRouter } from "@weeklyreport/api";\n'],
         [
           "export-value",
           'export { createAppRouter } from "../../../../../api/src/infrastructure/trpc/trpc/trpc.router.js";\n',
@@ -267,10 +264,7 @@ beforeAll(async () => {
         ["package-value", 'import "@weeklyreport/api";\n'],
         ["dynamic-value", 'void import("../../../../../api/src/app.module.js");\n'],
         ["require-value", 'require("../../../../../api/src/app.module.js");\n'],
-        [
-          "inline-export-type",
-          'export { type AppRouter } from "../../../../../api/src/infrastructure/trpc/trpc/trpc.router.js";\n',
-        ],
+        ["inline-export-type", 'export { type AppRouter } from "@weeklyreport/api";\n'],
         ["web-local", 'import "../../../app/api/revalidate-org/route.js";\n'],
       ] as const
     ).map(([key, source]) => ({
@@ -495,7 +489,12 @@ describe("web runtime API boundary", () => {
         ),
       ).toBe(true);
     }
-    for (const key of ["package-value", "relative-module-type", "package-module-type"]) {
+    for (const key of [
+      "package-value",
+      "relative-type",
+      "relative-module-type",
+      "package-module-type",
+    ]) {
       expect(
         messagesFor(`web-api:${key}`).some(
           (message) => message.ruleId === "@typescript-eslint/no-restricted-imports",
@@ -508,7 +507,6 @@ describe("web runtime API boundary", () => {
       ),
     ).toBe(true);
     for (const key of [
-      "relative-type",
       "package-type",
       "inline-type",
       "export-type",
