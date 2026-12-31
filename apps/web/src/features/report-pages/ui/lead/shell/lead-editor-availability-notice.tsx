@@ -35,12 +35,9 @@ export function EditorAvailabilityNotice({
     );
   }
   return (
-    <div
-      role="status"
-      className="border-l-2 border-[var(--color-status-at-risk-border)] pl-3 text-sm text-[var(--color-muted-foreground)]"
-    >
-      <p>{t(availabilityNoticeKey(editor.status))}</p>
-    </div>
+    <p role="status" className="text-sm text-[var(--color-muted-foreground)]">
+      {t(availabilityNoticeKey(editor.status))}
+    </p>
   );
 }
 

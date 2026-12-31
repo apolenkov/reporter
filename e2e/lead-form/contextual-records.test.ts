@@ -89,13 +89,10 @@ for (const kind of ["risk", "decision"] as const) {
       await findRole("button", "Cancel", { action: "click" });
       await openReviewStep();
       await waitScope({ role: "region", name: "Section preview before submission" });
-      const previewSubmit = oneRef(await snapshot(), "button", /^Finish \d+ issues? first$/u);
-      assert.notEqual(
-        await getAttr(previewSubmit, "disabled"),
-        null,
-        "Unfinished details must block section submission",
-      );
-      await assertBlockedSubmit(oneRef(await snapshot(), "button", "What to fix"));
+      const blocked = await snapshot();
+      const action = context.width === 375 ? "Submit report" : "What to fix";
+      assert.equal(scopeCount(blocked, "button", /^Finish \d+ issues? first$/u), 0);
+      await assertBlockedSubmit(oneRef(blocked, "button", action));
     });
   }
 }

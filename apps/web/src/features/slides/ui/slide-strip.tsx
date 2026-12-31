@@ -11,7 +11,10 @@ import { StatusGlyph } from "../../../shared/ui/feedback/slide-status-badge";
 import { WholeWords } from "../../../shared/ui/layout/whole-words";
 import { type MeetingSlide, slideHeading } from "../model/product-scope/meeting-slide-layout";
 
+const NO_RECORDS_TITLE = "meeting.noRecordsTitle";
+
 interface SlideStripProps {
+  readonly compact?: boolean;
   readonly slides: readonly MeetingSlide[];
   readonly selectedIndex: number;
   readonly onSelect: (index: number) => void;
@@ -62,7 +65,7 @@ function CardContent(props: CardContentProps) {
       <>
         <span className="text-xs text-muted-foreground">{t("meeting.part", number)}</span>
         <span className="text-sm font-semibold">
-          <WholeWords text={slideHeading(slide, t("meeting.noRecordsTitle"))} />
+          <WholeWords text={slideHeading(slide, t(NO_RECORDS_TITLE))} />
         </span>
       </>
     );
@@ -77,7 +80,7 @@ function WideCardContent({ slide, number }: CardContentProps) {
   return (
     <>
       <span className="line-clamp-2 min-h-[2lh] w-full text-sm font-[650] wrap-anywhere text-[var(--color-foreground)]">
-        <WholeWords text={slideHeading(slide, t("meeting.noRecordsTitle"))} />
+        <WholeWords text={slideHeading(slide, t(NO_RECORDS_TITLE))} />
       </span>
       {owner === null || summary ? null : (
         <span
@@ -110,6 +113,12 @@ interface SlideCardProps extends SlideStripProps {
 
 function SlideCard({ slide, index, selectedCardRef, ...strip }: SlideCardProps) {
   const selected = index === strip.selectedIndex;
+  const t = useTranslations("siteSlides");
+  const heading = slideHeading(slide, t(NO_RECORDS_TITLE));
+  const label = `${String(index + 1)}. ${heading}`;
+  const base = strip.compact
+    ? "min-h-11 min-w-0 snap-start rounded-[var(--radius)] border px-3 text-sm"
+    : CARD_CLASS;
   return (
     <Button
       variant="bare"
@@ -120,9 +129,15 @@ function SlideCard({ slide, index, selectedCardRef, ...strip }: SlideCardProps) 
       }}
       aria-current={selected ? "true" : undefined}
       data-testid={`slide-card-${String(index)}`}
-      className={`${CARD_CLASS} ${selected ? SELECTED_CARD_CLASS : IDLE_CARD_CLASS}`}
+      className={`${base} ${selected ? SELECTED_CARD_CLASS : IDLE_CARD_CLASS}`}
     >
-      <CardContent slide={slide} number={{ part: index + 1, total: strip.slides.length }} />
+      {strip.compact ? (
+        <span className="block max-w-full truncate" title={heading}>
+          {label}
+        </span>
+      ) : (
+        <CardContent slide={slide} number={{ part: index + 1, total: strip.slides.length }} />
+      )}
     </Button>
   );
 }
@@ -187,6 +202,10 @@ function useSelectedCardInView(selectedIndex: number) {
   return { selectedCardRef, viewportRef };
 }
 
+// Size whole columns to the strip, including the gap, so the last visible tab stays intact.
+const COMPACT_TRACK =
+  "grid grid-flow-col auto-cols-[100%] gap-2 @min-[18rem]:auto-cols-[calc(50%_-_0.25rem)] @min-[36rem]:auto-cols-[calc((100%_-_1rem)/3)] @min-[48rem]:auto-cols-[calc(25%_-_0.375rem)]";
+
 /** One card per slide; only the strip scrolls to keep the focused or selected card in view. */
 export function SlideStrip(props: SlideStripProps): JSX.Element {
   const t = useTranslations("siteSlides");
@@ -202,9 +221,9 @@ export function SlideStrip(props: SlideStripProps): JSX.Element {
       }}
       aria-label={t("carousel.groupAria")}
       data-testid="slide-strip"
-      className="min-w-0 snap-x snap-mandatory overflow-x-auto pb-1 motion-safe:scroll-smooth print:hidden"
+      className="@container min-w-0 snap-x snap-mandatory overflow-x-auto pb-1 motion-safe:scroll-smooth print:hidden"
     >
-      <div className="flex items-stretch gap-2">
+      <div className={props.compact ? COMPACT_TRACK : "flex items-stretch gap-2"}>
         {props.slides.map((slide, index) => (
           <SlideCard
             key={slide.key}

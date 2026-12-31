@@ -18,6 +18,7 @@ import { PageState } from "../../../shared/ui/feedback/page-state/page-state";
 import { RecordOmissionNotice } from "../../../shared/ui/feedback/record-omission-notice";
 import { StaleDataNotice } from "../../../shared/ui/feedback/stale-data/stale-data-notice";
 import { LEAD_REPORT_ROUTE } from "../../../shared/ui/navigation/nav-links/nav-links";
+import type { SlideAddress } from "../../../shared/ui/report-shell/segmented-toggle/use-report-shell-url-state";
 import type { CrossAuthorContentRow } from "../../report-sections";
 import {
   layoutMeetingSlides,
@@ -34,12 +35,13 @@ import { useLeadSlidesData } from "./use-lead-slides-data/use-lead-slides-data";
 import { useSlideInlineEditor } from "./use-lead-slides-data/use-slide-inline-editor";
 
 interface LeadSlidesClientProps {
+  readonly slide?: SlideAddress | undefined;
   readonly initialReportId?: string | null;
   readonly foreignContent: readonly CrossAuthorContentRow[] | undefined;
   readonly foreignContentPending: boolean;
-  // Caller (lead-form header) can host the fullscreen button on the deck root.
+  // The host supplies the fullscreen target and tracks presentation state.
   readonly deckRef?: RefObject<HTMLDivElement | null>;
-  // The caller's button takes the focus back when the show closes.
+  // The deck button takes focus back when the show closes.
   readonly fullscreenToggleRef?: RefObject<HTMLButtonElement | null>;
   // Lead-form-hosted path owns the fullscreen state; standalone the deck does.
   readonly isFullscreen?: boolean;
@@ -58,7 +60,6 @@ interface DeckPlaceholderState extends Omit<LeadDeckErrorProps, "t"> {
   readonly isLoading: boolean;
   readonly isError: boolean;
   readonly hasTargetReport: boolean;
-  readonly toolbar: Parameters<typeof SlideSkeleton>[0]["toolbar"];
 }
 
 interface LeadDeckErrorProps {
@@ -94,7 +95,7 @@ function deckPlaceholder(
   t: AppTranslator<"siteSlides">,
 ): ReactElement | null {
   if (state.isLoading) {
-    return <SlideSkeleton toolbar={state.toolbar} />;
+    return <SlideSkeleton toolbar="lead" />;
   }
   if (state.isError) {
     return (
@@ -140,10 +141,6 @@ interface LeadSlidesDeckState {
 
 type LeadSlidesData = ReturnType<typeof useLeadSlidesData>;
 
-function slideToolbarMode(inReportMode: boolean): Parameters<typeof SlideSkeleton>[0]["toolbar"] {
-  return inReportMode ? "none" : "fullscreen";
-}
-
 function leadDeckPlaceholder(
   leadSlides: LeadSlidesData,
   t: AppTranslator<"siteSlides">,
@@ -156,7 +153,6 @@ function leadDeckPlaceholder(
       isRetrying: leadSlides.isRetrying,
       onRetry: leadSlides.retry,
       reportId: leadSlides.targetReportId,
-      toolbar: slideToolbarMode(leadSlides.inReportMode),
     },
     t,
   );
@@ -227,6 +223,7 @@ function LeadStaleNotice(props: LeadStaleNoticeProps): JSX.Element | null {
 }
 
 interface LeadSlidesReadyProps {
+  readonly slide?: SlideAddress | undefined;
   readonly deck: LeadSlidesDeckState;
   readonly staleNotice: ReactElement | null;
   readonly deckRef: RefObject<HTMLDivElement | null>;
@@ -247,6 +244,7 @@ function LeadSlidesReady(props: LeadSlidesReadyProps): JSX.Element {
         <RecordOmissionNotice summary={props.deck.recordOmissions} />
       )}
       <LeadSlidesDeckView
+        slide={props.slide}
         deckRef={props.deckRef}
         toggleRef={props.toggleRef}
         fullscreen={props.fullscreen}
@@ -299,8 +297,7 @@ function LeadSlidesPlaceholder(props: LeadSlidesPlaceholderProps): JSX.Element {
 }
 
 export function LeadSlidesClient(props: LeadSlidesClientProps): JSX.Element {
-  const client = useLeadSlidesClientState(props);
-  const { deck } = client;
+  const { deck, ...client } = useLeadSlidesClientState(props);
   const staleNotice = (
     <LeadStaleNotice
       stale={deck.stale}
@@ -318,6 +315,7 @@ export function LeadSlidesClient(props: LeadSlidesClientProps): JSX.Element {
     );
   return (
     <LeadSlidesReady
+      slide={props.slide}
       deck={deck}
       staleNotice={staleNotice}
       deckRef={props.deckRef ?? client.internalDeckRef}

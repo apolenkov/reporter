@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
 import { StatusOverview } from "../status-overview/status-overview";
+import { StatusOverviewItemPreview } from "../status-overview-item-metadata/status-overview-item-preview";
 import { model, overviewItem } from "../status-overview-status-input/status-overview.fixtures";
+import { OverviewLayoutContext } from "./overview-layout-context";
 
 const longText = "A very long update ".repeat(20).trim();
 
@@ -56,6 +58,23 @@ describe("week-page columns", () => {
     ).toHaveAttribute("placeholder", "What is planned?");
   });
 
+  it("shows each assigned stage once inside the title with one spoken description", () => {
+    const item = { ...overviewItem(1), stageNames: ["Development", "Testing", "Development"] };
+    render(
+      <OverviewLayoutContext.Provider value="week-page">
+        <StatusOverviewItemPreview item={item} onEditItem={vi.fn()} />
+      </OverviewLayoutContext.Provider>,
+    );
+    const title = screen.getByRole("button", { name: "Work item 1: Edit text, This week" });
+    expect(title).toHaveAccessibleDescription("Development, Testing");
+    expect(within(title).queryByRole("img")).toBeNull();
+    const text = within(title).getByText(item.text);
+    expect(Array.from(text.querySelectorAll("svg title"), (node) => node.textContent)).toEqual([
+      "Development",
+      "Testing",
+    ]);
+  });
+
   it("starts a record from typing and splits pasted lines", async () => {
     const user = userEvent.setup();
     const onPasteLines = vi.fn();
@@ -91,8 +110,27 @@ describe("week-page columns", () => {
     expect(grid).toHaveClass("gap-2", "@xl/record:grid-cols-[minmax(0,1fr)_auto]");
     expect(grid?.firstElementChild).toContainElement(title);
     expect(grid?.firstElementChild).toContainElement(note);
+    expect(note.parentElement).toHaveClass("week-record-copy");
     expect(grid?.lastElementChild).toHaveClass("week-record-actions");
     expect(note).toHaveClass("text-muted-foreground");
+  });
+
+  it("uses the aligned text column for the plain title of a previous plan", () => {
+    const item: StatusOverviewItem = {
+      ...overviewItem(1),
+      source: "previous",
+      editTarget: null,
+      continuity: null,
+      verdict: "pending",
+    };
+    render(
+      <OverviewLayoutContext value="week-page">
+        <StatusOverviewItemPreview item={item} />
+      </OverviewLayoutContext>,
+    );
+    const title = screen.getByText(item.text);
+    expect(title.closest(".week-record-copy > span:not(.sr-only)")).toBeInTheDocument();
+    expect(title.closest("button")).toBeNull();
   });
 
   it("leaves read-only weeks outside the editing surface", () => {

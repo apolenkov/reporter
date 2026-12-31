@@ -102,6 +102,21 @@ function isLockedOrPublished(
   );
 }
 
+export function rowRemoval(
+  { editor, model, undo, locale }: Omit<RecordPanelInput, "actions">,
+  item: Occurrence,
+): (() => void) | undefined {
+  const { recordId, editTarget } = item;
+  if (!editor || editor.view.isSubmitted || editor.view.viewModel.isReadOnly) return undefined;
+  if (!editTarget || !recordId || !item.stableId || item.resolution) return undefined;
+  const step = editTarget.focusNextStep === true;
+  if (!step && isLockedOrPublished(editor, model, { occurrence: item, recordId })) return undefined;
+  return () => {
+    const change = itemChange(editor, item, { action: step ? "step" : "delete", locale });
+    if (change) void undo.write(change);
+  };
+}
+
 function recordActions(context: RecordContext) {
   const { editor, actions, dialog, undo, locale } = context;
   return {

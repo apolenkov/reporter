@@ -1,10 +1,22 @@
 "use client";
 
-import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { createContext, type JSX, type ReactNode, useContext, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useTranslations } from "../../../../../../i18n/provider";
+import { feedbackSearchParams } from "../../../../../../shared/lib/navigation/canonical-lead-report-path";
+import { getScalarSearchParam } from "../../../../../../shared/lib/navigation/scalar-search-param";
+import { LEAD_REPORT_ROUTE } from "../../../../../../shared/ui/navigation/nav-links/nav-links";
+import { LeadReportViewModeToggle } from "../../chrome/lead-form-toolbar-layout/lead-report-view-mode-toggle";
+
+// Share the deck's immediate selection while the router catches up with replaceState.
+export const WeekSlideQuery = createContext<URLSearchParams | null>(null);
+
+export function useWeekQuery(): Pick<URLSearchParams, "getAll"> {
+  const query = useSearchParams();
+  return useContext(WeekSlideQuery) ?? query;
+}
 
 const PhoneActionsTarget = createContext<HTMLDivElement | null>(null);
 
@@ -40,8 +52,8 @@ export function PinnedWeekActions({ children }: { readonly children: ReactNode }
 
 export interface LeadWeekActionsProps {
   readonly saveStatusShort: string | undefined; // aria-hidden, phones only
-  /** Absent where the slides link belongs to the tabs line instead. */
-  readonly slidesHref?: string | undefined;
+  readonly reportId: string | null;
+  readonly slidesMode: boolean;
   readonly more: ReactNode;
   readonly primary: ReactNode;
 }
@@ -60,16 +72,35 @@ function PhoneSaveStatus({ text }: { readonly text: string }) {
   );
 }
 
-function SlidesActionLink({ href }: { readonly href: string }): JSX.Element {
-  const t = useTranslations("leadHeader");
+type WeekViewModeProps = Pick<LeadWeekActionsProps, "reportId" | "slidesMode"> & {
+  readonly labels?: "desktop" | "always";
+};
+
+export function WeekViewMode({
+  reportId,
+  slidesMode,
+  labels = "desktop",
+}: WeekViewModeProps): JSX.Element {
+  const query = useWeekQuery();
+  const base = reportId
+    ? `${LEAD_REPORT_ROUTE}/${encodeURIComponent(reportId)}`
+    : LEAD_REPORT_ROUTE;
+  const context = feedbackSearchParams(query);
+  ["step", "slide", "archive", "scope"].forEach((key) => {
+    const value = getScalarSearchParam(query, key);
+    if (value) context.set(key, value);
+  });
+  const reportHref = context.size > 0 ? `${base}?${context.toString()}` : base;
+  context.set("mode", "slides");
+  const author = getScalarSearchParam(query, "authorId");
+  if (author) context.set("authorId", author);
   return (
-    <Link
-      href={href}
-      scroll={false}
-      className="hidden min-h-[var(--touch-target-min)] items-center rounded-[var(--radius)] px-3 text-sm font-medium text-[var(--color-foreground)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] md:inline-flex"
-    >
-      {t("toolbar.slides")}
-    </Link>
+    <LeadReportViewModeToggle
+      reportHref={reportHref}
+      slidesHref={`${base}?${context.toString()}`}
+      slidesMode={slidesMode}
+      labels={labels}
+    />
   );
 }
 
@@ -84,7 +115,8 @@ function useActionTarget(primary: ReactNode, saveStatusShort: string | undefined
 // of a phone by the page styles. The positioned root also anchors the menu.
 export function LeadWeekActions({
   saveStatusShort,
-  slidesHref,
+  reportId,
+  slidesMode,
   more,
   primary,
 }: LeadWeekActionsProps): JSX.Element {
@@ -102,7 +134,7 @@ export function LeadWeekActions({
       aria-label={tc("toolbar.documentActions")}
     >
       {saveStatusShort ? <PhoneSaveStatus text={saveStatusShort} /> : null}
-      {slidesHref === undefined ? null : <SlidesActionLink href={slidesHref} />}
+      <WeekViewMode reportId={reportId} slidesMode={slidesMode} />
       <div className="shrink-0">{more}</div>
       <div className="flex min-w-0 justify-end">{primary}</div>
     </div>

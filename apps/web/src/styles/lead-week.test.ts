@@ -32,24 +32,42 @@ describe("lead-week.css", () => {
     expect(field?.toString()).toContain("inline-size: 100%");
   });
 
-  it("reserves the actions on precise pointers and keeps them available to touch", () => {
+  it("floats actions above a row without taking text width on precise pointers", () => {
     const quiet = rules().find(
       (rule) =>
         rule.selector.includes(".overview-record:not(:hover") &&
-        rule.selector.endsWith(".overview-record-detail-action"),
+        rule.selector.includes(".week-record-tools"),
     );
     if (!quiet) throw new Error("Missing resting actions");
     expect(atRuleParams(quiet)).toContain(
       "(hover: hover) and (pointer: fine) and (not (any-pointer: coarse))",
     );
-    expect(quiet.selector).toContain("[data-lead-card]");
-    expect(quiet.selector).not.toContain("overview-status-buttons");
-    expect(quiet.selector).toContain(
-      ':not(:hover, :focus-within, [data-open="true"], :has([aria-expanded="true"]))',
+    const floating = rules().find(
+      (rule) => rule.selector === ".week-record-tools" && atRuleParams(rule),
     );
+    expect(floating?.toString()).toContain("position: absolute");
+    expect(floating?.toString()).toContain("inset-block-end: 100%");
+    expect(quiet.selector).not.toContain("overview-status-buttons");
+    expect(quiet.selector).not.toContain("[data-review-discussion]");
+    expect(quiet.selector).toContain(':not(:focus-within, :has([aria-expanded="true"]))');
     expect(quiet.toString()).toContain("opacity: 0");
     expect(quiet.toString()).toContain("pointer-events: none");
     expect(quiet.toString()).not.toMatch(/display:|visibility:/u);
+  });
+
+  it("reserves room above the first row before hover and keeps actions on one line", () => {
+    const space = rules().find((rule) => rule.selector.endsWith("div:has(textarea) + ol"));
+    if (!space) throw new Error("Missing space for the first toolbar");
+    expect(space.toString()).toContain(
+      "padding-block-start: calc(max(var(--touch-target-min), 2.75rem) + 1rem + 2px)",
+    );
+    expect(atRuleParams(space)).toContain("(hover: hover)");
+    const tools = rules().find(
+      (rule) => rule.selector === ".week-record-tools" && atRuleParams(rule),
+    );
+    expect(tools?.toString()).toContain("flex-wrap: nowrap");
+    expect(tools?.toString()).toContain("overflow-x: auto");
+    expect(tools?.toString()).toContain("scrollbar-width: thin");
   });
 
   it("uses the input surface for the hovered or focused week row", () => {
@@ -160,7 +178,12 @@ describe("lead-week.css", () => {
     const text = rules().find(
       (rule) => rule.selector === ".week-record-row .overview-record-trigger",
     );
-    expect(text?.toString()).not.toMatch(/margin-inline|padding-inline/u);
+    expect(text?.toString()).toContain("padding-inline: 0.75rem");
+    const notes = rules().find((rule) => rule.selectors.includes(".week-record-notes"));
+    expect(notes?.selectors).toContain(
+      ".overview-record .week-record-copy > :is(p, span:not(.sr-only))",
+    );
+    expect(notes?.toString()).toContain("padding-inline-start: 0.75rem");
     expect(css).not.toContain(".overview-record > p");
     expect(css).not.toContain("margin-inline-start: calc(var(--touch-target-min)");
   });
@@ -186,7 +209,7 @@ it("keeps slide editing controls above the pinned phone actions", () => {
   expect(atRuleParams(root)).toBe("screen and (width < 48rem) and (height >= 32rem)");
 });
 
-it("keeps status controls and the pencil together without moving the record note", () => {
+it("keeps status controls aligned without moving the record note", () => {
   const status = rules().find(
     (rule) => rule.selector === ".week-record-actions .overview-status-buttons",
   );
@@ -196,7 +219,7 @@ it("keeps status controls and the pencil together without moving the record note
     rule.selector.includes(".week-record-actions:has(.overview-status-buttons)"),
   );
   expect(pair?.toString()).toContain("flex-wrap: nowrap");
-  expect(pair?.selector).toContain(":not(:has([data-review-discussion]))");
+  expect(pair?.selector).not.toContain("[data-review-discussion]");
   expect(css).not.toContain(".overview-record:has(.overview-status-buttons) > p");
 });
 

@@ -99,7 +99,7 @@ type StatusControlProps = Pick<
   ActionProps,
   "item" | "onSetStatus" | "onConfirmItem" | "onResolvePlan" | "onMoveItem"
 > & {
-  readonly weekEdit?: JSX.Element | undefined;
+  readonly moveInToolbar?: boolean;
   /** While set, every choice is inactive and this is shown as the reason. */
   readonly moveReason?: string | undefined;
   readonly lockReason?: string | null;
@@ -140,6 +140,7 @@ function StatusMenuContent(props: StatusMenuContentProps) {
   const t = useTranslations("leadOverview");
   const { item, focusKey, lockReason, onMoveItem, onResolvePlan, inlineChoice } = props;
   const { riskReasonId, lockReasonId, reasonIds } = props.reasons;
+  const moveReason = lockReason ?? props.moveReason;
   return (
     <DropdownMenuContent
       align="start"
@@ -155,10 +156,7 @@ function StatusMenuContent(props: StatusMenuContentProps) {
       <StatusLockReason id={lockReasonId} text={lockReason} />
       <StatusChoices {...props} />
       <DropdownMenuSeparator />
-      <WeekMoveOption
-        {...{ item, focusKey, onMoveItem }}
-        moveReason={lockReason ?? props.moveReason}
-      />
+      {!props.moveInToolbar && <WeekMoveOption {...{ item, focusKey, onMoveItem, moveReason }} />}
       <ResolvePlanMenuItem item={item} lockReason={lockReason} onResolvePlan={onResolvePlan} />
     </DropdownMenuContent>
   );
@@ -203,7 +201,7 @@ function StatusTrigger({ item, icon, menuOpen, focusKey }: TriggerProps): JSX.El
 }
 
 function LiveStatusControl(props: LiveStatusControlProps): JSX.Element {
-  const { item, icon, weekEdit, lockReason = null } = props;
+  const { item, icon, lockReason = null } = props;
   const [menuOpen, setMenuOpen] = useState(false);
   const inlineChoice = useRef(false);
   const reasons = useStatusReasons(item, lockReason);
@@ -214,7 +212,6 @@ function LiveStatusControl(props: LiveStatusControlProps): JSX.Element {
   return (
     <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
       <span className="overview-status-buttons inline-flex min-w-0 items-center">
-        {weekEdit}
         <StatusTrigger {...{ item, icon, menuOpen, focusKey }} />
       </span>
       <StatusMenuContent
@@ -237,12 +234,9 @@ export function StatusControl(props: StatusControlProps): JSX.Element {
     const label = statusLabelOf(item, locale);
     const hint = item.needsConfirmation ? label : statusDescription(item, locale);
     return (
-      <>
-        {props.weekEdit}
-        <StaticStatusIcon label={label} hint={hint}>
-          {icon}
-        </StaticStatusIcon>
-      </>
+      <StaticStatusIcon label={label} hint={hint}>
+        {icon}
+      </StaticStatusIcon>
     );
   }
   return <LiveStatusControl {...props} icon={icon} />;

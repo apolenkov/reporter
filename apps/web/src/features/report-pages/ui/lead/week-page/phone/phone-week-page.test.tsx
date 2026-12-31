@@ -88,7 +88,12 @@ describe("lead week page on a phone", () => {
     await user.click(within(screen.getByRole("heading", { level: 1 })).getByRole("button"));
     const sheet = await screen.findByRole("dialog", { name: "Week" });
     expect(within(sheet).getByRole("list", { name: "Reporting period" })).toBeInTheDocument();
-    expect(within(sheet).getByRole("link", { name: "Slides" })).toBeVisible();
+    for (const name of ["Report", "Slides"]) {
+      const link = within(sheet).getByRole("link", { name });
+      expect(link).toBeVisible();
+      expect(within(link).getByText(name)).not.toHaveClass("sr-only");
+      expect(link.parentElement).toHaveClass("w-full", "grid-cols-2");
+    }
     const backdrop = document.querySelector('[data-slot="sheet-overlay"]');
     expect(backdrop).not.toBeNull();
     expect(backdrop).toHaveAttribute("aria-hidden", "true");

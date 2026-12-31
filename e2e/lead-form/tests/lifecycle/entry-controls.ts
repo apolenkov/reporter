@@ -83,7 +83,9 @@ export async function clickCompletion(name: "Submit" | typeof RETRY_SAVE): Promi
 
 export function assertPendingSubmissionActions(data: BrowserSnapshot): void {
   assert.equal(refsByRole(data, "button", "Submit report").length, 0);
-  disabledRef(data, "button", "What to fix");
+  assert.equal(refsByRole(data, "button", SUBMIT_BUTTON).length, 0);
+  assert.equal(refsByRole(data, "button", "What to fix").length, 0);
+  disabledRef(data, "button", "Next → Review");
 }
 
 export async function clickIn(

@@ -1,12 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { type JSX, type ReactNode, useId } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../../../i18n/provider";
 import { usePhone } from "../../../../../../shared/hooks/viewport/use-phone";
 import { ArchiveToggle } from "../../../../../../shared/ui/report-shell/archive-toggle";
-import { MENU_LINE_CLASS } from "../../../../../../shared/ui/report-shell/menu-line";
 import { PeriodNavigator } from "../../../../../period";
 import { formatLeadWeekRange } from "../lead-week-dates";
 import { LeadWeekStateLine, useMinuteClock } from "../lead-week-state-line";
@@ -17,7 +15,6 @@ import {
   FillFromEntry,
   FullDeadline,
   type ReadyView,
-  slidesHrefOf,
   ViewPreferences,
 } from "./lead-week-more-items";
 import { LeadWeekMoreMenu } from "./lead-week-more-menu";
@@ -32,7 +29,6 @@ export interface LeadWeekPageHeaderProps {
   readonly undo: ReactNode;
   readonly retry: ReactNode;
   readonly primary: ReactNode;
-  // The slides page has its own line for slides and record visibility.
   readonly slidesMode?: boolean | undefined;
 }
 
@@ -98,31 +94,21 @@ function PasteHint(): JSX.Element {
 interface MoreItemsProps {
   readonly view: ReadyView;
   readonly pendingInput: boolean;
-  readonly slidesHref: string;
   readonly fallbackPeriodLabel: string | undefined;
   readonly showPasteHint: boolean;
-  readonly slidesMode: boolean;
 }
 
 function MoreItems({
   view,
   pendingInput,
-  slidesHref,
   fallbackPeriodLabel,
   showPasteHint,
-  slidesMode,
 }: MoreItemsProps): JSX.Element {
-  const t = useTranslations("leadHeader");
   return (
     <>
-      {slidesMode ? null : (
-        <Link href={slidesHref} scroll={false} className={`${MENU_LINE_CLASS} md:hidden`}>
-          {t("toolbar.slides")}
-        </Link>
-      )}
       <FillFromEntry view={view} pendingInput={pendingInput} />
       <WeekPicker view={view} fallbackPeriodLabel={fallbackPeriodLabel} />
-      <ViewPreferences view={view} showVisibility={!slidesMode} />
+      <ViewPreferences view={view} />
       {showPasteHint ? <PasteHint /> : null}
       <FullDeadline view={view} />
     </>
@@ -147,23 +133,21 @@ function HeaderActions({ header }: { readonly header: LeadWeekPageHeaderProps })
   const t = useTranslations("leadHeader");
   const { view, pendingInput, saveStatus } = header;
   const slidesMode = header.slidesMode === true;
-  const slidesHref = slidesHrefOf(view);
   // Only the plain "saved" state shortens; anything else must stay readable.
   const savedShort =
     saveStatus === t("autosave.overviewAllSaved") ? t("week.savedShort") : saveStatus;
   return (
     <LeadWeekActions
       saveStatusShort={view.isSubmitted ? undefined : savedShort}
-      slidesHref={slidesMode ? undefined : slidesHref}
+      reportId={view.data.targetReportId}
+      slidesMode={slidesMode}
       more={
         <LeadWeekMoreMenu>
           <MoreItems
             view={view}
             pendingInput={pendingInput}
-            slidesHref={slidesHref}
             fallbackPeriodLabel={header.fallbackPeriodLabel}
             showPasteHint={header.showPasteHint}
-            slidesMode={slidesMode}
           />
         </LeadWeekMoreMenu>
       }

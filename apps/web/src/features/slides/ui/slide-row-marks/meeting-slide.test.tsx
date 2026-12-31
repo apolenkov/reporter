@@ -59,6 +59,21 @@ describe("MeetingSlideView", () => {
     }
   });
 
+  it("keeps all rows when switching between weekly columns and the meeting view", () => {
+    const slide = portal();
+    const { rerender, container } = render(<MeetingSlideView slide={slide} weekly />);
+    const records = () =>
+      [...container.querySelectorAll<HTMLElement>("[data-record-id]")]
+        .map((row) => expectDefined(row.dataset.recordId))
+        .toSorted((a, b) => a.localeCompare(b));
+    const weekly = records();
+    expect(weekly.length).toBeGreaterThan(0);
+    expect(headings()).toEqual(["This week", "Blockers and risks", "Next week", "Decisions"]);
+    rerender(<MeetingSlideView slide={slide} />);
+    expect(headings()).toEqual(["Blockers and risks", "Current work", "Next plans", "Decisions"]);
+    expect(records()).toEqual(weekly);
+  });
+
   it("names the product once and opens with blockers and risks", () => {
     render(<MeetingSlideView slide={portal()} />);
 

@@ -8,14 +8,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PeriodNavigator } from "../../../../../period";
 import type { LeadFormLoadedViewModel } from "../../../../../report-sections";
 import { LeadWeekStateLine, type LeadWeekStateLineProps } from "../lead-week-state-line";
-import { LeadWeekActions } from "./lead-week-actions";
+import { LeadWeekActions, WeekViewMode } from "./lead-week-actions";
 import { LeadWeekHeader } from "./lead-week-header";
 
 const push = vi.fn();
+const params = vi.fn(() => new URLSearchParams());
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace: vi.fn() }),
   usePathname: () => "/reporter/report",
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => params(),
 }));
 
 const DEADLINE = new Date("2026-12-25T18:00:00.000Z");
@@ -170,6 +171,22 @@ describe("lead week state line", () => {
 });
 
 describe("lead week header", () => {
+  it("keeps the step and slide on the addressed week without opening another author's report", () => {
+    params.mockReturnValueOnce(
+      new URLSearchParams("mode=slides&authorId=other&step=preview&slide=3"),
+    );
+    render(<WeekViewMode reportId="week-21" slidesMode />);
+    const report = screen.getByRole("link", { name: "Report" });
+    const slides = screen.getByRole("link", { name: "Slides" });
+    expect(report).toHaveAttribute("href", "/reporter/report/week-21?step=preview&slide=3");
+    expect(report).not.toHaveAttribute("aria-current");
+    expect(slides).toHaveAttribute("aria-current", "page");
+    expect(slides).toHaveAttribute(
+      "href",
+      "/reporter/report/week-21?step=preview&slide=3&mode=slides&authorId=other",
+    );
+  });
+
   it("keeps the focusable heading and one action group", () => {
     render(
       <LeadWeekHeader
@@ -181,7 +198,8 @@ describe("lead week header", () => {
         actions={
           <LeadWeekActions
             saveStatusShort="Saved"
-            slidesHref="/reporter/report?mode=slides"
+            reportId={null}
+            slidesMode={false}
             more={null}
             primary={<button type="button">Submit</button>}
           />
@@ -209,7 +227,8 @@ describe("lead week actions bar", () => {
     render(
       <LeadWeekActions
         saveStatusShort={undefined}
-        slidesHref="/r?mode=slides"
+        reportId="week-21"
+        slidesMode={false}
         more={null}
         primary={null}
       />,
@@ -233,7 +252,8 @@ describe("lead week actions bar", () => {
     render(
       <LeadWeekActions
         saveStatusShort={caseProps.saveStatusShort}
-        slidesHref="/r?mode=slides"
+        reportId="week-21"
+        slidesMode={false}
         more={null}
         primary={caseProps.primary}
       />,

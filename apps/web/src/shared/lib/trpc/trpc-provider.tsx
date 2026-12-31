@@ -5,6 +5,7 @@ import { Toaster } from "@weeklyreport/ui/components/ui/sheet/sonner";
 import { type JSX, type ReactNode, useEffect, useState } from "react";
 
 import { useTranslations } from "../../../i18n/provider";
+import { useAppTheme } from "../../../theme/provider";
 import { makeQueryClient } from "../query/query-client";
 import { installClientLogger } from "../telemetry/client-logger";
 import { makeTRPCProxy, type TRPCProxy } from "./trpc";
@@ -17,6 +18,7 @@ const TOAST_DURATION_MS = 5000;
 
 export function TRPCProvider({ children }: TRPCProviderProps): JSX.Element {
   const t = useTranslations("common");
+  const theme = useAppTheme();
   const [queryClient] = useState(() => makeQueryClient());
   const [trpc] = useState<TRPCProxy>(() => makeTRPCProxy(queryClient));
 
@@ -30,6 +32,7 @@ export function TRPCProvider({ children }: TRPCProviderProps): JSX.Element {
         {children}
         <Toaster
           containerAriaLabel={t("notifications")}
+          theme={theme}
           richColors
           position="top-center"
           duration={TOAST_DURATION_MS}

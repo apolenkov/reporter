@@ -52,6 +52,7 @@ export const OverviewRecordContext = createContext<{
   ) => void;
   readonly active: ActiveRecordEditor | null;
   readonly submitted: boolean;
+  readonly removeItem?: ((item: StatusOverviewItem) => (() => void) | undefined) | undefined;
   readonly deleteRecord?: ((kind: "risk" | "decision", stableId: string) => void) | undefined;
   readonly editRecord?: ((kind: "risk" | "decision", stableId: string) => void) | undefined;
 }>({ active: null, submitted: false });

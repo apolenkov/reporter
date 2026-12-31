@@ -30,7 +30,6 @@ interface GuidedWeeklyShellProps {
   readonly hasUnansweredPlans: boolean;
   readonly pendingInput: boolean;
   readonly canStartAction: boolean;
-  readonly submitDisabled: boolean;
   readonly onOpenWork: (target: OpenWorkRegisterItem) => void;
   readonly onClarifyRecord: (target: NonNullable<StatusOverviewItem["editTarget"]>) => void;
   readonly onRequestSubmit: () => void;
@@ -155,9 +154,7 @@ function GuidedSteps(props: GuidedStepsProps): JSX.Element {
   );
 }
 
-function GuidedPreview(
-  props: GuidedWeeklyShellProps & { readonly returnToWrite: () => void },
-): JSX.Element {
+function GuidedPreview(props: GuidedWeeklyShellProps): JSX.Element {
   return (
     <GuidedPreviewStep
       model={props.model}
@@ -165,8 +162,6 @@ function GuidedPreview(
       readiness={props.readiness}
       hasUnansweredPlans={props.hasUnansweredPlans}
       pendingInput={props.pendingInput}
-      submitDisabled={props.submitDisabled}
-      onReturn={props.returnToWrite}
       onBackToEdit={() => {
         props.guided.setStep("write");
       }}
@@ -198,7 +193,7 @@ export function GuidedWeeklyShell(props: GuidedWeeklyShellProps): JSX.Element {
         />
       )}
       {guided.step === "write" && writeBody}
-      {guided.step === "preview" && <GuidedPreview {...props} returnToWrite={write} />}
+      {guided.step === "preview" && <GuidedPreview {...props} />}
     </>
   );
 }

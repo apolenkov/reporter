@@ -49,7 +49,7 @@ it("links a saved repeat to its title without blocking confirmation", async () =
   showReview([otherProduct, repeated]);
   const summary = await screen.findByTestId("lead-submit-readiness");
   const link = within(summary).getByRole("link", { name: /1 duplicate entry.*Payments/u });
-  expect(screen.getByRole("button", { name: "Confirm and submit" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Submit" })).toHaveAttribute("aria-disabled", "false");
   fireEvent.click(link);
   await waitFor(() => {
     expect(document.activeElement).toHaveAttribute(

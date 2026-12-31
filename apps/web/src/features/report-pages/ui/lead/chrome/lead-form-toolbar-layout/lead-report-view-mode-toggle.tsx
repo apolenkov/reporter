@@ -14,11 +14,12 @@ interface ViewModeLinkProps {
   readonly href: string;
   readonly label: string;
   readonly active: boolean;
-  readonly desktopLabels: boolean;
+  readonly labels: "icons" | "desktop" | "always";
   readonly Icon: LucideIcon;
 }
 
-function ViewModeLink({ href, label, active, desktopLabels, Icon }: ViewModeLinkProps) {
+function ViewModeLink({ href, label, active, labels, Icon }: ViewModeLinkProps) {
+  const hidden = labels === "desktop" ? "sr-only lg:not-sr-only" : "sr-only";
   return (
     <Link
       href={href}
@@ -26,44 +27,46 @@ function ViewModeLink({ href, label, active, desktopLabels, Icon }: ViewModeLink
       title={label}
       aria-current={active ? "page" : undefined}
       className={segmentClassName(active, {
-        iconOnly: true,
-        desktopLabels,
+        iconOnly: labels !== "always",
+        desktopLabels: labels === "desktop",
       })}
     >
-      <Icon className="h-4 w-4" aria-hidden="true" />
-      <span className={desktopLabels ? "sr-only lg:not-sr-only" : "sr-only"}>{label}</span>
+      {labels !== "always" && <Icon className="h-4 w-4" aria-hidden="true" />}
+      <span className={labels === "always" ? "whitespace-nowrap" : hidden}>{label}</span>
     </Link>
   );
 }
 
 interface LeadReportViewModeToggleProps {
   readonly reportHref: string;
+  readonly slidesMode?: boolean;
   readonly slidesHref: string;
-  readonly desktopLabels: boolean;
+  readonly labels: ViewModeLinkProps["labels"];
 }
 
 export function LeadReportViewModeToggle({
   reportHref,
   slidesHref,
-  desktopLabels,
+  slidesMode = false,
+  labels,
 }: LeadReportViewModeToggleProps): JSX.Element {
   const t = useTranslations("leadHeader");
   const reportLabel = t("toolbar.report");
   const slidesLabel = t("toolbar.slides");
   return (
-    <SegmentedToggle ariaLabel={t("toolbar.viewMode")}>
+    <SegmentedToggle ariaLabel={t("toolbar.viewMode")} fill={labels === "always"}>
       <ViewModeLink
         href={reportHref}
         label={reportLabel}
-        active
-        desktopLabels={desktopLabels}
+        active={!slidesMode}
+        labels={labels}
         Icon={FileText}
       />
       <ViewModeLink
         href={slidesHref}
         label={slidesLabel}
-        active={false}
-        desktopLabels={desktopLabels}
+        active={slidesMode}
+        labels={labels}
         Icon={LayoutGrid}
       />
     </SegmentedToggle>

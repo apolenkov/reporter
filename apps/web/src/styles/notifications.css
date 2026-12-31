@@ -2,6 +2,16 @@
    page keep their buttons. It steps up above them instead of covering them.
    Outside the layers: it must win over the unlayered styles of the notices. */
 
+[data-sonner-toast] [data-content] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+[data-sonner-toaster] [data-sonner-toast] :is([data-button], [data-close-button]):focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+
 /* The pinned week actions; they stay in flow on a short screen. */
 @media screen and (width < 48rem) and (height >= 32rem) {
   :root:has(.lead-week-actions) [data-sonner-toaster] {

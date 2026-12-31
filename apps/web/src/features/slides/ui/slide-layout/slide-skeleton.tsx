@@ -35,37 +35,40 @@ function ColumnSkeleton() {
 }
 
 // The frame of the meeting slide: the scene proportions, or a page when narrow.
-function ArticleSkeleton() {
+function ArticleSkeleton({ weekly }: { readonly weekly: boolean }) {
   return (
     <div className="@container min-w-0" data-testid="slide-skeleton-scene">
       <article
         data-testid="slide-skeleton-article"
         data-layout-key={SLIDE_ARTICLE_LAYOUT_KEY}
         data-layout-stability="position-width"
-        className="flex flex-col gap-4 rounded-[var(--radius)] border border-[var(--card-surface-border)] bg-[var(--color-card)] p-5 @5xl:min-h-[52.7778cqw]"
+        className={`flex flex-col gap-4 rounded-[var(--radius)] border border-[var(--card-surface-border)] bg-[var(--color-card)] p-5 ${weekly ? "" : "@5xl:min-h-[52.7778cqw]"}`}
       >
         <div className="flex flex-wrap items-center gap-4 border-b border-[var(--color-border-subtle)] pb-3">
           <Skeleton className="h-9 w-28 rounded-[var(--radius-pill)]" />
           <Skeleton className="h-8 w-72 max-w-full" />
           <Skeleton className="h-5 w-48 max-w-full @5xl:ml-auto" />
         </div>
-        <div className="grid grid-cols-1 gap-6 @5xl:grid-cols-3">
+        <div
+          className={
+            weekly ? "grid gap-4 @3xl:grid-cols-2" : "grid grid-cols-1 gap-6 @5xl:grid-cols-3"
+          }
+        >
           <ColumnSkeleton />
           <ColumnSkeleton />
-          <ColumnSkeleton />
+          {weekly ? null : <ColumnSkeleton />}
         </div>
       </article>
     </div>
   );
 }
 
-export function SlideSkeleton({
-  announce = true,
-  toolbar,
-}: {
+interface SlideSkeletonProps {
   readonly announce?: boolean;
-  readonly toolbar: "fullscreen" | "none";
-}): JSX.Element {
+  readonly toolbar: "fullscreen" | "none" | "lead";
+}
+
+export function SlideSkeleton({ announce = true, toolbar }: SlideSkeletonProps): JSX.Element {
   const t = useTranslations("siteSlides");
   return (
     <div
@@ -83,8 +86,12 @@ export function SlideSkeleton({
           className="h-[var(--toolbar-control-h)] w-48 rounded-[var(--radius-pill)]"
         />
       ) : null}
-      <StripSkeleton />
-      <ArticleSkeleton />
+      {toolbar === "lead" ? (
+        <Skeleton data-testid="slide-skeleton-strip" className="h-11 w-full" />
+      ) : (
+        <StripSkeleton />
+      )}
+      <ArticleSkeleton weekly={toolbar === "lead"} />
     </div>
   );
 }

@@ -62,9 +62,9 @@ function DraftState({ view, saveStatus, pendingInput }: LeadWeekPageHeaderProps)
   );
 }
 
-// Undo and Retry come and go inside a line of one height, so the bar stays where it is.
+// Undo shares the compact line. A wrapped Retry needs its full height below the error.
 const STATE_LINE_CLASS =
-  "flex min-h-6 min-w-0 flex-wrap items-center justify-center gap-x-1.5 text-center text-compact text-muted-foreground [&>button]:-my-2.5 [&>button]:min-h-11 [&>button]:border-0 [&>button]:bg-transparent [&>button]:px-2 [&>button]:text-brand-accent";
+  "flex min-h-6 min-w-0 flex-wrap items-center justify-center gap-x-1.5 text-center text-compact text-muted-foreground [&>button:not([data-overview-retry])]:-my-2.5 [&>button]:min-h-11 [&>button]:border-0 [&>button]:bg-transparent [&>button]:px-2 [&>button]:text-brand-accent";
 
 /** What is saved, the deadline and the one button of the page. */
 export function PhoneWeekBar(props: LeadWeekPageHeaderProps): JSX.Element {

@@ -168,7 +168,11 @@ it("submits without asking for statuses: they follow the risks", async () => {
   );
   await screen.findByText("Closed Q3 funnel report");
   await user.click(screen.getByRole("button", { name: "Review" }));
-  await user.click(await screen.findByRole("button", { name: "Confirm and submit" }));
+  const submit = await screen.findByRole("button", { name: "Submit" });
+  await waitFor(() => {
+    expect(submit).toHaveAttribute("aria-disabled", "false");
+  });
+  await user.click(submit);
   expect(await screen.findByRole("alertdialog")).toBeVisible();
   expect(screen.queryByRole("button", { name: "Set statuses first" })).toBeNull();
 });
@@ -185,7 +189,6 @@ function shell(setStep: GuidedWeeklyFlowHandle["setStep"], pendingInput: boolean
       hasUnansweredPlans={false}
       pendingInput={pendingInput}
       canStartAction
-      submitDisabled={false}
       onOpenWork={vi.fn()}
       onClarifyRecord={vi.fn()}
       onRequestSubmit={vi.fn()}

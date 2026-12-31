@@ -17,13 +17,20 @@ export function feedbackSearchParams(query: Pick<URLSearchParams, "getAll">): UR
   return kept;
 }
 
+export function leadSlideParams(query: Pick<URLSearchParams, "getAll">): URLSearchParams {
+  const next = feedbackSearchParams(query);
+  const slide = getScalarSearchParam(query, "slide");
+  if (slide) next.set("slide", slide);
+  return next;
+}
+
 /** Address of the open week for the entry route; the server and the browser build the same one. */
 export function canonicalLeadReportPath(
   activeReportId: string,
   query: Pick<URLSearchParams, "getAll">,
   mode?: "overview" | "edit" | "slides",
 ): string {
-  const next = feedbackSearchParams(query);
+  const next = leadSlideParams(query);
   writeRetainedDraftCopy(next, readRetainedDraftCopy(query));
   const authorId = getScalarSearchParam(query, "authorId");
   if (authorId) next.set("authorId", authorId);

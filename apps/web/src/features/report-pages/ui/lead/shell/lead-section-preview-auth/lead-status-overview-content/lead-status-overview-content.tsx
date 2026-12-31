@@ -139,7 +139,6 @@ function OverviewGuided(props: OverviewGuidedProps) {
       hasUnansweredPlans={hasUnansweredPlans}
       pendingInput={controller.pendingInput}
       canStartAction={controller.canStartAction}
-      submitDisabled={!controller.readiness.canOpenConfirmation}
       onOpenWork={plan.openWork}
       onClarifyRecord={controller.dialog.editRecord}
       onRequestSubmit={controller.completion.completionActions.onSubmit}

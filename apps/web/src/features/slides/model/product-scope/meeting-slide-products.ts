@@ -80,6 +80,7 @@ function toRecord(
 ): MeetingRecord {
   const t = createTranslatorFor(locale, "siteSlides");
   const impact = row.impact ?? null;
+  const prefix = `${t("rows.detailImpact")}:`;
   return {
     id: row.id,
     kind,
@@ -89,7 +90,7 @@ function toRecord(
     stateWord: row.hoverLabel,
     rank: row.rank ?? null,
     impact,
-    impactLine: impact === null ? null : `${t("rows.detailImpact")}: ${impact}`,
+    impactLine: impact === null || impact.startsWith(prefix) ? impact : `${prefix} ${impact}`,
     mitigation: row.mitigation ?? null,
     stages: row.stageNames,
     directionName: subsection.kind === "project" ? subsection.name : null,

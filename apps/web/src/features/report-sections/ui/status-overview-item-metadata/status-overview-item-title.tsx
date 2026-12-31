@@ -48,7 +48,11 @@ const TITLE_LINE = "flex min-w-0 flex-wrap items-center gap-1";
 function useTitleContent(props: TitleContentInput): TitleContent {
   const stages = useStageDescription(props.item, props.activity);
   const content = stages.quiet ? (
-    <WeekItemText text={props.item.text} priority={props.item.priorityRank != null} />
+    <WeekItemText
+      text={props.item.text}
+      priority={props.item.priorityRank != null}
+      stages={stages.names}
+    />
   ) : (
     itemTitleContent(props)
   );
@@ -129,6 +133,7 @@ interface StatusOverviewItemTitleProps {
 }
 
 interface TitleAriaLabelProps {
+  readonly priorityInDescription?: boolean;
   readonly item: StatusOverviewItem;
   readonly editable: boolean;
   readonly t: AppTranslator<"leadOverview">;
@@ -143,7 +148,7 @@ function itemVisibleText(item: StatusOverviewItem, t: AppTranslator<"leadOvervie
 export function titleAriaLabel(props: TitleAriaLabelProps): string {
   return props.t("mt.ta", {
     action: props.editable ? props.t("mt.et") : props.t("mt.vt"),
-    text: itemVisibleText(props.item, props.t),
+    text: props.priorityInDescription ? props.item.text : itemVisibleText(props.item, props.t),
     week: props.item.source === "next" ? props.tc("weeks.next") : props.tc("weeks.current"),
   });
 }

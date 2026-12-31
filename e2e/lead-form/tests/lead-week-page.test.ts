@@ -33,8 +33,11 @@ import {
 import {
   closeWeekMore,
   FIRST_FIELD_TOP,
+  openPhoneProduct,
   openReviewStep,
   openWeekMore,
+  PHONE_COMMENT_FITS,
+  phonePriorityCheck,
   TARGET_PROBLEMS,
   WEEK_HEADING,
 } from "../week-page.js";
@@ -101,8 +104,13 @@ void test("reviewer feedback leaves covered first entries unfocused on a phone",
   await waitScope({ role: "region", name: "Reviewer feedback" });
   assert.equal(await evaluate(BAR_POSITION), "fixed");
   const top = await evaluate(FIRST_FIELD_TOP);
-  // Allow two pixels of rounding around the measured 730px demo layout.
+  // Keep the height budget for an ordinary phone with a reviewer note.
   assert.ok(typeof top === "number" && top >= 0 && top <= 732, `First field top: ${String(top)}`);
+  assert.equal(await evaluate(FOCUS_CLEARS_BAR), true);
+  // At 34rem the bar overlaps the first entry. Below 32rem it returns to normal flow.
+  await openDraft(360, 544);
+  await waitScope({ role: "region", name: "Reviewer feedback" });
+  assert.equal(await evaluate(BAR_POSITION), "fixed");
   assert.equal(
     await evaluate(`(() => {
     const field = [...document.querySelectorAll('[data-testid=lead-completion-scrollport] :is(textarea, input)')]
@@ -119,6 +127,8 @@ void test("reviewer feedback leaves covered first entries unfocused on a phone",
     "Focus must stay on the heading when the first entry is covered",
   );
   assert.equal(await evaluate(FOCUS_CLEARS_BAR), true);
+  await evaluate("document.documentElement.style.fontSize = '160%'; true");
+  assert.equal(await evaluate(PHONE_COMMENT_FITS), true, "Comment author and date at 160%");
 });
 
 void test("a phone reload restores the selected card and leaves wide folds alone", async () => {
@@ -193,13 +203,18 @@ void test("the pinned phone bar leaves the bottom of a slide clear when scrolled
 void test("a notice stays clear of the pinned actions on a phone with larger text", async () => {
   await openDraft(360, 800);
   await evaluate("document.documentElement.style.fontSize = '160%'; true");
+  await openPhoneProduct(LEAD_FORM_FIXTURE.activityName);
   await openEntry(LEAD_FORM_FIXTURE.activityName);
   await findRole("textbox", entryLabel(LEAD_FORM_FIXTURE.activityName), {
     action: "fill",
     text: "Draft",
   });
   await command(["press", "Escape"]);
-  await command(["wait", "--fn", "Boolean(document.querySelector('[data-sonner-toast]'))"]);
+  await command([
+    "wait",
+    "--fn",
+    "Boolean(document.querySelector('[data-sonner-toast][data-visible=true]'))",
+  ]);
   assert.equal(await evaluate(NOTICE_CLEARS_BAR), true);
 });
 
@@ -254,11 +269,12 @@ void test("a published week is read-only on the same page", async () => {
   assert.equal(refsByRole(await snapshot(), "button", /^Submit/u).length, 0);
 });
 
-async function openRussianPhone() {
+async function openRussianPhone(productName: string) {
   await command(["set", "viewport", "360", "800"]);
   await command(["cookies", "set", LOCALE_COOKIE, "ru", "--url", E2E_BASE_URL]);
   await signInAsLead(POINTER);
   await continueToWrite(POINTER);
+  await openPhoneProduct(productName);
 }
 const PHONE_STATE = "[data-phone-week-bar] [data-testid=overview-save-state]";
 
@@ -309,27 +325,11 @@ async function assertPhoneLayout(initial: { top: number; height: number }): Prom
 }
 
 void test("Russian phone shows priority below the entry at 100% and 160%", async () => {
-  await openRussianPhone();
+  await openRussianPhone(LEAD_FORM_FIXTURE.productName);
   await waitText(overview.sh.pr);
   for (const percent of [100, 160]) {
     assert.equal(
-      await evaluate(`(() => {
-        document.documentElement.style.fontSize = '${percent}%';
-        const entries = [...document.querySelectorAll('.phone-week-record button[data-priority="true"]')]
-          .filter(entry => entry.checkVisibility());
-        return entries.length > 0 && entries.every(entry => {
-          const status = entry.nextElementSibling;
-          if (!status?.matches('[data-record-status]') || !status.checkVisibility()) return false;
-          if (entry.getAttribute('aria-describedby') !== status.id) return false;
-          const [word, priority] = status.innerText.trim().split(' · ');
-          if (!word || priority !== ${JSON.stringify(overview.sh.pr)}) return false;
-          const range = document.createRange();
-          range.selectNodeContents(status);
-          const mark = range.getBoundingClientRect();
-          return mark.width > 0 && mark.height > 0 && mark.left >= 0 && mark.right <= innerWidth &&
-            mark.top >= entry.getBoundingClientRect().bottom;
-        });
-      })()`),
+      await evaluate(phonePriorityCheck(percent, overview.sh.pr)),
       true,
       `Priority position at ${percent}%`,
     );
@@ -337,7 +337,7 @@ void test("Russian phone shows priority below the entry at 100% and 160%", async
 });
 
 void test("Russian phone keeps the field and save line steady across two saves at 160%", async () => {
-  await openRussianPhone();
+  await openRussianPhone(RECORD_PRODUCT);
   assert.equal(await evaluate(FOCUS_CLEARS_BAR), true);
   await evaluate("document.documentElement.style.fontSize='160%'; true");
   await waitAutosaveStatus(header.autosave.overviewAllSaved);
@@ -352,7 +352,7 @@ void test("Russian phone keeps the field and save line steady across two saves a
     assert.equal(await evaluate(FOCUS_CLEARS_BAR), true);
     assert.equal(await visiblePhoneText(), week.week.pendingShort);
     await assertPhoneLayout(initial);
-    await POINTER.saveEntry(form);
+    await POINTER.activate({ role: "button", name: overview.ph.addCurrent, area: form });
     await waitClosed(form);
     await waitAutosaveStatus(header.autosave.overviewAllSaved);
     await waitText(text);
@@ -362,19 +362,35 @@ void test("Russian phone keeps the field and save line steady across two saves a
   }
 });
 
+// The phone shows the short edit hint until a failure takes over its state line.
 const SAVE_NOTICE_VISIBLE = `(() => {
-  const message = document.querySelector('[data-testid="overview-save-state"]');
-  const text = message.parentElement.parentElement;
-  const line = text.parentElement;
+  const message = document.querySelector('${PHONE_STATE}');
+  const line = message.parentElement;
+  const bar = line.parentElement;
   const range = document.createRange();
-  range.selectNodeContents(text);
+  range.selectNodeContents(message);
   const box = range.getBoundingClientRect();
-  const bar = document.querySelector('.lead-week-actions').getBoundingClientRect();
-  return message.checkVisibility() && text.clientWidth >= 155 &&
-    [text, line].every(el => el.scrollHeight <= el.clientHeight + 1 &&
+  const controls = [...bar.querySelectorAll('button')].filter(button => button.checkVisibility());
+  return message.checkVisibility() && message.clientWidth >= 155 && box.width > 0 && box.height > 0 &&
+    [message, line, bar].every(el => el.scrollHeight <= el.clientHeight + 1 &&
       el.scrollWidth <= el.clientWidth + 1) &&
-    box.top >= 0 && box.bottom <= bar.top && box.left >= 0 && box.right <= innerWidth;
+    box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth &&
+    controls.length > 0 && controls.every(button => {
+      const rect = button.getBoundingClientRect();
+      return rect.height >= 43.5 && rect.bottom <= innerHeight + 1 &&
+        (box.bottom <= rect.top || box.top >= rect.bottom || box.right <= rect.left || box.left >= rect.right);
+    });
 })()`;
+
+async function assertPhoneSaveFailure(status: string, offline: boolean): Promise<void> {
+  await waitAutosaveStatus(status);
+  if (!offline) await waitText("Retry save");
+  for (const percent of [100, 160]) {
+    await evaluate(`document.documentElement.style.fontSize = '${percent}%'; true`);
+    assert.equal(await evaluate(`document.querySelector('${PHONE_STATE}').innerText`), status);
+    assert.equal(await evaluate(SAVE_NOTICE_VISIBLE), true, `${status} at ${percent}%`);
+  }
+}
 
 for (const offline of [false, true]) {
   const status = offline
@@ -382,18 +398,17 @@ for (const offline of [false, true]) {
     : "Some changes are not saved";
   void test(`the phone shows the whole save notice and edit hint: ${status}`, async () => {
     await openDraft(360, 800);
+    await openPhoneProduct(LEAD_FORM_FIXTURE.activityName);
     await startActivityUpdate("E2E save notice");
+    for (const percent of [100, 160]) {
+      await evaluate(`document.documentElement.style.fontSize = '${percent}%'; true`);
+      assert.equal(await visiblePhoneText(), "Save your edit", `pending edit at ${percent}%`);
+    }
     try {
       if (offline) await setOffline(true);
       else await command(["network", "route", SAVE_ROUTE, "--abort"]);
-      await clickIn(ADD_FORM, "Save");
-      await waitAutosaveStatus(status);
-      for (const percent of [100, 160]) {
-        await evaluate(`document.documentElement.style.fontSize = '${percent}%';
-          document.querySelector('.lead-week-header').scrollIntoView({behavior:'instant'}); true`);
-        await waitText("Save or discard the open change before using report actions.");
-        assert.equal(await evaluate(SAVE_NOTICE_VISIBLE), true, `${status} at ${percent}%`);
-      }
+      await clickIn(ADD_FORM, "Add an entry, this week");
+      await assertPhoneSaveFailure(status, offline);
     } finally {
       if (offline) await setOffline(false);
       else await command(["network", "unroute", SAVE_ROUTE]);

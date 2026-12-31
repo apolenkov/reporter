@@ -104,7 +104,7 @@ export async function ref(role: string, name: string): Promise<string> {
 }
 
 // Bring the button into view and let the browser check the pointer target.
-export async function clickRef(target: string, session?: string): Promise<void> {
+async function clickRef(target: string, session?: string): Promise<void> {
   await command(["scrollintoview", target], session);
   await command(["click", target], session);
 }

@@ -26,13 +26,7 @@ import {
 } from "../../helpers.js";
 import { openWriteStep } from "../../week-page.js";
 import { assertPersistedItem, saveActivityUpdate } from "./draft-persistence.js";
-import {
-  clickCompletion,
-  clickIn,
-  namedScope,
-  startActivityUpdate,
-  SUBMIT_BUTTON,
-} from "./entry-controls.js";
+import { clickCompletion, clickIn, namedScope, startActivityUpdate } from "./entry-controls.js";
 import {
   headLeadGroup,
   headLeadRow,
@@ -50,7 +44,7 @@ import {
 
 const CORRECTION_TEXT = "E2E correction after reopen";
 const REVISED_TEXT = "E2E revised delivery outcome";
-const RESUBMITTED_ITEM_COUNT = 7;
+const RESUBMITTED_ITEM_COUNT = 10;
 const REOPEN_NOTE = "E2E reopen approval";
 const CHANGES_REASON = "E2E reviewer requires a clearer delivery outcome";
 const CONFIRM_SUBMISSION = { role: "alertdialog", name: "Confirm submission" };
@@ -77,7 +71,7 @@ async function submitThenReopen(): Promise<void> {
   await respondToReopen(REOPEN_NOTE, "Approve");
 }
 
-/** Checks the approved reopen: the report is editable again, entry line and Submit are back. */
+/** Checks the approved reopen: the entry line and the action to open Review are back. */
 async function assertReopenedIsEditable(): Promise<void> {
   await reload();
   await openWriteStep();
@@ -87,7 +81,7 @@ async function assertReopenedIsEditable(): Promise<void> {
     (data) => refsByRole(data, "textbox", entryLabel(LEAD_FORM_FIXTURE.activityName)).length === 1,
     "Expected the entry line to return after the reopen",
   );
-  assert.equal(refsByRole(await snapshot(), "button", SUBMIT_BUTTON).length, 1);
+  assert.equal(refsByRole(await snapshot(), "button", "Next → Review").length, 1);
 }
 
 /** Corrects one item after the reopen and submits the report again. */

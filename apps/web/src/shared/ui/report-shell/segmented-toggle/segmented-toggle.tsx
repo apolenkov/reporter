@@ -53,6 +53,7 @@ interface SegmentedToggleProps {
   readonly ariaLabel: string;
   readonly size?: "sm" | "lg";
   // Long labels may take two rows on a phone instead of leaving the screen.
+  readonly fill?: boolean;
   readonly wraps?: boolean;
   readonly children: ReactNode;
 }
@@ -61,6 +62,7 @@ export function SegmentedToggle({
   role = "group",
   ariaLabel,
   size = "sm",
+  fill = false,
   wraps = false,
   children,
 }: SegmentedToggleProps): JSX.Element {
@@ -68,7 +70,12 @@ export function SegmentedToggle({
     <div
       role={role}
       aria-label={ariaLabel}
-      className={cn(TRACK_BASE, TRACK_HEIGHT[size], wraps && WRAPPING_TRACK)}
+      className={cn(
+        TRACK_BASE,
+        TRACK_HEIGHT[size],
+        wraps && WRAPPING_TRACK,
+        fill && "grid w-full grid-cols-2",
+      )}
     >
       {children}
     </div>

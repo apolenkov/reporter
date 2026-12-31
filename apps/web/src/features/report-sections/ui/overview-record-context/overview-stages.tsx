@@ -55,13 +55,19 @@ export function LegendStages({ id }: { readonly id?: string }): JSX.Element {
     </div>
   );
 }
-export function StageLegend(): JSX.Element {
+export function StageLegend({
+  phoneOnly = false,
+}: {
+  readonly phoneOnly?: boolean;
+}): JSX.Element | null {
   const t = useTranslations("leadOverview");
   const [open, setOpen] = useState(false);
   const panelId = useId();
+  // The classic view shows icons on wide screens. The editable week needs a key on touch screens.
+  const phone = usePhone();
+  if (phoneOnly && !phone) return null;
   return (
-    // The rows of a phone carry no stage icons, so there is nothing to explain.
-    <div className="mb-2 max-md:hidden">
+    <div className={phoneOnly ? "mb-2" : "mb-2 max-md:hidden"}>
       <Button
         type="button"
         variant="bare"

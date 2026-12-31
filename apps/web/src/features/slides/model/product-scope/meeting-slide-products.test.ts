@@ -98,6 +98,14 @@ describe("meetingProducts", () => {
     });
   });
 
+  it("does not repeat the impact label already supplied by the author", () => {
+    const impact = "Влияние: задержка";
+    const risks = [{ ...risk("блокер", "blocked"), impact }];
+    const model = buildSectionSlideModel({ ...section(), risks }, { locale: "ru" });
+    const [product] = meetingProducts(model, "product", "ru");
+    expect(product?.risks[0]).toMatchObject({ impact, impactLine: impact });
+  });
+
   it("takes the worst status and counts the whole product", () => {
     expect(onlyProduct("product")).toMatchObject({
       status: "red",

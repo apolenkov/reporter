@@ -28,30 +28,6 @@ function SlidesHeaderSkeleton() {
   );
 }
 
-function SlidesTabsSkeleton() {
-  return (
-    <div
-      data-testid="lead-skeleton-slides-tabs"
-      data-layout-key="report-context-toolbar"
-      data-layout-stability="position-size"
-      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2"
-    >
-      <div className="flex gap-6">
-        <Skeleton className="h-[var(--touch-target-min)] w-20" />
-        <Skeleton className="h-[var(--touch-target-min)] w-12" />
-      </div>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <div className="flex gap-6">
-          <Skeleton className="h-[var(--touch-target-min)] w-14" />
-          <Skeleton className="h-[var(--touch-target-min)] w-14" />
-        </div>
-        <Skeleton className="h-[var(--touch-target-min)] w-44" />
-      </div>
-    </div>
-  );
-}
-
-/** The slides page before it loads: quiet header, tabs line, strip and slide. */
 export function SlidesLoadingSkeleton({ label }: { readonly label: string }): JSX.Element {
   return (
     <div
@@ -64,8 +40,7 @@ export function SlidesLoadingSkeleton({ label }: { readonly label: string }): JS
       data-layout-stability="position-width"
     >
       <SlidesHeaderSkeleton />
-      <SlidesTabsSkeleton />
-      <SlideSkeleton announce={false} toolbar="none" />
+      <SlideSkeleton announce={false} toolbar="lead" />
     </div>
   );
 }

@@ -296,18 +296,16 @@ describe("LeadForm mutation wiring — fill-from, toolbar & reopen", () => {
       </Wrapper>,
     );
 
-    const tabs = await screen.findByTestId("slides-view-tabs");
+    const deck = await screen.findByTestId("slides-deck");
     const documentActions = await screen.findByRole("group", { name: "Document actions" });
     const more = screen.getByTestId("lead-week-more");
     const orderedTargets = [
       screen.getByRole("button", { name: "Next period" }),
+      within(documentActions).getByRole("link", { name: "Report" }),
+      within(documentActions).getByRole("link", { name: "Slides" }),
       within(more).getByLabelText("More report actions"),
       within(documentActions).getByRole("button", { name: "Submit" }),
-      within(tabs).getByRole("button", { name: "Mine only" }),
-      within(tabs).getByRole("button", { name: "Everyone" }),
-      within(tabs).getByRole("link", { name: "Report" }),
-      within(tabs).getByRole("link", { name: "Slides" }),
-      within(tabs).getByRole("button", { name: "Show full screen" }),
+      within(deck).getByRole("button", { name: "Show full screen" }),
     ];
 
     for (const [index, next] of orderedTargets.slice(1).entries()) {

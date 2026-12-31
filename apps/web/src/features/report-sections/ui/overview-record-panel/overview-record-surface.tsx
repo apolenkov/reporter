@@ -117,7 +117,7 @@ function PhoneSurface({ children, outside, escape }: ModalSurfaceProps) {
   );
 }
 
-/** Every field at once needs the middle of the screen, not the space beside a line. */
+/** Keep the editor centered even on touch screens wider than a phone. */
 function DialogSurface({ children, ...handlers }: ModalSurfaceProps) {
   const t = useTranslations("leadOverview");
   return (
@@ -191,7 +191,7 @@ export function OverviewRecordSurface({
   readonly trigger: RefObject<HTMLButtonElement | null>;
   readonly dirty: boolean;
   readonly nested: boolean;
-  /** The full form of a record instead of a single field. */
+  /** Center the editor instead of anchoring it to the row. */
   readonly wide?: boolean;
   readonly close: () => void;
   readonly cancel: () => void;
@@ -200,8 +200,8 @@ export function OverviewRecordSurface({
   const phone = usePhone();
   const handlers = createSurfaceHandlers({ dirty, nested, close, cancel });
   if (phone) return <PhoneSurface {...handlers}>{children}</PhoneSurface>;
-  if (sheet) return <SheetSurface {...handlers}>{children}</SheetSurface>;
   if (wide) return <DialogSurface {...handlers}>{children}</DialogSurface>;
+  if (sheet) return <SheetSurface {...handlers}>{children}</SheetSurface>;
   return (
     <PopoverSurface {...handlers} {...{ nested, trigger }}>
       {children}

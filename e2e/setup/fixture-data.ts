@@ -36,6 +36,7 @@ export const LEAD_FORM_FIXTURE = {
   headEmail: "head@weeklyreport.local",
   productName: "Маркетинговый портал",
   activityName: "Поддержка и сопровождение",
+  catalogProductName: "Каталог товаров",
   currentText: "Завершил рефакторинг модуля авторизации в Маркетинговом портале",
   nextText: "Запланировал ревью архитектуры с платформенной командой",
   carriedText: "Перенёс A/B тесты на новую инфраструктуру",
@@ -87,4 +88,5 @@ export const CIRCLE_TEXTS = {
   addition: " и замерили отклик",
   reason: "E2E круг: уточните результат недели",
   secondRecord: "E2E вторая позиция недели",
+  activityRecord: "E2E работа за неделю",
 } as const;
