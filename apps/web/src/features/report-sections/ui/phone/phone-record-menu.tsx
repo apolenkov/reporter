@@ -1,8 +1,8 @@
 "use client";
 
 import { DropdownMenuItem } from "@weeklyreport/ui/components/ui/dropdown-menu";
-import { CircleCheck, MessageSquare, Pencil, Undo2 } from "lucide-react";
-import type { JSX } from "react";
+import { CircleCheck, History, MessageSquare, Pencil, Undo2 } from "lucide-react";
+import { type JSX, useState } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import { overviewStatusControlId } from "../../model/stage-ownership/status-overview-lineage";
@@ -14,10 +14,15 @@ import {
 import { statusOverviewProgressLabel } from "../status-overview-item-metadata/status-overview-item-metadata";
 import { useEditSlot } from "../status-overview-item-metadata/use-record-line";
 import {
+  hasOutcomeHistory,
+  OutcomeHistory,
+} from "../status-overview-outcome-audit/status-overview-outcome-audit";
+import {
   ResolvePlanMenuItem,
   WeekMoveOption,
 } from "../status-overview-outcome-audit/status-overview-status-menu";
 import { PhoneMenu, PhoneMenuItem, PhoneMenuList } from "./phone-menu";
+import { PhoneWindow, PhoneWindowPage } from "./phone-window";
 
 export interface PhoneRecordLine {
   readonly editable: boolean;
@@ -113,11 +118,62 @@ function RestItems({ actions, line }: PhoneRecordMenuProps) {
   );
 }
 
+function HistoryWindow({
+  item,
+  opener,
+  close,
+}: {
+  readonly item: ActionProps["item"];
+  readonly opener: HTMLButtonElement;
+  readonly close: () => void;
+}) {
+  const title = useTranslations("leadOverview")("au.h");
+  return (
+    <PhoneWindow
+      title={title}
+      onEscapeKeyDown={close}
+      onInteractOutside={close}
+      onCloseAutoFocus={(event) => {
+        event.preventDefault();
+        opener.focus();
+      }}
+    >
+      <PhoneWindowPage title={title} onClose={close}>
+        <OutcomeHistory item={item} />
+      </PhoneWindowPage>
+    </PhoneWindow>
+  );
+}
+
+function MenuItems(props: PhoneRecordMenuProps & { readonly history: boolean }) {
+  const t = useTranslations("leadOverview");
+  const [opener, setOpener] = useState<HTMLButtonElement | null>(null);
+  const close = () => {
+    setOpener(null);
+  };
+  return (
+    <>
+      <PhoneMenuList>
+        <EditItems {...props} />
+        <RestItems {...props} />
+        {props.history && (
+          <PhoneMenuItem act={setOpener}>
+            <History aria-hidden="true" />
+            {t("au.h")}
+          </PhoneMenuItem>
+        )}
+      </PhoneMenuList>
+      {opener && <HistoryWindow item={props.actions.item} opener={opener} close={close} />}
+    </>
+  );
+}
+
 /** The actions of a record. Only those that work now are listed. */
 export function PhoneRecordMenu(props: PhoneRecordMenuProps): JSX.Element | null {
   const { item } = props.actions;
   const t = useTranslations("leadOverview");
-  const visible = hasMenu(props);
+  const history = item.source === "current" && hasOutcomeHistory(item);
+  const visible = history || hasMenu(props);
   const reserve = useEditSlot(props.line.suspended, visible);
   if (!visible)
     return reserve ? (
@@ -131,10 +187,7 @@ export function PhoneRecordMenu(props: PhoneRecordMenuProps): JSX.Element | null
       data-overview-focus={focusKey}
       aria-label={t("ph.actions", { name: item.text })}
     >
-      <PhoneMenuList>
-        <EditItems {...props} />
-        <RestItems {...props} />
-      </PhoneMenuList>
+      <MenuItems {...props} history={history} />
     </PhoneMenu>
   );
 }

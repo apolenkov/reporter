@@ -18,12 +18,12 @@ function ReviewCommentItem({ comment, timeZone, renderAction }: ReviewCommentIte
   const locale = useAppLocale();
   return (
     <li className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-2.5 py-1.5">
-      <div className="flex items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
         <span className="min-w-0 break-words text-xs font-semibold text-[var(--color-foreground)] [overflow-wrap:anywhere]">
           {comment.reviewerName ?? t("shared.feedback.reviewer")}
         </span>
-        <span className="flex shrink-0 items-center gap-2">
-          <span className="text-xs text-[var(--color-muted-foreground)]">
+        <span className="flex min-w-0 max-w-full flex-wrap items-center gap-x-2">
+          <span className="min-w-0 text-xs text-[var(--color-muted-foreground)] [overflow-wrap:anywhere]">
             {formatOrganizationMomentWithYear(comment.createdAt, timeZone, { locale })}
           </span>
           {renderAction?.(comment)}

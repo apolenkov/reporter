@@ -8,16 +8,18 @@ Provide an editable three-step guided workflow on `LeadStatusOverview` for the w
 
 ### Requirement: Editable Lead Overview MUST present three interactive workflow steps
 
-On an editable `/reporter/report/:reportId` overview, `LeadStatusOverviewContent` MUST present an interactive three-step navigation list labelled `Report steps` as thin tabs: `Last week`, `This and next`, and `Review` (`Прошлая неделя`, `Эта и следующая`, `Проверка`). The active tab MUST expose `aria-current="step"`. A number MUST be shown on the first tab while positions are unresolved and on the third tab while blockers exist; step descriptions and the other counts MUST remain available as accessible descriptions. No separate step heading bar MUST be rendered for `This and next`. `Last week` MUST offer `Continue to this and next week`. The completion button MUST remain on every step without a number. While blockers exist it MUST show the secondary action `What to fix` (`Что исправить`) at the same width as `Submit`. Each press MUST open the fix list on `Review` and focus its first blocker without scrolling if already visible. The Review badge and summary MUST count the same blockers. With no blockers, green `Submit` MUST open `Review` from the first two steps. On `Review` it MUST open confirmation only when there are no blockers and all edits are saved. Ordinary typing and saving MUST preserve the label and counts. A failed save MUST add one blocker. `Review` keeps `Confirm and submit`. Switching between steps MUST NOT discard unsaved draft changes, and a step chosen by its tab or by `Continue` MUST open at its top. When the immediate predecessor has items awaiting a decision or unanswered prior plans, the overview MUST open on `Last week`; otherwise it MUST open on `This and next` with landing focus on the first `This week` entry input when it is inside the first screen. Read-only and submitted reports MUST NOT render the editable step flow.
+On an editable `/reporter/report/:reportId` overview, `LeadStatusOverviewContent` MUST present an interactive three-step navigation list labelled `Report steps` as thin tabs: `Last week`, `This and next`, and `Review` (`Прошлая неделя`, `Эта и следующая`, `Проверка`). The active tab MUST expose `aria-current="step"`. A number MUST be shown on the first tab while positions are unresolved and on the third tab while blockers exist; step descriptions and the other counts MUST remain available as accessible descriptions. No separate step heading bar MUST be rendered for `This and next`. `Last week` MUST offer `Continue to this and next week`. On `This and next`, the shared action MUST show `Next → Review` (`Далее → Проверка`) even with blockers. It MUST open `Review` and focus the first blocker if present. On `Review`, the desktop header MUST show `What to fix` (`Что исправить`) when blocked and `Submit` otherwise. The pinned phone bar MUST show `Submit report` on `Review`. The action MUST show no count. With blockers, each press MUST focus the first blocker without scrolling if already visible. The Review badge and summary MUST count the same blockers. When the lead presses this action on `Review`, it MUST open confirmation only if there are no blockers and all edits are saved. Ordinary typing and saving MUST preserve the current step's label and counts. A failed save MUST add one blocker. Switching between steps MUST NOT discard unsaved draft changes, and a step chosen by its tab or by `Continue` MUST open at its top. When the immediate predecessor has items awaiting a decision or unanswered prior plans, the overview MUST open on `Last week`; otherwise it MUST open on `This and next` with landing focus on the first `This week` entry input when it is inside the first screen. Read-only and submitted reports MUST NOT render the editable step flow.
 
 The address MUST retain the chosen step in the `step` parameter without dropping other parameters. A named step takes precedence over the default and the last visited step. Reload and Back MUST restore it.
 
-#### Scenario: Blocked Submit leads to the fix list, not to a count
+#### Scenario: Next opens the fix list for a blocked report
 
 - **WHEN** the lead is on `This and next` and the report has two submission blockers
-- **THEN** the header or phone bar shows a secondary `What to fix` button without a number, as wide as `Submit`, and the Review tab shows two blockers
+- **THEN** the header or phone bar shows `Next → Review` without a number and the Review tab shows two blockers
+- **AND** pressing it opens Review and focuses the first blocker
+- **AND** the desktop header shows a secondary `What to fix` button as wide as `Submit`
 - **AND** in both themes the enabled button uses primary text and border on a card surface, a tinted hover background and a visible focus ring, with at least 4.5:1 text and 3:1 border contrast
-- **AND** each press opens or stays on Review and focuses the first blocker without scrolling if it is visible
+- **AND** each press on Review keeps the first blocker focused without scrolling if it is visible
 
 #### Scenario: Repeated presses keep a visible fix in place
 
@@ -28,11 +30,11 @@ The address MUST retain the chosen step in the `step` parameter without dropping
 #### Scenario: Ordinary edits and saves keep the completion label stable
 
 - **WHEN** a lead types in a ready report or a draft save is pending
-- **THEN** the green `Submit` label stays in place and neither the Review badge nor its summary counts input or saving as a fix
+- **THEN** the current step's action label stays in place and neither the Review badge nor its summary counts input or saving as a fix
 - **AND** confirmation remains unavailable until the edit and save finish
 - **AND** during an online save with no blockers, the same status line shows `Saving changes…` and returns to the ready message after success without shifting the content below
 - **AND** at 360 CSS pixels the localized offline notice fits the same reserved space without moving the list
-- **AND** a failed save adds one blocker and changes the action to `What to fix`
+- **AND** a failed save adds one blocker and changes the desktop action on `Review` to `What to fix`
 
 #### Scenario: Readiness is shown on the Review step only
 

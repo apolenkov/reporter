@@ -155,12 +155,8 @@ function StatusMenuContent(props: StatusMenuContentProps) {
       <RiskStatusReason id={riskReasonId} text={item.statusRiskText} />
       <StatusLockReason id={lockReasonId} text={lockReason} />
       <StatusChoices {...props} />
-      {!props.moveInToolbar && (
-        <>
-          <DropdownMenuSeparator />
-          <WeekMoveOption {...{ item, focusKey, onMoveItem, moveReason }} />
-        </>
-      )}
+      <DropdownMenuSeparator />
+      {!props.moveInToolbar && <WeekMoveOption {...{ item, focusKey, onMoveItem, moveReason }} />}
       <ResolvePlanMenuItem item={item} lockReason={lockReason} onResolvePlan={onResolvePlan} />
     </DropdownMenuContent>
   );

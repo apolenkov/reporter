@@ -37,9 +37,12 @@ summaries have no ref: assert the strict named scope count and use the CLI's
 supported native `find role DisclosureTriangle ... --name ... --exact` command.
 Use fresh snapshot refs for referenced controls; do not invent a button alias. Named
 structural groups/forms/dialogs can have no ref; scope by their accessibility
-subtree rather than requiring a ref on every container. History is a disclosure,
-not a menu with menuitem roles. Each editable row offers an edit button. The item dialog contains the move
-action. Status actions live in the status button's menu.
+subtree rather than requiring a ref on every container. On a phone, History
+is a menu item in the record actions and opens a dialog. On a wide week page the history button for
+a current entry opens a popover. Previous entries and the classic view use
+a disclosure. Open the record to edit it on a phone. The
+item dialog contains the move action. On wide screens the status button opens
+the status menu.
 Item, Risk, Decision and reopen editors use `dialog`; delete, discard, submit
 and fill confirmations use `alertdialog`. Each unit has a named
 `Risks and decisions for <name>` list. Scope its controls to the relevant
@@ -57,9 +60,9 @@ saves nor retry a failed request repeatedly. Request-payload/count assertions
 and reload persistence remain independent evidence of actual writes.
 `waitDraftSaved` waits for the same settled status without activating Retry.
 
-Completion actions are located by the single Header completion group
-and its persistent `Submit` button (which advances to Step 3 on Steps 1–2 and opens
-`Confirm submission` on Step 3 alongside `Confirm and submit`), not by a Save button.
+On desktop, `Next → Review` opens Step 3 from `This and next`. On Step 3 the
+header shows `What to fix` for a blocked report or `Submit` for a ready one.
+Only the shared action opens `Confirm submission`. The preview has no second button.
 Editable drafts with prior open work open on Step 1 (`Review last week`); tests
 that edit the form call `continueToWriteStep` explicitly after opening or reloading
 to click `Continue to this and next week` and wait for `Status overview`.

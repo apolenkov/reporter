@@ -25,9 +25,19 @@ import {
   SUBMIT_BUTTON,
 } from "./entry-controls.js";
 
-export async function prepareSubmission(): Promise<void> {
-  for (const productName of ["Каталог товаров", LEAD_FORM_FIXTURE.singleStageProductName]) {
-    await addCurrentCommitment(productName);
+export const SUBMISSION_ACTIVITIES = [
+  LEAD_FORM_FIXTURE.activityName,
+  "Исследование новых интеграций",
+  "Технический долг и рефакторинг",
+] as const;
+
+export async function prepareSubmission(filledUnit?: string): Promise<void> {
+  for (const name of [
+    ...SUBMISSION_ACTIVITIES,
+    LEAD_FORM_FIXTURE.catalogProductName,
+    LEAD_FORM_FIXTURE.singleStageProductName,
+  ]) {
+    if (name !== filledUnit) await addCurrentCommitment(name);
   }
   await confirmCarriedItem();
   await waitSnapshot(
@@ -37,7 +47,7 @@ export async function prepareSubmission(): Promise<void> {
   );
 }
 
-export async function addCurrentCommitment(productName: string): Promise<void> {
+async function addCurrentCommitment(productName: string): Promise<void> {
   const form = {
     role: "form",
     name: `Add item for ${productName}, current week`,
@@ -49,7 +59,7 @@ export async function addCurrentCommitment(productName: string): Promise<void> {
     `E2E current commitment for ${productName}`,
   ]);
   await waitScope(form);
-  if (productName === "Каталог товаров") {
+  if (productName === LEAD_FORM_FIXTURE.catalogProductName) {
     // The stage chooser starts on Planning; pick Development only.
     await clickIn(form, "Stage: Planning");
     const stages = { role: "toolbar", name: "Stage" };
@@ -58,7 +68,7 @@ export async function addCurrentCommitment(productName: string): Promise<void> {
     await command(["press", "Escape"]);
     await waitClosed(stages);
   } else {
-    // A single owned stage is preselected and offers no chooser.
+    // Neither stage-less objects nor objects with one owned stage offer a chooser.
     assert.equal(refsByRole(namedScope(await snapshot(), form), "button", /^Stage: /).length, 0);
   }
   await clickIn(form, "Save");
@@ -108,7 +118,8 @@ export async function withTallViewport(task: () => Promise<void>): Promise<void>
   }
 }
 
-const DEFAULT_CURRENT_ITEM_COUNT = 6;
+// Four seeded items plus one for each of the five empty reporting units.
+const DEFAULT_CURRENT_ITEM_COUNT = 9;
 
 export async function submitReport(currentCount = DEFAULT_CURRENT_ITEM_COUNT): Promise<void> {
   const confirmation = { role: "alertdialog", name: "Confirm submission" };
@@ -125,10 +136,10 @@ async function confirmAndWait(confirmation: Scope, currentCount: number): Promis
   // The dialog follows the press in the next render, so read it only once it is there.
   await waitScope(confirmation);
   const contents = await roleText("alertdialog", confirmation.name);
-  assert.match(contents, new RegExp(String.raw`${currentCount}\s*current week items`));
-  assert.match(contents, /3\s*next week items/);
-  assert.match(contents, /1\s*risk/);
-  assert.match(contents, /2\s*decisions/);
+  assert.match(contents, new RegExp(String.raw`\b${currentCount}\s*current week items\b`));
+  assert.match(contents, /\b3\s*next week items\b/);
+  assert.match(contents, /\b1\s*risk\b/);
+  assert.match(contents, /\b2\s*decisions\b/);
   assert.match(contents, /Your report will be locked/);
   await clickIn(confirmation, CONFIRM_SUBMIT);
   await waitText("Report submitted");
@@ -140,6 +151,7 @@ export async function assertSubmitted(): Promise<void> {
   assert.match(data.snapshot, /Submitted/);
   assert.equal(refsByRole(data, "button", "Save draft now").length, 0);
   assert.equal(refsByRole(data, "button", RETRY_SAVE).length, 0);
+  assert.equal(refsByRole(data, "button", "Next → Review").length, 0);
   assert.equal(refsByRole(data, "button", SUBMIT_BUTTON).length, 0);
   assert.equal(refsByRole(data, "button", "What to fix").length, 0);
   assert.equal(refsByRole(data, "button", "Submit report").length, 0);

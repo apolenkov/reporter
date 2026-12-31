@@ -72,10 +72,15 @@ function PhoneSaveStatus({ text }: { readonly text: string }) {
   );
 }
 
+type WeekViewModeProps = Pick<LeadWeekActionsProps, "reportId" | "slidesMode"> & {
+  readonly labels?: "desktop" | "always";
+};
+
 export function WeekViewMode({
   reportId,
   slidesMode,
-}: Pick<LeadWeekActionsProps, "reportId" | "slidesMode">): JSX.Element {
+  labels = "desktop",
+}: WeekViewModeProps): JSX.Element {
   const query = useWeekQuery();
   const base = reportId
     ? `${LEAD_REPORT_ROUTE}/${encodeURIComponent(reportId)}`
@@ -94,7 +99,7 @@ export function WeekViewMode({
       reportHref={reportHref}
       slidesHref={`${base}?${context.toString()}`}
       slidesMode={slidesMode}
-      desktopLabels
+      labels={labels}
     />
   );
 }

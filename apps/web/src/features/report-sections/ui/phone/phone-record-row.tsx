@@ -6,6 +6,7 @@ import { type JSX, type RefObject, useId } from "react";
 
 import { useAppLocale, useTranslations } from "../../../../i18n/provider";
 import type { StatusOverviewItem } from "../../model/status-overview-next-step/status-overview";
+import { StageIcon } from "../overview-record-context/overview-stages";
 import type { ActionProps } from "../status-overview-inline-item-editor/status-overview-item-actions";
 import { ProgressIcon } from "../status-overview-inline-item-editor/status-overview-item-icons";
 import {
@@ -13,6 +14,7 @@ import {
   statusOverviewProgressLabel,
 } from "../status-overview-item-metadata/status-overview-item-metadata";
 import { titleAriaLabel } from "../status-overview-item-metadata/status-overview-item-title";
+import { useStageDescription } from "../week-page/week-columns";
 import { type PhoneRecordLine, PhoneRecordMenu } from "./phone-record-menu";
 
 export interface PhoneRecordRowProps {
@@ -77,14 +79,34 @@ export function PhoneRecordStatus({ id, item, dirty }: StatusLineProps): JSX.Ele
   );
 }
 
+function RecordStages({ names }: { readonly names: readonly string[] }) {
+  if (names.length === 0) return null;
+  return (
+    <span
+      aria-hidden="true"
+      className="ms-1 flex max-w-1/2 shrink-0 flex-wrap justify-end gap-0.5 [&>svg]:shrink-0"
+    >
+      {names.map((name) => (
+        <StageIcon key={name} name={name} />
+      ))}
+    </span>
+  );
+}
+
 type RowTitleProps = Pick<PhoneRecordRowProps, "actions" | "line" | "triggerRef">;
+
+function usePhoneTitle(item: StatusOverviewItem, editable: boolean): string {
+  const t = useTranslations("leadOverview");
+  const tc = useTranslations("common");
+  return titleAriaLabel({ item, editable, t, tc, priorityInDescription: true });
+}
 
 // Announce the status once as a description and extend the tap target over it.
 function RowTitle({ actions, line, triggerRef }: RowTitleProps) {
   const { item } = actions;
-  const t = useTranslations("leadOverview");
-  const tc = useTranslations("common");
+  const label = usePhoneTitle(item, line.editable);
   const statusId = useId();
+  const stages = useStageDescription(item, actions.activity);
   return (
     <div className="relative grid min-h-13 min-w-0 flex-1 content-center gap-0.5">
       <Button
@@ -94,16 +116,18 @@ function RowTitle({ actions, line, triggerRef }: RowTitleProps) {
         data-overview-focus={`title:${item.source}:${item.stableId ?? item.key}`}
         data-editable={line.editable}
         data-priority={item.priorityRank == null ? undefined : true}
-        aria-label={titleAriaLabel({ item, editable: line.editable, t, tc })}
-        aria-describedby={statusId}
+        aria-label={label}
+        aria-describedby={stages.id ? `${statusId} ${stages.id}` : statusId}
         aria-expanded={line.editor !== null || line.reading}
         aria-haspopup="dialog"
         onClick={line.openRecord}
         className="flex min-w-0 items-center rounded-md text-left after:absolute after:inset-0"
       >
         <span className="min-w-0 truncate text-sm">{item.text}</span>
+        <RecordStages names={stages.names} />
       </Button>
       <PhoneRecordStatus id={statusId} item={item} dirty={line.dirty} />
+      {stages.node}
     </div>
   );
 }
