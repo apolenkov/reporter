@@ -189,6 +189,7 @@ const folderTree: FolderTree = {
             telemetry: {},
           },
           "weekly-report": {
+            tests: {},
             "weekly-report": {},
             "weekly-report-read-model": {},
           },
