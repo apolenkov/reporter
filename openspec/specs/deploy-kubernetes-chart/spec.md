@@ -217,15 +217,41 @@ The chart MUST offer `postgres.args`, default empty, passed to the postgres cont
 ### Requirement: Chart images are pinned and come from CI
 
 Third-party images in `values.yaml` MUST use an explicit tag and `@sha256:`
-digest from the reviewed external-image policy. Application images (`api`, `migrate`, `web`, `backup`) MUST be selected
-by a required `images.tag` and registry value, MUST NOT use `latest`, and MUST be
-the images built by the CI image job. The api `OTEL_SERVICE_VERSION` MUST be
-derived from `images.tag`, not supplied separately.
+digest from the reviewed external-image policy. The chart MUST require
+`images.registry` and `images.tag` for application images (`api`, `migrate`,
+`web`, `backup`); these images MUST NOT use `latest` and MUST be the images
+built by the CI image job. The optional `images.digests.api`,
+`images.digests.web`, and `images.digests.migrate` values MUST each be a
+`sha256:` prefix followed by exactly 64 lowercase hexadecimal digits. When
+specified, a digest MUST take precedence over the tag for that image only and
+render as `<registry>/<image>@<digest>`, without a tag in the reference. Each
+omitted digest MUST fall back to `<registry>/<image>:<tag>`. The API migration
+init container MUST use its own `migrate` image and optional digest, never
+reuse the API digest. Backup MUST always be selected by tag. The api
+`OTEL_SERVICE_VERSION` MUST be derived from the required `images.tag`, even
+when the API image is pinned by digest, not supplied separately.
 
 #### Scenario: An unreviewed third-party image is introduced
 
 - **WHEN** chart values select an unpinned, moving, or unreviewed third-party service image
 - **THEN** the production image-policy gate fails
+
+#### Scenario: All application digests are omitted
+
+- **WHEN** the chart is rendered with a registry and a valid release tag but without optional digests
+- **THEN** the API, Web, migration init container and backup images use the selected registry and release tag
+
+#### Scenario: Application image digests are supplied
+
+- **WHEN** the chart is rendered with valid digests for the API, Web or migration image
+- **THEN** each specified image uses its own digest without a tag
+- **AND** each unspecified image and the backup image continue to use the required release tag
+- **AND** the API service version remains derived from that tag
+
+#### Scenario: An invalid application image digest is supplied
+
+- **WHEN** any of the API, Web or migration image digest values is empty, not a string, or not in the required SHA-256 format
+- **THEN** chart validation fails before rendering any manifest
 
 ### Requirement: Chart behaviour is gate-enforced against independent production contracts
 

@@ -164,6 +164,97 @@ test("all repository-built workloads use the selected registry and exact release
   assert.match(latest.stderr, /tag/);
 });
 
+test("digest overrides pin only their own image and keep release tags for the others", () => {
+  const api = `sha256:${"1".repeat(64)}`;
+  const web = `sha256:${"2".repeat(64)}`;
+  const migrate = `sha256:${"3".repeat(64)}`;
+  const registry = "registry.example.com:5000/group/weeklyreport";
+  const tag = "release-7";
+  const options = ["--set", `images.registry=${registry}`, "--set", `images.tag=${tag}`];
+  const imageRefs = (manifests: readonly Manifest[]): Record<string, string> => {
+    const containers = [
+      mainContainer(manifests, "Deployment", "api"),
+      mainContainer(manifests, "Deployment", "web"),
+      mainContainer(manifests, "CronJob", "backup"),
+      ...(podSpecOf(findManifest(manifests, "Deployment", "api")).initContainers ?? []),
+    ];
+    return Object.fromEntries(containers.map(({ name, image }) => [name, image]));
+  };
+  const tagRefs = {
+    api: `${registry}/api:${tag}`,
+    web: `${registry}/web:${tag}`,
+    migrate: `${registry}/migrate:${tag}`,
+    backup: `${registry}/backup:${tag}`,
+  };
+  const apiOverride = ["--set-string", `images.digests.api=${api}`];
+  const webOverride = ["--set-string", `images.digests.web=${web}`];
+  const migrateOverride = ["--set-string", `images.digests.migrate=${migrate}`];
+  assert.deepEqual(imageRefs(renderExample(options).manifests), tagRefs);
+  assert.deepEqual(imageRefs(renderExample([...options, ...apiOverride]).manifests), {
+    ...tagRefs,
+    api: `${registry}/api@${api}`,
+  });
+  assert.deepEqual(imageRefs(renderExample([...options, ...webOverride]).manifests), {
+    ...tagRefs,
+    web: `${registry}/web@${web}`,
+  });
+  const pair = [...options, ...apiOverride, ...webOverride];
+  const pinnedPair = {
+    ...tagRefs,
+    api: `${registry}/api@${api}`,
+    web: `${registry}/web@${web}`,
+  };
+  assert.deepEqual(imageRefs(renderExample(pair).manifests), pinnedPair);
+  const allPinned = [...pair, ...migrateOverride];
+  const { manifests } = renderExample(allPinned);
+  assert.deepEqual(imageRefs(manifests), {
+    ...pinnedPair,
+    migrate: `${registry}/migrate@${migrate}`,
+  });
+  assert.equal(
+    environment(mainContainer(manifests, "Deployment", "api")).OTEL_SERVICE_VERSION,
+    tag,
+  );
+  const lint = helm([
+    "lint",
+    chartDirectory,
+    "-f",
+    join(chartDirectory, "values.production.example.yaml"),
+    ...allPinned,
+  ]);
+  assert.equal(lint.status, 0, lint.stdout + lint.stderr);
+});
+
+test("invalid image digests fail closed for all three independently selected images", () => {
+  const example = loadExampleValues();
+  const invalid = [
+    "",
+    "sha256:1234",
+    `sha256:${"a".repeat(65)}`,
+    `sha256:${"A".repeat(64)}`,
+    `sha256:${"z".repeat(64)}`,
+    `sha512:${"a".repeat(64)}`,
+    `sha256:${"a".repeat(64)}:release-7`,
+    123,
+  ];
+  for (const name of ["api", "web", "migrate"]) {
+    for (const digest of invalid) {
+      const values = {
+        ...example,
+        images: {
+          ...(example.images as Record<string, unknown>),
+          digests: { [name]: digest },
+        },
+      };
+      const result = withValuesFile(values, (file) => helm(templateArgs(file)));
+      assert.notEqual(result.status, 0, name);
+      assert.equal(result.stdout, "", name);
+      assert.match(result.stderr, /digests/);
+      assert.ok(result.stderr.includes(name), result.stderr);
+    }
+  }
+});
+
 test("the database name must stay lower-case because restore.sh canonicalises it", () => {
   const mixedCase = helm(
     templateArgs("deploy/helm/weeklyreport/values.production.example.yaml", [

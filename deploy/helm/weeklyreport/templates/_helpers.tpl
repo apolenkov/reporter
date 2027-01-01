@@ -13,7 +13,13 @@ app.kubernetes.io/component: {{ .component }}
 {{- end }}
 
 {{- define "wr.image" -}}
-{{ printf "%s/%s:%s" .root.Values.images.registry .name .root.Values.images.tag }}
+{{- $images := .root.Values.images -}}
+{{- $digest := index (default dict $images.digests) .name -}}
+{{- if $digest -}}
+{{ printf "%s/%s@%s" $images.registry .name $digest }}
+{{- else -}}
+{{ printf "%s/%s:%s" $images.registry .name $images.tag }}
+{{- end -}}
 {{- end }}
 
 {{- define "wr.secretName" -}}
