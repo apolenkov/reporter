@@ -677,6 +677,7 @@ const folderTree: FolderTree = {
       },
       "test-run": {},
       operations: {
+        "backup-pair": {},
         "helm-chart": {},
         "tester-kit-dogfood": {},
         "tester-kit-start": {},

@@ -313,3 +313,20 @@ any signal being sent and without being accepted as a running forward.
 
 - **WHEN** the pidfile is absent, written in the old PID-only format or missing identity fields
 - **THEN** `pf_stop` signals nothing and `pf_start` does not treat the record as a running forward
+
+### Requirement: Coordinated database and PDF recovery
+
+Manual pair operations MUST require confirmation that database and PDF writers
+are stopped. Backup MUST count regular files in the completed archive and
+reject links. Restore MUST preserve the mounted PDF directory itself.
+
+#### Scenario: A writer has not drained
+
+- **WHEN** write suspension is unconfirmed or publication hardlinks remain
+- **THEN** backup refuses to start the dump
+
+#### Scenario: Recovery on a mounted PDF volume
+
+- **WHEN** the operator restores a verified pair while writes remain suspended
+- **THEN** the script installs the staged contents inside the volume before database restore
+- **AND** a failed install prevents database restore and a failed database restore rolls back the PDF contents
