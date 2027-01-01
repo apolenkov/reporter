@@ -7,6 +7,9 @@ clusterDomain: cluster.local
 images:
   # `registry` (repository prefix, for example registry.example.com/group/project)
   # and `tag` (the exact release, for example a Git SHA) are required.
+  # Optional per-image sha256 digests override the tag for that image only.
+  # Pin migrate separately: it is a different image from api.
+  digests: {}
   pullPolicy: IfNotPresent
   # Name of an existing dockerconfigjson Secret for a private registry.
   pullSecret: ""
