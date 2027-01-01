@@ -392,7 +392,7 @@ importers:
         specifier: 2.11.17
         version: 2.11.17
       typescript:
-        specifier: npm:@typescript/typescript6@^6.0.2
+        specifier: npm:@typescript/typescript6@6.0.2
         version: '@typescript/typescript6@6.0.2'
       typescript-eslint:
         specifier: 8.76.0

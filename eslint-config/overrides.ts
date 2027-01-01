@@ -231,7 +231,6 @@ export const overrideConfig: Linter.Config[] = [
       "apps/web/src/features/report-sections/model/item-card-style.ts",
       "apps/web/src/features/review/ui/comments/record-comments.tsx",
       "apps/web/src/features/review/ui/section-verdict-control/section-verdict-control.tsx",
-      "apps/web/src/shared/ui/report-shell/report-breadcrumb/scope-toggle.tsx",
       "scripts/ui-crawl/config.ts",
     ],
     rules: { "sonarjs/no-nested-conditional": "off" },
