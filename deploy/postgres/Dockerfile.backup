@@ -1,4 +1,4 @@
-FROM postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
+FROM postgres:16.16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
 # pg_dump/pg_restore 17 and 18 emit transaction_timeout, rejected by the
 # retained PostgreSQL 15 storage target. 16.15 is the newest client that passes
 # the real backup/restore roundtrip (2026-10-09).
