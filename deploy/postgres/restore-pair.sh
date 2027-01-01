@@ -3,7 +3,7 @@
 # Restores a coordinated DB + PDF backup bundle created by backup-pair.sh.
 # Preserves all three restore.sh guards, validates manifests and archive safety
 # before any mutation, stages PDF extraction before restoring the database, and
-# swaps the live PDF directory only after restore.sh succeeds.
+# rolls back PDF contents if restore.sh fails.
 set -eu
 umask 077
 
@@ -105,9 +105,9 @@ case "$pdf_dir" in
     exit 2
     ;;
 esac
-parent_dir="$(dirname "$pdf_dir")"
-if [ ! -d "$parent_dir" ]; then
-  echo "refusing: PDF_DIR parent directory does not exist" >&2
+if [ ! -d "$pdf_dir" ] || [ -L "$pdf_dir" ] ||
+  ! pdf_dir="$(cd -P "$pdf_dir" && pwd -P)" || [ "$pdf_dir" = / ]; then
+  echo "refusing: PDF_DIR must be an existing volume directory" >&2
   exit 2
 fi
 
@@ -141,6 +141,14 @@ if [ "$environment" = "production" ] &&
   echo "refusing: production restore requires ALLOW_PROD_DESTRUCTIVE=yes" >&2
   exit 3
 fi
+
+if [ "${PAIR_WRITERS_STOPPED:-}" != yes ]; then
+  echo "refusing: stop database and PDF writers and set PAIR_WRITERS_STOPPED=yes" >&2
+  exit 2
+fi
+case "$(cd -P "$bundle" && pwd -P)/" in
+  "$pdf_dir"/*) echo "refusing: bundle inside PDF_DIR" >&2; exit 2 ;;
+esac
 
 manifest_env="${bundle}/manifest.env"
 manifest_sha="${bundle}/manifest.sha256"
@@ -273,17 +281,13 @@ if ! "$restore_bin" --list -- "$db_dump" >/dev/null 2>&1; then
   exit 4
 fi
 
-# Stage PDF extraction on the same filesystem as PDF_DIR before DB restore.
-staged_pdfs=""
-cleanup_staging() {
-  if [ -n "$staged_pdfs" ] && [ -d "$staged_pdfs" ]; then
-    rm -rf "$staged_pdfs"
-  fi
-}
-trap cleanup_staging EXIT
-
-staged_pdfs="$(mktemp -d "${parent_dir}/.pdfs-restore-stage.XXXXXX")"
-chmod 0700 "$staged_pdfs"
+# A fixed private workspace also blocks overlap and preserves interrupted work.
+work="$pdf_dir/.pdfs-restore"
+staged_pdfs="$work/new"
+previous="$work/old"
+mkdir "$work" || exit 5
+trap 'rm -rf "$work"' EXIT
+mkdir "$staged_pdfs" "$previous"
 
 if ! tar -xzf "$pdf_archive" -C "$staged_pdfs"; then
   echo "refusing: failed to stage pdfs.tar.gz extraction" >&2
@@ -296,29 +300,49 @@ if [ "$extracted_count" != "$m_pdf_file_count" ]; then
   exit 4
 fi
 
-echo "[restore-pair] target=${target} bundle=${bundle} pdfs=${pdf_dir}"
-
-# Delegate the destructive database restore to restore.sh (keeps all 3 guards).
-"$restore_db_script" "$db_dump"
-
-# Swap the staged PDF directory into place only after DB restore succeeded.
-prev_pdfs="${parent_dir}/.pdfs-restore-prev.$$"
-had_prev=0
-if [ -e "$pdf_dir" ]; then
-  mv "$pdf_dir" "$prev_pdfs"
-  had_prev=1
+if [ -e "$staged_pdfs/.pdfs-restore" ]; then
+  echo "refusing: reserved restore workspace in archive" >&2
+  exit 4
 fi
-if ! mv "$staged_pdfs" "$pdf_dir"; then
-  if [ "$had_prev" -eq 1 ] && [ -e "$prev_pdfs" ]; then
-    mv "$prev_pdfs" "$pdf_dir" 2>/dev/null || true
+
+# Move only children, including dotfiles. The mount and its parent stay intact.
+move_contents() {
+  for entry in "$1"/* "$1"/.[!.]* "$1"/..?*; do
+    [ "$entry" != "$work" ] || continue
+    [ -e "$entry" ] || [ -L "$entry" ] || continue
+    mv "$entry" "$2/" || return 1
+  done
+}
+
+rollback() {
+  if [ "$installing" = yes ]; then
+    move_contents "$pdf_dir" "$staged_pdfs" || return 1
   fi
-  echo "failed: could not swap restored PDF directory into place" >&2
+  move_contents "$previous" "$pdf_dir" || return 1
+  rm -rf "$work"
+}
+
+echo "[restore-pair] target=${target} bundle=${bundle} pdfs=${pdf_dir}"
+installing=no
+# Never auto-delete recovery data after the first live move.
+trap - EXIT
+status=5
+if move_contents "$pdf_dir" "$previous"; then
+  installing=yes
+  if move_contents "$staged_pdfs" "$pdf_dir"; then
+    # No filesystem swap remains after the single-transaction database restore.
+    if "$restore_db_script" "$db_dump"; then
+      rm -rf "$work"
+      echo "[restore-pair] complete; verify /health/ready and PDF routes before serving traffic"
+      exit 0
+    else
+      status=$?
+    fi
+  fi
+fi
+if ! rollback; then
+  echo "failed: keep writers stopped and recover PDF contents from $work" >&2
   exit 5
 fi
-staged_pdfs=""
-
-if [ "$had_prev" -eq 1 ]; then
-  rm -rf "$prev_pdfs"
-fi
-
-echo "[restore-pair] complete; verify /health/ready and PDF routes before serving traffic"
+echo "failed: reverted PDF contents" >&2
+exit "$status"

@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 
 import { afterEach, test } from "vitest";
@@ -208,9 +217,15 @@ test("DB restore failure leaves live PDF_DIR intact and removes staging director
   writeFileSync(join(fixture.pdfDir, "extra.pdf"), "live-extra");
 
   const failingRestoreDb = join(fixture.root, "fail-restore.sh");
-  writeStub(fixture.root, "fail-restore.sh", "exit 17");
+  writeStub(
+    fixture.root,
+    "fail-restore.sh",
+    `[ "$(cat "$PDF_DIR/orig.pdf")" = v1 ] || exit 18
+exit 17`,
+  );
   const res = runRestorePair(fixture, bundle, { RESTORE_DB_SCRIPT: failingRestoreDb });
   assert.equal(res.status, 17, res.stderr);
+  assert.deepEqual(readdirSync(fixture.pdfDir).sort(), ["extra.pdf", "orig.pdf"]);
   assert.equal(readFileSync(join(fixture.pdfDir, "orig.pdf"), "utf8"), "live-v2");
   assert.equal(readFileSync(join(fixture.pdfDir, "extra.pdf"), "utf8"), "live-extra");
 });
@@ -257,4 +272,46 @@ test("full roundtrip restores DB via restore.sh and exact PDF tree for test and 
     assert.equal(readFileSync(join(nested, "week.pdf"), "utf8"), "week-v1");
     assert.equal(existsSync(join(fixture.pdfDir, "stale.pdf")), false);
   }
+});
+
+test("keeps the PVC mountpoint and replaces hidden entries without renaming its root", () => {
+  const fixture = createPairFixture();
+  const inode = statSync(fixture.pdfDir).ino;
+  writeFileSync(join(fixture.pdfDir, ".saved"), "saved");
+  const bundle = makeBundle(fixture);
+  writeFileSync(join(fixture.pdfDir, "..stale"), "obsolete");
+  writeStub(
+    fixture.bin,
+    "mv",
+    `[ "$1" != "$PDF_DIR" ] || exit 16
+exec /bin/mv "$@"`,
+  );
+  assert.equal(runRestorePair(fixture, bundle, { PAIR_WRITERS_STOPPED: "" }).status, 2);
+  const result = runRestorePair(fixture, bundle);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(statSync(fixture.pdfDir).ino, inode);
+  assert.deepEqual(readdirSync(fixture.pdfDir), [".saved"]);
+});
+
+test("partial PDF install rolls back before any destructive DB call", () => {
+  const fixture = createPairFixture();
+  writeFileSync(join(fixture.pdfDir, "a.pdf"), "snapshot");
+  writeFileSync(join(fixture.pdfDir, "b.pdf"), "snapshot");
+  const bundle = makeBundle(fixture);
+  writeFileSync(join(fixture.pdfDir, "a.pdf"), "live");
+  writeStub(
+    fixture.bin,
+    "mv",
+    `case "$1" in */new/b.pdf) exit 1 ;; esac
+exec /bin/mv "$@"`,
+  );
+  const result = runRestorePair(fixture, bundle);
+  assert.equal(result.status, 5, result.stderr);
+  assert.equal(readFileSync(join(fixture.pdfDir, "a.pdf"), "utf8"), "live");
+  assert.deepEqual(readdirSync(fixture.pdfDir).sort(), ["a.pdf", "b.pdf"]);
+  assert.ok(
+    readProbeLines(fixture.probeLog).every(
+      (line) => line === "pg_dump" || line.startsWith("--list "),
+    ),
+  );
 });

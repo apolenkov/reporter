@@ -215,11 +215,24 @@ capture and restore a matched PostgreSQL dump and `PDF_DIR` (`/app/data/pdfs`)
 snapshot without changing the existing `backup-loop.sh` or `restore.sh`
 entrypoints.
 
+Before **either** operation, block traffic, drain active exports through
+publication and cleanup, stop API replicas and workers, and suspend all other
+database and PDF writers (including migrations). Verify that no writer is
+running or can restart. Only then set `PAIR_WRITERS_STOPPED=yes` for this
+invocation. This confirms an operator action. The backup lock alone cannot
+stop application writes. Keep writers stopped until the command completes
+and, for recovery, until the pair is verified.
+
+Mount the existing dedicated PDF volume at `PDF_DIR` (read-write for restore)
+with the API file owner's UID/GID. Keep bundles on a separate volume. Allow
+space on the PVC for both the current and restored trees.
+
 - `backup-pair.sh` acquires the same `.backup-writer.lock` (exit `75` if
   another writer holds it), removes abandoned `weeklyreport-pair-*.partial*`
-  staging directories, writes `database.dump` (`pg_dump --format=custom`),
+  staging directories, refuses unfinished restores and links (including
+  publication hardlinks) before the dump, writes `database.dump` (`pg_dump --format=custom`),
   `pdfs.tar.gz`, `manifest.env` (format version, SHA-256 digests, byte sizes,
-  and regular-file count — never `PGPASSWORD`), and `manifest.sha256` with mode
+  and regular-file count from the completed archive — never `PGPASSWORD`), and `manifest.sha256` with mode
   `0600`, atomically publishes the `0700` bundle directory, and prunes only
   published pair bundles older than `BACKUP_RETENTION_DAYS`.
 - `restore-pair.sh` preserves all three `restore.sh` guards (canonical
@@ -228,9 +241,14 @@ entrypoints.
   archive hashes and sizes, safe tarball entries (no symlinks, hardlinks,
   special files, absolute paths, or `..` traversal), and `pg_restore --list`
   (exit `4`), stages PDF extraction on the target filesystem and verifies the
-  file count before delegating the database restore to `restore.sh`, and swaps
-  the live `PDF_DIR` only after the database restore succeeds (rolling back if
-  the directory swap fails).
+  file count. It moves the old contents into `PDF_DIR/.pdfs-restore/old`,
+  then installs the new contents without moving the mountpoint. Only then
+  does it invoke `restore.sh`. A failed install or database restore returns
+  the old contents. These filesystem and database changes are not atomic
+  together. After interruption or failed rollback, keep traffic and writers
+  stopped, preserve `.pdfs-restore` and check the database transaction outcome
+  against the bundle before reconciling the live tree with `old` and `new`.
+  A leftover workspace blocks another run.
 - **Off-cluster storage and encryption (for example `age`) remain
   operator-owned requirements**; same-cluster bundles are not off-cluster
   protection.

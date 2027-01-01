@@ -92,6 +92,7 @@ const buildBaseEnv = (paths: {
   PGUSER: "backup-user",
   [credentialEnvKey]: paths.secret,
   PGDATABASE: "weeklyreport_test",
+  PAIR_WRITERS_STOPPED: "yes",
   PDF_DIR: paths.pdfDir,
   BACKUP_DIR: paths.backupDir,
   BACKUP_RETENTION_DAYS: "14",

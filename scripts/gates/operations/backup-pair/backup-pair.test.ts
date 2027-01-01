@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { linkSync, mkdirSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterEach, test } from "vitest";
@@ -228,4 +228,34 @@ test("created bundle passes tar listing without symlink errors", () => {
   );
   assert.equal(check.status, 0, check.stderr);
   assert.match(check.stdout, /report\.pdf/u);
+});
+
+test("requires drained writers and rejects unfinished hardlink publication before pg_dump", () => {
+  const fixture = createPairFixture();
+  for (const value of ["", "no"]) {
+    assert.equal(runBackupPair(fixture, { PAIR_WRITERS_STOPPED: value }).status, 2);
+  }
+  const attempt = join(fixture.pdfDir, ".attempt");
+  writeFileSync(attempt, "pending");
+  linkSync(attempt, join(fixture.pdfDir, "published.pdf"));
+  assert.equal(runBackupPair(fixture).status, 1);
+  assert.deepEqual(readProbeLines(fixture.probeLog), []);
+  assert.deepEqual(pairEntries(fixture.backupDir), []);
+});
+
+test("manifest counts archived files even if the source changes after tar closes", () => {
+  const fixture = createPairFixture();
+  writeFileSync(join(fixture.pdfDir, "snapshot.pdf"), "saved");
+  writeStub(
+    fixture.bin,
+    "tar",
+    `/usr/bin/tar "$@" || exit 1
+if [ "$1" = "-czf" ]; then echo late > "$PDF_DIR/late.pdf"; fi`,
+  );
+  const result = runBackupPair(fixture);
+  assert.equal(result.status, 0, result.stdout);
+  const [name] = pairEntries(fixture.backupDir);
+  assert.ok(name);
+  const manifest = readFileSync(join(fixture.backupDir, name, "manifest.env"), "utf8");
+  assert.equal(parseManifest(manifest).get("PDF_FILE_COUNT"), "1");
 });

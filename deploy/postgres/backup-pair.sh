@@ -58,6 +58,11 @@ if [ ! -d "$PDF_DIR" ] || [ ! -r "$PDF_DIR" ]; then
   exit 1
 fi
 
+if [ "${PAIR_WRITERS_STOPPED:-}" != yes ]; then
+  echo "refusing: stop database and PDF writers and set PAIR_WRITERS_STOPPED=yes" >&2
+  exit 2
+fi
+
 export PGHOST PGUSER PGPASSWORD PGDATABASE
 dump_bin="${PG_DUMP_BIN:-pg_dump}"
 
@@ -130,6 +135,15 @@ pdf_file="${staging}/pdfs.tar.gz"
 manifest_env="${staging}/manifest.env"
 manifest_sha="${staging}/manifest.sha256"
 
+# A crashed publication can leave both the attempt and final hardlink.
+if [ -e "$PDF_DIR/.pdfs-restore" ] ||
+  ! unsafe="$(find "$PDF_DIR" ! -type d ! '(' -type f -links 1 ')' -print)" ||
+  [ -n "$unsafe" ]; then
+  cleanup_partial
+  log "FAILED — unfinished restore, links, special files or unreadable PDF tree"
+  exit 1
+fi
+
 # Run pg_dump in the background so TERM/INT traps fire immediately.
 "$dump_bin" --format=custom --compress=6 --file="$db_file" 2>&1 &
 child_pid=$!
@@ -158,7 +172,18 @@ db_sha256="$(hash_file "$db_file")"
 pdf_sha256="$(hash_file "$pdf_file")"
 db_bytes="$(wc -c < "$db_file" | tr -d '[:space:]')"
 pdf_bytes="$(wc -c < "$pdf_file" | tr -d '[:space:]')"
-pdf_count="$(find "$PDF_DIR" -type f | wc -l | tr -d '[:space:]')"
+# Count the frozen payload and refuse archives the restore reader would reject.
+listing="$staging/pdf-list"
+if ! tar -tvzf "$pdf_file" > "$listing" ||
+  ! pdf_count="$(awk '
+    /^-/ { count++ }
+    !/^[-d]/ || / -> / || / link to / { exit 1 }
+    END { print count + 0 }
+  ' "$listing")" || ! rm -f "$listing"; then
+  cleanup_partial
+  log "FAILED — cannot verify PDF archive entries"
+  exit 1
+fi
 created_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 # Write manifest metadata without credentials.
