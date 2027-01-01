@@ -18,17 +18,11 @@ before database, UI or delivery work; both files apply.
 
 ## Database safety
 
-- Standing authority covers destructive operations on exact, guard-approved
-  synthetic targets: `weeklyreport_e2e` and the lanes
-  `weeklyreport_e2e_lane_a_test` and `weeklyreport_e2e_lane_b_test`; the rules
-  list the cleanup it also covers there. It excludes production, shared, unknown
-  and unprovisioned targets and read-only audits.
-- Before each one verify the target and coordinate other sessions, print the
-  masked target, prove loopback and exact eligibility, require
-  `prisma/guards/destructive-guard.ts` and set its consent variable as
-  [the rules](docs/agent-rules.md#database-safety) say. Before each
-  database-backed test or E2E phase use a guarded reset and an explicit seed.
-  Redis uses an explicit DB; never flush 0, 13 or 14.
+Follow the canonical [database safety rules](docs/agent-rules.md#database-safety)
+before any database or Redis operation. Standing authority covers only exact,
+guard-approved synthetic targets; never production, shared, unknown or
+unprovisioned targets or a read-only audit. Verify eligibility before every
+destructive operation.
 
 ## Verify and deliver
 

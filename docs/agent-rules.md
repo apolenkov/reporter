@@ -117,9 +117,9 @@ Keep local worktrees/stores, build output, coverage, logs, secrets and generated
 reports out of Git and application image contexts. Use `.gitignore` and
 `.dockerignore`; preserve inputs required by the Dockerfiles and production gates.
 Workspace packages are private. Versions, commands and output paths have owners
-in manifests, `turbo.json`, Dockerfiles and `.gitlab-ci.yml`.
+in manifests, `turbo.json`, Dockerfiles and `.github/workflows/ci.yml`.
 
-Distinguish three outputs: expiring GitLab evidence artifacts, SHA-tagged container
+Distinguish three outputs: expiring CI evidence artifacts, SHA-tagged container
 images, and API-owned report files. The Helm chart manages deployment configuration;
 an image or a successful build does not prove production acceptance.
 
@@ -162,9 +162,8 @@ Create the session before the task's first browser command and reuse it. Verify
 observable DOM/network/screenshot outcomes and inspect whole screenshots. A
 visible defect, failed or unknown result is not PASS.
 
-The remote is `origin` = github.com/apolenkov/reporter. The project moved from
-GitLab to GitHub on 2026-11-19; its history has been in this repository since
-2026-11-24. Work on a branch and open a pull request to `main`; merge after
+The remote is `origin` = github.com/apolenkov/reporter. Work on a branch and
+open a pull request to `main`; merge after
 review and the full run on the head commit, then delete the branch. Local gates
 and the pre-push hook still run and are never bypassed. GitHub checks are not
 started; [ci.yml](../.github/workflows/ci.yml) stays as a backup. Tie local checks, independent review and the merged pull request to
