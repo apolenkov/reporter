@@ -207,3 +207,30 @@ queries, and the final readiness result. Keep that read-back outside the
 repository with the production release evidence; without it, measured RPO/RTO
 and production recovery remain BLOCKED. Preserve Job logs and evidence before
 removing completed manual Jobs and the temporary restore manifest.
+
+## Coordinated DB and PDF pair backup and restore
+
+The backup image also includes `backup-pair.sh` and `restore-pair.sh` to
+capture and restore a matched PostgreSQL dump and `PDF_DIR` (`/app/data/pdfs`)
+snapshot without changing the existing `backup-loop.sh` or `restore.sh`
+entrypoints.
+
+- `backup-pair.sh` acquires the same `.backup-writer.lock` (exit `75` if
+  another writer holds it), removes abandoned `weeklyreport-pair-*.partial*`
+  staging directories, writes `database.dump` (`pg_dump --format=custom`),
+  `pdfs.tar.gz`, `manifest.env` (format version, SHA-256 digests, byte sizes,
+  and regular-file count — never `PGPASSWORD`), and `manifest.sha256` with mode
+  `0600`, atomically publishes the `0700` bundle directory, and prunes only
+  published pair bundles older than `BACKUP_RETENTION_DAYS`.
+- `restore-pair.sh` preserves all three `restore.sh` guards (canonical
+  `CONFIRM_RESTORE_TARGET`, `RESTORE_CONSENT`, and `ALLOW_PROD_DESTRUCTIVE=yes`
+  for `production`, exit `3`), validates `manifest.env`, `manifest.sha256`,
+  archive hashes and sizes, safe tarball entries (no symlinks, hardlinks,
+  special files, absolute paths, or `..` traversal), and `pg_restore --list`
+  (exit `4`), stages PDF extraction on the target filesystem and verifies the
+  file count before delegating the database restore to `restore.sh`, and swaps
+  the live `PDF_DIR` only after the database restore succeeds (rolling back if
+  the directory swap fails).
+- **Off-cluster storage and encryption (for example `age`) remain
+  operator-owned requirements**; same-cluster bundles are not off-cluster
+  protection.
