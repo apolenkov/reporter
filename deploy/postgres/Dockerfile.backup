@@ -8,6 +8,9 @@ LABEL org.opencontainers.image.revision=${BUILD_VERSION}
 # Keep the recovery entrypoints inside the image so a running backup job cannot
 # drift from the reviewed repository state through a host bind mount.
 COPY backup-loop.sh backup-health.sh restore.sh /usr/local/bin/
+COPY backup-pair.sh restore-pair.sh /usr/local/bin/
 RUN chmod 0555 /usr/local/bin/backup-loop.sh \
     /usr/local/bin/backup-health.sh \
-    /usr/local/bin/restore.sh
+    /usr/local/bin/restore.sh \
+    /usr/local/bin/backup-pair.sh \
+    /usr/local/bin/restore-pair.sh
