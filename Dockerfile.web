@@ -1,5 +1,5 @@
 # Stage 1: Base with pnpm and turbo
-FROM node:26.13.0-alpine@sha256:c6ad9e9c1d80f6eb607c26b4b0a132ff7a2344fad1c78ea3baa2a7d4c8de6d94 AS base
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS base
 RUN apk add --no-cache libc6-compat
 COPY scripts/tools/docker/ /opt/build-tools/
 RUN cd /opt/build-tools && npm ci --no-audit --no-fund
@@ -83,7 +83,7 @@ COPY scripts/gates/production-dist-policy.ts ./scripts/gates/production-dist-pol
 RUN ./node_modules/.bin/turbo build --filter=@weeklyreport/web
 
 # Stage 5: Production runner with Next.js standalone
-FROM node:26.13.0-alpine@sha256:c6ad9e9c1d80f6eb607c26b4b0a132ff7a2344fad1c78ea3baa2a7d4c8de6d94 AS runner
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runner
 RUN apk add --no-cache libc6-compat
 # The runtime user keeps uid 1001. Busybox `adduser --system` would put it in
 # `nogroup`, so give it the dedicated `nodejs` group: the image build only
